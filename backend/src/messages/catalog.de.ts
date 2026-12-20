@@ -238,6 +238,14 @@ export const CATALOG_DE: Catalog = {
     "„{entityId}“ läuft inzwischen auf einer anderen Version dieser Blueprint, etwa nach dem Speichern in einem anderen Fenster. Nichts gespeichert; bitte noch einmal ansehen und speichern.",
   BLUEPRINT_UNFINISHED:
     "Im Ablauf ist ein Schritt noch nicht ausgefüllt ({step}). Home Assistant würde damit keine Automation laden. Es ist nichts gespeichert.",
+  BLUEPRINT_VERSION_UNFINISHED:
+    "In der Blueprint „{name}“ ist ein Schritt noch nicht ausgefüllt ({step}). Solange lädt Home Assistant nichts daraus. Füll ihn in der Blueprint aus und speichere sie.",
+  BLUEPRINT_NOT_CHECKED:
+    "Home Assistant hat nicht geantwortet. Ob die Automationen mit der neuen Version laufen, ließ sich deshalb nicht prüfen. Es ist nichts gespeichert; versuch es gleich noch einmal.",
+  BLUEPRINT_GOES_ALONG_REFUSED:
+    "Mit der neuen Version würde „{entityId}“ stillstehen. Home Assistant lehnt sie ab: {reason}. Nichts gespeichert; bitte noch einmal ansehen und speichern.",
+  BLUEPRINT_CANNOT_STAY:
+    "„{entityId}“ kann nicht auf der bisherigen Version bleiben. Home Assistant lehnt sie dort ab: {reason}. Nichts gespeichert; bitte noch einmal ansehen und speichern.",
   HELPER_NOT_DELETABLE:
     "{entityId} lässt sich hier nicht löschen. Template- und Gruppen-Helfer löschst du vorerst in Home Assistant.",
 };

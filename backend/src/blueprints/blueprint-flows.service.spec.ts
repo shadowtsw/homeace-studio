@@ -14,6 +14,7 @@ import type { HaEntityRegistryEntry } from "../ha/ha.types";
 import { HomeFactsService } from "../lookups/home-facts.service";
 import { BlueprintFlowsService } from "./blueprint-flows.service";
 import { BlueprintsService } from "./blueprints.service";
+import { FlowCheckService } from "./flow-check.service";
 import { runCheck } from "./check/blueprint-check";
 import { BlueprintCheckerService } from "./check/blueprint-checker.service";
 import { HaBlueprintRepository } from "./repositories/ha-blueprint.repository";
@@ -46,7 +47,7 @@ function setup() {
     flows as unknown as FlowsService,
     editor as unknown as EditorService,
     entries as unknown as EntriesService,
-    repository,
+    new FlowCheckService(repository),
   );
   return { ha, rest: new DemoHaRestService(fake), service, flows, editor, entries, repository };
 }

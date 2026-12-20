@@ -16,6 +16,12 @@ export type SaveBlueprintOptions = BlueprintRef & {
 
 export type SubstituteOptions = BlueprintRef & { input: Record<string, unknown> };
 
+/** Lists of steps as HA would load them; one left out is not checked. */
+export type ValidateOptions = { triggers?: unknown; conditions?: unknown; actions?: unknown };
+
+/** HA's verdict on one list, and its reason when it refuses it. */
+export type ListVerdict = { valid: boolean; error?: string | null };
+
 export interface BlueprintRepository {
   /** Every blueprint of a domain by path (`blueprint/list`). */
   list(domain: BlueprintDomain): Promise<Record<string, HaBlueprintEntry>>;
@@ -27,6 +33,8 @@ export interface BlueprintRepository {
   delete(ref: BlueprintRef): Promise<void>;
   /** The automations or scripts made from it, by entity ID (`search/related`). */
   users(ref: BlueprintRef): Promise<string[]>;
+  /** Whether HA would load these steps (`validate_config`), by list; writes nothing. */
+  validate(options: ValidateOptions): Promise<Record<string, ListVerdict>>;
   /** HA's version ("2026.12.0"); "" when HA does not say (`get_config`). */
   haVersion(): Promise<string>;
 }

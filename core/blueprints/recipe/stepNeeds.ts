@@ -96,7 +96,7 @@ export type NeedsCatalog = Record<
   "triggers" | "conditions",
   Record<
     string,
-    { fields: Record<string, { required: boolean; default?: unknown }>; target?: unknown }
+    { fields?: Record<string, { required?: boolean; default?: unknown }>; target?: unknown }
   >
 >;
 
@@ -109,7 +109,9 @@ export function catalogNeeds(
     const entry = own(catalog[section === STEP_SECTION.trigger ? "triggers" : "conditions"], kind);
     if (!entry) return null;
     const { fields, target } = entry as NeedsCatalog["triggers"][string];
-    const needed = Object.entries(fields).filter(([, f]) => f.required && f.default === undefined);
+    const needed = Object.entries(fields ?? {}).filter(
+      ([, f]) => f.required && f.default === undefined,
+    );
 
     return { fields: needed.map(([name]) => name), hasTarget: Boolean(target) };
   };

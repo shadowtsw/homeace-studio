@@ -5,6 +5,7 @@ import { isRecord, own } from "../../core/blueprints/import/tree";
 import { HaCommandError } from "../../ha/ha-command.error";
 import { DEMO_BLUEPRINTS } from "../demo-blueprints";
 import type { FakeHaData } from "./data";
+import { loadError, showLoaded } from "./loading";
 import { requireBlueprintRoom } from "./limits";
 import { flowKindOf, text, type FlowKind, type Payload } from "./shared";
 
@@ -98,7 +99,19 @@ export function saveBlueprint({ ha, payload }: { ha: FakeHaData; payload: Payloa
   requireBlueprintRoom({ count: files.size, isNew: !exists, yaml: text(payload.yaml) });
   if (typeof payload.source_url === "string") header.source_url = payload.source_url;
   files.set(path, read.tree);
+  if (exists) reloadUsers({ ha, kind: flowKindOf(payload.domain), path });
   return { overrides_existing: exists };
+}
+
+/** HA loads every flow of a blueprint again once its file was overwritten. */
+function reloadUsers(of: { ha: FakeHaData; kind: FlowKind | undefined; path: string }): void {
+  const { ha, kind } = of;
+  if (!kind) return;
+  for (const entityId of usersOf(of)) {
+    const config = ha.flowConfigs.get(kind)?.get(ha.registry.get(entityId)?.unique_id ?? "");
+    const isLoaded = config !== undefined && blueprintFlowError({ ha, kind, config }) === null;
+    showLoaded({ ha, kind, entityId, isLoaded });
+  }
 }
 
 /** `blueprint/delete`: refused while an automation or script uses it. */
@@ -170,8 +183,9 @@ export function filledIn({
 }
 
 /**
- * Why HA would refuse to save this flow: its blueprint is missing or a required value is (HA's
- * `Message malformed` text); null when it is fine or no blueprint flow.
+ * Why HA would refuse to save this flow: its blueprint is missing, a required value is, or a step of
+ * what comes out cannot be loaded, said like HA does (it names `use_blueprint`, not the step); null
+ * when it is fine or no blueprint flow.
  */
 export function blueprintFlowError({
   ha,
@@ -189,7 +203,10 @@ export function blueprintFlowError({
   const result = substituteUse({ ha, kind, use, config });
   if (!result)
     return `Message malformed: Failed to load blueprint: Unable to find ${text(use.path)}`;
-  return result.config ? null : `Message malformed: Missing input ${result.missing.join(", ")}`;
+  if (!result.config) return `Message malformed: Missing input ${result.missing.join(", ")}`;
+  return loadError({ ha, config: result.config }) === null
+    ? null
+    : "Message malformed: required key not provided at 'use_blueprint'";
 }
 
 function substituteUse({

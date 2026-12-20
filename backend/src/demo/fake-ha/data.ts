@@ -54,6 +54,8 @@ export type FakeHaData = {
    * entity (icon, area, labels, folder, hidden …); the demo keeps the name only.
    */
   readonly deletedNames: Map<string, string>;
+  /** The state a flow had before HA could not load it any more, by entity ID (loading.ts). */
+  readonly stoodStill: Map<string, string>;
 };
 
 /** Empty registries on the demo home's areas and labels; `FakeHa` then adds the home's entities. */
@@ -87,6 +89,7 @@ export function createData(home: DemoHome): FakeHaData {
     isSeeded: false,
     binaryDeviceClassOnlyOnCreate: false,
     deletedNames: new Map<string, string>(),
+    stoodStill: new Map<string, string>(),
   };
 }
 

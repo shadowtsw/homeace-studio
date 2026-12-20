@@ -237,6 +237,14 @@ export const CATALOG_FR: Catalog = {
     "« {entityId} » tourne désormais sur une autre version de ce blueprint, par exemple après un enregistrement dans une autre fenêtre. Rien n’a été enregistré ; veuillez revérifier et enregistrer.",
   BLUEPRINT_UNFINISHED:
     "Une étape du déroulement n’est pas encore remplie ({step}). Home Assistant ne chargerait aucune automatisation avec elle. Rien n’a été enregistré.",
+  BLUEPRINT_VERSION_UNFINISHED:
+    "Une étape du blueprint « {name} » n’est pas encore remplie ({step}). D’ici là, Home Assistant ne charge rien de ce qui en est issu. Remplissez-la dans le blueprint et enregistrez-le.",
+  BLUEPRINT_NOT_CHECKED:
+    "Home Assistant n’a pas répondu ; impossible donc de vérifier si les automatisations fonctionnent avec la nouvelle version. Rien n’a été enregistré ; réessayez dans un instant.",
+  BLUEPRINT_GOES_ALONG_REFUSED:
+    "Avec la nouvelle version, « {entityId} » s’arrêterait. Home Assistant la refuse : {reason}. Rien n’a été enregistré ; veuillez revérifier et enregistrer.",
+  BLUEPRINT_CANNOT_STAY:
+    "« {entityId} » ne peut pas rester sur la version actuelle. Home Assistant la refuse : {reason}. Rien n’a été enregistré ; veuillez revérifier et enregistrer.",
   HELPER_NOT_DELETABLE:
     "{entityId} ne peut pas être supprimé ici. Pour l'instant, supprimez les entrées de type modèle et groupe dans Home Assistant.",
 };

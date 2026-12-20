@@ -19,6 +19,7 @@ import { runCheckInWorker } from "./check/run-in-worker";
 import { SnapshotModule } from "../snapshot/snapshot.module";
 import { OwnBlueprintsController } from "./own/own-blueprints.controller";
 import { OwnBlueprintsService } from "./own/own-blueprints.service";
+import { OwnCopiesService } from "./own/own-copies.service";
 import { OwnHistoryRestartService } from "./own/own-history-restart.service";
 import { OwnVersionMarksService } from "./own/own-version-marks";
 import { HaBlueprintRepository } from "./repositories/ha-blueprint.repository";
@@ -30,6 +31,7 @@ import {
   OWN_HISTORY_REPOSITORY,
   type OwnHistoryRepository,
 } from "./repositories/own-history.repository";
+import { FlowCheckService } from "./flow-check.service";
 import { BlueprintStandStillService } from "./stand-still.service";
 
 /**
@@ -43,9 +45,11 @@ import { BlueprintStandStillService } from "./stand-still.service";
     BlueprintsService,
     BlueprintFlowsService,
     OwnBlueprintsService,
+    OwnCopiesService,
     OwnHistoryRestartService,
     OwnVersionMarksService,
     BlueprintCheckerService,
+    FlowCheckService,
     BlueprintStandStillService,
     { provide: RUN_BLUEPRINT_CHECK, useValue: runCheckInWorker },
     { provide: BLUEPRINT_REPOSITORY, useClass: HaBlueprintRepository },

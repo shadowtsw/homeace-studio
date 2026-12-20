@@ -23,6 +23,7 @@ import {
 } from "./editor.constants";
 import {
   FLOW_KIND,
+  type BlueprintUse,
   type DeviceWords,
   type EditorCatalog,
   type Flow,
@@ -78,9 +79,6 @@ export type SaveFlowOptions = {
   /** For tests: the time of the save. */
   now?: number;
 };
-
-/** The blueprint a flow is made from (`use_blueprint`), as stored. */
-export type BlueprintUse = { kind: FlowKind; path: string; input: Record<string, unknown> };
 
 export type SaveBlueprintInputOptions = {
   entityId: string;
@@ -324,7 +322,7 @@ export class EditorService {
       );
     }
 
-    return { kind, path, input: isRecord(use.input) ? use.input : {} };
+    return { kind, path, input: isRecord(use.input) ? use.input : {}, stored };
   }
 
   /**

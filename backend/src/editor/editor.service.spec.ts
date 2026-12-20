@@ -451,6 +451,7 @@ describe("EditorService", () => {
       kind: "automation",
       path: "homeassistant/motion_light.yaml",
       input: STORED_BLUEPRINT.use_blueprint.input,
+      stored: STORED_BLUEPRINT,
     });
   });
 

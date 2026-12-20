@@ -21,6 +21,7 @@ import type { VersionsService } from "../../versions/versions.service";
 import { BlueprintFlowsService } from "../blueprint-flows.service";
 import { BlueprintsService } from "../blueprints.service";
 import { runCheck } from "../check/blueprint-check";
+import { FlowCheckService } from "../flow-check.service";
 import { BlueprintCheckerService } from "../check/blueprint-checker.service";
 import { HaBlueprintRepository } from "../repositories/ha-blueprint.repository";
 import { MemoryOwnHistoryRepository } from "../repositories/own-history.repository";
@@ -28,6 +29,7 @@ import { STAND_STILL_REASON, type StandStill } from "../stand-still";
 import type { BlueprintStandStillService } from "../stand-still.service";
 import { OwnHistoryBrokenError } from "./own-history-broken.error";
 import { OwnBlueprintsService } from "./own-blueprints.service";
+import { OwnCopiesService } from "./own-copies.service";
 import { OwnVersionMarksService, withVersionMarks } from "./own-version-marks";
 
 const DOMAIN = "automation" as const;
@@ -56,7 +58,7 @@ function setup(maxLength?: number) {
     {} as FlowsService,
     editor,
     {} as EntriesService,
-    repository,
+    new FlowCheckService(repository),
   );
   const histories = new MemoryOwnHistoryRepository(undefined, maxLength);
   /** How often a write made the home snapshot read again (the check-up must see it at once). */
@@ -79,6 +81,8 @@ function setup(maxLength?: number) {
     histories,
     snapshots,
     standStill,
+    new FlowCheckService(repository),
+    new OwnCopiesService(blueprints, checker, histories),
   );
   const marks = new OwnVersionMarksService(histories);
 

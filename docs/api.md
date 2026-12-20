@@ -1145,8 +1145,11 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   (core `VALUE_PROBLEM`). `isPlaced` is `false` when HA refused area or labels; the flow stays.
   `422 BLUEPRINT_REFUSED` for a blueprint HomeAce cannot read as a recipe. When HA refuses the new
   flow and the blueprint's `min_version` is above HA's version (`get_config`, core `needsNewerHa`):
-  `422 BLUEPRINT_NEEDS_NEWER_HA` with `params.minVersion` and `params.haVersion`; any other refusal
-  stays as it was (`FLOW_INVALID`, or HA's own error).
+  `422 BLUEPRINT_NEEDS_NEWER_HA` with `params.minVersion` and `params.haVersion`; else, when a step of
+  the blueprint is not filled in, `422 BLUEPRINT_VERSION_UNFINISHED` (`params.name`, `params.step`);
+  else `400 FLOW_INVALID` with HA's reason for the filled-in flow instead of "… at 'use_blueprint'"
+  (0.17.2, Fund 74). The same for `PUT …/flows/:entityId`, `…/move` and `…/adopt`. Any other error
+  stays as it was.
 - `POST /api/blueprints/flows/running` `{ entityIds }` (at most 1,000) → the entity IDs in a run right
   now (HA's `current`; a script also while `on`). Saving one ends that run, so the app says so before.
 - `GET /api/blueprints/flows/:entityId/values` → `{ domain, path, values }` as stored;
@@ -1228,7 +1231,12 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   this blueprint now (moved by a save in another window; the app plans again). `409 BLUEPRINT_GOES_ALONG_MISSING` (`params.entityId`, `params.names`: the
   missing ingredients by name) before anything is written when an automation on the main file that is
   not in `stayOn` (it would go along) has no value for a required ingredient of the new version, e.g.
-  one moved onto the main file in a second tab after the dialog was read. `409 BLUEPRINT_OUTSIDE_UNREADABLE`
+  one moved onto the main file in a second tab after the dialog was read. `409
+  BLUEPRINT_GOES_ALONG_REFUSED` (`params.entityId`, `params.reason`) before anything is written when HA
+  would not load one that goes along with its values (WS `validate_config`, 0.17.2, Fund 74); one that
+  stands still already goes along whatever the new version makes of it, and cannot stay: `409
+  BLUEPRINT_CANNOT_STAY` (the same `params`). `503 BLUEPRINT_NOT_CHECKED` when HA does not answer.
+  `409 BLUEPRINT_OUTSIDE_UNREADABLE`
   before anything is written when the main file is unreadable (`isUnreadable` of `/own/plan`) and
   `allowUnreadable` is not true: the app sends it only after the plan's notice was shown.
   Every automation in `stayOn` is read first; one HomeAce cannot move (`400 FLOW_NOT_EDITABLE`, a YAML
