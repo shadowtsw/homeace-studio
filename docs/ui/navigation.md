@@ -36,6 +36,10 @@ compare against the prefix by hand. Changing the selection or the scope tab clea
 
 ## Folder tree
 
+- The warning sign at "Blueprints" (broken blueprints, 0.17.3 Fund 58) is red (`--err`) like the other error signs.
+  `CategoryTreeSpecial` makes every symbol in its slot faint (`:deep(.mdi)`), so `.category-tree__broken` needs the
+  more specific selector in `CategoryTreeShortcuts.vue`. The green check of a clean check-up badge sits under the
+  same rule and is still faint (not changed).
 - Built in `useStudioData.tree`: `buildCategoryTree(paths of the chosen filters, saved empty folders, paths
   of all scopes)`, then `applyFolderOrder`. Counts follow the filters (plain entities count while
   "Entitäten" is chosen), but folders of other scopes stay, so the tree keeps its shape when you switch.

@@ -107,7 +107,8 @@ const brokenTitle = computed(() =>
   color: var(--ok);
 }
 
-.category-tree__broken {
+/* More specific than the faint symbols of CategoryTreeSpecial (`:deep(.mdi)`), or the sign stays pale */
+.category-tree__special .category-tree__broken.mdi {
   color: var(--err);
   font-size: 15px;
 }
