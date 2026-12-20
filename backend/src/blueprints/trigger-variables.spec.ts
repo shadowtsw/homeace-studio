@@ -49,6 +49,8 @@ describe("an ingredient a trigger reads needs a fixed value (0.17.2, Fund 77)", 
     expect(usedIn("{% set t = now() %}{{ t.hour }}")).toBe(said("now"));
     expect(usedIn("{{ floor_name('light.hall') }}")).toBe(said("floor_name"));
     expect(usedIn("{{ 'kitchen' | label_id }}")).toBe(said("label_id"));
+    expect(usedIn("{{ device_name('a.b') }}")).toBe(said("device_name"));
+    expect(usedIn("{{ 1 }} {{ 'it\\'s' ~ now() }}")).toBe(said("now"));
   });
 
   it("takes what HA computes there: plain values, words in a text, a comment, own names", () => {
@@ -57,6 +59,18 @@ describe("an ingredient a trigger reads needs a fixed value (0.17.2, Fund 77)", 
     expect(usedIn("{# {{ states('a.b') }} was here #}{{ 5 }}")).toBeNull();
     expect(usedIn("{% set states_now = 3 %}{{ states_now }}")).toBeNull();
     expect(fixedOnlyOf(recipe(), { limit: 30 })).toBeNull();
+  });
+
+  it("reads a text of unclosed brackets or quotes once, not once per bracket", () => {
+    // Counted, not timed: a search from every bracket to the end would be 20,000 of them
+    const search = jest.spyOn(String.prototype, "indexOf");
+    try {
+      expect(usedIn("{{ ".repeat(20_000))).toBeNull();
+      expect(search.mock.calls.filter(([wanted]) => wanted === "}}")).toHaveLength(1);
+    } finally {
+      search.mockRestore();
+    }
+    expect(usedIn(`{{ '${"\\'".repeat(20_000)} }}`)).toBeNull();
   });
 
   it("leaves a variable alone that is read after the trigger", () => {

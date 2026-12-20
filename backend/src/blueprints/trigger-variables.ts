@@ -6,14 +6,16 @@ import { fillRecipe, type Recipe } from "../core/blueprints/recipe/recipe";
  * 2026.12.3): they are computed while the automation is set up, before anything of the home counts.
  */
 const NOT_THERE = [
-  "area_id|area_name|closest|device_attr|device_id|distance|expand|floor_id|floor_name|has_value",
-  "is_device_attr|is_hidden_entity|is_state|is_state_attr|label_id|label_name|now|relative_time",
-  "state_attr|state_attr_translated|state_translated|states|time_since|time_until|today_at|utcnow",
+  "area_id|area_name|closest|device_attr|device_id|device_name|distance|expand|floor_id",
+  "floor_name|has_value|is_device_attr|is_hidden_entity|is_state|is_state_attr|label_id",
+  "label_name|now|relative_time|state_attr|state_attr_translated|state_translated|states",
+  "time_since|time_until|today_at|utcnow",
 ].join("|");
 
-const COMMENT = /\{#[\s\S]*?#\}/g;
-const FORMULA_PART = /\{\{[\s\S]*?\}\}|\{%[\s\S]*?%\}/g;
-const STRING_LITERAL = /'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/g;
+/** What ends what an opening bracket of Jinja starts. */
+const CLOSING: Record<string, string> = { "{{": "}}", "{%": "%}", "{#": "#}" };
+/** An unclosed one goes to the end: a text full of quotes is read once, not once per quote. */
+const STRING_LITERAL = /'(?:[^'\\]|\\[\s\S])*(?:'|\\?$)|"(?:[^"\\]|\\[\s\S])*(?:"|\\?$)/g;
 /** Called, used as a filter or a test, or `states.light.x`; a variable of that name is none. */
 const USES = [
   new RegExp(`(?<![.\\w])(${NOT_THERE})\\s*\\(`),
@@ -59,9 +61,25 @@ function unknownIn(tree: unknown): string | null {
   let found: string | null = null;
   walk(tree, (value) => {
     if (found || !isTemplate(value)) return;
-    const parts = value.replace(COMMENT, "").match(FORMULA_PART) ?? [];
-    const code = parts.join(" ").replace(STRING_LITERAL, "''");
+    const code = codeIn(value).replace(STRING_LITERAL, "''");
     found = USES.map((use) => use.exec(code)?.[1]).find((name) => name !== undefined) ?? null;
   });
   return found;
+}
+
+/**
+ * What Jinja computes in a text, without its comments. Goes through the text once: a file from a
+ * forum full of brackets nobody closes must not hold the app up (0.17.2, counter-review).
+ */
+function codeIn(text: string): string {
+  const opening = /\{[{%#]/g;
+  const parts: string[] = [];
+  for (let match = opening.exec(text); match; match = opening.exec(text)) {
+    const start = opening.lastIndex;
+    const end = text.indexOf(CLOSING[match[0]], start);
+    if (end < 0) break;
+    if (match[0] !== "{#") parts.push(text.slice(start, end));
+    opening.lastIndex = end + 2;
+  }
+  return parts.join(" ");
 }
