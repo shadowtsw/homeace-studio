@@ -38,6 +38,7 @@ type RunningFlow = {
 
 export type DemoRunOptions = { ha: FakeHaData; entityId: string };
 
+const UNAVAILABLE = "unavailable";
 const MODE = { single: "single", restart: "restart", queued: "queued", parallel: "parallel" };
 
 let runCount = 0;
@@ -48,7 +49,7 @@ let runCount = 0;
  * runs nothing). HA keeps `trace.stored_traces` runs of each, the oldest go.
  *
  * Like HA it refuses a start the mode does not allow, without a word: the run history has it, the
- * state stays as it is.
+ * state stays as it is. An entry HA could not load ("unavailable") is skipped, and nothing has it.
  *
  * @param call - Context of the service call that started it.
  * @returns Resolves when the run is over; at once for a refused one.
@@ -59,7 +60,7 @@ export function startDemoRun({
   call,
 }: DemoRunOptions & { call: HaContext }): Promise<void> {
   const flow = flowOf({ ha, entityId });
-  if (!flow) return Promise.resolve();
+  if (!flow || ha.states.get(entityId)?.state === UNAVAILABLE) return Promise.resolve();
 
   const trace = newTrace({ flow, call });
   keepTrace({ flow, trace });

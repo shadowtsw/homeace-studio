@@ -1,5 +1,5 @@
 import type { RunChange, RunState } from "./flow-run.model";
-import { hasOwnStart, isFull, isRefused } from "./run-refusal";
+import { hasOwnStart, isFull, isNotStarted, isRefused } from "./run-refusal";
 
 const EARLIER = "2026-12-20T10:00:00.000001+00:00";
 const LATER = "2026-12-20T10:00:05.000002+00:00";
@@ -39,6 +39,27 @@ describe("hasOwnStart", () => {
     const changes = [change({ causedBy: ["call-2"] }), change({ isStart: false })];
 
     expect(hasOwnStart({ callId: "call-1", changes })).toBe(false);
+  });
+});
+
+describe("isNotStarted", () => {
+  const idle = state({ running: 0 });
+
+  it("is sure when HA reported no start and still names the same one", () => {
+    const notLoaded = state({ mode: null, running: 0, lastTriggered: null });
+
+    expect(isNotStarted({ before: idle, after: idle, changes: [] })).toBe(true);
+    expect(isNotStarted({ before: notLoaded, after: notLoaded, changes: [] })).toBe(true);
+    expect(isNotStarted({ before: idle, after: idle, changes: [change({ isStart: false })] })).toBe(
+      true,
+    );
+  });
+
+  it("claims nothing when something started, reported or missed", () => {
+    const later = state({ running: 0, lastTriggered: LATER });
+
+    expect(isNotStarted({ before: idle, after: idle, changes: [change()] })).toBe(false);
+    expect(isNotStarted({ before: idle, after: later, changes: [] })).toBe(false);
   });
 });
 

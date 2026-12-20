@@ -46,6 +46,8 @@ export const MESSAGE_ID = {
   entryActionUnsupported: "ENTRY_ACTION_UNSUPPORTED",
   /** HA refused to start it: it runs, and its mode takes no other run (409, params `name`). */
   entryAlreadyRunning: "ENTRY_ALREADY_RUNNING",
+  /** HA started nothing, e.g. because it could not load the automation (409, params `name`). */
+  entryNotStarted: "ENTRY_NOT_STARTED",
   entryExtrasSaved: "ENTRY_EXTRAS_SAVED",
   entryRenamed: "ENTRY_RENAMED",
   entryDuplicated: "ENTRY_DUPLICATED",

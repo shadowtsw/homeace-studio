@@ -175,6 +175,7 @@ answers as soon as HA has begun the run, however long it takes:
 |---|---|
 | Began the run (also in the queue, also over before we looked) | `ENTRY_ACTION_DONE` |
 | Refused it: it runs already and its mode takes no other one (`single`; `queued` and `parallel` at `max`) | `409 ENTRY_ALREADY_RUNNING` (`params.name`), at once on every HA from 2025.8 |
+| Started nothing for another reason: it could not load the automation ("unavailable"), or the automation's own variables failed | `409 ENTRY_NOT_STARTED` (`params.name`); only HA's log has the reason |
 | It failed before its first step (a script's own variables) | `400 ENTRY_UPDATE_REFUSED` with HA's `reason` |
 | It was deleted meanwhile | `404 ENTRY_NOT_FOUND` |
 | Neither an answer nor a start within 15 s | `504 HA_TIMEOUT` |
@@ -186,8 +187,10 @@ answers as soon as HA has begun the run, however long it takes:
   moment.
 - **"Refused" is said only when it is certain:** HA answered, none of the reported starts is ours, it had no
   room for another run (`mode`, `current`, `max`), and `last_triggered` is still the same when asked
-  once more. Everything else counts as done. Known gap: an **automation** whose own variables fail is
-  answered by HA like a finished run, so this still says done (HA's log has the reason).
+  once more.
+- **"Not started" (finding 75) is as certain:** HA answered, reported no start at all, and `last_triggered`
+  is the same as right before the call. HA sets it for every run it accepts, even one without steps, before
+  the first step (`Script.async_run`, read in 2025.8.0 and 2026.12.3). Everything else counts as done.
 - **`script.<key>`, not `script.turn_on`:** before 2026.12.3 HA never answers `script.turn_on` for a
   refused run. The key is the registry's `unique_id`, so a renamed script works too.
 - **The call nobody waits for:** the run goes on in HA, its late answer (or timeout) is dropped without a

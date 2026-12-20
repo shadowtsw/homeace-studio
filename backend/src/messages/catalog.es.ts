@@ -65,6 +65,7 @@ export const CATALOG_ES: Catalog = {
   ENTRY_ACTION_DONE: "Hecho.",
   ENTRY_ACTION_UNSUPPORTED: "“{action}” no funciona para {entityId}.",
   ENTRY_ALREADY_RUNNING: "“{name}” ya se está ejecutando y no se ha vuelto a iniciar.",
+  ENTRY_NOT_STARTED: "“{name}” no se ha iniciado. El motivo está en el registro de Home Assistant.",
   ENTRY_EXTRAS_SAVED: "Guardado.",
 
   CATEGORY_PATH_INVALID:
