@@ -14,7 +14,11 @@ import { needsNewerHa } from "../core/blueprints/import/haVersion";
 import { own, plainText, type Raw } from "../core/blueprints/import/tree";
 import { fillRecipe, type Recipe } from "../core/blueprints/recipe/recipe";
 import { unfinishedSteps } from "../core/blueprints/recipe/unfinished";
-import { blueprintNeedsNewerHa, blueprintVersionUnfinished } from "./blueprint-errors";
+import {
+  blueprintNeedsNewerHa,
+  blueprintVersionUnfinished,
+  flowInvalidReason,
+} from "./blueprint-errors";
 import {
   BLUEPRINT_REPOSITORY,
   FLOW_CHECK_MAX_BYTES,
@@ -78,7 +82,7 @@ export class FlowCheckService {
     if (needsNewerHa({ minVersion, haVersion })) {
       return blueprintNeedsNewerHa({ minVersion, haVersion });
     }
-    if (!isFlowInvalid(error)) return error;
+    if (flowInvalidReason(error) === null) return error;
 
     const [unfinished] = unfinishedSteps(flow.recipe);
     if (unfinished) return blueprintVersionUnfinished(flow.recipe.name, unfinished.kind);
@@ -134,9 +138,4 @@ function withVariables(lists: ValidateOptions, config: Raw): ValidateOptions {
   const { actions } = lists;
   const steps: unknown[] = Array.isArray(actions) ? actions : [actions];
   return { ...lists, actions: [...steps, ...variables] };
-}
-
-function isFlowInvalid(error: unknown): boolean {
-  if (!(error instanceof BadRequestException)) return false;
-  return (error.getResponse() as { message?: unknown }).message === MESSAGE_ID.flowInvalid;
 }

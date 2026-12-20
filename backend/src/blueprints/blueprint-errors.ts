@@ -49,6 +49,13 @@ export function blueprintVersionUnfinished(
   );
 }
 
+/** HA's words when it refused to save a flow (`FLOW_INVALID`); null for any other error. */
+export function flowInvalidReason(error: unknown): string | null {
+  if (!(error instanceof BadRequestException)) return null;
+  const answer = error.getResponse() as { message?: unknown; params?: { reason?: string } };
+  return answer.message === MESSAGE_ID.flowInvalid ? (answer.params?.reason ?? "") : null;
+}
+
 /** `BLUEPRINT_REFUSED`: the gate's problems with a blueprint text. */
 export function blueprintRefused(problems: GateProblem[]): UnprocessableEntityException {
   return new UnprocessableEntityException(

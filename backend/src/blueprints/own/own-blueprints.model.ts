@@ -79,6 +79,13 @@ export type UpdatePlanRow = {
   missing: string[];
   /** Own values for ingredients the new version no longer has: they lose their effect. */
   unused: string[];
+  /** With `checkFlows`: HA's reason it would not load it on the new version, else null. */
+  refusal?: string | null;
+  /**
+   * With `checkFlows`: HA's reason it does not load it on the version so far, else null. It stands
+   * still and cannot stay, so it goes along whatever the new version makes of it.
+   */
+  stuck?: string | null;
 };
 
 /** An automation on an older version: what moving it onto the newest would mean (E3 c). */
@@ -92,6 +99,14 @@ export type CreateOwnOptions = {
   note?: string;
   /** The automation or script it was made from; only that one may be switched onto it. */
   fromEntityId?: string;
+  user?: VersionUser;
+};
+
+export type PlanOwnOptions = BlueprintRef & {
+  recipe: unknown;
+  note?: string;
+  /** Ask HA about every automation as well (`refusal`, `stuck`): for the dialog, not while typing. */
+  checkFlows?: boolean;
   user?: VersionUser;
 };
 

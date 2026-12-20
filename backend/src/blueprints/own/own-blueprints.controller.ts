@@ -21,7 +21,7 @@ import {
   BlueprintRefQuery,
   CreateOwnBlueprintDto,
   MoveFlowDto,
-  OwnPlanDto,
+  PlanOwnVersionDto,
   OwnVersionQuery,
   RestoreCopyDto,
   UpdateOwnBlueprintDto,
@@ -88,12 +88,16 @@ export class OwnBlueprintsController {
   /** What the next version means for each automation on the main file; nothing is saved. */
   @Post("own/plan")
   @HttpCode(HttpStatus.OK)
-  plan(@Body() dto: OwnPlanDto, @HaUserParam() user: HaUser | undefined): Promise<UpdatePlan> {
+  plan(
+    @Body() dto: PlanOwnVersionDto,
+    @HaUserParam() user: HaUser | undefined,
+  ): Promise<UpdatePlan> {
     return this.own.plan({
       domain: dto.domain,
       path: dto.path,
       recipe: dto.recipe,
       note: dto.note,
+      checkFlows: dto.checkFlows === true,
       user,
     });
   }

@@ -243,6 +243,8 @@ export const CATALOG_ES: Catalog = {
     "Con la nueva versión, “{entityId}” dejaría de funcionar. Home Assistant la rechaza: {reason}. No se ha guardado nada; revísalo y guarda de nuevo.",
   BLUEPRINT_CANNOT_STAY:
     "“{entityId}” no puede quedarse en la versión actual. Home Assistant la rechaza ahí: {reason}. No se ha guardado nada; revísalo y guarda de nuevo.",
+  BLUEPRINT_SWITCH_REFUSED:
+    "Home Assistant no acepta “{entityId}” en la copia de la versión anterior: {reason}. La nueva versión no se ha guardado, todo sigue como antes.",
   HELPER_NOT_DELETABLE:
     "{entityId} no se puede eliminar aquí. Por ahora, elimina los ayudantes de plantilla y de grupo en Home Assistant.",
 };

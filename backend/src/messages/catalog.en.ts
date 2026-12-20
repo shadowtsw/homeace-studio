@@ -240,6 +240,8 @@ export const CATALOG_EN: Catalog = {
     "With the new version, “{entityId}” would stand still. Home Assistant refuses it: {reason}. Nothing was saved; please look again and save.",
   BLUEPRINT_CANNOT_STAY:
     "“{entityId}” cannot stay on the version so far. Home Assistant refuses it there: {reason}. Nothing was saved; please look again and save.",
+  BLUEPRINT_SWITCH_REFUSED:
+    "Home Assistant does not take “{entityId}” on the copy of the version so far: {reason}. The new version is not saved, everything goes on as before.",
   HELPER_NOT_DELETABLE:
     "{entityId} cannot be deleted here. Delete template and group helpers in Home Assistant for now.",
 };

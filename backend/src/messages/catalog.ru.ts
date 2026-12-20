@@ -245,6 +245,8 @@ export const CATALOG_RU: Catalog = {
     "С новой версией «{entityId}» остановится. Home Assistant отклоняет её: {reason}. Ничего не сохранено; посмотри ещё раз и сохрани.",
   BLUEPRINT_CANNOT_STAY:
     "«{entityId}» не может остаться на прежней версии. Home Assistant отклоняет её там: {reason}. Ничего не сохранено; посмотри ещё раз и сохрани.",
+  BLUEPRINT_SWITCH_REFUSED:
+    "Home Assistant не принимает «{entityId}» на копии прежней версии: {reason}. Новая версия не сохранена, всё работает как раньше.",
   HELPER_NOT_DELETABLE:
     "{entityId} здесь удалить нельзя. Вспомогательные элементы-шаблоны и группы пока удаляйте в Home Assistant.",
 };

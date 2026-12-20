@@ -1,3 +1,4 @@
+import { FlowCheckService } from "../blueprints/flow-check.service";
 import { BlueprintsService } from "../blueprints/blueprints.service";
 import type { BlueprintCheckerService } from "../blueprints/check/blueprint-checker.service";
 import { OwnVersionMarksService, type VersionMark } from "../blueprints/own/own-version-marks";
@@ -30,16 +31,18 @@ function setup(extra: DemoEntity[] = []) {
   const editor = new HaEditorRepository(ha, new DemoHaRestService(fake));
   let time = Date.parse("2026-11-20T12:00:00Z");
   const snapshots = new HomeSnapshotService(entries, ha, editor, () => time, new LiveService(ha));
-  const standStill = new BlueprintStandStillService(
-    snapshots,
-    new HaBlueprintRepository(ha),
-    editor,
-  );
   const marks = new OwnVersionMarksService(new MemoryOwnHistoryRepository());
   // Only who uses a blueprint file is read here; the checker is never asked
   const blueprints = new BlueprintsService(
     new HaBlueprintRepository(ha),
     {} as BlueprintCheckerService,
+  );
+  const standStill = new BlueprintStandStillService(
+    snapshots,
+    new HaBlueprintRepository(ha),
+    editor,
+    blueprints,
+    new FlowCheckService(new HaBlueprintRepository(ha)),
   );
   const service = new CheckupService(
     snapshots,

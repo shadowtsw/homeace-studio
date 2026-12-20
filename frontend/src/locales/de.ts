@@ -2543,6 +2543,14 @@ export default {
           "{names}: in Version {number} ein leerer Platz, wo jetzt feste Schritte stehen. Sie laufen nach dem Umstellen nicht mehr, bis du dort eigene einsetzt. Der Stand davor bleibt in den Versionen der Automation.",
         runningSave: "Läuft gerade: Speichern bricht den Durchlauf ab",
         runningMove: "Läuft gerade: Umstellen bricht den Durchlauf ab",
+        stillUnfinished: "Steht still, weil Version {from} unfertig ist. Geht deshalb mit.",
+        stillRefused:
+          "Steht still, weil Home Assistant Version {from} hier nicht lädt. Geht deshalb mit.",
+        stillAfterMissing: "Steht auch danach still, bis du dort {names} einträgst",
+        stillAfterRefused:
+          "Steht auch danach still: Home Assistant lädt Version {number} hier nicht ({reason})",
+        refused:
+          "Bleibt auf Version {from}: Home Assistant würde Version {number} hier nicht laden ({reason})",
         fits: "Passt",
         now: "jetzt Version {number}",
         moveNone: "Keine gewählt",
@@ -3397,7 +3405,7 @@ export default {
     },
     hints: {
       standStill:
-        "Home Assistant kann diese Automationen und Skripte nicht ausführen, weil ihre Blueprint fehlt, fehlerhaft ist oder jetzt etwas Neues verlangt.",
+        "Home Assistant kann diese Automationen und Skripte nicht ausführen, weil ihre Blueprint fehlt, fehlerhaft oder unfertig ist, jetzt etwas Neues verlangt oder Home Assistant die Werte ablehnt.",
       gone: "Benutzt ein Gerät, das es in Home Assistant nicht mehr gibt. Läuft deshalb nicht oder nur halb.",
       unavailable: "Benutzt ein Gerät, das gerade nicht erreichbar ist (Akku leer, offline).",
       failed:
@@ -3413,6 +3421,9 @@ export default {
         missing: "Blueprint „{name}“ fehlt",
         broken: "Blueprint „{name}“ ist fehlerhaft",
         needsInput: "Blueprint „{name}“ verlangt jetzt etwas Neues",
+        unfinished: "In der Blueprint „{name}“ ist „{step}“ noch nicht ausgefüllt",
+        refused: "Home Assistant lehnt ab, was die Blueprint „{name}“ hier ergibt",
+        unknown: "Home Assistant lädt es mit der Blueprint „{name}“ nicht",
       },
       gone: "Benutzt, was es nicht mehr gibt:",
       unavailable: "Nicht erreichbar:",
@@ -3431,6 +3442,12 @@ export default {
           "Home Assistant führt das nicht aus: Es kann die Datei der Blueprint „{name}“ nicht laden ({path}).",
         needsInput:
           "Home Assistant führt das nicht aus: Die Blueprint „{name}“ verlangt jetzt etwas, das hier fehlt. Trag es ein und speichere, dann läuft es wieder.",
+        unfinished:
+          "Home Assistant führt das nicht aus: In der Blueprint „{name}“ ist „{step}“ noch nicht ausgefüllt. Sobald der Schritt dort ausgefüllt und gespeichert ist, läuft es wieder.",
+        refused:
+          "Home Assistant führt das nicht aus: Es lehnt ab, was die Blueprint „{name}“ mit den Werten hier ergibt ({detail}). Prüf die Werte und die eigenen Schritte hier.",
+        unknown:
+          "Home Assistant führt das nicht aus: Es hat das mit der Blueprint „{name}“ nicht geladen. Der Grund steht im Protokoll von Home Assistant.",
       },
       fillIn: "Wert eintragen",
       gone: "Dieser Ablauf benutzt {ids}. Das gibt es in Home Assistant nicht mehr; im Ablauf ist es rot markiert.",

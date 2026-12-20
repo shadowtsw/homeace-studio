@@ -4,7 +4,7 @@ import { useI18n } from "vue-i18n";
 import { useOwnChangeText } from "@/composables/blueprints/useOwnChangeText";
 import { useVersionLines } from "@/composables/versions/useVersionLines";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
-import type { UpdatePlan } from "@/services/blueprintsService";
+import type { UpdatePlan } from "@/types/ownPlan";
 import type { OwnDraft } from "@/stores/ownBlueprintStore";
 import {
   fileChanges,

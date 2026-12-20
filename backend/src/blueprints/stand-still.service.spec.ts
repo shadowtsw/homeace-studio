@@ -1,6 +1,8 @@
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import type { HomeSnapshot, HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import type { BlueprintRepository } from "./repositories/blueprint.repository";
+import type { BlueprintsService } from "./blueprints.service";
+import type { FlowCheckService } from "./flow-check.service";
 import { BlueprintStandStillService } from "./stand-still.service";
 
 type StateLike = { entity_id: string; state: string };
@@ -23,12 +25,16 @@ function setup(first: HomeSnapshot) {
   const editor = {
     loadStoredConfig: jest.fn().mockResolvedValue({ use_blueprint: { path: "x/gone.yaml" } }),
   };
+  const files = { read: jest.fn().mockRejectedValue(new Error("not asked")) };
+  const checks = { refusalOf: jest.fn().mockResolvedValue(null) };
   const service = new BlueprintStandStillService(
     snapshots as unknown as HomeSnapshotService,
     blueprints as unknown as BlueprintRepository,
     editor as unknown as EditorRepository,
+    files as unknown as BlueprintsService,
+    checks as unknown as FlowCheckService,
   );
-  return { snapshots, blueprints, editor, service };
+  return { snapshots, blueprints, editor, files, checks, service };
 }
 
 describe("BlueprintStandStillService", () => {

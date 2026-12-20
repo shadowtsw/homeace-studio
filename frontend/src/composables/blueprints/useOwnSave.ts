@@ -6,7 +6,8 @@ import { useFileChanges } from "@/composables/blueprints/useFileChanges";
 import { useOwnBlocked } from "@/composables/blueprints/useOwnBlocked";
 import { useOwnChangeWords } from "@/composables/blueprints/useOwnChangeWords";
 import { ApiError } from "@/services/api";
-import { fetchRunning, type BlueprintListRow, type UpdatePlan } from "@/services/blueprintsService";
+import { fetchRunning, type BlueprintListRow } from "@/services/blueprintsService";
+import type { UpdatePlan } from "@/types/ownPlan";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useMessagesStore } from "@/stores/messagesStore";
@@ -33,6 +34,7 @@ const ASK_AGAIN = new Set([
   "BLUEPRINT_GOES_ALONG_MISSING",
   "BLUEPRINT_GOES_ALONG_REFUSED",
   "BLUEPRINT_CANNOT_STAY",
+  "BLUEPRINT_SWITCH_REFUSED",
   "BLUEPRINT_OUTSIDE_UNREADABLE",
   "BLUEPRINT_ON_OTHER_VERSION",
 ]);
@@ -148,13 +150,16 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     void refreshPreview().catch(() => undefined);
   });
 
-  /** The newest answer wins; a failure keeps the last one (saving asks again anyway). */
-  async function refreshPreview(): Promise<UpdatePlan | null> {
+  /**
+   * The newest answer wins; a failure keeps the last one (saving asks again anyway). `checkFlows`:
+   * HA says of each automation whether it would load it, for the dialog (0.17.2, Fund 74).
+   */
+  async function refreshPreview(checkFlows = false): Promise<UpdatePlan | null> {
     const draft = ownDraft.value;
     if (!draft?.target) return null;
     const asked = ++previewAsked;
     const base = baseHash.value;
-    const plan = await own.plan(draft, noteText.value);
+    const plan = await own.plan(draft, noteText.value, checkFlows);
     if (asked === previewAsked && !own.isSaving) answer.value = plan && { plan, baseHash: base };
     return plan;
   }
@@ -206,7 +211,7 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     };
     try {
       // The rows from the file as it is now, not the list read earlier (review 16.12., finding 5)
-      const plan = await refreshPreview();
+      const plan = await refreshPreview(true);
       const running = plan ? await fetchRunning(plan.rows.map((item) => item.entityId)) : [];
       if (!saving.value || !plan) return;
       // The version the file holds now, not the one the draft started from (R36-2)

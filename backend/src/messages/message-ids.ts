@@ -228,6 +228,7 @@ export const MESSAGE_ID = {
   blueprintNotChecked: "BLUEPRINT_NOT_CHECKED",
   blueprintGoesAlongRefused: "BLUEPRINT_GOES_ALONG_REFUSED",
   blueprintCannotStay: "BLUEPRINT_CANNOT_STAY",
+  blueprintSwitchRefused: "BLUEPRINT_SWITCH_REFUSED",
 } as const;
 
 export type MessageId = (typeof MESSAGE_ID)[keyof typeof MESSAGE_ID];

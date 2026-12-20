@@ -246,6 +246,8 @@ export const CATALOG_DE: Catalog = {
     "Mit der neuen Version würde „{entityId}“ stillstehen. Home Assistant lehnt sie ab: {reason}. Nichts gespeichert; bitte noch einmal ansehen und speichern.",
   BLUEPRINT_CANNOT_STAY:
     "„{entityId}“ kann nicht auf der bisherigen Version bleiben. Home Assistant lehnt sie dort ab: {reason}. Nichts gespeichert; bitte noch einmal ansehen und speichern.",
+  BLUEPRINT_SWITCH_REFUSED:
+    "Home Assistant nimmt „{entityId}“ auf der Kopie der bisherigen Version nicht an: {reason}. Die neue Version ist nicht gespeichert, alles läuft weiter wie bisher.",
   HELPER_NOT_DELETABLE:
     "{entityId} lässt sich hier nicht löschen. Template- und Gruppen-Helfer löschst du vorerst in Home Assistant.",
 };

@@ -18,17 +18,12 @@ import {
 } from "../core/blueprints/import/blueprintFormat";
 import { storedSourceUrl } from "../core/blueprints/import/sourceUrl";
 import { hasOwn, isRecord, plainText } from "../core/blueprints/import/tree";
-import {
-  freePathFor,
-  importPathFor,
-  isOwnPath,
-  isWritablePath,
-  reservedFolderOf,
-} from "./blueprint-paths";
+import { freePathFor, importPathFor, isWritablePath, reservedFolderOf } from "./blueprint-paths";
 import { createMarkers, inputKeysOf, summaryOf, toChecked } from "./blueprint-read";
 import { blueprintPathInvalid, blueprintRefused } from "./blueprint-errors";
 import { markerRounds, mergeRounds } from "./marker-rounds";
-import { STAND_STILL_REASON, type StandStill } from "./stand-still";
+import type { StandStill } from "./stand-still";
+import { withStandStill } from "./stand-still-rows";
 import {
   BLUEPRINT_DOMAINS,
   BLUEPRINT_REPOSITORY,
@@ -98,7 +93,7 @@ export class BlueprintsService {
         return { ...summary, users };
       }),
     );
-    return [...rows, ...missingRows(standStill)];
+    return withStandStill(rows, standStill);
   }
 
   /**
@@ -331,29 +326,4 @@ function toSaveError(error: unknown, path: string): unknown {
     );
   }
   return error;
-}
-
-/** One row per missing file, with the flows that still name it (sorted like the list). */
-function missingRows(standStill: readonly StandStill[]): BlueprintListRow[] {
-  const rows = new Map<string, BlueprintListRow>();
-  for (const item of standStill) {
-    if (item.reason !== STAND_STILL_REASON.missing) continue;
-    const key = `${item.domain}:${item.path}`;
-    const row = rows.get(key) ?? {
-      domain: item.domain,
-      path: item.path,
-      name: item.blueprintName,
-      description: "",
-      author: "",
-      sourceUrl: "",
-      inputCount: 0,
-      isOwn: isOwnPath(item.path),
-      error: null,
-      users: [],
-      isMissing: true,
-    };
-    row.users.push(item.entityId);
-    rows.set(key, row);
-  }
-  return [...rows.values()].sort((a, b) => a.name.localeCompare(b.name));
 }

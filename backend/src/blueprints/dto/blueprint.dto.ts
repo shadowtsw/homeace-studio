@@ -189,6 +189,14 @@ export class OwnPlanDto extends OwnRecipeDto {
   note?: string;
 }
 
+/** What saving the next version would do (`own/plan`). */
+export class PlanOwnVersionDto extends OwnPlanDto {
+  /** Ask HA whether it would load each automation with the new version and does so now. */
+  @IsOptional()
+  @IsBoolean()
+  checkFlows?: boolean;
+}
+
 /** Versions saving may drop at most, as `own/plan` announced them. */
 const ALLOW_DROP_MAX = 100;
 

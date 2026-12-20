@@ -59,7 +59,13 @@ describe("OwnBlueprintsController", () => {
 
     await controller.plan({ ...ref, recipe, note: "n" }, undefined);
 
-    expect(service.plan).toHaveBeenCalledWith({ ...ref, recipe, note: "n", user: undefined });
+    expect(service.plan).toHaveBeenCalledWith({
+      ...ref,
+      recipe,
+      note: "n",
+      checkFlows: false,
+      user: undefined,
+    });
   });
 
   describe("update", () => {

@@ -203,7 +203,7 @@ export const CATALOG_FR: Catalog = {
   BLUEPRINT_BUSY: "D'autres blueprints sont en cours de vérification. Réessayez dans un instant.",
   BLUEPRINT_PATH_INVALID: "« {path} » ne convient pas comme nom de fichier.",
   BLUEPRINT_EXISTS: "« {path} » existe déjà.",
-  BLUEPRINT_INVALID: "Home Assistant n'accepte pas ce blueprint : {reason}",
+  BLUEPRINT_INVALID: "Home Assistant n’accepte pas ce blueprint : {reason}",
   BLUEPRINT_IN_USE: "« {path} » est encore utilisé et ne peut pas être supprimé.",
   BLUEPRINT_SAVED: "Blueprint enregistré.",
   BLUEPRINT_DELETED: "Blueprint supprimé.",
@@ -245,6 +245,8 @@ export const CATALOG_FR: Catalog = {
     "Avec la nouvelle version, « {entityId} » s’arrêterait. Home Assistant la refuse : {reason}. Rien n’a été enregistré ; veuillez revérifier et enregistrer.",
   BLUEPRINT_CANNOT_STAY:
     "« {entityId} » ne peut pas rester sur la version actuelle. Home Assistant la refuse : {reason}. Rien n’a été enregistré ; veuillez revérifier et enregistrer.",
+  BLUEPRINT_SWITCH_REFUSED:
+    "Home Assistant n'accepte pas « {entityId} » sur la copie de la version précédente : {reason}. La nouvelle version n’est pas enregistrée, tout continue comme avant.",
   HELPER_NOT_DELETABLE:
     "{entityId} ne peut pas être supprimé ici. Pour l'instant, supprimez les entrées de type modèle et groupe dans Home Assistant.",
 };

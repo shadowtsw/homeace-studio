@@ -35,8 +35,8 @@ import {
   saveOwnBlueprint,
   type AdoptResult,
   type BlueprintRef,
-  type UpdatePlan,
 } from "@/services/blueprintsService";
+import type { UpdatePlan } from "@/types/ownPlan";
 import { FLOW_MODES, type ConfigPath, type FlowChange } from "@/types/editor";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
 import { modeOf } from "@/utils/blueprints/ownChanges";
@@ -483,9 +483,9 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
   // ---- Saving ----
 
   /** What saving `draft` with `note` would do (`planOwnVersion`); null for a new blueprint. */
-  async function plan(draft: OwnDraft, note: string): Promise<UpdatePlan | null> {
-    if (!draft.target) return null;
-    return planOwnVersion(draft.target, forSaving(draft.recipe), note.slice(0, NOTE_MAX_LENGTH));
+  async function plan(draft: OwnDraft, text: string, ask = false): Promise<UpdatePlan | null> {
+    const note = text.slice(0, NOTE_MAX_LENGTH);
+    return draft.target && planOwnVersion(draft.target, forSaving(draft.recipe), note, ask);
   }
 
   /**

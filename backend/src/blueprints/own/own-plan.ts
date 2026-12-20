@@ -1,4 +1,4 @@
-import { BadRequestException } from "@nestjs/common";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
@@ -18,7 +18,15 @@ import {
   NOTE_MAX_LENGTH,
   OWN_VERSION_SOURCE,
   type OwnHistory,
+  type OwnVersion,
 } from "./own-history";
+
+/** @throws NotFoundException `VERSION_NOT_FOUND` for a number the history does not have. */
+export function requireVersion(history: OwnHistory, number: number): OwnVersion {
+  const version = history.versions.find((item) => item.number === number);
+  if (!version) throw new NotFoundException(apiError({ message: MESSAGE_ID.versionNotFound }));
+  return version;
+}
 
 /** A version's note as kept: plain text, at most {@link NOTE_MAX_LENGTH} characters. */
 export function cleanNote(note: string): string {

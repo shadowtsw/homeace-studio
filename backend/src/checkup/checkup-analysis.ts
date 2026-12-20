@@ -2,7 +2,7 @@ import { entityIdsIn } from "../common/utils/entity-ids";
 import { isRecord } from "../common/utils/record";
 import type { Entry, EntryKind } from "../entries/entry.model";
 import type { HaEntityRegistryEntry, HaState } from "../ha/ha.types";
-import type { StandStill, StandStillReason } from "../blueprints/stand-still";
+import { blueprintOfStill, type StandStill, type StillBlueprint } from "../blueprints/stand-still";
 
 /** What the check-up reports, in the order the UI shows it. */
 export const CHECKUP_KIND = {
@@ -52,7 +52,7 @@ export type CheckupFinding = {
   failedAt: string | null;
   error: string | null;
   /** standStill: the blueprint and why. */
-  blueprint?: { name: string; path: string; reason: StandStillReason };
+  blueprint?: StillBlueprint;
   /** behind: the own blueprint (its main file), the version it runs on and the newest. */
   older?: OlderVersion;
 };
@@ -269,7 +269,7 @@ export function analyzeCheckup(input: CheckupInput): CheckupFinding[] {
         entry,
         kind: CHECKUP_KIND.standStill,
         extra: {
-          blueprint: { name: still.blueprintName, path: still.path, reason: still.reason },
+          blueprint: blueprintOfStill(still),
         },
       });
       // It cannot run at all; "not run for weeks" would say the same thing again
