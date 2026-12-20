@@ -225,3 +225,33 @@ describe("useSceneEditor: edited on while saving (0.17.1, review finding 2)", ()
     });
   });
 });
+
+describe("useSceneEditor: edited on while going back (0.17.3, Fund 63)", () => {
+  it('"Alles rückgängig" keeps what was changed while it saves, and saves it next', async () => {
+    vi.useFakeTimers();
+    useSettingsStore().isSceneAutoSave = true;
+    const editor = await openScene();
+    vi.mocked(saveScene).mockResolvedValueOnce(sceneWith("off"));
+    editor.change({ id: "light.flur", value: { state: "off" } });
+    await vi.advanceTimersByTimeAsync(1000);
+
+    let endUndo!: (view: SceneView) => void;
+    vi.mocked(saveScene).mockReturnValueOnce(new Promise((resolve) => (endUndo = resolve)));
+    vi.mocked(saveScene).mockResolvedValueOnce(sceneWith("dim"));
+    const undoing = editor.autoSave.undoAll();
+    editor.change({ id: "light.flur", value: { state: "dim" } });
+    await vi.advanceTimersByTimeAsync(10);
+    endUndo(sceneWith("on"));
+    await undoing;
+
+    expect(editor.saved.value).toEqual(valuesWith("on"));
+    expect(editor.entities()).toEqual(valuesWith("dim"));
+    expect(editor.isDirty.value).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(vi.mocked(saveScene)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ entities: valuesWith("dim"), base: valuesWith("on") }),
+    );
+    expect(editor.isDirty.value).toBe(false);
+  });
+});

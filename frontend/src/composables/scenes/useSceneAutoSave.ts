@@ -3,6 +3,7 @@ import { useI18n } from "vue-i18n";
 
 import { isChangedInHa } from "@/services/api";
 import { saveScene, type SceneView } from "@/services/scenesService";
+import type { SentDraft } from "@/utils/drafts";
 import { useDraftsStore, type SceneEntities } from "@/stores/draftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -24,8 +25,12 @@ type SceneAutoSaveOptions = {
   entities: () => SceneEntities;
   /** Saves what the scene sets now and takes over what HA saved; edits made meanwhile stay. */
   send: (entityId: string) => Promise<void>;
-  /** Shows the scene as HA has it now. */
-  show: (result: SceneView) => void;
+  /** Shows HA's answer; what was edited while it saved stays (`sending` knows). */
+  showAnswer: (options: {
+    entityId: string;
+    sending: SentDraft<SceneEntities>;
+    result: SceneView;
+  }) => void;
   /** After "Alles rückgängig": e.g. a running preview shows the old state, and a toast. */
   onUndone: () => void;
   fail: (error: unknown) => void;
@@ -40,7 +45,7 @@ type SceneAutoSaveOptions = {
  */
 export function useSceneAutoSave(options: SceneAutoSaveOptions) {
   const { loadedId, saved, isDirty, isSaving, isEditable, entities } = options;
-  const { send, show, onUndone, fail, showChangeInHa } = options;
+  const { send, showAnswer, onUndone, fail, showChangeInHa } = options;
   const { locale } = useI18n();
   const drafts = useDraftsStore();
   const versions = useVersionsStore();
@@ -133,19 +138,21 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
     // A waiting automatic save would undo the undo
     cancel();
     isSaving.value = true;
+    // What is edited until HA answers stays (0.17.3, Fund 63; like saving by hand)
+    const sending = drafts.sendScene(entityId);
 
     try {
-      // Save the old state in HA, start over without draft and undo
+      // Save the old state in HA, start over without undo
       const result = await loadOrder.save({
         entityId,
         send: () => saveScene({ entityId, entities: base, base: shown }),
       });
-      drafts.dropScene(entityId);
       drafts.forgetUndo();
-      show(result);
+      showAnswer({ entityId, sending, result });
       void versions.noteSaved(entityId);
       onUndone();
     } catch (error) {
+      sending.failed();
       if (isChangedInHa(error)) await showChangeInHa({ entityId, error });
       else fail(error);
     } finally {
