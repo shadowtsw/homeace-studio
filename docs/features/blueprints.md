@@ -1056,7 +1056,11 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   and for its dialog (`withTriggerBridges`, `core/blueprints/recipe/triggerBridges.ts`). An
   automation that gives this ingredient a helper ("{{ states('input_number.x') }}") would then stop:
   HA cannot set up its triggers and only logs it, `validate_config` does not notice. So
-  `triggerVariableRefusal` (`trigger-variables.ts`) says HA's sentence and it stays on its version.
+  `trigger-variables.ts` in the backend finds it, on every way onto such a version: saving a version
+  (`refusalOf`: it stays on its version, with HA's sentence), the dialog "Auf Version N umstellen"
+  (`movePlanFor`: the row says why and cannot be picked), and making an automation, changing its
+  values, moving and adopting one (`checkValues`: `422 BLUEPRINT_VALUE_FIXED_ONLY` names the
+  ingredient). Nothing new is asked of HA for it.
 - **No version is saved with a step that is not filled in** (0.17.2, Fund 73): a template without its
   formula, a state trigger without its entity. HA saves such a blueprint without a word and then loads
   no automation on it. One rule for both sides, `core/blueprints/recipe/unfinished.ts` (which fields:

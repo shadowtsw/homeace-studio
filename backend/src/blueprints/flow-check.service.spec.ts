@@ -119,17 +119,12 @@ describe("asking Home Assistant before a flow is written (0.17.2, Fund 74)", () 
           ingredients: [{ ...limit, bridges: [{ variable: "limit", isTriggerVariable }] }],
         }),
       });
-    const said = (name: string) =>
-      `trigger_variables: Use of '${name}' is not supported in limited templates`;
+    const said = (name: string) => `Limit: Use of '${name}' is not supported in limited templates`;
 
     await expect(askedWith("{{ states('input_number.x') | float(0) }}")).resolves.toBe(
       said("states"),
     );
-    await expect(askedWith("{{ 'input_number.x' | has_value }}")).resolves.toBe(said("has_value"));
-    await expect(askedWith("{{ states.light.hall.state }}")).resolves.toBe(said("states"));
-    // HA computes these, and a variable read only after the trigger takes every formula
-    await expect(askedWith("{{ 20 + 30 }} states(")).resolves.toBeNull();
-    await expect(askedWith("{{ 'states(x)' | length }}")).resolves.toBeNull();
+    // A variable read only after the trigger takes every formula (more: trigger-variables.spec.ts)
     await expect(askedWith(30)).resolves.toBeNull();
     await expect(askedWith("{{ states('input_number.x') }}", false)).resolves.toBeNull();
   });

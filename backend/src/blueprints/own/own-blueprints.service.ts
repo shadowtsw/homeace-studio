@@ -49,7 +49,7 @@ import type {
 } from "./own-blueprints.model";
 import {
   cleanNote,
-  planFor,
+  movePlanFor,
   plannedHistory,
   requireOwnSourceUrl,
   requireVersion,
@@ -223,7 +223,7 @@ export class OwnBlueprintsService {
 
   /**
    * Automations on older versions (frozen copies) and what moving each onto the newest means: the
-   * same `missing` / `unused` as {@link plan}, against the newest version as saved.
+   * same `missing` / `unused` as {@link plan}, against the newest version as saved (`movePlanFor`).
    */
   async behind(ref: BlueprintRef): Promise<BehindRow[]> {
     const history = await this.requireMainHistory(ref);
@@ -236,7 +236,7 @@ export class OwnBlueprintsService {
       const users = await this.usersOn({ domain: history.domain, path: version.copyPath });
       for (const entityId of users) {
         const { input } = await this.editor.getBlueprintUse(entityId);
-        rows.push({ entityId, number: version.number, ...planFor(latest.recipe, input) });
+        rows.push({ entityId, number: version.number, ...movePlanFor(latest.recipe, input) });
       }
     }
     return rows;

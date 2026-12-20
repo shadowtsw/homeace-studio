@@ -229,6 +229,7 @@ export const MESSAGE_ID = {
   blueprintOnOtherVersion: "BLUEPRINT_ON_OTHER_VERSION",
   blueprintUnfinished: "BLUEPRINT_UNFINISHED",
   blueprintVersionUnfinished: "BLUEPRINT_VERSION_UNFINISHED",
+  blueprintValueFixedOnly: "BLUEPRINT_VALUE_FIXED_ONLY",
   blueprintNotChecked: "BLUEPRINT_NOT_CHECKED",
   blueprintGoesAlongRefused: "BLUEPRINT_GOES_ALONG_REFUSED",
   blueprintCannotStay: "BLUEPRINT_CANNOT_STAY",

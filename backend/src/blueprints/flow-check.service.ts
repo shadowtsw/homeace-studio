@@ -25,7 +25,7 @@ import {
   HA_REASON_MAX_LENGTH,
 } from "./blueprints.constants";
 import type { BlueprintRepository, ValidateOptions } from "./repositories/blueprint.repository";
-import { triggerVariableRefusal } from "./trigger-variables";
+import { fixedOnlyIn, reasonOf } from "./trigger-variables";
 
 /** A flow made from a blueprint: the recipe, its values and the flow's own keys on top. */
 export type FilledFlow = {
@@ -42,7 +42,7 @@ export type FilledFlow = {
  * blueprint (measured on 2026.12.3 and 2025.8.0, scripts/ha-check "Unfinished steps"), so nobody is
  * treated more strictly than by HA: unknown kinds of a forum blueprint are HA's to judge.
  * Not asked: `mode`, `max` and what else stands beside the steps. HA does not check what a trigger
- * variable gets; `triggerVariableRefusal` does.
+ * variable gets; `fixedOnlyIn` does.
  */
 @Injectable()
 export class FlowCheckService {
@@ -65,7 +65,7 @@ export class FlowCheckService {
     }
     const answer = await this.ask(withVariables(lists, config));
     const refused = Object.entries(answer).find(([, { valid }]) => !valid);
-    if (!refused) return triggerVariableRefusal(recipe, config);
+    if (!refused) return reasonOf(fixedOnlyIn(recipe, config));
 
     const [list, { error }] = refused;
     const name = domain === BLUEPRINT_DOMAIN.script ? "sequence" : list;
