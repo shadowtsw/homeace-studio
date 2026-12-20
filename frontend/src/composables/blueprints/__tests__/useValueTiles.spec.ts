@@ -13,6 +13,7 @@ import { useValueTiles } from "../useValueTiles";
 
 const fields: Record<string, Partial<FormField>> = {
   wrong: { state: "wrong", problems: [{ code: "outOfRange" }] },
+  badDuration: { state: "wrong", problems: [{ code: "notADuration" }] },
   missing: { state: "missing", problems: [] },
   fine: { state: "ok", problems: [] },
 } as Record<string, Partial<FormField>>;
@@ -52,6 +53,13 @@ describe("useValueTiles", () => {
     const note = setup().noteOf("wrong");
     expect(note?.isWarning).toBe(true);
     expect(note?.text).not.toBe("");
+  });
+
+  it("says in one sentence that a duration HA cannot read is none", () => {
+    expect(setup().noteOf("badDuration")).toEqual({
+      text: "keine Dauer, die Home Assistant liest, zum Beispiel 0:05:00",
+      isWarning: true,
+    });
   });
 
   it("counts stored, changed and unfinished values as the entry's own", () => {

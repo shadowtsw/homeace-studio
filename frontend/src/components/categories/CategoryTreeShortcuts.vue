@@ -107,9 +107,15 @@ const brokenTitle = computed(() =>
   color: var(--ok);
 }
 
-.category-tree__broken {
+/* More specific than the faint symbols of CategoryTreeSpecial (`:deep(.mdi)`), or the sign stays pale */
+.category-tree__special .category-tree__broken.mdi {
   color: var(--err);
   font-size: 15px;
+}
+
+/* The same for the check of a clean check-up badge: it takes the badge's green (--ok) */
+.category-tree__special .category-tree__badge .mdi {
+  color: inherit;
 }
 
 .category-tree__count {

@@ -114,7 +114,7 @@
       <span
         class="fill-value__text"
         :class="{ 'fill-value__text--none': !text }"
-        :title="text || placeholder"
+        :title="fullText || text || placeholder"
         >{{ text || placeholder }}</span
       >
       <!-- Own steps leave one by one in the flow ("⋮" → Löschen), never all with one click -->
@@ -145,14 +145,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject } from "vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { DOMAIN_ICON } from "@/constants/domainIcons";
-import { useThingText } from "@/composables/blueprints/useThingText";
+import { useFillValueText } from "@/composables/blueprints/useFillValueText";
 import { useTypedText } from "@/composables/forms/useTypedText";
-import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { useTimeUnitWords } from "@/composables/texts/useTimeUnitWords";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe/recipe";
@@ -160,15 +159,12 @@ import {
   durationText,
   numberOption,
   parseDuration,
-  selectOptions,
   unitOf,
 } from "@/utils/blueprints/fillValues";
 import { useConditionalStore } from "@/stores/conditionalStore";
 import { conditionalOf } from "@/utils/blueprints/conditionalValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyFor } from "@/core/blueprints/import/selectors";
-import { selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
-import { SLOT_STEPS } from "../recipe/recipeMarks";
 
 /** The value line of a tile while filling in (0.17 scene A3, dummy version 74). */
 const props = defineProps<{
@@ -188,18 +184,21 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const conditionalStore = useConditionalStore();
-const flowTexts = useFlowTexts();
-const thingText = useThingText();
 const typed = useTypedText();
 
 const isRequired = computed(() => props.ingredient.role === INGREDIENT_ROLE.required);
 const isGiven = computed(
   () => !isEmptyFor({ selector: props.ingredient.selector, value: props.value }),
 );
-/** The page's places for own steps (RecipeView), for what an empty one runs. */
-const slots = inject(SLOT_STEPS, null);
 /** What the field shows: the value, else the default. */
 const shown = computed(() => (isGiven.value ? props.value : props.ingredient.default));
+const { text, fullText, placeholder, defaultText } = useFillValueText({
+  ingredient: () => props.ingredient,
+  names: () => props.names,
+  isGiven,
+  isRequired,
+  shown,
+});
 const unitWords = useTimeUnitWords();
 const unit = computed(() => unitOf(props.ingredient, unitWords.value));
 const helperId = computed(() => helperIdOf({ field: props.ingredient.field, value: props.value }));
@@ -208,49 +207,12 @@ const helperIcon = computed(
   () => DOMAIN_ICON[helperId.value?.split(".")[0] ?? ""] ?? "mdi-shape-outline",
 );
 
-const text = computed(() => {
-  if (props.ingredient.field === FIELD_KIND.select && typeof shown.value === "string") {
-    const option = selectOptions(props.ingredient).find((item) => item.value === shown.value);
-    if (option) return option.label;
-  }
-  if (!isGiven.value && isRequired.value) return "";
-  // A place left empty runs its default steps: say which (0.17-Fund 15, C)
-  if (props.ingredient.field === FIELD_KIND.slot && !isGiven.value) {
-    const left = slots?.defaultText?.(props.ingredient.key);
-    if (left) return left;
-  }
-  if (props.ingredient.field === FIELD_KIND.thing && isGiven.value) {
-    return thingText(shown.value);
-  }
-  return valueText({
-    ingredient: props.ingredient,
-    value: shown.value,
-    entityNames: props.names,
-    texts: flowTexts.value,
-    ownSteps: (count) => t("blueprints.fill.ownSteps", { count }, count),
-    yamlLines: (count) => t("blueprints.fill.yamlLines", { count }, count),
-  });
-});
-
-const placeholder = computed(() =>
-  isRequired.value ? t("blueprints.fill.missing") : t(selectorWordKey(props.ingredient)),
-);
-
 /** Typed right in the tile; things and choices come from the list and are cleared with "×". */
 const isTyped = computed(() => {
   const { number, boolean, time, duration, text, formula } = FIELD_KIND;
   const fields: string[] = [number, boolean, time, duration, text, formula];
   return fields.includes(props.ingredient.field);
 });
-const defaultText = computed(() =>
-  valueText({
-    ingredient: props.ingredient,
-    value: props.ingredient.default,
-    entityNames: props.names,
-    texts: flowTexts.value,
-  }),
-);
-
 function onNumber(event: Event): void {
   const raw = (event.target as HTMLInputElement).value;
   emit("update", raw === "" ? undefined : Number(raw));

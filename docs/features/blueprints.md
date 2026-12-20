@@ -141,7 +141,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts`, rows, menu and what is open in `composables/blueprints/useConditionalDraft.ts`, `useConditionalPopover.ts`, `useConditionalRequired.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
 | The list column "Passt zu: …" (A3 and A4), narrowed by the navigation; for a place for own steps: what becomes a step, click = end of the place, drag into it (Fund 21); a place without a lane says so (Fund 26) | `BlueprintFillList.vue` (with `FillListHelp.vue`: what the field asks for and its description; `FillOthersNote.vue`: the heading "Passt eigentlich nicht" and its reason), `composables/blueprints/useSlotList.ts`, `FillListRow.vue` (`blockedWhy`), `utils/blueprints/fillCandidates.ts` (`stepCandidatesFor`), `stores/blueprintFillStore.ts` (`registerSlotEnd`, `registerTileEnd`, `appendToSlot`, `appendAtTile`, kept in `utils/blueprints/slotEnds.ts`: the lane first, the tile while the flow is folded, Fund 37), `SlotLane.vue`, `useFlowEntityDrop.ts` (`appendTo`, from `composables/dragDrop/useEntityChoices.ts`) |
 | Value shapes (single, list), durations, home facts | `utils/blueprints/fillValues.ts` |
-| The value of a target: one more or one less entity, its words (0.17.1) | `utils/blueprints/targetValue.ts`, the words in every tile and place through `composables/blueprints/useThingText.ts`; what counts as empty: core `isEmptyFor` (`import/selectors.ts`), for all values at once `withoutEmptyValues` beside it |
+| The value of a target: one more or one less entity, its words (0.17.1) | `utils/blueprints/targetValue.ts`, the words in every tile and place through `composables/blueprints/useThingText.ts`; a tile shows two names and "+ n", its hover hint (`title`, the same one as for every other tile text) names all of them, "ohne …" too, at most 20 per list then "+ n" (0.17.3, Fund 60: `thingText` with `isFull`, `FillValue`); what counts as empty: core `isEmptyFor` (`import/selectors.ts`), for all values at once `withoutEmptyValues` beside it |
 | Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue` (tile texts in `useValueTiles.ts`), `EntryFlowTab.vue`, `draftsStore.blueprintValues` (what is changed while the values are saved stays a draft: `sendBlueprintValues`) |
 | "Blueprint holen" (A5): "Import Blueprint" link unpacked (`unpackImportLink`), link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
 | A5 steps (start, checking, refused, preview), save new / copy / replace | `stores/blueprintImportStore.ts` (`setInput` for the box), `components/blueprints/BlueprintImport.vue` (button in `BlueprintList.vue`; the lines of "Schau drauf" through `composables/blueprints/useLookText.ts`) |
@@ -1149,6 +1149,19 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **A tile dragged over the flow is refused with the reason** (0.17.0, Fund 43; before, nothing
   happened and nothing said so): `flowRefusalOf` in `useFlowEntityDrop.ts`. Not in `ONLY_ELSEWHERE`,
   since the groups of the card take that kind.
+- **A duration HA cannot read warns (0.17.3, Fund 68, 76):** a tile with a duration (`FIELD_KIND.duration`) that holds
+  "5 min" or the like shows `notADuration` under the value ("keine Dauer, die Home Assistant liest, zum Beispiel
+  0:05:00"), and only warns, like a number out of range: a blueprint may use the input only in a formula, which takes
+  "5 min", and where it is a duration HA refuses it when saving. `durationSeconds` in
+  `core/blueprints/form/durationValue.ts` reads what `cv.time_period` reads (HA 2026.12.3, asked in the container):
+  `0:05:00`, `00:05` (two parts are hours:minutes), signs (a negative offset is valid), spaces, `1e2`, seconds as number
+  or text, an object with days, hours, minutes, seconds, milliseconds (each a number or a text that is one). The tile
+  shows a stored value the way HA reads it (`durationText`: "00:05" → "0:05:00", `{minutes: "5"}` → "0:05:00",
+  fractions and a sign stay); what HA does not read stays as the text it is. Looking at a tile and leaving it never
+  changes the stored value (only a typed change emits). How the tile reads typed text (`parseDuration`, two parts
+  = minutes:seconds) is the owner's to decide. The "Home Assistant nimmt es trotzdem an" footer leaves such values
+  out (`FormModel.wrong`). Checks live in `valueChecks.ts`, re-exported by `formModel.ts`. Tests:
+  `durationValue.spec.ts`, `fillValues.spec.ts`, `useValueTiles.spec.ts`.
 
 ## Inputs shown only when (`visible`, HA 2026.11)
 

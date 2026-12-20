@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { durationSeconds } from "@/core/blueprints/form/durationValue";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import type { DeviceOption } from "@/services/blueprintsService";
 import type { EntityOption } from "@/types/editor";
@@ -9,6 +10,7 @@ import {
   durationText,
   homeFactsOf,
   parseDuration,
+  FULL_NAMES_MAX,
   thingText,
   selectOptions,
   thingIds,
@@ -88,6 +90,41 @@ describe("fillValues", () => {
     expect(parseDuration("90")).toEqual({ hours: 0, minutes: 0, seconds: 90 });
     expect(parseDuration("5 min")).toBeNull();
     expect(parseDuration("1:2:3:4")).toBeNull();
+  });
+
+  it("shows a stored duration the way HA reads it (0.17.3, Fund 76)", () => {
+    expect(durationText("00:05")).toBe("0:05:00");
+    expect(durationText({ minutes: "5" })).toBe("0:05:00");
+    expect(durationText("300")).toBe("0:05:00");
+    expect(durationText(300)).toBe("0:05:00");
+    expect(durationText("-0:30:00")).toBe("-0:30:00");
+    expect(durationText("1:2:3.5")).toBe("1:02:03.5");
+    expect(durationText({ seconds: 1, milliseconds: 500 })).toBe("0:00:01.5");
+  });
+
+  it("shows what HA does not read as it is written, and never a wrong value", () => {
+    expect(durationText("5 min")).toBe("5 min");
+    expect(durationText('{{ states("input_number.x") }}')).toBe('{{ states("input_number.x") }}');
+    expect(durationText({ hours: "{{ 1 }}" })).toBe("");
+    expect(durationText(undefined)).toBe("");
+  });
+
+  it("shows a text that means what the stored value means", () => {
+    for (const value of [
+      "00:05",
+      "-0:30:00",
+      "1:2:3.5",
+      "1e2",
+      " 5 ",
+      { minutes: "5" },
+      300,
+      { milliseconds: 250 },
+    ]) {
+      expect(durationSeconds(durationText(value))).toBeCloseTo(
+        durationSeconds(value) ?? Number.NaN,
+        6,
+      );
+    }
   });
 
   it("groups the entities of a device into the device's facts", () => {
@@ -198,6 +235,43 @@ describe("thingText", () => {
     expect(thingText({ value: ["light.a", "light.b", "light.c", "light.d"], ...words })).toBe(
       "Licht Keller, Licht Flur + 2",
     );
+  });
+
+  it("names every one for the hint on hovering (Fund 60)", () => {
+    const value = ["light.a", "light.b", "light.c", "light.d"];
+
+    expect(thingText({ value, isFull: true, ...words })).toBe(
+      "Licht Keller, Licht Flur, light.c, light.d",
+    );
+    expect(thingText({ value, ...words })).toBe("Licht Keller, Licht Flur + 2");
+  });
+
+  it("names areas, devices and what a target leaves out in full too", () => {
+    const value = {
+      area_id: ["a1", "a2"],
+      device_id: "d1",
+      exclude: { entity_id: ["light.a", "light.b", "light.c"] },
+    };
+    const named = {
+      ...words,
+      names: { ...names, a1: "Küche", a2: "Flur", d1: "Gerät", "light.c": "Licht Bad" },
+    };
+
+    expect(thingText({ value, ...named })).toBe(
+      "Gerät, Küche + 1, except Licht Keller, Licht Flur + 1",
+    );
+    expect(thingText({ value, isFull: true, ...named })).toBe(
+      "Gerät, Küche, Flur, except Licht Keller, Licht Flur, Licht Bad",
+    );
+  });
+
+  it("stops a very long list at the cap and counts the rest", () => {
+    const ids = Array.from({ length: FULL_NAMES_MAX + 7 }, (_, index) => `light.n${index}`);
+    const named = Object.fromEntries(ids.map((id, index) => [id, `L${index}`]));
+    const text = thingText({ value: ids, isFull: true, ...words, names: named });
+
+    expect(text.endsWith(`L${FULL_NAMES_MAX - 1} + 7`)).toBe(true);
+    expect(text.split(", ")).toHaveLength(FULL_NAMES_MAX);
   });
 
   it("is empty for none", () => {

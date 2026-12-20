@@ -18,7 +18,7 @@ import {
 import { inputStepOf, inputTypeOf } from "@/utils/flow/inputField";
 import { stateSuggestions } from "@/utils/flow/stateSuggestions";
 import { hasPunctuation } from "@/utils/flow/sentence";
-import { toggleItem } from "@/utils/list";
+import { togglePick } from "@/utils/flow/entityMatch";
 
 import { useAttributeChoices } from "./useAttributeChoices";
 import { useDurationInput } from "./useDurationInput";
@@ -230,7 +230,7 @@ export function useChipEditorValue({
 
   function pick(value: string): void {
     if (isMultiple.value) {
-      selected.value = toggleItem({ items: selected.value, item: value });
+      selected.value = togglePick({ items: selected.value, item: value, type: editor.value.type });
       return;
     }
 

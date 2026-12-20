@@ -2329,6 +2329,7 @@ const ru: MessageSchema = {
         outOfRange: "вне предусмотренного диапазона",
         notAnOption: "ни один из вариантов",
         wrongType: "не подходит к типу значения",
+        notADuration: "не длительность, которую читает Home Assistant, например 0:05:00",
       },
       wrongNote: "Замечание к {names}: Home Assistant всё равно примет это.",
       notInHa: "Ещё не в Home Assistant",

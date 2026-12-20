@@ -3,12 +3,13 @@ import { computed, reactive, ref, toRaw, watch } from "vue";
 import { fetchScene, saveScene, type SceneDevice, type SceneView } from "@/services/scenesService";
 import { useDraftsStore, type SceneEntities } from "@/stores/draftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
+import type { SentDraft } from "@/utils/drafts";
 import { domainOf, type SceneValue } from "@/utils/sceneValues";
 
 const same = (first: unknown, second: unknown): boolean =>
   JSON.stringify(first) === JSON.stringify(second);
 
-const valuesOf = (result: SceneView): SceneEntities =>
+export const valuesOf = (result: SceneView): SceneEntities =>
   Object.fromEntries(result.devices.map((d) => [d.entityId, d.values ?? {}]));
 
 /**
@@ -108,14 +109,30 @@ export function useSceneDraft({ sceneId }: { sceneId: () => string }) {
         entityId,
         send: () => saveScene({ entityId, entities: values, base }),
       });
-      const isEditedOn = sending.saved(valuesOf(result));
-      if (loadedId.value !== entityId) return;
-      if (isEditedOn) showBelowEdits(result);
-      else show(result);
+      showAnswer({ entityId, sending, result });
     } catch (error) {
       sending.failed();
       throw error;
     }
+  }
+
+  /**
+   * HA's answer to a save (or to "Alles rückgängig"): shown as the scene, or below the edits made
+   * while it saved, which stay. Another scene opened meanwhile: only its kept draft is done.
+   */
+  function showAnswer({
+    entityId,
+    sending,
+    result,
+  }: {
+    entityId: string;
+    sending: SentDraft<SceneEntities>;
+    result: SceneView;
+  }): void {
+    const isEditedOn = sending.saved(valuesOf(result));
+    if (loadedId.value !== entityId) return;
+    if (isEditedOn) showBelowEdits(result);
+    else show(result);
   }
 
   /** HA's answer to a save while the user edited further: it is the saved one, the edits stay. */
@@ -207,6 +224,7 @@ export function useSceneDraft({ sceneId }: { sceneId: () => string }) {
     deviceOf,
     load,
     show,
+    showAnswer,
     send,
     showChangeInHa,
     keepEditsInDrafts,

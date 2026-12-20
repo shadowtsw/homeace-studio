@@ -100,6 +100,11 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
 - **"Alles rückgängig"** goes back to how the scene was before its first automatic save
   (`draftsStore.sceneUndo`), also in HA. Only while the scene stays open: StudioView forgets it when
   another entry is selected.
+  What is changed while it saves stays (0.17.3, Fund 63): it goes through `drafts.sendScene` and `showAnswer`
+  like saving by hand, shows below HA's old state and is saved next (`useSceneEditor.spec.ts`).
+- **On to the next scene while it saves** (0.17.3, Fund 67): an edit made during the automatic save waits as a
+  draft; once the save ends and the editor shows another scene, `saveKept` in `useSceneAutoSave.ts` sends it from the
+  draft, so the list loses its dot. A refusal leaves the draft (dot stays, nothing is lost).
 
 ## Recipe: support a new device kind
 

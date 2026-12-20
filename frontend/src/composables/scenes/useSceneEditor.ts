@@ -66,7 +66,7 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
       isEditable: () => scene.view.value?.isEditable === true,
       entities: scene.entities,
       send: scene.send,
-      show: scene.show,
+      showAnswer: scene.showAnswer,
       onUndone: () => {
         preview.showAgain();
         toasts.show({ text: t("scene.toast.undoneAll", { name: entry.value.name }) });

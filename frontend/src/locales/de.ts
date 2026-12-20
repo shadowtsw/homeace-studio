@@ -2331,6 +2331,7 @@ export default {
         outOfRange: "außerhalb des vorgesehenen Bereichs",
         notAnOption: "keine der Möglichkeiten",
         wrongType: "passt nicht zur Art des Werts",
+        notADuration: "keine Dauer, die Home Assistant liest, zum Beispiel 0:05:00",
       },
       wrongNote: "Hinweis bei {names}: Home Assistant nimmt es trotzdem an.",
       notInHa: "Noch nicht in Home Assistant",
