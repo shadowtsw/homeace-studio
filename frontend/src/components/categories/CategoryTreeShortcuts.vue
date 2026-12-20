@@ -113,6 +113,11 @@ const brokenTitle = computed(() =>
   font-size: 15px;
 }
 
+/* The same for the check of a clean check-up badge: it takes the badge's green (--ok) */
+.category-tree__special .category-tree__badge .mdi {
+  color: inherit;
+}
+
 .category-tree__count {
   color: var(--faint);
   font-size: 12px;
