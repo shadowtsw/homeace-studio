@@ -8,7 +8,7 @@ const read = (path: string): string => readFileSync(join(SRC, path), "utf8");
 
 /** Where blocks of a flow stand one below the other (jsdom draws nothing, so the code is read). */
 const LISTS = [
-  ["components/flow/FlowView.vue", "flow-view__blocks"],
+  ["components/flow/FlowViewSection.vue", "flow-view__blocks"],
   ["components/flow/FlowBlockSlot.vue", "flow-block flow-block--slot flow-block--lane"],
   ["components/flow/FlowBlock.vue", "flow-block"],
   ["components/flow/FlowBlockBranches.vue", "flow-block__branch"],
