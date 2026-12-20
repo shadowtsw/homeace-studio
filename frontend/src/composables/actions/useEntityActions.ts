@@ -229,8 +229,7 @@ export function useEntityActions() {
 
     await run(async () => {
       for (const part of chunked({ items: entityIds, size: BULK_MAX })) {
-        const partResults = await updateEntities({ entityIds: part, changes });
-        results.push(...partResults);
+        results.push(...(await updateEntities({ entityIds: part, changes })));
       }
       toasts.show(bulkToast(results));
       if (changes.isFavorite !== undefined || changes.note !== undefined) await extras.load();
