@@ -53,6 +53,7 @@ import { nextTick, onMounted, ref, useTemplateRef } from "vue";
 
 import PopoverClose from "@/components/common/PopoverClose.vue";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
+import { useCloseWhenAnchorMoves } from "@/composables/panels/useCloseWhenAnchorMoves";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 
 /** One line of the menu; a note explains why something is not offered. */
@@ -168,15 +169,13 @@ onKeyStroke("Escape", () => emit("close"));
 // Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)
 usePageScrollLock();
 useEventListener(window, "resize", () => emit("close"));
-// It sits fixed in the window, so a scroll closes it; not right after a drop, when the page settles
-useEventListener(
-  document,
-  "scroll",
-  (event: Event) => {
-    if (!root.value?.contains(event.target as Node) && !drag.isSettling()) emit("close");
-  },
-  { capture: true, passive: true },
-);
+// It sits fixed in the window, so it closes when a scroll moved its anchor away; a scroll that
+// began before the click and arrives late does not (0.17.3). Not right after a drop either.
+useCloseWhenAnchorMoves({
+  anchor: () => props.anchor,
+  isIgnored: (event) => Boolean(root.value?.contains(event.target as Node)) || drag.isSettling(),
+  onClose: () => emit("close"),
+});
 </script>
 
 <style scoped>

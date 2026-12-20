@@ -344,6 +344,14 @@ works the same way everywhere in HomeAce, so what users learn in one place carri
   2026-12-17: `QuickMenu`, `EntityPickButton`, `FolderPathField`, `SceneDevicePicker`,
   `ListScopeTabs`, `LabelPicker`, `IconPicker`). Tests: `useAnchoredPlacement.spec.ts`,
   `RecipeViewWindowFollows.spec.ts`; the robot moves a tile with its window open (`pruefen`, case 101).
+- **The right-click menu closes only when its anchor really moved** (0.17.3, case 94 of 17.12.: a scroll that began
+  before the right click reports itself 13 to 45 ms after it and closed the menu). `QuickMenu` measures its anchor
+  when it opens and closes on a scroll only if the anchor is more than 4 px away from there
+  (`useCloseWhenAnchorMoves`; an anchor gone from the page counts as moved). Inventory of the other places that
+  close on a scroll: `EntityPickButton`, `FolderPathField`, `SceneDevicePicker` open by a click on their own
+  button and close on any scroll outside them; not changed (no report, their tests expect the close on any
+  scroll); `useCloseWhenFieldScrolls` (label and icon picker) already counts only a scroll that contains its field,
+  `useAnchoredPlacement` follows instead of closing. Test: `useCloseWhenAnchorMoves.spec.ts`; the robot: case 123.
 - While the folder tree of a `FolderPathField` is open, Escape closes only the tree, wherever the focus
   is (a capture listener on `window`; a click on an empty spot of the tree leaves the focus on the page),
   and the focus goes back to its button (review B4-01). Naming a new folder in the tree is the
