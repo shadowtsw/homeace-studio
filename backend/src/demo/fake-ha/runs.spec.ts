@@ -204,6 +204,36 @@ describe("FakeHa runs started with Ausführen (demo mode)", () => {
     expect(stateOf("script.run_probe")).toMatchObject({ state: "off", attributes: { current: 0 } });
   });
 
+  it("ends the runs of a flow saved with a change; saved as it was, they go on", async () => {
+    const config = { alias: "Run probe", triggers: [], actions: [SWITCH_ON] };
+    const { fake, stateOf, runs, press } = setup();
+    const save = (changed: Record<string, unknown> = {}) =>
+      fake.restPost({
+        path: "config/automation/config/run-probe",
+        body: { ...config, ...changed },
+      });
+    const answer = press();
+
+    save();
+    expect(await isAnswered(answer)).toBe(false);
+    expect(stateOf("automation.run_probe").attributes.current).toBe(1);
+
+    save({ actions: [SWITCH_ON, SWITCH_ON] });
+    expect(await isAnswered(answer)).toBe(true);
+    expect(stateOf("automation.run_probe").attributes.current).toBe(0);
+    expect(runs().at(-1)?.script_execution).toBe("cancelled");
+  });
+
+  it("ends the runs of a deleted flow", async () => {
+    const { fake, runs, runScript } = setup();
+    const answer = runScript();
+
+    fake.restDelete("config/script/config/run_probe");
+
+    expect(await isAnswered(answer)).toBe(true);
+    expect(runs("script", "run_probe").map((run) => run.state)).not.toContain("running");
+  });
+
   it("holds only so many runs at once, however high the flow's own limit is", () => {
     const { stateOf, press } = setup({ mode: "parallel", max: 100_000 });
 

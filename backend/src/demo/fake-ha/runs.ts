@@ -79,7 +79,7 @@ export function startDemoRun({
   });
 }
 
-/** Switching an automation or script off ends its runs, like in HA. */
+/** Switching an automation or script off, changing or deleting it ends its runs, like in HA. */
 export function stopDemoRuns({ ha, entityId }: DemoRunOptions): void {
   const flow = flowOf({ ha, entityId });
   if (!flow?.runs.length) return;
