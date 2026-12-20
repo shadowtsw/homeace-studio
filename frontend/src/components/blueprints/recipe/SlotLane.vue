@@ -3,7 +3,7 @@
        move by dragging (0.17.0, Fund 14) -->
   <div
     v-drop-zone="drops.zone"
-    class="slot-lane"
+    class="slot-lane flow-stack"
     :class="{ 'slot-lane--drop': dropSign?.isOk }"
     :data-drop-section="add?.section"
     :data-slot-lane="slotKey"
@@ -11,7 +11,7 @@
     <div
       v-if="add"
       ref="blocksEl"
-      class="slot-lane__blocks"
+      class="slot-lane__blocks flow-stack"
       :class="{ 'slot-lane__blocks--drop': drops.hoverKey.value === dropKey(add) }"
       :data-drop-key="dropKey(add)"
     >
@@ -87,39 +87,24 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const { ingredient, catalog, displayFlow, blocks, add, blockId, setSteps } = useLaneFlow({
+const { laneId, ingredient, catalog, displayFlow, blocks, add, blockId, setSteps } = useLaneFlow({
   slotKey: () => props.slotKey,
   slots: inject(SLOT_STEPS, null),
 });
 
 function onChange(change: FlowChange): void {
-  folds.follow(change);
+  // First: it keeps the folds of a deleted step for "Rückgängig"
   setSteps(change);
+  folds.follow(change);
 }
 
 // Folding and descriptions like in the flow (0.17.0, Funde 16/17), kept apart from the flow around
-const parentFolds = inject(FLOW_FOLDS, null);
-const folds = useFlowFolds({
-  flowId: computed(() => `${parentFolds?.flowId.value ?? "lane"}#${props.slotKey}`),
-  flow: displayFlow,
-  idPrefix: laneIdPrefix(props.slotKey),
-});
+const folds = useFlowFolds({ flowId: laneId, idPrefix: laneIdPrefix(props.slotKey) });
 const { describingId, startDescribing, describe, stopDescribing } = useBlockDescription({
   send: onChange,
 });
 
-const {
-  openEdit,
-  openEditor,
-  openMenu,
-  openAddMenu,
-  openBlockMenu,
-  openTypePicker,
-  closeAndEmit,
-  close,
-  apply,
-  applyArea,
-} = useFlowPopover({
+const { openEdit, openMenu, blockMenus, closeAndEmit, close, apply, applyArea } = useFlowPopover({
   catalog,
   isTechnicalDetailsVisible: computed(() => props.isTechnicalDetailsVisible),
   onChange,
@@ -181,10 +166,7 @@ provide(
 );
 provide(FLOW_EDITING, {
   isEditable,
-  openEditor,
-  openAddMenu,
-  openBlockMenu,
-  openTypePicker,
+  ...blockMenus,
   dropHoverKey: drops.hoverKey,
   dropOpenKeys: drops.openKeys,
   pressBlock: blockDrop.press,
@@ -201,12 +183,10 @@ provide(FLOW_EVENT_LINES, useEventCheckLines({ flow: displayFlow, isLane: true, 
 
 <style scoped>
 .slot-lane {
-  display: grid;
   gap: 8px;
 }
 
 .slot-lane__blocks {
-  display: grid;
   gap: 8px;
   border-radius: 10px;
 }

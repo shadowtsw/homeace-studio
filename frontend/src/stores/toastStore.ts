@@ -29,6 +29,7 @@ export const useToastStore = defineStore("toast", () => {
   const toasts = ref<Toast[]>([]);
   let nextId = 1;
 
+  /** Answers the message's ID, for `dismiss`. */
   function show({
     text,
     tone = "success",
@@ -39,13 +40,16 @@ export const useToastStore = defineStore("toast", () => {
     tone?: ToastTone;
     undo?: () => void;
     action?: ToastAction;
-  }): void {
-    // The same words twice at once say nothing new (e.g. several requests that got no answer).
-    if (toasts.value.some((toast) => toast.text === text && toast.tone === tone)) return;
+  }): number {
+    // The same words twice at once say nothing new (e.g. several requests that got no answer). With
+    // "Rückgängig" they do: each takes back its own (two blocks deleted one after the other)
+    const same = toasts.value.find((toast) => toast.text === text && toast.tone === tone);
+    if (same && !undo) return same.id;
 
     const id = nextId++;
     toasts.value = [...toasts.value, { id, text, tone, undo, action }];
     setTimeout(() => dismiss(id), durationOf({ tone, undo, action }));
+    return id;
   }
 
   function dismiss(id: number): void {

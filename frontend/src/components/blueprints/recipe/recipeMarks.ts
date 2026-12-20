@@ -54,6 +54,8 @@ export const RECIPE_MARKS: InjectionKey<RecipeMarks | null> = Symbol("recipeMark
 
 /** What a place's lane needs from the page: the steps of a place and where a change goes. */
 export type SlotSteps = {
+  /** The key of the flow the places stand in ("Rückgängig", folded blocks). */
+  flowId: () => string;
   /** The place's value as it is now (a list of steps, one step, or nothing). */
   valueOf: (key: string) => unknown;
   /** The new steps of a place; undefined leaves the value out (HA takes the default then). */

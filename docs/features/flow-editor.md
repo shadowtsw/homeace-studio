@@ -11,7 +11,7 @@ saves the whole config back to HA. No YAML in the UI.
 | What | File |
 | --- | --- |
 | Tab view: mode bar (in a blueprint's flow too: changed in an own one, else read-only with "legt die Blueprint fest"), three sections, the one popover for every editor and menu | `components/flow/FlowView.vue`; the popover and its menus in `composables/flow/useFlowPopover.ts`, the lines of a block's ⋮ in `useBlockMenu.ts`, the sections with their drop signs in `composables/flow/useFlowSections.ts` |
-| One block (recursive): icon, title, chips, the quiet line of fields at HA's default, "+ Option", ⋮ menu, branches, run state | `components/flow/FlowBlock.vue`; a chip and "+ Option" in `FlowBlockChip.vue`, the lines that say why it is only shown and the technical view in `FlowBlockHints.vue`, the run line in `FlowBlockRunNote.vue` |
+| One block (recursive): icon, title, chips, the quiet line of fields at HA's default, "+ Option", branches, run state | `components/flow/FlowBlock.vue`; copy, trash and ⋮ at its row in `FlowBlockButtons.vue`; a chip and "+ Option" in `FlowBlockChip.vue` (a formula inside it: `FlowChipFormula.vue`), the lines that say why it is only shown and the technical view in `FlowBlockHints.vue`, the run line in `FlowBlockRunNote.vue` |
 | The branches of a block: an option's two lists, "+ Option N" / "+ Sonst", the ⋮ at a branch's head, the note of a list without conditions | `components/flow/FlowBlockBranches.vue` (layout), `FlowBranchList.vue` (one list); adding, the menu and removing in `composables/flow/useFlowBranches.ts`, the note in `utils/flow/branchNotes.ts`; the types (`BranchPlace`, `BranchAdd`, `DisplayBranch`) in `types/flowBranches.ts` |
 | Popover / bottom sheet (≤ 560 px) for a value or a menu | `components/flow/ChipEditorPopover.vue` (+ `ChoiceList.vue`); the value and what "Übernehmen" sends in `composables/flow/useChipEditorValue.ts`, its parts in `useDurationInput.ts` (fields, before / after), `useValuesInput.ts` (several values) and `useRowsInput.ts` (one below the other), shown by `ValuesEditor.vue` and `RowsEditor.vue`; the placement next to the chip in `composables/panels/useAnchoredPlacement.ts` |
 | Entity editor | `components/flow/EntityPicker.vue`, `EntityPickerRow.vue`, `EntityPickerCriteria.vue` (area, label, kind chips); its state in `composables/flow/useEntityPicker.ts`, pure parts in `utils/entities/entityPicker.ts` |
@@ -19,7 +19,8 @@ saves the whole config back to HA. No YAML in the UI.
 | The line where a dragged block would go (flow and a place's own steps) | `components/flow/FlowInsertLine.vue` |
 | New automation / script (name + folder) | `components/flow/NewFlowDialog.vue` |
 | What FlowView provides to nested blocks | `components/flow/flowEditing.ts` (`FLOW_EDITING`, `FLOW_RUN_STATES`, `FLOW_FOLDS`); HA's editor page of the entry comes from the tab around it (`FLOW_HA_PAGE`, `EntryFlowTab`) |
-| Folding blocks with branches: state per entry, following the user's changes, a run, a shown place and a resting drag open them | `composables/flow/useFlowFolds.ts`, kept in `stores/flowFoldsStore.ts` (preference `flowFolded`); the one line in `utils/flow/foldState.ts`, the marks in `utils/flow/foldMarks.ts` |
+| Folding blocks with branches: state per entry, following the user's changes, a run, a shown place and a resting drag open them | `composables/flow/useFlowFolds.ts`, kept in `stores/flowFoldsStore.ts` (preference `flowFolded`; what the app opened, for the view only); a run in `composables/flow/useRunFolds.ts`, a place in `composables/blueprints/useFlowSection.ts`; the one line in `utils/flow/foldState.ts`, the marks in `utils/flow/foldMarks.ts` |
+| "Rückgängig" after "Löschen" (0.17.1): the message, the part's place while the flow changes on, the folds | `stores/flowUndoStore.ts`; pure parts in `utils/flow/removedPart.ts` (which change removes a part, where it belongs now) and `utils/flow/putBack.ts` (a flow kept as one config), an own blueprint in `utils/blueprints/ownPutBack.ts` |
 | A block's description (HA's `alias`) typed in its head | `composables/flow/useBlockDescription.ts`, `components/common/InlineNameInput.vue` (`limit`, `isClearable`); the limit and the backend's check in `core/flow/descriptions.ts` |
 | Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `devices.ts` (device blocks), `templateAction.ts` (an action named by a template), `keptParts.ts` (formulas for a whole part, `enabled`, short forms), `optionsPlace.ts` (fields under `options`), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `stateTexts.ts`, `context.ts` |
 | Which editor a value gets | `utils/flow/valueEditors.ts` (`editorForSelector`, `classicFieldEditor`) |
@@ -299,9 +300,10 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   "Löschen" (`move`, `duplicate`, `remove` on the `choose` list; "Sonst" is `set` to `undefined`, which
   takes the key out). No "Umbenennen" or "Notiz" like HA (owner 18.12.: later, as "Beschreibung").
 - **Löschen like a block's:** no question; its second line says beforehand what goes ("Mit 6 Bausteinen
-  darin.", in an own blueprint also the ingredients, `removeNote` with the branch's path); "Verwerfen"
-  in the save footer brings it back (layout.md "Undo after a drop"). After "Sonst" went, "+ Sonst" is
-  offered again.
+  darin.", in an own blueprint also the ingredients, `removeNote` with the branch's path); the message
+  "Gelöscht" brings it back ([Copy and delete at the row](#copy-and-delete-at-the-row)). After "Sonst"
+  went, "+ Sonst" is offered again. A branch has no buttons of its own at the row, only its ⋮: the
+  owner's rule of 19.12. was measured for blocks.
 - **The last option stays:** its "Löschen" is grey with the reason ("Eine Option bleibt: …", like the
   helper's dropdown). The whole block goes through its own ⋮.
 - **No condition is met (HA):** HA takes an empty list of conditions as true. An option without one is
@@ -382,17 +384,29 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   folds too); a new block opens the blocks around its list, so nothing lands out of sight ("Wohin
   genau?" offers the branches of a folded block too). A block moved in HA starts open. **A new change
   type that moves blocks between lists needs its case in `remapFolded`.**
+- **The app opens, it never folds by itself** (0.17.1, Fund 46, owner 19.12.: "in details bestehen
+  bleiben"; replaces the rule of 14.12. and 15.12., folded again as soon as nothing was shown). What a
+  run or "Zur Stelle" opened stays open **for the view only**: until the user folds it or leaves the
+  page. The kept state does not change, so the next time the entry is folded as the user had it.
+  - Where: `openedOf` in `flowFoldsStore`, beside the kept state, never written to the browser. Not in
+    `useFlowFolds`: a change of the tab builds the flow anew. A block is folded when it is kept folded
+    and not opened for the view. The user's changes take both along (`follow`, "Rückgängig" too); a new
+    step in a block that stands open for the view does not give up the user's fold.
+  - The end: `useDetailLeaving` (in `StudioView`) knows the open page (entry, blueprint, filling in …)
+    and calls `endView` when another one opens. Tabs, and the navigation beside an open page, do not
+    count.
 - **A run** shown on the flow ("Im Ablauf zeigen") opens the folded blocks it went into (status other
-  than not reached, not taken, disabled, not fired) **for the view only** (`openForRun`): the kept state
-  does not change, a click on the arrow folds it again, and without a run shown they are folded as
-  before. A look into a run never overwrites what the user folded (Leitstand 14.12.).
-- **A place a blueprint page points at** (0.17.0, Fund 25): the same for the view only
-  (`openForPlace`, option `showBlock` of `useFlowFolds`, FlowView's prop `showBlockId`). A
-  tile clicked in `RecipeView` (also ▲ ▼ in a tile's window) makes the step of its place the shown
-  one; the folded blocks around it (`blocksAround`) are open as long as it is shown. Another tile or
-  none: they are folded again as the user kept them; a click on the arrow also ends that view. It
-  works at once (`flush: "sync"`), so the page can scroll to the place right after. Both sources
-  (`openForRun`, `openForPlace`) share `isOpenForView`, `toggle` and `follow`.
+  than not reached, not taken, disabled, not fired): `useRunFolds` in `EntryFlowTab`. "Ausblenden" only
+  takes the marks away; another run opens its blocks too. The states are worked out anew with every
+  change of the flow, every step of a running run and every change of the tab, so **only a block the run
+  reaches newly** opens then: what the user folded stays folded. `reachedBefore` keeps what this showing
+  (`tracesStore.showings`) had reached, by the places the run names itself, so a moved block does not
+  look newly reached. A click on "Im Ablauf zeigen" counts anew, also for the same run.
+- **A place a blueprint page points at** (0.17.0, Fund 25): `openAround` in `useFlowSection` opens the
+  folded blocks around it (`blocksAround`) and the section "Ablauf" itself. Every jump does ("Zur
+  Stelle", ▲ ▼ in a tile's window), also a second one to a step the user folded away since; a step that
+  becomes the current one without a jump does too. It works at once (`flush: "sync"`), so the page can
+  scroll to the place right after.
 - **Resting while dragging** (F2): a drag that stays ~0.7 s (`FOLD_DWELL_MS`) on a folded block's head
   opens it, and it stays open; the head shows a dotted frame meanwhile. The one place is
   `useFlowFolds.dwellOver(element)` / `endDwell()`: a drag onto the flow calls it on every move with the
@@ -828,7 +842,8 @@ decisions F1, F2, F4 (14.12.).
   (`landingOf`: a place further down its own list, or a list inside a block further down, moves up by
   one). `applyFlowChange` takes it out and puts it in, the folded blocks go along (`remapFolded`), an
   own blueprint counts it as "verschoben" (`FLOW_OP.moved`). Only the draft changes: "Verwerfen" takes it
-  back, no own undo (an editor with a save footer, see layout.md "Undo after a drop").
+  back, no own undo (an editor with a save footer, see layout.md "Undo after a drop"; only "Löschen"
+  has one).
 - **Without dragging (F1):** the block menu has "Verschieben nach …" below "Nach oben / Nach unten"
   (`useFlowPopover` option `onMoveTo`). A second menu at the same place lists every list of the block's
   kind under "Ans Ende von …": a section by its name ("Abschnitt"), a branch as "Zweig „Dann“" with its
@@ -839,6 +854,40 @@ decisions F1, F2, F4 (14.12.).
   that place). Where what lives: `composables/dragDrop/useFlowBlockDrop.ts` (zone, signs, line, menu; the place under the pointer and
   its line in `utils/flow/insertPlace.ts`),
   `useFlowDrops.ts` (one drop place for entities and blocks of a flow).
+
+## Copy and delete at the row
+
+Owner, 19.12.2026 (0.17.1): copying and deleting took two clicks, through the ⋮.
+
+- **The buttons** (`FlowBlockButtons.vue`): copy and trash before the ⋮, on hover and keyboard focus
+  like the ⋮. They are the lines "Duplizieren" and "Löschen" of the ⋮ (`useBlockMenu.buttonsOf`,
+  handed down as `FLOW_EDITING.blockButtons`): a line that is missing or grey there (a place of a
+  blueprint has no "Duplizieren") is missing or grey here. No buttons where the flow is only read.
+- **One rule for the whole flow:** copy from 800 px of the flow's own width (`container: flow` on
+  `.flow-view`, not the window: the column is narrower), below that only the trash. Per row the
+  buttons would come and go from block to block. Touch: only the ⋮, two small buttons side by side
+  are no target for a finger.
+- **Own blueprint:** what goes along ("Damit fällt auch „Lampe“ weg.") is said on the trash before the
+  click, as its tooltip and label. It is worked out once the pointer or the focus is there
+  (`hasNote`): it looks through the whole recipe.
+- **"Gelöscht" with "Rückgängig"** (`flowUndoStore`), after a block, an option or "Sonst" went, by the
+  trash or the ⋮, in the flow editor, an own blueprint and a place for own steps. Every owner of a
+  flow tells the store **every** change with `changed`, before the folded blocks follow it
+  (`FlowView` sends the change to its owner first, then `folds.follow`). "Sonst" is a `set` to
+  `undefined`; `isBranch` tells it from a value that goes.
+- **It never takes back later work:** nothing changed since, the flow is exactly the one before
+  (nothing is left unsaved). Else the part alone goes back (change type `putBack`), at the place that
+  followed every change meanwhile (`followPart`): other blocks moved, copied, deleted or put back, its
+  own surroundings moved. Two blocks deleted side by side come back in their order, whichever goes
+  first. Its folds come back with it, in an own blueprint the ingredients too.
+- **When it does not go cleanly, nothing changes** and the message says so ("Geht nicht mehr
+  rückgängig: …", `flow.undo.tooLate`): what was around it is gone too, a new "Sonst" with steps
+  stands there, a trigger ID it asks for has another name by now, HA has another version of the flow;
+  own blueprint: one of its ingredients was made fixed or its key is taken, a place was made or undone.
+- **The offer ends** with saving (at the start), "Verwerfen" and a deleted entry (`drop`, with the
+  flow's places `<flow>#<place>`). It lives in a store, so it works from another tab or entry; only a
+  place's steps end with their page, their values live there.
+- **A new change type** needs its case in `followPart`, next to `remapFoldedAfter`.
 
 ## Related
 

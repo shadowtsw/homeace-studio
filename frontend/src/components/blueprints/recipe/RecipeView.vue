@@ -56,7 +56,6 @@
         :is-editable="isAuthoring"
         :is-technical-details-visible="isTechnicalDetailsVisible"
         :catalog="catalog"
-        :show-block-id="currentBlock"
         :area-id="null"
         :remove-note="isAuthoring ? removeNote : undefined"
         :block-extras="blockExtras"
@@ -237,6 +236,7 @@ const show = useRecipeShow({
   markedFixed,
   places,
   blockOfFixed: (path) => fixedByPath.value.get(path)?.blockId ?? null,
+  openAround: (blockId) => openAround(blockId),
 });
 const {
   placeIndex,
@@ -258,12 +258,10 @@ const { openTile, jumpToTile, openFixedTile, pickPlace, pickFixed } = useRecipeT
 });
 // Filling in: rows of the list onto a tile (0.17-Fund 2), the tile of a place to its place (Fund 26)
 const tileDrop = useFillTileDrop({ places });
-const { stepCount, isFlowShown, toggleFlow, openFlow } = useFlowSection({
+const { stepCount, isFlowShown, toggleFlow, openAround } = useFlowSection({
+  flowId: () => props.flowId,
   flow: displayFlow,
   pointedAt: currentBlock,
-});
-watch([marked, markedFixed], ([key, path]) => {
-  if (key || path) shownStep.value = null;
 });
 
 /**
@@ -285,7 +283,6 @@ function goTo(target: ShareTarget): void {
     marked.value = null;
     markedFixed.value = null;
     tileWindow.value = null;
-    openFlow();
     showStep(target.blockId);
   }
 }
@@ -327,6 +324,7 @@ const {
 // The flow editor on an own blueprint (scene E2)
 const { onFlowChange, removeNote, askThing, editFixedValue } = useRecipeFlowEdit({
   draft: () => props.draft,
+  flowId: () => props.flowId,
   recipe: () => props.recipe,
   root,
   flowView,
@@ -378,6 +376,7 @@ provide(RECIPE_MARKS, {
 });
 provide(TILE_PLACES, { has: hasPlace, jump: jumpToTile });
 provide(SLOT_STEPS, {
+  flowId: () => props.flowId,
   valueOf: (key) => props.values?.[key],
   set: (key, steps) => emit("set-value", key, steps),
   ingredientOf: (key) => byKey.value.get(key) ?? null,

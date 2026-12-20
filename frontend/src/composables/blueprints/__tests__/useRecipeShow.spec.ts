@@ -20,7 +20,9 @@ function setup() {
     <div data-block-id="actions.1"></div><div data-block-id="actions.2.then.0"></div></div>`;
   const marked = ref<string | null>("a");
   const markedFixed = ref<string | null>(null);
+  const openAround = vi.fn<(blockId: string) => void>();
   const show = useRecipeShow({
+    openAround,
     root: ref(document.getElementById("root")),
     marked,
     markedFixed,
@@ -28,7 +30,7 @@ function setup() {
     blockOfFixed: (path) => (path === "p" ? "actions.1" : null),
   });
 
-  return { show, marked, markedFixed };
+  return { show, marked, markedFixed, openAround };
 }
 
 const scrolledTo = () =>
@@ -48,6 +50,22 @@ describe("useRecipeShow", () => {
     // The page then marks "b"; its first place is the current one
     marked.value = "b";
     expect(show.placeIndex.value).toBe(0);
+  });
+
+  it("opens the way with every jump, also a second one to the same place (0.17.1)", () => {
+    const { show, openAround } = setup();
+
+    show.showIngredient("b");
+    show.showIngredient("b");
+    show.showStep("actions.2.then.0");
+    show.showFixed("p");
+
+    expect(openAround.mock.calls.flat()).toEqual([
+      "actions.1",
+      "actions.1",
+      "actions.2.then.0",
+      "actions.1",
+    ]);
   });
 
   it("knows no place for an ingredient the flow does not use, and does not jump", async () => {

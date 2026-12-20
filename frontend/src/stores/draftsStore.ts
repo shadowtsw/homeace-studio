@@ -9,6 +9,8 @@ import { dropFrom, isSameData, keepIn, type Draft, type KeepOptions } from "@/ut
 import { plainCopy } from "@/utils/plainCopy";
 import type { SceneValue } from "@/utils/sceneValues";
 
+import { useFlowUndoStore } from "./flowUndoStore";
+
 /** What a scene sets per device, in the order of its rows. */
 export type SceneEntities = Record<string, SceneValue>;
 
@@ -59,9 +61,10 @@ export const useDraftsStore = defineStore("drafts", () => {
     blueprintValues.value = keepIn(blueprintValues.value, options);
   }
 
-  /** The values are saved or thrown away. */
+  /** The values are saved or thrown away, and "Rückgängig" in their places with them. */
   function dropBlueprintValues(entityId: string): void {
     blueprintValues.value = dropFrom(blueprintValues.value, entityId);
+    useFlowUndoStore().drop(entityId);
   }
 
   /** Keeps the edited settings; edited back to what HA has, nothing is left to save. */

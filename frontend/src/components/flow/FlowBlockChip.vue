@@ -26,27 +26,13 @@
         {{ item }}
       </span>
     </template>
-    <!-- A formula (#7): a simple pattern in words, any other one as it is written -->
-    <template v-else-if="formulaWords">
-      <span v-if="formulaWords.before" class="flow-block-chip__word">{{
-        formulaWords.before
-      }}</span>
-      <span class="flow-block-chip__ref">{{ formulaLook?.name }}</span>
-      <span v-if="formulaWords.after" class="flow-block-chip__word">{{ formulaWords.after }}</span>
-    </template>
-    <template v-else-if="formulaLook">
-      <span
-        class="mdi flow-block-chip__fx"
-        :class="formulaLook.hasUnknown ? 'mdi-alert-circle-outline' : 'mdi-function-variant'"
-      />
-      <span class="flow-block-chip__code">{{ text }}</span>
-    </template>
+    <FlowChipFormula v-else-if="formulaLook" :look="formulaLook" :text="text" />
     <template v-else>{{ text }}</template>
   </component>
   <!-- Its own button next to the chip: the chip itself opens the editor -->
   <button
     v-if="isLong"
-    class="flow-block-chip__more"
+    class="text-link flow-block-chip__more"
     type="button"
     :aria-expanded="isExpanded"
     @click="isExpanded = !isExpanded"
@@ -60,6 +46,8 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { BlockChip, FormulaLook } from "@/types/editor";
+
+import FlowChipFormula from "./FlowChipFormula.vue";
 
 /** A long entity list shows this many names, the rest unfolds (owner 28.11., ~80 batteries). */
 const LIST_PREVIEW = 5;
@@ -106,27 +94,6 @@ const shownItems = computed(() =>
     : (props.items ?? []),
 );
 
-/** Stands for the entity's name while the sentence around it is split. */
-const NAME_MARK = String.fromCodePoint(0xe000);
-
-/**
- * "Wert von {name}" / "{name} ist an": the words before and after the name, in the UI language. The
- * space toward the name stays, so screen readers and copying read words, not "Wert vonSoll" (the
- * chip's gap draws the room; a space at a line's end shows nothing).
- */
-const formulaWords = computed(() => {
-  const look = props.formulaLook;
-  if (!look || look.kind === "formula") return null;
-
-  const [before = "", after = ""] = t(`flow.formula.${look.kind}`, { name: NAME_MARK }).split(
-    NAME_MARK,
-  );
-  return {
-    before: before.trim() === "" ? "" : `${before.trim()} `,
-    after: after.trim() === "" ? "" : ` ${after.trim()}`,
-  };
-});
-
 /**
  * The formula itself on hover, since the chip shows words, or cuts a long one that has no window to
  * show it; and why it is red.
@@ -155,7 +122,6 @@ const formulaTitle = computed(() => {
   background: var(--sunken);
   font-size: 13.5px;
   font-weight: 600;
-  overflow-wrap: anywhere;
 }
 
 button.flow-block-chip {
@@ -178,17 +144,7 @@ button.flow-block-chip {
 
 .flow-block-chip__more {
   padding: 2px 4px;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
   font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.flow-block-chip__more:hover {
-  text-decoration: underline;
 }
 
 /* Names an entity HA no longer has (check-up): red. */
@@ -288,44 +244,30 @@ button.flow-block-chip--default:hover {
   color: var(--err);
 }
 
-/* A formula (#7): the words around a name step back like a label, the name reads like an entity. */
-.flow-block-chip__word {
-  color: var(--muted);
-  font-weight: 500;
-}
-
-/* Any other formula: as written, on one line, cut at the chip's end (the window shows all). */
+/* A formula as it is written, on one line (FlowChipFormula) */
 .flow-block-chip--formula {
   align-items: center;
   max-width: min(100%, 520px);
 }
 
-.flow-block-chip__code {
-  min-width: 0;
-  overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.flow-block-chip__fx {
-  flex: none;
-  color: var(--muted);
-}
-
-.flow-block-chip--gone .flow-block-chip__fx,
-.flow-block-chip--gone .flow-block-chip__word {
-  color: var(--err);
-}
-
 .flow-block-chip__label {
-  /* A long value may wrap; the short label in front of it must not break mid-word. */
+  /* A long value may wrap; a label only when it is longer than this (a script's own field name). */
   flex: none;
-  white-space: nowrap;
+  max-width: 220px;
   color: var(--muted);
   font-size: 12px;
   font-weight: 500;
+}
+
+/* A narrow block leaves the value no room beside its label: it goes on right after it, like text
+   (0.17.1, Fund 49) */
+@container flow-head (max-width: 440px) {
+  .flow-block-chip:not(.flow-block-chip--list, .flow-block-chip--add) {
+    display: inline-block;
+  }
+
+  .flow-block-chip__label {
+    margin-right: 5px;
+  }
 }
 </style>

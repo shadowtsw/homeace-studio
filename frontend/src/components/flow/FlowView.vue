@@ -1,7 +1,8 @@
 <template>
   <!-- Plain entities from the list can be dropped on the sections and their branches, and the
-       flow's own blocks moved between them (0.17.0, Fund 14). -->
-  <div v-drop-zone="drops.zone" class="flow-view">
+       flow's own blocks moved between them (0.17.0, Fund 14). Its width decides which buttons
+       every block shows (a CSS container, FlowBlockButtons). -->
+  <div v-drop-zone="drops.zone" class="flow-view" :data-flow-id="entityId">
     <!-- Loading: a thin bar at the top (styles/busy.css) next to the text -->
     <div v-if="isLoading" class="busy-bar" aria-hidden="true" />
     <p v-if="isLoading" class="flow-view__state">{{ t("flow.loading") }}</p>
@@ -48,7 +49,7 @@
           </span>
         </div>
         <div
-          class="flow-view__blocks"
+          class="flow-view__blocks flow-stack"
           :class="{ 'flow-view__blocks--drop': drops.hoverKey.value === dropKey(section.add) }"
           :data-drop-key="dropKey(section.add)"
         >
@@ -161,8 +162,6 @@ const props = defineProps<{
   removeNote?: (part: { id: string }) => string | null;
   /** More lines of the block menu and the type picker (an own blueprint, 0.17-Fund 15). */
   blockExtras?: BlockExtras;
-  /** The step a blueprint page points at: the folded steps around it are open while it is. */
-  showBlockId?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -181,17 +180,13 @@ const readOnlyNote = computed(() => {
 });
 
 // Folded blocks (0.17.0, Fund 16): kept per entry; they follow the user's own changes
-const folds = useFlowFolds({
-  flowId: toRef(props, "entityId"),
-  flow,
-  runStates: toRef(props, "runStates"),
-  showBlock: toRef(props, "showBlockId"),
-});
+const folds = useFlowFolds({ flowId: toRef(props, "entityId") });
 
 /** Every change of the flow goes out here, so the folded blocks go along with it. */
 function sendChange(change: FlowChange): void {
-  folds.follow(change);
+  // First: the owner keeps the folds of a deleted block for "Rückgängig" (`flowUndoStore`)
   emit("change", change);
+  folds.follow(change);
 }
 
 // The description typed in a block's head (0.17.0, Fund 17): HA's alias of the block
@@ -200,27 +195,17 @@ const { describingId, startDescribing, describe, stopDescribing } = useBlockDesc
 });
 
 // The popover: value editors and the menus of the blocks
-const {
-  openEdit,
-  openEditor,
-  openMenu,
-  openAddMenu,
-  openBlockMenu,
-  openTypePicker,
-  closeAndEmit,
-  close,
-  apply,
-  applyArea,
-} = useFlowPopover({
-  catalog: toRef(props, "catalog"),
-  isTechnicalDetailsVisible: toRef(props, "isTechnicalDetailsVisible"),
-  onChange: sendChange,
-  removeNote: toRef(props, "removeNote"),
-  onDescribe: startDescribing,
-  onMoveTo: (options) => blockDrop.openMoveMenu(options),
-  extras: toRef(props, "blockExtras"),
-  flow,
-});
+const { openEdit, openEditor, openMenu, blockMenus, closeAndEmit, close, apply, applyArea } =
+  useFlowPopover({
+    catalog: toRef(props, "catalog"),
+    isTechnicalDetailsVisible: toRef(props, "isTechnicalDetailsVisible"),
+    onChange: sendChange,
+    removeNote: toRef(props, "removeNote"),
+    onDescribe: startDescribing,
+    onMoveTo: (options) => blockDrop.openMoveMenu(options),
+    extras: toRef(props, "blockExtras"),
+    flow,
+  });
 
 /** The page may open the value editor of a chip itself (an own blueprint's window: "Wert ändern"). */
 defineExpose({ openEditor, openMenu, close });
@@ -269,10 +254,7 @@ provide(
 );
 provide(FLOW_EDITING, {
   isEditable: toRef(props, "isEditable"),
-  openEditor,
-  openAddMenu,
-  openBlockMenu,
-  openTypePicker,
+  ...blockMenus,
   dropHoverKey: drops.hoverKey,
   dropOpenKeys: drops.openKeys,
   pressBlock: blockDrop.press,
@@ -301,6 +283,7 @@ watch(
 
 <style scoped>
 .flow-view {
+  container: flow / inline-size;
   position: relative;
 }
 
@@ -328,7 +311,6 @@ watch(
   --section-color: var(--flow-then);
   --section-on: var(--on-flow-then);
   --section-soft: var(--flow-then-soft);
-
   position: relative;
   padding: 0 0 24px 30px;
 }
@@ -422,7 +404,6 @@ watch(
 }
 
 .flow-view__blocks {
-  display: grid;
   gap: 8px;
 }
 

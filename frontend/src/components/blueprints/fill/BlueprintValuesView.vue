@@ -112,6 +112,7 @@ import { useBlueprintFillStore, type FillSession } from "@/stores/blueprintFillS
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useDraftsStore } from "@/stores/draftsStore";
+import { useFlowUndoStore } from "@/stores/flowUndoStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
@@ -141,6 +142,7 @@ const versions = useBlueprintVersionsStore();
 const drafts = useDraftsStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
+const flowUndo = useFlowUndoStore();
 
 /** What HA has stored, with the blueprint it comes from. */
 const stored = ref<BlueprintFlowValues | null>(null);
@@ -314,13 +316,7 @@ watch(
   },
   { immediate: true },
 );
-watch(
-  filling,
-  (move) => {
-    if (move) void blueprints.read(move.target);
-  },
-  { immediate: true },
-);
+watch(filling, (move) => move && void blueprints.read(move.target), { immediate: true });
 
 // Saving ends a run in progress: the save line says so while one runs (point 11)
 const { isRunning } = useRunningNote({
@@ -333,6 +329,8 @@ async function save(): Promise<void> {
   const entityId = props.entry.entityId;
   const wasStill = standStill.value.length > 0;
   const next = withoutEmptyValues(values.value);
+  // "Rückgängig" while it is being saved would be lost with the draft
+  flowUndo.drop(entityId);
   if (filling.value) {
     // Saving the values for the newest version is what moves it onto that one
     const isMoved = await versions.finishFilling(next);

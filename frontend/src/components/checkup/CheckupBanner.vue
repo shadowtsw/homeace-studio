@@ -179,6 +179,8 @@ function olderText(finding: CheckupFinding): string {
   border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line));
   border-radius: 12px;
   background: var(--warn-soft);
+  /* A long entity ID breaks instead of widening the whole details column (Fund 49) */
+  overflow-wrap: anywhere;
 }
 
 .checkup-banner__item--gone {

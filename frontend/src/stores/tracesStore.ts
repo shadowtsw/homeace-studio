@@ -10,6 +10,8 @@ export const useTracesStore = defineStore("traces", () => {
   const hasError = ref(false);
   /** The run the flow shows on its blocks ("Im Ablauf zeigen"); null shows the plain flow. */
   const shownRunId = ref<string | null>(null);
+  /** Counts each "Im Ablauf zeigen": the folded blocks a run reached open once per showing. */
+  const showings = ref(0);
   /** The entry the next answer is for; answers for an older one are dropped. */
   let wanted: string | null = null;
   /** Counts the requests: an older answer never replaces a newer one (a run's start and end). */
@@ -67,6 +69,7 @@ export const useTracesStore = defineStore("traces", () => {
 
   function showOnFlow(runId: string | null): void {
     shownRunId.value = runId;
+    if (runId !== null) showings.value += 1;
   }
 
   return {
@@ -74,6 +77,7 @@ export const useTracesStore = defineStore("traces", () => {
     isLoading,
     hasError,
     shownRunId,
+    showings,
     load,
     refresh,
     refreshRuns,

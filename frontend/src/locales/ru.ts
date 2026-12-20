@@ -741,6 +741,11 @@ const ru: MessageSchema = {
       describeTooLong:
         "Не больше {max} символов, сейчас {count}. Enter примет, когда станет короче.",
     },
+    /** After "Löschen" of a block, an option or "Sonst" (0.17.1); the button is `toast.undo`. */
+    undo: {
+      deleted: "Удалено",
+      tooLate: "Отменить уже нельзя: логика с тех пор изменилась. Она останется такой, как сейчас.",
+    },
     branch: {
       menuLabel: "Меню «{name}»",
       addOption: "Вариант {number}",

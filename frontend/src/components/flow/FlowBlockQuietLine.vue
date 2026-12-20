@@ -44,3 +44,14 @@ const chips = computed(() => [
 /** An ID that is an ingredient of a blueprint is set where the blueprint is used, not here. */
 const canOpen = (chip: BlockChip): boolean => props.isEditable && Boolean(chip.edit) && !chip.input;
 </script>
+
+<style scoped>
+.flow-block__defaults {
+  display: flex;
+  flex: 0 0 100%;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  /* The text starts below the title, not the padding of the first chip. */
+  margin: -2px 0 0 -7px;
+}
+</style>

@@ -11,6 +11,8 @@ type UseRecipeShowOptions = {
   places: Readonly<Ref<readonly RecipePlace[]>>;
   /** The step that holds a fixed value, by the value's path. */
   blockOfFixed: (path: string) => string | null;
+  /** Opens what hides a step, before the jump to it (`useFlowSection`). */
+  openAround: (blockId: string) => void;
 };
 
 /**
@@ -25,6 +27,7 @@ export function useRecipeShow({
   markedFixed,
   places,
   blockOfFixed,
+  openAround,
 }: UseRecipeShowOptions) {
   /** Which place was picked, and of which ingredient: it holds only while that one is marked. */
   const pickedIndex = ref(-1);
@@ -37,6 +40,10 @@ export function useRecipeShow({
   /** A step shown from the share page (an action name, a formula): framed until something is marked. */
   const shownStep = ref<string | null>(null);
 
+  watch([marked, markedFixed], ([key, path]) => {
+    if (key || path) shownStep.value = null;
+  });
+
   const placesOf = (key: string): RecipePlace[] =>
     places.value.filter((place) => place.key === key);
   const markedPlaces = computed(() => (marked.value ? placesOf(marked.value) : []));
@@ -45,7 +52,7 @@ export function useRecipeShow({
     // one is marked again later. A click on a place sets its key first, so it stays.
     if (key !== pickedKey.value) forgetPlace();
   });
-  /** The step the page points at: its flow shows the folded steps around it open. */
+  /** The step the page points at; what folds it opens (`useFlowSection`). */
   const currentBlock = computed(() => {
     if (markedFixed.value) return blockOfFixed(markedFixed.value);
     return markedPlaces.value[placeIndex.value]?.blockId ?? shownStep.value;
@@ -59,8 +66,11 @@ export function useRecipeShow({
     });
   }
 
-  const scrollToBlock = (blockId: string): void =>
+  /** Every jump opens the way, also a second one to a step the user folded away since. */
+  function scrollToBlock(blockId: string): void {
+    openAround(blockId);
     scrollTo(`[data-block-id="${CSS.escape(blockId)}"]`);
+  }
 
   const hasPlace = (key: string): boolean => places.value.some((place) => place.key === key);
 

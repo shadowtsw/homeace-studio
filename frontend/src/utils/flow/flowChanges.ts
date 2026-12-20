@@ -77,6 +77,12 @@ export function applyFlowChange({ config, change }: ApplyFlowChangeOptions): Con
       return withList({ config, listPath: change.listPath, list });
     }
 
+    case "putBack": {
+      const list = listAt({ config, listPath: change.listPath });
+      list.splice(change.index, 0, change.item);
+      return withList({ config, listPath: change.listPath, list });
+    }
+
     case "toggle": {
       // Through the item's own path, so a single item keeps its shape.
       const path = [...change.listPath, change.index];

@@ -1,4 +1,4 @@
-import { nextTick, type ComputedRef, type Ref } from "vue";
+import { nextTick, onScopeDispose, watch, type ComputedRef, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type FlowView from "@/components/flow/FlowView.vue";
@@ -6,13 +6,16 @@ import { onlyUsedIn } from "@/core/blueprints/recipe/ownEdit";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import { THING_SELECTORS } from "@/core/blueprints/import/selectors";
 import { valueAt } from "@/core/blueprints/import/tree";
+import { useFlowUndoStore } from "@/stores/flowUndoStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { ChipEdit, FlowChange } from "@/types/editor";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
+import { ownPutBack, ownState } from "@/utils/blueprints/ownPutBack";
 import { plainCopy } from "@/utils/plainCopy";
 import { markedFlow } from "@/utils/blueprints/recipeFlow";
 import * as placeId from "@/utils/blueprints/placeId";
+import { removedPartOf } from "@/utils/flow/removedPart";
 
 import type { TileWindow } from "./useTileWindow";
 
@@ -22,6 +25,8 @@ type FlowViewApi = Pick<InstanceType<typeof FlowView>, "openEditor" | "openMenu"
 export type RecipeFlowEditOptions = {
   /** The own blueprint being edited; none while only looking or filling in. */
   draft: () => OwnDraft | null | undefined;
+  /** The flow's key ("Rückgängig", folded blocks). */
+  flowId: () => string;
   recipe: () => Recipe;
   root: Ref<HTMLElement | null>;
   flowView: Ref<FlowViewApi | null>;
@@ -65,6 +70,7 @@ function thingSelector(edit: ChipEdit) {
  */
 export function useRecipeFlowEdit({
   draft,
+  flowId,
   recipe,
   root,
   flowView,
@@ -78,24 +84,44 @@ export function useRecipeFlowEdit({
   const { t } = useI18n();
   const own = useOwnBlueprintStore();
   const toasts = useToastStore();
+  const flowUndo = useFlowUndoStore();
+
+  // "Rückgängig" ends when the draft is saved or thrown away. The steps of a place go back through
+  // this page: without a draft it ends with the page, else the draft waits in its store
+  watch(
+    () => [flowId(), own.isSaving || draft()?.ops.length === 0] as const,
+    ([id, isOver], [idBefore]) => {
+      if (isOver) flowUndo.drop(id);
+      if (id !== idBefore && !draft()) flowUndo.drop(idBefore);
+    },
+  );
+  onScopeDispose(() => {
+    if (!draft()) flowUndo.drop(flowId());
+  });
 
   function onFlowChange(change: FlowChange): void {
     const current = draft();
     if (!current) return;
+    const isRemoval = removedPartOf(change) !== null;
+    const before = isRemoval ? ownState(current) : null;
     const newBlock = change.type === "insert" ? newBlockId(current.recipe, change.listPath) : null;
     const dropped = own.changeFlow(current, change);
     if (marked.value && !byKey.value.has(marked.value)) marked.value = null;
     if (markedFixed.value && valueAt(current.recipe.flow, markedFixed.value) === undefined) {
       markedFixed.value = null;
     }
-    if (dropped.length > 0) {
-      toasts.show({
-        text: t("blueprints.own.droppedWithStep", {
-          names: dropped.map((item) => t("blueprints.own.quoted", { name: item.name })).join(", "),
-        }),
-        tone: "info",
-      });
-    }
+    const names = dropped.map((item) => t("blueprints.own.quoted", { name: item.name })).join(", ");
+    const note = names === "" ? undefined : t("blueprints.own.droppedWithStep", { names });
+    // "Gelöscht" names what went along: "Rückgängig" in it brings both back
+    if (note && !before) toasts.show({ text: note, tone: "info" });
+    flowUndo.changed({
+      flowId: flowId(),
+      change,
+      note,
+      putBack: before
+        ? ownPutBack({ draft: current, change, before, after: ownState(current) })
+        : () => null,
+    });
     // A new step that needs a thing asks right away which ingredient brings it (dummy version 72)
     if (newBlock) {
       void nextTick(() => {

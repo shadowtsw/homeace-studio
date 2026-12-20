@@ -749,6 +749,12 @@ export default {
       describeTooLong:
         "Höchstens {max} Zeichen, jetzt {count}. Enter übernimmt erst, wenn es kürzer ist.",
     },
+    /** After "Löschen" of a block, an option or "Sonst" (0.17.1); the button is `toast.undo`. */
+    undo: {
+      deleted: "Gelöscht",
+      tooLate:
+        "Geht nicht mehr rückgängig: Der Ablauf hat sich seitdem geändert. Er bleibt, wie er jetzt ist.",
+    },
     branch: {
       menuLabel: "Menü von „{name}“",
       addOption: "Option {number}",

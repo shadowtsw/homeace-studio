@@ -310,6 +310,13 @@ body.is-dragging * {
   pointer-events: none;
 }
 
+/* Blocks of a flow one below the other: a section, a branch, a place, the parts of a block. Never wider
+   than the column, whatever stands inside (0.17.1, Fund 49): a plain grid grew with a long formula. */
+.flow-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* A hint line in a flow block (FlowBlock, FlowBranchList, EventCheckLine); one look in one place. */
 .flow-block__hint {
   margin: 0;
