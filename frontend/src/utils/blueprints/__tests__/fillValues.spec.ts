@@ -10,6 +10,7 @@ import {
   durationText,
   homeFactsOf,
   parseDuration,
+  FULL_NAMES_MAX,
   thingText,
   selectOptions,
   thingIds,
@@ -234,6 +235,43 @@ describe("thingText", () => {
     expect(thingText({ value: ["light.a", "light.b", "light.c", "light.d"], ...words })).toBe(
       "Licht Keller, Licht Flur + 2",
     );
+  });
+
+  it("names every one for the hint on hovering (Fund 60)", () => {
+    const value = ["light.a", "light.b", "light.c", "light.d"];
+
+    expect(thingText({ value, isFull: true, ...words })).toBe(
+      "Licht Keller, Licht Flur, light.c, light.d",
+    );
+    expect(thingText({ value, ...words })).toBe("Licht Keller, Licht Flur + 2");
+  });
+
+  it("names areas, devices and what a target leaves out in full too", () => {
+    const value = {
+      area_id: ["a1", "a2"],
+      device_id: "d1",
+      exclude: { entity_id: ["light.a", "light.b", "light.c"] },
+    };
+    const named = {
+      ...words,
+      names: { ...names, a1: "Küche", a2: "Flur", d1: "Gerät", "light.c": "Licht Bad" },
+    };
+
+    expect(thingText({ value, ...named })).toBe(
+      "Gerät, Küche + 1, except Licht Keller, Licht Flur + 1",
+    );
+    expect(thingText({ value, isFull: true, ...named })).toBe(
+      "Gerät, Küche, Flur, except Licht Keller, Licht Flur, Licht Bad",
+    );
+  });
+
+  it("stops a very long list at the cap and counts the rest", () => {
+    const ids = Array.from({ length: FULL_NAMES_MAX + 7 }, (_, index) => `light.n${index}`);
+    const named = Object.fromEntries(ids.map((id, index) => [id, `L${index}`]));
+    const text = thingText({ value: ids, isFull: true, ...words, names: named });
+
+    expect(text.endsWith(`L${FULL_NAMES_MAX - 1} + 7`)).toBe(true);
+    expect(text.split(", ")).toHaveLength(FULL_NAMES_MAX);
   });
 
   it("is empty for none", () => {

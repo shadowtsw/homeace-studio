@@ -185,16 +185,24 @@ export function parseDuration(text: string): Raw | null {
   return { hours, minutes, seconds };
 }
 
+/** The most names the hint of a tile lists; a longer list ends with "+ n". */
+export const FULL_NAMES_MAX = 20;
+
 /**
  * Things by name: "Licht Keller, Licht Flur + 2"; "" for none. A target names its devices, areas,
- * floors and labels too, and what it leaves out: "Küche, ohne Nachtlicht".
+ * floors and labels too, and what it leaves out: "Küche, ohne Nachtlicht". `isFull` names them all for the
+ * hint on hovering (the tile shows two and "+ 2"); a very long list stops at `FULL_NAMES_MAX`
+ * names and counts the rest ("+ 7").
  */
 export function thingText({
   value,
   more,
   except,
+  isFull = false,
   ...words
 }: TargetWords & {
+  /** All names instead of two and a count. */
+  isFull?: boolean;
   value: unknown;
   /** "+ {count}" in the UI language. */
   more: (count: number) => string;
@@ -202,8 +210,9 @@ export function thingText({
   except: (names: string) => string;
 }): string {
   const listText = (names: string[]): string => {
-    const shown = names.slice(0, 2).join(", ");
-    return names.length > 2 ? `${shown} ${more(names.length - 2)}` : shown;
+    const limit = isFull ? FULL_NAMES_MAX : 2;
+    const shown = names.slice(0, limit).join(", ");
+    return names.length > limit ? `${shown} ${more(names.length - limit)}` : shown;
   };
   const taken = listText(targetNameList({ value, ...words }));
   const left = listText(excludedNameList({ value, ...words }));

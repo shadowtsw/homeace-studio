@@ -114,7 +114,7 @@
       <span
         class="fill-value__text"
         :class="{ 'fill-value__text--none': !text }"
-        :title="text || placeholder"
+        :title="fullText || text || placeholder"
         >{{ text || placeholder }}</span
       >
       <!-- Own steps leave one by one in the flow ("⋮" → Löschen), never all with one click -->
@@ -231,6 +231,11 @@ const text = computed(() => {
     yamlLines: (count) => t("blueprints.fill.yamlLines", { count }, count),
   });
 });
+
+/** The hint on hovering: all names of a thing tile, where the tile shows two and "+ 2" (Fund 60). */
+const fullText = computed(() =>
+  props.ingredient.field === FIELD_KIND.thing && isGiven.value ? thingText(shown.value, true) : "",
+);
 
 const placeholder = computed(() =>
   isRequired.value ? t("blueprints.fill.missing") : t(selectorWordKey(props.ingredient)),
