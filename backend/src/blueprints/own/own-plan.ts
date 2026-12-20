@@ -3,7 +3,7 @@ import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { isEmptyFor } from "../../core/blueprints/import/selectors";
-import { own, plainText } from "../../core/blueprints/import/tree";
+import { own, plainText, type Raw } from "../../core/blueprints/import/tree";
 import { isOwnSourceUrl } from "../../core/blueprints/recipe/identity";
 import {
   hiddenIngredients,
@@ -11,6 +11,8 @@ import {
   type Recipe,
 } from "../../core/blueprints/recipe/recipe";
 import type { VersionUser } from "../../versions/versions.model";
+import { fixedOnlyOf, reasonOf } from "../trigger-variables";
+import type { UpdatePlanRow } from "./own-blueprints.model";
 import {
   addOwnVersion,
   addOwnVersionWithin,
@@ -54,6 +56,14 @@ export function planFor(
     .map((item) => item.key);
   const unused = Object.keys(values).filter((key) => !keys.has(key));
   return { missing, unused };
+}
+
+/**
+ * The same for moving an automation onto the newest version, with the reason it would never start
+ * there: a trigger reads what it takes from a helper (0.17.2, Fund 77). HA itself is not asked.
+ */
+export function movePlanFor(recipe: Recipe, values: Raw): Omit<UpdatePlanRow, "entityId"> {
+  return { ...planFor(recipe, values), refusal: reasonOf(fixedOnlyOf(recipe, values)) };
 }
 
 /**

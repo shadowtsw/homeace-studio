@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.17.2
+
+- Fixed: "Template" in the flow of your own blueprint can be filled in and changed.
+- Fixed: your own blueprint is saved only when every step is filled in, and it says which one is missing.
+- Fixed: an automation stays on its version of your blueprint when Home Assistant would not load the new one, and the
+  window says why.
+- Fixed: a version saved with an unfinished step no longer gets in the way: the next save brings the automations that
+  stand still back.
+- Fixed: the check-up names the right reason when an automation made from a blueprint stands still.
+- Fixed: "Run" no longer ends in an error message when an automation takes longer than 15 seconds.
+- Fixed: "Run" says when an automation or a script is already running and was not started again.
+- Fixed: "Run" says when Home Assistant did not start an automation.
+- The message after deleting a block names the block.
+
 ## 0.17.1
 
 - New: "Duplicate" and "Delete" sit right in a block's row in the flow, and "Undo" brings a deleted block back.

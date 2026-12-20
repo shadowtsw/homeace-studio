@@ -6,7 +6,7 @@ import {
 } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
-import { blueprintRefused } from "./blueprint-errors";
+import { blueprintRefused, blueprintValueFixedOnly } from "./blueprint-errors";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import {
   BLUEPRINT_DOMAIN,
@@ -28,6 +28,7 @@ import type { VersionUser } from "../versions/versions.model";
 import { cleanValues } from "./blueprint-values";
 import { BlueprintsService } from "./blueprints.service";
 import { FlowCheckService } from "./flow-check.service";
+import { fixedOnlyOf } from "./trigger-variables";
 
 /** A value that does not fit; the flow is made or saved anyway (core `buildForm`, probe8). */
 export type ValueWarning = { key: string; problems: ValueProblem[] };
@@ -91,7 +92,8 @@ export class BlueprintFlowsService {
    *   blueprint; NotFoundException `BLUEPRINT_NOT_FOUND`; `FLOW_INVALID` when HA refuses;
    *   UnprocessableEntityException `BLUEPRINT_NEEDS_NEWER_HA` when HA refuses and the blueprint names a
    *   newer Home Assistant than this one (Fund 27), `BLUEPRINT_VERSION_UNFINISHED` when a step of the
-   *   blueprint is not filled in (0.17.2, Fund 74).
+   *   blueprint is not filled in (0.17.2, Fund 74), `BLUEPRINT_VALUE_FIXED_ONLY` for a helper where a
+   *   trigger reads the value (0.17.2, Fund 77).
    */
   async create(options: CreateFromBlueprintOptions): Promise<CreatedFromBlueprint> {
     const { domain, path } = options;
@@ -208,6 +210,9 @@ export class BlueprintFlowsService {
         }),
       );
     }
+
+    const fixedOnly = fixedOnlyOf(recipe, given);
+    if (fixedOnly) throw blueprintValueFixedOnly(fixedOnly.name);
 
     const warnings = form.fields
       .filter((field) => field.state === FIELD_STATE.wrong)

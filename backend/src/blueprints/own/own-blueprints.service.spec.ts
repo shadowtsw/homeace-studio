@@ -418,7 +418,9 @@ describe("OwnBlueprintsService", () => {
 
     const behind = await own.behind({ domain: DOMAIN, path: MAIN });
 
-    expect(behind).toEqual([{ entityId: staying, number: 1, missing: ["wait"], unused: [] }]);
+    expect(behind).toEqual([
+      { entityId: staying, number: 1, missing: ["wait"], unused: [], refusal: null },
+    ]);
     expect(behind.some((row) => row.entityId === moving)).toBe(false);
   });
 

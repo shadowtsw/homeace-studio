@@ -91,6 +91,44 @@ describe("asking Home Assistant before a flow is written (0.17.2, Fund 74)", () 
     expect(asked).not.toHaveBeenCalled();
   });
 
+  it("asks about a list that is left empty (`actions:`) like HA reads it", async () => {
+    const { service, asked } = setup();
+    const empty = recipe({ triggers: [TRIGGER], conditions: null, actions: null });
+
+    await expect(service.refusalOf({ ...automation, recipe: empty })).resolves.toBeNull();
+    expect(asked).toHaveBeenCalledWith({ triggers: [TRIGGER], conditions: [], actions: [] });
+  });
+
+  it("refuses a formula HA cannot compute while it sets up the triggers (Fund 77)", async () => {
+    const { service } = setup();
+    const limit = {
+      key: "limit",
+      name: "Limit",
+      description: "",
+      selector: { kind: "number", options: {} },
+      field: "number" as const,
+      role: "optional" as const,
+      default: 50,
+      section: null,
+    };
+    const askedWith = (value: unknown, isTriggerVariable = true) =>
+      service.refusalOf({
+        ...automation,
+        values: { limit: value },
+        recipe: recipe(plain.flow, {
+          ingredients: [{ ...limit, bridges: [{ variable: "limit", isTriggerVariable }] }],
+        }),
+      });
+    const said = (name: string) => `Limit: Use of '${name}' is not supported in limited templates`;
+
+    await expect(askedWith("{{ states('input_number.x') | float(0) }}")).resolves.toBe(
+      said("states"),
+    );
+    // A variable read only after the trigger takes every formula (more: trigger-variables.spec.ts)
+    await expect(askedWith(30)).resolves.toBeNull();
+    await expect(askedWith("{{ states('input_number.x') }}", false)).resolves.toBeNull();
+  });
+
   it("takes a flow HA's check fell over as refused, and no answer as not checked", async () => {
     const crashed = setup(new HaCommandError("unknown_error", "Unknown error"));
     await expect(crashed.service.refusalOf({ ...automation, recipe: plain })).resolves.toBe(

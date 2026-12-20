@@ -49,6 +49,64 @@ export const RELEASES_URL = "https://github.com/shadowtsw/homeace-studio/release
  */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    version: "0.17.2",
+    items: [
+      {
+        icon: "mdi-clipboard-alert-outline",
+        title: {
+          de: "Unfertige Schritte fallen sofort auf",
+          en: "Unfinished steps show right away",
+          fr: "Les étapes inachevées se voient tout de suite",
+          es: "Los pasos sin terminar se ven enseguida",
+          ru: "Незаконченные шаги видны сразу",
+        },
+        text: {
+          de: "Fehlt im Ablauf deiner eigenen Blueprint noch etwas, steht es neben „In HA speichern“, und gespeichert wird erst, wenn alles ausgefüllt ist. Auch „Template“ lässt sich dort jetzt ausfüllen.",
+          en: "If something is still missing in the flow of your own blueprint, it says so next to “Save to HA”, and it is saved only when everything is filled in. “Template” can now be filled in there, too.",
+          fr: "S'il manque encore quelque chose dans le déroulement de votre propre blueprint, c'est indiqué à côté de « Enregistrer dans HA », et l'enregistrement n'est possible que lorsque tout est rempli. « Modèle » peut maintenant y être rempli aussi.",
+          es: "Si aún falta algo en el flujo de tu propio blueprint, se indica junto a «Guardar en HA», y solo se guarda cuando todo está rellenado. Ahora también se puede rellenar «Plantilla» ahí.",
+          ru: "Если в логике вашего собственного проекта чего-то ещё не хватает, это написано рядом с «Сохранить в HA», и сохранить можно, только когда всё заполнено. «Шаблон» там теперь тоже можно заполнить.",
+        },
+        show: "blueprints",
+      },
+      {
+        icon: "mdi-shield-check-outline",
+        title: {
+          de: "Neue Version, und alles läuft weiter",
+          en: "A new version, and everything keeps running",
+          fr: "Nouvelle version, et tout continue de fonctionner",
+          es: "Nueva versión, y todo sigue funcionando",
+          ru: "Новая версия, и всё продолжает работать",
+        },
+        text: {
+          de: "Würde Home Assistant eine Automation mit der neuen Version deiner Blueprint nicht laden, bleibt sie auf ihrer bisherigen, und du siehst den Grund. Steht schon eine still, geht sie beim nächsten Speichern mit.",
+          en: "If Home Assistant would not load an automation with the new version of your blueprint, it stays on the version it has, and you see why. One that already stands still goes along with the next save.",
+          fr: "Si Home Assistant ne chargeait pas une automatisation avec la nouvelle version de votre blueprint, elle reste sur sa version actuelle, et vous voyez pourquoi. Une automatisation déjà à l'arrêt suit au prochain enregistrement.",
+          es: "Si Home Assistant no cargara una automatización con la nueva versión de tu blueprint, se queda en la versión que tiene, y ves el motivo. Si alguna ya está parada, pasa a la nueva al guardar la próxima vez.",
+          ru: "Если Home Assistant не загрузил бы автоматизацию с новой версией вашего проекта, она остаётся на прежней, и вы видите причину. Та, что уже стоит, перейдёт при следующем сохранении.",
+        },
+      },
+      {
+        icon: "mdi-play-circle-outline",
+        title: {
+          de: "„Ausführen“ sagt, was los ist",
+          en: "“Run” says what is going on",
+          fr: "« Exécuter » dit ce qui se passe",
+          es: "«Ejecutar» dice lo que pasa",
+          ru: "«Выполнить» говорит, что происходит",
+        },
+        text: {
+          de: "Läuft eine Automation länger, kommt keine Fehlermeldung mehr. Läuft sie schon oder wurde sie nicht gestartet, steht es da.",
+          en: "When an automation takes longer, there is no error message any more. If it is already running or was not started, it says so.",
+          fr: "Quand une automatisation dure plus longtemps, il n'y a plus de message d'erreur. Si elle est déjà en cours ou n'a pas été lancée, c'est indiqué.",
+          es: "Cuando una automatización tarda más, ya no aparece un mensaje de error. Si ya está en marcha o no se inició, se indica.",
+          ru: "Если автоматизация выполняется дольше, сообщения об ошибке больше нет. Если она уже выполняется или не была запущена, об этом написано.",
+        },
+      },
+    ],
+    more: 3,
+  },
+  {
     version: "0.17.1",
     items: [
       {

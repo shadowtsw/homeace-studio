@@ -97,6 +97,29 @@ describe("BlueprintFlowsService", () => {
     expect(await errorOf(change({ after: [formula] }))).toBeInstanceOf(BadRequestException);
   });
 
+  it("refuses a helper's value a trigger reads, by making and by changing it (0.17.2, Fund 77)", async () => {
+    const { service, editor, flows } = setup();
+    const read = placesRecipe({ limit: "number" });
+    const [limit] = read.ingredients;
+    limit.field = FIELD_KIND.number;
+    limit.bridges = [{ variable: "limit", isTriggerVariable: true }];
+    jest.spyOn(service, "recipeOf").mockResolvedValue(read);
+    const values = { limit: "{{ states('input_number.x') | float(0) }}" };
+    const refused = { message: "BLUEPRINT_VALUE_FIXED_ONLY", params: { name: "limit" } };
+
+    const changed = await errorOf(service.changeValues({ entityId: "automation.x", values }));
+    expect(changed).toMatchObject({ status: 422, response: refused });
+    const made = await errorOf(
+      service.create({ domain: "automation", path: PATH, name: "New", values }),
+    );
+    expect(made).toMatchObject({ status: 422, response: refused });
+    expect(editor.saveBlueprintInput).not.toHaveBeenCalled();
+    expect(flows.create).not.toHaveBeenCalled();
+
+    await service.changeValues({ entityId: "automation.x", values: { limit: 30 } });
+    expect(editor.saveBlueprintInput).toHaveBeenCalledTimes(1);
+  });
+
   it("leaves out a target that names nothing, so HA takes the default the tile shows (0.17.1)", async () => {
     const { service, editor } = setup();
     const places = placesRecipe({ extra: "target", more: "target" });

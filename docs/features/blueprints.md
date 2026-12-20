@@ -107,7 +107,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Backend: switch a plain flow onto an own blueprint (check, three saves) | `OwnBlueprintsService.adoptFlow`, `EditorService.adoptBlueprint` |
 | Backend: home facts for `buildForm`, device list | `backend/src/lookups/home-facts.ts`, `home-facts.service.ts`, `devices.controller.ts` |
 | Backend: flows that stand still because of their blueprint (missing, broken, unfinished, asks more, refused) | `backend/src/blueprints/stand-still.ts`, `stand-still-why.ts` (which of them when the file is fine), `stand-still.service.ts`; used by `GET /api/blueprints` (`stand-still-rows.ts`) and the check-up |
-| Backend: whether HA would load a flow, and why not (0.17.2) | `flow-check.service.ts`; for everyone on an own blueprint `own/own-users.ts`; moving those that stay, all or none `own/own-switch.ts`; the frozen copies `own/own-copies.service.ts` |
+| Backend: whether HA would load a flow, and why not (0.17.2) | `flow-check.service.ts`, what HA does not check `trigger-variables.ts`; for everyone on an own blueprint `own/own-users.ts`; moving those that stay, all or none `own/own-switch.ts`; the frozen copies `own/own-copies.service.ts` |
 | Demo: blueprint files and HA's `blueprint/*` answers | `backend/src/demo/demo-blueprints.ts`, `demo/fake-ha/blueprints.ts` (also: a blueprint flow is refused without a required value and handed out filled in, like HA) |
 
 **Frontend** (package 3):
@@ -1050,6 +1050,17 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   ingredient, not in the flow, so the text goes through `markedFlow` / `unmarkedFlow` untouched and the
   file gets the bridge again (`ownBlueprintFormula.spec.ts`). An ingredient whose variable no formula
   reads any more leaves the recipe, with the toast that names it, like with a removed step.
+- **A trigger's formula changed by hand finds the ingredient it reads** (0.17.2, Fund 77): HA computes
+  it before `variables` exist, knows `trigger_variables` only and says nothing about a name that is
+  not there: the automation is on and never starts. `forSaving` moves the bridge there on every save
+  and for its dialog (`withTriggerBridges`, `core/blueprints/recipe/triggerBridges.ts`). An
+  automation that gives this ingredient a helper ("{{ states('input_number.x') }}") would then stop:
+  HA cannot set up its triggers and only logs it, `validate_config` does not notice. So
+  `trigger-variables.ts` in the backend finds it, on every way onto such a version: saving a version
+  (`refusalOf`: it stays on its version, with HA's sentence), the dialog "Auf Version N umstellen"
+  (`movePlanFor`: the row says why and cannot be picked), and making an automation, changing its
+  values, moving and adopting one (`checkValues`: `422 BLUEPRINT_VALUE_FIXED_ONLY` names the
+  ingredient). Nothing new is asked of HA for it.
 - **No version is saved with a step that is not filled in** (0.17.2, Fund 73): a template without its
   formula, a state trigger without its entity. HA saves such a blueprint without a word and then loads
   no automation on it. One rule for both sides, `core/blueprints/recipe/unfinished.ts` (which fields:

@@ -49,6 +49,16 @@ export function blueprintVersionUnfinished(
   );
 }
 
+/**
+ * `BLUEPRINT_VALUE_FIXED_ONLY`: a trigger of the blueprint reads this ingredient, and HA cannot
+ * compute a helper's formula there (0.17.2, Fund 77).
+ */
+export function blueprintValueFixedOnly(name: string): UnprocessableEntityException {
+  return new UnprocessableEntityException(
+    apiError({ message: MESSAGE_ID.blueprintValueFixedOnly, details: { params: { name } } }),
+  );
+}
+
 /** HA's words when it refused to save a flow (`FLOW_INVALID`); null for any other error. */
 export function flowInvalidReason(error: unknown): string | null {
   if (!(error instanceof BadRequestException)) return null;
