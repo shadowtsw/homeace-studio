@@ -35,11 +35,11 @@ const duration = (key: string): Ingredient =>
     section: null,
   }) as unknown as Ingredient;
 
-const when = (...steps: unknown[]): Record<string, unknown> =>
-  Object.fromEntries([
-    ["if", [{ condition: "state", entity_id: "light.flur", state: "on" }]],
-    ["then", steps],
-  ]);
+const when = (...steps: unknown[]) => ({
+  if: [{ condition: "state", entity_id: "light.flur", state: "on" }],
+  // oxlint-disable-next-line unicorn/no-thenable
+  then: steps,
+});
 
 /** A wait on its own, then two blocks with branches; "dauer" stands in both of them. */
 function ownDraft(): OwnDraft {
