@@ -49,6 +49,98 @@ export const RELEASES_URL = "https://github.com/shadowtsw/homeace-studio/release
  */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    version: "0.17.1",
+    items: [
+      {
+        icon: "mdi-content-save-check-outline",
+        title: {
+          de: "Beim Speichern geht nichts mehr verloren",
+          en: "Nothing gets lost while saving",
+          fr: "Plus rien ne se perd pendant l'enregistrement",
+          es: "Ya no se pierde nada al guardar",
+          ru: "При сохранении больше ничего не теряется",
+        },
+        text: {
+          de: "Was du während des Speicherns änderst, bleibt erhalten und wartet auf das nächste „In HA speichern“. Nennt das Ziel einer Blueprint einen Bereich oder ein Gerät, bleibt das stehen, auch wenn du eine Lampe dazunimmst.",
+          en: "What you change while something is being saved stays and waits for the next “Save to HA”. If a blueprint's target names an area or a device, it stays there when you add a light.",
+          fr: "Ce que vous changez pendant un enregistrement est conservé et attend le prochain « Enregistrer dans HA ». Si la cible d'un blueprint nomme une pièce ou un appareil, elle les garde quand vous ajoutez une lampe.",
+          es: "Lo que cambias mientras se guarda se conserva y espera al siguiente «Guardar en HA». Si el objetivo de un blueprint nombra un área o un dispositivo, los mantiene cuando añades una luz.",
+          ru: "То, что вы меняете во время сохранения, остаётся и ждёт следующего «Сохранить в HA». Если цель проекта называет пространство или устройство, они остаются, когда вы добавляете лампу.",
+        },
+      },
+      {
+        icon: "mdi-content-copy",
+        title: {
+          de: "Duplizieren und Löschen direkt am Baustein",
+          en: "Duplicate and delete right at the block",
+          fr: "Dupliquer et supprimer directement sur le bloc",
+          es: "Duplicar y eliminar directamente en el bloque",
+          ru: "Дублировать и удалять прямо у блока",
+        },
+        text: {
+          de: "Im Ablauf stehen beide Knöpfe rechts in der Zeile, sobald du darüberfährst. Und „Rückgängig“ holt einen gelöschten Baustein zurück.",
+          en: "In the flow, both buttons are at the right of the row as soon as you point at it. And “Undo” brings a deleted block back.",
+          fr: "Dans le déroulement, les deux boutons sont à droite de la ligne dès que vous la survolez. Et « Annuler » ramène un bloc supprimé.",
+          es: "En el flujo, los dos botones están a la derecha de la fila en cuanto pasas por encima. Y «Deshacer» recupera un bloque eliminado.",
+          ru: "В логике обе кнопки стоят справа в строке, как только вы наводите на неё указатель. А «Отменить» возвращает удалённый блок.",
+        },
+      },
+      {
+        icon: "mdi-drag-variant",
+        title: {
+          de: "Kacheln durch Ziehen neu belegen",
+          en: "Drag something new onto a tile",
+          fr: "Glisser autre chose sur une tuile",
+          es: "Arrastrar algo nuevo a una tarjeta",
+          ru: "Перетащить на плитку что-то другое",
+        },
+        text: {
+          de: "Auch bei einer Automation, die schon eine Blueprint nutzt, ziehst du ein anderes Gerät, einen Helfer oder eine Szene einfach aus der Liste auf die Kachel.",
+          en: "Also in an automation that already uses a blueprint, you simply drag another device, a helper or a scene from the list onto the tile.",
+          fr: "Aussi dans une automatisation qui utilise déjà un blueprint, glissez simplement un autre appareil, une entrée ou une scène de la liste sur la tuile.",
+          es: "También en una automatización que ya usa un blueprint, arrastra simplemente otro dispositivo, un ayudante o una escena de la lista a la tarjeta.",
+          ru: "И в автоматизации, которая уже использует проект, просто перетащите из списка на плитку другое устройство, вспомогательный элемент или сцену.",
+        },
+      },
+      {
+        icon: "mdi-sort-variant",
+        title: {
+          de: "Das Nächstliegende steht oben",
+          en: "What is closest comes first",
+          fr: "Le plus proche vient en premier",
+          es: "Lo más cercano aparece primero",
+          ru: "Самое близкое стоит первым",
+        },
+        text: {
+          de: "Füllst du eine Blueprint aus, beginnt die Liste mit dem, was deinem Ordner oder Bereich am nächsten ist. Der Rest folgt unter Überschriften, die du zuklappen kannst.",
+          en: "When you fill in a blueprint, the list starts with what is closest to your folder or area. The rest follows under headings that you can fold.",
+          fr: "Quand vous remplissez un blueprint, la liste commence par ce qui est le plus proche de votre dossier ou de votre pièce. Le reste suit sous des titres que vous pouvez replier.",
+          es: "Al rellenar un blueprint, la lista empieza por lo más cercano a tu carpeta o área. El resto sigue bajo títulos que puedes contraer.",
+          ru: "Когда вы заполняете проект, список начинается с того, что ближе всего к вашей папке или пространству. Остальное идёт под заголовками, которые можно свернуть.",
+        },
+      },
+      {
+        icon: "mdi-play-circle-outline",
+        title: {
+          de: "Anleitung mit kurzen Filmen",
+          en: "Guide with short clips",
+          fr: "Guide avec de courts films",
+          es: "Guía con vídeos cortos",
+          ru: "Руководство с короткими видео",
+        },
+        text: {
+          de: "Die Einstellungen führen dich zur Anleitung im Netz: jeder Schritt mit einem kurzen Film.",
+          en: "The settings take you to the guide on the web: every step with a short clip.",
+          fr: "Les paramètres vous mènent au guide en ligne : chaque étape avec un court film.",
+          es: "Los ajustes te llevan a la guía en la web: cada paso con un vídeo corto.",
+          ru: "Из настроек можно перейти к руководству в интернете: каждый шаг с коротким видео.",
+        },
+        show: "settings",
+      },
+    ],
+    more: 8,
+  },
+  {
     version: "0.17.0",
     items: [
       {
