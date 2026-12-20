@@ -52,7 +52,7 @@ export function useRecipeShow({
     // one is marked again later. A click on a place sets its key first, so it stays.
     if (key !== pickedKey.value) forgetPlace();
   });
-  /** The step the page points at; what folds it opens (`useFlowSection`). */
+  /** The step the page points at, framed; only a jump to it opens what folds it. */
   const currentBlock = computed(() => {
     if (markedFixed.value) return blockOfFixed(markedFixed.value);
     return markedPlaces.value[placeIndex.value]?.blockId ?? shownStep.value;
@@ -66,7 +66,7 @@ export function useRecipeShow({
     });
   }
 
-  /** Every jump opens the way, also a second one to a step the user folded away since. */
+  /** Every jump goes through here and opens the way, also to a step folded away since. */
   function scrollToBlock(blockId: string): void {
     openAround(blockId);
     scrollTo(`[data-block-id="${CSS.escape(blockId)}"]`);
@@ -80,7 +80,7 @@ export function useRecipeShow({
     pickedKey.value = null;
   }
 
-  /** The first place of the ingredient is the current one: what folds it opens, nothing moves. */
+  /** The first place of the ingredient is the current one; nothing opens or moves yet. */
   function pointAtFirst(key: string): RecipePlace | null {
     const [first] = placesOf(key);
     pickedIndex.value = first ? 0 : -1;

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it } from "vitest";
-import { effectScope, ref, shallowRef } from "vue";
+import { effectScope, shallowRef } from "vue";
 
 import { useFlowFoldsStore } from "@/stores/flowFoldsStore";
 import type { DisplayFlow } from "@/types/editor";
@@ -27,10 +27,9 @@ const flowOf = (count: number): DisplayFlow =>
 
 function setup(count: number, flowId = FLOW_ID) {
   const scope = effectScope();
-  const pointedAt = ref<string | null>(null);
   const flow = shallowRef(flowOf(count));
-  const section = scope.run(() => useFlowSection({ flowId: () => flowId, flow, pointedAt }))!;
-  return { flow, pointedAt, close: () => scope.stop(), store: useFlowFoldsStore(), ...section };
+  const section = scope.run(() => useFlowSection({ flowId: () => flowId, flow }))!;
+  return { flow, close: () => scope.stop(), store: useFlowFoldsStore(), ...section };
 }
 
 describe("useFlowSection", () => {
@@ -44,22 +43,12 @@ describe("useFlowSection", () => {
     expect(setup(41, "automation.lang").isFlowShown.value).toBe(false);
   });
 
-  it("opens a folded section for a place and leaves it open when none is pointed at (Fund 46)", () => {
+  it("a jump opens the folded section, and the user's fold holds until the next jump", () => {
     const section = setup(41);
 
-    section.pointedAt.value = "actions.3";
+    section.openAround("actions.3");
     expect(section.isFlowShown.value).toBe(true);
-    section.pointedAt.value = null;
-    expect(section.isFlowShown.value).toBe(true);
-  });
-
-  it("holds the user's fold while the place stays, a new jump opens it again", () => {
-    const section = setup(41);
-
-    section.pointedAt.value = "actions.3";
     section.toggleFlow();
-    expect(section.isFlowShown.value).toBe(false);
-    section.pointedAt.value = null;
     expect(section.isFlowShown.value).toBe(false);
 
     section.openAround("actions.3");
@@ -90,10 +79,9 @@ describe("useFlowSection", () => {
     const { store } = section;
     store.setFolded({ flowId: FLOW_ID, places: ["actions.0", "actions.2"] });
 
-    section.pointedAt.value = "actions.2.then.0";
+    section.openAround("actions.2.then.0");
     expect([...store.openedOf(FLOW_ID)]).toEqual(["actions.2"]);
-    section.pointedAt.value = "actions.1";
-    section.pointedAt.value = null;
+    section.openAround("actions.1");
 
     expect([...store.openedOf(FLOW_ID)]).toEqual(["actions.2"]);
     // What the user folded stays kept: the next time the page opens it is folded again

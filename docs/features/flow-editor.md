@@ -417,10 +417,12 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   (`tracesStore.showings`) had reached, by the places the run names itself, so a moved block does not
   look newly reached. A click on "Im Ablauf zeigen" counts anew, also for the same run.
 - **A place a blueprint page points at** (0.17.0, Fund 25): `openAround` in `useFlowSection` opens the
-  folded blocks around it (`blocksAround`) and the section "Ablauf" itself. Every jump does ("Zur
-  Stelle", ▲ ▼ in a tile's window), also a second one to a step the user folded away since; a step that
-  becomes the current one without a jump does too. It works at once (`flush: "sync"`), so the page can
-  scroll to the place right after.
+  folded blocks around it (`blocksAround`) and the section "Ablauf" itself. Every jump does, also a
+  second one to a step the user folded away since: "Zur Stelle", ▲ ▼ in a tile's window, a fixed
+  value's tile, the rows of the page "Teilen". They all go through `scrollToBlock` in `useRecipeShow`.
+  **Only a jump opens** (0.17.1, review finding 4): that a step is the current one does not, because its
+  address changes with every step above that comes or goes, and that opened what the user had folded.
+  Making a place "Fest" is no jump either (`RecipeViewFolds.spec.ts`).
 - **Resting while dragging** (F2): a drag that stays ~0.7 s (`FOLD_DWELL_MS`) on a folded block's head
   opens it, and it stays open; the head shows a dotted frame meanwhile. The one place is
   `useFlowFolds.dwellOver(element)` / `endDwell()`: a drag onto the flow calls it on every move with the

@@ -13,8 +13,6 @@ type UseFlowSectionOptions = {
   /** The flow's key, as its folded blocks are kept under. */
   flowId: () => string;
   flow: Readonly<Ref<DisplayFlow | null>>;
-  /** The step the page points at (the marked place), or null. */
-  pointedAt: Readonly<Ref<string | null>>;
 };
 
 /**
@@ -22,8 +20,12 @@ type UseFlowSectionOptions = {
  * Fund 25 question 1), and the way to a step in it. A large flow starts folded. "Zur Stelle" opens
  * the section and the folded blocks around the step; both stay open when another tile or none is
  * marked, until the user folds them or leaves the page (0.17.1, Fund 46). Nothing of it is kept.
+ *
+ * Only a jump opens (`useRecipeShow.scrollToBlock`), never the marked place itself: its address
+ * changes with every step above that comes or goes, and that opened what the user had folded
+ * (0.17.1, review finding 4).
  */
-export function useFlowSection({ flowId, flow, pointedAt }: UseFlowSectionOptions) {
+export function useFlowSection({ flowId, flow }: UseFlowSectionOptions) {
   const store = useFlowFoldsStore();
   const stepCount = computed(() => (flow.value ? countBlocks(flow.value) : 0));
   const isFlowShown = computed(
@@ -40,15 +42,6 @@ export function useFlowSection({ flowId, flow, pointedAt }: UseFlowSectionOption
     const places = blocksAround({ blocks: topBlocksOf(flow.value), id: blockId });
     store.openForView({ flowId: flowId(), places });
   }
-
-  // At once, so the page can scroll to the place as soon as it has set it
-  watch(
-    pointedAt,
-    (block) => {
-      if (block !== null) openAround(block);
-    },
-    { flush: "sync", immediate: true },
-  );
 
   const toggleFlow = (): void => setOpen(!isFlowShown.value);
 
