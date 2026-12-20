@@ -56,7 +56,7 @@ export type OwnSaveOptions = {
   row: ComputedRef<BlueprintListRow | null>;
   /** The version the main file holds now. */
   currentNumber: ComputedRef<number>;
-  /** The marked ingredient; nothing stays marked after saving. */
+  /** The marked ingredient: the click on save takes the mark off, what is marked since stays. */
   marked: Ref<string | null>;
 };
 
@@ -167,6 +167,7 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     const draft = ownDraft.value;
     const current = row.value;
     if (!draft?.target || !current) return;
+    marked.value = null;
     if (mainUsers.value.length === 0) {
       const shown = noticesOf(preview.value);
       isPlanning.value = true;
@@ -248,7 +249,6 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
       const allowUnreadable = saysUnreadable(saving.value?.notices ?? noticesOf(preview.value));
       await own.save(draft, { stayOn, note: noteText.value, allowDrop, allowUnreadable });
       saving.value = null;
-      marked.value = null;
       toasts.show({
         text:
           stayOn.length > 0

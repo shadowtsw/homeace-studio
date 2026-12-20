@@ -83,12 +83,14 @@
     <template v-else-if="ingredient.field === FIELD_KIND.duration">
       <input
         class="field-input fill-value__input fill-value__input--short"
-        :value="durationText(shown)"
+        :value="typed.shown('duration', durationText(shown))"
         placeholder="0:05:00"
         :aria-label="ingredient.name"
         :title="t('blueprints.fill.durationHint')"
         :data-fill-input="ingredient.key"
+        @input="onDuration"
         @change="onDuration"
+        @blur="typed.leave"
       />
       <span class="fill-value__unit">{{ t("blueprints.fill.durationUnit") }}</span>
     </template>
@@ -149,6 +151,7 @@ import { useI18n } from "vue-i18n";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { DOMAIN_ICON } from "@/constants/domainIcons";
 import { useThingText } from "@/composables/blueprints/useThingText";
+import { useTypedText } from "@/composables/forms/useTypedText";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { useTimeUnitWords } from "@/composables/texts/useTimeUnitWords";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
@@ -187,6 +190,7 @@ const { t } = useI18n();
 const conditionalStore = useConditionalStore();
 const flowTexts = useFlowTexts();
 const thingText = useThingText();
+const typed = useTypedText();
 
 const isRequired = computed(() => props.ingredient.role === INGREDIENT_ROLE.required);
 const isGiven = computed(
@@ -233,18 +237,11 @@ const placeholder = computed(() =>
 );
 
 /** Typed right in the tile; things and choices come from the list and are cleared with "×". */
-const isTyped = computed(() =>
-  (
-    [
-      FIELD_KIND.number,
-      FIELD_KIND.boolean,
-      FIELD_KIND.time,
-      FIELD_KIND.duration,
-      FIELD_KIND.text,
-      FIELD_KIND.formula,
-    ] as string[]
-  ).includes(props.ingredient.field),
-);
+const isTyped = computed(() => {
+  const { number, boolean, time, duration, text, formula } = FIELD_KIND;
+  const fields: string[] = [number, boolean, time, duration, text, formula];
+  return fields.includes(props.ingredient.field);
+});
 const defaultText = computed(() =>
   valueText({
     ingredient: props.ingredient,
@@ -264,10 +261,12 @@ function onText(event: Event): void {
   emit("update", raw === "" ? undefined : raw);
 }
 
-/** A duration HomeAce cannot read stays as typed, so the tile warns instead of losing it. */
+/** With every key; one HomeAce cannot read ("0:") stays as typed once left, so the tile warns. */
 function onDuration(event: Event): void {
-  const raw = (event.target as HTMLInputElement).value;
-  emit("update", raw.trim() === "" ? undefined : (parseDuration(raw) ?? raw));
+  const { text: raw } = typed.type({ field: "duration", kept: durationText(shown.value), event });
+  const value = raw.trim() === "" ? undefined : (parseDuration(raw) ?? raw);
+  if (typeof value !== "string" || event.type === "change") emit("update", value);
+  if (event.type === "change") typed.leave();
 }
 </script>
 

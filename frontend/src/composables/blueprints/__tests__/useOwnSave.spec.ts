@@ -122,6 +122,25 @@ describe("useOwnSave", () => {
     expect(marked.value).toBeNull();
   });
 
+  it("an ingredient marked while it is saved stays marked: its window shows its places", async () => {
+    const own = useOwnBlueprintStore();
+    vi.spyOn(own, "plan").mockResolvedValue(plan);
+    let answer!: () => void;
+    vi.spyOn(own, "save").mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    vi.spyOn(useBlueprintVersionsStore(), "load").mockResolvedValue(undefined as never);
+    vi.spyOn(useCheckupStore(), "load").mockResolvedValue(undefined as never);
+    const { save, marked } = setup(draftWith({ restoredFrom: 2 }));
+
+    const saving = save.askSave();
+    await flushPromises();
+    expect(marked.value).toBeNull();
+    marked.value = "b";
+    answer();
+    await saving;
+
+    expect(marked.value).toBe("b");
+  });
+
   it("says the file changed meanwhile before saving over it; the next click saves (R36-1)", async () => {
     const own = useOwnBlueprintStore();
     // Changed outside HomeAce since the draft started: the file has another hash now

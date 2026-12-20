@@ -54,28 +54,11 @@
           <p v-if="shownWhen" class="ingredient-window__why" data-window-visible>
             <span class="mdi mdi-eye-outline" /> {{ shownWhen }}
           </p>
-          <label class="ingredient-window__field">
-            <span class="field-label">{{ t("blueprints.own.name") }}</span>
-            <input
-              ref="nameInput"
-              class="field-input"
-              :value="ingredient.name"
-              maxlength="200"
-              data-window-name
-              @change="(event) => emit('words', { name: inputText(event) || ingredient!.name })"
-            />
-          </label>
-          <label class="ingredient-window__field">
-            <span class="field-label">{{ t("blueprints.own.description") }}</span>
-            <input
-              class="field-input"
-              :value="ingredient.description"
-              :placeholder="t('blueprints.own.optionalWord')"
-              maxlength="500"
-              data-window-description
-              @change="(event) => emit('words', { description: inputText(event) })"
-            />
-          </label>
+          <IngredientWords
+            :ingredient="ingredient"
+            :is-name-focused="isNameFocused"
+            @words="(words) => emit('words', words)"
+          />
         </template>
         <!-- One line kept for a hint, so the window never jumps -->
         <small class="ingredient-window__hint" :class="{ 'is-warn': hint?.isWarning }">{{
@@ -147,7 +130,7 @@
 
 <script setup lang="ts">
 import { onClickOutside, useMediaQuery } from "@vueuse/core";
-import { computed, nextTick, onMounted, ref, toRef } from "vue";
+import { computed, ref, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import PopoverClose from "@/components/common/PopoverClose.vue";
@@ -166,6 +149,7 @@ import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { shownWhenText } from "@/utils/blueprints/visibleText";
 
 import FillValue from "../fill/FillValue.vue";
+import IngredientWords from "./IngredientWords.vue";
 
 /**
  * The window of a tile (0.17, dummy version 70/71). Read-only for a blueprint one only looks at:
@@ -218,7 +202,6 @@ const lookups = useLookupsStore();
 const flowTexts = useFlowTexts();
 const tagHint = useTagHint();
 const panel = ref<HTMLElement | null>(null);
-const nameInput = ref<HTMLInputElement | null>(null);
 const isNarrow = useMediaQuery("(max-width: 560px)");
 
 const isRequired = computed(() => props.ingredient?.role === INGREDIENT_ROLE.required);
@@ -301,19 +284,6 @@ const placesLine = computed(() => {
     { index: props.placeIndex + 1, count: props.placeCount },
     props.placeCount,
   );
-});
-
-function inputText(event: Event): string {
-  return (event.target as HTMLInputElement).value.trim();
-}
-
-onMounted(() => {
-  if (props.isNameFocused) {
-    void nextTick(() => {
-      nameInput.value?.focus();
-      nameInput.value?.select();
-    });
-  }
 });
 
 // A click on the tile itself opens it again (the page does that), so it is not "outside"
@@ -426,11 +396,6 @@ const { positionStyle } = useAnchoredPlacement({
 
 .ingredient-window__value b.is-missing {
   color: var(--warn);
-}
-
-.ingredient-window__field {
-  display: grid;
-  gap: 4px;
 }
 
 .ingredient-window__hint {
