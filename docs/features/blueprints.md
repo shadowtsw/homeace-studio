@@ -486,7 +486,9 @@ plan it asks first has something not shown yet (see below): then that line shows
 saves. What is changed while it is being saved stays (0.17.1, review finding 2; before, the draft was
 dropped with it): `settleOwn` (`utils/blueprints/ownSettle.ts`) makes what was sent the new `base`
 and counts the steps saved with it (`OwnDraft.savedOps`, `openOps`), so the save line names only what
-is new and the next save writes the next version. Words of the save line, also for the page of a new
+is new and the next save writes the next version. How many steps are on their way stands in
+`OwnDraft.sending`; "Version N zurückholen" while it is being saved clears it, so every step changed on
+that version is named (0.17.1, counter-review finding 7: the number of steps alone cannot tell). Words of the save line, also for the page of a new
 one: `useOwnChangeWords`. While the draft has changes, `BlueprintDetail` (`useOwnSave`) asks
 `POST …/own/plan` 0.8 s after the last change (`preview`) and shows above the save line which versions would drop for the size, and, with
 no dialog to come, that the file was changed outside HomeAce (`planNotices`).

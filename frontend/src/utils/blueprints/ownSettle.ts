@@ -3,36 +3,45 @@ import type { OwnDraft } from "@/stores/ownBlueprintStore";
 import { isSameData } from "@/utils/drafts";
 import { plainCopy } from "@/utils/plainCopy";
 
-import { openOps } from "./flowOps";
+import { openOps, PUT_BACK_OP, type FlowOp } from "./flowOps";
 
-/** What of a draft goes to Home Assistant with a save; kept, because the draft may go on. */
-export type SentOwn = { recipe: Recipe; opCount: number; restoredFrom: number | undefined };
+/**
+ * A draft on its way to Home Assistant: how many of its `ops` go along, and those of them taken back
+ * since ("Rückgängig" while it is saved). Gone when the draft started over meanwhile ("Verwerfen",
+ * "Version N zurückholen"): then none of its steps was sent.
+ */
+export type OwnSending = { opCount: number; takenBack: FlowOp[] };
 
 /** Whether an own blueprint's draft differs from the version it is based on. */
 export const isOwnDirty = (draft: OwnDraft): boolean =>
   !isSameData(draft.recipe, draft.base) || openOps(draft).length > 0;
 
-export const sentOwn = (draft: OwnDraft): SentOwn => ({
-  recipe: plainCopy(draft.recipe),
-  opCount: draft.ops.length,
-  restoredFrom: draft.restoredFrom,
-});
+/** Marks the draft as being saved; answers what goes to Home Assistant, because it may go on. */
+export function sendOwn(draft: OwnDraft): Recipe {
+  draft.sending = { opCount: draft.ops.length, takenBack: [] };
+  return plainCopy(draft.recipe);
+}
 
 /**
- * Home Assistant has saved `sent`: the draft is based on it now. What was changed since sending
- * stays, as changes against that version (0.17.1, review finding 2).
+ * Home Assistant has saved `recipe`: the draft is based on it now. What was changed since sending
+ * stays, as changes against that version (0.17.1, review finding 2). A deleted step taken back
+ * meanwhile is gone in that version, so it is the next change: the save line calls it added.
  *
  * @returns Whether something was changed since sending.
  */
 export function settleOwn(
   draft: OwnDraft,
-  { sent, fileHash }: { sent: SentOwn; fileHash: string | null },
+  { recipe, fileHash }: { recipe: Recipe; fileHash: string | null },
 ): boolean {
-  draft.base = sent.recipe;
+  const { sending } = draft;
+  draft.base = recipe;
   draft.baseHash = fileHash;
-  // Fewer than sent: another version was brought back meanwhile, none of its steps was sent
-  draft.savedOps = draft.ops.length < sent.opCount ? 0 : sent.opCount;
-  if (draft.restoredFrom === sent.restoredFrom) delete draft.restoredFrom;
+  draft.savedOps = sending?.opCount ?? 0;
+  if (sending) {
+    draft.ops = [...draft.ops, ...sending.takenBack.map((op) => PUT_BACK_OP[op] ?? op)];
+    delete draft.restoredFrom;
+  }
+  delete draft.sending;
 
   return isOwnDirty(draft);
 }

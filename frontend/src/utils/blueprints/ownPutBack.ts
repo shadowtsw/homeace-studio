@@ -3,6 +3,7 @@ import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
 import type { FlowChange } from "@/types/editor";
 import { FLOW_OP, opOf, type FlowOp } from "@/utils/blueprints/flowOps";
+import type { OwnSending } from "@/utils/blueprints/ownSettle";
 import { isSameData } from "@/utils/drafts";
 import { getAtPath } from "@/utils/flow/configPath";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
@@ -23,6 +24,8 @@ type DraftState = {
   origins?: Record<string, string>;
   idRenames?: unknown[];
   thingValues?: Raw;
+  /** On its way to Home Assistant: no part of what goes back. */
+  sending?: OwnSending;
 };
 
 const STATE_KEYS = [
@@ -46,7 +49,8 @@ export function ownState(draft: DraftState): DraftState {
 /**
  * "Rückgängig" after "Löschen" in an own blueprint (0.17.1). Nothing changed since: the draft is
  * exactly the one before. Else only the part goes back into the draft as it is now, with the
- * ingredients that left with it, at their old places in the card.
+ * ingredients that left with it, at their old places in the card. On its way to Home Assistant
+ * without the part, the draft remembers that the part came back (`settleOwn`).
  */
 export function ownPutBack({
   draft,
@@ -60,19 +64,26 @@ export function ownPutBack({
   before: DraftState;
   after: DraftState;
 }): PutBack {
-  return ({ part }) => {
+  return ({ part, isSending }) => {
     const now = ownState(draft);
     const removed = removedPartOf(change);
     if (!removed) return null;
+    const op = opOf(change);
+    const sending = isSending ? draft.sending : undefined;
+    // The op that goes with it: among those on their way, or the last one
+    const own = now.ops.lastIndexOf(op, (sending?.opCount ?? now.ops.length) - 1);
     const isUntouched = isSameData(now, after);
     const next = isUntouched
       ? { state: before, part: removed }
       : part && {
-          state: withPartBack({ now, before, after, removed, part, op: opOf(change) }),
+          state: withPartBack({ now, before, after, removed, part, own }),
           part,
         };
     if (!next?.state) return null;
     Object.assign(draft, plainCopy(next.state));
+    if (sending) {
+      draft.sending = { opCount: sending.opCount - 1, takenBack: [...sending.takenBack, op] };
+    }
     return { part: next.part, now: undefined };
   };
 }
@@ -88,12 +99,13 @@ type PartBack = {
   /** Where the part was, and where it belongs now. */
   removed: RemovedPart;
   part: RemovedPart;
-  op: FlowOp;
+  /** Its place in `ops`; -1 once the draft was thrown away or saved. */
+  own: number;
 };
 
-function withPartBack({ now, before, after, removed, part, op }: PartBack): DraftState | null {
-  // The draft was thrown away or saved; steps became a place or a place steps: another list now
-  if (!now.ops.includes(op) || slotOps(now) !== slotOps(after)) return null;
+function withPartBack({ now, before, after, removed, part, own }: PartBack): DraftState | null {
+  // Steps became a place for own steps or a place became steps: another list now
+  if (own === -1 || slotOps(now) !== slotOps(after)) return null;
 
   const back = ingredientsBack({ now, before, after, removed });
   const raw = getAtPath({ root: before.recipe.flow, path: removed.path });
@@ -113,7 +125,7 @@ function withPartBack({ now, before, after, removed, part, op }: PartBack): Draf
     });
     return { recipe: { ...marked, flow: unmarkedFlow(config, targetKeysOf(marked)) }, out: true };
   });
-  return withKnownPlaces({ next, before, removed, part, op });
+  return withKnownPlaces({ next, before, removed, part, own });
 }
 
 /** The ingredients the part needs that left since; null when one is another now, or fixed. */
@@ -187,12 +199,11 @@ function withKnownPlaces({
   before,
   removed,
   part,
-  op,
-}: Pick<PartBack, "before" | "removed" | "part" | "op"> & { next: DraftState }): DraftState {
+  own,
+}: Pick<PartBack, "before" | "removed" | "part" | "own"> & { next: DraftState }): DraftState {
   const [from, to] = [removed.path.join("."), part.path.join(".")];
   const moved = (path: string): string[] =>
     path === from || path.startsWith(`${from}.`) ? [to + path.slice(from.length)] : [];
-  const own = next.ops.lastIndexOf(op);
   const state = {
     ...next,
     missing: [...next.missing, ...before.missing.flatMap(moved)],

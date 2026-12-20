@@ -105,7 +105,6 @@ describe("editorStore: edited on while saving (0.17.1)", () => {
 
   it("a block deleted while saving keeps its „Rückgängig“, one deleted before does not", async () => {
     const { editor, sent, finish } = await startSaving(remove(0));
-    expect(offers()).toHaveLength(0);
     editor.applyChange(remove(0));
 
     await finish();
@@ -116,6 +115,45 @@ describe("editorStore: edited on while saving (0.17.1)", () => {
     expect(editor.editedFlow?.config).toEqual(sent);
     // Back at what HA has
     expect(editor.isDirty).toBe(false);
+    expect(errors()).toHaveLength(0);
+  });
+
+  it("a refused save leaves „Rückgängig“ of what was deleted before, and it works", async () => {
+    const { editor, fail } = await startSaving(remove(0));
+    await expect(fail(new Error("refused"))).rejects.toThrow("refused");
+
+    expect(offers()).toHaveLength(1);
+    offers()[0]?.undo?.();
+    expect(editor.editedFlow?.config).toEqual(IN_HA);
+    expect(editor.isDirty).toBe(false);
+  });
+
+  it("HA takes longer to refuse than the message stands: „Rückgängig“ is shown again", async () => {
+    const { editor, fail } = await startSaving(remove(0));
+    const toasts = useToastStore();
+    // Its time is over while the user goes on with something else
+    toasts.dismiss(offers()[0]!.id);
+    editor.applyChange(remove(0));
+    toasts.dismiss(offers()[0]!.id);
+    await expect(fail(new Error("refused"))).rejects.toThrow("refused");
+
+    expect(offers()).toHaveLength(1);
+    offers()[0]?.undo?.();
+    expect(editor.editedFlow?.config.actions).toEqual([step(1), step(3)]);
+    expect(errors()).toHaveLength(0);
+  });
+
+  it("„Rückgängig“ while it is saved: the block is back, as a change against the saved one", async () => {
+    const { editor, sent, finish } = await startSaving(remove(0));
+    offers()[0]?.undo?.();
+    expect(editor.editedFlow?.config).toEqual(IN_HA);
+    await finish();
+
+    expect(editor.flow?.config).toEqual(sent);
+    expect(editor.editedFlow?.config).toEqual(IN_HA);
+    expect(editor.isDirty).toBe(true);
+    expect(editor.hasRemoteChange).toBe(false);
+    expect(offers()).toHaveLength(0);
     expect(errors()).toHaveLength(0);
   });
 

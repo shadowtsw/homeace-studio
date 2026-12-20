@@ -165,10 +165,20 @@ describe("BlueprintValuesView: edited on while saving (0.17.1)", () => {
     const { set, save, finish } = await startSaving();
     deleteStepIn("other");
     await save();
-    expect(offers()).toBe(0);
+    expect(offers()).toBe(1);
     deleteStepIn("other");
     await set("other", 9);
     await finish();
+
+    expect(offers()).toBe(1);
+  });
+
+  it("a refused save leaves „Rückgängig“ of a step deleted before", async () => {
+    const { set, save } = await startSaving();
+    deleteStepIn("other");
+    vi.mocked(saveBlueprintValues).mockReset().mockRejectedValueOnce(new Error("refused"));
+    await set("other", 9);
+    await save();
 
     expect(offers()).toBe(1);
   });

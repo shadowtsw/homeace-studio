@@ -47,7 +47,7 @@ import { forSaving } from "@/utils/blueprints/forSaving";
 import { ownFlowId } from "@/utils/blueprints/ownFlowId";
 import * as placeIds from "@/utils/blueprints/placeTriggerIds";
 import { reopenPaths } from "@/utils/blueprints/reopenPlace";
-import { isOwnDirty, sentOwn, settleOwn } from "@/utils/blueprints/ownSettle";
+import { isOwnDirty, sendOwn, settleOwn, type OwnSending } from "@/utils/blueprints/ownSettle";
 import { slotValues } from "@/utils/blueprints/slotValues";
 import * as ownValue from "@/utils/blueprints/ownValueAt";
 import { valueWhenFixed, type FixedPlace } from "@/utils/blueprints/ownPlaces";
@@ -90,6 +90,8 @@ export type OwnDraft = {
   ops: FlowOp[];
   /** How many of `ops` are in `base` already: changed on while it was saved (`openOps`). */
   savedOps?: number;
+  /** Being saved right now. */
+  sending?: OwnSending;
   /** "Version N zurückholen": the draft holds that version's content (E3 a). */
   restoredFrom?: number;
   /**
@@ -152,10 +154,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     };
   }
 
-  /**
-   * The draft of an own blueprint, made from its saved recipe the first time; `fileHash`: the
-   * file's hash as read with it.
-   */
+  /** The draft of an own blueprint, the first time from its saved recipe and `fileHash` as read. */
   function draftFor(target: BlueprintRef, saved: Recipe, fileHash: string | null = null): OwnDraft {
     const key = blueprintKey(target);
     const known = drafts.value[key];
@@ -164,10 +163,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     return drafts.value[key] as OwnDraft;
   }
 
-  /**
-   * The draft is saved, starts over or is gone: "Rückgängig" of what was deleted in it ends, on
-   * whatever page the user is (0.17.1, review finding 3).
-   */
+  /** The draft starts over or is gone: "Rückgängig" in it ends, whatever page is open (0.17.1). */
   const endUndo = (draft: OwnDraft): void => flowUndo.drop(ownFlowId(draft));
 
   /** Saved, or the blueprint was deleted: its unsaved changes have nowhere to go. */
@@ -474,6 +470,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft.missing = [];
     draft.ops = [];
     delete draft.savedOps;
+    delete draft.sending;
     delete draft.restoredFrom;
     // A new one changed on while it was saved: without those changes it is the saved one
     if (fresh.value === draft) fresh.value.savedAs = draft.target;
@@ -490,10 +487,6 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
 
   // ---- Saving ----
 
-  /**
-   * A new one: `POST /own`; an existing one: its next version (`PUT /own`). `stayOn`: automations
-   * that keep the version so far; `note`: what changed, kept with the version (tab "Versionen").
-   */
   /** What saving `draft` with `note` would do (`planOwnVersion`); null for a new blueprint. */
   async function plan(draft: OwnDraft, note: string): Promise<UpdatePlan | null> {
     if (!draft.target) return null;
@@ -501,9 +494,10 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
   }
 
   /**
-   * Saves the draft. What is changed while it is being saved stays, as changes against the version
-   * saved now: an own blueprint's draft goes on, the page of a new one stays open and saves the
-   * next version (0.17.1, review finding 2).
+   * Saves the draft: a new one (`POST /own`) or the next version (`PUT /own`). `stayOn`: automations
+   * that keep the version so far; `note`: what changed, kept with the version. What is changed while
+   * it is being saved stays, as changes against the version saved now: an own blueprint's draft goes
+   * on, the page of a new one stays open and saves the next version (0.17.1, review finding 2).
    */
   async function save(
     draft: OwnDraft,
@@ -516,16 +510,15 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
   ): Promise<void> {
     // The stored form of the source (http(s), no user, query or fragment), named under the field
     draft.recipe = forSaving(draft.recipe);
-    // What was deleted so far is saved with it
-    endUndo(draft);
+    const undo = flowUndo.send(ownFlowId(draft));
     isSaving.value = true;
-    const sent = sentOwn(draft);
+    const recipe = sendOwn(draft);
     let { target } = draft;
     try {
       if (target) {
         await saveOwnBlueprint({
           target,
-          recipe: sent.recipe,
+          recipe,
           note: note.slice(0, NOTE_MAX_LENGTH),
           stayOn,
           allowDrop,
@@ -539,24 +532,29 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
             ? i18n.global.t("blueprints.versions.madeFrom", { name: fresh.value.from.name })
             : note;
         const row = await createOwnBlueprint({
-          recipe: sent.recipe,
+          recipe,
           note: made.slice(0, NOTE_MAX_LENGTH),
           fromEntityId: fresh.value === draft ? fresh.value.from.entityId : undefined,
         });
         target = { domain: row.domain, path: row.path };
       }
+      undo.saved();
       // Read first: when the draft goes, the page starts the next one from this version
       await blueprints.read(target, { force: true });
       await blueprints.load();
       const read = blueprints.readOf(target);
       const fileHash = (read?.status === "ok" && read.view.fileHash) || null;
-      const isChangedOn = settleOwn(draft, { sent, fileHash });
+      const isChangedOn = settleOwn(draft, { recipe, fileHash });
       if (fresh.value === draft) {
         draft.target = target;
         // Saved only once the list is read: "Umstellen" then appears free at once instead of standing
         // there locked while saving ends, where a click did nothing and said nothing (Session 50)
         if (!isChangedOn) fresh.value.savedAs = target;
       } else if (!isChangedOn) forget(target);
+    } catch (error) {
+      undo.failed();
+      delete draft.sending;
+      throw error;
     } finally {
       isSaving.value = false;
     }

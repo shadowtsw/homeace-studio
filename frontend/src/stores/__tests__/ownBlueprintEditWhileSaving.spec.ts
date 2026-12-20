@@ -146,6 +146,57 @@ describe("an own blueprint changed on while its version is saved (0.17.1)", () =
     expect(own().isDirty(draft)).toBe(false);
   });
 
+  it("„Rückgängig“ while it is saved: the step is back, and the save line calls it added", async () => {
+    const draft = own().draftFor(HALL, recipe());
+    deleteStep(draft);
+    const { answer } = hold(saveOwnBlueprint);
+    const saving = own().save(draft);
+    offers()[0]?.undo?.();
+    expect(delaysOf(draft)).toEqual([1, 2, 3]);
+    answer();
+    await saving;
+
+    expect(delaysOf({ recipe: draft.base })).toEqual([2, 3]);
+    expect(delaysOf(draft)).toEqual([1, 2, 3]);
+    expect(ownChanges(draft)).toEqual([{ kind: "step", op: "added" }]);
+    expect(offers()).toHaveLength(0);
+    expect(errors()).toHaveLength(0);
+  });
+
+  it("…with more changed meanwhile: only that step is back, the others keep their „Rückgängig“", async () => {
+    const draft = own().draftFor(HALL, recipe());
+    deleteStep(draft);
+    const { answer } = hold(saveOwnBlueprint);
+    const saving = own().save(draft);
+    deleteStep(draft);
+    offers()[0]?.undo?.();
+    expect(delaysOf(draft)).toEqual([1, 3]);
+    answer();
+    await saving;
+
+    expect(ownChanges(draft)).toEqual([
+      { kind: "step", op: "removed" },
+      { kind: "step", op: "added" },
+    ]);
+    offers()[0]?.undo?.();
+    expect(delaysOf(draft)).toEqual([1, 2, 3]);
+    expect(ownChanges(draft)).toEqual([{ kind: "step", op: "added" }]);
+    expect(errors()).toHaveLength(0);
+  });
+
+  it("…and refused then: the draft is the one from before, nothing is left to save", async () => {
+    const draft = own().draftFor(HALL, recipe());
+    deleteStep(draft);
+    const { refuse } = hold(saveOwnBlueprint);
+    const saving = own().save(draft);
+    offers()[0]?.undo?.();
+    refuse();
+    await expect(saving).rejects.toThrow("refused");
+
+    expect(own().isDirty(draft)).toBe(false);
+    expect(draft.sending).toBeUndefined();
+  });
+
   it("„Verwerfen“ after that goes back to the version saved last", async () => {
     const draft = own().draftFor(HALL, recipe());
     deleteStep(draft);
@@ -174,6 +225,33 @@ describe("an own blueprint changed on while its version is saved (0.17.1)", () =
     expect(delaysOf(own().drafts[KEY])).toEqual([1, 2, 3]);
     deleteStep(draft);
     expect(ownChanges(draft)).toContainEqual({ kind: "step", op: "removed" });
+  });
+
+  it("…and steps changed on it before Home Assistant answers are named, however many were sent", async () => {
+    const draft = own().draftFor(HALL, recipe());
+    deleteStep(draft);
+    const { answer } = hold(saveOwnBlueprint);
+    const saving = own().save(draft);
+    own().restoreInto(draft, { recipe: recipe(), number: 1 });
+    deleteStep(draft);
+    answer();
+    await saving;
+
+    expect(draft.restoredFrom).toBe(1);
+    expect(ownChanges(draft)).toEqual([{ kind: "step", op: "removed" }]);
+  });
+
+  it("the version just being saved brought back once more: that is the next change, too", async () => {
+    const draft = own().draftFor(HALL, recipe());
+    own().restoreInto(draft, { recipe: { ...recipe(), author: "Anna" }, number: 1 });
+    const { answer } = hold(saveOwnBlueprint);
+    const saving = own().save(draft);
+    own().restoreInto(draft, { recipe: recipe(), number: 1 });
+    answer();
+    await saving;
+
+    expect(draft.restoredFrom).toBe(1);
+    expect(ownChanges(draft)).toEqual([{ kind: "identity", field: "author" }]);
   });
 
   it("refused: everything stays, what was sent and what came after", async () => {
