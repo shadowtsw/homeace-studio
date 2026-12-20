@@ -178,7 +178,9 @@ and a disabled one only moves between them.
   `draftsStore`. The tabs are unmounted on switching (`v-else-if`), so their components write every edit
   into the store (deep `watch`) and take a kept draft back when they load. StudioView merges both
   `unsavedIds` for the dot in the list and the `beforeunload` prompt. A new editor tab needs the same,
-  or its edits are lost silently. A scene preview is restored on leaving.
+  or its edits are lost silently. Saving goes through `sendDraft` (`utils/drafts.ts`), so what is edited
+  while it runs stays ([flow-editor.md](../features/flow-editor.md#drafts-and-saving)). A scene preview is
+  restored on leaving.
 - Form components take over a new `entry` object from live updates only while the user is not editing
   (`useEntryForm` compares with the values the form was filled from, its `base`), and save only what the
   user changed against that base. New forms should follow the same pattern.

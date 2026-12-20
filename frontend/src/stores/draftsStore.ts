@@ -5,7 +5,15 @@ import type { HelperSettings } from "@/constants/helpers";
 import type { TemplateSettings } from "@/constants/templateHelpers";
 import type { Raw } from "@/core/blueprints/import/tree";
 import type { SceneDevice } from "@/services/scenesService";
-import { dropFrom, isSameData, keepIn, type Draft, type KeepOptions } from "@/utils/drafts";
+import {
+  dropFrom,
+  isSameData,
+  keepIn,
+  sendDraft,
+  type Draft,
+  type KeepOptions,
+  type SentDraft,
+} from "@/utils/drafts";
 import { plainCopy } from "@/utils/plainCopy";
 import type { SceneValue } from "@/utils/sceneValues";
 
@@ -27,6 +35,8 @@ type NoteAutoSaveOptions = { entityId: string; before: SceneEntities; savedAt: s
  * Unsaved edits of helper settings and scenes, kept per entry like flow drafts in the editorStore.
  * Their tabs are unmounted when the user opens another tab or entry; the draft waits here, the list
  * shows the dot, and the browser asks before closing.
+ *
+ * Every `send…` marks a draft as being saved (`sendDraft`): what is edited until HA answers stays.
  */
 export const useDraftsStore = defineStore("drafts", () => {
   const helpers = ref<Record<string, Draft<HelperSettings>>>({});
@@ -56,15 +66,25 @@ export const useDraftsStore = defineStore("drafts", () => {
     templates.value = dropFrom(templates.value, entityId);
   }
 
+  const sendTemplate = (entityId: string): SentDraft<TemplateSettings> =>
+    sendDraft({ drafts: templates, entityId });
+
   /** Keeps changed blueprint values; changed back to what HA has, nothing is left to save. */
   function keepBlueprintValues(options: KeepOptions<Raw>): void {
     blueprintValues.value = keepIn(blueprintValues.value, options);
   }
 
-  /** The values are saved or thrown away, and "Rückgängig" in their places with them. */
+  /** The values are thrown away, and "Rückgängig" in their places with them. */
   function dropBlueprintValues(entityId: string): void {
     blueprintValues.value = dropFrom(blueprintValues.value, entityId);
     useFlowUndoStore().drop(entityId);
+  }
+
+  /** What was deleted in a place so far is saved with the values: its "Rückgängig" ends. */
+  function sendBlueprintValues(entityId: string): SentDraft<Raw> {
+    useFlowUndoStore().drop(entityId);
+
+    return sendDraft({ drafts: blueprintValues, entityId });
   }
 
   /** Keeps the edited settings; edited back to what HA has, nothing is left to save. */
@@ -72,31 +92,35 @@ export const useDraftsStore = defineStore("drafts", () => {
     helpers.value = keepIn(helpers.value, options);
   }
 
-  /** The helper is saved (also from another entry opened meanwhile): nothing left to keep. */
   function dropHelper(entityId: string): void {
     helpers.value = dropFrom(helpers.value, entityId);
   }
 
+  const sendHelper = (entityId: string): SentDraft<HelperSettings> =>
+    sendDraft({ drafts: helpers, entityId });
+
   /** Keeps a scene's edits with the devices added in the editor; like {@link keepHelper}. */
   function keepScene({ entityId, saved, value, added }: KeepSceneOptions): void {
-    const rest = dropFrom(scenes.value, entityId);
+    const kept = scenes.value[entityId];
 
-    if (isSameData(value, saved)) {
-      scenes.value = rest;
+    if (!kept?.isSending && isSameData(value, saved)) {
+      dropScene(entityId);
       return;
     }
 
-    const base = scenes.value[entityId]?.base ?? plainCopy(saved);
+    const base = kept?.base ?? plainCopy(saved);
     scenes.value = {
-      ...rest,
-      [entityId]: { base, value: plainCopy(value), added: plainCopy(added) },
+      ...scenes.value,
+      [entityId]: { ...kept, base, value: plainCopy(value), added: plainCopy(added) },
     };
   }
 
-  /** The scene is saved (or its edits are thrown away): nothing left to keep. */
   function dropScene(entityId: string): void {
     scenes.value = dropFrom(scenes.value, entityId);
   }
+
+  const sendScene = (entityId: string): SentDraft<SceneEntities> =>
+    sendDraft({ drafts: scenes, entityId });
 
   /** Notes an automatic save; only the first one since opening the scene keeps how it was. */
   function noteAutoSave({ entityId, before, savedAt }: NoteAutoSaveOptions): void {
@@ -124,16 +148,20 @@ export const useDraftsStore = defineStore("drafts", () => {
     templates,
     keepTemplate,
     dropTemplate,
+    sendTemplate,
     scenes,
     sceneUndo,
     blueprintValues,
     unsavedIds,
     keepBlueprintValues,
     dropBlueprintValues,
+    sendBlueprintValues,
     keepHelper,
     dropHelper,
+    sendHelper,
     keepScene,
     dropScene,
+    sendScene,
     dropEntry,
     noteAutoSave,
     forgetUndo,

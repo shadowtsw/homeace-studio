@@ -1,13 +1,35 @@
+import type { Ref } from "vue";
+
 import { plainCopy } from "@/utils/plainCopy";
 
 /**
  * Unsaved edits of one entry. `base` is what HA had when the edits started; when HA's version
- * differs from it later, someone changed the entry meanwhile.
+ * differs from it later, someone changed the entry meanwhile. `isSending`: on its way to HA (see
+ * {@link sendDraft}).
  */
-export type Draft<T> = { base: T; value: T };
+export type Draft<T> = { base: T; value: T; isSending?: boolean };
 
 /** An entry's edits next to what HA has saved right now. */
 export type KeepOptions<T> = { entityId: string; saved: T; value: T };
+
+/** A draft on its way to HA; exactly one of the two is called with the answer. */
+export type SentDraft<T> = {
+  /**
+   * HA has saved it, `saved` is what HA has now.
+   *
+   * @returns Whether the user edited on since sending: those edits stay, with `saved` as `base`.
+   */
+  saved: (saved: T) => boolean;
+  /** HA did not save it: the edits stay as they are now. */
+  failed: () => void;
+};
+
+type SendOptions<D extends Draft<unknown>> = {
+  drafts: Ref<Record<string, D>>;
+  entityId: string;
+  /** Compares two values; as JSON when left out. */
+  isSame?: (first: D["value"], second: D["value"]) => boolean;
+};
 
 /** The same data, compared as JSON. */
 export const isSameData = (first: unknown, second: unknown): boolean =>
@@ -26,8 +48,9 @@ export function dropFrom<D>(drafts: Record<string, D>, entityId: string): Record
 }
 
 /**
- * The drafts with this entry's edits kept. Edited back to what HA has, nothing is kept. The first
- * `base` stays while the user keeps editing, so a change in HA meanwhile still shows.
+ * The drafts with this entry's edits kept. Edited back to what HA has, nothing is kept, except
+ * while the draft is being saved: then HA is about to have something else. The first `base` stays
+ * while the user keeps editing, so a change in HA meanwhile still shows.
  *
  * @example keepIn({}, { entityId: "a.x", saved: 1, value: 2 }) // { "a.x": { base: 1, value: 2 } }
  * @example keepIn({ "a.x": draft }, { entityId: "a.x", saved: 1, value: 1 }) // {}
@@ -36,10 +59,48 @@ export function keepIn<T>(
   drafts: Record<string, Draft<T>>,
   { entityId, saved, value }: KeepOptions<T>,
 ): Record<string, Draft<T>> {
-  const rest = dropFrom(drafts, entityId);
-  if (isSameData(value, saved)) return rest;
+  const kept = drafts[entityId];
+  if (!kept?.isSending && isSameData(value, saved)) return dropFrom(drafts, entityId);
 
-  const base = drafts[entityId]?.base ?? plainCopy(saved);
+  const base = kept?.base ?? plainCopy(saved);
 
-  return { ...rest, [entityId]: { base, value: plainCopy(value) } };
+  return { ...drafts, [entityId]: { ...kept, base, value: plainCopy(value) } };
+}
+
+/**
+ * Marks an entry's draft as being saved and says what becomes of it once HA answers. What the user
+ * edits until then is not part of the save and must not go with it (0.17.1, review finding 2).
+ *
+ * @example
+ * const sending = sendDraft({ drafts: helpers, entityId });
+ * const view = await saveHelper(...); // sending.failed() when it throws
+ * const isEditedOn = sending.saved(view.settings);
+ */
+export function sendDraft<D extends Draft<unknown>>({
+  drafts,
+  entityId,
+  isSame = isSameData,
+}: SendOptions<D>): SentDraft<D["base"]> {
+  const sent = drafts.value[entityId];
+  if (sent) drafts.value = { ...drafts.value, [entityId]: { ...sent, isSending: true } };
+
+  /** Goes on from `base`; without a difference to it or to what was sent nothing is left to save. */
+  function settle({ base, done }: { base: D["base"]; done: D["value"][] }): boolean {
+    const kept = drafts.value[entityId];
+    if (!kept || done.some((value) => isSame(kept.value, value))) {
+      drafts.value = dropFrom(drafts.value, entityId);
+      return false;
+    }
+    drafts.value = { ...drafts.value, [entityId]: { ...kept, base, isSending: false } };
+    return true;
+  }
+
+  return {
+    saved: (saved) =>
+      settle({ base: plainCopy(saved), done: [...(sent ? [sent.value] : []), saved] }),
+    failed: () => {
+      const base = drafts.value[entityId]?.base;
+      settle({ base, done: [base] });
+    },
+  };
 }

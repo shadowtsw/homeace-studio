@@ -185,3 +185,82 @@ describe("HelperSettingsView: changed in HA meanwhile (0.17.0, Session 27)", () 
     );
   });
 });
+
+describe("HelperSettingsView: edited on while saving (0.17.1, review finding 2)", () => {
+  /** The counter at 1 in HA, 5 being saved. */
+  async function startSaving() {
+    const drafts = useDraftsStore();
+    drafts.keepHelper({ entityId: "counter.a", saved: counter(1), value: counter(5) });
+    const wrapper = mount(HelperSettingsViewComponent, {
+      props: { entry: entryOf("counter.a"), isTechnicalDetailsVisible: false },
+      global: {
+        plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
+        stubs: { teleport: true },
+      },
+    });
+    await flushPromises();
+    answers.get("counter.a")?.(viewOf(1));
+    await flushPromises();
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+
+    const fields = () => wrapper.findComponent(HelperSettingsFields);
+    return {
+      wrapper,
+      drafts,
+      shown: () => fields().props("modelValue"),
+      async edit(initial: number) {
+        fields().vm.$emit("update:modelValue", counter(initial));
+        await flushPromises();
+      },
+      async finish() {
+        saves.get("counter.a")?.(viewOf(5));
+        await flushPromises();
+      },
+    };
+  }
+
+  it("the newer edit stays in the form, unsaved, on the saved settings", async () => {
+    const { wrapper, drafts, shown, edit, finish } = await startSaving();
+    await edit(7);
+    await finish();
+
+    expect(shown()).toEqual(counter(7));
+    expect(drafts.helpers["counter.a"]).toMatchObject({ base: counter(5), value: counter(7) });
+    expect(wrapper.findComponent(SaveFooter).props("note")).toBeNull();
+
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    expect(vi.mocked(saveHelperSettings)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ settings: counter(7), base: counter(5) }),
+    );
+  });
+
+  it("changed back to the old value while saving: that is the newer edit", async () => {
+    const { wrapper, drafts, shown, edit, finish } = await startSaving();
+    await edit(1);
+    await finish();
+
+    expect(shown()).toEqual(counter(1));
+    expect(drafts.unsavedIds.has("counter.a")).toBe(true);
+    expect(wrapper.findComponent(SaveFooter).exists()).toBe(true);
+  });
+
+  it("edited on, then another entry opened: the edit waits on the saved settings", async () => {
+    const { wrapper, drafts, edit, finish } = await startSaving();
+    await edit(7);
+    await wrapper.setProps({ entry: entryOf("counter.b") });
+    await finish();
+
+    expect(drafts.helpers["counter.a"]).toMatchObject({ base: counter(5), value: counter(7) });
+  });
+
+  it("nothing edited on: nothing is left to save, as before", async () => {
+    const { wrapper, drafts, shown, finish } = await startSaving();
+    await finish();
+
+    expect(shown()).toEqual(counter(5));
+    expect(drafts.unsavedIds.has("counter.a")).toBe(false);
+    expect(wrapper.findComponent(SaveFooter).exists()).toBe(false);
+  });
+});

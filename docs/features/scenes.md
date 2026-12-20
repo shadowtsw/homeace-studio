@@ -84,7 +84,7 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
 - **Automatic saving** ("Szenen automatisch speichern" in Settings → Bearbeiten, `settings.isSceneAutoSave`, off
   by default): saves ~1 s after the last edit, without a toast. Leaving the scene with an edit still
   waiting saves it right away (`flush`). Edits made while a save runs stay in the draft and
-  follow. A failed automatic save falls back to the normal footer for this scene.
+  follow, also one that goes back to the value before (`useSceneDraft.send`, 0.17.1). A failed automatic save falls back to the normal footer for this scene.
 - **Pitfall: back to a scene while it saves** (0.16.3). Saving (by hand, automatic, "Alles
   rückgängig") and loading go through `frontend/src/stores/loadOrderStore.ts`: a load asked before a save
   of the same scene ended can answer the values from before it and is asked again; else the editor would

@@ -90,22 +90,24 @@ export function useTemplateSettings({ entry }: { entry: Ref<Entry> }) {
 
     const { entityId, name } = entry.value;
     isSaving.value = true;
+    const sending = drafts.sendTemplate(entityId);
 
     try {
-      const settings = draft.value;
+      const settings = plainCopy(draft.value);
       // What the form shows as HA's; after the footer's note the user saves over it on purpose
       const base = view.value?.settings ?? undefined;
       const saved = await loadOrder.save({
         entityId,
         send: () => saveTemplate({ entityId, settings, base }),
       });
-      drafts.dropTemplate(entityId);
+      const isEditedOn = sending.saved(saved.settings ?? settings);
       toasts.show({ text: t("helperSettings.saved", { name }) });
       // Saving takes a moment: another helper opened meanwhile never shows this one's answer
       if (entityId !== entry.value.entityId) return;
       view.value = saved;
-      draft.value = saved.settings ? plainCopy(saved.settings) : null;
+      if (!isEditedOn) draft.value = saved.settings ? plainCopy(saved.settings) : null;
     } catch (error) {
+      sending.failed();
       if (isChangedInHa(error)) {
         await showChangeInHa({ entityId, error });
         return;

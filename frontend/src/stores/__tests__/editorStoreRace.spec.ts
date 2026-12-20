@@ -2,7 +2,8 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fetchFlow, saveFlow } from "@/services/editorService";
-import { SAVE_LOADING_WINDOW_MS, useEditorStore } from "@/stores/editorStore";
+import { SAVE_LOADING_WINDOW_MS } from "@/composables/flow/useFlowAnswers";
+import { useEditorStore } from "@/stores/editorStore";
 import type { Flow } from "@/types/editor";
 
 vi.mock("@/services/editorService", () => ({

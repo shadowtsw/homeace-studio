@@ -65,6 +65,7 @@ import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
+import { isSameData } from "@/utils/drafts";
 import { hasEditableSettings } from "@/utils/entries/entryActions";
 import {
   helperSettingsProblem,
@@ -108,10 +109,7 @@ const isDirty = computed(
 const hasRemoteChange = computed(() => {
   const kept = loadedId.value ? drafts.helpers[loadedId.value] : undefined;
 
-  if (!kept) return false;
-  const isSameAsBase = JSON.stringify(kept.base) === JSON.stringify(saved.value);
-
-  return !isSameAsBase;
+  return kept !== undefined && !isSameData(kept.base, saved.value);
 });
 const fieldsView = useTemplateRef("fieldsView");
 /** Min and max of a number, the options of a selection: "*", and marked on a click on save. */
@@ -167,22 +165,24 @@ async function save(): Promise<void> {
 
   const { entityId, name } = props.entry;
   isSaving.value = true;
+  const sending = drafts.sendHelper(entityId);
 
   try {
-    const settings = draft.value;
+    const settings = structuredClone(toRaw(draft.value));
     // What the form shows as HA's; after the footer's note the user saves over it on purpose
     const base = saved.value ?? undefined;
     const view = await loadOrder.save({
       entityId,
       send: () => saveHelperSettings({ entityId, settings, base }),
     });
-    drafts.dropHelper(entityId);
+    const isEditedOn = sending.saved(view.settings);
     toasts.show({ text: t("helperSettings.saved", { name }) });
     // Another entry opened meanwhile shows its own settings, never this answer
     if (entityId !== props.entry.entityId) return;
     saved.value = view.settings;
-    draft.value = structuredClone(view.settings);
+    if (!isEditedOn) draft.value = structuredClone(view.settings);
   } catch (error) {
+    sending.failed();
     if (isChangedInHa(error)) {
       await showChangeInHa({ entityId, error });
       return;

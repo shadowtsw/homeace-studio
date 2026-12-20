@@ -80,7 +80,9 @@ Problems (min/max, a circle, left-out members) stay where they were, above or be
 - `input_text` max length is capped at HA's own limit.
 - Unsaved settings are kept per entry in `draftsStore` (`keepHelper`), so they survive switching tabs
   and entries. The tab reloads HA's settings on entity change and puts the kept draft on top; when HA's
-  settings differ from the draft's `base`, the footer says so (`save.remoteChanged`).
+  settings differ from the draft's `base`, the footer says so (`save.remoteChanged`). What is edited
+  while a save runs stays unsaved on top of the saved settings (`sendHelper`, `sendTemplate`,
+  `sendEdit` of a group; 0.17.1, [flow-editor.md](flow-editor.md#drafts-and-saving)).
 - Pitfall: the settings tab (helper, group, template) is the same component for every entry. A save that answers
   after another entry was opened only drops the saved entry's draft and shows its toast; it never writes
   into the open view (that would show the old entry's settings under the new title, and the next save
