@@ -10,6 +10,8 @@ import { FakeHa } from "../demo/fake-ha";
 import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
 import { EntriesService } from "../entries/entries.service";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
+import { FlowRunsService } from "../entries/runs/flow-runs.service";
+import { HaFlowRunRepository } from "../entries/runs/ha-flow-run.repository";
 import { LiveService } from "../live/live.service";
 import { AI_PLAN_STATUS } from "./ai-plan.model";
 import { AiPlansService } from "./ai-plans.service";
@@ -23,7 +25,12 @@ async function setup() {
   const ha = new DemoHaConnectionService(new FakeHa(createDemoHome()));
   const overlay = new MemoryOverlayRepository({});
   const categories = new CategoriesService(new HaCategoriesRepository(ha), overlay);
-  const entries = new EntriesService(new HaEntriesRepository(ha), overlay, categories);
+  const entries = new EntriesService(
+    new HaEntriesRepository(ha),
+    overlay,
+    categories,
+    new FlowRunsService(new HaFlowRunRepository(ha)),
+  );
   const live = new LiveService(ha);
   const plans = new AiPlansService(overlay, entries, categories, live);
   const access = new McpAccessService(overlay, { ...DEMO_ENDPOINT }, 0, false);

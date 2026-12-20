@@ -9,6 +9,8 @@ import { FlowsService } from "../editor/flows.service";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
+import { FlowRunsService } from "../entries/runs/flow-runs.service";
+import { HaFlowRunRepository } from "../entries/runs/ha-flow-run.repository";
 import { GroupHelpersService } from "../helpers/groups/group-helpers.service";
 import { HaGroupsRepository } from "../helpers/groups/ha-groups.repository";
 import { HaTemplateHelpersRepository } from "../helpers/templates/ha-template-helpers.repository";
@@ -37,7 +39,12 @@ function setup() {
   const ha = new DemoHaConnectionService(fake);
   const overlay = new MemoryOverlayRepository({});
   const categories = new CategoriesService(new HaCategoriesRepository(ha), overlay);
-  const entries = new EntriesService(new HaEntriesRepository(ha), overlay, categories);
+  const entries = new EntriesService(
+    new HaEntriesRepository(ha),
+    overlay,
+    categories,
+    new FlowRunsService(new HaFlowRunRepository(ha)),
+  );
   const editor = new HaEditorRepository(ha, new DemoHaRestService(fake));
   const editorService = new EditorService(editor, noVersions);
   const flows = new FlowsService(

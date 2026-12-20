@@ -79,7 +79,9 @@ friendly name → integration name), plus state-only entities (`isInRegistry: fa
 and the answer with the same `id` resolves the promise. `success: false` rejects with `HaCommandError`,
 and no answer within 15 s rejects with a timeout. `subscribe(eventType, handler)` adds a listener. After
 a disconnect it reconnects every 5 s while subscriptions exist and sends them again. It uses Node's
-built-in `WebSocket` (Node 22+), with no `ws` package.
+built-in `WebSocket` (Node 22+), with no `ws` package. HA works through our messages in order and sends
+events and answers over the same connection, so an event that HA sent before an answer is here first
+(used by "Ausführen", [api.md](api.md#post-apientriesentityidrun--turn-on--turn-off)).
 
 **Answer limit:** no answer of HA is parsed when it is larger than its request reads: 64 MB
 (`HA_ANSWER_MAX_BYTES`), 8 MB for one flow or blueprint (`HA_FLOW_ANSWER_MAX_BYTES`:

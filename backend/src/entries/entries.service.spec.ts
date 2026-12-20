@@ -6,6 +6,7 @@ import { EMPTY_OVERLAY, type Overlay } from "../overlay/overlay.model";
 import { EntriesService } from "./entries.service";
 import type { Entry } from "./entry.model";
 import type { EntryRepository, UpdateEntryOptions } from "./repositories/entry.repository";
+import type { FlowRunsService } from "./runs/flow-runs.service";
 
 function entry(overrides: Partial<Entry>): Entry {
   return {
@@ -56,9 +57,11 @@ function setup(entries: Entry[], overlayData: Overlay = structuredClone(EMPTY_OV
   };
   const assign = jest.fn().mockResolvedValue(undefined);
   const categories = { assign } as unknown as CategoriesService;
-  const service = new EntriesService(repository, overlay, categories);
+  const start = jest.fn().mockResolvedValue(undefined);
+  const flowRuns = { start } as unknown as FlowRunsService;
+  const service = new EntriesService(repository, overlay, categories, flowRuns);
 
-  return { service, assign, update, callService, overlay, findAll, findOne, findDetails };
+  return { service, assign, update, callService, start, overlay, findAll, findOne, findDetails };
 }
 
 describe("EntriesService", () => {
@@ -245,6 +248,31 @@ describe("EntriesService", () => {
       domain: "input_button",
       service: "press",
       entityId: "input_button.klingel",
+    });
+  });
+
+  it("runs automations and scripts the way that knows whether HA started them", async () => {
+    const automation = entry({ entityId: "automation.licht", domain: "automation" });
+    const { service, callService, start } = setup([
+      { ...automation, kind: "automation", name: "Licht" },
+      entry({ entityId: "script.abend", name: "Abend" }),
+      entry({ entityId: "scene.kino", domain: "scene", kind: "scene" }),
+    ]);
+
+    await service.runAction({ entityId: "automation.licht", action: "run" });
+    await service.runAction({ entityId: "script.abend", action: "run" });
+    await service.runAction({ entityId: "scene.kino", action: "run" });
+
+    const started = (start.mock.calls as [Entry][]).map(([item]) => [item.entityId, item.name]);
+    expect(started).toEqual([
+      ["automation.licht", "Licht"],
+      ["script.abend", "Abend"],
+    ]);
+    expect(callService).toHaveBeenCalledTimes(1);
+    expect(callService).toHaveBeenCalledWith({
+      domain: "scene",
+      service: "turn_on",
+      entityId: "scene.kino",
     });
   });
 

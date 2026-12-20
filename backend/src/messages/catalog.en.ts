@@ -63,6 +63,7 @@ export const CATALOG_EN: Catalog = {
   ENTRY_UPDATED: "Saved.",
   ENTRY_ACTION_DONE: "Done.",
   ENTRY_ACTION_UNSUPPORTED: '"{action}" does not work for {entityId}.',
+  ENTRY_ALREADY_RUNNING: '"{name}" is already running and was not started again.',
   ENTRY_EXTRAS_SAVED: "Saved.",
 
   CATEGORY_PATH_INVALID: '"{path}" is not a valid category name. No level may be empty.',
