@@ -106,12 +106,13 @@ export function useFillTileDrop(places: TileDropPlaces): FillTileDrop {
   function statusOf(key: string, answer: TileDrop): DropStatus {
     const name =
       fillStore.session?.recipe.ingredients.find((item) => item.key === key)?.name ?? key;
-    if ("refusal" in answer && answer.refusal === TILE_REFUSAL.self) {
-      const kind = selfKindOf(fillStore.session?.entityId ?? "");
-      return { text: t(SELF_TEXT[kind]), isOk: false, isSingle: true };
-    }
     if ("refusal" in answer) {
-      return { text: t(REFUSAL_TEXT[answer.refusal], { name }), isOk: false, isSingle: true };
+      const { refusal } = answer;
+      const text =
+        refusal === TILE_REFUSAL.self
+          ? t(SELF_TEXT[selfKindOf(fillStore.session?.entityId ?? "")])
+          : t(REFUSAL_TEXT[refusal], { name });
+      return { text, isOk: false, isSingle: true };
     }
     const texts = answer.isMisfit ? MISFIT_TEXT : DROP_TEXT;
     return { text: t(texts[answer.kind], { name }), isOk: true, isSingle: true };
