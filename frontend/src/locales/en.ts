@@ -2321,6 +2321,8 @@ const en: MessageSchema = {
         nothingAtAll: "You have none of these.",
         everywhere: "Show everywhere ({count})",
         loose: "Belongs to no room",
+        /** Heading of things in no folder in the fill list, with their area (0.17.1, Fund 53). */
+        groupNoFolder: "{name} · no folder",
         /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
         narrowHint: "Choosing an area on the left narrows it down.",
         filteredArea: 'Filtered: area "{name}"',

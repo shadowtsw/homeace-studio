@@ -39,6 +39,7 @@
 </template>
 
 <script setup lang="ts">
+import { ENTITY_WINDOW } from "@/constants/pickerWindows";
 import { onClickOutside, useEventListener } from "@vueuse/core";
 import { effectScope, onBeforeUnmount, ref, useTemplateRef, watch, type EffectScope } from "vue";
 
@@ -77,7 +78,7 @@ const blocked = useBlockedReason(() => props.blockedBy);
 const emit = defineEmits<{ pick: [entityId: string] }>();
 
 /** Size of the picker and its distance to the button and the window edges (as SceneDevicePicker). */
-const PANEL = { width: 460, height: 460, gap: 6, margin: 12 };
+const PANEL = { ...ENTITY_WINDOW, gap: 6, margin: 12 };
 
 const lookups = useLookupsStore();
 

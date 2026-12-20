@@ -6,7 +6,6 @@
       :class="{
         'chip-editor--sheet': isNarrow,
         'chip-editor--wide': isWide,
-        'chip-editor--ways': isWide && variants.length > 0,
         'chip-editor--values': !isWide && (editor.type === 'values' || isTriggerIds),
         'chip-editor--noted': Boolean(note || edit.liveNote),
         'chip-editor--rows': !isWide && editor.type === 'rows',
@@ -14,7 +13,7 @@
         'chip-editor--menu': isLongMenu,
         'chip-editor--over-dialog': isOverDialog,
       }"
-      :style="positionStyle"
+      :style="[positionStyle, sizeStyle]"
       role="dialog"
       :aria-label="edit.title"
       data-own-scroll
@@ -176,6 +175,7 @@ import PopoverClose from "@/components/common/PopoverClose.vue";
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useChipEditorValue } from "@/composables/flow/useChipEditorValue";
 import { useTimeUnitWords } from "@/composables/texts/useTimeUnitWords";
+import { useChipEditorSize } from "@/composables/flow/useChipEditorSize";
 import { useAnchoredPlacement } from "@/composables/panels/useAnchoredPlacement";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -271,7 +271,6 @@ const {
 
 /** "Ausgelöst durch" picks triggers by their sentences (0.17.0, G2). */
 const isTriggerIds = computed(() => editor.value.type === "choice" && editor.value.isTriggerIds);
-
 const isSpaced = computed(
   () => isWide.value && editor.value.type !== "entity" && editor.value.type !== "rows",
 );
@@ -281,6 +280,7 @@ usePageScrollLock();
 
 // A click on the chip itself reopens the editor (FlowView handles it), so it is not "outside".
 onClickOutside(popover, () => emit("close"), { ignore: [toRef(props, "anchor")] });
+const sizeStyle = useChipEditorSize(props, editor, { isNarrow, isWide, isTriggerIds });
 const { place, positionStyle } = useAnchoredPlacement({
   panel: popover,
   anchor: toRef(props, "anchor"),
@@ -306,23 +306,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-/* The entity picker: one fixed height, so opening a criterion does not change the size. */
-.chip-editor--wide {
-  width: 440px;
-  height: min(460px, 75vh);
-}
-
-/* Several values or rows: fixed too, so a chosen state or another row moves nothing. */
-.chip-editor--values {
-  height: min(380px, 75vh);
-}
-
-/* A line above the buttons (a word as state, a formula reading the ID): its room comes on top. */
-.chip-editor--values.chip-editor--noted {
-  height: min(430px, calc(100vh - 24px));
-  max-height: none;
-}
-
+/* Rows: a fixed height, so another row moves nothing (values and entity: sizeStyle, constants/pickerWindows.ts). */
 .chip-editor--rows {
   height: min(250px, 75vh);
 }
@@ -369,11 +353,6 @@ onMounted(async () => {
 /* Opened from a dialog: above its scrim (DialogFrame lies at 110) */
 .chip-editor--over-dialog {
   z-index: 120;
-}
-
-/* A number or an entity: room for the picker from the start, so changing over moves nothing. */
-.chip-editor--ways {
-  height: min(400px, 75vh);
 }
 
 /* Long menus: wide, two columns, and only the list scrolls (search and title stay). */

@@ -1,0 +1,124 @@
+<template>
+  <!-- A long list in groups, from the inside out, each folded by its head (0.17.1, Fund 53) -->
+  <template v-if="groups">
+    <template v-for="group in groups" :key="group.key">
+      <ListGroupHead
+        :name="nameOf(group)"
+        :count="group.rows.length"
+        :is-open="isOpen(group.key)"
+        data-fill-group
+        :data-fill-group-key="group.key"
+        :data-fill-area-group="group.folder === null ? (group.areaId ?? '') : undefined"
+        @toggle="toggleGroup(group.key)"
+      />
+      <template v-if="isOpen(group.key)">
+        <FillListRow
+          v-for="row in group.rows"
+          :key="row.id"
+          :row="row"
+          :is-chosen="chosen.includes(row.id)"
+          v-bind="blockedOf(row.id)"
+          :area-name="null"
+          @toggle="emit('toggle', row.id)"
+        />
+      </template>
+    </template>
+  </template>
+  <!-- A short list: the same order without heads, the place stands in the row -->
+  <template v-else>
+    <FillListRow
+      v-for="row in flat"
+      :key="row.id"
+      :row="row"
+      :is-chosen="chosen.includes(row.id)"
+      v-bind="blockedOf(row.id)"
+      :area-name="areaName(row.areaId)"
+      @toggle="emit('toggle', row.id)"
+    />
+  </template>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
+
+import ListGroupHead from "@/components/entries/list/ListGroupHead.vue";
+import { CATEGORY_SEPARATOR } from "@/constants/entries";
+import { useFillHome } from "@/composables/blueprints/useFillHome";
+import { useLayoutStore } from "@/stores/layoutStore";
+import { LONG_FILL_LIST, type FillRow, type FillScope } from "@/utils/blueprints/fillCandidates";
+import {
+  limitGroups,
+  orderFillRows,
+  startingHome,
+  type FillGroup,
+} from "@/utils/blueprints/fillOrder";
+
+import FillListRow from "./FillListRow.vue";
+
+/**
+ * The fitting rows of the fill list in the order of the navigation's view: "Ordner" from the own
+ * folder outwards, "Bereiche" from the own area. A long list has heads you can fold (open at the
+ * start and while searching; what you fold stays folded until another tile is marked); a short one
+ * (up to `LONG_FILL_LIST`) the same order without heads. Sorted first, then cut to `limit`.
+ */
+const props = defineProps<{
+  rows: readonly FillRow[];
+  scope: FillScope;
+  chosen: readonly string[];
+  /** What a row that cannot go in says (`useSlotList.blockedOf`). */
+  blockedOf: (id: string) => object;
+  areaName: (areaId: string | null) => string | null;
+  limit: number;
+  isSearching: boolean;
+  /** Another tile marked: what was folded opens again. */
+  resetKey: string | undefined;
+}>();
+
+const emit = defineEmits<{ toggle: [id: string] }>();
+
+const { t } = useI18n();
+const layout = useLayoutStore();
+const home = useFillHome();
+
+const folded = ref(new Set<string>());
+watch(
+  () => props.resetKey,
+  () => folded.value.clear(),
+);
+
+const ordered = computed(() =>
+  limitGroups(
+    orderFillRows({
+      rows: props.rows,
+      view: layout.navMode,
+      home: startingHome({
+        home: home.value,
+        folder: props.scope.kind === "folder" ? props.scope.path : undefined,
+      }),
+      nameOf: (areaId) => props.areaName(areaId) ?? areaId,
+    }),
+    props.limit,
+  ),
+);
+/** Heads only in a long list and not when the navigation already points at one area. */
+const groups = computed(() =>
+  props.rows.length > LONG_FILL_LIST && props.scope.kind !== "area" ? ordered.value : null,
+);
+const flat = computed(() => ordered.value.flatMap((group) => group.rows));
+
+const isOpen = (key: string): boolean => props.isSearching || !folded.value.has(key);
+function toggleGroup(key: string): void {
+  if (props.isSearching) return;
+  if (folded.value.has(key)) folded.value.delete(key);
+  else folded.value.add(key);
+}
+
+/** "House › Terrace"; things without a folder name their area and say so; no area: "Ohne Bereich". */
+function nameOf(group: FillGroup): string {
+  if (group.folder) return group.folder.split(CATEGORY_SEPARATOR).join(" › ");
+  const area = props.areaName(group.areaId) ?? t("blueprints.fill.list.noArea");
+
+  return group.isWithoutFolder ? t("blueprints.fill.list.groupNoFolder", { name: area }) : area;
+}
+</script>

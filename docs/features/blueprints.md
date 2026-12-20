@@ -130,7 +130,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Dragging a blueprint onto a folder of the navigation (0.17-Fund 4): fill in, landing there | `BlueprintList.vue` (press), `CategoryTreeNode.vue` (`blueprint` of `useEntryDropTarget`), `composables/blueprints/useFillFrom.ts` |
 | The folder of scripts, scenes and helpers in the fill list (0.17.1, Fund 54): the entity list carries the folder of the entries list, not the backend's (it reads the scope of plain entities only); the list and the navigation counts read `lookups.entitiesWithFolders` | `utils/entries/entryFolders.ts` (`withEntryFolders`), `stores/lookupsStore.ts`, `StudioNav.vue`, `BlueprintFillList.vue` |
 | The rows of the fill list (0.17.1, Fund 52): the same face as the normal list (`ThingFace`): an entry with its kind's tile and "Skript · Bereich", an entity with its grey tile, "Gerät · Bereich" and its state on the right, a helper for a value with what it holds on the right; the ID only with technical details; a drag handle on the right, no tick box, ⋮, pencil, switch or play | `components/blueprints/fill/FillListRow.vue`, `components/common/ThingFace.vue`; guard: click case 114 |
-| A long fill list (0.17-Fund 5): groups by area; the filter line under the search (Fund 7) | `groupByArea`, `LONG_FILL_LIST` in `fillCandidates.ts`, `BlueprintFillList.vue` |
+| A long fill list (0.17-Fund 5, order 0.17.1 Fund 53): groups from the inside out by the view of the navigation, foldable heads, sorted first and cut to 150 after; the filter line under the search (Fund 7) | `utils/blueprints/fillOrder.ts` (`orderFillRows`, `limitGroups`, `startingHome`), `composables/blueprints/useFillHome.ts`, `FillGroupedRows.vue`, `LONG_FILL_LIST` in `fillCandidates.ts`; guard: click case 113 |
 | A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue` |
 | The jump from a tile to its place and back (Fund 25): a click on a tile only marks it (the places light up, the flow does not move); the corner symbol "Zur Stelle" (`blueprints.share.toStep`, `mdi-crosshairs-gps`; narrow: its own area, a fifth of the tile, at least 44 px, a line between) jumps to the first place, every time, also twice in a row on the same tile, and closes a tile window; an ingredient without a place has no symbol. Which place is current (▲ ▼), the folded steps around it and a fully folded "Ablauf" open with every jump and stay open (0.17.1, Fund 46), the scrolling | `components/blueprints/TileJump.vue` (the symbol, in `RecipeTile.vue`; the tile is a `div role="button"` so the symbol is no button in a button), `composables/blueprints/useRecipeTiles.ts` (what a click on a tile or place does; `TILE_PLACES` in `recipeMarks.ts` tells a tile whether it has a place and jumps), `composables/blueprints/useRecipeShow.ts` (asks for the place by the key just clicked: `marked` is the page's model and still holds the old key in that moment; opens the way with `openAround` before it scrolls), `utils/scrollToPlace.ts` |
 | The section "Ablauf · n Schritte" while filling in (over 40 steps it starts folded): "Zur Stelle" opens it and the jump follows. It stays open after "Zurück zur Liste", × at "Passt zu" and a click on another tile, so the page does not jump up (0.17.1, Fund 46; until 0.17.0 it folded again), also over a change of the tab, until the user folds it or another page opens. Nothing is kept: the next time it starts by the rule of 40 steps, decided once per page, so a flow that grows meanwhile does not fold | `composables/blueprints/useFlowSection.ts` (`RecipeView`), the state in `stores/flowFoldsStore.ts`, its end in `composables/studio/useDetailLeaving.ts`; see [flow-editor.md](flow-editor.md#folding-and-descriptions-0170-funde-16-and-17) |
@@ -682,10 +682,23 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   the check opens on the Blueprints page and says why. While a filling is open the folder line is
   grey ("Erst das offene Ausfüllen abschließen"). `composables/blueprints/useFromBlueprint.ts`,
   tests `useFromBlueprint.spec.ts`, click cases 43 and 45 (internals).
-- **A long fill list (0.17-Fund 5).** Past `LONG_FILL_LIST` (12) fitting rows the list groups by area
-  (heading like "Gehört zu keinem Raum"; the area of the new entry from the card "Ort" first, then by
-  name, "Ohne Bereich" last); not when the navigation points at one area. No filter bar: the
-  navigation narrows.
+- **A long fill list (0.17-Fund 5; order and heads 0.17.1, Fund 53, owner 20.12.).** Past
+  `LONG_FILL_LIST` (12) fitting rows the list has heads (`ListGroupHead`: arrow, line, count; folder
+  names as in the normal list, "House › Terrace"; things in no folder carry the name of their area and
+  "· ohne Ordner"). The order goes from the inside out and follows the navigation's view
+  (`layout.navMode`), starting at the automation's own place (the card "Ort" while filling in; folder
+  and area of a finished entry; `useFillHome`). **Ordner:** own folder, its subfolders, things without
+  folder of the own area, one level up (what lies directly there, then the neighbour folders), the next
+  level, the other folders by name, last things without folder by area, "Ohne Bereich" at the end.
+  **Bereiche:** own area, the other areas by name, "Ohne Bereich" last. With a folder or area chosen on
+  the left the list stays inside it, with the same order; when the own place is not inside the folder
+  it starts at that folder. A device stands once, in its innermost folder. Up to 12 rows: the same
+  order without heads, the area in the row. Heads are open at the start and while searching; what the
+  user folds stays folded until another tile is marked (the rule "Opened by the app" of
+  [../ui/layout.md](../ui/layout.md)). Sorted first, then cut to 150 (`limitGroups`), so the own place
+  never falls away. Scripts, scenes and value helpers stay first inside a group. No filter bar: the
+  navigation narrows. The hint "Bereich links wählen grenzt ein" still says "Bereich" in the view
+  "Ordner" (open question).
 - **The filter line (0.17-Fund 7, owner 09.12.).** Right under the search, always while the list
   offers things or helpers, one quiet line says which filter the navigation sets, styled like the line
   of an open group that hides what cannot join it (`EntryListHead`): "Gefiltert: Bereich „Dachboden“

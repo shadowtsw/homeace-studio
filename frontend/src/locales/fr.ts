@@ -2378,6 +2378,8 @@ const fr: MessageSchema = {
         nothingAtAll: "Vous n’avez rien de tel.",
         everywhere: "Afficher partout ({count})",
         loose: "N’appartient à aucune pièce",
+        /** Heading of things in no folder in the fill list, with their area (0.17.1, Fund 53). */
+        groupNoFolder: "{name} · sans dossier",
         /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
         narrowHint: "Choisir une pièce à gauche réduit la liste.",
         filteredArea: "Filtré : pièce « {name} »",

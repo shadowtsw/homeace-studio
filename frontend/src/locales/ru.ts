@@ -2354,6 +2354,8 @@ const ru: MessageSchema = {
         nothingAtAll: "У тебя такого нет.",
         everywhere: "Показать везде ({count})",
         loose: "Не относится ни к одной комнате",
+        /** Heading of things in no folder in the fill list, with their area (0.17.1, Fund 53). */
+        groupNoFolder: "{name} · без папки",
         /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
         narrowHint: "Выбор пространства слева сужает список.",
         filteredArea: "Фильтр: пространство «{name}»",
