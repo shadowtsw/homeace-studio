@@ -47,6 +47,7 @@ import { forSaving } from "@/utils/blueprints/forSaving";
 import { ownFlowId } from "@/utils/blueprints/ownFlowId";
 import * as placeIds from "@/utils/blueprints/placeTriggerIds";
 import { reopenPaths } from "@/utils/blueprints/reopenPlace";
+import { isOwnDirty, sentOwn, settleOwn } from "@/utils/blueprints/ownSettle";
 import { slotValues } from "@/utils/blueprints/slotValues";
 import * as ownValue from "@/utils/blueprints/ownValueAt";
 import { valueWhenFixed, type FixedPlace } from "@/utils/blueprints/ownPlaces";
@@ -87,6 +88,8 @@ export type OwnDraft = {
   /** Fixed values that still need one (a required ingredient without value made fixed). */
   missing: string[];
   ops: FlowOp[];
+  /** How many of `ops` are in `base` already: changed on while it was saved (`openOps`). */
+  savedOps?: number;
   /** "Version N zurückholen": the draft holds that version's content (E3 a). */
   restoredFrom?: number;
   /**
@@ -175,10 +178,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     drafts.value = dropFrom(drafts.value, blueprintKey(target));
   }
 
-  function isDirty(draft: OwnDraft | null): boolean {
-    if (!draft) return false;
-    return JSON.stringify(draft.recipe) !== JSON.stringify(draft.base) || draft.ops.length > 0;
-  }
+  const isDirty = (draft: OwnDraft | null): boolean => draft !== null && isOwnDirty(draft);
 
   const dirtyKeys = computed(
     () => new Set(Object.keys(drafts.value).filter((key) => isDirty(drafts.value[key] ?? null))),
@@ -198,6 +198,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       const { nameOf, deviceClassOf } = await namingOf({ flow, plain: plain.flow });
       const made = withThingsAsIngredients({ recipe: plain, nameOf, deviceClassOf });
       const recipe = { ...made.recipe, author: "" };
+      dropFresh();
       fresh.value = {
         ...newDraft(null, recipe),
         from: { entityId, name: recipe.name || entityId, domain },
@@ -220,9 +221,19 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     }
   }
 
+  /**
+   * The page of the new one closes. Saved, and changed on while it was: the changes wait at the
+   * blueprint, like those of every own one.
+   */
   function dropFresh(): void {
-    if (fresh.value) endUndo(fresh.value);
+    const draft = fresh.value;
+    if (!draft) return;
+    endUndo(draft);
     fresh.value = null;
+    if (!draft.target || !isDirty(draft)) return;
+    const { target, base, recipe, was, fallbacks, missing, ops, savedOps, baseHash } = draft;
+    const kept = { target, base, recipe, was, fallbacks, missing, ops, savedOps, baseHash };
+    drafts.value = { ...drafts.value, [blueprintKey(target)]: kept };
   }
 
   // ---- Changing a draft ----
@@ -462,7 +473,10 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft.fallbacks = {};
     draft.missing = [];
     draft.ops = [];
+    delete draft.savedOps;
     delete draft.restoredFrom;
+    // A new one changed on while it was saved: without those changes it is the saved one
+    if (fresh.value === draft) fresh.value.savedAs = draft.target;
   }
 
   /** "Version N zurückholen": the draft takes that version's content; saving makes it the next. */
@@ -486,6 +500,11 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     return planOwnVersion(draft.target, forSaving(draft.recipe), note.slice(0, NOTE_MAX_LENGTH));
   }
 
+  /**
+   * Saves the draft. What is changed while it is being saved stays, as changes against the version
+   * saved now: an own blueprint's draft goes on, the page of a new one stays open and saves the
+   * next version (0.17.1, review finding 2).
+   */
   async function save(
     draft: OwnDraft,
     {
@@ -500,21 +519,19 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     // What was deleted so far is saved with it
     endUndo(draft);
     isSaving.value = true;
-    let created: BlueprintRef | null = null;
+    const sent = sentOwn(draft);
+    let { target } = draft;
     try {
-      if (draft.target) {
+      if (target) {
         await saveOwnBlueprint({
-          target: draft.target,
-          recipe: draft.recipe,
+          target,
+          recipe: sent.recipe,
           note: note.slice(0, NOTE_MAX_LENGTH),
           stayOn,
           allowDrop,
           allowUnreadable,
           language: settings.locale,
         });
-        // Read first: when the draft goes, the page starts the next one from this version
-        await blueprints.read(draft.target, { force: true });
-        forget(draft.target);
       } else {
         // Version 1 says where it came from ("aus deiner Automation „Bad oben“ gemacht")
         const made =
@@ -522,18 +539,24 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
             ? i18n.global.t("blueprints.versions.madeFrom", { name: fresh.value.from.name })
             : note;
         const row = await createOwnBlueprint({
-          recipe: draft.recipe,
+          recipe: sent.recipe,
           note: made.slice(0, NOTE_MAX_LENGTH),
           fromEntityId: fresh.value === draft ? fresh.value.from.entityId : undefined,
         });
-        draft.base = plainCopy(draft.recipe);
-        draft.ops = [];
-        created = { domain: row.domain, path: row.path };
+        target = { domain: row.domain, path: row.path };
       }
+      // Read first: when the draft goes, the page starts the next one from this version
+      await blueprints.read(target, { force: true });
       await blueprints.load();
-      // Saved only once the list is read: "Umstellen" then appears free at once instead of standing
-      // there locked while saving ends, where a click did nothing and said nothing (Session 50)
-      if (created !== null && fresh.value === draft) fresh.value.savedAs = created;
+      const read = blueprints.readOf(target);
+      const fileHash = (read?.status === "ok" && read.view.fileHash) || null;
+      const isChangedOn = settleOwn(draft, { sent, fileHash });
+      if (fresh.value === draft) {
+        draft.target = target;
+        // Saved only once the list is read: "Umstellen" then appears free at once instead of standing
+        // there locked while saving ends, where a click did nothing and said nothing (Session 50)
+        if (!isChangedOn) fresh.value.savedAs = target;
+      } else if (!isChangedOn) forget(target);
     } finally {
       isSaving.value = false;
     }

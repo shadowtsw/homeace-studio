@@ -414,7 +414,11 @@ or the window's switch (`ownEdit.ts`: `openPlace`, `setRole`, `fixPlace`). Save 
 /api/blueprints/own` → worker check (`checkRecipe`) → free path in `homeace/` → `blueprint/save`
 without overwrite → version 1 in its history. The automation stays as it was. The page counts as
 saved (`savedAs`, the "umstellen" button appears) only after the blueprint list is read again, so the
-button never stands there locked while saving ends (Session 50).
+button never stands there locked while saving ends (Session 50). Changed on while it was being saved:
+the blueprint is in Home Assistant, the page stays open (no `savedAs` yet) and holds the changes
+against version 1. Its save line is then the one of every own blueprint ("1 Änderung", "Verwerfen"
+brings back what was saved), saving writes version 2, and leaving asks nothing: the changes wait at the
+blueprint (`dropFresh`).
 
 **Switching over** (right after B): "Automation auf die Blueprint umstellen …" (for a script "Skript auf die Blueprint umstellen …", the dialog and the discard text name the script too, R36-10) → the confirm dialog
 says from `checkAdopt` whether it runs exactly as before (a missing required value locks the button;
@@ -476,8 +480,12 @@ filled-in config cannot tell), `EntryFlowTab` → `BlueprintValuesView` → `Rec
 HomeAce never writes one and cannot change it (owner 13.12., "ja B"). The save line lists the changes;
 with no automation on the main file, saving writes at once (`PUT …/own`, `stayOn: []`), unless the
 plan it asks first has something not shown yet (see below): then that line shows and the next click
-saves. While the draft has changes, `BlueprintDetail` (`useOwnSave`) asks `POST …/own/plan` 0.8 s after the last
-change (`preview`) and shows above the save line which versions would drop for the size, and, with
+saves. What is changed while it is being saved stays (0.17.1, review finding 2; before, the draft was
+dropped with it): `settleOwn` (`utils/blueprints/ownSettle.ts`) makes what was sent the new `base`
+and counts the steps saved with it (`OwnDraft.savedOps`, `openOps`), so the save line names only what
+is new and the next save writes the next version. Words of the save line, also for the page of a new
+one: `useOwnChangeWords`. While the draft has changes, `BlueprintDetail` (`useOwnSave`) asks
+`POST …/own/plan` 0.8 s after the last change (`preview`) and shows above the save line which versions would drop for the size, and, with
 no dialog to come, that the file was changed outside HomeAce (`planNotices`).
 **Changed meanwhile** (R36-1/2): the draft keeps the hash of the file it was read with
 (`OwnDraft.baseHash` from `GET …/read`); when the plan's `fileHash` differs (changed in HA, or

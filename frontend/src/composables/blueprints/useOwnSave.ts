@@ -4,7 +4,7 @@ import { useI18n } from "vue-i18n";
 
 import { useFileChanges } from "@/composables/blueprints/useFileChanges";
 import { useOwnBlocked } from "@/composables/blueprints/useOwnBlocked";
-import { useOwnChangeText } from "@/composables/blueprints/useOwnChangeText";
+import { useOwnChangeWords } from "@/composables/blueprints/useOwnChangeWords";
 import { ApiError } from "@/services/api";
 import { fetchRunning, type BlueprintListRow, type UpdatePlan } from "@/services/blueprintsService";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
@@ -12,7 +12,6 @@ import { useCheckupStore } from "@/stores/checkupStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 import { useToastStore } from "@/stores/toastStore";
-import { ownChanges } from "@/utils/blueprints/ownChanges";
 import {
   footerNoticesOf,
   isBehind,
@@ -73,7 +72,6 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
   const checkup = useCheckupStore();
   const messages = useMessagesStore();
   const toasts = useToastStore();
-  const changeText = useOwnChangeText();
   const { changesAgainstFile } = useFileChanges(ownDraft);
 
   const saving = ref<OwnSaving | null>(null);
@@ -82,25 +80,7 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
   /** Saving without the dialog asks first; the save line is busy meanwhile. */
   const isPlanning = ref(false);
 
-  const changes = computed(() => (ownDraft.value ? ownChanges(ownDraft.value) : []));
-  /** The save line's words; a version brought back says so first ("Version 2 zurückgeholt"). */
-  const noteWords = computed(() => {
-    const restored = ownDraft.value?.restoredFrom;
-    const words = changes.value.map(changeText);
-    return restored ? [t("blueprints.versions.restored", { number: restored }), ...words] : words;
-  });
-  /** The note saving sends; asking what saving would do sends the same (it counts towards the size). */
-  const noteText = computed(() => noteWords.value.join(", "));
-  const changesNote = computed(() => {
-    const words = noteWords.value;
-    return words.length > 2 ? `${words.slice(0, 2).join(", ")} …` : words.join(", ");
-  });
-  const saveLabel = computed(() => {
-    const count = changes.value.length;
-    return count > 0 || !ownDraft.value?.restoredFrom
-      ? t("blueprints.own.changes", { count }, count)
-      : t("blueprints.versions.restored", { number: ownDraft.value.restoredFrom });
-  });
+  const { noteWords, noteText, changesNote, changesLabel } = useOwnChangeWords(ownDraft);
   const blockedBy = useOwnBlocked(ownDraft);
 
   /** Automations on the main file; those on older versions are not touched by saving. */
@@ -277,7 +257,7 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     isPlanning,
     noteWords,
     changesNote,
-    saveLabel,
+    saveLabel: changesLabel,
     blockedBy,
     footerNotices,
     hasRemoteChange,

@@ -23,6 +23,13 @@ export const FLOW_OP = {
 } as const;
 export type FlowOp = (typeof FLOW_OP)[keyof typeof FLOW_OP];
 
+/**
+ * The changes of steps the save line names: those since the version saved last. `savedOps`: how many
+ * of them, from the first, are in that version already (the draft went on while it was saved).
+ */
+export const openOps = ({ ops, savedOps = 0 }: { ops: FlowOp[]; savedOps?: number }): FlowOp[] =>
+  ops.slice(savedOps);
+
 /** The list of an "Auswählen" is its options: its path ends in `choose`. */
 const isOptionList = (change: FlowChange): boolean =>
   "listPath" in change && change.listPath.at(-1) === "choose";

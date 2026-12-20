@@ -240,8 +240,10 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   all: flows (`useFlowDrafts.send`), a blueprint flow's values, helper, template and group settings,
   scenes (`send…` in `draftsStore`, `sendEdit` in `groupDraftsStore`). A new editor that saves uses it.
   HA writes a flow in its own order and spelling: back at exactly what was sent (`asSent`), nothing is
-  left to save either. Tests: `editorStoreEditWhileSaving.spec.ts`, `BlueprintValuesSaving.spec.ts` and
-  "edited on while saving" in the specs of the forms; click case 116 (internals).
+  left to save either. An own blueprint does the same with `settleOwn`
+  ([blueprints.md](blueprints.md), "Editing an own blueprint"). Tests: `editorStoreEditWhileSaving.spec.ts`,
+  `BlueprintValuesSaving.spec.ts`, `ownBlueprintEditWhileSaving.spec.ts` and "edited on while saving" in
+  the specs of the forms; click case 116 (internals).
 - Live updates refresh `flow` quietly (`refreshFlow`). If HA's config no longer equals `base`,
   `hasRemoteChange` shows a note in the save footer. Saving then overwrites the version the footer showed.
 - **Pitfall: late answers after saving** (fixed in 0.16.3). A reload sent before a save can answer after
