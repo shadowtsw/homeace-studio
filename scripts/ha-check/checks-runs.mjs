@@ -182,10 +182,13 @@ async function checkFailingVariables(context) {
 async function checkFailingAutomation(context) {
   const more = { variables: { broken: "{{ not_there.too }}" } };
   return withFlow(context, { kind: "automation", more }, async ({ press: run, state }) => {
+    // HA gives an automation made anew under the same ID its last run back
+    const lastRun = async () => (await state()).attributes.last_triggered;
+    const before = await lastRun();
     const answer = await run();
-    const { attributes } = await state();
+    const after = await lastRun();
     assert(answer.text === NOT_STARTED && answer.data?.params?.name === name, said(answer));
-    assert(attributes.last_triggered === null, `HA did start it: ${attributes.last_triggered}`);
+    assert(after === before, `HA did start it: ${before} → ${after}`);
   });
 }
 
