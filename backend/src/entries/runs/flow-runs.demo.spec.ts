@@ -49,6 +49,18 @@ describe("FlowRunsService in the demo", () => {
     },
   );
 
+  it("says that an automation Home Assistant cannot load was not started", async () => {
+    const repository = new HaFlowRunRepository(
+      new DemoHaConnectionService(new FakeHa(createDemoHome())),
+    );
+    repository.onModuleInit();
+    const entry = { entityId: "automation.dryer_done", name: "Dryer done" };
+
+    await expect(new FlowRunsService(repository).start(entry)).rejects.toMatchObject({
+      response: { message: "ENTRY_NOT_STARTED", params: { name: "Dryer done" } },
+    });
+  });
+
   it.each(["automation", "script"])("%s: waits in the queue up to the limit", async (kind) => {
     const press = setup({ mode: "queued", max: 2 });
 

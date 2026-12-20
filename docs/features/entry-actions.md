@@ -40,7 +40,8 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
 - **Run (0.17.2):** "„…“ ausgeführt" comes as soon as HA has begun the run, also when it goes on for
   hours. Refused because it runs already and its mode takes no other one: "„…“ läuft schon und wurde
   nicht noch einmal gestartet." (`ENTRY_ALREADY_RUNNING`), shown like every answer of the backend that
-  says no. The battery message's "Ausführen" goes the same way. How it knows:
+  says no. HA started nothing because it could not load the automation or its variables fail: "„…“ wurde
+  nicht gestartet. Der Grund steht im Protokoll von Home Assistant." (`ENTRY_NOT_STARTED`). The battery message's "Ausführen" goes the same way. How it knows:
   [api.md](../api.md#post-apientriesentityidrun--turn-on--turn-off). Click case 119.
 - **Rename (name):** saved in HA with "Rückgängig" in the toast (`toastStore.show(text, tone, undo)`).
 - **Entity ID:** the dialog lists every reference first (flows with a count, members of scenes and

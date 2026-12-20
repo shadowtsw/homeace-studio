@@ -34,3 +34,25 @@ export function hasOwnStart({
 export function isRefused({ latest, after }: { latest: RunState; after: RunState }): boolean {
   return isFull(latest) && latest.lastTriggered === after.lastTriggered;
 }
+
+/**
+ * Whether HA started nothing for a call it has answered, for another reason than {@link isRefused}: it
+ * could not load the automation (state "unavailable"), or the automation's own variables failed. HA
+ * answers both like a finished run and says why only in its log. Sure because HA sets
+ * `last_triggered` for every run it accepts, even one without steps, before the first step.
+ *
+ * @param before - How HA had it right before the call.
+ * @param after - How HA has it when asked once more after its answer.
+ */
+export function isNotStarted({
+  before,
+  after,
+  changes,
+}: {
+  before: RunState;
+  after: RunState;
+  changes: RunChange[];
+}): boolean {
+  const hasStart = changes.some((change) => change.isStart);
+  return !hasStart && before.lastTriggered === after.lastTriggered;
+}

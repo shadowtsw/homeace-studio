@@ -181,6 +181,45 @@ describe("FlowRunsService", () => {
     expect(await third.answer()).toBeInstanceOf(ConflictException);
   });
 
+  it("says that nothing was started when HA answers without a run", async () => {
+    // An automation HA could not load: no mode, no start ever
+    const ha = new PlayedHa({ mode: null, lastTriggered: null });
+    const { answer } = await press(ha);
+
+    ha.calls[0].answer(OWN_CALL);
+    const error = await answer();
+
+    expect(error).toBeInstanceOf(ConflictException);
+    expect((error as ConflictException).getResponse()).toEqual({
+      message: "ENTRY_NOT_STARTED",
+      params: { name: "Hall light" },
+    });
+  });
+
+  it("does not say so when a start was missed: HA has another time now", async () => {
+    const ha = new PlayedHa({});
+    const { answer } = await press(ha);
+
+    ha.state = { ...ha.state!, lastTriggered: STARTS[1] };
+    ha.calls[0].answer(OWN_CALL);
+
+    expect(await answer()).toBeUndefined();
+  });
+
+  it("does not say so when HA did not tell how it had it, before or after", async () => {
+    const unknownBefore = new PlayedHa(null);
+    const first = await press(unknownBefore);
+    unknownBefore.state = { mode: "single", running: 0, max: null, lastTriggered: null };
+    unknownBefore.calls[0].answer(OWN_CALL);
+    expect(await first.answer()).toBeUndefined();
+
+    const unknownAfter = new PlayedHa({});
+    const second = await press(unknownAfter);
+    unknownAfter.findState = () => Promise.reject(new HaTimeoutError("the data"));
+    unknownAfter.calls[0].answer(OWN_CALL);
+    expect(await second.answer()).toBeUndefined();
+  });
+
   it("claims no refusal when a start was missed: the events were off", async () => {
     const ha = new PlayedHa({ running: 1 });
     const { answer } = await press(ha);

@@ -7,7 +7,7 @@ import type { Entry } from "../entry.model";
 import { refused } from "../registry-changes";
 import type { RunChange, RunService, RunState } from "./flow-run.model";
 import { FLOW_RUN_REPOSITORY, type FlowRunRepository } from "./flow-run.repository";
-import { hasOwnStart, isRefused } from "./run-refusal";
+import { hasOwnStart, isNotStarted, isRefused } from "./run-refusal";
 
 /** What HA said to our call: its ID, or why it failed. */
 type CallAnswer = { callId: string | null } | { error: unknown };
@@ -44,7 +44,8 @@ export class FlowRunsService {
    * Starts the automation or script. Answers once its run has begun, however long it takes.
    *
    * @throws ConflictException `ENTRY_ALREADY_RUNNING` when HA refused: it runs and its mode takes no
-   *   other run. Only when that is certain; otherwise the start counts as done.
+   *   other run. `ENTRY_NOT_STARTED` when HA started nothing for another reason, which only its log
+   *   names. Both only when certain; otherwise the start counts as done.
    * @throws BadRequestException `ENTRY_UPDATE_REFUSED` with HA's reason when it failed before it began.
    * @throws NotFoundException `ENTRY_NOT_FOUND` when it was deleted in the meantime.
    * @throws HaTimeoutError when HA reported neither an answer nor a start in time.
@@ -110,6 +111,11 @@ export class FlowRunsService {
     if (latest && after && isRefused({ latest, after })) {
       throw new ConflictException(
         apiError({ message: MESSAGE_ID.entryAlreadyRunning, details: { params: { name } } }),
+      );
+    }
+    if (before && after && isNotStarted({ before, after, changes })) {
+      throw new ConflictException(
+        apiError({ message: MESSAGE_ID.entryNotStarted, details: { params: { name } } }),
       );
     }
   }

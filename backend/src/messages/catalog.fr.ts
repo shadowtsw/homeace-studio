@@ -66,6 +66,8 @@ export const CATALOG_FR: Catalog = {
   ENTRY_ACTION_DONE: "Terminé.",
   ENTRY_ACTION_UNSUPPORTED: "« {action} » ne fonctionne pas pour {entityId}.",
   ENTRY_ALREADY_RUNNING: "« {name} » est déjà en cours et n'a pas été relancé.",
+  ENTRY_NOT_STARTED:
+    "« {name} » n'a pas été lancé. La raison se trouve dans le journal de Home Assistant.",
   ENTRY_EXTRAS_SAVED: "Enregistré.",
 
   CATEGORY_PATH_INVALID:

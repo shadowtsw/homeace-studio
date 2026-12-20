@@ -9,6 +9,7 @@ import { TEST_DATA, TIMING } from "./constants.mjs";
 const { id, name, longRunS } = TEST_DATA.runs;
 const DONE = "200 ENTRY_ACTION_DONE";
 const REFUSED = "409 ENTRY_ALREADY_RUNNING";
+const NOT_STARTED = "409 ENTRY_NOT_STARTED";
 /** Longer than any of these runs starts or is refused, shorter than the app's own limit of 15 s. */
 const ANSWER_LIMIT_MS = 10_000;
 
@@ -51,13 +52,23 @@ export const RUN_CHECKS = Object.keys(FLOWS)
       name: "a script whose variables fail says HA's reason",
       run: checkFailingVariables,
     },
+    {
+      area: "Run",
+      name: "an automation whose variables fail was not started",
+      run: checkFailingAutomation,
+    },
+    {
+      area: "Run",
+      name: "an automation HA could not load was not started",
+      run: checkNotLoaded,
+    },
   ]);
 
 /** Saves the flow, hands it over once HA and the app know it, and deletes it. */
-async function withFlow(context, { kind, more, steps }, check) {
+async function withFlow(context, { kind, more, stored }, check) {
   const { path, config } = FLOWS[kind];
-  const actions = steps ?? [{ delay: { seconds: longRunS } }];
-  await context.haRest("POST", path, config(actions, more));
+  const longRun = [{ delay: { seconds: longRunS } }];
+  await context.haRest("POST", path, stored ?? config(longRun, more));
 
   try {
     const entityId = await until(`${kind} "${name}" in HA and the app`, async () => {
@@ -165,6 +176,57 @@ async function checkFailingVariables(context) {
     assert(reason.includes("not_there"), `reason: ${reason}`);
     return reason;
   });
+}
+
+/** HA answers these like a finished run and has the reason only in its log. */
+async function checkFailingAutomation(context) {
+  const more = { variables: { broken: "{{ not_there.too }}" } };
+  return withFlow(context, { kind: "automation", more }, async ({ press: run, state }) => {
+    const answer = await run();
+    const { attributes } = await state();
+    assert(answer.text === NOT_STARTED && answer.data?.params?.name === name, said(answer));
+    assert(attributes.last_triggered === null, `HA did start it: ${attributes.last_triggered}`);
+  });
+}
+
+/**
+ * The blueprint it runs on gets a step without its required value: HA saves that, cannot load the
+ * automation any more and shows it as "unavailable".
+ */
+async function checkNotLoaded(context) {
+  const blueprint = { domain: "automation", path: `${id}/not_loaded.yaml` };
+  const save = (steps) =>
+    context.socket.call("blueprint/save", {
+      ...blueprint,
+      yaml: JSON.stringify({
+        blueprint: { name, domain: blueprint.domain, input: {} },
+        triggers: [],
+        conditions: steps,
+        actions: [],
+      }),
+      allow_override: true,
+    });
+  await save([]);
+
+  const stored = { alias: name, use_blueprint: { path: blueprint.path, input: {} } };
+  try {
+    return await withFlow(
+      context,
+      { kind: "automation", stored },
+      async ({ press: run, state }) => {
+        const before = await run();
+        assert(before.text === DONE, `it does not run before: ${said(before)}`);
+
+        await save([{ condition: "template" }]);
+        await until(`"${name}" unavailable`, async () => (await state())?.state === "unavailable");
+        const answer = await run();
+        assert(answer.text === NOT_STARTED && answer.ms < ANSWER_LIMIT_MS, said(answer));
+        return `said after ${answer.ms} ms`;
+      },
+    );
+  } finally {
+    await context.socket.call("blueprint/delete", blueprint);
+  }
 }
 
 function said({ text, ms, data }) {
