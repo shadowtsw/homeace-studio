@@ -1138,6 +1138,13 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **A tile dragged over the flow is refused with the reason** (0.17.0, Fund 43; before, nothing
   happened and nothing said so): `flowRefusalOf` in `useFlowEntityDrop.ts`. Not in `ONLY_ELSEWHERE`,
   since the groups of the card take that kind.
+- **A duration HA cannot read blocks (0.17.3, Fund 68):** a tile with a duration (`FIELD_KIND.duration`) that holds
+  "5 min" or the like shows `notADuration` under the value ("keine Dauer, die Home Assistant liest, zum Beispiel
+  0:05:00") and creating or saving waits ("Noch offen: …"), like a missing value; HA refuses such an entry, unlike a
+  number out of range, which it takes (`FormModel.blocked`, `isReadableDuration` in `core/blueprints/form/durationValue.ts`).
+  Readable are `0:05:00`, `00:05` (HA reads two parts as hours:minutes), seconds as number or text and an object with
+  days, hours, minutes, seconds, milliseconds; templates are not checked. A value already stored is shown and named,
+  never changed. Tests: `core/blueprints/form/__tests__/durationValue.spec.ts`, `useValueTiles.spec.ts`.
 
 ## Inputs shown only when (`visible`, HA 2026.11)
 

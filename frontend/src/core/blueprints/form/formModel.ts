@@ -18,6 +18,7 @@ import {
 } from "../import/selectors";
 import { isRecord, isTemplate, own, type Raw } from "../import/tree";
 import { hiddenInputs, visibilityInputs, type Visible } from "../import/visibility";
+import { isReadableDuration } from "./durationValue";
 
 /**
  * The form of a blueprint (scene A3 "Ausfüllen", A4 "Werte ändern") as a pure function: which group
@@ -72,6 +73,8 @@ export const VALUE_PROBLEM = {
   notAnOption: "notAnOption",
   /** The wrong type (text for a number, …). */
   wrongType: "wrongType",
+  /** A duration HA cannot read ("5 min"); HA refuses the entry with it, so it blocks. */
+  notADuration: "notADuration",
 } as const;
 export type ValueProblemCode = (typeof VALUE_PROBLEM)[keyof typeof VALUE_PROBLEM];
 
@@ -123,6 +126,8 @@ export type FormModel = {
   /** Nothing missing. */
   canCreate: boolean;
   missing: string[];
+  /** Values HA refuses (a duration it cannot read): the entry cannot be saved with them. */
+  blocked: string[];
   wrong: string[];
   /** Hidden by `visible`; left out of need, plug and settings. */
   hidden: string[];
@@ -199,6 +204,10 @@ export function buildForm({
   const plug = keysOf(FORM_GROUP.plug);
   const isLarge = inputs.length > SECTIONS_FROM;
 
+  const blocked = fields
+    .filter((field) => field.problems.some((item) => item.code === VALUE_PROBLEM.notADuration))
+    .map((field) => field.key);
+
   return {
     fields,
     need: keysOf(FORM_GROUP.need),
@@ -210,7 +219,8 @@ export function buildForm({
     ),
     isPlugOpen: plug.length <= PLUG_OPEN_UP_TO,
     isLarge,
-    canCreate: fields.every((field) => field.state !== FIELD_STATE.missing),
+    canCreate: blocked.length === 0 && fields.every((field) => field.state !== FIELD_STATE.missing),
+    blocked,
     missing: fields
       .filter((field) => field.state === FIELD_STATE.missing)
       .map((field) => field.key),
@@ -328,6 +338,10 @@ function createChecker(home: HomeFacts) {
           : [...problems, { code: VALUE_PROBLEM.wrongType }];
       case "select":
         return [...problems, ...list.flatMap((item) => checkOption(item, selector.options))];
+      case "duration":
+        return isReadableDuration(value)
+          ? problems
+          : [...problems, { code: VALUE_PROBLEM.notADuration }];
       default:
         return problems;
     }

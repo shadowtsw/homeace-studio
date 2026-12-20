@@ -2296,6 +2296,7 @@ const en: MessageSchema = {
         outOfRange: "outside the intended range",
         notAnOption: "none of the options",
         wrongType: "does not fit the kind of value",
+        notADuration: "not a duration Home Assistant can read, for example 0:05:00",
       },
       wrongNote: "Note on {names}: Home Assistant accepts it anyway.",
       notInHa: "Not in Home Assistant yet",
