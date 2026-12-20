@@ -109,6 +109,7 @@
         v-model="text"
         class="chip-editor__fill"
         :is-technical-details-visible="isTechnicalDetailsVisible"
+        :variables="edit.variables"
         is-autofocus
       />
 
@@ -291,7 +292,6 @@ onMounted(async () => {
   // The entity list, where this editor needs it
   const current = editor.value;
   const isAboutStates = current.type === "values" && current.stateOf !== undefined;
-
   if (isWide.value || isAboutStates) void lookups.loadEntities();
 
   // Next to the chip, then ready to type

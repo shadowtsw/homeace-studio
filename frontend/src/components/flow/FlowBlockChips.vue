@@ -38,6 +38,15 @@
       >
         {{ t("blueprints.flow.formulaText") }}
       </button>
+      <button
+        v-if="isChipEditable(chip)"
+        type="button"
+        class="flow-block__formula-toggle"
+        data-formula-change
+        @click="(event) => openChip({ chip, event })"
+      >
+        {{ t("blueprints.flow.formulaChange") }}
+      </button>
       <code v-if="openFormulas.has(index)" class="flow-block__formula-text">{{ chip.text }}</code>
     </span>
     <!-- A fixed value of an own blueprint (0.17): it can be dragged into the recipe -->

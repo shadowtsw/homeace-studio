@@ -43,6 +43,11 @@ click      ── ChipEditorPopover → FormulaEditor (v-model = the text "Über
 - **Which chips:** every chip whose editor is the template editor and whose value is a template, and a
   read-only chip whose text is one. Entity chips never. Blueprint recipes keep their own formula look
   (`chip.formula`, ingredients).
+- **In an own blueprint** the same window opens (0.17.2, Fund 72): for an empty formula field, for a
+  formula without an ingredient, and through "Ändern" next to one that reads ingredients. There HA
+  cannot compute it: the ingredient's variable only exists in an automation made from the blueprint, so
+  nothing is asked and "Ergebnis jetzt" says which ingredient it depends on (`ChipEdit.variables` →
+  `FormulaResult.inputs`).
 - **Red (owner 09.12.):** a formula is red when it names an entity HA does not have, decided from the
   entity list the app already has (`lookups.knownEntities`: enabled and disabled entities and the
   entries), **never** by asking HA in the background. Only IDs in quotes or after `states.` count, and

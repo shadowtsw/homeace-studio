@@ -902,6 +902,7 @@ const fr: MessageSchema = {
       no: "faux",
       emptyResult: "(vide)",
       emptyFormula: "Pas encore de formule.",
+      fromInputs: "connu seulement dans l'automatisation, il dépend de {names}.",
       error: "Erreur :",
       warning: "Avertissement :",
       notNow: "Indisponible pour le moment. L'enregistrement fonctionne quand même.",
@@ -2297,6 +2298,7 @@ const fr: MessageSchema = {
       slot: "Place pour vos propres étapes : {name}",
       formula: "ƒ Formule de",
       formulaText: "Texte",
+      formulaChange: "Modifier",
     },
     fill: {
       kicker: "Nouveau depuis le blueprint « {name} »",

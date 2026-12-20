@@ -879,6 +879,7 @@ const en: MessageSchema = {
       no: "false",
       emptyResult: "(empty)",
       emptyFormula: "No formula yet.",
+      fromInputs: "known only in the automation, it depends on {names}.",
       error: "Error:",
       warning: "Warning:",
       notNow: "Not available right now. Saving still works.",
@@ -2242,6 +2243,7 @@ const en: MessageSchema = {
       slot: "Place for your own steps: {name}",
       formula: "ƒ Formula from",
       formulaText: "Text",
+      formulaChange: "Change",
     },
     fill: {
       kicker: "New from blueprint “{name}”",

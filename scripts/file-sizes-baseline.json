@@ -116,7 +116,7 @@
     "frontend/src/stores/ownBlueprintStore.ts": 612,
     "frontend/src/stores/themeEditorStore.ts": 306,
     "frontend/src/utils/blueprints/fillCandidates.ts": 335,
-    "frontend/src/utils/blueprints/recipeFlow.ts": 330,
+    "frontend/src/utils/blueprints/recipeFlow.ts": 329,
     "frontend/src/utils/flow/entityBlocks.ts": 596,
     "frontend/src/utils/flow/foldState.ts": 317,
     "frontend/src/utils/flow/formatValue.ts": 318,

@@ -902,6 +902,7 @@ export default {
       no: "falsch",
       emptyResult: "(leer)",
       emptyFormula: "Noch keine Formel.",
+      fromInputs: "steht erst in der Automation fest, es hängt von {names} ab.",
       error: "Fehler:",
       warning: "Warnung:",
       notNow: "Gerade nicht abrufbar. Speichern geht trotzdem.",
@@ -2277,6 +2278,7 @@ export default {
       slot: "Platz für eigene Schritte: {name}",
       formula: "ƒ Formel aus",
       formulaText: "Text",
+      formulaChange: "Ändern",
     },
     fill: {
       kicker: "Neu aus Blueprint „{name}“",

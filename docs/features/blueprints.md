@@ -1038,6 +1038,11 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   automations are not switched from a menu; they are made anew from the blueprint. The backend holds
   the same line: `POST /own` keeps the flow it was made from (`fromEntityId` in the history) and
   `adopt` takes only that one (`BLUEPRINT_ADOPT_NOT_ORIGIN`).
+- **The text of a formula can be changed** (0.17.2, Fund 72) in the app's formula window
+  ([templates.md](templates.md#rules)), also when it reads an ingredient: the bridge stands with the
+  ingredient, not in the flow, so the text goes through `markedFlow` / `unmarkedFlow` untouched and the
+  file gets the bridge again (`ownBlueprintFormula.spec.ts`). An ingredient whose variable no formula
+  reads any more leaves the recipe, with the toast that names it, like with a removed step.
 - **Formulas and bridged values stay open** (`fixPlace` → `formulaNotReplaced`): a template reads
   them by name, fixing would leave the template reading nothing. Things and slots stay open too
   (`fixLockOf`); the switch names why.

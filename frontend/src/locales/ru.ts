@@ -891,6 +891,7 @@ const ru: MessageSchema = {
       no: "ложь",
       emptyResult: "(пусто)",
       emptyFormula: "Формулы пока нет.",
+      fromInputs: "станет известен только в автоматизации, он зависит от {names}.",
       error: "Ошибка:",
       warning: "Предупреждение:",
       notNow: "Сейчас недоступно. Сохранить всё равно можно.",
@@ -2275,6 +2276,7 @@ const ru: MessageSchema = {
       slot: "Место для своих шагов: {name}",
       formula: "ƒ Формула из",
       formulaText: "Текст",
+      formulaChange: "Изменить",
     },
     fill: {
       kicker: "Новое из проекта «{name}»",

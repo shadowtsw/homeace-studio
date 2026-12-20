@@ -895,6 +895,7 @@ const es: MessageSchema = {
       no: "falso",
       emptyResult: "(vacío)",
       emptyFormula: "Todavía no hay fórmula.",
+      fromInputs: "se sabe solo en la automatización, depende de {names}.",
       error: "Error:",
       warning: "Aviso:",
       notNow: "No disponible ahora mismo. Guardar funciona igualmente.",
@@ -2267,6 +2268,7 @@ const es: MessageSchema = {
       slot: "Lugar para tus propios pasos: {name}",
       formula: "ƒ Fórmula de",
       formulaText: "Texto",
+      formulaChange: "Cambiar",
     },
     fill: {
       kicker: "Nuevo desde el blueprint «{name}»",
