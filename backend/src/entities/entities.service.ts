@@ -478,10 +478,11 @@ export class EntitiesService {
     entityId: string;
     changes: EntityChanges;
   }): Promise<HaEntityRegistryUpdateResult> {
-    const aliases =
-      changes.aliases === undefined
-        ? undefined
-        : [...(await this.namePlaceholders(entityId)), ...changes.aliases];
+    let aliases: string[] | undefined;
+    if (changes.aliases !== undefined) {
+      const placeholders = await this.namePlaceholders(entityId);
+      aliases = [...placeholders, ...changes.aliases];
+    }
     // Only fields that are set go to HA; undefined means "leave as it is"
     const fields = {
       name: changes.name,

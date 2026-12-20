@@ -125,9 +125,9 @@ describe("HomeSnapshotService: the newest runs", () => {
   it("keeps the runs of the other kind when HA refuses one, and works without run history", async () => {
     const run = summary({ itemId: "17", start: "2026-11-30T10:00:00+00:00", execution: "error" });
 
-    expect([...(await setupRuns({ automation: [run] }).get()).lastRuns.keys()]).toEqual([
-      "automation.light",
-    ]);
+    const snapshot = await setupRuns({ automation: [run] }).get();
+
+    expect([...snapshot.lastRuns.keys()]).toEqual(["automation.light"]);
     expect((await setupRuns({}).get()).lastRuns.size).toBe(0);
   });
 });

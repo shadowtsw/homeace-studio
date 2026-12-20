@@ -30,7 +30,7 @@ export type RecipeMarks = {
    */
   slotLane?: Component;
 
-  // ---- An own blueprint being edited (scenes B, E, E2) ----
+  // #region An own blueprint being edited (scenes B, E, E2)
   /** Places carry the context menu and can be dragged into the recipe. */
   isAuthoring?: boolean;
   /** A press on a place (`in:<key>` / `fx:<path>`) that may become a drag. */
@@ -48,6 +48,7 @@ export type RecipeMarks = {
    * took the click.
    */
   askThing?: (options: { edit: ChipEdit; anchor: HTMLElement }) => boolean;
+  // #endregion An own blueprint being edited
 };
 
 export const RECIPE_MARKS: InjectionKey<RecipeMarks | null> = Symbol("recipeMarks");

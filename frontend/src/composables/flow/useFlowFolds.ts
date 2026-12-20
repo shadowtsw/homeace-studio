@@ -99,7 +99,7 @@ export function useFlowFolds({ flowId, idPrefix = "" }: UseFlowFoldsOptions) {
     if (!isSame) keep(next);
   }
 
-  // ---- F2: resting on a folded block while dragging opens it, and it stays open
+  // #region F2: resting on a folded block while dragging opens it, and it stays open
   /** The folded block a drag rests on; its head shows that it is about to open. */
   const dwellId = ref<string | null>(null);
   let dwellTimer: ReturnType<typeof setTimeout> | null = null;
@@ -125,6 +125,8 @@ export function useFlowFolds({ flowId, idPrefix = "" }: UseFlowFoldsOptions) {
       unfold([placeOf(id)]);
     }, FOLD_DWELL_MS);
   }
+
+  // #endregion F2: resting on a folded block while dragging opens it, and it stays open
 
   onScopeDispose(endDwell);
 

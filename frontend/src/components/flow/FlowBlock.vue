@@ -166,7 +166,7 @@ const { folds, isFoldable, isFolded, foldLabel, shownChips, summaryText } = useB
 const isDescribing = computed(() => editing?.describingId.value === props.block.id);
 /** The length of the typed description, for the line that says it is too long. */
 const describedLength = ref(0);
-// #endregion Folding and description
+// #endregion Folding (0.17.0, Fund 16) and the description (Fund 17)
 
 const { openChip } = useBlockChips(() => props.block);
 
@@ -184,7 +184,7 @@ function pressHead(event: PointerEvent): void {
   if (!canGrab.value) return;
   editing?.pressBlock?.({ event, block: props.block });
 }
-// #endregion Dragging the block
+// #endregion Dragging the block (0.17.0, Fund 14): at its head, not while its description is typed
 
 function openMenu(event: MouseEvent): void {
   editing?.openBlockMenu({ block: props.block, anchor: event.currentTarget as HTMLElement });
