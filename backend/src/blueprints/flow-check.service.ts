@@ -25,6 +25,7 @@ import {
   HA_REASON_MAX_LENGTH,
 } from "./blueprints.constants";
 import type { BlueprintRepository, ValidateOptions } from "./repositories/blueprint.repository";
+import { triggerVariableRefusal } from "./trigger-variables";
 
 /** A flow made from a blueprint: the recipe, its values and the flow's own keys on top. */
 export type FilledFlow = {
@@ -40,7 +41,8 @@ export type FilledFlow = {
  * (0.17.2, Fund 74). It answers exactly like saving the flow and like loading it through its
  * blueprint (measured on 2026.12.3 and 2025.8.0, scripts/ha-check "Unfinished steps"), so nobody is
  * treated more strictly than by HA: unknown kinds of a forum blueprint are HA's to judge.
- * Not asked: `mode`, `max` and what else stands beside the steps.
+ * Not asked: `mode`, `max` and what else stands beside the steps. HA does not check what a trigger
+ * variable gets; `triggerVariableRefusal` does.
  */
 @Injectable()
 export class FlowCheckService {
@@ -63,7 +65,7 @@ export class FlowCheckService {
     }
     const answer = await this.ask(withVariables(lists, config));
     const refused = Object.entries(answer).find(([, { valid }]) => !valid);
-    if (!refused) return null;
+    if (!refused) return triggerVariableRefusal(recipe, config);
 
     const [list, { error }] = refused;
     const name = domain === BLUEPRINT_DOMAIN.script ? "sequence" : list;
@@ -117,14 +119,20 @@ function ownKeysOf(stored: Raw): Raw {
 
 /** The lists HA checks, under the names it checks them by; `undefined` where HA needs one. */
 function listsOf(domain: BlueprintDomain, config: Raw): ValidateOptions {
-  if (domain === BLUEPRINT_DOMAIN.script) return { actions: own(config, "sequence") };
+  if (domain === BLUEPRINT_DOMAIN.script) return { actions: listAt(config, "sequence") };
 
-  const conditions = own(config, "conditions") ?? own(config, "condition");
+  const conditions = listAt(config, "conditions", "condition");
   return {
-    triggers: own(config, "triggers") ?? own(config, "trigger"),
-    actions: own(config, "actions") ?? own(config, "action"),
+    triggers: listAt(config, "triggers", "trigger"),
+    actions: listAt(config, "actions", "action"),
     ...(conditions === undefined ? {} : { conditions }),
   };
+}
+
+/** A list by its name or its older one; left empty (`actions:`) it is an empty list, as in HA. */
+function listAt(config: Raw, ...names: string[]): unknown {
+  const name = names.find((key) => own(config, key) !== undefined);
+  return name && (own(config, name) ?? []);
 }
 
 /** The flow's variables checked as steps at the end: HA takes them apart by the same rules. */
