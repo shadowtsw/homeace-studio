@@ -9,10 +9,14 @@ import { plainCopy } from "@/utils/plainCopy";
 import type { Flow } from "@/types/editor";
 
 vi.mock("@/services/editorService", () => ({ fetchFlow: vi.fn<() => Promise<Flow>>() }));
-vi.mock("@/services/blueprintsService", async (original) => ({
-  ...(await original<typeof import("@/services/blueprintsService")>()),
-  fetchDevices: vi.fn<() => Promise<unknown>>(() => Promise.resolve([])),
-}));
+vi.mock("@/services/blueprintsService", async (original) => {
+  const actual = await original<typeof import("@/services/blueprintsService")>();
+
+  return {
+    ...actual,
+    fetchDevices: vi.fn<() => Promise<unknown>>(() => Promise.resolve([])),
+  };
+});
 vi.mock("@/stores/blueprintsStore", () => ({
   useBlueprintsStore: () => ({ load: () => Promise.resolve(), read: () => Promise.resolve() }),
 }));

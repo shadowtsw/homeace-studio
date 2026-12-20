@@ -17,10 +17,14 @@ import type { FlowTexts } from "@/utils/flow/toDisplayFlow";
 
 import ChipEditorPopover from "../ChipEditorPopover.vue";
 
-vi.mock("@/services/editorService", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  fetchAttributes: vi.fn<() => Promise<Record<string, string[]>>>().mockResolvedValue({}),
-}));
+vi.mock("@/services/editorService", async (importOriginal) => {
+  const actual = await importOriginal<object>();
+
+  return {
+    ...actual,
+    fetchAttributes: vi.fn<() => Promise<Record<string, string[]>>>().mockResolvedValue({}),
+  };
+});
 
 window.ResizeObserver = class {
   observe(): void {}

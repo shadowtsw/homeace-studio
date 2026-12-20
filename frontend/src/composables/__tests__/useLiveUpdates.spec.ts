@@ -15,11 +15,15 @@ import { STATES_RELOAD_MS, useLiveUpdates } from "../useLiveUpdates";
 
 // The live stream, fed by the test; the tab stays visible
 const stream = ref<string | null>(null);
-vi.mock("@vueuse/core", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@vueuse/core")>()),
-  useEventSource: () => ({ data: stream, status: ref("OPEN") }),
-  useDocumentVisibility: () => ref("visible"),
-}));
+vi.mock("@vueuse/core", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@vueuse/core")>();
+
+  return {
+    ...actual,
+    useEventSource: () => ({ data: stream, status: ref("OPEN") }),
+    useDocumentVisibility: () => ref("visible"),
+  };
+});
 
 describe("useLiveUpdates", () => {
   let scope: EffectScope;

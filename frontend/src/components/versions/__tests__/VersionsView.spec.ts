@@ -11,10 +11,14 @@ import type { Entry } from "@/types/entry";
 
 import VersionsViewComponent from "../VersionsView.vue";
 
-vi.mock("@/services/versionsService", async (original) => ({
-  ...(await original<typeof import("@/services/versionsService")>()),
-  fetchVersions: vi.fn<() => Promise<VersionsView>>(),
-}));
+vi.mock("@/services/versionsService", async (original) => {
+  const actual = await original<typeof import("@/services/versionsService")>();
+
+  return {
+    ...actual,
+    fetchVersions: vi.fn<() => Promise<VersionsView>>(),
+  };
+});
 
 const ENTRY = { entityId: "automation.licht", kind: "automation", name: "Licht" } as Entry;
 const EMPTY_NAMED = de.versions.emptyNamed;

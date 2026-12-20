@@ -13,11 +13,15 @@ import type { EntityOption } from "@/types/editor";
 
 import RecipeView from "../RecipeView.vue";
 
-vi.mock("@/services/editorService", async (original) => ({
-  ...(await original<object>()),
-  fetchCatalog: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
-  fetchDeviceWords: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
-}));
+vi.mock("@/services/editorService", async (original) => {
+  const actual = await original<object>();
+
+  return {
+    ...actual,
+    fetchCatalog: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
+    fetchDeviceWords: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
+  };
+});
 
 // jsdom lays nothing out and scrolls nowhere
 window.CSS ??= {} as typeof CSS;
