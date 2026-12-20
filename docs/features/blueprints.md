@@ -658,7 +658,11 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   "Verwerfen" drops it). Rows come from the normal list: entities (`DRAG_KIND.entity`) and entries
   (`DRAG_KIND.entry`: helpers, scenes, scripts, automations count as their entity). A single field
   is replaced, a list gets one more (as filling in), a value takes a helper where the blueprint
-  allows it, everything else shows the grey sign with its reason. Test: `EntryTileDrop.spec.ts`.
+  allows it, everything else shows the grey sign with its reason. The open entry itself goes onto none of
+  its own tiles (0.17.2): "Das ist diese Automation selbst." / "Das ist dieses Skript selbst."
+  (`tileDropFor` with `selfId`, `drag.why.tileSelf`); a place for own steps keeps its own sentence
+  ("… kann sich nicht selbst starten."). A value that names the entry already stays. Only dragging: a
+  click on its row in the fill list still puts it in. Tests: `EntryTileDrop.spec.ts`, click case 112.
   **A target keeps all of its keys (0.17.1, review finding 1):** the list offers entities, so a click and
   a drop only ever change `entity_id`; `device_id`, `area_id`, `floor_id`, `label_id` and `exclude`
   stay as HA has them, as a list or a text (`targetWith`, `targetWithout`). Before, an area came back

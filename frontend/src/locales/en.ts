@@ -3089,6 +3089,11 @@ const en: MessageSchema = {
       tileTaken: "Already in “{name}”",
       tileMisfit: "Does not fit “{name}”",
       tileNoThing: "“{name}” takes nothing from the list",
+      /** The open entry on a tile of its own values (0.17.2). */
+      tileSelf: {
+        automation: "This is the automation itself.",
+        script: "This is the script itself.",
+      },
       moving: "Waiting: a move is under way",
       alreadyIn: "Already in “{name}” | All {count} are already in “{name}”",
       /** Dropped on "Ohne Bereich" (0.17.1, Fund 48): nothing to take away. */

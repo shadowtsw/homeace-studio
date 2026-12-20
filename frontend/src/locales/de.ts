@@ -3135,6 +3135,11 @@ export default {
       tileTaken: "Ist schon in „{name}“",
       tileMisfit: "Passt nicht zu „{name}“",
       tileNoThing: "„{name}“ nimmt nichts aus der Liste",
+      /** The open entry on a tile of its own values (0.17.2). */
+      tileSelf: {
+        automation: "Das ist diese Automation selbst.",
+        script: "Das ist dieses Skript selbst.",
+      },
       moving: "Wartet: es wird gerade verschoben",
       alreadyIn: "Liegt schon in „{name}“ | Alle {count} liegen schon in „{name}“",
       /** Dropped on "Ohne Bereich" (0.17.1, Fund 48): nothing to take away. */

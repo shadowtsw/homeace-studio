@@ -3121,6 +3121,11 @@ const es: MessageSchema = {
       tileTaken: "Ya está en “{name}”",
       tileMisfit: "No encaja en “{name}”",
       tileNoThing: "“{name}” no admite nada de la lista",
+      /** The open entry on a tile of its own values (0.17.2). */
+      tileSelf: {
+        automation: "Es esta misma automatización.",
+        script: "Es este mismo script.",
+      },
       moving: "Esperando: hay un traslado en curso",
       alreadyIn: "Ya está en “{name}” | Las {count} ya están en “{name}”",
       /** Dropped on "Ohne Bereich" (0.17.1, Fund 48): nothing to take away. */

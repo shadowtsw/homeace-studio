@@ -3132,6 +3132,11 @@ const ru: MessageSchema = {
       tileTaken: "Уже в «{name}»",
       tileMisfit: "Не подходит к «{name}»",
       tileNoThing: "«{name}» ничего не берёт из списка",
+      /** The open entry on a tile of its own values (0.17.2). */
+      tileSelf: {
+        automation: "Это сама эта автоматизация.",
+        script: "Это сам этот скрипт.",
+      },
       moving: "Ожидание: идёт перемещение",
       alreadyIn: "Уже в «{name}» | Все {count} уже в «{name}» | Все {count} уже в «{name}»",
       /** Dropped on "Ohne Bereich" (0.17.1, Fund 48): nothing to take away. */
