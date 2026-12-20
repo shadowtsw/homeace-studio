@@ -145,7 +145,7 @@ describe("'Ausgelöst durch' in the flow view (0.17.0, G2)", () => {
     ]);
     expect((config.value.triggers as Config[])[0]?.id).toBe("Flur Bewegung · on");
     // The trigger shows its new ID in its quiet line, and it lights up once it is drawn
-    expect(chip("triggers.0.id").text()).toBe("ID„Flur Bewegung · on“");
+    expect(chip("triggers.0.id").text()).toBe("ID „Flur Bewegung · on“");
     expect(chip("triggers.0.id").classes()).toContain("is-flashing");
   });
 
@@ -237,7 +237,7 @@ describe("'Ausgelöst durch' in the flow view (0.17.0, G2)", () => {
     const { chip, wrapper } = setup(flurlicht(), { isEditable: false });
 
     expect(chip("triggers.1.id").element.tagName).toBe("SPAN");
-    expect(chip("triggers.1.id").text()).toBe("ID„flur_aus“");
+    expect(chip("triggers.1.id").text()).toBe("ID „flur_aus“");
     expect(wrapper.find(".flow-block-chip--add").exists()).toBe(false);
   });
 });
