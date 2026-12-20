@@ -202,7 +202,7 @@ describe("GroupSettingsView: a member that is a group itself, opened while savin
 });
 
 describe("GroupSettingsView: back to a group while it saves (0.16.3, Session 27)", () => {
-  it("asks again when the load answered the members from before the save", async () => {
+  it("waits for the save, so HA's members from before it never show", async () => {
     useGroupDraftsStore().keepEdit({
       entityId: "light.group_a",
       saved: groupOf("light", ["light.kitchen"]).settings,
@@ -221,14 +221,13 @@ describe("GroupSettingsView: back to a group while it saves (0.16.3, Session 27)
     await flushPromises();
     answers.get("switch.group_b")?.(groupOf("switch", ["switch.fan"]));
     await flushPromises();
+    answers.clear();
     await wrapper.setProps({ entry: entryOf("light.group_a") });
     await flushPromises();
-    const oldAnswer = answers.get("light.group_a");
 
-    // The save ends, then A's load answers HA's members from before it; asked again, HA has both
+    // Nothing is asked until the save ends; then HA has both
+    expect(answers.has("light.group_a")).toBe(false);
     saves.get("light.group_a")?.(groupOf("light", ["light.kitchen", "light.hall"]));
-    await flushPromises();
-    oldAnswer?.(groupOf("light", ["light.kitchen"]));
     await flushPromises();
     answers.get("light.group_a")?.(groupOf("light", ["light.kitchen", "light.hall"]));
     await flushPromises();

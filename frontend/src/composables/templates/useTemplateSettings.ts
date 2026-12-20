@@ -69,7 +69,7 @@ export function useTemplateSettings({ entry }: { entry: Ref<Entry> }) {
     hasError.value = false;
 
     try {
-      // An answer asked before a save of this helper ended asks again: it may carry the old settings
+      // Waits for a save of this helper that still runs: HA has the old settings until it ends
       const loaded = await loadOrder.load({ entityId, fetch: () => fetchTemplate(entityId) });
       // Another entry may have been opened meanwhile.
       if (entityId !== entry.value.entityId) return;

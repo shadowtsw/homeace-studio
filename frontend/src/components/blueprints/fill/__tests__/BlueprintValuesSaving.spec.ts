@@ -173,6 +173,37 @@ describe("BlueprintValuesView: edited on while saving (0.17.1)", () => {
     expect(offers()).toBe(1);
   });
 
+  it("another tab and back while it saves: the saved values show, nothing is unsaved", async () => {
+    const { wrapper, save, finish } = await startSaving();
+    await save();
+    wrapper.unmount();
+    vi.mocked(fetchBlueprintValues).mockClear();
+    const again = setUp();
+    await flushPromises();
+    // HA still has the values from before the save: they are not asked for, and not offered to save
+    expect(vi.mocked(fetchBlueprintValues)).not.toHaveBeenCalled();
+    expect(again.findComponent(SaveFooter).exists()).toBe(false);
+    vi.mocked(fetchBlueprintValues).mockResolvedValue(storedWith({ wait: 2 }));
+    await finish();
+
+    expect(again.findComponent(RecipeView).props("values")).toEqual({ wait: 2 });
+    expect(again.findComponent(SaveFooter).exists()).toBe(false);
+  });
+
+  it("another entry and back while it saves: an answer from before the save does not count", async () => {
+    const { wrapper, shown, save, finish } = await startSaving();
+    await save();
+    await wrapper.setProps({ entry: { entityId: "automation.bad", name: "Bad" } as Entry });
+    await flushPromises();
+    await wrapper.setProps({ entry: { entityId: ID, name: "Flur" } as Entry });
+    await flushPromises();
+    vi.mocked(fetchBlueprintValues).mockResolvedValue(storedWith({ wait: 2 }));
+    await finish();
+
+    expect(shown()).toEqual({ wait: 2 });
+    expect(wrapper.findComponent(SaveFooter).exists()).toBe(false);
+  });
+
   it("another entry opened meanwhile keeps its own values", async () => {
     const { wrapper, shown, save, finish } = await startSaving();
     await save();

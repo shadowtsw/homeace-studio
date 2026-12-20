@@ -75,7 +75,7 @@
 
     <Teleport defer to="#entry-detail-footer">
       <SaveFooter
-        v-if="isDirty || filling"
+        v-if="saved && (isDirty || filling)"
         :is-saving="isSaving || versions.isBusy"
         :save-label="filling ? t('blueprints.versions.fillSave') : t('blueprints.values.save')"
         :note="isRunning ? t('blueprints.versions.runningNote') : null"
@@ -112,6 +112,7 @@ import { useBlueprintFillStore, type FillSession } from "@/stores/blueprintFillS
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useDraftsStore } from "@/stores/draftsStore";
+import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
@@ -139,6 +140,7 @@ const fillStore = useBlueprintFillStore();
 const blueprints = useBlueprintsStore();
 const versions = useBlueprintVersionsStore();
 const drafts = useDraftsStore();
+const loadOrder = useLoadOrderStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
 
@@ -164,7 +166,7 @@ const isDirty = computed(() => props.entry.entityId in drafts.blueprintValues);
 
 async function loadStored(entityId: string): Promise<void> {
   try {
-    const answer = await fetchBlueprintValues(entityId);
+    const answer = await loadOrder.load({ entityId, fetch: () => fetchBlueprintValues(entityId) });
     if (entityId !== props.entry.entityId) return;
     stored.value = answer;
     await blueprints.read({ domain: answer.domain, path: answer.path });
@@ -261,12 +263,11 @@ const lostSteps = computed(() => {
 });
 
 function removeGone(): void {
-  const next = Object.fromEntries(
+  if (!saved.value) return;
+  const value = Object.fromEntries(
     Object.entries(values.value).filter(([key]) => ingredientOf(key) !== null),
   );
-  if (saved.value) {
-    drafts.keepBlueprintValues({ entityId: props.entry.entityId, saved: saved.value, value: next });
-  }
+  drafts.keepBlueprintValues({ entityId: props.entry.entityId, saved: saved.value, value });
 }
 
 const required = useRequiredFields(() =>
@@ -331,7 +332,8 @@ async function save(): Promise<void> {
   const sending = drafts.sendBlueprintValues(entityId);
   if (filling.value) {
     // Saving the values for the newest version is what moves it onto that one
-    if (!(await versions.finishFilling(next))) return sending.failed();
+    const send = () => versions.finishFilling(next);
+    if (!(await loadOrder.save({ entityId, send }))) return sending.failed();
     sending.saved(next);
     if (entityId !== props.entry.entityId) return;
     stored.value = null;
@@ -339,17 +341,15 @@ async function save(): Promise<void> {
   }
   isSaving.value = true;
   try {
-    await saveBlueprintValues({ entityId, values: next });
+    await loadOrder.save({ entityId, send: () => saveBlueprintValues({ entityId, values: next }) });
     sending.saved(next);
-    // Another entry opened meanwhile keeps its own
-    if (entityId === props.entry.entityId) stored.value = { ...stored.value, values: next };
+    // Another entry opened meanwhile keeps its own; one opened again loads what is saved
+    if (entityId === props.entry.entityId && stored.value) stored.value.values = next;
     toasts.show({ text: wasStill ? t("blueprints.values.awake") : t("blueprints.values.saved") });
   } catch (error) {
     sending.failed();
-    toasts.show({
-      text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
-      tone: "error",
-    });
+    const text = messages.textFor({ error, fallback: t("errors.actionFailed") });
+    toasts.show({ text, tone: "error" });
   } finally {
     isSaving.value = false;
   }

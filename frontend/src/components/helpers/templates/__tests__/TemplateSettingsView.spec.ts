@@ -215,7 +215,7 @@ describe("TemplateSettingsView: the other kinds are read here, changed in HA", (
 });
 
 describe("TemplateSettingsView: back to a helper while it saves (0.17.0, Session 27)", () => {
-  it("asks again when the load answered the settings from before the save", async () => {
+  it("waits for the save, so HA's settings from before it never show", async () => {
     const kw: TemplateView = { ...SURPLUS, settings: { ...SURPLUS.settings!, unit: "kW" } };
     useDraftsStore().keepTemplate({
       entityId: "sensor.solar_surplus",
@@ -239,12 +239,11 @@ describe("TemplateSettingsView: back to a helper while it saves (0.17.0, Session
     await wrapper.setProps({ entry: entryOf("sensor.solar_surplus") });
     await flushPromises();
 
-    // The save ends, then the load answers HA's settings from before it; asked again, HA has "kW"
+    // Nothing is asked until the save ends; then HA has "kW"
+    expect(loads).toHaveLength(0);
     endSave(kw);
     await flushPromises();
-    loads[0]?.(SURPLUS);
-    await flushPromises();
-    loads[1]?.(kw);
+    loads[0]?.(kw);
     await flushPromises();
 
     expect(wrapper.findComponent(TemplateFields).props("modelValue")).toMatchObject({ unit: "kW" });

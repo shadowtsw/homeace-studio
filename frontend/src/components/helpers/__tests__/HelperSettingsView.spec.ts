@@ -97,7 +97,7 @@ describe("HelperSettingsView: another helper opened while one saves (review R2)"
 });
 
 describe("HelperSettingsView: back to a helper while it saves (0.16.3, Session 27)", () => {
-  it("asks again when the load answered the settings from before the save", async () => {
+  it("waits for the save, so HA's settings from before it never show", async () => {
     useDraftsStore().keepHelper({ entityId: "counter.a", saved: counter(1), value: counter(5) });
     const wrapper = mount(HelperSettingsViewComponent, {
       props: { entry: entryOf("counter.a"), isTechnicalDetailsVisible: false },
@@ -117,16 +117,14 @@ describe("HelperSettingsView: back to a helper while it saves (0.16.3, Session 2
     await flushPromises();
     answers.get("counter.b")?.(viewOf(2));
     await flushPromises();
+    answers.clear();
     await wrapper.setProps({ entry: entryOf("counter.a") });
     await flushPromises();
-    const oldAnswer = answers.get("counter.a");
 
-    // The save ends, then A's load answers HA's settings from before it
+    // Nothing is asked until the save ends; HA answers the saved settings then
+    expect(answers.has("counter.a")).toBe(false);
     saves.get("counter.a")?.(viewOf(5));
     await flushPromises();
-    oldAnswer?.(viewOf(1));
-    await flushPromises();
-    // Asked again; HA answers the saved settings now
     answers.get("counter.a")?.(viewOf(5));
     await flushPromises();
 
@@ -187,17 +185,20 @@ describe("HelperSettingsView: changed in HA meanwhile (0.17.0, Session 27)", () 
 });
 
 describe("HelperSettingsView: edited on while saving (0.17.1, review finding 2)", () => {
-  /** The counter at 1 in HA, 5 being saved. */
-  async function startSaving() {
-    const drafts = useDraftsStore();
-    drafts.keepHelper({ entityId: "counter.a", saved: counter(1), value: counter(5) });
-    const wrapper = mount(HelperSettingsViewComponent, {
+  const mountCounter = () =>
+    mount(HelperSettingsViewComponent, {
       props: { entry: entryOf("counter.a"), isTechnicalDetailsVisible: false },
       global: {
         plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
         stubs: { teleport: true },
       },
     });
+
+  /** The counter at 1 in HA, 5 being saved. */
+  async function startSaving() {
+    const drafts = useDraftsStore();
+    drafts.keepHelper({ entityId: "counter.a", saved: counter(1), value: counter(5) });
+    const wrapper = mountCounter();
     await flushPromises();
     answers.get("counter.a")?.(viewOf(1));
     await flushPromises();
@@ -253,6 +254,23 @@ describe("HelperSettingsView: edited on while saving (0.17.1, review finding 2)"
     await finish();
 
     expect(drafts.helpers["counter.a"]).toMatchObject({ base: counter(5), value: counter(7) });
+  });
+
+  it("another tab and back while it saves: the saved settings show, nothing is unsaved", async () => {
+    const { wrapper, drafts, finish } = await startSaving();
+    answers.clear();
+    wrapper.unmount();
+    const again = mountCounter();
+    await flushPromises();
+    // Nothing is asked while HA still has the settings from before the save
+    expect(answers.has("counter.a")).toBe(false);
+    await finish();
+    answers.get("counter.a")?.(viewOf(5));
+    await flushPromises();
+
+    expect(again.findComponent(HelperSettingsFields).props("modelValue")).toEqual(counter(5));
+    expect(again.findComponent(SaveFooter).exists()).toBe(false);
+    expect(drafts.unsavedIds.has("counter.a")).toBe(false);
   });
 
   it("nothing edited on: nothing is left to save, as before", async () => {

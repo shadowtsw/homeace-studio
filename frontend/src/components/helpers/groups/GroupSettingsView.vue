@@ -202,7 +202,7 @@ async function load(): Promise<void> {
   hasError.value = false;
 
   try {
-    // An answer asked before a save of this group ended asks again: it may carry the old settings
+    // Waits for a save of this group that still runs: HA has the old settings until it ends
     const loaded = await loadOrder.load({ entityId, fetch: () => fetchGroup(entityId) });
     // Another entry may have been opened meanwhile.
     if (entityId !== props.entry.entityId) return;

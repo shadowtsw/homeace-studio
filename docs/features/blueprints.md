@@ -261,7 +261,10 @@ chosen area, "… im Zuhause" when none is chosen or the area is gone (review fi
 
 **Changing values** (A4): the flow tab of a flow whose `blueprint` is set shows
 `BlueprintValuesView` → `GET …/flows/:entityId/values` → form → `PUT …/values` → same checks →
-`EditorService.saveBlueprintInput` replaces only `use_blueprint.input` and records a version.
+`EditorService.saveBlueprintInput` replaces only `use_blueprint.input` and records a version. Loading,
+saving and "Wert eintragen …" go through `loadOrderStore` (0.17.1; [helpers.md](helpers.md), "back to a
+helper while it saves"): this save has no guard against an old state, so an old value shown again would
+go back to HA with the next save.
 
 **Own steps in a place** (point 6, A3 and A4): `RecipeView` while filling in hands `SlotLane` to
 the slot block (`RECIPE_MARKS.slotLane`). The lane builds a small flow of its own from the place's
