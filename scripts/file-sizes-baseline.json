@@ -85,8 +85,6 @@
     "frontend/src/components/flow/ChipEditorPopover.vue": 307,
     "frontend/src/components/flow/ChipEditorPopover.vue#style": 173,
     "frontend/src/components/flow/EntityPicker.vue": 201,
-    "frontend/src/components/flow/FlowBlock.vue": 407,
-    "frontend/src/components/flow/FlowBlock.vue#style": 334,
     "frontend/src/components/flow/FlowBlockChip.vue#style": 160,
     "frontend/src/components/flow/FlowView.vue": 283,
     "frontend/src/components/flow/FlowView.vue#style": 151,
