@@ -17,12 +17,9 @@ const NUMBER_TEXT = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 
 /** A number, or a text that is one; null for anything else (a template, "5 min"). */
 function numberOf(value: unknown): number | null {
-  const number =
-    typeof value === "number"
-      ? value
-      : typeof value === "string" && NUMBER_TEXT.test(value.trim())
-        ? Number(value.trim())
-        : Number.NaN;
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value !== "string" || !NUMBER_TEXT.test(value.trim())) return null;
+  const number = Number(value.trim());
   return Number.isFinite(number) ? number : null;
 }
 
