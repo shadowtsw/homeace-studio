@@ -280,13 +280,6 @@ const required = useRequiredFields(() =>
       focusTarget: () => ({ focus: () => (marked.value = item.key) }),
     }))
     .concat(
-      // A value HA refuses (a duration it cannot read): saving waits until it is fixed
-      (form.value?.blocked ?? []).map((key) => ({
-        key: `blocked:${key}`,
-        label: ingredientOf(key)?.name ?? key,
-        isEmpty: true,
-        focusTarget: () => ({ focus: () => (marked.value = key) }),
-      })),
       // A YAML text still being read or refused (0.17 point 6): saving waits for it
       fillStore.yamlOpen.map((key) => ({
         key: `yaml:${key}`,

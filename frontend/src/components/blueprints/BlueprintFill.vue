@@ -283,7 +283,6 @@ const { required, toneOf } = useFillRequired({
   ingredients: () => current.value?.recipe.ingredients ?? [],
   fieldOf,
   ingredientOf,
-  blocked: () => form.value?.blocked ?? [],
   nameInput: () => nameInput.value,
   t,
 });
@@ -338,8 +337,7 @@ function isOpenPlace(key: string): boolean {
 
 /** HA takes values that do not fit; the footer says so before creating. */
 const footerNote = computed(() => {
-  // HA refuses what is blocked, so it is no "accepts it anyway"
-  const wrong = (form.value?.wrong ?? []).filter((key) => !form.value?.blocked.includes(key));
+  const wrong = form.value?.wrong ?? [];
   if (wrong.length === 0) return undefined;
   const list = wrong.map((key) => ingredientOf(key)?.name ?? key).join(", ");
   return t("blueprints.fill.wrongNote", { names: list });

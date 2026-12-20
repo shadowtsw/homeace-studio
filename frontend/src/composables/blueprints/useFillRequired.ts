@@ -13,8 +13,6 @@ type UseFillRequiredOptions = {
   ingredients: () => Ingredient[];
   fieldOf: (key: string) => FormField | null;
   ingredientOf: (key: string) => Ingredient | null;
-  /** Values HA refuses (a duration it cannot read): creating waits until they are fixed. */
-  blocked: () => string[];
   nameInput: () => Focusable | null | undefined;
   t: (key: string, params?: Record<string, unknown>) => string;
 };
@@ -29,7 +27,6 @@ export function useFillRequired({
   ingredients,
   fieldOf,
   ingredientOf,
-  blocked,
   nameInput,
   t,
 }: UseFillRequiredOptions) {
@@ -61,12 +58,6 @@ export function useFillRequired({
         isEmpty: fieldOf(item.key)?.state === FIELD_STATE.missing,
         focusTarget: () => ({ focus: () => focusIngredient(item.key) }),
       })),
-    ...blocked().map((key) => ({
-      key: `blocked:${key}`,
-      label: ingredientOf(key)?.name ?? key,
-      isEmpty: true,
-      focusTarget: () => ({ focus: () => focusIngredient(key) }),
-    })),
     // A YAML text still being read or refused (0.17 point 6): creating waits for it
     ...fillStore.yamlOpen.map((key) => ({
       key: `yaml:${key}`,

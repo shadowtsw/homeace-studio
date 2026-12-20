@@ -6,6 +6,7 @@ import { isMultiple } from "@/core/blueprints/import/selectors";
 import { isRecord, type Raw } from "@/core/blueprints/import/tree";
 import type { DeviceOption } from "@/services/blueprintsService";
 import type { EntityOption } from "@/types/editor";
+import { durationSeconds } from "@/core/blueprints/form/durationValue";
 import { shownUnit, type TimeUnitWords } from "@/utils/timeUnit";
 
 import {
@@ -160,17 +161,20 @@ export function unitOf(ingredient: Ingredient, words: TimeUnitWords): string {
 
 const pad = (part: number): string => String(part).padStart(2, "0");
 
-/** A duration as "h:mm:ss" for its input: HA stores `{ hours, minutes, seconds }` or a text. */
+/**
+ * A duration as "h:mm:ss" for its input, read the way HA reads it (`durationSeconds`): "00:05" is
+ * five minutes, {"minutes":"5"} and "300" too. A sign and fractions of a second stay ("-0:30:00",
+ * "0:00:01.5"). What HA does not read stays as the text it is, so looking never changes a value.
+ */
 export function durationText(value: unknown): string {
-  if (typeof value === "string") return value;
-  if (typeof value === "number") return durationText({ seconds: value });
-  if (!isRecord(value)) return "";
-  const part = (name: string): number =>
-    typeof value[name] === "number" ? (value[name] as number) : 0;
-  const total =
-    part("days") * 86400 + part("hours") * 3600 + part("minutes") * 60 + part("seconds");
-  const hours = Math.floor(total / 3600);
-  return `${hours}:${pad(Math.floor((total % 3600) / 60))}:${pad(Math.floor(total % 60))}`;
+  const seconds = durationSeconds(value);
+  if (seconds === null) return typeof value === "string" ? value : "";
+  const millis = Math.round(Math.abs(seconds) * 1000);
+  const fraction =
+    millis % 1000 === 0 ? "" : `.${String(millis % 1000).padStart(3, "0")}`.replace(/0+$/, "");
+  const total = Math.floor(millis / 1000);
+  const clock = `${Math.floor(total / 3600)}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+  return `${seconds < 0 ? "-" : ""}${clock}${fraction}`;
 }
 
 /** "h:mm:ss", "mm:ss" or plain seconds as HA's duration; null when it is none of these. */
