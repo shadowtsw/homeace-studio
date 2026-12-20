@@ -5,7 +5,7 @@ import { HaCommandError } from "../../ha/ha-command.error";
 import { MESSAGE_ID } from "../../messages/message-ids";
 import type { Entry } from "../entry.model";
 import { refused } from "../registry-changes";
-import type { RunChange, RunState } from "./flow-run.model";
+import type { RunChange, RunService, RunState } from "./flow-run.model";
 import { FLOW_RUN_REPOSITORY, type FlowRunRepository } from "./flow-run.repository";
 import { hasOwnStart, isRefused } from "./run-refusal";
 
@@ -50,6 +50,7 @@ export class FlowRunsService {
    * @throws HaTimeoutError when HA reported neither an answer nor a start in time.
    */
   async start({ entityId, name }: Pick<Entry, "entityId" | "name">): Promise<void> {
+    const service = await this.runs.findService(entityId);
     const before = await this.runs.findState(entityId);
     const changes: RunChange[] = [];
     let onStart: () => void = () => undefined;
@@ -63,7 +64,7 @@ export class FlowRunsService {
     });
 
     try {
-      const call = this.call(entityId);
+      const call = this.call(service);
       await Promise.race([call.settled, started]);
       // The start can be somebody else's. HA works through our messages in order, so its refusal of
       // ours, if any, is here before the answer to this question.
@@ -77,9 +78,9 @@ export class FlowRunsService {
     }
   }
 
-  private call(entityId: string): RunCall {
+  private call(service: RunService): RunCall {
     const call: RunCall = { answer: null, settled: Promise.resolve() };
-    call.settled = this.runs.start(entityId).then(
+    call.settled = this.runs.start(service).then(
       (callId) => void (call.answer = { callId }),
       (error: unknown) => void (call.answer = { error }),
     );

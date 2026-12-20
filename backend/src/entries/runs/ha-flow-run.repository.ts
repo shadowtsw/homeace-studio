@@ -12,7 +12,7 @@ import type {
 } from "../../ha/ha.types";
 import { STATE_CHANGED_EVENT } from "../../live/live-events";
 import { ENTRY_KIND } from "../entry.model";
-import type { RunChange, RunState } from "./flow-run.model";
+import type { RunChange, RunService, RunState } from "./flow-run.model";
 import type { FlowRunRepository, WatchRunsOptions } from "./flow-run.repository";
 
 /** `automation.trigger`: runs it whatever its conditions say, like HA's "Run actions". */
@@ -45,18 +45,21 @@ export class HaFlowRunRepository implements FlowRunRepository, OnModuleInit {
     return found ? runStateOf(asRecord(found.a)) : null;
   }
 
-  async start(entityId: string): Promise<string | null> {
-    const isScript = entityId.startsWith(ENTRY_KIND.script + DOMAIN_SEPARATOR);
-    const payload = isScript
-      ? { domain: ENTRY_KIND.script, service: await this.scriptKey(entityId) }
-      : {
-          domain: ENTRY_KIND.automation,
-          service: TRIGGER_SERVICE,
-          target: { entity_id: entityId },
-        };
+  async findService(entityId: string): Promise<RunService> {
+    if (entityId.startsWith(ENTRY_KIND.script + DOMAIN_SEPARATOR)) {
+      return { domain: ENTRY_KIND.script, service: await this.scriptKey(entityId) };
+    }
+    return {
+      domain: ENTRY_KIND.automation,
+      service: TRIGGER_SERVICE,
+      target: { entity_id: entityId },
+    };
+  }
+
+  async start(service: RunService): Promise<string | null> {
     const answer = await this.ha.call<HaServiceAnswer | null>({
       type: HA_COMMAND.callService,
-      payload,
+      payload: service,
     });
 
     return answer?.context?.id ?? null;

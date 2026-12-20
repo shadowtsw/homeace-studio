@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, NotFoundException } from "@nest
 
 import { HaCommandError } from "../../ha/ha-command.error";
 import { HaTimeoutError } from "../../ha/ha-timeout.error";
-import type { RunChange, RunState } from "./flow-run.model";
+import type { RunChange, RunService, RunState } from "./flow-run.model";
 import type { FlowRunRepository, WatchRunsOptions } from "./flow-run.repository";
 import { FlowRunsService } from "./flow-runs.service";
 
@@ -21,6 +21,8 @@ class PlayedHa implements FlowRunRepository {
   state: RunState | null;
   readonly calls: { answer: (callId: string | null) => void; fail: (error: Error) => void }[] = [];
   readonly watches: WatchRunsOptions[] = [];
+  /** Runs while the service that starts it is looked up. */
+  whileLookedUp: (() => void) | null = null;
   /** Runs right before HA answers how it has it now, i.e. what HA still sent before that. */
   beforeAsked: ((time: number) => void) | null = null;
   private asked = 0;
@@ -33,6 +35,11 @@ class PlayedHa implements FlowRunRepository {
       lastTriggered: STARTS[0],
       ...state,
     };
+  }
+
+  findService(entityId: string): Promise<RunService> {
+    this.whileLookedUp?.();
+    return Promise.resolve({ domain: "automation", service: entityId });
   }
 
   findState(): Promise<RunState | null> {
@@ -141,6 +148,15 @@ describe("FlowRunsService", () => {
     // HA reports the other start first and refuses ours right behind it
     ha.beforeAsked = () => ha.calls[0].answer(OWN_CALL);
     ha.begin({ callId: "call-of-somebody-else" });
+
+    expect(await answer()).toBeInstanceOf(ConflictException);
+  });
+
+  it("says so too when that start came while the script's own service was looked up", async () => {
+    const ha = new PlayedHa({});
+    ha.whileLookedUp = () => ha.begin({ callId: "call-of-somebody-else" });
+    const { answer } = await press(ha);
+    ha.calls[0].answer(OWN_CALL);
 
     expect(await answer()).toBeInstanceOf(ConflictException);
   });

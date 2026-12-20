@@ -17,6 +17,9 @@ export type RunState = {
   lastTriggered: string | null;
 };
 
+/** The HA service that starts an automation or script. */
+export type RunService = { domain: string; service: string; target?: { entity_id: string } };
+
 /** One change HA reported for an automation or script. */
 export type RunChange = {
   /** Null when it was deleted. */

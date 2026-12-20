@@ -37,7 +37,7 @@ describe("HaFlowRunRepository", () => {
   it("triggers an automation and answers the ID of the call", async () => {
     const { repository, call } = setup({ call_service: { context: { id: "call-1" } } });
 
-    expect(await repository.start("automation.hall")).toBe("call-1");
+    expect(await repository.start(await repository.findService("automation.hall"))).toBe("call-1");
     expect(sentService(call)).toEqual({
       domain: "automation",
       service: "trigger",
@@ -51,7 +51,7 @@ describe("HaFlowRunRepository", () => {
       call_service: { context: { id: "call-1" } },
     });
 
-    await repository.start("script.evening_renamed");
+    await repository.start(await repository.findService("script.evening_renamed"));
     expect(sentService(call)).toEqual({ domain: "script", service: "evening" });
   });
 
@@ -61,7 +61,7 @@ describe("HaFlowRunRepository", () => {
       call_service: null,
     });
 
-    expect(await repository.start("script.evening")).toBeNull();
+    expect(await repository.start(await repository.findService("script.evening"))).toBeNull();
     expect(sentService(call)).toEqual({ domain: "script", service: "evening" });
   });
 
