@@ -1181,6 +1181,10 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   else `400 FLOW_INVALID` with HA's reason for the filled-in flow instead of "… at 'use_blueprint'"
   (0.17.2, Fund 74). The same for `PUT …/flows/:entityId`, `…/move` and `…/adopt`. Any other error
   stays as it was.
+  `422 BLUEPRINT_VALUE_FIXED_ONLY` (`params.name`, the ingredient) when a value takes a helper's state
+  and a trigger of the blueprint reads it: HA would save it and never set up the triggers (0.17.2,
+  Fund 77; `fixedOnlyOf` in `trigger-variables.ts`). Also for `PUT …/flows/:entityId`, `…/move` and
+  `…/adopt`.
 - `POST /api/blueprints/flows/running` `{ entityIds }` (at most 1,000) → the entity IDs in a run right
   now (HA's `current`; a script also while `on`). Saving one ends that run, so the app says so before.
 - `GET /api/blueprints/flows/:entityId/values` → `{ domain, path, values }` as stored;
@@ -1230,9 +1234,11 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   at another hash is based on an older state (0.17.0, R36-1/2). `isUnreadable`: the main file was
   changed outside HomeAce so that HA or the gate refuses it; it cannot be kept as a version, and saving
   overwrites it (review 16.12., finding 16). Saves nothing.
-- `GET /api/blueprints/own/behind?domain&path` → `[{ entityId, number, missing, unused }]` for each
-  automation on an older version (a frozen copy): the version it runs on, and, against the newest,
-  the same `missing` / `unused` as `/own/plan`. Saves no blueprint.
+- `GET /api/blueprints/own/behind?domain&path` → `[{ entityId, number, missing, unused, refusal }]`
+  for each automation on an older version (a frozen copy): the version it runs on, and, against the
+  newest, the same `missing` / `unused` as `/own/plan`. `refusal`: why its triggers would never be set
+  up there (a trigger reads a helper's formula, 0.17.2, Fund 77), else null; HA is not asked. Saves no
+  blueprint.
 - **A version file that cannot be read** (empty, cut off, no gzip, no history of this blueprint
   inside): every call that needs the history (`/own/versions`, `/own/version`, `/own/behind`,
   `/own/plan`, `PUT /own`, moving, adopting, deleting, and a frozen copy of it that would get a

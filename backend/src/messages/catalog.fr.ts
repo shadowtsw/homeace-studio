@@ -242,6 +242,8 @@ export const CATALOG_FR: Catalog = {
     "Une étape du déroulement n’est pas encore remplie ({step}). Home Assistant ne chargerait aucune automatisation avec elle. Rien n’a été enregistré.",
   BLUEPRINT_VERSION_UNFINISHED:
     "Une étape du blueprint « {name} » n’est pas encore remplie ({step}). D’ici là, Home Assistant ne charge rien de ce qui en est issu. Remplissez-la dans le blueprint et enregistrez-le.",
+  BLUEPRINT_VALUE_FIXED_ONLY:
+    "« {name} » a besoin ici d’une valeur fixe : un déclencheur du blueprint la lit, et Home Assistant n’y calcule ni entrée ni formule. Rien n’a été enregistré.",
   BLUEPRINT_NOT_CHECKED:
     "Home Assistant n’a pas répondu ; impossible donc de vérifier si les automatisations fonctionnent avec la nouvelle version. Rien n’a été enregistré ; réessayez dans un instant.",
   BLUEPRINT_GOES_ALONG_REFUSED:
