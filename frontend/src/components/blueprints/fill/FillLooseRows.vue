@@ -1,0 +1,54 @@
+<template>
+  <!-- Things that belong to no room: the same head as every group of the list, folded the same way -->
+  <ListGroupHead
+    :name="t('blueprints.fill.list.loose')"
+    :count="rows.length"
+    :is-open="folds.isOpen(KEY)"
+    data-fill-loose
+    @toggle="folds.toggle(KEY)"
+  />
+  <template v-if="folds.isOpen(KEY)">
+    <FillListRow
+      v-for="row in rows.slice(0, limit)"
+      :key="row.id"
+      :row="row"
+      :is-chosen="chosen.includes(row.id)"
+      v-bind="blockedOf(row.id)"
+      :area-name="null"
+      @toggle="emit('toggle', row.id)"
+    />
+  </template>
+</template>
+
+<script setup lang="ts">
+import { computed, toRef } from "vue";
+import { useI18n } from "vue-i18n";
+
+import ListGroupHead from "@/components/entries/list/ListGroupHead.vue";
+import { useGroupFolds } from "@/composables/entryList/useGroupFolds";
+import type { FillRow } from "@/utils/blueprints/fillCandidates";
+
+import FillListRow from "./FillListRow.vue";
+
+/** The rows "Gehört zu keinem Raum" (0.17.1, Code-Prüfung D7): a head like the other groups have. */
+const props = defineProps<{
+  rows: readonly FillRow[];
+  chosen: readonly string[];
+  blockedOf: (id: string) => object;
+  limit: number;
+  /** The search text: a search opens the head, it can be folded again. */
+  search: string;
+  /** Another tile marked: what was folded opens again. */
+  resetKey: string | undefined;
+}>();
+
+const emit = defineEmits<{ toggle: [id: string] }>();
+
+const KEY = "loose";
+const { t } = useI18n();
+const folds = useGroupFolds({
+  isSearching: computed(() => props.search !== ""),
+  search: toRef(props, "search"),
+  resetOn: () => props.resetKey,
+});
+</script>

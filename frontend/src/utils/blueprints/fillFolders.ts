@@ -1,4 +1,20 @@
-import type { FillScope } from "./fillCandidates";
+import { CATEGORY_FILTER } from "@/constants/entries";
+import { areaOfFilter } from "@/utils/entries/entryFilter";
+
+/** Where the navigation narrows the list to: everything, one area, or one folder. */
+export type FillScope =
+  | { kind: "all" }
+  | { kind: "area"; areaId: string | null }
+  | { kind: "folder"; path: string | null };
+
+/** The navigation's pick as a scope; special nodes (Alle, Favoriten, Blueprints …) narrow nothing. */
+export function scopeOf(category: string): FillScope {
+  const areaId = areaOfFilter(category);
+  if (areaId !== undefined) return { kind: "area", areaId };
+  if (category === CATEGORY_FILTER.uncategorized) return { kind: "folder", path: null };
+  if (category.startsWith("__")) return { kind: "all" };
+  return { kind: "folder", path: category };
+}
 
 /** Is a thing's folder the folder `path` or lies below it? `path` null: the thing has no folder. */
 export const inFolder = (categoryPath: string | null, path: string | null): boolean =>
@@ -7,23 +23,27 @@ export const inFolder = (categoryPath: string | null, path: string | null): bool
     : categoryPath === path || (categoryPath?.startsWith(`${path}/`) ?? false);
 
 /**
- * The folder a device stands in: where its entities are, once and not twice. With a folder chosen
- * on the left only those inside it count; of several the innermost (deepest) wins, then by name.
- * Null when none of its entities lies in a folder (0.17.1, Code-Prüfung).
+ * The folders of a device's entities that count: with a folder chosen on the left only those
+ * inside it, with "Ohne Ordner" none (the list says "no folder", so no name of one stands there).
  */
-export function innermostFolder({
+export function foldersInScope({
   folders,
   scope,
 }: {
   folders: readonly (string | null)[];
   scope: FillScope;
-}): string | null {
-  const inScope = folders.filter(
-    (path): path is string =>
-      path !== null &&
-      (scope.kind !== "folder" || scope.path === null || inFolder(path, scope.path)),
-  );
-  const depth = (path: string): number => path.split("/").length;
+}): string[] {
+  if (scope.kind === "folder" && scope.path === null) return [];
 
-  return inScope.sort((a, b) => depth(b) - depth(a) || a.localeCompare(b))[0] ?? null;
+  return folders.filter(
+    (path): path is string =>
+      path !== null && (scope.kind !== "folder" || inFolder(path, scope.path)),
+  );
+}
+
+const depthOf = (path: string): number => path.split("/").length;
+
+/** Of several folders the innermost (deepest), by name on a tie; null when there is none. */
+export function innermostFolder(folders: readonly string[]): string | null {
+  return [...folders].sort((a, b) => depthOf(b) - depthOf(a) || a.localeCompare(b))[0] ?? null;
 }

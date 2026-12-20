@@ -4,21 +4,21 @@
     <template v-for="group in groups" :key="group.key">
       <ListGroupHead
         :name="nameOf(group)"
-        :count="group.rows.length"
-        :is-open="isOpen(group.key)"
+        :count="group.total"
+        :is-open="folds.isOpen(group.key)"
         data-fill-group
         :data-fill-group-key="group.key"
         :data-fill-area-group="group.folder === null ? (group.areaId ?? '') : undefined"
-        @toggle="toggleGroup(group.key)"
+        @toggle="folds.toggle(group.key)"
       />
-      <template v-if="isOpen(group.key)">
+      <template v-if="folds.isOpen(group.key)">
         <FillListRow
           v-for="row in group.rows"
           :key="row.id"
           :row="row"
           :is-chosen="chosen.includes(row.id)"
           v-bind="blockedOf(row.id)"
-          :area-name="null"
+          :area-name="group.folder ? areaName(row.areaId) : null"
           @toggle="emit('toggle', row.id)"
         />
       </template>
@@ -39,11 +39,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ListGroupHead from "@/components/entries/list/ListGroupHead.vue";
 import { CATEGORY_SEPARATOR } from "@/constants/entries";
+import { useGroupFolds } from "@/composables/entryList/useGroupFolds";
 import { useFillHome } from "@/composables/blueprints/useFillHome";
 import { useLayoutStore } from "@/stores/layoutStore";
 import { LONG_FILL_LIST, type FillRow, type FillScope } from "@/utils/blueprints/fillCandidates";
@@ -59,7 +60,8 @@ import FillListRow from "./FillListRow.vue";
 /**
  * The fitting rows of the fill list in the order of the navigation's view: "Ordner" from the own
  * folder outwards, "Bereiche" from the own area. A long list has heads you can fold (open at the
- * start and while searching; what you fold stays folded until another tile is marked); a short one
+ * start; a search opens all, each can be folded again; what you fold stays folded until another
+ * tile is marked); a short one
  * (up to `LONG_FILL_LIST`) the same order without heads. Sorted first, then cut to `limit`.
  */
 const props = defineProps<{
@@ -70,7 +72,8 @@ const props = defineProps<{
   blockedOf: (id: string) => object;
   areaName: (areaId: string | null) => string | null;
   limit: number;
-  isSearching: boolean;
+  /** The search text: a search opens every head, each can be folded again (as in the normal list). */
+  search: string;
   /** Another tile marked: what was folded opens again. */
   resetKey: string | undefined;
 }>();
@@ -81,11 +84,11 @@ const { t } = useI18n();
 const layout = useLayoutStore();
 const home = useFillHome();
 
-const folded = ref(new Set<string>());
-watch(
-  () => props.resetKey,
-  () => folded.value.clear(),
-);
+const folds = useGroupFolds({
+  isSearching: computed(() => props.search !== ""),
+  search: toRef(props, "search"),
+  resetOn: () => props.resetKey,
+});
 
 const ordered = computed(() =>
   limitGroups(
@@ -106,13 +109,6 @@ const groups = computed(() =>
   props.rows.length > LONG_FILL_LIST && props.scope.kind !== "area" ? ordered.value : null,
 );
 const flat = computed(() => ordered.value.flatMap((group) => group.rows));
-
-const isOpen = (key: string): boolean => props.isSearching || !folded.value.has(key);
-function toggleGroup(key: string): void {
-  if (props.isSearching) return;
-  if (folded.value.has(key)) folded.value.delete(key);
-  else folded.value.add(key);
-}
 
 /** "House › Terrace"; things without a folder name their area and say so; no area: "Ohne Bereich". */
 function nameOf(group: FillGroup): string {

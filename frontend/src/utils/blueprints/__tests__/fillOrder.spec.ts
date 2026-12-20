@@ -115,3 +115,55 @@ describe("startingHome", () => {
     expect(startingHome({ home, folder: undefined })).toBe(home);
   });
 });
+
+describe("orderFillRows: the size of a head and the folder of a device (0.17.1, Nachprüfung D3 and D5)", () => {
+  it("a group cut by the limit still says how many things it holds", () => {
+    const many = Array.from({ length: 10 }, (_, index) => row(`z${index}`, "hall", "Zeta"));
+    const groups = limitGroups(
+      orderFillRows({
+        rows: [row("a", "hall", "House"), ...many],
+        view: "folders",
+        home: { areaId: null, folder: "House" },
+        nameOf,
+      }),
+      4,
+    );
+
+    expect(groups.map((group) => [group.key, group.rows.length, group.total])).toEqual([
+      ["House", 1, 1],
+      ["Zeta", 3, 10],
+    ]);
+  });
+
+  it("a device with folders on both sides stands in the one nearest to the own place", () => {
+    const device: FillRow = {
+      ...row("dev", "hall", "Zeta/Deep/X"),
+      isDevice: true,
+      folders: ["Zeta/Deep/X", "House/Terrace"],
+    };
+    const groups = orderFillRows({
+      rows: [device],
+      view: "folders",
+      home: { areaId: null, folder: "House/Terrace" },
+      nameOf,
+    });
+
+    expect(keysOf(groups)).toEqual(["House/Terrace"]);
+  });
+
+  it("without a folder near the own place the deepest one counts", () => {
+    const device: FillRow = {
+      ...row("dev", "hall", "Zeta/Deep/X"),
+      isDevice: true,
+      folders: ["Zeta/Deep/X", "Zeta"],
+    };
+    const groups = orderFillRows({
+      rows: [device],
+      view: "folders",
+      home: { areaId: null, folder: "House/Terrace" },
+      nameOf,
+    });
+
+    expect(keysOf(groups)).toEqual(["Zeta/Deep/X"]);
+  });
+});

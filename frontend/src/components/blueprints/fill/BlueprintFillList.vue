@@ -129,7 +129,7 @@
           :blocked-of="blockedOf"
           :area-name="areaName"
           :limit="LIMIT"
-          :is-searching="search !== ''"
+          :search="search"
           :reset-key="ingredient.key"
           @toggle="toggle"
         />
@@ -158,18 +158,16 @@
           </button>
         </div>
 
-        <template v-if="candidates.loose.length > 0">
-          <div class="pick-group fill-list__group">{{ t("blueprints.fill.list.loose") }}</div>
-          <FillListRow
-            v-for="row in shown(candidates.loose)"
-            :key="row.id"
-            :row="row"
-            :is-chosen="chosen.includes(row.id)"
-            v-bind="blockedOf(row.id)"
-            :area-name="null"
-            @toggle="toggle(row.id)"
-          />
-        </template>
+        <FillLooseRows
+          v-if="candidates.loose.length > 0"
+          :rows="candidates.loose"
+          :chosen="chosen"
+          :blocked-of="blockedOf"
+          :limit="LIMIT"
+          :search="search"
+          :reset-key="ingredient.key"
+          @toggle="toggle"
+        />
 
         <template v-if="candidates.others.length > 0">
           <template v-if="isOthersShown">
@@ -262,6 +260,7 @@ import {
 import FillIngredientList from "./FillIngredientList.vue";
 import FillGroupedRows from "./FillGroupedRows.vue";
 import FillListHelp from "./FillListHelp.vue";
+import FillLooseRows from "./FillLooseRows.vue";
 import FillListRow from "./FillListRow.vue";
 import FillOthersNote from "./FillOthersNote.vue";
 import FillYamlField from "./FillYamlField.vue";
