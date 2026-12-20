@@ -163,10 +163,35 @@ Returns `null` with `ENTRY_EXTRAS_SAVED`.
 
 ## POST /api/entries/:entityId/run · /turn-on · /turn-off
 
-Calls the matching HA service: run = `automation.trigger` (ignores conditions), `script.turn_on`,
+Calls the matching HA service: run = `automation.trigger` (ignores conditions), `script.<key>`,
 `scene.turn_on`, `input_button.press`; turn-on/off = `automation.*`, `input_boolean.*`; turn-off also
 stops a running `script`. Returns `null` with `ENTRY_ACTION_DONE`;
 `400 ENTRY_ACTION_UNSUPPORTED` (`params.entityId`, `params.action`) for other domains.
+
+**Running an automation or script** (0.17.2, findings 70 and 71; `entries/runs/flow-runs.service.ts`)
+answers as soon as HA has begun the run, however long it takes:
+
+| What HA did | Answer |
+|---|---|
+| Began the run (also in the queue, also over before we looked) | `ENTRY_ACTION_DONE` |
+| Refused it: it runs already and its mode takes no other one (`single`; `queued` and `parallel` at `max`) | `409 ENTRY_ALREADY_RUNNING` (`params.name`), at once on every HA from 2025.8 |
+| It failed before its first step (a script's own variables) | `400 ENTRY_UPDATE_REFUSED` with HA's `reason` |
+| It was deleted meanwhile | `404 ENTRY_NOT_FOUND` |
+| Neither an answer nor a start within 15 s | `504 HA_TIMEOUT` |
+
+- **How it knows:** HA answers the call only when the run is over, and answers a refused start like a
+  finished run. So the start itself counts: HA reports it on the same connection as `state_changed`
+  with a new `last_triggered`, before the answer. A script's event carries the context of our call,
+  an automation's has it as `parent_id`: that tells our run from one somebody else started in the same
+  moment.
+- **"Refused" is said only when it is certain:** HA answered, none of the reported starts is ours, it had no
+  room for another run (`mode`, `current`, `max`), and `last_triggered` is still the same when asked
+  once more. Everything else counts as done. Known gap: an **automation** whose own variables fail is
+  answered by HA like a finished run, so this still says done (HA's log has the reason).
+- **`script.<key>`, not `script.turn_on`:** before 2026.12.3 HA never answers `script.turn_on` for a
+  refused run. The key is the registry's `unique_id`, so a renamed script works too.
+- **The call nobody waits for:** the run goes on in HA, its late answer (or timeout) is dropped without a
+  warning. An error after the start belongs to the run and shows in the run history.
 
 ## GET /api/areas · GET /api/floors · GET /api/labels · GET /api/tags
 

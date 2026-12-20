@@ -2,6 +2,7 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { i18n } from "@/i18n";
 import { fetchFlow, saveFlow } from "@/services/editorService";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useEditorStore } from "@/stores/editorStore";
@@ -279,5 +280,52 @@ describe("„Rückgängig“ after „Löschen“ in the flow editor (0.17.1)", 
     useDraftsStore().dropBlueprintValues(ID);
 
     expect(toasts.toasts).toHaveLength(1);
+  });
+});
+
+describe("„…“ gelöscht“ names what went (0.17.2)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  function textOf(change: FlowChange, note?: string): string | undefined {
+    const putBack = () => null;
+    useFlowUndoStore().changed({ flowId: ID, change, now: undefined, putBack, note });
+    return useToastStore().toasts.at(-1)?.text;
+  }
+
+  it.each<[string, FlowChange]>([
+    ["Licht Küche", { type: "remove", listPath: ["actions"], index: 0, name: "Licht Küche" }],
+    [
+      "Option 2",
+      { type: "remove", listPath: ["actions", 2, "choose"], index: 1, name: "Option 2" },
+    ],
+    [
+      "Sonst",
+      {
+        type: "set",
+        path: ["actions", 1, "else"],
+        value: undefined,
+        isBranch: true,
+        name: "Sonst",
+      },
+    ],
+  ])("says „%s“ gelöscht, in the form of a deleted entry", (name, change) => {
+    expect(textOf(change)).toBe(i18n.global.t("toast.deleted", { name }));
+    expect(textOf(change)).toContain(name);
+  });
+
+  it("keeps the line about the ingredients behind it", () => {
+    const change: FlowChange = { ...remove(["actions"], 0), name: "Licht Küche" } as FlowChange;
+    expect(textOf(change, "„Lampe“ fällt mit weg")).toBe(
+      `${i18n.global.t("toast.deleted", { name: "Licht Küche" })}. „Lampe“ fällt mit weg`,
+    );
+  });
+
+  it("stays short with a long name, and readable without one", () => {
+    const long = {
+      ...remove(["actions"], 0),
+      name: "Leuchte einschalten ".repeat(40),
+    } as FlowChange;
+    expect(textOf(long)?.length).toBeLessThan(90);
+    expect(textOf(remove(["actions"], 0))).toBe(i18n.global.t("flow.undo.deleted"));
   });
 });

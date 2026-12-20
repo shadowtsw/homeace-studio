@@ -7,6 +7,8 @@ import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
+import { FlowRunsService } from "../entries/runs/flow-runs.service";
+import { HaFlowRunRepository } from "../entries/runs/ha-flow-run.repository";
 import { GroupsService } from "../groups/groups.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import { LiveService } from "../live/live.service";
@@ -29,7 +31,12 @@ function setupWith(extra: DemoEntity[] = []) {
   const ha = new DemoHaConnectionService(fake);
   const overlay = new MemoryOverlayRepository({});
   const categories = new CategoriesService(new HaCategoriesRepository(ha), overlay);
-  const entries = new EntriesService(new HaEntriesRepository(ha), overlay, categories);
+  const entries = new EntriesService(
+    new HaEntriesRepository(ha),
+    overlay,
+    categories,
+    new FlowRunsService(new HaFlowRunRepository(ha)),
+  );
   const editor = new HaEditorRepository(ha, new DemoHaRestService(fake));
   const snapshots = new HomeSnapshotService(entries, ha, editor, () => 0, new LiveService(ha));
 

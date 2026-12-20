@@ -12,6 +12,7 @@ import {
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { flashElement } from "@/utils/flash";
+import { selfKindOf } from "@/utils/blueprints/slotTileDrop";
 import {
   TILE_DROP,
   TILE_REFUSAL,
@@ -45,6 +46,11 @@ const REFUSAL_TEXT = {
   [TILE_REFUSAL.misfit]: "drag.why.tileMisfit",
   [TILE_REFUSAL.noThing]: "drag.why.tileNoThing",
 } as const;
+/** The open entry on a tile of its own values (A4, 0.17.2). */
+const SELF_TEXT = {
+  automation: "drag.why.tileSelf.automation",
+  script: "drag.why.tileSelf.script",
+} as const;
 
 /**
  * Only rows of a list: entities, the devices of a device field, and entries of the normal list
@@ -69,7 +75,7 @@ function tileDraggedOf(drag: Drag | null): TileDragged | null {
  * The tile of a place for own steps hands it to its place instead (Fund 26, `useSlotTileDrop`).
  * In the values of a finished entry (A4) every tile behaves as while filling in (0.17.1, Fund 47):
  * a single field is replaced, a list gets one more, a value may become a helper, the rest says why
- * not in grey; the change waits for "In HA speichern".
+ * not in grey, the open entry itself too; the change waits for "In HA speichern".
  */
 export function useFillTileDrop(places: TileDropPlaces): FillTileDrop {
   const { t } = useI18n();
@@ -93,6 +99,7 @@ export function useFillTileDrop(places: TileDropPlaces): FillTileDrop {
       home: fillStore.home,
       dragged,
       isMarked: session.marked === key,
+      selfId: session.entityId,
     });
   }
 
@@ -100,7 +107,12 @@ export function useFillTileDrop(places: TileDropPlaces): FillTileDrop {
     const name =
       fillStore.session?.recipe.ingredients.find((item) => item.key === key)?.name ?? key;
     if ("refusal" in answer) {
-      return { text: t(REFUSAL_TEXT[answer.refusal], { name }), isOk: false, isSingle: true };
+      const { refusal } = answer;
+      const text =
+        refusal === TILE_REFUSAL.self
+          ? t(SELF_TEXT[selfKindOf(fillStore.session?.entityId ?? "")])
+          : t(REFUSAL_TEXT[refusal], { name });
+      return { text, isOk: false, isSingle: true };
     }
     const texts = answer.isMisfit ? MISFIT_TEXT : DROP_TEXT;
     return { text: t(texts[answer.kind], { name }), isOk: true, isSingle: true };

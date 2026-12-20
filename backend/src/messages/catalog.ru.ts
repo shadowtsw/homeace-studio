@@ -66,6 +66,7 @@ export const CATALOG_RU: Catalog = {
   ENTRY_UPDATED: "Сохранено.",
   ENTRY_ACTION_DONE: "Готово.",
   ENTRY_ACTION_UNSUPPORTED: "«{action}» не работает для {entityId}.",
+  ENTRY_ALREADY_RUNNING: "«{name}» уже выполняется, ещё раз запустить не удалось.",
   ENTRY_EXTRAS_SAVED: "Сохранено.",
 
   CATEGORY_PATH_INVALID:

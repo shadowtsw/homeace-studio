@@ -42,6 +42,10 @@ export const DEMO_LIMITS = {
   configJsonLength: 32_768,
   overlayJsonLength: 2_000_000,
   versionsJsonLength: 16_000_000,
+  /** Runs of one automation or script at once, however high its own limit (`max`) is. */
+  runsAtOnce: 50,
+  /** The longest run; a longer waiting time in a flow ends here. */
+  runMs: 60 * 60 * 1000,
   /** Blueprint files per kind (automation, script); overwriting one is always allowed. */
   blueprintsPerDomain: 50,
   /** One blueprint file, as the length of its YAML text (the blueprint routes take up to 1 MB). */
@@ -73,8 +77,14 @@ export const DEMO_HA_VERSION = "2026.12.0";
 /** Events reach subscribers a moment later, like over a real connection. */
 export const DEMO_EVENT_DELAY_MS = 20;
 
-/** How long a run started with "Ausführen" runs in the demo, so "Läuft gerade" can be seen. */
+/**
+ * How long a run started with "Ausführen" runs in the demo, so "Läuft gerade" can be seen; waiting
+ * times in the flow make it longer.
+ */
 export const DEMO_RUN_MS = 2000;
+
+/** HA's limit for `queued` and `parallel` when the flow names none. */
+export const DEMO_DEFAULT_MAX_RUNS = 10;
 
 /** Runs HA keeps per automation or script without `trace.stored_traces`. */
 export const DEMO_STORED_TRACES = 5;

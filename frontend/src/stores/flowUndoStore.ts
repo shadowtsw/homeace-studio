@@ -11,11 +11,12 @@ import {
   removedPartOf,
   type RemovedPart,
 } from "@/utils/flow/removedPart";
+import { shortName } from "@/utils/shortName";
 
 import { useFlowFoldsStore, type FoldsInside } from "./flowFoldsStore";
 import { useToastStore } from "./toastStore";
 
-/** One "Gelöscht" with "Rückgängig" in sight. */
+/** One "„…“ gelöscht" with "Rückgängig" in sight. */
 type Offer = {
   flowId: string;
   /** Where it belongs now; null once its surroundings are gone. */
@@ -51,9 +52,9 @@ type FlowChanged = {
 /**
  * "Rückgängig" after "Löschen" in a flow (0.17.1): the flow editor, an own blueprint and a place for
  * own steps tell every change (`changed`, before the folded blocks follow it); a removed block,
- * option or "Sonst" gives the message "Gelöscht" with "Rückgängig". The part's place follows the
- * changes made while the message stands, so it goes back to its old place and nothing done since is
- * lost. Where that does not go cleanly, nothing changes and the message says so.
+ * option or "Sonst" gives the message "„Option 2“ gelöscht" with "Rückgängig". The part's place
+ * follows the changes made while the message stands, so it goes back to its old place and nothing
+ * done since is lost. Where that does not go cleanly, nothing changes and the message says so.
  *
  * Lives in a store, so it works after another tab or entry was opened. The offers of a flow end when
  * HA has saved what was deleted (`send`), or the flow is thrown away or gone (`drop`).
@@ -81,7 +82,7 @@ export const useFlowUndoStore = defineStore("flowUndo", () => {
       folds: folds.insideOf({ flowId, path: part.path }),
       putBack,
       idPrefix,
-      text: [i18n.global.t("flow.undo.deleted"), note].filter(Boolean).join(". "),
+      text: [deletedText(change), note].filter(Boolean).join(". "),
       toastId: -1,
     };
     announce(offer);
@@ -180,6 +181,12 @@ export const useFlowUndoStore = defineStore("flowUndo", () => {
 
   return { changed, drop, send };
 });
+
+/** "„Licht Küche“ gelöscht", as after deleting an entry; without a name only "Gelöscht". */
+function deletedText(change: FlowChange): string {
+  const name = "name" in change && change.name ? shortName(change.name) : "";
+  return name ? i18n.global.t("toast.deleted", { name }) : i18n.global.t("flow.undo.deleted");
+}
 
 const listOf = ({ kind, path }: RemovedPart): string =>
   kind === "item" ? path.slice(0, -1).join(".") : "";

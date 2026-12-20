@@ -46,10 +46,10 @@ function idOf(place: BranchPlace): string {
 }
 
 /** The change that takes a branch out: an option leaves its list, "Sonst" loses its key. */
-function removalOf(place: BranchPlace): FlowChange {
+function removalOf(place: BranchPlace, name: string): FlowChange {
   return place.kind === "option"
-    ? { type: "remove", listPath: place.listPath, index: place.index }
-    : { type: "set", path: place.path, value: undefined, isBranch: true };
+    ? { type: "remove", listPath: place.listPath, index: place.index, name }
+    : { type: "set", path: place.path, value: undefined, isBranch: true, name };
 }
 
 /**
@@ -128,12 +128,14 @@ export function useFlowBranches({ openMenu, emitChange, removeNote }: FlowBranch
       title: branch.label,
       options,
       anchor,
-      onPick: (value) => emitChange(changeOf(place, value)),
+      onPick: (value) =>
+        emitChange(
+          value === BRANCH_ACTION.remove ? removalOf(place, branch.label) : changeOf(place, value),
+        ),
     });
   }
 
   function changeOf(place: BranchPlace, value: string): FlowChange | null {
-    if (value === BRANCH_ACTION.remove) return removalOf(place);
     if (place.kind !== "option") return null;
     const { listPath, index } = place;
     if (value === BRANCH_ACTION.up) return { type: "move", listPath, from: index, to: index - 1 };

@@ -66,6 +66,7 @@ export const CATALOG_DE: Catalog = {
   ENTRY_UPDATED: "Gespeichert.",
   ENTRY_ACTION_DONE: "Erledigt.",
   ENTRY_ACTION_UNSUPPORTED: "„{action}“ geht für {entityId} nicht.",
+  ENTRY_ALREADY_RUNNING: "„{name}“ läuft schon und wurde nicht noch einmal gestartet.",
   ENTRY_EXTRAS_SAVED: "Gespeichert.",
 
   CATEGORY_PATH_INVALID: "„{path}“ ist kein gültiger Kategoriename. Keine Ebene darf leer sein.",

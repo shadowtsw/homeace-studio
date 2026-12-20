@@ -161,7 +161,9 @@ describe("options and „Sonst“ of Auswählen (0.17.0, Fund 39)", () => {
     expect(line(de.flow.block.remove)?.text()).toContain("Mit 2 Bausteinen darin.");
     expect(line(de.flow.block.remove)?.attributes("disabled")).toBeUndefined();
     await line(de.flow.block.remove)?.trigger("click");
-    expect(changes()).toEqual([{ type: "remove", listPath: ["actions", 0, "choose"], index: 0 }]);
+    expect(changes()).toEqual([
+      { type: "remove", listPath: ["actions", 0, "choose"], index: 0, name: "Option 1" },
+    ]);
   });
 
   it("moves the second option up and copies it", async () => {
@@ -209,7 +211,13 @@ describe("options and „Sonst“ of Auswählen (0.17.0, Fund 39)", () => {
     expect(line(de.flow.block.remove)?.text()).toContain("Mit 1 Baustein darin.");
     await line(de.flow.block.remove)?.trigger("click");
     expect(changes()).toEqual([
-      { type: "set", path: ["actions", 0, "default"], value: undefined, isBranch: true },
+      {
+        type: "set",
+        path: ["actions", 0, "default"],
+        value: undefined,
+        isBranch: true,
+        name: "Sonst",
+      },
     ]);
 
     // The flow without it (what the page hands back after the change) offers it again
@@ -243,7 +251,13 @@ describe("„Sonst“ of Wenn / Dann (0.17.0, Fund 39)", () => {
     await menuOf("Sonst")?.trigger("click");
     await line(de.flow.block.remove)?.trigger("click");
     expect(changes()).toEqual([
-      { type: "set", path: ["actions", 0, "else"], value: undefined, isBranch: true },
+      {
+        type: "set",
+        path: ["actions", 0, "else"],
+        value: undefined,
+        isBranch: true,
+        name: "Sonst",
+      },
     ]);
   });
 });

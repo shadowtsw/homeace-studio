@@ -2381,7 +2381,7 @@ const fr: MessageSchema = {
         /** Heading of things in no folder in the fill list, with their area (0.17.1, Fund 53). */
         groupNoFolder: "{name} · sans dossier",
         /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
-        narrowHint: "Choisir une pièce à gauche réduit la liste.",
+        narrowHint: "Choisir un dossier ou une pièce à gauche réduit la liste.",
         filteredArea: "Filtré : pièce « {name} »",
         filteredFolder: "Filtré : dossier « {name} »",
         notFiltered: "Sans filtre",
@@ -3158,6 +3158,11 @@ const fr: MessageSchema = {
       tileTaken: "Déjà dans « {name} »",
       tileMisfit: "Ne convient pas à « {name} »",
       tileNoThing: "« {name} » ne prend rien de la liste",
+      /** The open entry on a tile of its own values (0.17.2). */
+      tileSelf: {
+        automation: "C'est cette automatisation elle-même.",
+        script: "C'est ce script lui-même.",
+      },
       moving: "En attente : un déplacement est en cours",
       alreadyIn: "Déjà dans « {name} » | Les {count} sont déjà dans « {name} »",
       /** Dropped on "Ohne Bereich" (0.17.1, Fund 48): nothing to take away. */

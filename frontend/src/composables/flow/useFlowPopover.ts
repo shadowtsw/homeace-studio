@@ -15,6 +15,7 @@ import { BLOCK_ACTION, blockChange } from "@/utils/flow/blockMenu";
 import { newBlock } from "@/utils/flow/blockTypes";
 
 import { useBlockMenu } from "./useBlockMenu";
+import { useBlockName } from "./useBlockName";
 import { useTriggerIdEdits } from "./useTriggerIdEdits";
 import { useTypePicker } from "./useTypePicker";
 
@@ -95,6 +96,7 @@ export function useFlowPopover({
   const { t } = useI18n();
   const openEdit = ref<OpenEdit | null>(null);
   const triggerIds = useTriggerIdEdits(flow);
+  const nameOf = useBlockName();
   const blockMenu = useBlockMenu({
     canDescribe: onDescribe !== undefined,
     canMoveTo: onMoveTo !== undefined,
@@ -165,8 +167,6 @@ export function useFlowPopover({
   }
 
   function openBlockMenu({ block, anchor }: { block: DisplayBlock; anchor: HTMLElement }): void {
-    const { listPath, index } = block.position;
-
     openMenu({
       title: t("flow.block.menu"),
       options: blockMenu.optionsOf(block),
@@ -182,17 +182,17 @@ export function useFlowPopover({
           return;
         }
         if (value.startsWith(EXTRA_PREFIX)) extras?.value?.pick({ block, value, anchor });
-        else closeAndEmit(blockChange({ action: value, listPath, index }));
+        else pickAction({ block, value });
       },
     });
   }
 
+  function pickAction({ block, value }: { block: DisplayBlock; value: string }): void {
+    closeAndEmit(blockChange({ ...block.position, action: value, name: nameOf(block) }));
+  }
+
   /** Copy and trash at the block's row (0.17.1): the lines of its ⋮, so the same locks and change. */
-  const blockButtons = {
-    optionsOf: blockMenu.buttonsOf,
-    pick: ({ block, value }: { block: DisplayBlock; value: string }) =>
-      closeAndEmit(blockChange({ ...block.position, action: value })),
-  };
+  const blockButtons = { optionsOf: blockMenu.buttonsOf, pick: pickAction };
 
   /** Hand-made types first, then everything HA describes; the search field finds the rest. */
   function openTypePicker({ target, anchor }: { target: AddTarget; anchor: HTMLElement }): void {

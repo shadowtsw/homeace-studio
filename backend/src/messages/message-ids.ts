@@ -44,6 +44,8 @@ export const MESSAGE_ID = {
   entryUpdated: "ENTRY_UPDATED",
   entryActionDone: "ENTRY_ACTION_DONE",
   entryActionUnsupported: "ENTRY_ACTION_UNSUPPORTED",
+  /** HA refused to start it: it runs, and its mode takes no other run (409, params `name`). */
+  entryAlreadyRunning: "ENTRY_ALREADY_RUNNING",
   entryExtrasSaved: "ENTRY_EXTRAS_SAVED",
   entryRenamed: "ENTRY_RENAMED",
   entryDuplicated: "ENTRY_DUPLICATED",

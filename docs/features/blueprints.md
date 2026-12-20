@@ -468,7 +468,7 @@ variable the entity it had (review 16.12., finding 12). The dialog then says "l�
 **Editing an own blueprint** (E, E2): the recipe page of an own blueprint is editable at once
 (`ownBlueprint.draftFor`). The flow uses the app's flow editor on the marker flow; each change goes
 back through `unmarkedFlow` to `!input`, ingredients without a place drop out (`dropUnused`, a
-toast names them; after "Löschen" in the one message "Gelöscht. …" with "Rückgängig", 0.17.1, which
+toast names them; after "Löschen" in the one message "„…“ gelöscht. …" with "Rückgängig", 0.17.1, which
 brings step and ingredients back to their old places: `ownPutBack`, see
 [flow-editor.md](flow-editor.md#copy-and-delete-at-the-row)). A new step asks "Welche Zutat?" for its thing. The mode row ("Wird sie erneut
 ausgelöst, während sie läuft") above the flow writes `mode` into the draft (`setRunMode` via
@@ -658,7 +658,11 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   "Verwerfen" drops it). Rows come from the normal list: entities (`DRAG_KIND.entity`) and entries
   (`DRAG_KIND.entry`: helpers, scenes, scripts, automations count as their entity). A single field
   is replaced, a list gets one more (as filling in), a value takes a helper where the blueprint
-  allows it, everything else shows the grey sign with its reason. Test: `EntryTileDrop.spec.ts`.
+  allows it, everything else shows the grey sign with its reason. The open entry itself goes onto none of
+  its own tiles (0.17.2): "Das ist diese Automation selbst." / "Das ist dieses Skript selbst."
+  (`tileDropFor` with `selfId`, `drag.why.tileSelf`); a place for own steps keeps its own sentence
+  ("… kann sich nicht selbst starten."). A value that names the entry already stays. Only dragging: a
+  click on its row in the fill list still puts it in. Tests: `EntryTileDrop.spec.ts`, click case 112.
   **A target keeps all of its keys (0.17.1, review finding 1):** the list offers entities, so a click and
   a drop only ever change `entity_id`; `device_id`, `area_id`, `floor_id`, `label_id` and `exclude`
   stay as HA has them, as a list or a text (`targetWith`, `targetWithout`). Before, an area came back
@@ -728,14 +732,13 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (`useGroupFolds`, shared with `useListGroups`). What the user folds stays folded until another tile
   is marked (the rule "Opened by the app" of [../ui/layout.md](../ui/layout.md)). Sorted first, then cut to 150 (`limitGroups`), so the own place
   never falls away. Scripts, scenes and value helpers stay first inside a group. No filter bar: the
-  navigation narrows. The hint "Bereich links wählen grenzt ein" still says "Bereich" in the view
-  "Ordner" (open question).
+  navigation narrows, and the hint names both views ("Ordner oder Bereich links wählen grenzt ein.").
 - **The filter line (0.17-Fund 7, owner 09.12.).** Right under the search, always while the list
   offers things or helpers, one quiet line says which filter the navigation sets, styled like the line
   of an open group that hides what cannot join it (`EntryListHead`): "Gefiltert: Bereich „Dachboden“
   · Überall zeigen", "Gefiltert: Ordner „Licht“ · Überall zeigen", under "Alle" (and pages like
-  Blueprints) "Nicht gefiltert · Bereich links wählen grenzt ein." (the Fund 5 hint, now shown at any
-  length). "Überall zeigen" is the way of the button under "Hier passt nichts": the navigation goes to
+  Blueprints) "Nicht gefiltert · Ordner oder Bereich links wählen grenzt ein." (the Fund 5 hint, shown at
+  any length; the same words in both views, 0.17.2). "Überall zeigen" is the way of the button under "Hier passt nichts": the navigation goes to
   "Alle", the target folder stays. "Passt zu: … ×" above is unchanged. Tests
   `BlueprintFillList.spec.ts`.
 - **Gate.** Size ≤ 1 MB first. Then a fresh copy of plain JSON: no class instances, no `__proto__` /

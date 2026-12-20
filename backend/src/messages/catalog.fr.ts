@@ -65,6 +65,7 @@ export const CATALOG_FR: Catalog = {
   ENTRY_UPDATED: "Enregistré.",
   ENTRY_ACTION_DONE: "Terminé.",
   ENTRY_ACTION_UNSUPPORTED: "« {action} » ne fonctionne pas pour {entityId}.",
+  ENTRY_ALREADY_RUNNING: "« {name} » est déjà en cours et n'a pas été relancé.",
   ENTRY_EXTRAS_SAVED: "Enregistré.",
 
   CATEGORY_PATH_INVALID:
