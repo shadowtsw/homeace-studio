@@ -47,6 +47,15 @@ export const FLOW_KIND = {
 
 export type FlowKind = (typeof FLOW_KIND)[keyof typeof FLOW_KIND];
 
+/** The blueprint a flow is made from (`use_blueprint`), as stored. */
+export type BlueprintUse = {
+  kind: FlowKind;
+  path: string;
+  input: Record<string, unknown>;
+  /** The whole stored config: its own keys replace those of the blueprint. */
+  stored: Record<string, unknown>;
+};
+
 /** The configuration of an automation or script, as HA stores it, plus names for display. */
 export type Flow = {
   entityId: string;

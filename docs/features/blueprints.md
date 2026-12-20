@@ -106,7 +106,8 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Backend: move a flow onto another blueprint file (three saves) | `EditorService.moveToBlueprint` |
 | Backend: switch a plain flow onto an own blueprint (check, three saves) | `OwnBlueprintsService.adoptFlow`, `EditorService.adoptBlueprint` |
 | Backend: home facts for `buildForm`, device list | `backend/src/lookups/home-facts.ts`, `home-facts.service.ts`, `devices.controller.ts` |
-| Backend: flows that stand still because of their blueprint (missing, broken, asks more) | `backend/src/blueprints/stand-still.ts`, `stand-still.service.ts`; used by `GET /api/blueprints` and the check-up |
+| Backend: flows that stand still because of their blueprint (missing, broken, unfinished, asks more, refused) | `backend/src/blueprints/stand-still.ts`, `stand-still-why.ts` (which of them when the file is fine), `stand-still.service.ts`; used by `GET /api/blueprints` (`stand-still-rows.ts`) and the check-up |
+| Backend: whether HA would load a flow, and why not (0.17.2) | `flow-check.service.ts`; for everyone on an own blueprint `own/own-users.ts`; moving those that stay, all or none `own/own-switch.ts`; the frozen copies `own/own-copies.service.ts` |
 | Demo: blueprint files and HA's `blueprint/*` answers | `backend/src/demo/demo-blueprints.ts`, `demo/fake-ha/blueprints.ts` (also: a blueprint flow is refused without a required value and handed out filled in, like HA) |
 
 **Frontend** (package 3):
@@ -236,9 +237,9 @@ locked: saving and "In HA anlegen" stay. `needsNewerHa` (core) compares; no hint
 blueprint names no version, when either version is unreadable or when HA's version is unknown.
 HA's version comes with the editor's catalog (`get_config`, `EditorCatalog.haVersion`). Not in the
 blueprint's own page and not in the values of a finished entry (A4). Clicked anyway, HA refuses the
-new flow; then `BlueprintFlowsService.create` asks HA's version (`BlueprintRepository.haVersion`)
+new flow; then `FlowCheckService.explain` asks HA's version (`BlueprintRepository.haVersion`)
 and answers `BLUEPRINT_NEEDS_NEWER_HA`, the toast says the hint's title and sentence instead of
-"Ein unerwarteter Fehler ist aufgetreten." Any other cause stays as it was.
+"Ein unerwarteter Fehler ist aufgetreten." The other causes: see "Home Assistant is asked first" below.
 
 **Installed** (scene A2): `blueprint/list` gives the header; `blueprint/substitute` with a marker
 (`homeace-input-<random>-<key>`) for every input gives the body; markers become `!input` places again;
@@ -511,7 +512,9 @@ the file is being written, a new one 0.8 s after. Test `useOwnSaveNoFalseNote.sp
 
 **Next version** (E, dialog "Für welche Automationen soll Version N gelten?"):
 `useOwnSave.askSave` (in `BlueprintDetail`) → `POST …/own/plan`, then `POST …/flows/running` for its rows → `VersionTargetDialog`
-(a row with a missing required value is never picked; the same notices above the list, known from
+(asked with `checkFlows`, so HA says of each automation whether it would load it; a row with a missing
+required value, or one HA would not load, is never picked; one that stands still is always picked,
+"A broken version blocks nothing" under Rules; the same notices above the list, known from
 the preview when it opens, so the fixed-height dialog does not jump) → `PUT …/own` with `stayOn` =
 the dialog's rows not picked, the save line's words as `note` and the plan's `dropping` as `allowDrop`
 (`409 BLUEPRINT_VERSIONS_DROP_CHANGED`: toast, the preview is asked again). **Who stays comes from
@@ -522,7 +525,8 @@ again (`requireStayOn`, `own/own-stay-on.ts`): one in `stayOn` not on the main f
 `BLUEPRINT_NOT_USED`, one going along without a value for a required ingredient of the new version
 is `409 BLUEPRINT_GOES_ALONG_MISSING` (toast "„automation.x“ läuft inzwischen auf dieser Blueprint
 und bekäme mit der neuen Version keinen Wert für: … Nichts gespeichert …", the preview is asked
-again), and nothing is written → worker check → the
+again), one HA would not load is `409 BLUEPRINT_GOES_ALONG_REFUSED` ("Home Assistant is asked
+first" under Rules), and nothing is written → worker check → the
 file changed outside kept as a version first →
 frozen copy of the version so far (`frozenRecipe`, checked again) → `blueprint/save` → each automation
 in `stayOn` moves onto it (`EditorService.moveToBlueprint`: keep its state as a version, three saves)
@@ -945,7 +949,7 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **Moving only forward**, and the automation's state before is kept as a version of its own first
   (`closeOpen`), so it can be brought back.
 - **Nothing stands still by a click** (owner 07.12.): a row whose required value the new version
-  misses is never picked; when saving it stays on the version so far, when moving "Wert eintragen …"
+  misses, or that HA would not load with it (0.17.2), is never picked; when saving it stays on the version so far, when moving "Wert eintragen …"
   leads to its tiles. Never "von Hand geändert": blueprint automations keep only their values.
 - **Paths that write** (package 6), each checked before HA gets anything:
   `PUT /api/blueprints/own` (recipe in the worker; frozen copy `<name>_vN.yaml` written from the
@@ -1041,6 +1045,60 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   automations are not switched from a menu; they are made anew from the blueprint. The backend holds
   the same line: `POST /own` keeps the flow it was made from (`fromEntityId` in the history) and
   `adopt` takes only that one (`BLUEPRINT_ADOPT_NOT_ORIGIN`).
+- **The text of a formula can be changed** (0.17.2, Fund 72) in the app's formula window
+  ([templates.md](templates.md#rules)), also when it reads an ingredient: the bridge stands with the
+  ingredient, not in the flow, so the text goes through `markedFlow` / `unmarkedFlow` untouched and the
+  file gets the bridge again (`ownBlueprintFormula.spec.ts`). An ingredient whose variable no formula
+  reads any more leaves the recipe, with the toast that names it, like with a removed step.
+- **No version is saved with a step that is not filled in** (0.17.2, Fund 73): a template without its
+  formula, a state trigger without its entity. HA saves such a blueprint without a word and then loads
+  no automation on it. One rule for both sides, `core/blueprints/recipe/unfinished.ts` (which fields:
+  `stepNeeds.ts`): the flow with
+  its branches, options, repeats and waits, and the defaults of places for own steps. Only what every
+  HA since 2025.8 refuses counts, never more (measured step by step against `validate_config`, saving
+  and loading; the check "Unfinished steps" in `scripts/ha-check/checks-unfinished.mjs` repeats it):
+  an action without data, an empty text, `at: null` and an empty `target` are fine, a kind nobody lists
+  says nothing, and a step switched off counts, since HA refuses it as well. Kinds HA describes itself
+  are read from its catalog (`catalogNeeds`: required fields without a default, the target). In the
+  app `useOwnBlocked` greys "Speichern" out and names the step ("Im Ablauf ist „Template“ noch nicht
+  ausgefüllt.", with several how many there are, with the place when it stands in a default), for the
+  next version, "Version N zurückholen" and a new own blueprint. Its field is orange
+  (`unfinishedFields.spec.ts` keeps that for every kind that can be added); where HA needs any of
+  several fields the first one is asked for until one is there, in plain automations as well
+  (`askedOneOf`). Unfinished steps cannot become the default of a place either: a default is not shown
+  as steps, so nobody could fill it in. The backend refuses the rest with `BLUEPRINT_UNFINISHED`
+  (`own/own-finished.ts`, `POST` and `PUT …/own`).
+- **Home Assistant is asked first** (0.17.2, Fund 74): `blueprint/save` never looks at the steps, so
+  HA takes a version it then loads nothing from, and the automations on it stand still without a
+  word. Before `PUT …/own` writes anything, `judgeUsers` (`own/own-users.ts`) fills the new version
+  with the stored values of every automation on the main file (its own keys on top, as HA does) and
+  asks `FlowCheckService` (`validate_config`, eight at a time) whether HA would load it. Refused: `409
+  BLUEPRINT_GOES_ALONG_REFUSED` with the automation and HA's reason ("conditions: required key not
+  provided at '[0].value_template'"). HA's own rule decides, never one of ours: a forum blueprint with
+  unknown kinds is let through when HA takes it. No answer: nothing is saved, `503
+  BLUEPRINT_NOT_CHECKED` says so. `unknown_error` counts as refused, since loading falls over the same
+  flow (`time_pattern` with an empty field). Lists over 2 MB are not sent (`FLOW_CHECK_MAX_BYTES`; HA
+  drops the connection at 4 MB). Not asked: `mode`, `max` and what else stands beside the steps.
+  When HA refuses a flow made from a blueprint it only says "required key not provided at
+  'use_blueprint'"; `explain` turns that into what helps, for "In HA anlegen", changed values, moving
+  and switching over: a newer Home Assistant, else the step of the blueprint that is not filled in
+  (`422 BLUEPRINT_VERSION_UNFINISHED`), else HA's reason for the filled-in flow.
+- **A broken version blocks nothing** (0.17.2, Fund 74): up to 0.17.1 a version with an empty template
+  could be saved; its automations stood still, HA refused to move them onto a frozen copy of it, and
+  so every later save failed, also the one that repaired it. Now an automation HA does not load on
+  the version so far (`stuck`) always goes along: picked and fixed in the dialog, "Keine" keeps it,
+  with the reason ("Steht still, weil Version 7 unfertig ist. Geht deshalb mit."). It goes along even
+  when it lacks a required value of the new version or HA refuses that as well: it cannot get worse,
+  the row says that it stands still afterwards too, and the check-up then asks for the value. Sent as
+  staying anyway: `409 BLUEPRINT_CANNOT_STAY`.
+- **Those that stay are moved all or none** (`switchStaying`, `own/own-switch.ts`): when HA refuses one,
+  those moved already go back onto the main file, a copy written for this save is deleted again (HA
+  lets go of it a moment later, so a few tries) and `409 BLUEPRINT_SWITCH_REFUSED` names the automation.
+  The same when HA then refuses the main file. When HA does not answer in between, nobody knows what
+  was written: those on the copy run the same version from there, and the next save goes on from that.
+- **HA 2025.8 does not count a flow it could not load as a user** of its blueprint (`search/related`,
+  `blueprint/delete`); 2026 does. `usersOn` (`own-blueprints.service.ts`) and the list add those
+  standing still, so the dialog, "Benutzt von" and deleting are right on both.
 - **Formulas and bridged values stay open** (`fixPlace` → `formulaNotReplaced`): a template reads
   them by name, fixing would leave the template reading nothing. Things and slots stay open too
   (`fixLockOf`); the switch names why.

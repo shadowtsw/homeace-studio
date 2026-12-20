@@ -90,6 +90,11 @@ export function emptyOwnHistory({
   return { domain, path, versions: [] };
 }
 
+/** The frozen copies on record. */
+export function copyPathsOf(history: OwnHistory): string[] {
+  return history.versions.flatMap((item) => (item.copyPath ? [item.copyPath] : []));
+}
+
 export function latestVersion(history: OwnHistory): OwnVersion | null {
   return history.versions.at(-1) ?? null;
 }

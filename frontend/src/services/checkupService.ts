@@ -1,3 +1,4 @@
+import type { UnfinishedStep } from "@/core/blueprints/recipe/unfinished";
 import type { EntryKind } from "@/types/entry";
 
 import { apiFetch, apiPost } from "./api";
@@ -6,7 +7,19 @@ export type CheckupKind =
   "standStill" | "gone" | "unavailable" | "failed" | "unused" | "stale" | "behind";
 
 /** Why a blueprint flow stands still (backend `STAND_STILL_REASON`). */
-export type StandStillReason = "missing" | "broken" | "needsInput";
+export type StandStillReason =
+  "missing" | "broken" | "unfinished" | "needsInput" | "refused" | "unknown";
+
+/** The blueprint behind it (its file name when it is missing) and why. */
+export type StillBlueprint = {
+  name: string;
+  path: string;
+  reason: StandStillReason;
+  /** `unfinished`: the step of the blueprint that is not filled in. */
+  step?: Pick<UnfinishedStep, "section" | "kind">;
+  /** `refused`: HA's own words. */
+  detail?: string;
+};
 
 export type CheckupRef = { entityId: string; name: string | null; since: string | null };
 
@@ -23,7 +36,7 @@ export type CheckupFinding = {
   failedAt: string | null;
   error: string | null;
   /** standStill: the blueprint (its file name when it is missing) and why. */
-  blueprint?: { name: string; path: string; reason: StandStillReason };
+  blueprint?: StillBlueprint;
   /** behind: the own blueprint (its main file), the version it runs on and the newest. */
   older?: { name: string; path: string; number: number; latest: number };
 };

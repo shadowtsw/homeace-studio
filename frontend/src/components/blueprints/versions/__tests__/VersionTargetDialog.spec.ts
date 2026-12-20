@@ -120,4 +120,40 @@ describe("VersionTargetDialog (Für welche Automationen soll Version N gelten?)"
     expect(wrapper.find('[data-version-notice="dropping"]').text()).toBe("Version 1 fällt weg");
     expect(setup("save").find("[data-version-notice]").exists()).toBe(false);
   });
+
+  it("keeps one that stands still picked, with the reason, also after „Keine“ (0.17.2, Fund 74)", async () => {
+    const wrapper = setup("save");
+    const still: TargetRow[] = [
+      rows[0]!,
+      {
+        entityId: "automation.flur",
+        from: 2,
+        hints: [
+          { kind: "still", isUnfinished: true },
+          { kind: "stillMissing", names: ["Lampe"] },
+        ],
+        canPick: false,
+        goesAlong: true,
+      },
+      {
+        entityId: "automation.bad",
+        from: 2,
+        hints: [{ kind: "refused", reason: "actions: no" }],
+        canPick: false,
+      },
+    ];
+    await wrapper.setProps({ rows: still });
+    await wrapper.find("[data-version-none]").trigger("click");
+
+    const flur = wrapper.find('[data-version-row="automation.flur"]');
+    const box = flur.find("input").element as HTMLInputElement;
+    expect([box.checked, box.disabled]).toEqual([true, true]);
+    expect(flur.text()).toContain("Steht still, weil Version 2 unfertig ist. Geht deshalb mit.");
+    expect(flur.text()).toContain("Steht auch danach still, bis du dort „Lampe“ einträgst");
+    expect(wrapper.find('[data-version-row="automation.bad"]').text()).toContain(
+      "Bleibt auf Version 2: Home Assistant würde Version 3 hier nicht laden (actions: no)",
+    );
+    await wrapper.find("[data-version-confirm]").trigger("click");
+    expect(wrapper.emitted("confirm")).toEqual([[["automation.flur"]]]);
+  });
 });

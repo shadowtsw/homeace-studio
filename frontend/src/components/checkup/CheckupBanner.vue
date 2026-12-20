@@ -75,6 +75,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 
+import { useStillText } from "@/composables/texts/useStillText";
 import { useRunTexts } from "@/composables/texts/useRunTexts";
 
 import type { CheckupFinding, CheckupKind } from "@/services/checkupService";
@@ -109,6 +110,7 @@ const KIND_ICON: Record<CheckupKind, string> = {
 
 const { t, locale } = useI18n();
 const { errorText } = useRunTexts();
+const stillText = useStillText();
 const busy = useBusyStore();
 
 function text(finding: CheckupFinding): string {
@@ -116,12 +118,7 @@ function text(finding: CheckupFinding): string {
 
   switch (finding.kind) {
     case "standStill":
-      return finding.blueprint
-        ? t(`checkup.banner.standStill.${finding.blueprint.reason}`, {
-            name: finding.blueprint.name,
-            path: finding.blueprint.path,
-          })
-        : t("checkup.hints.standStill");
+      return stillText(finding.blueprint, "banner");
     case "gone":
       return t("checkup.banner.gone", { ids: finding.refs.map((ref) => ref.entityId).join(", ") });
     case "unavailable": {

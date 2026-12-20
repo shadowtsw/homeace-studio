@@ -21,22 +21,22 @@ import {
   BlueprintRefQuery,
   CreateOwnBlueprintDto,
   MoveFlowDto,
-  OwnPlanDto,
+  PlanOwnVersionDto,
   OwnVersionQuery,
   RestoreCopyDto,
   UpdateOwnBlueprintDto,
 } from "../dto/blueprint.dto";
 import { DEFAULT_COPY_LANGUAGE } from "./frozen-copy";
 import { OwnHistoryRestartService } from "./own-history-restart.service";
-import {
-  OwnBlueprintsService,
-  type AdoptedFlow,
-  type BehindRow,
-  type MovedFlow,
-  type OwnCreated,
-  type OwnVersionsView,
-  type UpdatePlan,
-} from "./own-blueprints.service";
+import type {
+  AdoptedFlow,
+  BehindRow,
+  MovedFlow,
+  OwnCreated,
+  OwnVersionsView,
+  UpdatePlan,
+} from "./own-blueprints.model";
+import { OwnBlueprintsService } from "./own-blueprints.service";
 
 /** Own blueprints and their versions (docs/api.md, "Blueprints"). */
 @Controller(BLUEPRINTS_ROUTE)
@@ -88,12 +88,16 @@ export class OwnBlueprintsController {
   /** What the next version means for each automation on the main file; nothing is saved. */
   @Post("own/plan")
   @HttpCode(HttpStatus.OK)
-  plan(@Body() dto: OwnPlanDto, @HaUserParam() user: HaUser | undefined): Promise<UpdatePlan> {
+  plan(
+    @Body() dto: PlanOwnVersionDto,
+    @HaUserParam() user: HaUser | undefined,
+  ): Promise<UpdatePlan> {
     return this.own.plan({
       domain: dto.domain,
       path: dto.path,
       recipe: dto.recipe,
       note: dto.note,
+      checkFlows: dto.checkFlows === true,
       user,
     });
   }

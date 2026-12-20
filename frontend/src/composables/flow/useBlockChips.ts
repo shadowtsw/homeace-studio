@@ -29,8 +29,6 @@ export function useBlockChips(block: () => DisplayBlock) {
   }
 
   function isChipEditable(chip: BlockChip): boolean {
-    // An own blueprint keeps its formulas as they are (0.17 scene E2: only readable)
-    if (marks?.isAuthoring && chip.edit?.editor.type === "template") return false;
     return Boolean(editing?.isEditable.value && chip.edit);
   }
 

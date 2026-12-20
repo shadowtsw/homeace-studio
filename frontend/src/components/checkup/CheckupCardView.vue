@@ -106,6 +106,7 @@ import { useI18n } from "vue-i18n";
 import BatteryList from "@/components/battery/BatteryList.vue";
 import BatteryNotifyControl from "@/components/battery/BatteryNotifyControl.vue";
 import BatteryToolbar from "@/components/battery/BatteryToolbar.vue";
+import { useStillText } from "@/composables/texts/useStillText";
 import { CHECKUP_BATTERY, CHECKUP_TRASH, type CheckupCard } from "@/constants/checkup";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import type { CheckupFinding } from "@/services/checkupService";
@@ -136,6 +137,7 @@ const emit = defineEmits<{
 }>();
 
 const { t, locale } = useI18n();
+const stillText = useStillText();
 const checkup = useCheckupStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
@@ -155,9 +157,7 @@ function reason(finding: CheckupFinding): string {
 
   switch (finding.kind) {
     case "standStill":
-      return finding.blueprint
-        ? t(`checkup.rows.standStill.${finding.blueprint.reason}`, { name: finding.blueprint.name })
-        : t("checkup.kinds.standStill");
+      return stillText(finding.blueprint, "rows");
     case "gone":
       return t("checkup.rows.gone");
     case "unavailable":

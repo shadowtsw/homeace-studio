@@ -17,6 +17,7 @@ import { deleteConfigEntryPath, isConfigEntryPath, postConfigEntryFlow, seedGrou
 import { seedTemplate } from "./template-helpers";
 import { helperCommand } from "./helpers";
 import { historyDuringPeriod } from "./history";
+import { validateConfig } from "./loading";
 import { renderDemoTemplate } from "./templates";
 import { createLabel, deleteLabel, updateLabel } from "./labels";
 import {
@@ -184,6 +185,8 @@ export class FakeHa {
         return substituteBlueprint({ ha, payload });
       case HA_COMMAND.blueprintSave:
         return saveBlueprint({ ha, payload });
+      case HA_COMMAND.validateConfig:
+        return validateConfig({ ha, payload });
       case HA_COMMAND.blueprintDelete:
         return deleteBlueprint({ ha, payload });
       case HA_COMMAND.searchRelated:

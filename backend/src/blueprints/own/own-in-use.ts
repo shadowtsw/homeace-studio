@@ -2,26 +2,20 @@ import { ConflictException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
-import type { BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
-import { STAND_STILL_REASON, type StandStill } from "../stand-still";
+import type { BlueprintRef } from "../repositories/blueprint.repository";
+import type { StandStill } from "../stand-still";
 
 /**
- * Flows standing still on these files because the files were deleted outside HomeAce: HA counts
- * them no more, but they are users all the same. The version of such a file keeps the recipe they
- * can be written again from (review 16.12., finding 18; counter-review G4).
+ * Everyone on a file: HA's users, and the flows that stand still on it. HA does not count those when
+ * the file was deleted outside HomeAce (review 16.12., finding 18; counter-review G4), and before
+ * 2026 not when it could not load them either (0.17.2, Fund 74).
  */
-export function standingStillOn(
-  standing: readonly StandStill[],
-  { domain, paths }: { domain: BlueprintDomain; paths: readonly string[] },
+export function withStandingStill(
+  users: readonly string[],
+  { standing, domain, path }: BlueprintRef & { standing: readonly StandStill[] },
 ): string[] {
-  return standing
-    .filter(
-      (item) =>
-        item.domain === domain &&
-        item.reason === STAND_STILL_REASON.missing &&
-        paths.includes(item.path),
-    )
-    .map((item) => item.entityId);
+  const still = standing.filter((item) => item.domain === domain && item.path === path);
+  return [...new Set([...users, ...still.map((item) => item.entityId)])];
 }
 
 /**

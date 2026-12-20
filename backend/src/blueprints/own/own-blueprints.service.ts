@@ -19,11 +19,10 @@ import { GATE_PROBLEM, type BlueprintDomain } from "../../core/blueprints/import
 import type { Recipe } from "../../core/blueprints/recipe/recipe";
 import { requireDescriptions, requirePlaceDescriptions } from "../../editor/descriptions";
 import { EditorService } from "../../editor/editor.service";
-import type { VersionUser } from "../../versions/versions.model";
-import { BlueprintFlowsService, type ValueWarning } from "../blueprint-flows.service";
-import { freePathFor, frozenPathFor, isOwnPath, ownPathFor } from "../blueprint-paths";
-import type { BlueprintSummary } from "../blueprints.model";
+import { BlueprintFlowsService } from "../blueprint-flows.service";
+import { freePathFor, isOwnPath, ownPathFor } from "../blueprint-paths";
 import { BlueprintsService, requireAccepted } from "../blueprints.service";
+import { FlowCheckService } from "../flow-check.service";
 import { BlueprintCheckerService } from "../check/blueprint-checker.service";
 import type { BlueprintRef } from "../repositories/blueprint.repository";
 import { HomeSnapshotService } from "../../snapshot/home-snapshot.service";
@@ -31,153 +30,49 @@ import {
   OWN_HISTORY_REPOSITORY,
   type OwnHistoryRepository,
 } from "../repositories/own-history.repository";
-import { frozenRecipe, type CopyLanguage } from "./frozen-copy";
-import { cleanNote, planFor, plannedHistory, requireOwnSourceUrl } from "./own-plan";
+import type { CopyLanguage } from "./frozen-copy";
+import { OwnCopiesService } from "./own-copies.service";
+import type {
+  AdoptedFlow,
+  AdoptFlowOptions,
+  BehindRow,
+  CreateOwnOptions,
+  MainNow,
+  MovedFlow,
+  MoveFlowOptions,
+  OwnCreated,
+  PlanOwnOptions,
+  OwnVersionRow,
+  OwnVersionsView,
+  UpdateOwnOptions,
+  UpdatePlan,
+} from "./own-blueprints.model";
+import {
+  cleanNote,
+  planFor,
+  plannedHistory,
+  requireOwnSourceUrl,
+  requireVersion,
+} from "./own-plan";
 import { lockKey, OwnLock } from "./own-lock";
+import { requireFinished } from "./own-finished";
 import { requireStayOn } from "./own-stay-on";
-import { requireNotInUse, standingStillOn } from "./own-in-use";
+import { isRefusal, switchStaying } from "./own-switch";
+import { judgeUsers, planRowOf, type JudgedUser, type JudgeOptions } from "./own-users";
+import { requireNotInUse, withStandingStill } from "./own-in-use";
 import { BlueprintStandStillService } from "../stand-still.service";
 import {
   OWN_VERSION_SOURCE,
   UNKNOWN_FILE_HASH,
   addOwnVersion,
+  copyPathsOf,
   withoutVersions,
   emptyOwnHistory,
   latestVersion,
   versionOfPath,
-  withCopy,
-  withoutCopy,
   writtenHash,
   type OwnHistory,
-  type OwnVersion,
-  type OwnVersionSource,
 } from "./own-history";
-
-/** One version as the tab "Versionen" lists it (E3 a). */
-export type OwnVersionRow = {
-  number: number;
-  at: string;
-  note: string;
-  user?: VersionUser;
-  /** The file in HA that holds it: the main file for the newest, else its frozen copy, else null. */
-  path: string | null;
-  /** Automations and scripts running on it, by entity ID. */
-  users: string[];
-  /** "outside": the main file as found, changed outside HomeAce. */
-  source?: OwnVersionSource;
-};
-
-export type OwnVersionsView = {
-  domain: BlueprintDomain;
-  path: string;
-  versions: OwnVersionRow[];
-  /** Older versions dropped out because all together grew too large. */
-  isTrimmedForSize: boolean;
-  /** The main file as HomeAce wrote it last: what a draft stands on that was just saved. */
-  fileHash: string | null;
-};
-
-/** A new own blueprint: its list row, and the file as written (see `OwnVersionsView`). */
-export type OwnCreated = BlueprintSummary & Pick<OwnVersionsView, "fileHash">;
-
-/**
- * What saving the next version means (dialog "Für welche Automationen soll Version N gelten?" and
- * the save line), before anything is saved.
- */
-export type UpdatePlan = {
-  /** One row per automation on the main file. */
-  rows: UpdatePlanRow[];
-  /** The number the change will get. */
-  next: number;
-  /**
-   * The main file was changed outside HomeAce: it is kept first as this version (`next` - 1), and
-   * automations staying on the version so far keep this one. Null when it is as HomeAce wrote it.
-   */
-  outside: number | null;
-  /** Versions that drop out because all together would grow too large, oldest first. */
-  dropping: number[];
-  /**
-   * The version the main file holds now: `outside` when it was changed outside, else the newest
-   * saved one. Automations staying on the version so far keep this one (R36-2: a second tab may
-   * have saved meanwhile).
-   */
-  current: number;
-  /** The recipe the main file holds now, for "Was sich ändert" against it (R36-1). */
-  currentRecipe: Recipe | null;
-  /**
-   * The hash of the main file now, as `GET /blueprints/read` hands it out: a draft read at another
-   * hash is based on an older state, and saving it overwrites what changed since.
-   */
-  fileHash: string | null;
-  /** Changed outside HomeAce so that it cannot be read: saving overwrites it, kept as no version. */
-  isUnreadable: boolean;
-};
-
-type MainNow = { outside: Recipe | null; hash: string | null; isUnreadable: boolean };
-
-/** What saving a new version means for one automation on the main file (dialog "Version N"). */
-export type UpdatePlanRow = {
-  entityId: string;
-  /** Required ingredients of the new version it has no value for: it would stand still. */
-  missing: string[];
-  /** Own values for ingredients the new version no longer has: they lose their effect. */
-  unused: string[];
-};
-
-/** An automation on an older version: what moving it onto the newest would mean (E3 c). */
-export type BehindRow = UpdatePlanRow & {
-  /** The version it runs on now. */
-  number: number;
-};
-
-export type CreateOwnOptions = {
-  recipe: unknown;
-  note?: string;
-  /** The automation or script it was made from; only that one may be switched onto it. */
-  fromEntityId?: string;
-  user?: VersionUser;
-};
-
-export type UpdateOwnOptions = BlueprintRef & {
-  recipe: unknown;
-  note?: string;
-  /** Automations that stay on the version so far; they move onto its frozen copy first. */
-  stayOn: string[];
-  /** Versions `plan` announced to drop for the size; no other one may. */
-  allowDrop: number[];
-  /** The plan said the main file cannot be read and saving overwrites it (`isUnreadable`). */
-  allowUnreadable?: boolean;
-  language: CopyLanguage;
-  user?: VersionUser;
-};
-
-export type MoveFlowOptions = {
-  entityId: string;
-  /** A newer version than the one it runs on. */
-  number: number;
-  values: unknown;
-  user?: VersionUser;
-};
-
-export type AdoptFlowOptions = BlueprintRef & {
-  entityId: string;
-  values: unknown;
-  /** Confirmed on purpose that it runs differently from now. */
-  allowDifferent: boolean;
-  user?: VersionUser;
-};
-
-export type AdoptedFlow = {
-  warnings: ValueWarning[];
-  /** It runs exactly as before. */
-  isSame: boolean;
-};
-
-export type MovedFlow = {
-  warnings: ValueWarning[];
-  /** The frozen copy it left when no automation uses it any more: offer to remove it (E3 d). */
-  unusedCopy: string | null;
-};
 
 /**
  * Own blueprints (`homeace/…`) and their versions (scenes B, E3). HA only ever runs files: the main
@@ -198,6 +93,8 @@ export class OwnBlueprintsService {
     @Inject(OWN_HISTORY_REPOSITORY) private readonly histories: OwnHistoryRepository,
     private readonly snapshots: HomeSnapshotService,
     private readonly standStill: BlueprintStandStillService,
+    private readonly checks: FlowCheckService,
+    private readonly copies: OwnCopiesService,
   ) {}
 
   /**
@@ -211,6 +108,7 @@ export class OwnBlueprintsService {
     const check = await this.checker.check({ recipe });
     const checked = requireAccepted(check);
     requireOwnSourceUrl(recipe);
+    await requireFinished({ recipe: checked.recipe, editor: this.editor });
     // Descriptions of blocks (Fund 17): those of the automation it was made from stay as they are
     const source = fromEntityId
       ? await Promise.resolve()
@@ -230,7 +128,7 @@ export class OwnBlueprintsService {
         }),
       );
     }
-    const taken = await this.takenPaths(domain);
+    const taken = await this.copies.takenPaths(domain);
     const path = freePathFor({ path: ownPathFor(checked.recipe.name), taken });
     // A name like a copy of a blueprint with a broken history: refused before HA gets a file (G9)
     await this.histories.requireNoBrokenMain({ domain, path });
@@ -273,31 +171,35 @@ export class OwnBlueprintsService {
    */
   async version({ number, ...ref }: BlueprintRef & { number: number }): Promise<Recipe> {
     const history = await this.requireMainHistory(ref);
-    return this.requireVersion(history, number).recipe;
+    return requireVersion(history, number).recipe;
   }
 
   /**
    * Before saving a new version: what it means for each automation on the main file, whether the
    * file was changed outside HomeAce (kept as a version of its own first), and which versions drop
    * out because all together would grow too large. Saving drops no other one.
+   *
+   * @throws ServiceUnavailableException `BLUEPRINT_NOT_CHECKED` when HA is to be asked about the
+   *   automations (`checkFlows`) and does not answer.
    */
   async plan({
     recipe,
     note = "",
+    checkFlows = false,
     user,
     ...ref
-  }: BlueprintRef & { recipe: unknown; note?: string; user?: VersionUser }): Promise<UpdatePlan> {
+  }: PlanOwnOptions): Promise<UpdatePlan> {
     const history = await this.requireMainHistory(ref);
     const next = await this.checkedFor(ref.domain, recipe);
     const { outside, hash, isUnreadable } = await this.mainNow(ref, history);
-    const users = await this.blueprints.users(ref);
-
-    const rows = await Promise.all(
-      users.map(async (entityId): Promise<UpdatePlanRow> => {
-        const { input } = await this.editor.getBlueprintUse(entityId);
-        return { entityId, ...planFor(next.recipe, input) };
-      }),
-    );
+    const latest = latestVersion(history);
+    const judged = await this.judge({
+      ref,
+      next: next.recipe,
+      now: outside ?? latest?.recipe ?? null,
+      checks: checkFlows ? this.checks : null,
+    });
+    const rows = judged.map((user) => planRowOf(user, { isAsked: checkFlows }));
     const planned = plannedHistory({
       maxLength: this.histories.maxLength,
       history,
@@ -307,7 +209,6 @@ export class OwnBlueprintsService {
       user,
       at: this.now(),
     });
-    const latest = latestVersion(history);
     return {
       rows,
       next: planned.next,
@@ -332,7 +233,7 @@ export class OwnBlueprintsService {
     const rows: BehindRow[] = [];
     for (const version of history.versions) {
       if (version === latest || !version.copyPath) continue;
-      const users = await this.usersOf({ domain: history.domain, path: version.copyPath });
+      const users = await this.usersOn({ domain: history.domain, path: version.copyPath });
       for (const entityId of users) {
         const { input } = await this.editor.getBlueprintUse(entityId);
         rows.push({ entityId, number: version.number, ...planFor(latest.recipe, input) });
@@ -352,8 +253,9 @@ export class OwnBlueprintsService {
    *
    * @throws BadRequestException `BLUEPRINT_PATH_INVALID` for a path outside `homeace/` or a copy,
    *   `BLUEPRINT_NOT_USED` for an entity in `stayOn` that does not run on it; ConflictException
-   *   `BLUEPRINT_ON_OTHER_VERSION`, `BLUEPRINT_GOES_ALONG_MISSING` (see `requireStayOn`);
-   *   UnprocessableEntityException `BLUEPRINT_REFUSED`; ConflictException
+   *   `BLUEPRINT_ON_OTHER_VERSION`, `BLUEPRINT_GOES_ALONG_MISSING` and the others of
+   *   `requireStayOn`; UnprocessableEntityException `BLUEPRINT_REFUSED`, `BLUEPRINT_UNFINISHED`;
+   *   ServiceUnavailableException `BLUEPRINT_NOT_CHECKED` when HA does not answer; ConflictException
    *   `BLUEPRINT_VERSIONS_DROP_CHANGED` when saving would drop a version `plan` did not name,
    *   `BLUEPRINT_OUTSIDE_UNREADABLE` for a main file broken outside without `allowUnreadable`.
    */
@@ -370,19 +272,21 @@ export class OwnBlueprintsService {
     return this.locks.run(lockKey(ref), async () => {
       let history = await this.requireMainHistory(ref);
       const checked = await this.checkedFor(ref.domain, recipe);
-      // Who stays must run on it, who goes along must have every required value (review 16.12., 5)
-      await requireStayOn({
-        recipe: checked.recipe,
-        users: await this.blueprints.users(ref),
-        stayOn,
-        copyPaths: history.versions.flatMap((item) => (item.copyPath ? [item.copyPath] : [])),
-        useOf: (entityId) => this.editor.getBlueprintUse(entityId),
-      });
-      // Each one staying is read before anything is written: one HomeAce cannot move (a YAML package,
-      // FLOW_NOT_EDITABLE) refuses the whole save, never halfway (review 16.12., finding 17)
-      const stayUses = await Promise.all(stayOn.map((id) => this.editor.getBlueprintUse(id)));
-
+      await requireFinished({ recipe: checked.recipe, editor: this.editor });
       const { outside, hash, isUnreadable } = await this.mainNow(ref, history);
+      // Who stays must run on it, who goes along must run with the new version (review 16.12., 5;
+      // Fund 74). Each one is read before anything is written: one HomeAce cannot move (a YAML
+      // package, FLOW_NOT_EDITABLE) refuses the whole save, never halfway (review 16.12., finding 17)
+      const useOf = (entityId: string) => this.editor.getBlueprintUse(entityId);
+      const users = await this.judge({
+        ref,
+        next: checked.recipe,
+        now: outside ?? latestVersion(history)?.recipe ?? null,
+        checks: this.checks,
+      });
+      const copyPaths = copyPathsOf(history);
+      await requireStayOn({ recipe: checked.recipe, users, stayOn, copyPaths, useOf });
+
       if (isUnreadable && !allowUnreadable) {
         throw new ConflictException(apiError({ message: MESSAGE_ID.blueprintOutsideUnreadable }));
       }
@@ -431,15 +335,21 @@ export class OwnBlueprintsService {
         this.logger.log(`Kept ${ref.domain}/${ref.path} as changed outside HomeAce`);
       }
 
-      if (stayOn.length > 0) {
-        const copyPath = await this.freeze({ history, language });
-        for (const [index, entityId] of stayOn.entries()) {
-          const input = stayUses[index]?.input ?? {};
-          await this.editor.moveToBlueprint({ entityId, path: copyPath, input, user });
-        }
+      const version = latestVersion(history);
+      const staying = users.filter((item) => stayOn.includes(item.entityId));
+      let takeBack = () => Promise.resolve();
+      if (staying.length > 0 && version) {
+        const { copies, editor, checks, logger } = this;
+        const options = { staying, history, version, language, user };
+        takeBack = await switchStaying({ copies, editor, checks, logger }, options);
       }
 
-      await this.blueprints.save({ ...ref, yaml: checked.yaml, allowOverride: true });
+      await this.blueprints
+        .save({ ...ref, yaml: checked.yaml, allowOverride: true })
+        .catch(async (error: unknown) => {
+          if (isRefusal(error)) await takeBack();
+          throw error;
+        });
       const fileHash = await this.fileHashOf(ref);
       const changed = await this.histories.update({
         ...ref,
@@ -486,7 +396,7 @@ export class OwnBlueprintsService {
         throw blueprintVersionInvalid(number);
       }
 
-      const target = this.requireVersion(history, number);
+      const target = requireVersion(history, number);
       const targetPath = target === latestVersion(history) ? history.path : target.copyPath;
 
       if (target.number <= from.number || !targetPath) {
@@ -504,18 +414,18 @@ export class OwnBlueprintsService {
         values: checked.values,
         before: use.input,
       });
-      await this.editor.moveToBlueprint({
-        entityId,
-        path: targetPath,
-        input: checked.values,
-        user,
-      });
+      const flow = { domain: use.kind, recipe: checked.recipe, values: checked.values };
+      await this.editor
+        .moveToBlueprint({ entityId, path: targetPath, input: checked.values, user })
+        .catch(async (error: unknown) => {
+          throw await this.checks.explain({ error, ...flow, stored: use.stored });
+        });
 
       this.snapshots.invalidate();
       const isCopy = use.path !== history.path;
       let isLeft = false;
       if (isCopy) {
-        const copyUsers = await this.blueprints.users({ domain: use.kind, path: use.path });
+        const copyUsers = await this.usersOn({ domain: use.kind, path: use.path });
         isLeft = copyUsers.length === 0;
       }
       return { warnings: checked.warnings, unusedCopy: isLeft ? use.path : null };
@@ -573,7 +483,12 @@ export class OwnBlueprintsService {
       );
     }
 
-    await this.editor.adoptBlueprint({ entityId, path: ref.path, input: checked.values, user });
+    const input = checked.values;
+    await this.editor
+      .adoptBlueprint({ entityId, path: ref.path, input, user })
+      .catch(async (error: unknown) => {
+        throw await this.checks.explain({ error, domain: kind, recipe, values: input });
+      });
     this.logger.log(`Put ${entityId} onto own blueprint ${ref.domain}/${ref.path}`);
     this.snapshots.invalidate();
     return { warnings: checked.warnings, isSame };
@@ -591,43 +506,22 @@ export class OwnBlueprintsService {
     return this.locks.run(await this.mainLockKey(ref), async () => {
       const history = await this.historyOfFile(ref.domain, ref.path);
       if (history && ref.path !== history.path) {
-        // Flows standing still on a copy deleted outside HomeAce keep it (counter-review G4)
-        const gone = standingStillOn(await this.standStill.find(), {
-          domain: ref.domain,
-          paths: [ref.path],
-        });
-        requireNotInUse({ path: ref.path, count: (await this.usersOf(ref)).length + gone.length });
+        requireNotInUse({ path: ref.path, count: (await this.usersOn(ref)).length });
         // Else a copy deleted outside HomeAce is gone already: its version just keeps no file
-        await this.deleteIfThere(ref);
+        await this.copies.remove({ ...ref, path: history.path, copyPath: ref.path });
         this.snapshots.invalidate();
-        await this.histories.update({
-          domain: ref.domain,
-          path: history.path,
-          change: (stored) => withoutCopy({ history: stored, copyPath: ref.path }),
-        });
         return;
       }
 
-      const copies = (history?.versions ?? []).flatMap((item) =>
-        item.copyPath ? [item.copyPath] : [],
-      );
+      const copies = history ? copyPathsOf(history) : [];
       const paths = [ref.path, ...copies];
       const users = await Promise.all(
-        paths.map((path) => this.usersOf({ domain: ref.domain, path })),
+        paths.map((path) => this.usersOn({ domain: ref.domain, path })),
       );
-      // Flows on a file deleted outside HomeAce stand still and HA counts them no more; deleting would
-      // drop the recipe they could be written again from (review 16.12., finding 18)
-      const gone = standingStillOn(await this.standStill.find(), { domain: ref.domain, paths });
-      requireNotInUse({ path: ref.path, count: users.flat().length + gone.length });
+      // Also those standing still: they could be written again from its recipe (16.12., finding 18)
+      requireNotInUse({ path: ref.path, count: users.flat().length });
       // Copies first, the history following each: whatever stops halfway leaves nothing behind unknown
-      for (const copyPath of copies) {
-        await this.deleteIfThere({ domain: ref.domain, path: copyPath });
-        await this.histories.update({
-          domain: ref.domain,
-          path: ref.path,
-          change: (stored) => withoutCopy({ history: stored, copyPath }),
-        });
-      }
+      for (const copyPath of copies) await this.copies.remove({ ...ref, copyPath });
       await this.blueprints.delete(ref);
       this.snapshots.invalidate();
       if (history) await this.histories.remove(ref);
@@ -647,15 +541,6 @@ export class OwnBlueprintsService {
   private async flowLockKey(entityId: string): Promise<string> {
     const use = await this.editor.getBlueprintUse(entityId);
     return this.mainLockKey({ domain: use.kind, path: use.path });
-  }
-
-  /** Deletes a file unless it is gone already. */
-  private async deleteIfThere(ref: BlueprintRef): Promise<void> {
-    try {
-      await this.blueprints.delete(ref);
-    } catch (error) {
-      if (!(error instanceof NotFoundException)) throw error;
-    }
   }
 
   /**
@@ -737,19 +622,6 @@ export class OwnBlueprintsService {
     return UNKNOWN_FILE_HASH;
   }
 
-  /** Writes the frozen copy of the newest version once; answers its path. */
-  private async freeze({
-    history,
-    language,
-  }: {
-    history: OwnHistory;
-    language: CopyLanguage;
-  }): Promise<string> {
-    const current = latestVersion(history);
-    if (!current) throw new Error(`Empty history of ${history.path}`);
-    return this.writeCopy({ history, version: current, language });
-  }
-
   /**
    * "Rückgängig" after "Datei entfernen" (review finding R36-14): the frozen copy of version
    * `number` written again from the stored version, under its old name when that is free. Nothing
@@ -767,48 +639,15 @@ export class OwnBlueprintsService {
   }: BlueprintRef & { number: number; language: CopyLanguage }): Promise<string> {
     return this.locks.run(lockKey({ domain, path }), async () => {
       const history = await this.requireMainHistory({ domain, path });
-      const version = this.requireVersion(history, number);
+      const version = requireVersion(history, number);
       if (version === latestVersion(history)) {
         // The main file holds the newest version; a copy of it would be a second file of the same
         throw blueprintVersionInvalid(number);
       }
-      const copyPath = await this.writeCopy({ history, version, language });
+      const copyPath = await this.copies.write({ history, version, language });
       this.snapshots.invalidate();
       return copyPath;
     });
-  }
-
-  /** Writes the frozen copy of one version once (none yet), keeps its path in the history. */
-  private async writeCopy({
-    history,
-    version: current,
-    language,
-  }: {
-    history: OwnHistory;
-    version: OwnVersion;
-    language: CopyLanguage;
-  }): Promise<string> {
-    if (current.copyPath) return current.copyPath;
-
-    const { domain } = history;
-    const taken = await this.takenPaths(domain);
-    const copyPath = freePathFor({
-      path: frozenPathFor({ path: history.path, version: current.number }),
-      taken,
-    });
-    const check = await this.checker.check({
-      recipe: frozenRecipe({ recipe: current.recipe, number: current.number, language }),
-    });
-    const frozen = requireAccepted(check);
-
-    await this.blueprints.save({ domain, path: copyPath, yaml: frozen.yaml, allowOverride: false });
-    await this.histories.update({
-      domain,
-      path: history.path,
-      change: (stored) => withCopy({ history: stored, number: current.number, copyPath }),
-    });
-    this.logger.log(`Froze version ${current.number} of ${domain}/${history.path} as ${copyPath}`);
-    return copyPath;
   }
 
   /** A recipe for this domain, checked in the worker. */
@@ -824,16 +663,10 @@ export class OwnBlueprintsService {
 
   private async view(history: OwnHistory): Promise<OwnVersionsView> {
     const latest = latestVersion(history);
-    // A copy deleted outside HomeAce counts the flows standing still on it (counter-review G4)
-    const standing = await this.standStill.find();
     const versions = await Promise.all(
       history.versions.map(async (version): Promise<OwnVersionRow> => {
         const path = version === latest ? history.path : (version.copyPath ?? null);
-        let users: string[] = [];
-        if (path !== null) {
-          const gone = standingStillOn(standing, { domain: history.domain, paths: [path] });
-          users = [...(await this.usersOf({ domain: history.domain, path })), ...gone];
-        }
+        const users = path === null ? [] : await this.usersOn({ domain: history.domain, path });
         const { number, at, note } = version;
         const row: OwnVersionRow = { number, at, note, path, users };
         if (version.user) row.user = version.user;
@@ -850,35 +683,23 @@ export class OwnBlueprintsService {
     };
   }
 
-  /** Users of a file; none when it is gone (a copy removed outside HomeAce). */
-  private async usersOf(ref: BlueprintRef): Promise<string[]> {
-    try {
-      return await this.blueprints.users(ref);
-    } catch (error) {
+  /** Everyone on a file, also who stands still on it and on one that is gone (own-in-use.ts). */
+  private async usersOn(ref: BlueprintRef): Promise<string[]> {
+    const standing = await this.standStill.find();
+    const users = await this.blueprints.users(ref).catch((error: unknown) => {
       if (error instanceof NotFoundException) return [];
       throw error;
-    }
+    });
+    return withStandingStill(users, { ...ref, standing });
   }
 
-  private requireVersion(history: OwnHistory, number: number): OwnVersion {
-    const version = history.versions.find((item) => item.number === number);
-    if (!version) {
-      throw new NotFoundException(apiError({ message: MESSAGE_ID.versionNotFound }));
-    }
-    return version;
-  }
-
-  /** Paths a new file must not take: every listed file and every frozen copy on record. */
-  private async takenPaths(domain: BlueprintDomain): Promise<Set<string>> {
-    const [taken, histories] = await Promise.all([
-      this.blueprints.paths(domain),
-      this.histories.list(domain),
-    ]);
-    for (const history of histories) {
-      taken.add(history.path);
-      for (const version of history.versions) if (version.copyPath) taken.add(version.copyPath);
-    }
-    return taken;
+  /** What the next version means for everyone on the main file (own-users.ts). */
+  private async judge({
+    ref,
+    ...options
+  }: Pick<JudgeOptions, "next" | "now" | "checks"> & { ref: BlueprintRef }): Promise<JudgedUser[]> {
+    const useOf = (entityId: string) => this.editor.getBlueprintUse(entityId);
+    return judgeUsers({ ...options, path: ref.path, users: await this.usersOn(ref), useOf });
   }
 
   private now(): string {

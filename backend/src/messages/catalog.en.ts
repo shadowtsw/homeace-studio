@@ -232,6 +232,18 @@ export const CATALOG_EN: Catalog = {
     "This blueprint's file was changed outside HomeAce so that it cannot be read. Nothing was saved; please look again: saving overwrites it.",
   BLUEPRINT_ON_OTHER_VERSION:
     "“{entityId}” now runs on another version of this blueprint, for example after saving in another window. Nothing was saved; please look again and save.",
+  BLUEPRINT_UNFINISHED:
+    "A step of the flow is not filled in yet ({step}). Home Assistant would load no automation with it. Nothing was saved.",
+  BLUEPRINT_VERSION_UNFINISHED:
+    "A step of the blueprint “{name}” is not filled in yet ({step}). Until then Home Assistant loads nothing made from it. Fill it in in the blueprint and save it.",
+  BLUEPRINT_NOT_CHECKED:
+    "Home Assistant did not answer, so whether the automations run with the new version could not be checked. Nothing was saved; try again in a moment.",
+  BLUEPRINT_GOES_ALONG_REFUSED:
+    "With the new version, “{entityId}” would stand still. Home Assistant refuses it: {reason}. Nothing was saved; please look again and save.",
+  BLUEPRINT_CANNOT_STAY:
+    "“{entityId}” cannot stay on the version so far. Home Assistant refuses it there: {reason}. Nothing was saved; please look again and save.",
+  BLUEPRINT_SWITCH_REFUSED:
+    "Home Assistant does not take “{entityId}” on the copy of the version so far: {reason}. The new version is not saved, everything goes on as before.",
   HELPER_NOT_DELETABLE:
     "{entityId} cannot be deleted here. Delete template and group helpers in Home Assistant for now.",
 };

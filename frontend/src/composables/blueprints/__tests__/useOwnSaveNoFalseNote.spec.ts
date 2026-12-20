@@ -7,7 +7,8 @@ import { createI18n } from "vue-i18n";
 
 import { emptyRecipe } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
-import { planOwnVersion, saveOwnBlueprint, type UpdatePlan } from "@/services/blueprintsService";
+import { planOwnVersion, saveOwnBlueprint } from "@/services/blueprintsService";
+import type { UpdatePlan } from "@/types/ownPlan";
 import type { BlueprintListRow } from "@/services/blueprintsService";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useCheckupStore } from "@/stores/checkupStore";

@@ -902,6 +902,7 @@ const fr: MessageSchema = {
       no: "faux",
       emptyResult: "(vide)",
       emptyFormula: "Pas encore de formule.",
+      fromInputs: "connu seulement dans l'automatisation, il dépend de {names}.",
       error: "Erreur :",
       warning: "Avertissement :",
       notNow: "Indisponible pour le moment. L'enregistrement fonctionne quand même.",
@@ -2223,6 +2224,7 @@ const fr: MessageSchema = {
         keepNo:
           "Impossible ici : les étapes utilisent {names}, et une valeur par défaut ne peut lire aucun ingrédient",
         keepMissing: "Possible une fois la valeur fixée de ces étapes saisie",
+        keepUnfinished: "Possible une fois ces étapes remplies",
         made: "« {name} » est maintenant une place pour vos propres étapes, comme ingrédient sous « {group} ».",
         madeEmpty: "Par défaut : vide, il ne s’y passe donc rien.",
         madeKeep: "Laissée vide, elle reçoit {steps}.",
@@ -2253,6 +2255,11 @@ const fr: MessageSchema = {
       changes: "1 modification | {count} modifications",
       save: "Enregistrer dans HA",
       blockedMissing: "Il manque encore 1 valeur fixée. | Il manque encore {count} valeurs fixées.",
+      blockedUnfinished: "« {name} » n'est pas encore rempli dans le déroulement.",
+      blockedUnfinishedMany:
+        "1 étape du déroulement n'est pas encore remplie. | {count} étapes du déroulement ne sont pas encore remplies.",
+      blockedUnfinishedPlace:
+        "« {name} » n'est pas encore rempli dans la valeur par défaut de « {place} ».",
       saved: "Blueprint enregistré.",
       saveFailed: "L'enregistrement n'a pas fonctionné.",
       change: {
@@ -2297,6 +2304,7 @@ const fr: MessageSchema = {
       slot: "Place pour vos propres étapes : {name}",
       formula: "ƒ Formule de",
       formulaText: "Texte",
+      formulaChange: "Modifier",
     },
     fill: {
       kicker: "Nouveau depuis le blueprint « {name} »",
@@ -2556,6 +2564,14 @@ const fr: MessageSchema = {
           "{names} : la version {number} a un emplacement vide là où se trouvent maintenant des étapes fixes. Après le passage, elles ne s’exécutent plus tant que vous n’y mettez pas les vôtres. L’état d’avant reste dans les versions de l’automatisation.",
         runningSave: "En cours : enregistrer interrompt l’exécution",
         runningMove: "En cours : passer interrompt l’exécution",
+        stillUnfinished: "À l’arrêt, car la version {from} n’est pas terminée ; passe donc aussi.",
+        stillRefused:
+          "À l’arrêt, car Home Assistant ne charge pas la version {from} ici ; passe donc aussi.",
+        stillAfterMissing: "Reste à l’arrêt ensuite, jusqu’à ce que vous y renseigniez {names}",
+        stillAfterRefused:
+          "Reste à l’arrêt ensuite : Home Assistant ne charge pas la version {number} ici ({reason})",
+        refused:
+          "Reste sur la version {from} : Home Assistant ne chargerait pas la version {number} ici ({reason})",
         fits: "Convient",
         now: "actuellement version {number}",
         moveNone: "Aucune choisie",
@@ -3418,7 +3434,7 @@ const fr: MessageSchema = {
     },
     hints: {
       standStill:
-        "Home Assistant ne peut pas exécuter ces automatisations et scripts, car leur blueprint manque, est défectueux ou demande maintenant quelque chose de nouveau.",
+        "Home Assistant ne peut pas exécuter ces automatisations et scripts, car leur blueprint manque, est défectueux ou inachevé, demande maintenant quelque chose de nouveau, ou Home Assistant refuse les valeurs.",
       gone: "Utilise un appareil qui n'existe plus dans Home Assistant ; elle ne s'exécute donc pas, ou seulement en partie.",
       unavailable: "Utilise un appareil injoignable pour le moment (pile vide, hors ligne).",
       failed:
@@ -3434,6 +3450,9 @@ const fr: MessageSchema = {
         missing: "Le blueprint « {name} » manque",
         broken: "Le blueprint « {name} » est défectueux",
         needsInput: "Le blueprint « {name} » demande maintenant quelque chose de nouveau",
+        unfinished: "Dans le blueprint « {name} », « {step} » n’est pas encore renseigné",
+        refused: "Home Assistant refuse ce que donne ici le blueprint « {name} »",
+        unknown: "Home Assistant ne le charge pas avec le blueprint « {name} »",
       },
       gone: "Utilise ce qui n'existe plus :",
       unavailable: "Indisponible :",
@@ -3452,6 +3471,12 @@ const fr: MessageSchema = {
           "Home Assistant n’exécute pas ceci : il ne peut pas charger le fichier du blueprint « {name} » ({path}).",
         needsInput:
           "Home Assistant n’exécute pas ceci : le blueprint « {name} » demande maintenant quelque chose qui manque ici. Renseignez-le et enregistrez, cela repartira.",
+        unfinished:
+          "Home Assistant n’exécute pas ceci : dans le blueprint « {name} », « {step} » n’est pas encore renseigné. Dès que l’étape y sera renseignée et enregistrée, cela repartira.",
+        refused:
+          "Home Assistant n’exécute pas ceci : il refuse ce que donne le blueprint « {name} » avec les valeurs d’ici ({detail}). Vérifiez ici les valeurs et les étapes propres.",
+        unknown:
+          "Home Assistant n’exécute pas ceci : il ne l’a pas chargé avec le blueprint « {name} ». La raison figure dans le journal de Home Assistant.",
       },
       fillIn: "Renseigner la valeur",
       gone: "Ce déroulement utilise {ids}. Home Assistant ne l'a plus ; le déroulement le marque en rouge.",

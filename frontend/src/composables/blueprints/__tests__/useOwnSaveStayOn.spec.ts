@@ -8,7 +8,9 @@ import { createI18n } from "vue-i18n";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
 import { ApiError } from "@/services/api";
-import { fetchRunning, type BlueprintListRow, type UpdatePlan } from "@/services/blueprintsService";
+import { fetchRunning, type BlueprintListRow } from "@/services/blueprintsService";
+import { startPicks } from "@/utils/blueprints/versionTargets";
+import type { UpdatePlan } from "@/types/ownPlan";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
@@ -173,5 +175,22 @@ describe("who stays on the version so far comes from the plan, not the list (rev
     await save.saveDraft([], []);
 
     expect(saved).not.toHaveBeenCalled();
+  });
+
+  it("the dialog asks HA about each automation; one that stands still is not sent as staying (0.17.2, Fund 74)", async () => {
+    const stuck = { ...planRow("automation.flur"), stuck: "conditions: no", refusal: null };
+    const { save, saved } = setup(remembered, plan([stuck, planRow("automation.kueche")]));
+
+    await save.askSave();
+    await flushPromises();
+    const picked = startPicks(save.saving.value?.rows ?? []);
+    expect(vi.mocked(useOwnBlueprintStore().plan).mock.lastCall?.[2]).toBe(true);
+    expect(picked).toContain("automation.flur");
+
+    await save.saveDraft(["automation.flur"], []);
+    expect(saved).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ stayOn: ["automation.kueche"] }),
+    );
   });
 });

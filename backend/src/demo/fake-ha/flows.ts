@@ -4,7 +4,8 @@ import { HaRestError } from "../../ha/ha-rest.service";
 import { HA_REST_PATH } from "../../ha/ha.constants";
 import type { DemoTrace } from "../demo-traces";
 import { blueprintFlowError, filledIn } from "./blueprints";
-import { emit, setState, type FakeHaData } from "./data";
+import { emit, type FakeHaData } from "./data";
+import { loadError, showLoaded } from "./loading";
 import { addEntity, freeEntityId, removeEntity, requireEntity } from "./registry";
 import { requireRoom, requireSmallConfig } from "./limits";
 import { stopDemoRuns } from "./runs";
@@ -61,6 +62,8 @@ export function saveFlow({
 
   const blueprintError = blueprintFlowError({ ha, kind, config });
   if (blueprintError) throw new HaRestError(HTTP_BAD_REQUEST, blueprintError);
+  const error = config.use_blueprint === undefined ? loadError({ ha, config }) : null;
+  if (error) throw new HaRestError(HTTP_BAD_REQUEST, `Message malformed: ${error}`);
 
   const existing = [...ha.registry.values()].find(
     (entry) => entry.platform === kind && entry.unique_id === key,
@@ -76,14 +79,8 @@ export function saveFlow({
   const name = typeof config.alias === "string" && config.alias ? config.alias : key;
 
   if (existing) {
-    setState({
-      ha,
-      entityId: existing.entity_id,
-      value: ha.states.get(existing.entity_id)?.state ?? "on",
-      attributes: {
-        friendly_name: name,
-      },
-    });
+    const attributes = { friendly_name: name };
+    showLoaded({ ha, kind, entityId: existing.entity_id, isLoaded: true, attributes });
   } else {
     const objectId = kind === "script" ? key : slugify(name);
     addEntity({

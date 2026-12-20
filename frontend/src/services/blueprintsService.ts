@@ -1,9 +1,14 @@
-import type { BlueprintDomain, GateProblem, GateTexts } from "@/core/blueprints/import/blueprintFormat";
+import type {
+  BlueprintDomain,
+  GateProblem,
+  GateTexts,
+} from "@/core/blueprints/import/blueprintFormat";
 import type { FlowActions } from "@/core/blueprints/import/flowActions";
 import type { Look } from "@/core/blueprints/import/haveALook";
 import type { ValueProblem } from "@/core/blueprints/form/formModel";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
+import type { UpdatePlan, UpdatePlanRow } from "@/types/ownPlan";
 
 import { apiFetch, apiPost, apiSend } from "./api";
 
@@ -275,36 +280,18 @@ export function fetchOwnVersion(ref: BlueprintRef, number: number): Promise<Reci
   });
 }
 
-/** What a new version means for one automation: required values it lacks, own ones without use. */
-export type UpdatePlanRow = { entityId: string; missing: string[]; unused: string[] };
-
 /**
- * Before saving the next version; saves nothing. `rows`: one per automation on the main file.
- * `next`: the number it gets. `outside`: the number the file state gets when it was changed outside
- * HomeAce, else null. `dropping`: versions that drop out because all would grow too large.
+ * `note`: the save line's words as saving sends them; they count towards the size. `checkFlows`: HA
+ * says whether it would load each automation (for the dialog, not while typing).
  */
-export type UpdatePlan = {
-  rows: UpdatePlanRow[];
-  next: number;
-  outside: number | null;
-  dropping: number[];
-  /** The version the main file holds now; automations that stay keep this one. */
-  current: number;
-  /** The recipe the main file holds now: "Was sich ändert" compares with it when it moved on. */
-  currentRecipe: Recipe | null;
-  /** The main file's hash now; a draft read at another one is based on an older state. */
-  fileHash: string | null;
-  /** Changed outside HomeAce so that it cannot be read: saving overwrites it (review 16.12., 16). */
-  isUnreadable: boolean;
-};
-
-/** `note`: the save line's words as saving sends them; they count towards the size. */
 export function planOwnVersion(
   ref: BlueprintRef,
   recipe: Recipe,
   note: string,
+  checkFlows = false,
 ): Promise<UpdatePlan> {
-  return apiPost<UpdatePlan>({ path: "/blueprints/own/plan", body: { ...ref, recipe, note } });
+  const body = { ...ref, recipe, note, ...(checkFlows ? { checkFlows } : {}) };
+  return apiPost<UpdatePlan>({ path: "/blueprints/own/plan", body });
 }
 
 /** An automation on an older version (frozen copy), against the newest. */

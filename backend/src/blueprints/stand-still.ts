@@ -1,4 +1,6 @@
 import type { BlueprintDomain } from "../core/blueprints/import/blueprintFormat";
+import type { Raw } from "../core/blueprints/import/tree";
+import type { UnfinishedStep } from "../core/blueprints/recipe/unfinished";
 import type { HaBlueprintEntry } from "./repositories/blueprint.repository";
 
 /**
@@ -11,8 +13,14 @@ export const STAND_STILL_REASON = {
   missing: "missing",
   /** HA cannot load the blueprint file. */
   broken: "broken",
+  /** A step of the blueprint itself is not filled in: HA loads nothing from it (0.17.2, Fund 74). */
+  unfinished: "unfinished",
   /** The blueprint is fine; it asks for something the flow lacks (e.g. a new required value). */
   needsInput: "needsInput",
+  /** HA refuses what the blueprint makes with this flow's values and own steps. */
+  refused: "refused",
+  /** Not to be found out: HA's log says it. */
+  unknown: "unknown",
 } as const;
 export type StandStillReason = (typeof STAND_STILL_REASON)[keyof typeof STAND_STILL_REASON];
 
@@ -24,14 +32,34 @@ export type StandStill = {
   /** The blueprint's name; for a missing or broken file the file name. */
   blueprintName: string;
   reason: StandStillReason;
+  /** `unfinished`: the step that is not filled in. */
+  step?: Pick<UnfinishedStep, "section" | "kind">;
+  /** `refused`: HA's own words. */
+  detail?: string;
 };
 
+/** What the check-up says of the blueprint behind it. */
+export type StillBlueprint = Pick<StandStill, "path" | "reason" | "step" | "detail"> & {
+  name: string;
+};
+
+export function blueprintOfStill(still: StandStill): StillBlueprint {
+  const { blueprintName: name, path, reason, step, detail } = still;
+  return { name, path, reason, ...(step ? { step } : {}), ...(detail ? { detail } : {}) };
+}
+
 /** An unavailable flow and the blueprint its stored config names. */
-export type UnavailableBlueprintFlow = { entityId: string; domain: BlueprintDomain; path: string };
+export type UnavailableBlueprintFlow = {
+  entityId: string;
+  domain: BlueprintDomain;
+  path: string;
+  /** Its stored config. */
+  stored: Raw;
+};
 
 /**
- * Sorts unavailable blueprint flows by why they stand still, against HA's `blueprint/list` of each
- * domain.
+ * Sorts unavailable blueprint flows by whether their file is there and HA can read it, against HA's
+ * `blueprint/list` of each domain. One whose file is fine is `unknown` here; `whyStill` finds out.
  *
  * @example
  * standStillOf({
@@ -45,19 +73,19 @@ export function standStillOf({
   flows,
   lists,
 }: {
-  flows: readonly UnavailableBlueprintFlow[];
+  flows: readonly Omit<UnavailableBlueprintFlow, "stored">[];
   lists: Readonly<Record<BlueprintDomain, Readonly<Record<string, HaBlueprintEntry>>>>;
 }): StandStill[] {
-  return flows.map((flow) => {
-    const entries = lists[flow.domain];
-    const entry = Object.hasOwn(entries, flow.path) ? entries[flow.path] : undefined;
-    let reason: StandStillReason = STAND_STILL_REASON.needsInput;
+  return flows.map(({ entityId, domain, path }) => {
+    const entries = lists[domain];
+    const entry = Object.hasOwn(entries, path) ? entries[path] : undefined;
+    let reason: StandStillReason = STAND_STILL_REASON.unknown;
     if (!entry) reason = STAND_STILL_REASON.missing;
     else if (entry.error) reason = STAND_STILL_REASON.broken;
     const name = entry?.metadata?.name;
     const hasName = typeof name === "string" && name.trim() !== "";
-    const blueprintName = hasName ? name : nameOfPath(flow.path);
-    return { ...flow, blueprintName, reason };
+    const blueprintName = hasName ? name : nameOfPath(path);
+    return { entityId, domain, path, blueprintName, reason };
   });
 }
 

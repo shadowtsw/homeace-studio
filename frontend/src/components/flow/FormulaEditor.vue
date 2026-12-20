@@ -36,7 +36,13 @@
       @update:model-value="(text: string) => emit('update:modelValue', text)"
     />
 
-    <FormulaResult :id="resultId" :template="modelValue" can-replace @replace="replace" />
+    <FormulaResult
+      :id="resultId"
+      :template="modelValue"
+      :inputs="inputs"
+      can-replace
+      @replace="replace"
+    />
 
     <p class="formula-editor__hint">{{ t("flow.formula.hint") }}</p>
   </div>
@@ -51,6 +57,7 @@ import EntityPickButton from "@/components/common/EntityPickButton.vue";
 import { CODE_LANGUAGE } from "@/components/common/codeEditor/codeLanguage";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityOption } from "@/types/editor";
+import { ingredientsRead } from "@/utils/blueprints/formulaInputs";
 import { replaceEntityId, snippetFor, snippetKindOf } from "@/utils/templates/formulaPatterns";
 
 import FormulaResult from "./FormulaResult.vue";
@@ -71,6 +78,8 @@ const props = defineProps<{
   isTechnicalDetailsVisible: boolean;
   /** Takes the focus when it opens (the formula window); a settings tab leaves it alone. */
   isAutofocus?: boolean;
+  /** In a blueprint: the variables its formulas may read, with the ingredient's name. */
+  variables?: ReadonlyMap<string, string>;
 }>();
 
 const emit = defineEmits<{ "update:modelValue": [text: string] }>();
@@ -83,6 +92,11 @@ const code = useTemplateRef<InstanceType<typeof CodeEditor>>("code");
 const chosen = ref<EntityOption | null>(null);
 const chosenName = computed(() => chosen.value?.name ?? null);
 const chosenIds = computed(() => (chosen.value ? [chosen.value.entityId] : []));
+
+/** The ingredients the formula reads right now, by name. */
+const inputs = computed(() =>
+  props.variables ? ingredientsRead({ text: props.modelValue, variables: props.variables }) : [],
+);
 
 function choose(entityId: string): void {
   chosen.value = lookups.entities.find((entity) => entity.entityId === entityId) ?? null;

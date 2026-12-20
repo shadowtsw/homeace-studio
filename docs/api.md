@@ -802,9 +802,11 @@ returned at once and nothing is saved; at most 10 open plans) and `get_plan_stat
 name, entryKind, refs: [{ entityId, name, since }], lastTriggered, isOn, failedAt, error, blueprint? }`
 with `kind`:
 - `standStill`: an unavailable automation or script whose stored config names a blueprint; `blueprint`
-  is `{ name, path, reason }`, `reason` `missing` (no such file), `broken` (HA cannot load it) or
-  `needsInput` (the blueprint is fine, so it asks for something the flow lacks). Such a flow gets no
-  `stale` finding;
+  is `{ name, path, reason, step?, detail? }`, `reason` `missing` (no such file), `broken` (HA cannot load
+  it), `unfinished` (a step of the blueprint is not filled in; `step`: its `section` and `kind`),
+  `needsInput` (it asks for a value the flow lacks), `refused` (HA refuses what it makes with the values;
+  `detail`: HA's reason) or `unknown` (HA's log says it). Until 0.17.1 the last three and `unfinished`
+  were all `needsInput`. Such a flow gets no `stale` finding;
 - `gone`: the flow names an entity (in an `entity_id` field, a target, or `action: script.x`) that is
   neither in the states nor in the entity registry (`action: script.x` also counts when `x` is the key of a
   script in scripts.yaml, which stays the same when the script entity is renamed);
@@ -1098,7 +1100,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 
 - `GET /api/blueprints` → `[{ domain, path, name, description, author, sourceUrl, inputCount, isOwn,
   error, users }]` for both domains, sorted by name; `users` are the entity IDs made from it (as
-  `/users`), so the list needs no request per row. Texts are plain text (tags and invisible characters
+  `/users`, plus those standing still on it, which HA 2025.8 does not count), so the list needs no
+  request per row. Texts are plain text (tags and invisible characters
   removed), `sourceUrl` only http(s) and cut like below, `isOwn` for `homeace/…`, `error` is HA's reason when it cannot
   load the file. A file that is gone but still named by unavailable flows gets a row of its own after
   the others: `isMissing: true`, `name` the file name, `error: null`, `users` those flows. An own
@@ -1173,8 +1176,11 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   (core `VALUE_PROBLEM`). `isPlaced` is `false` when HA refused area or labels; the flow stays.
   `422 BLUEPRINT_REFUSED` for a blueprint HomeAce cannot read as a recipe. When HA refuses the new
   flow and the blueprint's `min_version` is above HA's version (`get_config`, core `needsNewerHa`):
-  `422 BLUEPRINT_NEEDS_NEWER_HA` with `params.minVersion` and `params.haVersion`; any other refusal
-  stays as it was (`FLOW_INVALID`, or HA's own error).
+  `422 BLUEPRINT_NEEDS_NEWER_HA` with `params.minVersion` and `params.haVersion`; else, when a step of
+  the blueprint is not filled in, `422 BLUEPRINT_VERSION_UNFINISHED` (`params.name`, `params.step`);
+  else `400 FLOW_INVALID` with HA's reason for the filled-in flow instead of "… at 'use_blueprint'"
+  (0.17.2, Fund 74). The same for `PUT …/flows/:entityId`, `…/move` and `…/adopt`. Any other error
+  stays as it was.
 - `POST /api/blueprints/flows/running` `{ entityIds }` (at most 1,000) → the entity IDs in a run right
   now (HA's `current`; a script also while `on`). Saving one ends that run, so the app says so before.
 - `GET /api/blueprints/flows/:entityId/values` → `{ domain, path, values }` as stored;
@@ -1194,7 +1200,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   (`storedSourceUrl`); the same for `PUT` and `/own/plan` below. Block
   descriptions in `recipe.flow` are checked as for `PUT /api/editor/flows` (`recipe.flow.<path>.alias`);
   those of the `fromEntityId` automation stay as they are (`PUT`: those of every version and of the
-  main file).
+  main file). `422 BLUEPRINT_UNFINISHED` (`params.step`: the kind, "template") when a step lacks what
+  HA cannot do without (0.17.2, Fund 73; `core/blueprints/recipe/unfinished.ts`); the same for `PUT`.
 - `GET /api/blueprints/own/versions?domain&path` → `{ domain, path, versions: [{ number, at, note, user?,
   source?, path, users }], isTrimmedForSize, fileHash }`, oldest first. `fileHash`: the main file as HomeAce
   wrote it last, `null` when HA could not hand it back right after (0.17.1); a draft that goes on after
@@ -1206,11 +1213,14 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   for a frozen copy.
 - `GET /api/blueprints/own/version?domain&path&number` → the recipe of that version (comparing,
   bringing back as a draft). `404 VERSION_NOT_FOUND`.
-- `POST /api/blueprints/own/plan` `{ domain, path, recipe, note? }` → `{ rows, next, outside, dropping,
+- `POST /api/blueprints/own/plan` `{ domain, path, recipe, note?, checkFlows? }` → `{ rows, next, outside, dropping,
   current, currentRecipe, fileHash, isUnreadable }`.
   `rows`: `[{ entityId, missing, unused }]` for each automation on the main file: required ingredients
   of the new version it has no value for (it would stand still), and own values the new version no
-  longer has (they lose their effect). `next`: the number the new version gets. `outside`: the number
+  longer has (they lose their effect). With `checkFlows: true` (the dialog, not while typing) HA is asked
+  about each one (0.17.2, Fund 74), and a row has `refusal` (HA's reason it would not load it on the new
+  version, else `null`) and `stuck` (HA's reason it does not load it on the version so far, else `null`:
+  it stands still and goes along); `503 BLUEPRINT_NOT_CHECKED` when HA does not answer. `next`: the number the new version gets. `outside`: the number
   the file state gets when the main file was changed outside HomeAce since HomeAce last wrote it
   (compared by a hash of what HA hands back), else `null`. `dropping`: the versions that drop out
   because all versions together would grow too large (16 MB; 400 kB in the demo); never the newest,
@@ -1255,7 +1265,14 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   this blueprint now (moved by a save in another window; the app plans again). `409 BLUEPRINT_GOES_ALONG_MISSING` (`params.entityId`, `params.names`: the
   missing ingredients by name) before anything is written when an automation on the main file that is
   not in `stayOn` (it would go along) has no value for a required ingredient of the new version, e.g.
-  one moved onto the main file in a second tab after the dialog was read. `409 BLUEPRINT_OUTSIDE_UNREADABLE`
+  one moved onto the main file in a second tab after the dialog was read. `409
+  BLUEPRINT_GOES_ALONG_REFUSED` (`params.entityId`, `params.reason`) before anything is written when HA
+  would not load one that goes along with its values (WS `validate_config`, 0.17.2, Fund 74); one that
+  stands still already goes along whatever the new version makes of it, and cannot stay: `409
+  BLUEPRINT_CANNOT_STAY` (the same `params`). `503 BLUEPRINT_NOT_CHECKED` when HA does not answer.
+  `409 BLUEPRINT_SWITCH_REFUSED` (the same `params`) when HA refuses to move one in `stayOn` onto the
+  frozen copy after all: those moved before it are moved back and a copy written for it is deleted.
+  `409 BLUEPRINT_OUTSIDE_UNREADABLE`
   before anything is written when the main file is unreadable (`isUnreadable` of `/own/plan`) and
   `allowUnreadable` is not true: the app sends it only after the plan's notice was shown.
   Every automation in `stayOn` is read first; one HomeAce cannot move (`400 FLOW_NOT_EDITABLE`, a YAML

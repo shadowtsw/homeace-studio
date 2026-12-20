@@ -879,6 +879,7 @@ const en: MessageSchema = {
       no: "false",
       emptyResult: "(empty)",
       emptyFormula: "No formula yet.",
+      fromInputs: "known only in the automation, it depends on {names}.",
       error: "Error:",
       warning: "Warning:",
       notNow: "Not available right now. Saving still works.",
@@ -2170,6 +2171,7 @@ const en: MessageSchema = {
         keepSub: "Left empty, it gets {steps}",
         keepNo: "Not possible here: the steps use {names}, and a default cannot read an ingredient",
         keepMissing: "Possible once the set value in these steps is filled in",
+        keepUnfinished: "Possible once these steps are filled in",
         made: "“{name}” is now a place for own steps, as an ingredient under “{group}”.",
         madeEmpty: "Default: empty, so nothing happens there.",
         madeKeep: "Left empty, it gets {steps}.",
@@ -2198,6 +2200,10 @@ const en: MessageSchema = {
       changes: "1 change | {count} changes",
       save: "Save to HA",
       blockedMissing: "1 set value is still missing. | {count} set values are still missing.",
+      blockedUnfinished: "“{name}” in the flow is not filled in yet.",
+      blockedUnfinishedMany:
+        "1 step in the flow is not filled in yet. | {count} steps in the flow are not filled in yet.",
+      blockedUnfinishedPlace: "“{name}” in the default of “{place}” is not filled in yet.",
       saved: "Blueprint saved.",
       saveFailed: "Saving didn't work.",
       change: {
@@ -2242,6 +2248,7 @@ const en: MessageSchema = {
       slot: "Place for your own steps: {name}",
       formula: "ƒ Formula from",
       formulaText: "Text",
+      formulaChange: "Change",
     },
     fill: {
       kicker: "New from blueprint “{name}”",
@@ -2496,6 +2503,14 @@ const en: MessageSchema = {
           "{names}: version {number} has an empty place where fixed steps are now. After moving they no longer run until you put your own there. The state before stays in the automation's versions.",
         runningSave: "Running right now: saving ends the run",
         runningMove: "Running right now: moving ends the run",
+        stillUnfinished: "Stands still because version {from} is not finished, so it goes along.",
+        stillRefused:
+          "Stands still because Home Assistant does not load version {from} here, so it goes along.",
+        stillAfterMissing: "Stands still afterwards too, until you fill in {names} there",
+        stillAfterRefused:
+          "Stands still afterwards too: Home Assistant does not load version {number} here ({reason})",
+        refused:
+          "Stays on version {from}: Home Assistant would not load version {number} here ({reason})",
         fits: "Fits",
         now: "now version {number}",
         moveNone: "None picked",
@@ -3343,7 +3358,7 @@ const en: MessageSchema = {
     },
     hints: {
       standStill:
-        "Home Assistant cannot run these automations and scripts because their blueprint is missing, broken or now asks for something new.",
+        "Home Assistant cannot run these automations and scripts because their blueprint is missing, broken or not finished, now asks for something new, or Home Assistant refuses the values.",
       gone: "Uses a device that no longer exists in Home Assistant, so it does not run, or only partly.",
       unavailable: "Uses a device that cannot be reached right now (empty battery, offline).",
       failed: "The last run stopped with an error. The history shows where and why.",
@@ -3357,6 +3372,9 @@ const en: MessageSchema = {
         missing: "Blueprint “{name}” is missing",
         broken: "Blueprint “{name}” is broken",
         needsInput: "Blueprint “{name}” now asks for something new",
+        unfinished: "In the blueprint “{name}”, “{step}” is not filled in yet",
+        refused: "Home Assistant refuses what the blueprint “{name}” makes here",
+        unknown: "Home Assistant does not load it with the blueprint “{name}”",
       },
       gone: "Uses what no longer exists:",
       unavailable: "Unavailable:",
@@ -3375,6 +3393,12 @@ const en: MessageSchema = {
           "Home Assistant does not run this: it cannot load the file of the blueprint “{name}” ({path}).",
         needsInput:
           "Home Assistant does not run this: the blueprint “{name}” now asks for something missing here. Fill it in and save, then it runs again.",
+        unfinished:
+          "Home Assistant does not run this: in the blueprint “{name}”, “{step}” is not filled in yet. Once the step is filled in there and saved, it runs again.",
+        refused:
+          "Home Assistant does not run this: it refuses what the blueprint “{name}” makes with the values here ({detail}). Check the values and the own steps here.",
+        unknown:
+          "Home Assistant does not run this: it did not load it with the blueprint “{name}”. The reason is in Home Assistant's log.",
       },
       fillIn: "Fill in value",
       gone: "This flow uses {ids}. Home Assistant no longer has this; the flow marks it in red.",

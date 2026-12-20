@@ -145,6 +145,11 @@ export type ChipEdit = {
   triggerId?: TriggerIdRole;
   /** A line about what is typed or picked right now; "" for none. Its room is kept while open. */
   liveNote?: (values: readonly string[]) => string;
+  /**
+   * The variables a formula of a blueprint may read, each with the ingredient behind it. HA knows
+   * them only in an automation made from the blueprint, so the window computes no result with them.
+   */
+  variables?: ReadonlyMap<string, string>;
 };
 
 /**

@@ -237,6 +237,18 @@ export const CATALOG_RU: Catalog = {
     "Файл этого blueprint изменили вне HomeAce так, что его нельзя прочитать. Ничего не сохранено; посмотри ещё раз: сохранение перезапишет его.",
   BLUEPRINT_ON_OTHER_VERSION:
     "«{entityId}» теперь работает на другой версии этого blueprint, например после сохранения в другом окне. Ничего не сохранено; посмотри ещё раз и сохрани.",
+  BLUEPRINT_UNFINISHED:
+    "Шаг в ходе выполнения ещё не заполнен ({step}). С ним Home Assistant не загрузит ни одной автоматизации. Ничего не сохранено.",
+  BLUEPRINT_VERSION_UNFINISHED:
+    "В blueprint «{name}» ещё не заполнен один шаг ({step}). До тех пор Home Assistant ничего из него не загружает. Заполни шаг в blueprint и сохрани его.",
+  BLUEPRINT_NOT_CHECKED:
+    "Home Assistant не ответил, поэтому не удалось проверить, работают ли автоматизации с новой версией. Ничего не сохранено; попробуй ещё раз чуть позже.",
+  BLUEPRINT_GOES_ALONG_REFUSED:
+    "С новой версией «{entityId}» остановится. Home Assistant отклоняет её: {reason}. Ничего не сохранено; посмотри ещё раз и сохрани.",
+  BLUEPRINT_CANNOT_STAY:
+    "«{entityId}» не может остаться на прежней версии. Home Assistant отклоняет её там: {reason}. Ничего не сохранено; посмотри ещё раз и сохрани.",
+  BLUEPRINT_SWITCH_REFUSED:
+    "Home Assistant не принимает «{entityId}» на копии прежней версии: {reason}. Новая версия не сохранена, всё работает как раньше.",
   HELPER_NOT_DELETABLE:
     "{entityId} здесь удалить нельзя. Вспомогательные элементы-шаблоны и группы пока удаляйте в Home Assistant.",
 };

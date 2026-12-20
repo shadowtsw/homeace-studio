@@ -85,7 +85,7 @@ events and answers over the same connection, so an event that HA sent before an 
 
 **Answer limit:** no answer of HA is parsed when it is larger than its request reads: 64 MB
 (`HA_ANSWER_MAX_BYTES`), 8 MB for one flow or blueprint (`HA_FLOW_ANSWER_MAX_BYTES`:
-`blueprint/substitute`, `automation/config`, `script/config` and the REST read of a stored
+`blueprint/substitute`, `validate_config`, `automation/config`, `script/config` and the REST read of a stored
 automation or script, given as `maxAnswerBytes` by the repositories). A parsed answer takes several
 times its size in memory, and YAML anchors let a small file in HA's config grow into a huge answer
 (lab 12a: one blueprint took the app to 732 MiB). On the WebSocket the length is checked before
@@ -188,7 +188,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | Dry run: trace counter-check (test builds only) | WS `trace/list`, `trace/get`, `history/history_during_period`, `get_config` |
 | Live changes | WS `subscribe_events` (`state_changed`, `*_registry_updated`) |
 | Dependencies | computed from the flow configs and the members of scenes and groups (no extra API; `search/related` knows no roles and would need one call per entry, so it is only asked about one entity when a group shows no members right now) |
-| Blueprints: list, read (with markers), save, delete, who uses one (admins only) | WS `blueprint/list · substitute · save · delete`, `search/related` (`automation_blueprint`, `script_blueprint`); `blueprint/import` is not used (the browser fetches, HomeAce checks) |
+| Blueprints: list, read (with markers), save, delete, who uses one (admins only) | WS `blueprint/list · substitute · save · delete`, `search/related` (`automation_blueprint`, `script_blueprint`), `validate_config` (whether HA would load a flow, 0.17.2); `blueprint/import` is not used (the browser fetches, HomeAce checks) |
 
 ## Which page to read
 

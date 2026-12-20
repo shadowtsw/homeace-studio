@@ -895,6 +895,7 @@ const es: MessageSchema = {
       no: "falso",
       emptyResult: "(vacío)",
       emptyFormula: "Todavía no hay fórmula.",
+      fromInputs: "se sabe solo en la automatización, depende de {names}.",
       error: "Error:",
       warning: "Aviso:",
       notNow: "No disponible ahora mismo. Guardar funciona igualmente.",
@@ -2194,6 +2195,7 @@ const es: MessageSchema = {
         keepNo:
           "Aquí no es posible: los pasos usan {names}, y un valor por defecto no puede leer ningún ingrediente",
         keepMissing: "Posible cuando el valor fijo de estos pasos esté rellenado",
+        keepUnfinished: "Posible cuando estos pasos estén rellenados",
         made: "«{name}» es ahora un lugar para tus propios pasos, como ingrediente en «{group}».",
         madeEmpty: "Por defecto: vacío, así que ahí no pasa nada.",
         madeKeep: "Si se deja vacío, recibe {steps}.",
@@ -2223,6 +2225,11 @@ const es: MessageSchema = {
       changes: "1 cambio | {count} cambios",
       save: "Guardar en HA",
       blockedMissing: "Aún falta 1 valor fijo. | Aún faltan {count} valores fijos.",
+      blockedUnfinished: "«{name}» aún no está rellenado en el flujo.",
+      blockedUnfinishedMany:
+        "1 paso del flujo aún no está rellenado. | {count} pasos del flujo aún no están rellenados.",
+      blockedUnfinishedPlace:
+        "«{name}» aún no está rellenado en el valor predeterminado de «{place}».",
       saved: "Blueprint guardado.",
       saveFailed: "No se pudo guardar.",
       change: {
@@ -2267,6 +2274,7 @@ const es: MessageSchema = {
       slot: "Lugar para tus propios pasos: {name}",
       formula: "ƒ Fórmula de",
       formulaText: "Texto",
+      formulaChange: "Cambiar",
     },
     fill: {
       kicker: "Nuevo desde el blueprint «{name}»",
@@ -2524,6 +2532,14 @@ const es: MessageSchema = {
           "{names}: la versión {number} tiene un hueco vacío donde ahora hay pasos fijos. Tras cambiar ya no se ejecutan hasta que pongas los tuyos ahí. El estado anterior queda en las versiones de la automatización.",
         runningSave: "En marcha: guardar interrumpe la ejecución",
         runningMove: "En marcha: pasar interrumpe la ejecución",
+        stillUnfinished: "Parada porque la versión {from} está sin terminar; por eso pasa también.",
+        stillRefused:
+          "Parada porque Home Assistant no carga aquí la versión {from}; por eso pasa también.",
+        stillAfterMissing: "Seguirá parada hasta que rellenes allí {names}",
+        stillAfterRefused:
+          "Seguirá parada: Home Assistant no carga aquí la versión {number} ({reason})",
+        refused:
+          "Se queda en la versión {from}: Home Assistant no cargaría aquí la versión {number} ({reason})",
         fits: "Encaja",
         now: "ahora versión {number}",
         moveNone: "Ninguna elegida",
@@ -3381,7 +3397,7 @@ const es: MessageSchema = {
     },
     hints: {
       standStill:
-        "Home Assistant no puede ejecutar estas automatizaciones y scripts porque su blueprint falta, está roto o ahora pide algo nuevo.",
+        "Home Assistant no puede ejecutar estas automatizaciones y scripts porque su blueprint falta, está roto o sin terminar, ahora pide algo nuevo o Home Assistant rechaza los valores.",
       gone: "Usa un dispositivo que ya no existe en Home Assistant, así que no se ejecuta, o solo en parte.",
       unavailable:
         "Usa un dispositivo que ahora mismo no está disponible (batería vacía, sin conexión).",
@@ -3397,6 +3413,9 @@ const es: MessageSchema = {
         missing: "Falta el blueprint «{name}»",
         broken: "El blueprint «{name}» está roto",
         needsInput: "El blueprint «{name}» ahora pide algo nuevo",
+        unfinished: "En el blueprint «{name}», «{step}» aún está sin rellenar",
+        refused: "Home Assistant rechaza lo que resulta aquí del blueprint «{name}»",
+        unknown: "Home Assistant no lo carga con el blueprint «{name}»",
       },
       gone: "Usa lo que ya no existe:",
       unavailable: "No disponible:",
@@ -3415,6 +3434,12 @@ const es: MessageSchema = {
           "Home Assistant no ejecuta esto: no puede cargar el archivo del blueprint «{name}» ({path}).",
         needsInput:
           "Home Assistant no ejecuta esto: el blueprint «{name}» ahora pide algo que aquí falta. Rellénalo y guarda, y volverá a funcionar.",
+        unfinished:
+          "Home Assistant no ejecuta esto: en el blueprint «{name}», «{step}» aún está sin rellenar. En cuanto el paso esté rellenado y guardado allí, volverá a funcionar.",
+        refused:
+          "Home Assistant no ejecuta esto: rechaza lo que resulta del blueprint «{name}» con los valores de aquí ({detail}). Revisa aquí los valores y los pasos propios.",
+        unknown:
+          "Home Assistant no ejecuta esto: no lo ha cargado con el blueprint «{name}». El motivo está en el registro de Home Assistant.",
       },
       fillIn: "Rellenar valor",
       gone: "Este flujo usa {ids}. Home Assistant ya no lo tiene; el flujo lo marca en rojo.",

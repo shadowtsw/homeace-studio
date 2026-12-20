@@ -57,3 +57,29 @@ describe("FormulaResult: „Beobachtet“", () => {
     wrapper.unmount();
   });
 });
+
+describe("FormulaResult in a blueprint (0.17-Fund 72)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.mocked(renderTemplate).mockReset();
+  });
+
+  it("asks HA nothing for a formula that reads an ingredient, and says why", async () => {
+    const wrapper = mount(FormulaResult, {
+      props: { template: "{{ states(lux) }}", canReplace: true, inputs: ["Helligkeit"] },
+      global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+    });
+
+    await vi.advanceTimersByTimeAsync(2000);
+    await flushPromises();
+    expect(renderTemplate).not.toHaveBeenCalled();
+    expect(wrapper.get("[data-formula-state]").text().replace(/\s+/g, " ")).toBe(
+      "Ergebnis jetzt: steht erst in der Automation fest, es hängt von „Helligkeit“ ab.",
+    );
+    wrapper.unmount();
+  });
+});

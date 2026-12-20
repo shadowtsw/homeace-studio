@@ -7,8 +7,10 @@ import type {
   BlueprintRef,
   BlueprintRepository,
   HaBlueprintEntry,
+  ListVerdict,
   SaveBlueprintOptions,
   SubstituteOptions,
+  ValidateOptions,
 } from "./blueprint.repository";
 
 /** `search/related` names the users of a blueprint under its domain. */
@@ -66,6 +68,14 @@ export class HaBlueprintRepository implements BlueprintRepository {
       payload: { item_type: domain + RELATED_SUFFIX, item_id: path },
     });
     return related[domain] ?? [];
+  }
+
+  validate(options: ValidateOptions): Promise<Record<string, ListVerdict>> {
+    return this.ha.call<Record<string, ListVerdict>>({
+      type: HA_COMMAND.validateConfig,
+      payload: options,
+      maxAnswerBytes: HA_FLOW_ANSWER_MAX_BYTES,
+    });
   }
 
   async haVersion(): Promise<string> {

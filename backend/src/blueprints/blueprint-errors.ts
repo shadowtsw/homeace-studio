@@ -33,6 +33,29 @@ export function blueprintNeedsNewerHa(params: {
   );
 }
 
+/**
+ * `BLUEPRINT_VERSION_UNFINISHED`: HA refused a flow because a step of the blueprint itself is not
+ * filled in (0.17.2, Fund 74); HA only says "use_blueprint".
+ */
+export function blueprintVersionUnfinished(
+  name: string,
+  step: string,
+): UnprocessableEntityException {
+  return new UnprocessableEntityException(
+    apiError({
+      message: MESSAGE_ID.blueprintVersionUnfinished,
+      details: { params: { name, step } },
+    }),
+  );
+}
+
+/** HA's words when it refused to save a flow (`FLOW_INVALID`); null for any other error. */
+export function flowInvalidReason(error: unknown): string | null {
+  if (!(error instanceof BadRequestException)) return null;
+  const answer = error.getResponse() as { message?: unknown; params?: { reason?: string } };
+  return answer.message === MESSAGE_ID.flowInvalid ? (answer.params?.reason ?? "") : null;
+}
+
 /** `BLUEPRINT_REFUSED`: the gate's problems with a blueprint text. */
 export function blueprintRefused(problems: GateProblem[]): UnprocessableEntityException {
   return new UnprocessableEntityException(

@@ -206,7 +206,7 @@ export const CATALOG_FR: Catalog = {
   BLUEPRINT_BUSY: "D'autres blueprints sont en cours de vérification. Réessayez dans un instant.",
   BLUEPRINT_PATH_INVALID: "« {path} » ne convient pas comme nom de fichier.",
   BLUEPRINT_EXISTS: "« {path} » existe déjà.",
-  BLUEPRINT_INVALID: "Home Assistant n'accepte pas ce blueprint : {reason}",
+  BLUEPRINT_INVALID: "Home Assistant n’accepte pas ce blueprint : {reason}",
   BLUEPRINT_IN_USE: "« {path} » est encore utilisé et ne peut pas être supprimé.",
   BLUEPRINT_SAVED: "Blueprint enregistré.",
   BLUEPRINT_DELETED: "Blueprint supprimé.",
@@ -238,6 +238,18 @@ export const CATALOG_FR: Catalog = {
     "Le fichier de ce blueprint a été modifié en dehors de HomeAce et ne peut plus être lu. Rien n'a été enregistré ; veuillez revérifier : enregistrer l'écrase.",
   BLUEPRINT_ON_OTHER_VERSION:
     "« {entityId} » tourne désormais sur une autre version de ce blueprint, par exemple après un enregistrement dans une autre fenêtre. Rien n’a été enregistré ; veuillez revérifier et enregistrer.",
+  BLUEPRINT_UNFINISHED:
+    "Une étape du déroulement n’est pas encore remplie ({step}). Home Assistant ne chargerait aucune automatisation avec elle. Rien n’a été enregistré.",
+  BLUEPRINT_VERSION_UNFINISHED:
+    "Une étape du blueprint « {name} » n’est pas encore remplie ({step}). D’ici là, Home Assistant ne charge rien de ce qui en est issu. Remplissez-la dans le blueprint et enregistrez-le.",
+  BLUEPRINT_NOT_CHECKED:
+    "Home Assistant n’a pas répondu ; impossible donc de vérifier si les automatisations fonctionnent avec la nouvelle version. Rien n’a été enregistré ; réessayez dans un instant.",
+  BLUEPRINT_GOES_ALONG_REFUSED:
+    "Avec la nouvelle version, « {entityId} » s’arrêterait. Home Assistant la refuse : {reason}. Rien n’a été enregistré ; veuillez revérifier et enregistrer.",
+  BLUEPRINT_CANNOT_STAY:
+    "« {entityId} » ne peut pas rester sur la version actuelle. Home Assistant la refuse : {reason}. Rien n’a été enregistré ; veuillez revérifier et enregistrer.",
+  BLUEPRINT_SWITCH_REFUSED:
+    "Home Assistant n'accepte pas « {entityId} » sur la copie de la version précédente : {reason}. La nouvelle version n’est pas enregistrée, tout continue comme avant.",
   HELPER_NOT_DELETABLE:
     "{entityId} ne peut pas être supprimé ici. Pour l'instant, supprimez les entrées de type modèle et groupe dans Home Assistant.",
 };

@@ -17,7 +17,7 @@ import type { BlockChip, DisplayBlock, DisplayFlow, StateSource } from "@/types/
 import { mapChips } from "@/utils/flow/quietChips";
 import { toDisplayFlow, type ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
 
-import { formulaInputs } from "./formulaInputs";
+import { formulaChip } from "./formulaInputs";
 
 // Where the ingredients stand in a shown flow, named here as well
 export { countBlocks, placesIn, type RecipePlace } from "./recipePlaces";
@@ -248,8 +248,7 @@ export function recipeDisplayFlow({
       const key = found[1] ?? "";
       return { ...item, text: names[key] ?? key, items: undefined, input: key };
     }
-    const formula = formulaInputs({ text: item.text, byVariable });
-    return formula.length > 0 ? { ...item, formula } : item;
+    return formulaChip({ chip: item, byVariable, names });
   };
   // "Ausgelöst durch" (0.17.0, G2): the places in the triggers' sentences by their names; an ID an
   // ingredient gives (`id: !input …`) is that ingredient's place, not one no trigger has

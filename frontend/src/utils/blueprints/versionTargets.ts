@@ -2,7 +2,10 @@ import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { defaultSteps, placesOf } from "@/core/blueprints/recipe/ownEdit";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { valueAt } from "@/core/blueprints/import/tree";
-import type { OwnVersionRow, UpdatePlan, UpdatePlanRow } from "@/services/blueprintsService";
+import type { OwnVersionRow } from "@/services/blueprintsService";
+import type { UpdatePlan, UpdatePlanRow } from "@/types/ownPlan";
+
+import { haHints, isStuck, type HaHint } from "./stuckRows";
 
 /**
  * What a new version means for one automation (dialog "Für welche Automationen soll Version N
@@ -35,15 +38,21 @@ export type TargetHint =
   | { kind: typeof TARGET_HINT.unused; names: string[] }
   | { kind: typeof TARGET_HINT.lostSteps; names: string[] }
   | { kind: typeof TARGET_HINT.emptiedSteps; names: string[] }
-  | { kind: typeof TARGET_HINT.running };
+  | { kind: typeof TARGET_HINT.running }
+  | HaHint;
 
 export type TargetRow = {
   entityId: string;
   /** The version it runs on now. */
   from: number;
   hints: TargetHint[];
-  /** A missing required value: never picked, so nothing stands still (owner 07.12., E3 c). */
+  /**
+   * False: the choice is fixed. A missing required value, or HA would not load it: never picked, so
+   * nothing stands still (owner 07.12., E3 c); `goesAlong`: always picked.
+   */
   canPick: boolean;
+  /** Stands still now and cannot stay on the version so far (0.17.2, Fund 74). */
+  goesAlong?: boolean;
 };
 
 /** Ingredient names by key; an unknown key stays as it is. */
@@ -94,10 +103,11 @@ export function targetRows({
 }): TargetRow[] {
   return plan.map((row) => {
     const hints: TargetHint[] = [];
-    if (row.missing.length > 0) {
-      hints.push({ kind: TARGET_HINT.missing, names: namesOf(row.missing, next) });
-    }
     const was = before(row.number);
+    const goesAlong = isStuck(row);
+    const missing = namesOf(row.missing, next);
+    hints.push(...haHints({ row, was, missing }));
+    if (missing.length > 0 && !goesAlong) hints.push({ kind: TARGET_HINT.missing, names: missing });
     const isSlot = (key: string) =>
       was?.ingredients.some((item) => item.key === key && item.field === FIELD_KIND.slot) ?? false;
     const lost = row.unused.filter(isSlot);
@@ -110,21 +120,34 @@ export function targetRows({
     if (unused.length > 0) hints.push({ kind: TARGET_HINT.unused, names: namesOf(unused, was) });
     if (running.has(row.entityId)) hints.push({ kind: TARGET_HINT.running });
     if (hints.length === 0) hints.push({ kind: TARGET_HINT.fits });
-    return { entityId: row.entityId, from: row.number, hints, canPick: row.missing.length === 0 };
+    const isFine = missing.length === 0 && (row.refusal ?? null) === null;
+    const { entityId, number: from } = row;
+    return {
+      entityId,
+      from,
+      hints,
+      canPick: isFine && !goesAlong,
+      ...(goesAlong && { goesAlong }),
+    };
   });
 }
 
 /**
  * Picked at the start: every row that can be, except one whose steps would stop (0.17 point 6, an
  * emptied place since 0.17-Fund 15):
- * left alone it keeps running them on its version; a click still picks it.
+ * left alone it keeps running them on its version; a click still picks it. One that stands still
+ * goes along in any case.
  */
 export function startPicks(rows: readonly TargetRow[]): Set<string> {
   const losesSteps = (row: TargetRow) =>
     row.hints.some(
       (hint) => hint.kind === TARGET_HINT.lostSteps || hint.kind === TARGET_HINT.emptiedSteps,
     );
-  return new Set(rows.filter((row) => row.canPick && !losesSteps(row)).map((row) => row.entityId));
+  return new Set(
+    rows
+      .filter((row) => row.goesAlong || (row.canPick && !losesSteps(row)))
+      .map((row) => row.entityId),
+  );
 }
 
 /**
@@ -221,8 +244,7 @@ export function footerNoticesOf({
   notices: PlanNotice[];
   hasDialog: boolean;
 }): PlanNotice[] {
-  const isAsked = (notice: PlanNotice) =>
-    notice.kind === "outside" || notice.kind === "unreadable";
+  const isAsked = (notice: PlanNotice) => notice.kind === "outside" || notice.kind === "unreadable";
   return notices.filter((notice) => notice.kind !== "behind" && !(hasDialog && isAsked(notice)));
 }
 

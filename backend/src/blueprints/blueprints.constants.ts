@@ -47,6 +47,12 @@ export const BLUEPRINT_PATH_MAX_LENGTH = 300;
 export const BLUEPRINT_BODY_LIMIT = "4mb";
 
 /**
+ * The largest filled-in flow HA is asked about (`validate_config`): HA takes messages up to 4 MB and
+ * drops the whole connection over a bigger one.
+ */
+export const FLOW_CHECK_MAX_BYTES = 2 * 1024 * 1024;
+
+/**
  * The shape a body of the blueprint routes may have, counted in its raw text before it is parsed
  * (blueprint-body-shape.ts). The global ValidationPipe walks every body before any handler, and
  * class-transformer removes doubled keys with one `indexOf` per key: its time grows with the square

@@ -235,6 +235,18 @@ export const CATALOG_ES: Catalog = {
     "El archivo de este blueprint se cambió fuera de HomeAce y ya no se puede leer. No se ha guardado nada; revísalo de nuevo: guardar lo sobrescribe.",
   BLUEPRINT_ON_OTHER_VERSION:
     "“{entityId}” ahora funciona con otra versión de este blueprint, por ejemplo tras guardar en otra ventana. No se ha guardado nada; revísalo y guarda de nuevo.",
+  BLUEPRINT_UNFINISHED:
+    "Un paso del flujo aún no está rellenado ({step}). Home Assistant no cargaría ninguna automatización con él. No se ha guardado nada.",
+  BLUEPRINT_VERSION_UNFINISHED:
+    "Un paso del blueprint “{name}” aún no está rellenado ({step}). Hasta entonces, Home Assistant no carga nada creado a partir de él. Rellénalo en el blueprint y guárdalo.",
+  BLUEPRINT_NOT_CHECKED:
+    "Home Assistant no ha respondido, así que no se pudo comprobar si las automatizaciones funcionan con la nueva versión. No se ha guardado nada; inténtalo de nuevo en un momento.",
+  BLUEPRINT_GOES_ALONG_REFUSED:
+    "Con la nueva versión, “{entityId}” dejaría de funcionar. Home Assistant la rechaza: {reason}. No se ha guardado nada; revísalo y guarda de nuevo.",
+  BLUEPRINT_CANNOT_STAY:
+    "“{entityId}” no puede quedarse en la versión actual. Home Assistant la rechaza ahí: {reason}. No se ha guardado nada; revísalo y guarda de nuevo.",
+  BLUEPRINT_SWITCH_REFUSED:
+    "Home Assistant no acepta “{entityId}” en la copia de la versión anterior: {reason}. La nueva versión no se ha guardado, todo sigue como antes.",
   HELPER_NOT_DELETABLE:
     "{entityId} no se puede eliminar aquí. Por ahora, elimina los ayudantes de plantilla y de grupo en Home Assistant.",
 };

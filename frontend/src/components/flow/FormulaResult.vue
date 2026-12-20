@@ -35,7 +35,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, toRef } from "vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useFormulaResult } from "@/composables/templates/useFormulaResult";
@@ -55,6 +55,8 @@ const MAX_UNKNOWN = 3;
 const props = defineProps<{
   template: string;
   canReplace: boolean;
+  /** In a blueprint: the ingredients the formula reads. Their values come with each automation. */
+  inputs?: string[];
 }>();
 
 const emit = defineEmits<{ replace: [from: string, to: string] }>();
@@ -62,7 +64,9 @@ const emit = defineEmits<{ replace: [from: string, to: string] }>();
 const { t, locale } = useI18n();
 const lookups = useLookupsStore();
 
-const { result } = useFormulaResult(toRef(props, "template"));
+/** With an ingredient in it HA would only answer "undefined": nothing is asked then. */
+const hasInputs = computed(() => (props.inputs ?? []).length > 0);
+const { result } = useFormulaResult(computed(() => (hasInputs.value ? "" : props.template)));
 
 /** IDs HA does not have, each with the closest one it has (at most three letters away). */
 const unknown = computed(() => {
@@ -81,6 +85,10 @@ const unknown = computed(() => {
 });
 
 const resultLine = computed((): string => {
+  if (hasInputs.value) {
+    const names = (props.inputs ?? []).map((name) => t("blueprints.own.quoted", { name }));
+    return t("flow.formula.fromInputs", { names: names.join(", ") });
+  }
   const current = result.value;
   switch (current.state) {
     case "empty":
