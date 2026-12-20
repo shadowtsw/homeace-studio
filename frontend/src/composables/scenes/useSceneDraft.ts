@@ -9,7 +9,7 @@ import { domainOf, type SceneValue } from "@/utils/sceneValues";
 const same = (first: unknown, second: unknown): boolean =>
   JSON.stringify(first) === JSON.stringify(second);
 
-const valuesOf = (result: SceneView): SceneEntities =>
+export const valuesOf = (result: SceneView): SceneEntities =>
   Object.fromEntries(result.devices.map((d) => [d.entityId, d.values ?? {}]));
 
 /**

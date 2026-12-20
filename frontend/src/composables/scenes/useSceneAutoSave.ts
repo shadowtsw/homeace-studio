@@ -3,11 +3,13 @@ import { useI18n } from "vue-i18n";
 
 import { isChangedInHa } from "@/services/api";
 import { saveScene, type SceneView } from "@/services/scenesService";
-import type { SentDraft } from "@/utils/drafts";
 import { useDraftsStore, type SceneEntities } from "@/stores/draftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useVersionsStore } from "@/stores/versionsStore";
+import type { SentDraft } from "@/utils/drafts";
+
+import { valuesOf } from "./useSceneDraft";
 
 /** With automatic saving on, a scene is saved this long after the last edit. */
 const AUTO_SAVE_DELAY_MS = 1000;
@@ -108,6 +110,29 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
     const hasNewerEdits = isAutoSave.value && isDirty.value && loadedId.value === entityId;
     if (hasNewerEdits && isLeaving) void autoSave();
     else if (hasNewerEdits) schedule();
+    else if (isAutoSave.value && loadedId.value !== entityId) void saveKept(entityId);
+  }
+
+  /**
+   * Another scene opened while this one saved, with edits made meanwhile: they wait as a draft
+   * (0.17.3, Fund 67). The editor shows the other scene now, so they go from the draft, and the
+   * list loses its dot. A refusal leaves the draft as it is: nothing is lost, the dot stays.
+   */
+  async function saveKept(entityId: string): Promise<void> {
+    const kept = drafts.scenes[entityId];
+    if (!kept || kept.isSending) return;
+
+    const sending = drafts.sendScene(entityId);
+    try {
+      const result = await loadOrder.save({
+        entityId,
+        send: () => saveScene({ entityId, entities: kept.value, base: kept.base }),
+      });
+      sending.saved(valuesOf(result));
+      void versions.noteSaved(entityId);
+    } catch {
+      sending.failed();
+    }
   }
 
   /**
