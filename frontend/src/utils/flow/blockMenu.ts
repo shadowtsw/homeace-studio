@@ -16,10 +16,13 @@ export function blockChange({
   action,
   listPath,
   index,
+  name,
 }: {
   action: string;
   listPath: ConfigPath;
   index: number;
+  /** What the block is called, for "„…“ gelöscht". */
+  name: string;
 }): FlowChange | null {
   switch (action) {
     case BLOCK_ACTION.up:
@@ -31,7 +34,7 @@ export function blockChange({
     case BLOCK_ACTION.toggle:
       return { type: "toggle", listPath, index };
     case BLOCK_ACTION.remove:
-      return { type: "remove", listPath, index };
+      return { type: "remove", listPath, index, name };
     default:
       return null;
   }

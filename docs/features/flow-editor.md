@@ -317,7 +317,7 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   takes the key out). No "Umbenennen" or "Notiz" like HA (owner 18.12.: later, as "Beschreibung").
 - **Löschen like a block's:** no question; its second line says beforehand what goes ("Mit 6 Bausteinen
   darin.", in an own blueprint also the ingredients, `removeNote` with the branch's path); the message
-  "Gelöscht" brings it back ([Copy and delete at the row](#copy-and-delete-at-the-row)). After "Sonst"
+  "„Option 2“ gelöscht" brings it back ([Copy and delete at the row](#copy-and-delete-at-the-row)). After "Sonst"
   went, "+ Sonst" is offered again. A branch has no buttons of its own at the row, only its ⋮: the
   owner's rule of 19.12. was measured for blocks.
 - **The last option stays:** its "Löschen" is grey with the reason ("Eine Option bleibt: …", like the
@@ -888,8 +888,12 @@ Owner, 19.12.2026 (0.17.1): copying and deleting took two clicks, through the �
 - **Own blueprint:** what goes along ("Damit fällt auch „Lampe“ weg.") is said on the trash before the
   click, as its tooltip and label. It is worked out once the pointer or the focus is there
   (`hasNote`): it looks through the whole recipe.
-- **"Gelöscht" with "Rückgängig"** (`flowUndoStore`), after a block, an option or "Sonst" went, by the
-  trash or the ⋮, in the flow editor, an own blueprint and a place for own steps. Every owner of a
+- **"„Licht Küche“ gelöscht" with "Rückgängig"** (`flowUndoStore`), after a block, an option or "Sonst"
+  went, by the trash or the ⋮, in the flow editor, an own blueprint and a place for own steps. The name
+  (0.17.2, before only "Gelöscht") is the one at the pointer while dragging (`useBlockName`: the block's
+  description, else its title with its values, without what is still missing), for a branch its label; it
+  travels in the change (`name` of `remove` and of the `set` that takes "Sonst"). In one line and at most
+  60 letters (`shortName`). Every owner of a
   flow tells the store **every** change with `changed`, before the folded blocks follow it
   (`FlowView` sends the change to its owner first, then `folds.follow`). "Sonst" is a `set` to
   `undefined`; `isBranch` tells it from a value that goes.

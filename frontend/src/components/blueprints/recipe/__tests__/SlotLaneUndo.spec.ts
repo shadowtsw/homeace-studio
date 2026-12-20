@@ -96,9 +96,12 @@ describe("„Rückgängig“ in a place for own steps (0.17.1)", () => {
     const folds = useFlowFoldsStore();
     const flowId = `${FLOW_ID}#after`;
     folds.setFolded({ flowId, places: ["actions.1"] });
+    const title = t.wrapper.get('[data-block-id="slot:after:actions.1"] .flow-block__title').text();
     await t.remove(1);
     expect(t.steps()).toEqual([stepA, stepB]);
     expect(folds.foldedOf(flowId).size).toBe(0);
+    // Named as the step stands in the place (0.17.2)
+    expect(t.toasts.toasts[0]?.text).toBe(`„${title}“ gelöscht`);
 
     await t.undo();
 

@@ -74,7 +74,9 @@ afterEach(() => {
 
 describe("copy and trash at a block's row (0.17.1)", () => {
   it("stand before the ⋮, say what they do and do what its lines do", async () => {
-    const { buttons, changes } = setup();
+    const { wrapper, buttons, changes } = setup({
+      adapt: withBlock({ title: "Warten", chips: [] }),
+    });
 
     expect(buttons().map((button) => button.attributes("title"))).toEqual([
       de.flow.block.duplicate,
@@ -86,9 +88,12 @@ describe("copy and trash at a block's row (0.17.1)", () => {
     }
     await buttons()[0]?.trigger("click");
     await buttons()[1]?.trigger("click");
+    // "„…“ gelöscht" names the block as its row does
+    const name = wrapper.find('[data-block-id="actions.1"] .flow-block__title').text();
+    expect(name).not.toBe("");
     expect(changes()).toEqual([
       { type: "duplicate", listPath: ["actions"], index: 1 },
-      { type: "remove", listPath: ["actions"], index: 1 },
+      { type: "remove", listPath: ["actions"], index: 1, name },
     ]);
   });
 

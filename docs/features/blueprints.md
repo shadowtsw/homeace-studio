@@ -468,7 +468,7 @@ variable the entity it had (review 16.12., finding 12). The dialog then says "l�
 **Editing an own blueprint** (E, E2): the recipe page of an own blueprint is editable at once
 (`ownBlueprint.draftFor`). The flow uses the app's flow editor on the marker flow; each change goes
 back through `unmarkedFlow` to `!input`, ingredients without a place drop out (`dropUnused`, a
-toast names them; after "Löschen" in the one message "Gelöscht. …" with "Rückgängig", 0.17.1, which
+toast names them; after "Löschen" in the one message "„…“ gelöscht. …" with "Rückgängig", 0.17.1, which
 brings step and ingredients back to their old places: `ownPutBack`, see
 [flow-editor.md](flow-editor.md#copy-and-delete-at-the-row)). A new step asks "Welche Zutat?" for its thing. The mode row ("Wird sie erneut
 ausgelöst, während sie läuft") above the flow writes `mode` into the draft (`setRunMode` via
