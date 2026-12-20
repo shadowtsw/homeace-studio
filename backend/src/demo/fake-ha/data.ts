@@ -3,6 +3,7 @@ import type {
   HaArea,
   HaCategory,
   HaConfigEntry,
+  HaContext,
   HaDevice,
   HaEntityRegistryEntry,
   HaLabel,
@@ -12,6 +13,7 @@ import { DEMO_EVENT_DELAY_MS, DEMO_LIMITS } from "../demo.constants";
 import type { DemoEntity, DemoHome } from "../demo-home";
 import { seedBlueprints } from "./blueprints";
 import type { GroupEntry, GroupFlow } from "./groups";
+import type { DemoRun } from "./runs";
 import type { TemplateEntry } from "./template-helpers";
 import type { EventHandler, FlowKind, Payload } from "./shared";
 
@@ -28,6 +30,8 @@ export type FakeHaData = {
   /** scenes.yaml by scene id. */
   readonly sceneConfigs: Map<string, Payload>;
   readonly flowConfigs: Map<FlowKind, Map<string, Payload>>;
+  /** Runs in progress and waiting ones by "<kind>.<key>", in the order they were started. */
+  readonly runs: Map<string, DemoRun[]>;
   /** Blueprint files below `blueprints/<domain>/` by path, as parsed trees. */
   readonly blueprints: Map<FlowKind, Map<string, Payload>>;
   readonly handlers: Map<string, EventHandler[]>;
@@ -76,6 +80,7 @@ export function createData(home: DemoHome): FakeHaData {
       ["automation", new Map()],
       ["script", new Map()],
     ]),
+    runs: new Map<string, DemoRun[]>(),
     blueprints: seedBlueprints(),
     handlers: new Map<string, EventHandler[]>(),
     devices: new Map<string, HaDevice>(),
@@ -160,11 +165,14 @@ export function setState({
   entityId,
   value,
   attributes = {},
+  context,
 }: {
   ha: FakeHaData;
   entityId: string;
   value: string;
   attributes?: Payload;
+  /** What changed it, where somebody asks (runs). */
+  context?: HaContext;
 }): void {
   const oldState = ha.states.get(entityId);
 
@@ -174,6 +182,7 @@ export function setState({
     ...oldState,
     state: value,
     attributes: { ...oldState.attributes, ...attributes },
+    context,
   };
   ha.states.set(entityId, newState);
   emit({

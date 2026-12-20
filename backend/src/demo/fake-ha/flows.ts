@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { HaCommandError } from "../../ha/ha-command.error";
 import { HaRestError } from "../../ha/ha-rest.service";
 import { HA_REST_PATH } from "../../ha/ha.constants";
@@ -7,6 +8,7 @@ import { emit, type FakeHaData } from "./data";
 import { loadError, showLoaded } from "./loading";
 import { addEntity, freeEntityId, removeEntity, requireEntity } from "./registry";
 import { requireRoom, requireSmallConfig } from "./limits";
+import { stopDemoRuns } from "./runs";
 import {
   ERROR_CODE,
   HTTP_BAD_REQUEST,
@@ -37,7 +39,10 @@ export function readFlow({ ha, path }: { ha: FakeHaData; path: string }): unknow
   return config ? structuredClone(config) : null;
 }
 
-/** REST POST: saves an automation or script; a new key creates its entity. */
+/**
+ * REST POST: saves an automation or script; a new key creates its entity. Like HA, a changed one
+ * starts afresh: what it was doing ends.
+ */
 export function saveFlow({
   ha,
   path,
@@ -65,6 +70,11 @@ export function saveFlow({
   );
   if (!existing) requireRoom({ ha, kind: "entries" });
 
+  const before = ha.flowConfigs.get(kind)?.get(key);
+  if (existing && !isDeepStrictEqual(before, config)) {
+    stopDemoRuns({ ha, entityId: existing.entity_id });
+  }
+
   ha.flowConfigs.get(kind)?.set(key, config);
   const name = typeof config.alias === "string" && config.alias ? config.alias : key;
 
@@ -89,17 +99,18 @@ export function saveFlow({
   return { result: "ok" };
 }
 
-/** REST DELETE: removes an automation or script and its entity. */
+/** REST DELETE: removes an automation or script and its entity; its runs end. */
 export function deleteFlow({ ha, path }: { ha: FakeHaData; path: string }): void {
   const { kind, key } = parseFlowPath(path);
   const configs = ha.flowConfigs.get(kind);
 
   if (!configs?.has(key)) throw new HaRestError(HTTP_NOT_FOUND, "Resource not found");
 
-  configs.delete(key);
   const entry = [...ha.registry.values()].find(
     (item) => item.platform === kind && item.unique_id === key,
   );
+  if (entry) stopDemoRuns({ ha, entityId: entry.entity_id });
+  configs.delete(key);
 
   if (entry) removeEntity({ ha, entityId: entry.entity_id });
 }

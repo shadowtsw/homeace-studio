@@ -7,11 +7,23 @@ import { HaCommandError } from "../ha/ha-command.error";
 import { HA_ERROR_CODE } from "../ha/ha.constants";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
-import { CATEGORY_SCOPE_BY_KIND, ENTRY_REPOSITORY, SERVICE_BY_ACTION } from "./entries.constants";
+import {
+  CATEGORY_SCOPE_BY_KIND,
+  ENTRY_REPOSITORY,
+  RUN_KINDS,
+  SERVICE_BY_ACTION,
+} from "./entries.constants";
 import { applyExtras, withExtras } from "./entry-extras";
-import type { Entry, EntryAction, EntryChanges, EntryDetails } from "./entry.model";
+import {
+  ENTRY_ACTION,
+  type Entry,
+  type EntryAction,
+  type EntryChanges,
+  type EntryDetails,
+} from "./entry.model";
 import { hasChanges, normalizeChanges, refused, withoutAreaRule } from "./registry-changes";
 import type { EntryRepository } from "./repositories/entry.repository";
+import { FlowRunsService } from "./runs/flow-runs.service";
 
 export type EntryExtras = { isFavorite?: boolean; note?: string | null };
 
@@ -42,6 +54,7 @@ export class EntriesService {
     @Inject(ENTRY_REPOSITORY) private readonly entries: EntryRepository,
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
     private readonly categories: CategoriesService,
+    private readonly flowRuns: FlowRunsService,
   ) {}
 
   /** All automations, scripts, scenes and helpers with the user's extras, sorted by name. */
@@ -107,12 +120,17 @@ export class EntriesService {
   }
 
   /**
-   * Runs an action, e.g. switches an automation off or runs a script.
+   * Runs an action, e.g. switches an automation off or runs a script. Running an automation or script
+   * answers once it has started and throws when HA refused it ({@link FlowRunsService.start}).
    *
    * @throws BadRequestException `ENTRY_ACTION_UNSUPPORTED` when the domain has no such action.
    */
   async runAction({ entityId, action }: RunActionOptions): Promise<void> {
     const entry = await this.requireEntry(entityId);
+    if (action === ENTRY_ACTION.run && RUN_KINDS.has(entry.kind)) {
+      return this.flowRuns.start(entry);
+    }
+
     const service = SERVICE_BY_ACTION[action][entry.domain];
 
     if (!service) {

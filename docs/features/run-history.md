@@ -55,8 +55,11 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
   call writes `trace.stored_traces` (`keepRunsAsSet` in `useCreateActions`). With HA's default (5)
   nothing is written, so the config stays as HA would create it.
 - The demo has invented traces: `backend/src/demo/demo-traces.ts`. "Ausführen" adds a run by hand that
-  runs for 2 s and then counts each top-level action as done (`fake-ha/runs.ts`, the demo runs nothing);
-  it keeps `trace.stored_traces` runs (5 without), like HA.
+  runs for 2 s, or as long as its top-level delays (at most 1 h), and then counts each top-level action
+  as done (`fake-ha/runs.ts`, the demo runs nothing); it keeps `trace.stored_traces` runs (5 without),
+  like HA. The mode counts as in HA (0.17.2): `single` and a full `queued` / `parallel` refuse a start
+  (a run "failed_single" / "failed_max_runs" in the history, the state stays), `restart` ends the old
+  run, `queued` waits. Switching off, saving a change and deleting end the runs.
 - **Who started a run** (`start.by`, `startedBy` in `trace-mapper.ts`): a step `trigger/N` → `trigger`.
   A run by hand ("Ausführen", `automation.trigger`) has the step `trigger` **without a number** and a
   `parent_id` (the context of the service call), so that step is checked before the context →

@@ -16,12 +16,18 @@ export const KIND_BY_DOMAIN: Partial<Record<string, EntryKind>> = {
   scene: ENTRY_KIND.scene,
 };
 
+/** Kinds with runs: "run" goes its own way for them (`runs/flow-runs.service.ts`). */
+export const RUN_KINDS: ReadonlySet<EntryKind> = new Set([
+  ENTRY_KIND.automation,
+  ENTRY_KIND.script,
+]);
+
 /**
  * Which HA service an action calls, per domain. Domains not listed do not support the action.
- * "run" triggers an automation even if its conditions are not met, like HA's "Run actions".
+ * "run" on automations and scripts is not here, see {@link RUN_KINDS}.
  */
 export const SERVICE_BY_ACTION: Record<EntryAction, Partial<Record<string, string>>> = {
-  run: { automation: "trigger", script: "turn_on", scene: "turn_on", input_button: "press" },
+  run: { scene: "turn_on", input_button: "press" },
   turnOn: { automation: "turn_on", input_boolean: "turn_on" },
   turnOff: { automation: "turn_off", input_boolean: "turn_off", script: "turn_off" },
 };

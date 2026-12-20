@@ -2367,7 +2367,7 @@ export default {
         /** Heading of things in no folder in the fill list, with their area (0.17.1, Fund 53). */
         groupNoFolder: "{name} · ohne Ordner",
         /** After "Nicht gefiltert ·" in the line under the search (0.17-Fund 5, 7). */
-        narrowHint: "Bereich links wählen grenzt ein.",
+        narrowHint: "Ordner oder Bereich links wählen grenzt ein.",
         /** The line under the search (0.17-Fund 7): which filter the navigation sets, always shown. */
         filteredArea: "Gefiltert: Bereich „{name}“",
         filteredFolder: "Gefiltert: Ordner „{name}“",
@@ -3150,6 +3150,11 @@ export default {
       tileTaken: "Ist schon in „{name}“",
       tileMisfit: "Passt nicht zu „{name}“",
       tileNoThing: "„{name}“ nimmt nichts aus der Liste",
+      /** The open entry on a tile of its own values (0.17.2). */
+      tileSelf: {
+        automation: "Das ist diese Automation selbst.",
+        script: "Das ist dieses Skript selbst.",
+      },
       moving: "Wartet: es wird gerade verschoben",
       alreadyIn: "Liegt schon in „{name}“ | Alle {count} liegen schon in „{name}“",
       /** Dropped on "Ohne Bereich" (0.17.1, Fund 48): nothing to take away. */

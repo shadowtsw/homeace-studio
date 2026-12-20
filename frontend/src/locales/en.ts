@@ -2331,7 +2331,7 @@ const en: MessageSchema = {
         /** Heading of things in no folder in the fill list, with their area (0.17.1, Fund 53). */
         groupNoFolder: "{name} · no folder",
         /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
-        narrowHint: "Choosing an area on the left narrows it down.",
+        narrowHint: "Choosing a folder or an area on the left narrows it down.",
         filteredArea: 'Filtered: area "{name}"',
         filteredFolder: 'Filtered: folder "{name}"',
         notFiltered: "Not filtered",
@@ -3104,6 +3104,11 @@ const en: MessageSchema = {
       tileTaken: "Already in “{name}”",
       tileMisfit: "Does not fit “{name}”",
       tileNoThing: "“{name}” takes nothing from the list",
+      /** The open entry on a tile of its own values (0.17.2). */
+      tileSelf: {
+        automation: "This is the automation itself.",
+        script: "This is the script itself.",
+      },
       moving: "Waiting: a move is under way",
       alreadyIn: "Already in “{name}” | All {count} are already in “{name}”",
       /** Dropped on "Ohne Bereich" (0.17.1, Fund 48): nothing to take away. */

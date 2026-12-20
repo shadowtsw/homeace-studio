@@ -62,7 +62,7 @@ describe("the filter line under the search while filling in (0.17-Fund 7)", () =
 
   it("says it is not filtered under Alle, and how to narrow", () => {
     const { wrapper } = setup(CATEGORY_FILTER.all);
-    expect(lineOf(wrapper)).toBe("Nicht gefiltert · Bereich links wählen grenzt ein.");
+    expect(lineOf(wrapper)).toBe("Nicht gefiltert · Ordner oder Bereich links wählen grenzt ein.");
     expect(wrapper.find("[data-fill-filter-everywhere]").exists()).toBe(false);
   });
 

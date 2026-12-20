@@ -26,6 +26,7 @@ import { SCHEDULE_CHECKS } from "./checks-schedules.mjs";
 import { SWITCH_AS_CHECKS } from "./checks-switch-as.mjs";
 import { TEMPLATE_CHECKS } from "./checks-templates.mjs";
 import { HOME_CHECKS } from "./checks-home.mjs";
+import { RUN_CHECKS } from "./checks-runs.mjs";
 import { runChecks } from "./checks.mjs";
 import { waitForHa } from "./clients.mjs";
 import {
@@ -98,6 +99,7 @@ async function main() {
   const checks = [
     ...FLOW_CHECKS,
     ...HOME_CHECKS,
+    ...RUN_CHECKS,
     ...ENTITY_CHECKS,
     ...GROUP_CHECKS,
     ...SWITCH_AS_CHECKS,

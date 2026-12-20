@@ -10,7 +10,7 @@ rows and the properties tab.
 
 | Action | Entries | Backend |
 | --- | --- | --- |
-| Run | automation, script, scene, `input_button` (`ACTION_DOMAINS.run`) | `POST /api/entries/:id/run` → `SERVICE_BY_ACTION` |
+| Run | automation, script, scene, `input_button` (`ACTION_DOMAINS.run`) | `POST /api/entries/:id/run` → `FlowRunsService` for automation and script, else `SERVICE_BY_ACTION` |
 | On / off switch | automation, `input_boolean` (both directions needed; `canToggle`) | `/turn-on`, `/turn-off` (script: off = stop) |
 | Favorite, note | every entry (overlay) | `PATCH /api/entries/:id/extras` (`entry-extras.ts`) |
 | Name, icon, area, labels, aliases, hidden, disabled | registry entries | `PATCH /api/entries/:id` (only the changed fields) |
@@ -31,11 +31,18 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
 | Enabled / hidden / aliases (rows of `SettingsRow`, the same for plain entities in `EntityVisibilityForm.vue`) | `components/entries/detail/EntryVisibilityForm.vue`, `VisibilityAliases.vue` |
 | Inline name input (list row, title, folders, areas) | `components/common/InlineNameInput.vue`. Enter or blur saves, Esc cancels |
 | Entries, update, extras, actions | `backend/src/entries/entries.service.ts`, `entries.controller.ts`, `entry-extras.ts` |
+| "Ausführen" of an automation or script: begun, refused or failed (0.17.2) | `backend/src/entries/runs/` (`flow-runs.service.ts`, `run-refusal.ts` pure) |
 | Entity ID rename | `backend/src/rename/rename.service.ts`, `entity-id.ts` (pure: `countEntityId`, `replaceEntityId`) |
 | Duplicate | `backend/src/duplicate/duplicate.service.ts` |
 
 ## Behavior
 
+- **Run (0.17.2):** "„…“ ausgeführt" comes as soon as HA has begun the run, also when it goes on for
+  hours. Refused because it runs already and its mode takes no other one: "„…“ läuft schon und wurde
+  nicht noch einmal gestartet." (`ENTRY_ALREADY_RUNNING`), shown like every answer of the backend that
+  says no. HA started nothing because it could not load the automation or its variables fail: "„…“ wurde
+  nicht gestartet. Der Grund steht im Protokoll von Home Assistant." (`ENTRY_NOT_STARTED`). The battery message's "Ausführen" goes the same way. How it knows:
+  [api.md](../api.md#post-apientriesentityidrun--turn-on--turn-off). Click case 119.
 - **Rename (name):** saved in HA with "Rückgängig" in the toast (`toastStore.show(text, tone, undo)`).
 - **Entity ID:** the dialog lists every reference first (flows with a count, members of scenes and
   groups). The registry rename moves history and statistics along. Favorite, note and ignored findings move
@@ -56,7 +63,8 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
 
 ## Pitfalls
 
-- `ACTION_DOMAINS` (frontend `constants/entries.ts`) and `SERVICE_BY_ACTION` (backend) must stay in step.
+- `ACTION_DOMAINS` (frontend `constants/entries.ts`) and `SERVICE_BY_ACTION` with `RUN_KINDS` (backend)
+  must stay in step.
 - **HA remembers deleted entities by key.** Deleting a script, a scene or a stored helper keeps its registry
   settings in HA (30 days for YAML and stored entities): name, icon, area, labels, folder, voice aliases,
   hidden, disabled, entity ID. The next entity with the same domain, platform and unique ID gets them

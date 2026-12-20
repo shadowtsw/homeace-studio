@@ -44,17 +44,21 @@ const motion = ingredient("motion", "Melder", "thing", {
   filter: [{ domain: "binary_sensor", device_class: "motion" }],
 });
 const lights = ingredient("lights", "Lampen", "thing", { multiple: true });
+const paused = ingredient("paused", "Pausiert", "thing", { filter: [{ domain: "automation" }] });
 const level = ingredient("level", "Schwelle", "number", { min: 0, max: 100 });
 const recipe = {
   domain: "automation",
-  ingredients: [motion, lights, level],
+  ingredients: [motion, lights, paused, level],
   sections: [],
   flow: {
     triggers: [{ trigger: "state", entity_id: { "!input": "motion" }, to: "on" }],
     conditions: [
       { condition: "numeric_state", entity_id: "sensor.x", above: { "!input": "level" } },
     ],
-    actions: [{ action: "light.turn_on", target: { entity_id: { "!input": "lights" } } }],
+    actions: [
+      { action: "light.turn_on", target: { entity_id: { "!input": "lights" } } },
+      { action: "automation.turn_off", target: { entity_id: { "!input": "paused" } } },
+    ],
   },
 } as unknown as Recipe;
 
@@ -88,6 +92,9 @@ const lampA = entity("light.a");
 const lampB = entity("light.b");
 const helper = entity("input_number.limit");
 const scene = entity("scene.cosy");
+/** The open entry itself, and another one of its kind. */
+const self = entity("automation.door");
+const other = entity("automation.window");
 
 const plain = usePlainEntityDrag();
 const dragSession = useDragSession();
@@ -104,8 +111,8 @@ function start(option: EntityOption, kind: "entity" | "entry"): void {
   });
 }
 
-function setup(values: Record<string, unknown> = {}) {
-  useLookupsStore().entities = [hall, door, lampA, lampB, helper, scene];
+function setup(values: Record<string, unknown> = {}, entityId = "automation.door") {
+  useLookupsStore().entities = [hall, door, lampA, lampB, helper, scene, self, other];
   const fillSession = reactive<FillSession>({
     recipe,
     values,
@@ -117,13 +124,13 @@ function setup(values: Record<string, unknown> = {}) {
     },
     mark: (key) => (fillSession.marked = key),
     isEntry: true,
-    entityId: "automation.door",
+    entityId,
   });
   useBlueprintFillStore().setEntrySession(fillSession as FillSession);
   const wrapper = mount(RecipeView, {
     props: {
       recipe,
-      flowId: "automation.door",
+      flowId: entityId,
       isTechnicalDetailsVisible: false,
       values,
       isFilling: true,
@@ -203,5 +210,51 @@ describe("a tile of a finished entry takes what is dragged, as while filling in 
     expect(over("level")?.isOk).toBe(false);
     await drop("level");
     expect(fillSession.values.level).toBe(10);
+  });
+
+  it.each(["entity", "entry"] as const)(
+    "refuses the open automation itself on every tile, dragged as %s; another one goes in (0.17.2)",
+    async (kind) => {
+      const { wrapper, fillSession, over, drop, tile } = setup({ lights: ["light.a"], level: 10 });
+      await flushPromises();
+      for (const key of ["paused", "lights", "level"]) {
+        start(self, kind);
+        await wrapper.vm.$nextTick();
+        expect(over(key)).toEqual({
+          text: "Das ist diese Automation selbst.",
+          isOk: false,
+          isSingle: true,
+        });
+        await wrapper.vm.$nextTick();
+        expect(tile(key).classList).toContain("is-drop-no");
+        await drop(key);
+      }
+      expect(fillSession.values).toEqual({ lights: ["light.a"], level: 10 });
+
+      start(other, kind);
+      await wrapper.vm.$nextTick();
+      await drop("paused");
+      expect(fillSession.values.paused).toBe("automation.window");
+    },
+  );
+
+  it("says it of a script in its words, and leaves a value that names the entry itself", async () => {
+    const script = entity("script.evening");
+    const { wrapper, fillSession, over, drop } = setup(
+      { lights: ["script.evening"] },
+      script.entityId,
+    );
+    useLookupsStore().entities = [script, lampA];
+    await flushPromises();
+    start(script, "entry");
+    await wrapper.vm.$nextTick();
+    expect(over("lights")?.text).toBe("Das ist dieses Skript selbst.");
+    await drop("lights");
+    expect(fillSession.values.lights).toEqual(["script.evening"]);
+
+    start(lampA, "entity");
+    await wrapper.vm.$nextTick();
+    await drop("lights");
+    expect(fillSession.values.lights).toEqual(["script.evening", "light.a"]);
   });
 });

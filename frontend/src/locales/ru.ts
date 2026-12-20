@@ -2364,7 +2364,7 @@ const ru: MessageSchema = {
         /** Heading of things in no folder in the fill list, with their area (0.17.1, Fund 53). */
         groupNoFolder: "{name} · без папки",
         /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
-        narrowHint: "Выбор пространства слева сужает список.",
+        narrowHint: "Выбор папки или пространства слева сужает список.",
         filteredArea: "Фильтр: пространство «{name}»",
         filteredFolder: "Фильтр: папка «{name}»",
         notFiltered: "Без фильтра",
@@ -3147,6 +3147,11 @@ const ru: MessageSchema = {
       tileTaken: "Уже в «{name}»",
       tileMisfit: "Не подходит к «{name}»",
       tileNoThing: "«{name}» ничего не берёт из списка",
+      /** The open entry on a tile of its own values (0.17.2). */
+      tileSelf: {
+        automation: "Это сама эта автоматизация.",
+        script: "Это сам этот скрипт.",
+      },
       moving: "Ожидание: идёт перемещение",
       alreadyIn: "Уже в «{name}» | Все {count} уже в «{name}» | Все {count} уже в «{name}»",
       /** Dropped on "Ohne Bereich" (0.17.1, Fund 48): nothing to take away. */

@@ -37,6 +37,8 @@ export const TILE_REFUSAL = {
   misfit: "misfit",
   /** The tile takes nothing from the list (a number without helpers, a text …). */
   noThing: "noThing",
+  /** It is the open automation or script itself (0.17.2). */
+  self: "self",
 } as const;
 export type TileRefusal = (typeof TILE_REFUSAL)[keyof typeof TILE_REFUSAL];
 
@@ -51,6 +53,8 @@ export type TileDrop =
  * `isMarked`: it is the marked tile, the one the list belongs to. A click in the list puts in a
  * row that does not fit the filter ("Passt eigentlich nicht"), so that tile takes it by dragging
  * too (0.17-Fund 44); every other tile still refuses it.
+ * `selfId`: the open entry (A4), which no tile takes; empty while filling in a new one (A3). A value
+ * that names it already stays as it is.
  *
  * @example tileDropFor({ ingredient: motion, recipe, value: undefined, home, dragged: { kind: "entity", id: "binary_sensor.hall" } })
  *   // { kind: "insert", value: "binary_sensor.hall" }
@@ -62,6 +66,7 @@ export function tileDropFor({
   home,
   dragged,
   isMarked = false,
+  selfId = "",
 }: {
   ingredient: Ingredient;
   recipe: Recipe;
@@ -69,7 +74,9 @@ export function tileDropFor({
   home: HomeFacts;
   dragged: TileDragged;
   isMarked?: boolean;
+  selfId?: string;
 }): TileDrop {
+  if (selfId !== "" && dragged.id === selfId) return { refusal: TILE_REFUSAL.self };
   if (isPickable(ingredient)) return thingDrop({ ingredient, value, home, dragged, isMarked });
 
   const use = helperUseOf({ recipe, ingredient });

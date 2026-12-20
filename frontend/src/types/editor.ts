@@ -202,8 +202,11 @@ export type DisplayBlock = {
 
 /** One change to a flow; the editor store applies it to the draft with `applyFlowChange`. */
 export type FlowChange =
-  /** `isBranch`: "Sonst" goes as a whole (`value` is undefined), so "Rückgängig" is offered. */
-  | { type: "set"; path: ConfigPath; value: unknown; isBranch?: boolean }
+  /**
+   * `isBranch`: "Sonst" goes as a whole (`value` is undefined), so "Rückgängig" is offered.
+   * `name`: what it is called on the page, here and in `remove`, for "„…“ gelöscht" (0.17.2).
+   */
+  | { type: "set"; path: ConfigPath; value: unknown; isBranch?: boolean; name?: string }
   | { type: "insert"; listPath: ConfigPath; item: unknown }
   | { type: "move"; listPath: ConfigPath; from: number; to: number }
   /**
@@ -216,7 +219,7 @@ export type FlowChange =
       to: { listPath: ConfigPath; index: number };
     }
   | { type: "duplicate"; listPath: ConfigPath; index: number }
-  | { type: "remove"; listPath: ConfigPath; index: number }
+  | { type: "remove"; listPath: ConfigPath; index: number; name?: string }
   /** "Rückgängig" after "Löschen" (0.17.1): the removed block or option back at its place. */
   | { type: "putBack"; listPath: ConfigPath; index: number; item: unknown }
   | { type: "toggle"; listPath: ConfigPath; index: number };
