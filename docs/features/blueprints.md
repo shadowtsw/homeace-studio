@@ -1156,6 +1156,13 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (`askedOneOf`). Unfinished steps cannot become the default of a place either: a default is not shown
   as steps, so nobody could fill it in. The backend refuses the rest with `BLUEPRINT_UNFINISHED`
   (`own/own-finished.ts`, `POST` and `PUT …/own`).
+- **Whether saving is allowed never depends on the home's state at that moment** (0.17.3, owner
+  21.12.2026, docs/decisions.md): no check that locks saving, switching over, bringing back or
+  replacing reads a live state (a switch, a sensor, the time). What only fails in some states is a
+  hint. Allowed: what follows from configs and files (HA's `validate_config`, a flow HA could not
+  set up, which HA marks `unavailable` because of its config) and HA's answer which names it knows
+  (no state). `trigger-names.spec.ts` ("never depends on the home's state now") runs the same
+  formulas with a switch off and on and expects the same answer.
 - **No version is saved whose trigger formula reads a name HA does not know there** (0.17.3, Fund
   86): HA renders a template or numeric_state trigger's `value_template` before `variables` exist,
   with the trigger variables and `this` only. A name that is none of them (a typo, a variable of
@@ -1183,8 +1190,8 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   `PUT …/own`); a new own blueprint only learns it from that answer, its page asks no plan. Other
   trigger kinds bring names of their own (MQTT's `value_json`) and are left alone, and so is a
   trigger HA does not set up (Fund 100: `enabled` false; a formula or `!input` there is decided per
-  automation, so it is not asked about either: rather miss a check than hold back what HA runs). The demo's fake
-  HA answers the `x is defined` question with the variables given.
+  automation, so it is not asked about either: rather miss a check than hold back what HA runs).
+  The demo's fake HA answers the `x is defined` question with the variables given.
 - **Home Assistant is asked first** (0.17.2, Fund 74): `blueprint/save` never looks at the steps, so
   HA takes a version it then loads nothing from, and the automations on it stand still without a
   word. Before `PUT …/own` writes anything, `judgeUsers` (`own/own-users.ts`) fills the new version
