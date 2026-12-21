@@ -1110,7 +1110,7 @@ const fr: MessageSchema = {
       maximum: "Maximum (facultatif)",
       restore: "Redémarrage",
       restoreHint: "Restaurer la valeur après un redémarrage",
-      duration: "Durée (hh:mm:ss)",
+      duration: "Durée",
       timerRestore: "Redémarrage",
       timerRestoreHint: "Restaurer un minuteur en cours",
     },
@@ -1426,7 +1426,8 @@ const fr: MessageSchema = {
       optionsTwice: "Chaque option ne doit apparaître qu'une fois.",
       dateOrTime: "Date, heure ou les deux : au moins l'une doit être activée.",
       minimumMaximum: "Le minimum ne doit pas dépasser le maximum.",
-      duration: "Veuillez saisir la durée au format hh:mm:ss, par ex. 00:05:00.",
+      duration:
+        "Veuillez saisir la durée en heures, minutes et secondes entières, 99 heures au plus.",
     },
   },
   save: {

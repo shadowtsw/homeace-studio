@@ -28,10 +28,19 @@
       class="helper-settings__field"
       :label="t(`helper.fields.${field.label}`)"
       :is-required="isRequired(field.key)"
+      :is-group="field.kind === 'duration'"
       is-half
     >
+      <!-- A duration: one field per part, as in the flow (docs/ui/layout.md → "Durations") -->
+      <TimerDurationField
+        v-if="field.kind === 'duration'"
+        v-model="settings[field.key]"
+        class="helper-settings__duration"
+        :label="t(`helper.fields.${field.label}`)"
+        :is-invalid="isInvalid(field.key)"
+      />
       <SelectField
-        v-if="field.kind === 'choice'"
+        v-else-if="field.kind === 'choice'"
         :id="id"
         :model-value="String(settings[field.key] ?? '')"
         :class="{ 'is-invalid': isInvalid(field.key) }"
@@ -131,69 +140,13 @@ import MissingNote from "@/components/common/MissingNote.vue";
 import SelectField from "@/components/common/SelectField.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { useBlockedReason } from "@/composables/forms/useBlockedReason";
+import { HELPER_FIELDS, type HelperField, type HelperSection } from "@/constants/helperFields";
 import type { HelperSettings, HelperType } from "@/constants/helpers";
 import { emptyWeek, type HaScheduleWeek } from "@/core/schedules/scheduleFormat";
 import { badOptionIndexes, REQUIRED_HELPER_SETTINGS } from "@/utils/helperSettings";
 
 import ScheduleEditor from "./schedules/ScheduleEditor.vue";
-
-/** A section of the settings tab, its heading under helperSettings.sections. */
-type Section =
-  "range" | "display" | "length" | "input" | "dateTime" | "counting" | "behavior" | "run";
-
-type Field = {
-  key: string;
-  section: Section;
-  /** Key under helper.fields in the locale files. */
-  label: string;
-  kind: "number" | "text" | "choice" | "toggle";
-  choices?: string[];
-  step?: number;
-  placeholder?: string;
-};
-
-/** Which inputs each helper type needs; mirrors backend/src/helpers/helper-payload.ts. */
-const FIELDS: Record<HelperType, Field[]> = {
-  input_boolean: [],
-  input_button: [],
-  input_number: [
-    { key: "min", section: "range", label: "min", kind: "number" },
-    { key: "max", section: "range", label: "max", kind: "number" },
-    { key: "step", section: "range", label: "step", kind: "number" },
-    { key: "unitOfMeasurement", section: "display", label: "unit", kind: "text", placeholder: "%" },
-    { key: "mode", section: "display", label: "mode", kind: "choice", choices: ["slider", "box"] },
-  ],
-  input_text: [
-    { key: "min", section: "length", label: "textMin", kind: "number", step: 1 },
-    { key: "max", section: "length", label: "textMax", kind: "number", step: 1 },
-    {
-      key: "mode",
-      section: "input",
-      label: "textMode",
-      kind: "choice",
-      choices: ["text", "password"],
-    },
-    { key: "pattern", section: "input", label: "pattern", kind: "text" },
-  ],
-  input_select: [],
-  input_datetime: [
-    { key: "hasDate", section: "dateTime", label: "hasDate", kind: "toggle" },
-    { key: "hasTime", section: "dateTime", label: "hasTime", kind: "toggle" },
-  ],
-  counter: [
-    { key: "initial", section: "counting", label: "initial", kind: "number", step: 1 },
-    { key: "step", section: "counting", label: "step", kind: "number", step: 1 },
-    { key: "minimum", section: "counting", label: "minimum", kind: "number", step: 1 },
-    { key: "maximum", section: "counting", label: "maximum", kind: "number", step: 1 },
-    { key: "restore", section: "behavior", label: "restore", kind: "toggle" },
-  ],
-  timer: [
-    { key: "duration", section: "run", label: "duration", kind: "text", placeholder: "00:05:00" },
-    { key: "restore", section: "run", label: "timerRestore", kind: "toggle" },
-  ],
-  // The week editor instead of fields (components/helpers/schedules)
-  schedule: [],
-};
+import TimerDurationField from "./TimerDurationField.vue";
 
 const settings = defineModel<HelperSettings>({ required: true });
 
@@ -211,7 +164,7 @@ const props = defineProps<{
 
 const { t } = useI18n();
 
-const fields = computed(() => FIELDS[props.type]);
+const fields = computed(() => HELPER_FIELDS[props.type]);
 
 /** A schedule's week, written back into the settings like every other field. */
 const week = computed({
@@ -221,7 +174,7 @@ const week = computed({
   },
 });
 
-type Part = { key: Section | "choices" | "all"; fields: Field[]; hasOptions: boolean };
+type Part = { key: HelperSection | "choices" | "all"; fields: HelperField[]; hasOptions: boolean };
 
 /** The fields by section, in their order; flat, one part with everything. */
 const parts = computed((): Part[] => {
@@ -310,6 +263,7 @@ const badOptions = computed(() =>
 }
 
 .field-input.is-invalid,
+.helper-settings__duration :deep(.field-input.is-invalid),
 .helper-settings__toggle.is-invalid {
   border-color: var(--err);
   box-shadow: 0 0 0 1px var(--err);

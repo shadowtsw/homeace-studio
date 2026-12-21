@@ -1111,7 +1111,7 @@ export default {
       maximum: "Maximum (optional)",
       restore: "Neustart",
       restoreHint: "Wert nach Neustart wiederherstellen",
-      duration: "Dauer (hh:mm:ss)",
+      duration: "Dauer",
       timerRestore: "Neustart",
       timerRestoreHint: "Laufenden Timer wiederherstellen",
     },
@@ -1425,7 +1425,7 @@ export default {
       optionsTwice: "Jede Option darf nur einmal vorkommen.",
       dateOrTime: "Datum, Uhrzeit oder beides: Mindestens eins muss an sein.",
       minimumMaximum: "Das Minimum darf nicht größer sein als das Maximum.",
-      duration: "Die Dauer bitte als hh:mm:ss angeben, z. B. 00:05:00.",
+      duration: "Die Dauer bitte in ganzen Stunden, Minuten und Sekunden, höchstens 99 Stunden.",
     },
   },
   save: {

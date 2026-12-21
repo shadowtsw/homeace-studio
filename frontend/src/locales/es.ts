@@ -1102,7 +1102,7 @@ const es: MessageSchema = {
       maximum: "Máximo (opcional)",
       restore: "Reinicio",
       restoreHint: "Restaurar el valor tras un reinicio",
-      duration: "Duración (hh:mm:ss)",
+      duration: "Duración",
       timerRestore: "Reinicio",
       timerRestoreHint: "Restaurar un temporizador en marcha",
     },
@@ -1414,7 +1414,7 @@ const es: MessageSchema = {
       optionsTwice: "Cada opción solo puede aparecer una vez.",
       dateOrTime: "Fecha, hora o ambas: al menos una debe estar activada.",
       minimumMaximum: "El mínimo no puede ser mayor que el máximo.",
-      duration: "Indica la duración como hh:mm:ss, p. ej. 00:05:00.",
+      duration: "Indica la duración en horas, minutos y segundos enteros, como máximo 99 horas.",
     },
   },
   save: {

@@ -1086,7 +1086,7 @@ const en: MessageSchema = {
       maximum: "Maximum (optional)",
       restore: "Restart",
       restoreHint: "Restore the value after a restart",
-      duration: "Duration (hh:mm:ss)",
+      duration: "Duration",
       timerRestore: "Restart",
       timerRestoreHint: "Restore a running timer",
     },
@@ -1397,7 +1397,7 @@ const en: MessageSchema = {
       optionsTwice: "Each option may appear only once.",
       dateOrTime: "Date, time or both: at least one must be on.",
       minimumMaximum: "The minimum must not be greater than the maximum.",
-      duration: "Please enter the duration as hh:mm:ss, e.g. 00:05:00.",
+      duration: "Please enter the duration in whole hours, minutes and seconds, at most 99 hours.",
     },
   },
   save: {

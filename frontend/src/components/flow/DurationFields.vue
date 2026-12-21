@@ -12,9 +12,11 @@
         <input
           v-model.number="duration[part]"
           class="field-input"
+          :class="{ 'is-invalid': isInvalid }"
           type="number"
           min="0"
           :disabled="isOff"
+          :aria-invalid="isInvalid || undefined"
           @keydown.enter="emit('enter')"
         />
         <span>{{ t(`flow.units.${part}`) }}</span>
@@ -30,7 +32,10 @@ import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import type { DurationDirection, DurationParts } from "@/composables/flow/useDurationInput";
 import type { SegmentedOption } from "@/types/segmented";
 
-/** A duration in the chip editor: one field per part, and before or after where it has one. */
+/**
+ * A duration: one field per part, and before or after where it has one. The app's one way to type a
+ * duration (docs/ui/layout.md → "Durations"): the chip editor of the flow, and a timer's settings.
+ */
 defineProps<{
   /** The fields to show, e.g. without days. */
   parts: (keyof DurationParts)[];
@@ -38,13 +43,16 @@ defineProps<{
   directions: SegmentedOption<DurationDirection>[];
   label: string;
   /** "Kein Versatz": the fields stay where they are, but count for nothing. */
-  isOff: boolean;
+  isOff?: boolean;
+  /** The form refuses the value (a timer's check): the fields say so (`aria-invalid`, red frame). */
+  isInvalid?: boolean;
 }>();
 
 const emit = defineEmits<{ enter: [] }>();
 
 const duration = defineModel<DurationParts>("duration", { required: true });
-const direction = defineModel<DurationDirection>("direction", { required: true });
+/** Only where `directions` offers some; a plain duration binds none. */
+const direction = defineModel<DurationDirection>("direction", { default: "after" });
 
 const { t } = useI18n();
 </script>
