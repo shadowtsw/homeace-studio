@@ -78,6 +78,7 @@ describe("bringing an old config back to a blueprint a trigger reads (0.17.3, Fu
       config: flowWith({ limit: 21 }, { mode: "queue" }),
     });
     expect(refusal?.why).toMatchObject({ kind: "runSetting", setting: "mode", value: "queue" });
+    expect(refusal?.isRefusedByHa).toBe(true);
   });
 
   it("lets a fixed value, a default and an own trigger_variables key through", async () => {

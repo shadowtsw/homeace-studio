@@ -109,7 +109,11 @@ describe("VersionsService trash", () => {
     const why = { kind: "fixedOnly", name: "Grenze", reason: "x" };
     guard.use((restored) => {
       seen.push(restored);
-      return Promise.resolve({ error: new Error("BLUEPRINT_VALUE_FIXED_ONLY"), why });
+      return Promise.resolve({
+        error: new Error("BLUEPRINT_VALUE_FIXED_ONLY"),
+        why,
+        isRefusedByHa: false,
+      });
     });
 
     const back = await service.restoreFromTrash({ kind: "automation", key: "1800" });
@@ -123,6 +127,20 @@ describe("VersionsService trash", () => {
     ]);
     expect(ha.configs.has("1800")).toBe(true);
     expect(await service.trash()).toEqual([]);
+  });
+
+  it("keeps an entry in the trash that HA would not even save, with the guard's answer", async () => {
+    const { service, ha, guard } = setup();
+    await service.list(COFFEE.entityId);
+    const ref = await service.prepareDelete(COFFEE.entityId);
+    ha.remove(COFFEE);
+    if (ref) await service.markDeleted({ ref, where: "homeace" });
+    const error = new Error("BLUEPRINT_RUN_MAX_INVALID");
+    guard.use(() => Promise.resolve({ error, why: { kind: "runSetting" }, isRefusedByHa: true }));
+
+    await expect(service.restoreFromTrash({ kind: "automation", key: "1800" })).rejects.toBe(error);
+    expect(ha.configs.has("1800")).toBe(false);
+    expect(await service.trash()).toEqual([expect.objectContaining({ key: "1800" })]);
   });
 
   it("puts an entry deleted outside HomeAce Studio into the trash on the next compare", async () => {

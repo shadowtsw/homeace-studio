@@ -4265,8 +4265,6 @@ const en: MessageSchema = {
         "“{name}” is back. Home Assistant gave it a new ID: {entityId} (was {before}).",
       restoredFixedOnly:
         "Brought back. “{name}” only starts once you enter a fixed value for “{detail}”.",
-      restoredStill:
-        "Brought back. Home Assistant only runs “{name}” once you change its values: {why}.",
     },
     summary: {
       fromTrash: "brought back from the trash",

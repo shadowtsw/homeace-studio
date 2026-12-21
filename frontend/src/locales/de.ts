@@ -4337,8 +4337,6 @@ export default {
         "„{name}“ ist wieder da. Home Assistant hat eine neue ID vergeben: {entityId} (vorher {before}).",
       restoredFixedOnly:
         "Zurückgeholt. „{name}“ startet erst, wenn du für „{detail}“ einen festen Wert einträgst.",
-      restoredStill:
-        "Zurückgeholt. Home Assistant führt „{name}“ erst aus, wenn du die Werte änderst: {why}.",
     },
     summary: {
       fromTrash: "aus dem Papierkorb wiederhergestellt",

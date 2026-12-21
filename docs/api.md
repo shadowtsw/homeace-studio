@@ -1090,10 +1090,11 @@ as outside. 20 versions without a name per entry, the oldest drops out; at most 
   `where`: `homeace` · `outside`.
 - `POST /api/versions/trash/:kind/:key/restore` creates the entry in HA again with its old id and keeps a
   `restore` version with `fromTrash` → `{ entityId, name, still }` (the entity ID HA gave it)
-  (`TRASH_RESTORED`, `404 TRASH_NOT_FOUND`). Always, also where "Version zurückholen" gets the `422`
-  above (0.17.3, Fund 80, owner 21.12.2026: after 30 days it would be gone): `still` then says why
-  it does not run as it is (`{ kind: "fixedOnly", name, reason }` or `{ kind: "runSetting", setting,
-  value, name }`, the `why` of the plan rows), else `null`.
+  (`TRASH_RESTORED`, `404 TRASH_NOT_FOUND`). Also with a helper value a trigger reads, where "Version
+  zurückholen" gets `422 BLUEPRINT_VALUE_FIXED_ONLY` (0.17.3, Fund 80, owner 21.12.2026: after 30 days it
+  would be gone): `still` then is `{ kind: "fixedOnly", name, reason }` (the `why` of the plan
+  rows), else `null`. A run setting HA does not take gets `422 BLUEPRINT_RUN_*_INVALID` and stays in
+  the trash: HA refuses to save it anyway (400, measured on 2026.12.3).
   Both trash routes are declared before `:entityId`.
 
 More on the model, the trash and the UI: [features/versions.md](features/versions.md).

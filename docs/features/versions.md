@@ -65,11 +65,14 @@ A named version that becomes normal again drops out at once when 20 newer versio
   register a check there that answers why a config would not run as it is (`RestoreRefusal`). The
   blueprints module does, for an automation whose old value a trigger of its blueprint cannot read
   ([blueprints.md](blueprints.md), "Bringing an old config back"). "Version zurückholen" writes
-  nothing then (the automation runs on with what it has now). The trash brings it back anyway
-  (owner 21.12.2026: otherwise nobody gets at it again, and after 30 days it is gone) and answers
-  `still`; the toast says at once what to change ("Zurückgeholt. „Heizung Bad“ startet erst, wenn
-  du für „Grenze“ einen festen Wert einträgst." or "Zurückgeholt. Home Assistant führt „Heizung Bad“
-  erst aus, wenn du die Werte änderst: …", `useTrashRestoredText`), and the check-up names it.
+  nothing then (the automation runs on with what it has now). The trash brings one with a helper
+  value back anyway (owner 21.12.2026: otherwise nobody gets at it again, and after 30 days it is
+  gone) and answers `still`; the toast says at once what to enter ("Zurückgeholt. „Heizung Bad“
+  startet erst, wenn du für „Grenze“ einen festen Wert einträgst.", `useTrashRestoredText`), the
+  check-up and the band name it, "Wert eintragen" makes it run again. A run setting HA does not take
+  (`mode`, `max` …) stays in the trash with the 422 (`RestoreRefusal.isRefusedByHa`, `forTrash`):
+  HA refuses to save such an automation itself (400 on 2026.12.3), so bringing it back would only
+  fail with HA's English.
 - A card of its own in the check-up, "Kürzlich gelöscht" (`components/checkup/CheckupTrash.vue`, see
   [checkup.md](checkup.md#overview-of-cards)).
 

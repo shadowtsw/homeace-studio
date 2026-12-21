@@ -9,7 +9,7 @@ import {
   type RestoreRefusal,
 } from "../versions/restore-guard";
 import { BlueprintsService } from "./blueprints.service";
-import { silentRefusalError, silentRefusalOf } from "./silent-refusals";
+import { SILENT_REFUSAL, silentRefusalError, silentRefusalOf } from "./silent-refusals";
 import { ownKeysOf } from "./trigger-variables";
 
 /**
@@ -17,9 +17,10 @@ import { ownKeysOf } from "./trigger-variables";
  * 80). Its values were fine on the blueprint back then; by now a trigger may read one of them, and a
  * helper there leaves the automation on and never starting. So bringing a version back gets the lock
  * that changing its values has (`silentRefusalOf`): `BLUEPRINT_VALUE_FIXED_ONLY` names the
- * ingredient, `BLUEPRINT_RUN_*_INVALID` a run setting HA does not take. The trash brings it back
- * anyway and says why (`why`: the `SilentRefusal`). Without the blueprint, or one HomeAce cannot
- * read, nothing is held back: HA decides then, as before.
+ * ingredient, `BLUEPRINT_RUN_*_INVALID` a run setting HA does not take. The trash brings one with a
+ * helper back anyway and says why (`why`: the `SilentRefusal`); a run setting HA would not even
+ * save stays in the trash with the same answer. Without the blueprint, or one HomeAce cannot read,
+ * nothing is held back: HA decides then, as before.
  */
 @Injectable()
 export class BlueprintRestoreCheckService implements OnModuleInit {
@@ -45,7 +46,9 @@ export class BlueprintRestoreCheckService implements OnModuleInit {
     if (!recipe) return null;
     const input = own(use as Raw, "input");
     const found = silentRefusalOf(recipe, isRecord(input) ? input : {}, ownKeysOf(config));
-    return found && { error: silentRefusalError(found), why: found };
+    // A run setting HA's schema refuses is refused on saving too (400, measured on 2026.12.3)
+    const isRefusedByHa = found?.kind === SILENT_REFUSAL.runSetting;
+    return found && { error: silentRefusalError(found), why: found, isRefusedByHa };
   }
 
   private async recipeOf(domain: BlueprintDomain, path: string): Promise<Recipe | null> {

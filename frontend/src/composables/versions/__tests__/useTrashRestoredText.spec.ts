@@ -34,19 +34,6 @@ describe("what the trash says right after bringing an entry back (0.17.3, Fund 8
     );
   });
 
-  it("names a run setting HA does not take", () => {
-    const still = {
-      kind: "runSetting" as const,
-      setting: "max" as const,
-      value: "1",
-      name: "Läufe",
-    };
-
-    expect(textFor({ ...back, still })).toMatch(
-      /^Zurückgeholt\. Home Assistant führt „Heizung Bad“ erst aus, wenn du die Werte änderst: „Läufe“/,
-    );
-  });
-
   it("says it is back as before when it runs, with a new entity ID when HA gave one", () => {
     expect(textFor(back)).toBe("„Heizung Bad“ ist wieder da, in Home Assistant neu angelegt.");
     expect(textFor(back, "automation.old")).toContain("(vorher automation.old)");

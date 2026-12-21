@@ -103,8 +103,8 @@ export function fetchTrash(): Promise<TrashItem[]> {
 export type RestoreFromTrashOptions = { kind: VersionKind; key: string };
 
 /**
- * The entry back from the trash: the entity ID HA gave it; `still`: why it would not run as it is
- * (0.17.3, Fund 80: brought back anyway), else null.
+ * The entry back from the trash: the entity ID HA gave it; `still`: a trigger of its blueprint reads
+ * a value it gives a helper, so it is on and never starts (0.17.3, Fund 80: brought back anyway).
  */
 export type TrashRestored = { entityId: string; name: string; still: PlanWhy | null };
 

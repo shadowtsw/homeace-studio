@@ -1256,8 +1256,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   blueprints module registers its rule there (`restore-check.service.ts`, the other way round would be a
   module circle: editor → versions). The rule is `silentRefusalOf` with the config's own keys, so the
   answer of "Version zurückholen" is the one of changing values: `422 BLUEPRINT_VALUE_FIXED_ONLY` or
-  `BLUEPRINT_RUN_*_INVALID`, nothing written. "Kürzlich gelöscht" brings it back anyway and says why
-  (`still`, owner 21.12.2026; see [versions.md](versions.md)). Without the blueprint, or one HomeAce cannot read,
+  `BLUEPRINT_RUN_*_INVALID`, nothing written. "Kürzlich gelöscht" brings one with a helper back anyway
+  and says why (`still`, owner 21.12.2026; a run setting stays in the trash, HA refuses to save it
+  itself; see [versions.md](versions.md)). Without the blueprint, or one HomeAce cannot read,
   HA decides, as before. One already on such a config (restored before 0.17.3, or the blueprint
   changed in HA) is named by the check-up: `STAND_STILL_REASON.fixedOnly` (`stand-still.service.ts`
   looks at automations whose filled-in `trigger_variables` in the snapshot use a function HA does not
