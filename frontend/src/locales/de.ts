@@ -913,6 +913,8 @@ export default {
       didYouMean: "Meintest du {name} ({id})?",
       replace: "Ersetzen",
       hint: "Home Assistant rechnet nach einer kurzen Tipp-Pause, nur lesend. Es wird nichts geschaltet, und nur du siehst das Ergebnis.",
+      fixedOnly:
+        "Ein Auslöser liest {names}: Dafür geht dann nur ein fester Wert, kein Helfer und keine Formel. | Ein Auslöser liest {names}: Dafür gehen dann nur feste Werte, keine Helfer und keine Formeln.",
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     /** The ways HA has to give a value, e.g. a limit: a number or the value of an entity. */

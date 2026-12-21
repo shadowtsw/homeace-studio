@@ -913,6 +913,8 @@ const fr: MessageSchema = {
       didYouMean: "Vouliez-vous dire {name} ({id}) ?",
       replace: "Remplacer",
       hint: "Home Assistant calcule après une courte pause de frappe, en lecture seule. Rien n'est commuté, et vous seul voyez le résultat.",
+      fixedOnly:
+        "Un déclencheur lit {names} : seule une valeur fixe convient alors, ni entrée ni formule. | Un déclencheur lit {names} : seules des valeurs fixes conviennent alors, ni entrées ni formules.",
     },
     units: { days: "j", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     variants: {

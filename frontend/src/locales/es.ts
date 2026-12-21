@@ -906,6 +906,8 @@ const es: MessageSchema = {
       didYouMean: "¿Quisiste decir {name} ({id})?",
       replace: "Reemplazar",
       hint: "Home Assistant lo calcula tras una breve pausa al escribir, solo lectura. No se conmuta nada y solo tú ves el resultado.",
+      fixedOnly:
+        "Un desencadenante lee {names}: entonces solo sirve un valor fijo, ningún ayudante ni fórmula. | Un desencadenante lee {names}: entonces solo sirven valores fijos, ningún ayudante ni fórmula.",
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     variants: {

@@ -145,12 +145,18 @@ export type ChipEdit = {
   triggerId?: TriggerIdRole;
   /** A line about what is typed or picked right now; "" for none. Its room is kept while open. */
   liveNote?: (values: readonly string[]) => string;
-  /**
-   * The variables a formula of a blueprint may read, each with the ingredient behind it. HA knows
-   * them only in an automation made from the blueprint, so the window computes no result with them.
-   */
-  variables?: ReadonlyMap<string, string>;
+  /** The variables a formula of a blueprint may read (the formula window). */
+  variables?: FormulaVariables;
 };
+
+/**
+ * The variables a formula of a blueprint may read, each with the ingredient behind it (`names`). HA
+ * knows them only in an automation made from the blueprint, so the window computes no result with
+ * them. `isEarly`: the formula is a trigger's, computed before `variables` exist; an ingredient it
+ * reads then takes only a fixed value, no helper (0.17.2, Fund 77), and the window says so before
+ * "Übernehmen" (0.17.3, Fund 84).
+ */
+export type FormulaVariables = { names: ReadonlyMap<string, string>; isEarly: boolean };
 
 /**
  * What follows an edit about trigger IDs: the picked triggers of an "Ausgelöst durch" get the ID

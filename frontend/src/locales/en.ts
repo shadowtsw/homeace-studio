@@ -890,6 +890,8 @@ const en: MessageSchema = {
       didYouMean: "Did you mean {name} ({id})?",
       replace: "Replace",
       hint: "Home Assistant computes it after a short pause in typing, read only. Nothing is switched, and only you see the result.",
+      fixedOnly:
+        "A trigger reads {names}: only a fixed value works for it then, no helper and no formula. | A trigger reads {names}: only fixed values work for them then, no helpers and no formulas.",
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     variants: {

@@ -1076,6 +1076,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   `use_blueprint` (written by hand; they replace the blueprint's, probe9) gives the trigger that value,
   so a helper for the ingredient is fine there (0.17.3, Fund 87): `checkValues` takes the stored flow's
   own keys when changing values and moving (`stored`, `ownKeysOf`), `movePlanFor` too, like `refusalOf`.
+  The formula window says it before "Übernehmen" when a trigger's formula reads an ingredient
+  (0.17.3, Fund 84, [templates.md](templates.md#rules)): until 0.17.2 the ingredient lost its helper
+  without a word.
 - **No version is saved with a step that is not filled in** (0.17.2, Fund 73): a template without its
   formula, a state trigger without its entity. HA saves such a blueprint without a word and then loads
   no automation on it. One rule for both sides, `core/blueprints/recipe/unfinished.ts` (which fields:
