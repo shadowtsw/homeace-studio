@@ -959,6 +959,14 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   other: the second finds the automations moved to the copy already and is refused with its own
   reason (`409 BLUEPRINT_ON_OTHER_VERSION`, toast "„automation.x“ läuft inzwischen auf einer anderen
   Version dieser Blueprint …"; the app plans again), never a second copy; a double click on "Rückgängig" writes the copy once.
+  **"Werte ändern" takes the same lock** (0.17.3, Fund 81): `OwnLocksService` (`own/own-locks.service.ts`)
+  holds the one `OwnLock` for `OwnBlueprintsService` and `BlueprintFlowsService.changeValues`
+  (`forFlow`: the main file of the blueprint a flow runs on; one not own is never taken). Before,
+  values saved in a second tab while the next version was saved went lost: `update` moved the
+  automation onto the frozen copy with the values it had read first, and both tabs said
+  "gespeichert" (`two-windows.mjs`, Session 128). Now the values wait and land on the file the
+  automation runs on afterwards; when the save changed them (going along, moved forward), the guard
+  of Fund 65 refuses with "Inzwischen in Home Assistant geändert …".
 - **Nothing drops out unannounced** (owner 10.12.): `…/own/plan` names the versions the size limit
   would drop (`dropping`), the app says so above the save button and in the version dialog, and
   `PUT …/own` drops exactly those (`allowDrop`, `withoutVersions`), else `409

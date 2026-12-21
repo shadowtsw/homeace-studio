@@ -26,6 +26,7 @@ import type { StandStill } from "../stand-still";
 import type { BlueprintStandStillService } from "../stand-still.service";
 import { addOwnVersion, withCopy } from "./own-history";
 import { OwnBlueprintsService } from "./own-blueprints.service";
+import { OwnLocksService } from "./own-locks.service";
 import { OwnCopiesService } from "./own-copies.service";
 
 const DOMAIN = "automation" as const;
@@ -52,6 +53,8 @@ function setup() {
     new HaEditorRepository(ha, rest),
     versions as unknown as VersionsService,
   );
+  const histories = new MemoryOwnHistoryRepository();
+  const locks = new OwnLocksService(histories, editor);
   const flows = new BlueprintFlowsService(
     blueprints,
     new HomeFactsService(ha),
@@ -59,8 +62,8 @@ function setup() {
     editor,
     {} as EntriesService,
     new FlowCheckService(repository),
+    locks,
   );
-  const histories = new MemoryOwnHistoryRepository();
   /** Flows standing still (the check-up's list); none unless a test says so. */
   const standing: StandStill[] = [];
   const own = new OwnBlueprintsService(
@@ -73,6 +76,7 @@ function setup() {
     { find: () => Promise.resolve(standing) } as unknown as BlueprintStandStillService,
     new FlowCheckService(repository),
     new OwnCopiesService(blueprints, checker, histories),
+    locks,
   );
   const save = jest.spyOn(blueprints, "save");
 

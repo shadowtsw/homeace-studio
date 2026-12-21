@@ -23,6 +23,8 @@ import { FlowCheckService } from "./flow-check.service";
 import { runCheck } from "./check/blueprint-check";
 import { BlueprintCheckerService } from "./check/blueprint-checker.service";
 import { HaBlueprintRepository } from "./repositories/ha-blueprint.repository";
+import { MemoryOwnHistoryRepository } from "./repositories/own-history.repository";
+import { OwnLocksService } from "./own/own-locks.service";
 
 const PATH = "demo/light_on_motion.yaml";
 const MOTION = "binary_sensor.terrace_motion";
@@ -53,6 +55,7 @@ function setup() {
     editor as unknown as EditorService,
     entries as unknown as EntriesService,
     new FlowCheckService(repository),
+    new OwnLocksService(new MemoryOwnHistoryRepository(), editor as unknown as EditorService),
   );
   return { ha, rest: new DemoHaRestService(fake), service, flows, editor, entries, repository };
 }

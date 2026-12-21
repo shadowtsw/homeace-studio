@@ -22,6 +22,7 @@ import { OwnBlueprintsController } from "./own/own-blueprints.controller";
 import { OwnBlueprintsService } from "./own/own-blueprints.service";
 import { OwnCopiesService } from "./own/own-copies.service";
 import { OwnHistoryRestartService } from "./own/own-history-restart.service";
+import { OwnLocksService } from "./own/own-locks.service";
 import { OwnVersionMarksService } from "./own/own-version-marks";
 import { HaBlueprintRepository } from "./repositories/ha-blueprint.repository";
 import {
@@ -50,6 +51,7 @@ import { BlueprintStandStillService } from "./stand-still.service";
     OwnBlueprintsService,
     OwnCopiesService,
     OwnHistoryRestartService,
+    OwnLocksService,
     OwnVersionMarksService,
     BlueprintCheckerService,
     FlowCheckService,
