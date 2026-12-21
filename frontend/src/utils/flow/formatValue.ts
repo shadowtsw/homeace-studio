@@ -52,8 +52,8 @@ const DURATION_PARTS: [key: string, unit: (texts: FormatTexts) => string][] = [
 ];
 
 /**
- * A duration object that cannot be added up, because templates stand in its parts: each part with
- * its unit, as written ("{{ 5 }} min 30 s"). Anything else that cannot be read is shown in words.
+ * A duration object that cannot be added up (templates or empty parts): each part with its unit, as
+ * written ("{{ 5 }} min 30 s"), an empty one "– min", never "null" (Fund 89). Else in words.
  */
 function durationPartsText({ value, texts }: { value: unknown; texts: FormatTexts }): string {
   const record = value && typeof value === "object" && !Array.isArray(value) ? value : null;
@@ -64,11 +64,11 @@ function durationPartsText({ value, texts }: { value: unknown; texts: FormatText
 
   const parts = DURATION_PARTS.flatMap(([key, unit]): string[] => {
     const part = (record as Record<string, unknown>)[key];
-
     if (part === undefined || part === 0) return [];
     const amount =
-      typeof part === "number" ? formatNumber({ value: part, locale: texts.locale }) : String(part);
-
+      typeof part === "number"
+        ? formatNumber({ value: part, locale: texts.locale })
+        : String(part ?? "") || NOTHING;
     return [`${amount} ${unit(texts)}`];
   });
 

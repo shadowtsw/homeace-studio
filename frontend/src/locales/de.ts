@@ -2396,6 +2396,10 @@ export default {
         /** A place the flow does not use, or only in a formula: list and tile (0.17.0, Fund 26) */
         unused: "„{name}“ wird im Ablauf nicht benutzt.",
         device: "Gerät",
+        area: "Bereich",
+        /** Things a target names that have no row in the list (0.17.3, Fund 59): floors, labels, "ohne …", unknown IDs. */
+        targetRest:
+          "Steht auch im Ziel, hier ohne eigene Zeile: {names}. Es bleibt drin, bis du das Ziel mit „×“ an der Kachel leerst.",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {
           automation: "diese Automation",
@@ -3150,6 +3154,7 @@ export default {
       sortLevel: "Nur zwischen Ordnern derselben Ebene",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "Ein Gerät passt nur in eine Kachel",
+      areaOnlyTile: "Ein Bereich passt nur in eine Kachel",
       /** A blueprint anywhere but on a folder. */
       blueprintOnlyFolder: "Eine Blueprint geht nur auf einen Ordner",
       /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */

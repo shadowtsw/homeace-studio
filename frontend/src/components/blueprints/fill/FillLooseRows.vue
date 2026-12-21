@@ -10,12 +10,12 @@
   <template v-if="folds.isOpen(KEY)">
     <FillListRow
       v-for="row in rows.slice(0, limit)"
-      :key="row.id"
+      :key="rowKeyOf(row)"
       :row="row"
-      :is-chosen="chosen.includes(row.id)"
+      :is-chosen="isChosen(row)"
       v-bind="blockedOf(row.id)"
       :area-name="null"
-      @toggle="emit('toggle', row.id)"
+      @toggle="emit('toggle', row)"
     />
   </template>
 </template>
@@ -27,13 +27,15 @@ import { useI18n } from "vue-i18n";
 import ListGroupHead from "@/components/entries/list/ListGroupHead.vue";
 import { useGroupFolds } from "@/composables/entryList/useGroupFolds";
 import type { FillRow } from "@/utils/blueprints/fillCandidates";
+import { rowKeyOf } from "@/utils/blueprints/targetCandidates";
 
 import FillListRow from "./FillListRow.vue";
 
 /** The rows "Gehört zu keinem Raum" (0.17.1, Code-Prüfung D7): a head like the other groups have. */
 const props = defineProps<{
   rows: readonly FillRow[];
-  chosen: readonly string[];
+  /** Whether the value names the row (a target by the key of its kind, Fund 59). */
+  isChosen: (row: FillRow) => boolean;
   blockedOf: (id: string) => object;
   limit: number;
   /** The search text: a search opens the head, it can be folded again. */
@@ -42,7 +44,7 @@ const props = defineProps<{
   resetKey: string | undefined;
 }>();
 
-const emit = defineEmits<{ toggle: [id: string] }>();
+const emit = defineEmits<{ toggle: [row: FillRow] }>();
 
 const KEY = "loose";
 const { t } = useI18n();

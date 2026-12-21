@@ -14,12 +14,12 @@
       <template v-if="folds.isOpen(group.key)">
         <FillListRow
           v-for="row in group.rows"
-          :key="row.id"
+          :key="rowKeyOf(row)"
           :row="row"
-          :is-chosen="chosen.includes(row.id)"
+          :is-chosen="isChosen(row)"
           v-bind="blockedOf(row.id)"
           :area-name="group.folder ? areaName(row.areaId) : null"
-          @toggle="emit('toggle', row.id)"
+          @toggle="emit('toggle', row)"
         />
       </template>
     </template>
@@ -28,12 +28,12 @@
   <template v-else>
     <FillListRow
       v-for="row in flat"
-      :key="row.id"
+      :key="rowKeyOf(row)"
       :row="row"
-      :is-chosen="chosen.includes(row.id)"
+      :is-chosen="isChosen(row)"
       v-bind="blockedOf(row.id)"
       :area-name="areaName(row.areaId)"
-      @toggle="emit('toggle', row.id)"
+      @toggle="emit('toggle', row)"
     />
   </template>
 </template>
@@ -48,6 +48,7 @@ import { useGroupFolds } from "@/composables/entryList/useGroupFolds";
 import { useFillHome } from "@/composables/blueprints/useFillHome";
 import { useLayoutStore } from "@/stores/layoutStore";
 import { LONG_FILL_LIST, type FillRow, type FillScope } from "@/utils/blueprints/fillCandidates";
+import { rowKeyOf } from "@/utils/blueprints/targetCandidates";
 import {
   limitGroups,
   orderFillRows,
@@ -67,7 +68,8 @@ import FillListRow from "./FillListRow.vue";
 const props = defineProps<{
   rows: readonly FillRow[];
   scope: FillScope;
-  chosen: readonly string[];
+  /** Whether the value names the row (a target by the key of its kind, Fund 59). */
+  isChosen: (row: FillRow) => boolean;
   /** What a row that cannot go in says (`useSlotList.blockedOf`). */
   blockedOf: (id: string) => object;
   areaName: (areaId: string | null) => string | null;
@@ -78,7 +80,7 @@ const props = defineProps<{
   resetKey: string | undefined;
 }>();
 
-const emit = defineEmits<{ toggle: [id: string] }>();
+const emit = defineEmits<{ toggle: [row: FillRow] }>();
 
 const { t } = useI18n();
 const layout = useLayoutStore();

@@ -1,3 +1,4 @@
+import type { HomeFacts } from "@/core/blueprints/form/formModel";
 import { isEmptyTarget, TARGET_KEYS } from "@/core/blueprints/import/selectors";
 import { isEmptyValue, isRecord, type Raw } from "@/core/blueprints/import/tree";
 import type { TargetNames } from "@/utils/flow/toDisplayFlow/context";
@@ -6,50 +7,80 @@ import { asRecord } from "@/utils/record";
 
 /**
  * The value of a target while filling in a blueprint: HA keeps entities, devices, areas, floors and
- * labels under a key each, as one ID or a list. The list column offers entities, so only
- * `entity_id` ever changes here; everything else stays as HA has it (0.17.1, review finding 1: an
- * area came back as an entity, a label was gone).
+ * labels under a key each, as one ID or a list. The list column offers entities, devices and areas
+ * (0.17.3, Fund 59), so a click or a drop changes only `entity_id`, `device_id` or `area_id`, one
+ * ID at a time; everything else stays as HA has it (0.17.1, review finding 1: an area came back as
+ * an entity, a label was gone).
  */
+
+/** The keys the list column has rows for. */
+export type TargetPartKey = "entity_id" | "device_id" | "area_id";
+
+/** What a row of the fill list is, and what a tile is given. */
+export type ThingKind = "entity" | "device" | "area";
+
+/** The key of a target a kind of row changes. */
+export const TARGET_KEY_OF: Record<ThingKind, TargetPartKey> = {
+  entity: "entity_id",
+  device: "device_id",
+  area: "area_id",
+};
 
 /** The value as a target; an entity or a list of them alone counts as its entities. */
 const targetOf = (value: unknown): Raw => (isRecord(value) ? value : { entity_id: value });
 
-const idsOf = (target: Raw): unknown[] =>
-  asList(target.entity_id).filter((id) => !isEmptyValue(id));
+const idsOf = (target: Raw, key: TargetPartKey): unknown[] =>
+  asList(target[key]).filter((id) => !isEmptyValue(id));
+
+/** The IDs a target names under one key; of `entity_id` the entities one by one, not those behind an area. */
+export function targetIdsAt(value: unknown, key: TargetPartKey): string[] {
+  return idsOf(targetOf(value), key).filter((id): id is string => typeof id === "string");
+}
 
 /** The entities a target names one by one; not those behind an area or a label. */
 export function targetEntityIds(value: unknown): string[] {
-  return idsOf(targetOf(value)).filter((id): id is string => typeof id === "string");
+  return targetIdsAt(value, "entity_id");
 }
 
 /** Without the keys that hold nothing; what is no key of a target stays (`exclude`). */
-function withEntities(target: Raw, entityIds: unknown[]): Raw {
+function withIds(target: Raw, key: TargetPartKey, ids: unknown[]): Raw {
   const keys: readonly string[] = TARGET_KEYS;
-  const changed = { ...target, entity_id: entityIds };
+  const changed = { ...target, [key]: ids };
   return Object.fromEntries(
-    Object.entries(changed).filter(([key, value]) => !keys.includes(key) || !isEmptyValue(value)),
+    Object.entries(changed).filter(([name, value]) => !keys.includes(name) || !isEmptyValue(value)),
   );
 }
 
-/** The target with one more entity. */
-export function targetWith({ value, entityId }: { value: unknown; entityId: string }): Raw {
-  const target = targetOf(value);
-  const ids = idsOf(target);
-  return withEntities(target, ids.includes(entityId) ? ids : [...ids, entityId]);
-}
-
-/** The target without this entity; undefined once it names nothing (HA then takes the default). */
-export function targetWithout({
+/** The target with one more entity, device or area (`key`). */
+export function targetWith({
   value,
-  entityId,
+  key,
+  id,
 }: {
   value: unknown;
-  entityId: string;
+  key: TargetPartKey;
+  id: string;
+}): Raw {
+  const target = targetOf(value);
+  const ids = idsOf(target, key);
+  return withIds(target, key, ids.includes(id) ? ids : [...ids, id]);
+}
+
+/** The target without this one; undefined once it names nothing (HA then takes the default). */
+export function targetWithout({
+  value,
+  key,
+  id,
+}: {
+  value: unknown;
+  key: TargetPartKey;
+  id: string;
 }): Raw | undefined {
   const target = targetOf(value);
-  const left = withEntities(
+  const left = withIds(
     target,
-    idsOf(target).filter((id) => id !== entityId),
+    key,
+    idsOf(target, key).filter((item) => item !== id),
   );
   return isEmptyTarget(left) ? undefined : left;
 }
@@ -86,4 +117,52 @@ export function targetNameList({
 export function excludedNameList({ value, ...words }: TargetWords & { value: unknown }): string[] {
   const exclude = isRecord(value) ? asRecord(value.exclude) : {};
   return targetNameList({ value: exclude, ...words });
+}
+
+/** What a target names that the list column has no row for, by kind. */
+export type TargetRest = {
+  floors: string[];
+  labels: string[];
+  /** The target's `exclude`, as HA has it. */
+  exclude: Raw;
+  /** Entities, devices and areas the home does not know (any more). */
+  unknown: { key: TargetPartKey; id: string }[];
+};
+
+/**
+ * The parts of a target the list cannot offer as a row (0.17.3, Fund 59): floors, labels, what it
+ * leaves out, and IDs the home does not know. They stay in the value; the list names them, so
+ * nothing in it goes unseen. Null when there is none.
+ */
+export function targetRestOf({
+  value,
+  home,
+}: {
+  value: unknown;
+  home: HomeFacts;
+}): TargetRest | null {
+  if (!isRecord(value)) return null;
+  const known: Record<TargetPartKey, (id: string) => boolean> = {
+    entity_id: (id) => home.entities.some((entity) => entity.entityId === id),
+    device_id: (id) => home.devices.some((device) => device.id === id),
+    area_id: (id) => home.areaIds.includes(id),
+  };
+  const keys: TargetPartKey[] = ["entity_id", "device_id", "area_id"];
+  const rest: TargetRest = {
+    floors: asList(value.floor_id).filter(
+      (id): id is string => typeof id === "string" && id !== "",
+    ),
+    labels: asList(value.label_id).filter(
+      (id): id is string => typeof id === "string" && id !== "",
+    ),
+    exclude: asRecord(value.exclude),
+    unknown: keys.flatMap((key) =>
+      targetIdsAt(value, key)
+        .filter((id) => !known[key](id))
+        .map((id) => ({ key, id })),
+    ),
+  };
+  const hasExclude = !isEmptyTarget(rest.exclude);
+  const isNone = !rest.floors.length && !rest.labels.length && !hasExclude && !rest.unknown.length;
+  return isNone ? null : rest;
 }

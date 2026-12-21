@@ -2386,6 +2386,9 @@ const es: MessageSchema = {
         slot: "Un clic lo añade al final de «{name}» en la secuencia de abajo, o arrastra la fila al hueco.",
         unused: "«{name}» no se usa en el flujo.",
         device: "Dispositivo",
+        area: "Área",
+        targetRest:
+          "También en el objetivo, sin fila propia aquí: {names}. Se queda hasta que vacíes el objetivo con “×” en la tarjeta.",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {
           automation: "esta automatización",
@@ -3137,6 +3140,7 @@ const es: MessageSchema = {
       sortLevel: "Solo entre carpetas del mismo nivel",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "Un dispositivo solo cabe en una tarjeta",
+      areaOnlyTile: "Un área solo cabe en una tarjeta",
       /** A blueprint anywhere but on a folder. */
       blueprintOnlyFolder: "Un blueprint solo va sobre una carpeta",
       /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */

@@ -11,11 +11,14 @@ import { shownUnit, type TimeUnitWords } from "@/utils/timeUnit";
 
 import {
   excludedNameList,
+  TARGET_KEY_OF,
   targetEntityIds,
+  targetIdsAt,
   targetNameList,
   targetWith,
   targetWithout,
   type TargetWords,
+  type ThingKind,
 } from "./targetValue";
 
 /**
@@ -33,38 +36,26 @@ export function thingIds(value: unknown): string[] {
 
 const isTarget = (ingredient: Ingredient): boolean => ingredient.selector.kind === "target";
 
-/** Whether the ingredient takes devices (a device field) rather than entities. */
-export function takesDevices(ingredient: Ingredient): boolean {
-  return ingredient.selector.kind === "device";
+/** What a value takes: the thing and, for a target, its kind (a row of an area or a device, Fund 59). */
+type ThingChange = { ingredient: Ingredient; value: unknown; id: string; kind?: ThingKind };
+
+/** Whether the value names this thing; a target under the key of its kind. */
+export function hasThing({ ingredient, value, id, kind = "entity" }: ThingChange): boolean {
+  if (isTarget(ingredient)) return targetIdsAt(value, TARGET_KEY_OF[kind]).includes(id);
+  return thingIds(value).includes(id);
 }
 
 /** The value with one more thing: a single field takes it instead, a list adds it once. */
-export function withThing({
-  ingredient,
-  value,
-  id,
-}: {
-  ingredient: Ingredient;
-  value: unknown;
-  id: string;
-}): unknown {
-  if (isTarget(ingredient)) return targetWith({ value, entityId: id });
+export function withThing({ ingredient, value, id, kind = "entity" }: ThingChange): unknown {
+  if (isTarget(ingredient)) return targetWith({ value, key: TARGET_KEY_OF[kind], id });
   if (!isMultiple(ingredient.selector)) return id;
   const ids = thingIds(value);
   return ids.includes(id) ? ids : [...ids, id];
 }
 
 /** The value without this thing; undefined when nothing is left (HA then takes the default). */
-export function withoutThing({
-  ingredient,
-  value,
-  id,
-}: {
-  ingredient: Ingredient;
-  value: unknown;
-  id: string;
-}): unknown {
-  if (isTarget(ingredient)) return targetWithout({ value, entityId: id });
+export function withoutThing({ ingredient, value, id, kind = "entity" }: ThingChange): unknown {
+  if (isTarget(ingredient)) return targetWithout({ value, key: TARGET_KEY_OF[kind], id });
   const next = thingIds(value).filter((item) => item !== id);
   if (next.length === 0) return undefined;
   return isMultiple(ingredient.selector) ? next : next[0];

@@ -32,7 +32,7 @@ function setup(props: Record<string, unknown> = {}) {
     props: {
       rows: MANY,
       scope: { kind: "all" },
-      chosen: [],
+      isChosen: () => false,
       blockedOf: () => ({}),
       areaName: (id: string | null) => (id ? (names[id] ?? id) : null),
       limit: 12,
@@ -80,7 +80,7 @@ describe("FillLooseRows (0.17.1, Nachprüfung D7)", () => {
     const wrapper = mount(FillLooseRows, {
       props: {
         rows: [row("a", null, ""), row("b", null, "")],
-        chosen: [],
+        isChosen: () => false,
         blockedOf: () => ({}),
         limit: 150,
         search: "",

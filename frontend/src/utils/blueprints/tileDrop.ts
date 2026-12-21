@@ -1,24 +1,20 @@
 import type { HomeFacts } from "@/core/blueprints/form/formModel";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
-import {
-  deviceFits,
-  entityFits,
-  isEmptyFor,
-  isMultiple,
-  readThingFilter,
-} from "@/core/blueprints/import/selectors";
+import { isEmptyFor, isMultiple } from "@/core/blueprints/import/selectors";
 import { isEmptyValue } from "@/core/blueprints/import/tree";
 
-import { isPickable, takesDevices, thingIds, withThing } from "./fillValues";
+import { hasThing, isPickable, withThing } from "./fillValues";
 import { helperIdOf, helperUseOf, helperValue } from "./helperValues";
+import { takesKind, thingFit } from "./targetCandidates";
+import type { ThingKind } from "./targetValue";
 
 /**
  * A row of the fill list dropped onto a tile (0.17-Fund 2): the same value a click in the list
  * gives, only onto the tile under the pointer instead of the marked one.
  */
 
-/** What is dragged: an entity of the list, or a device (by its device ID). */
-export type TileDragged = { kind: "entity" | "device"; id: string };
+/** What is dragged: an entity of the list, a device (by its device ID) or an area of a target (Fund 59). */
+export type TileDragged = { kind: ThingKind; id: string };
 
 export const TILE_DROP = {
   /** The tile was empty. */
@@ -104,25 +100,20 @@ function thingDrop({
   dragged: TileDragged;
   isMarked: boolean;
 }): TileDrop {
-  const wantsDevice = takesDevices(ingredient);
-  if (wantsDevice !== (dragged.kind === "device")) return { refusal: TILE_REFUSAL.misfit };
-
-  const filter = readThingFilter(ingredient.selector);
-  const known = wantsDevice
-    ? home.devices.find((device) => device.id === dragged.id)
-    : home.entities.find((entity) => entity.entityId === dragged.id);
+  const { kind, id } = dragged;
+  if (!takesKind(ingredient, kind)) return { refusal: TILE_REFUSAL.misfit };
   // Only what the home has: the marked tile takes a row that does not fit, never one from nowhere
-  if (!known) return { refusal: TILE_REFUSAL.misfit };
-  const isFitting = "entityId" in known ? entityFits(known, filter) : deviceFits(known, filter);
+  const isFitting = thingFit({ ingredient, kind, id, home });
+  if (isFitting === null) return { refusal: TILE_REFUSAL.misfit };
   if (!isFitting && !isMarked) return { refusal: TILE_REFUSAL.misfit };
   const flag = isFitting ? {} : { isMisfit: true };
 
-  if (thingIds(value).includes(dragged.id)) return { refusal: TILE_REFUSAL.taken };
+  if (hasThing({ ingredient, value, id, kind })) return { refusal: TILE_REFUSAL.taken };
   const { selector } = ingredient;
   const filledKind = isMultiple(selector) ? TILE_DROP.add : TILE_DROP.replace;
   return {
     kind: isEmptyFor({ selector, value }) ? TILE_DROP.insert : filledKind,
-    value: withThing({ ingredient, value, id: dragged.id }),
+    value: withThing({ ingredient, value, id, kind }),
     ...flag,
   };
 }

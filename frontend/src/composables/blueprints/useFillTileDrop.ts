@@ -53,15 +53,17 @@ const SELF_TEXT = {
 } as const;
 
 /**
- * Only rows of a list: entities, the devices of a device field, and entries of the normal list
- * (helpers, scenes, scripts, automations), which count as their entity (0.17.1, Fund 47).
+ * Only rows of a list: entities, devices and areas of the fill list (a target takes all three,
+ * Fund 59), and entries of the normal list (helpers, scenes, scripts, automations), which count as
+ * their entity (0.17.1, Fund 47).
  */
 function tileDraggedOf(drag: Drag | null): TileDragged | null {
-  if (drag?.kind === DRAG_KIND.entity || drag?.kind === DRAG_KIND.device) {
-    return { kind: drag.kind, id: drag.id };
+  if (!drag) return null;
+  const { kind, id } = drag;
+  if (kind === DRAG_KIND.entity || kind === DRAG_KIND.device || kind === DRAG_KIND.area) {
+    return { kind, id };
   }
-  if (drag?.kind === DRAG_KIND.entry) return { kind: "entity", id: drag.id };
-  return null;
+  return kind === DRAG_KIND.entry ? { kind: "entity", id } : null;
 }
 
 /**

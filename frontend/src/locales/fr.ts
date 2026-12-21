@@ -2417,6 +2417,9 @@ const fr: MessageSchema = {
         slot: "Un clic l’ajoute à la fin de « {name} » dans le déroulement ci-dessous, ou faites glisser la ligne dans l’emplacement.",
         unused: "« {name} » n’est pas utilisé dans le déroulement.",
         device: "Appareil",
+        area: "Pièce",
+        targetRest:
+          "Aussi dans la cible, sans ligne ici : {names}. Cela reste tant que vous ne videz pas la cible avec « × » sur la tuile.",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {
           automation: "cette automatisation",
@@ -3174,6 +3177,7 @@ const fr: MessageSchema = {
       sortLevel: "Seulement entre dossiers du même niveau",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "Un appareil ne va que dans une tuile",
+      areaOnlyTile: "Une pièce ne va que dans une tuile",
       /** A blueprint anywhere but on a folder. */
       blueprintOnlyFolder: "Un blueprint ne va que sur un dossier",
       /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */

@@ -14,12 +14,15 @@ import { hasLaneIn } from "@/utils/blueprints/slotLanes";
 import { slotTileAnswer } from "@/utils/blueprints/slotTileDrop";
 import { choiceText } from "@/utils/flow/entityChoices";
 
-/** What a row of a list is dragged as: an entity, an entry, or a device. */
+/** What a row of a list is dragged as: an entity, an entry, a device or an area (Fund 59). */
 const ROW_KINDS: ReadonlySet<string> = new Set([
   DRAG_KIND.entity,
   DRAG_KIND.entry,
   DRAG_KIND.device,
+  DRAG_KIND.area,
 ]);
+/** Rows that never become a step: a device or an area only goes onto a tile that asks for one. */
+const NO_STEP: ReadonlySet<string> = new Set([DRAG_KIND.device, DRAG_KIND.area]);
 
 /** What the recipe page tells the tiles about the flow. */
 export type TileDropPlaces = {
@@ -70,7 +73,7 @@ export function useSlotTileDrop({ places }: TileDropPlaces): SlotTileDrop {
     if (!ROW_KINDS.has(drag.kind)) return null;
     // Not used in the flow, or only in a formula: the same words as its list (Fund 26, questions 1, 2)
     if (!place.hasLane) return refusal(t("blueprints.fill.list.unused", place));
-    if (drag.kind === DRAG_KIND.device) return refusal(t("drag.why.tileMisfit", place));
+    if (NO_STEP.has(drag.kind)) return refusal(t("drag.why.tileMisfit", place));
     const entity = plainDrag.dragged.value;
     if (!entity) return null;
 
