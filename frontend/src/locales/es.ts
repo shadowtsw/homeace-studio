@@ -526,6 +526,8 @@ const es: MessageSchema = {
         "Una fórmula lee el ID: allí {ids} se queda como está. | Una fórmula lee los ID: allí {ids} se quedan como están.",
       inDefaults:
         "El valor predeterminado de {names} pregunta por este ID. | Los valores predeterminados de {names} preguntan por este ID.",
+      ownStepsElsewhere:
+        "Los pasos propios en {names} no se actualizan: si una automatización de este blueprint pregunta allí por este ID, dejan de ejecutarse.",
       taken:
         "{names} ya tiene este ID. Las condiciones valen entonces para ambos. | {names} ya tienen este ID. Las condiciones valen entonces para todos.",
     },
@@ -2156,6 +2158,8 @@ const es: MessageSchema = {
       },
       droppedWithStep: "{names} se fue con el paso.",
       removeNote: "También desaparece {names}. | También desaparecen {names}.",
+      removeAsked:
+        "El valor predeterminado de {names} pregunta por su ID: después ningún desencadenante lo tiene. | Los valores predeterminados de {names} preguntan por su ID: después ningún desencadenante lo tiene.",
       newIngredient: "Nuevo ingrediente",
       newIngredientSub: "Obligatorio: cada automatización conecta su propio dispositivo",
       whichIngredient: "¿Qué ingrediente para «{what}»?",

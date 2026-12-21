@@ -773,7 +773,11 @@ recipe (`utils/blueprints/recipePlaces.ts`, still named by `recipeFlow.ts`).
   Bedingungen gelten dann für beide.“ (several: „… haben schon … für alle.“; a trigger without an ID
   counts with its number). The line stands under the field (`liveNote`), its room is kept from the
   start, and there is none in a flow with one trigger. Renaming back does not part the conditions
-  again: which of them meant which trigger is gone; "Verwerfen" is.
+  again: which of them meant which trigger is gone; "Verwerfen" is. **In a place for own triggers**
+  (0.17.3, Session 109, gap 3) the same line names the other triggers of the place and the blueprint's
+  triggers around it (`idFlow` in `useLaneFlow`, from `SLOT_STEPS.triggersAround`; their ids get the
+  mark `around:`, so none counts as the trigger being edited). Other places get no flow there: their
+  steps are shown without the triggers of the automation.
 - **Duplicating a trigger** (Session 108, finding 3, owner 18.12.): the copy has no ID
   (`utils/flow/triggerCopy.ts`, in `applyFlowChange`, so also in an own blueprint and among the own
   triggers of a place); with the original's it would pass every "Ausgelöst durch" of the original without
@@ -793,8 +797,17 @@ recipe (`utils/blueprints/recipePlaces.ts`, still named by `recipeFlow.ts`).
   while the place is required, and the automation's own steps for a place of a new blueprint
   (`thingValues`; a place made after the rename: `idRenames` in `ownStepsAt`, only for what comes from
   the automation: a condition added meanwhile asks for the ID of now already). Else they would ask for
-  an ID no trigger has and never run. **Not seen here:** automations made from the blueprint that
-  filled a place with steps asking for the ID.
+  an ID no trigger has and never run. **Automations made from the blueprint** keep the steps they put
+  into a place as they wrote them, so a new ID never reaches them (0.17.3, Session 109, gap 1): while
+  automations use the blueprint and it has places for conditions or actions, the window says so before
+  the change, also for a trigger without an ID that gets one (its number goes): „Eigene Schritte in
+  „Danach“ ziehen nicht mit: Fragt eine Automation aus dieser Blueprint dort nach dieser ID, laufen sie
+  danach nicht mehr.“ (`TriggerIdUse.ownStepsElsewhere`, from `placesFilledElsewhere` in
+  `utils/blueprints/ownUsers.ts` through `useRecipeFlow`; the automations' values are not read, so it is
+  said whether one asks or not). **Deleting a trigger only a default asks for** (gap 2): the line under
+  "Löschen" and the message after it add „Die Vorgabe von „Danach“ fragt nach seiner ID: danach hat sie
+  kein Auslöser mehr.“ (`defaultsAskingFor` in `utils/blueprints/defaultAsks.ts`, in
+  `useRecipeFlowEdit`; only an own ID no other trigger keeps).
 - **A blueprint's place for own triggers** (Session 110, finding 3): the choice of "Ausgelöst durch"
   shows it grey with „Die Auslöser in diesem Platz wählt jeder selbst, darum kann er hier keine ID
   bekommen.“ (`isPlace` in `triggerIdPicks`, by `DisplayBlock.slot`). Whoever fills the place picks its

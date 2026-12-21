@@ -19,6 +19,7 @@ import type {
 } from "@/types/editor";
 import { markedFlow } from "@/utils/blueprints/recipeFlow";
 import { isMissingIn } from "@/utils/blueprints/followPlaces";
+import { ownUserCount } from "@/utils/blueprints/ownUsers";
 import { slotNameFor, slotNameWords } from "@/utils/blueprints/slotNames";
 import { flashElement } from "@/utils/flash";
 import { plainCopy } from "@/utils/plainCopy";
@@ -85,12 +86,7 @@ export function useOwnSlots({
 
   /** Automations on the saved blueprint itself (not on a frozen copy). */
   function usersOf(current: OwnDraft): number {
-    const target = current.target;
-    if (!target) return 0;
-    const row = blueprints.allRows.find(
-      (item) => item.domain === target.domain && item.path === target.path,
-    );
-    return row?.users.length ?? 0;
+    return ownUserCount(blueprints.allRows, current.target);
   }
 
   /** The block at a path lights up briefly once the flow view shows it. */

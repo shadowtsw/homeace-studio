@@ -182,9 +182,7 @@ const emit = defineEmits<{
   "set-value": [key: string, value: unknown[] | undefined];
 }>();
 
-defineSlots<{
-  value?: (props: { ingredient: Ingredient }) => unknown;
-}>();
+defineSlots<{ value?: (props: { ingredient: Ingredient }) => unknown }>();
 
 const { t } = useI18n();
 const own = useOwnBlueprintStore();
@@ -203,7 +201,7 @@ const isAuthoring = computed(() => Boolean(props.draft));
 const { displayFlow, catalog, places, fixedPlaces } = useRecipeFlow(toRef(props, "recipe"), {
   placeText: (key) => props.valueText?.(key) ?? null,
   ingredientValue: (key) => props.values?.[key],
-  missingPaths: () => props.draft?.missing ?? [],
+  draft: () => props.draft,
 });
 
 const form = computed(() =>
@@ -374,6 +372,7 @@ provide(SLOT_STEPS, {
   ingredientOf: (key) => byKey.value.get(key) ?? null,
   defaultText: (key) => stepWords.leftEmptyText(byKey.value.get(key)),
   stepsText: (key, value, isAll) => stepWords.placeText(byKey.value.get(key), value, isAll),
+  triggersAround: () => displayFlow.value?.triggers ?? [],
 });
 </script>
 

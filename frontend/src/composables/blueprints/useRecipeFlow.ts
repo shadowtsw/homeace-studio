@@ -4,10 +4,13 @@ import { useAttributeText } from "@/composables/texts/useAttributeText";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { useStateText } from "@/composables/texts/useStateText";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import type { OwnDraft } from "@/stores/ownBlueprintStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { fixedPlacesIn } from "@/utils/blueprints/ownPlaces";
+import { ownUserCount, placesFilledElsewhere } from "@/utils/blueprints/ownUsers";
 import { markedFlow, placesIn, recipeDisplayFlow } from "@/utils/blueprints/recipeFlow";
 import { deviceDomainsIn, type ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
 
@@ -71,18 +74,19 @@ export function useFlowDisplayOptions({ domainsOf }: { domainsOf?: () => string[
  * ingredients (0.17 scene A2). Uses the same catalog and words as the flow of an automation.
  * `placeText`: what a place shows in a sentence while filling in or changing values (its value),
  * null for the ingredient's name. `ingredientValue`: its value, so HA's words for states are those
- * of the entity filled in (R36-5). `missingPaths`: the fixed values a draft still waits for.
+ * of the entity filled in (R36-5). `draft`: an own blueprint being edited, for the fixed values it
+ * still waits for and the places its automations fill themselves (Session 109, gap 1).
  */
 export function useRecipeFlow(
   recipe: Ref<Recipe | null>,
   {
     placeText,
     ingredientValue,
-    missingPaths,
+    draft,
   }: {
     placeText?: (key: string) => string | null;
     ingredientValue?: (key: string) => unknown;
-    missingPaths?: () => readonly string[];
+    draft?: () => OwnDraft | null | undefined;
   } = {},
 ) {
   // In the recipe a device is often an ingredient (`!input`): the marked flow has text there
@@ -99,10 +103,24 @@ export function useRecipeFlow(
           ...lookups.deviceContext,
           placeText,
           ingredientValue,
-          missingPaths: missingPaths?.(),
+          ...ownParts(recipe.value),
         })
       : null,
   );
+
+  /**
+   * An own blueprint: the fixed values it waits for, and the places whose own steps its automations
+   * keep as they wrote them, so a renamed ID never follows there (Session 109, gap 1).
+   */
+  function ownParts(shown: Recipe) {
+    const current = draft?.();
+    if (!current) return {};
+    const users = ownUserCount(useBlueprintsStore().allRows, current.target);
+    return {
+      missingPaths: current.missing,
+      ownStepsElsewhere: placesFilledElsewhere(shown, users),
+    };
+  }
 
   const places = computed(() => (displayFlow.value ? placesIn(displayFlow.value) : []));
 

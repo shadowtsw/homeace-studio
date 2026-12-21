@@ -514,6 +514,8 @@ const en: MessageSchema = {
         "A formula reads the ID: there {ids} stays as it is. | A formula reads the IDs: there {ids} stay as they are.",
       inDefaults:
         "The default of {names} asks for this ID. | The defaults of {names} ask for this ID.",
+      ownStepsElsewhere:
+        "Own steps in {names} do not follow: where an automation from this blueprint asks for this ID there, they no longer run.",
       taken:
         "{names} already has this ID. Conditions then apply to both. | {names} already have this ID. Conditions then apply to all of them.",
     },
@@ -2134,6 +2136,8 @@ const en: MessageSchema = {
       },
       droppedWithStep: "{names} went with the step.",
       removeNote: "{names} goes with it. | {names} go with it.",
+      removeAsked:
+        "The default of {names} asks for its ID: afterwards no trigger has it. | The defaults of {names} ask for its ID: afterwards no trigger has it.",
       newIngredient: "New ingredient",
       newIngredientSub: "Required: each automation connects its own device",
       whichIngredient: "Which ingredient for “{what}”?",

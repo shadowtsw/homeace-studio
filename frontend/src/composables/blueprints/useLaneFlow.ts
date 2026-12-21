@@ -15,6 +15,9 @@ import { configPutBack } from "@/utils/flow/putBack";
 import { deviceDomainsIn, toDisplayFlow } from "@/utils/flow/toDisplayFlow";
 import { plainCopy } from "@/utils/plainCopy";
 
+/** The start of the ids of the blueprint's triggers beside a place's own (`idFlow`). */
+const AROUND = "around:";
+
 /**
  * The small flow of one place's own steps (`SlotLane`, 0.17 point 6): the place's value as a flow
  * of its own, its blocks as the page shows them, and the steps after a change. A step's id on the
@@ -63,6 +66,21 @@ export function useLaneFlow({
     displayFlow.value && listKey.value ? displayFlow.value.add[listKey.value] : null,
   );
 
+  /**
+   * The flow the window of a trigger's ID reads (Session 109, gap 3): the blueprint's triggers before
+   * the place's own, so "Diese ID hat schon …" names those as well, as in the flow editor. Their ids
+   * get a mark of their own, so none is taken for a trigger of the place. Only a place for triggers:
+   * the steps of another place are shown without the triggers of their flow.
+   */
+  const idFlow = computed<DisplayFlow | null>(() => {
+    const shown = displayFlow.value;
+    if (!shown || listKey.value !== "triggers") return null;
+    const around = (slots?.triggersAround?.() ?? [])
+      .filter((block) => !block.slot)
+      .map((block) => ({ ...block, id: `${AROUND}${block.id}` }));
+    return { ...shown, triggers: [...around, ...shown.triggers] };
+  });
+
   /** The id a step has on the page. */
   const blockId = (id: string): string => laneIdPrefix(slotKey()) + id;
 
@@ -89,5 +107,5 @@ export function useLaneFlow({
     flowUndo.changed({ flowId: laneId.value, change, now: after, putBack, idPrefix });
   }
 
-  return { laneId, ingredient, catalog, displayFlow, blocks, add, blockId, setSteps };
+  return { laneId, ingredient, catalog, displayFlow, idFlow, blocks, add, blockId, setSteps };
 }

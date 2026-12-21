@@ -29,6 +29,8 @@ export type TriggerIdTexts = {
   formulaKeeps: (ids: string[]) => string;
   /** „Die Vorgabe von „Danach“ fragt nach dieser ID.“: conditions shown nowhere in the flow. */
   inDefaults: (places: string[]) => string;
+  /** Own steps automations put in these places of an own blueprint do not follow (Session 109). */
+  ownStepsElsewhere: (places: string[]) => string;
 };
 
 /** HA's condition "Ausgelöst durch". */
@@ -129,7 +131,8 @@ export function withTriggerIds({
   const asks = triggerConditionsIn([...parts.conditions, ...parts.actions]);
   const inDefaults = asksInDefaults(use);
   const label = texts.labels[ID_FIELD] ?? ID_FIELD;
-  const context = { entries, asks, inDefaults, formulas: use.formulas, words, label };
+  const elsewhere = use.ownStepsElsewhere ?? [];
+  const context = { entries, asks, inDefaults, elsewhere, formulas: use.formulas, words, label };
   const byPath = new Map(entries.map((entry) => [entry.block.id, entry]));
 
   const trigger = (block: DisplayBlock): DisplayBlock => {
@@ -164,6 +167,8 @@ type IdContext = {
   entries: TriggerEntry[];
   asks: TriggerAsk[];
   inDefaults: { name: string; value: unknown }[];
+  /** `TriggerIdUse.ownStepsElsewhere`. */
+  elsewhere: string[];
   formulas: string[];
   words: TriggerIdTexts;
   label: string;
@@ -197,7 +202,8 @@ function withId({
     users > 0 ? words.follow(users) : "",
     places.length > 0 ? words.inDefaults([...new Set(places)]) : "",
     isRead ? words.formulaKeeps([id]) : "",
-  ];
+    context.elsewhere.length > 0 ? words.ownStepsElsewhere(context.elsewhere) : "",
+  ].filter(Boolean);
   const edit: ChipEdit = {
     path: [...entry.path, ID_FIELD],
     title: label,
@@ -205,7 +211,7 @@ function withId({
     value: raw.id,
     isRemovable: true,
     triggerId: { kind: "trigger", triggerPath: entry.path, from: id },
-    ...(isRead || users > 0 ? { note: notes.filter(Boolean).join(" ") } : {}),
+    ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     ...(users > 0 && entry.ownId !== null ? { keepNote: words.usedBy(users) } : {}),
   };
   if (entry.ownId === null) return { ...block, addable: [...block.addable, edit] };

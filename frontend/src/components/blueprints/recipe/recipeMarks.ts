@@ -1,7 +1,7 @@
 import type { Component, InjectionKey, Ref } from "vue";
 
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
-import type { ChipEdit } from "@/types/editor";
+import type { ChipEdit, DisplayBlock } from "@/types/editor";
 
 /**
  * What a blueprint page hands down to the blocks of its flow (0.17 scene A2): which ingredient is
@@ -73,6 +73,8 @@ export type SlotSteps = {
    * steps instead of counting them. `isAll` names every step (the hint on hovering); null for none.
    */
   stepsText?: (key: string, value: unknown, isAll?: boolean) => string | null;
+  /** The blueprint's triggers as the page shows them, for a place for own triggers (Session 109). */
+  triggersAround?: () => DisplayBlock[];
 };
 
 export const SLOT_STEPS: InjectionKey<SlotSteps> = Symbol("slotSteps");
