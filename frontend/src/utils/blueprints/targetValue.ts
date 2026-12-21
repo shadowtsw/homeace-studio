@@ -1,6 +1,7 @@
 import type { HomeFacts } from "@/core/blueprints/form/formModel";
 import { isEmptyTarget, TARGET_KEYS } from "@/core/blueprints/import/selectors";
 import { isEmptyValue, isRecord, type Raw } from "@/core/blueprints/import/tree";
+import { isMatchWord } from "@/utils/flow/entityMatch";
 import type { TargetNames } from "@/utils/flow/toDisplayFlow/context";
 import { asList } from "@/utils/list";
 import { asRecord } from "@/utils/record";
@@ -51,6 +52,16 @@ function withIds(target: Raw, key: TargetPartKey, ids: unknown[]): Raw {
   );
 }
 
+/**
+ * IDs with one more: HA reads `all` and `none` only alone (`cv.comp_entity_ids`), so an entity
+ * takes their place, as in the picker (Fund 64; the fill list and a drop on a tile, Fund 102).
+ */
+export function withEntityId(ids: readonly unknown[], id: string): unknown[] {
+  if (ids.includes(id)) return [...ids];
+  const isWord = (item: unknown): boolean => typeof item === "string" && isMatchWord(item);
+  return [...(isMatchWord(id) ? ids : ids.filter((item) => !isWord(item))), id];
+}
+
 /** The target with one more entity, device or area (`key`). */
 export function targetWith({
   value,
@@ -63,6 +74,7 @@ export function targetWith({
 }): Raw {
   const target = targetOf(value);
   const ids = idsOf(target, key);
+  if (key === "entity_id") return withIds(target, key, withEntityId(ids, id));
   return withIds(target, key, ids.includes(id) ? ids : [...ids, id]);
 }
 

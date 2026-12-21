@@ -2389,6 +2389,7 @@ const es: MessageSchema = {
         unused: "«{name}» no se usa en el flujo.",
         device: "Dispositivo",
         area: "Área",
+        targetWord: "En el objetivo: {word} ({alone}).",
         targetRest:
           "También en el objetivo, sin fila propia aquí: {names}. Se queda hasta que vacíes el objetivo con “×” en la tarjeta.",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */

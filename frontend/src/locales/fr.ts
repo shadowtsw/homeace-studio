@@ -2421,6 +2421,7 @@ const fr: MessageSchema = {
         unused: "« {name} » n’est pas utilisé dans le déroulement.",
         device: "Appareil",
         area: "Pièce",
+        targetWord: "Dans la cible : {word} ({alone}).",
         targetRest:
           "Aussi dans la cible, sans ligne ici : {names}. Cela reste tant que vous ne videz pas la cible avec « × » sur la tuile.",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */

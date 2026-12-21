@@ -16,6 +16,7 @@ import {
   targetNameList,
   targetWith,
   targetWithout,
+  withEntityId,
   type TargetWords,
   type ThingKind,
 } from "./targetValue";
@@ -44,11 +45,15 @@ export function hasThing({ ingredient, value, id, kind = "entity" }: ThingChange
   return thingIds(value).includes(id);
 }
 
-/** The value with one more thing: a single field takes it instead, a list adds it once. */
+/**
+ * The value with one more thing: a single field takes it instead, a list adds it once; among
+ * entities `all` and `none` stand alone (Fund 102).
+ */
 export function withThing({ ingredient, value, id, kind = "entity" }: ThingChange): unknown {
   if (isTarget(ingredient)) return targetWith({ value, key: TARGET_KEY_OF[kind], id });
   if (!isMultiple(ingredient.selector)) return id;
   const ids = thingIds(value);
+  if (ingredient.selector.kind === "entity") return withEntityId(ids, id);
   return ids.includes(id) ? ids : [...ids, id];
 }
 

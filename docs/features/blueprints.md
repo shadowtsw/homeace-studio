@@ -708,7 +708,13 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   target leaves out and IDs the home does not know stay in the value; a line over the rows says so:
   "Steht auch im Ziel, hier ohne eigene Zeile: Etage „Erdgeschoss“, Label „Nacht“. Es bleibt drin, bis
   du das Ziel mit „×“ an der Kachel leerst." (`useTargetRest`, with the flow's words for floor, label,
-  area, device and "ohne"). Tests: `BlueprintFillListTarget.spec.ts`, `targetCandidates.spec.ts`,
+  area, device and "ohne"). **`all` and `none` stand alone here too (0.17.3, Fund 102, rule of Fund
+  64):** a click in the list or a drop on the tile that puts an entity in takes HA's word `all` or
+  `none` out (`withEntityId` in `targetValue.ts`, used by `targetWith` and `withThing`; HA accepts
+  them only alone), a word put in replaces the entities. The line names the word as the entity
+  picker does, with the same grey addition: "Im Ziel: „Alle Entitäten“ (steht nur allein, eine
+  andere Auswahl ersetzt es)." (`blueprints.fill.list.targetWord`, `picker.matchWords`,
+  `picker.alone`), before the rest sentence. Tests: `BlueprintFillListTarget.spec.ts`, `targetCandidates.spec.ts`,
   `deviceDrag.spec.ts`; click case 134. Empty keys are not written; a target is empty only when none of
   the five names anything (core `isEmptyFor`: the form, the tile, the sign "einsetzen" or
   "hinzufügen", `planFor`). The tile names every key by name, a label and a floor with names of their

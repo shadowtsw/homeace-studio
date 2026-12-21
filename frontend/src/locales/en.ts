@@ -2362,6 +2362,7 @@ const en: MessageSchema = {
         unused: "“{name}” is not used in the flow.",
         device: "Device",
         area: "Area",
+        targetWord: "In the target: {word} ({alone}).",
         targetRest:
           'Also in the target, without a row here: {names}. It stays in until you clear the target with "×" on the tile.',
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */

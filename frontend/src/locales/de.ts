@@ -2400,6 +2400,8 @@ export default {
         device: "Gerät",
         area: "Bereich",
         /** Things a target names that have no row in the list (0.17.3, Fund 59): floors, labels, "ohne …", unknown IDs. */
+        /** `entity_id: all` or `none` in a target: the picker's word and line (Fund 102) */
+        targetWord: "Im Ziel: {word} ({alone}).",
         targetRest:
           "Steht auch im Ziel, hier ohne eigene Zeile: {names}. Es bleibt drin, bis du das Ziel mit „×“ an der Kachel leerst.",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */

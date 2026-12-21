@@ -2393,6 +2393,7 @@ const ru: MessageSchema = {
         unused: "«{name}» не используется в ходе.",
         device: "Устройство",
         area: "Пространство",
+        targetWord: "В цели: {word} ({alone}).",
         targetRest:
           "Тоже в цели, но без своей строки здесь: {names}. Остаётся, пока ты не очистишь цель через «×» на плитке.",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
