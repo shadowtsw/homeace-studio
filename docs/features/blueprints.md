@@ -1436,7 +1436,13 @@ in (one with a formula comes back reading a variable).
   (`utils/blueprints/missingFields.ts`, called by `useRecipeFlow`) gives each missing path no chip
   asks for a chip on its innermost block (a whole list written as one step: the first block of its
   list), named and edited like the ingredient that stood there (`was`), writing exactly at the path;
-  so it has its tile under "Fest eingestellt" too. The duration's own chip beside it is unchanged.
+  so it has its tile under "Fest eingestellt" too. **The duration's own chip beside it leaves the
+  part out** (0.17.3, Fund 89; before: "Warten null min" next to the orange "Wartezeit Minuten"):
+  the part reads as a value not set yet, the orange field stands for it; what is left shows as
+  usual ("1 h"), and with only zeros left the duration has no chip, as one not set at all
+  ("Warten" and the orange field alone). `withoutWaitingParts` in `classicValues.ts`. An empty part
+  in any other duration reads "– min", never "null" (`durationPartsText` in `utils/flow/formatValue.ts`).
+  Test: `utils/flow/__tests__/durationEmptyPart.spec.ts`.
   `followSet` ends a missing value also when a value set above it fills it (the whole duration given
   again; the same whole with the part still `null` keeps it), when a `null` HA reads as a value is
   set (`NULL_FIELDS`: "beliebiger Zustand"), and when it was cleared because its opposite field got
