@@ -677,8 +677,9 @@ HA validates it and reloads the flow. For automations the `id` is always set to 
   someone changed the flow meanwhile; nothing is written. Not when HA only still shows HomeAce's own saves
   of the last 30 s or the config before them (HA reloads in the background). Saving again with HA's
   current config as `base` overwrites it on purpose. **Save guard:** since 0.17.0 the same message ID
-  answers a refused save of a scene or of helper, group or template settings (its text names the entity,
-  not the kind); there HA answers a save at once, so no 30-s list is needed.
+  answers a refused save of a scene or of helper, group or template settings, and since 0.17.3 of the
+  values of a blueprint automation (Fund 65; its text names the entity, not the kind); there HA answers
+  a save at once, so no 30-s list is needed.
 - `400 NUMBER_NOT_EXACT` when the config holds a whole number beyond 2^53. Every write of a flow or
   scene config can answer it (save, duplicate, keep more runs, bring back a version or from the trash:
   `HaRestService.post`), deleting too (`prepareDelete`). The flow's answer has `hasUnsafeNumber: true`
@@ -1206,10 +1207,14 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   now (HA's `current`; a script also while `on`). Saving one ends that run, so the app says so before.
 - `GET /api/blueprints/flows/:entityId/values` → `{ domain, path, values }` as stored;
   `400 BLUEPRINT_NOT_USED` for a flow of its own.
-- `PUT /api/blueprints/flows/:entityId/values` `{ values }` replaces all values (A4,
+- `PUT /api/blueprints/flows/:entityId/values` `{ values, base? }` replaces all values (A4,
   `BLUEPRINT_VALUES_SAVED`) → `warnings`; checked like `POST`; a description the stored values
   already have stays as it is. The rest of the stored flow stays, own
   keys too. HA reloads the flow, which ends a run in progress: the app says so before.
+  `base` (0.17.3, Fund 65, optional): GET's `values` the edits started from. When HA's stored values
+  differ (key order aside), `409 FLOW_CHANGED_IN_HA` (`params.entityId`) and nothing is written;
+  saving again with HA's current values as `base` overwrites on purpose. Without `base` the save
+  overwrites, as before.
 - `POST /api/blueprints/own` `{ recipe, note?, fromEntityId? }` saves a recipe as an own blueprint (`BLUEPRINT_SAVED`, 201)
   → the list row and `fileHash` (as under `/own/versions`). The recipe goes through the same check in the worker as a file; the path is
   `homeace/<name>.yaml` or the first free `<name>_2.yaml` …, never over another file (frozen copies

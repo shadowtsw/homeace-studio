@@ -78,7 +78,7 @@
         v-if="saved && (isDirty || filling)"
         :is-saving="isSaving || versions.isBusy"
         :save-label="filling ? t('blueprints.versions.fillSave') : t('blueprints.values.save')"
-        :note="isRunning ? t('blueprints.versions.runningNote') : null"
+        :note="remoteNote ?? (isRunning ? t('blueprints.versions.runningNote') : null)"
         :is-incomplete="!required.isComplete.value"
         :open-labels="required.openLabels.value"
         data-values-save
@@ -97,26 +97,21 @@ import { useI18n } from "vue-i18n";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useRunningNote } from "@/composables/blueprints/useRunningNote";
 import { useValueTiles } from "@/composables/blueprints/useValueTiles";
+import { useValuesSave } from "@/composables/blueprints/useValuesSave";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { buildForm, FIELD_STATE } from "@/core/blueprints/form/formModel";
 import { formInputsOf } from "@/core/blueprints/form/prefill";
 import { INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
-import {
-  fetchBlueprintValues,
-  saveBlueprintValues,
-  type BlueprintFlowValues,
-} from "@/services/blueprintsService";
+import { fetchBlueprintValues, type BlueprintFlowValues } from "@/services/blueprintsService";
 import { useBlueprintFillStore, type FillSession } from "@/stores/blueprintFillStore";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useMessagesStore } from "@/stores/messagesStore";
-import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
-import { withoutEmptyValues } from "@/core/blueprints/import/selectors";
 import { valuesFor } from "@/utils/blueprints/versionTargets";
 
 import ConditionalDialog from "../conditional/ConditionalDialog.vue";
@@ -142,13 +137,11 @@ const versions = useBlueprintVersionsStore();
 const drafts = useDraftsStore();
 const loadOrder = useLoadOrderStore();
 const messages = useMessagesStore();
-const toasts = useToastStore();
 
 /** What HA has stored, with the blueprint it comes from. */
 const stored = ref<BlueprintFlowValues | null>(null);
 const loadError = ref<unknown>(null);
 const marked = ref<string | null>(null);
-const isSaving = ref(false);
 
 const saved = computed(() => stored.value?.values ?? null);
 /** "Wert eintragen …" (E3 c): the tiles of the newest version; saving moves it onto that one. */
@@ -323,37 +316,16 @@ const { isRunning } = useRunningNote({
   isWanted: () => isDirty.value || filling.value !== null,
 });
 
-async function save(): Promise<void> {
-  if (!required.check() || !stored.value) return;
-  const entityId = props.entry.entityId;
-  const wasStill = standStill.value.length > 0;
-  const next = withoutEmptyValues({ values: values.value, inputs: recipe.value?.ingredients });
-  // What is changed until HA answers stays a draft
-  const sending = drafts.sendBlueprintValues(entityId);
-  if (filling.value) {
-    // Saving the values for the newest version is what moves it onto that one
-    const send = () => versions.finishFilling(next);
-    if (!(await loadOrder.save({ entityId, send }))) return sending.failed();
-    sending.saved(next);
-    if (entityId !== props.entry.entityId) return;
-    stored.value = null;
-    return loadStored(entityId);
-  }
-  isSaving.value = true;
-  try {
-    await loadOrder.save({ entityId, send: () => saveBlueprintValues({ entityId, values: next }) });
-    sending.saved(next);
-    // Another entry opened meanwhile keeps its own; one opened again loads what is saved
-    if (entityId === props.entry.entityId && stored.value) stored.value.values = next;
-    toasts.show({ text: wasStill ? t("blueprints.values.awake") : t("blueprints.values.saved") });
-  } catch (error) {
-    sending.failed();
-    const text = messages.textFor({ error, fallback: t("errors.actionFailed") });
-    toasts.show({ text, tone: "error" });
-  } finally {
-    isSaving.value = false;
-  }
-}
+// "In HA speichern": refused when HA's values changed since the edits started (Fund 65)
+const { isSaving, remoteNote, save } = useValuesSave({
+  entityId: () => props.entry.entityId,
+  stored,
+  values,
+  recipe,
+  canSave: required.check,
+  isStill: () => standStill.value.length > 0,
+  load: loadStored,
+});
 
 function discard(): void {
   drafts.dropBlueprintValues(props.entry.entityId);

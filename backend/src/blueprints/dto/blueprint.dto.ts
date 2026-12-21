@@ -66,6 +66,17 @@ export class BlueprintValuesDto {
   values!: Record<string, unknown>;
 }
 
+/** "Werte ändern" (A4): the values, and those the edits started from (0.17.3, Fund 65). */
+export class ChangeBlueprintValuesDto extends BlueprintValuesDto {
+  /**
+   * The values as GET `…/values` returned them when the edits started; when HA's differ, someone
+   * changed them meanwhile and nothing is saved. Compared only, never written.
+   */
+  @IsOptional()
+  @IsObject()
+  base?: Record<string, unknown>;
+}
+
 /** A new automation or script from an installed blueprint (A3), placed like a new flow (probe8). */
 export class CreateFromBlueprintDto extends BlueprintValuesDto {
   @IsIn(BLUEPRINT_DOMAINS)

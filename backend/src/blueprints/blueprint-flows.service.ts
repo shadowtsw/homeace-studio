@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { refuseIfChangedInHa } from "src/common/api/save-guard";
 import { blueprintRefused } from "./blueprint-errors";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import {
@@ -13,7 +14,7 @@ import {
   FIELD_KIND,
   type BlueprintDomain,
 } from "../core/blueprints/import/blueprintFormat";
-import { FIELD_STATE, buildForm, type ValueProblem } from "../core/blueprints/form/formModel";
+import { FIELD_STATE, buildForm } from "../core/blueprints/form/formModel";
 import { formInputsOf } from "../core/blueprints/form/prefill";
 import type { Recipe } from "../core/blueprints/recipe/recipe";
 import { withoutEmptyValues } from "../core/blueprints/import/selectors";
@@ -24,45 +25,18 @@ import { FlowsService } from "../editor/flows.service";
 import { EntriesService } from "../entries/entries.service";
 import { ENTRY_ACTION } from "../entries/entry.model";
 import { HomeFactsService } from "../lookups/home-facts.service";
-import type { VersionUser } from "../versions/versions.model";
+import type {
+  BlueprintValues,
+  ChangeValuesOptions,
+  CreatedFromBlueprint,
+  CreateFromBlueprintOptions,
+  ValueWarning,
+} from "./blueprint-flows.model";
 import { cleanValues } from "./blueprint-values";
 import { BlueprintsService } from "./blueprints.service";
 import { FlowCheckService } from "./flow-check.service";
 import { silentRefusalError, silentRefusalOf } from "./silent-refusals";
 import { ownKeysOf } from "./trigger-variables";
-
-/** A value that does not fit; the flow is made or saved anyway (core `buildForm`, probe8). */
-export type ValueWarning = { key: string; problems: ValueProblem[] };
-
-export type CreateFromBlueprintOptions = {
-  domain: BlueprintDomain;
-  path: string;
-  name: string;
-  categoryPath?: string | null;
-  /** "mdi:…"; null or missing: the default icon. */
-  icon?: string | null;
-  areaId?: string | null;
-  labelIds?: string[];
-  values: unknown;
-  /** "Gleich einschalten"; false switches a new automation off right away. Scripts ignore it. */
-  isOn?: boolean;
-};
-
-export type CreatedFromBlueprint = {
-  entityId: string;
-  warnings: ValueWarning[];
-  /**
-   * Icon, area and labels are set after HA made the flow; false when that failed. The flow is
-   * there, its icon, area and labels can be set in the detail view.
-   */
-  isPlaced: boolean;
-  /** "Gleich einschalten" was off, but HA did not switch the new automation off; it runs. */
-  isLeftOn: boolean;
-};
-
-export type BlueprintValues = { domain: BlueprintDomain; path: string; values: Raw };
-
-export type ChangeValuesOptions = { entityId: string; values: unknown; user?: VersionUser };
 
 /**
  * Automations and scripts made from a blueprint (A3 "Ausfüllen", A4 "Werte ändern"). They stay plain
@@ -144,10 +118,19 @@ export class BlueprintFlowsService {
    * Replaces all values of a flow made from a blueprint (A4). Saving ends a run in progress
    * (probe11/12).
    *
-   * @throws like {@link create}, and `BLUEPRINT_NOT_USED` for a flow of its own.
+   * @throws like {@link create}, and `BLUEPRINT_NOT_USED` for a flow of its own; ConflictException
+   *   `FLOW_CHANGED_IN_HA` when HA's values are no longer `base` (key order aside), nothing written.
    */
-  async changeValues({ entityId, values, user }: ChangeValuesOptions): Promise<ValueWarning[]> {
+  async changeValues({
+    entityId,
+    values,
+    base,
+    user,
+  }: ChangeValuesOptions): Promise<ValueWarning[]> {
     const use = await this.editor.getBlueprintUse(entityId);
+    // Someone else saved values since the page loaded them (HA, another tab): never overwrite that
+    // unseen; the same guard as flows, scenes and helpers (0.17.3, Fund 65)
+    refuseIfChangedInHa({ entityId, base, current: use.input });
     const { kind: domain, path, stored } = use;
     const checked = await this.checkValues({ domain, path, values, stored });
     requirePlaceDescriptions({ recipe: checked.recipe, values: checked.values, before: use.input });

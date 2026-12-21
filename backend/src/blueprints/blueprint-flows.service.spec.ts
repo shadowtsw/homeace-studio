@@ -1,4 +1,9 @@
-import { BadRequestException, Logger, UnprocessableEntityException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  Logger,
+  UnprocessableEntityException,
+} from "@nestjs/common";
 
 import { DEMO_HA_VERSION } from "../demo/demo.constants";
 import { createDemoHome } from "../demo/demo-home";
@@ -337,6 +342,30 @@ describe("BlueprintFlowsService", () => {
     await expect(
       service.changeValues({ entityId: "automation.terrace", values: { motion: MOTION } }),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
+  });
+
+  it("refuses values changed in HA since the page loaded them, as flows do (Fund 65)", async () => {
+    const { service, editor } = setup();
+    const inHa = { motion: MOTION, light: LIGHT, wait: 30 };
+    editor.getBlueprintUse.mockResolvedValue({ kind: "automation", path: PATH, input: inHa });
+    const values = { ...inHa, wait: 45 };
+
+    // Someone saved 30 in HA meanwhile: nothing is written, the page is told so
+    const refused = await errorOf(
+      service.changeValues({ entityId: "automation.terrace", values, base: { ...inHa, wait: 20 } }),
+    );
+    expect(refused).toBeInstanceOf(ConflictException);
+    expect((refused as ConflictException).getResponse()).toEqual({
+      message: "FLOW_CHANGED_IN_HA",
+      params: { entityId: "automation.terrace" },
+    });
+    expect(editor.saveBlueprintInput).not.toHaveBeenCalled();
+
+    // HA's values in another key order are the same values; without a base it overwrites
+    const reordered = { wait: 30, light: LIGHT, motion: MOTION };
+    await service.changeValues({ entityId: "automation.terrace", values, base: reordered });
+    await service.changeValues({ entityId: "automation.terrace", values });
+    expect(editor.saveBlueprintInput).toHaveBeenCalledTimes(2);
   });
 
   it("checks the descriptions of own steps in a place again; HA's own and the blueprint's stay (finding 11)", async () => {

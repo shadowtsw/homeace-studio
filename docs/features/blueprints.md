@@ -276,8 +276,15 @@ chosen area, "… im Zuhause" when none is chosen or the area is gone (review fi
 `BlueprintValuesView` → `GET …/flows/:entityId/values` → form → `PUT …/values` → same checks →
 `EditorService.saveBlueprintInput` replaces only `use_blueprint.input` and records a version. Loading,
 saving and "Wert eintragen …" go through `loadOrderStore` (0.17.1; [helpers.md](helpers.md), "back to a
-helper while it saves"): this save has no guard against an old state, so an old value shown again would
-go back to HA with the next save.
+helper while it saves"), so an old value shown again never goes back to HA with the next save.
+**Changed in HA meanwhile** (0.17.3, Fund 65; the guard of flows, helpers, groups and scenes):
+`useValuesSave` sends `base`, the values the edits started from (`draftsStore.blueprintValues[…].base`).
+When HA's stored `input` differs (key order aside), `changeValues` writes nothing and answers `409
+FLOW_CHANGED_IN_HA`; the page loads HA's values quietly, the edits stay, and the save line says
+`save.remoteChanged` ("Inzwischen in Home Assistant geändert. Speichern überschreibt das.") instead of
+a toast. The next save sends HA's values as `base` and overwrites on purpose. The same note shows
+before the click when the page loaded HA's newer values onto a kept draft. "Wert eintragen …" (the
+move) sends no `base`.
 
 **Own steps in a place** (point 6, A3 and A4): `RecipeView` while filling in hands `SlotLane` to
 the slot block (`RECIPE_MARKS.slotLane`). The lane builds a small flow of its own from the place's
