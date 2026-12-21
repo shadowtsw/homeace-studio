@@ -9,6 +9,7 @@ import de from "@/locales/de";
 import { renderTemplate } from "@/services/templatesService";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityOption } from "@/types/editor";
+import type { FormulaVariables } from "@/types/flowChips";
 
 import FormulaEditor from "../FormulaEditor.vue";
 
@@ -48,7 +49,7 @@ const entity = (entityId: string, name: string, state: string, unit: string | nu
 const lineOf = (wrapper: { get: (selector: string) => { text: () => string } }, name: string) =>
   wrapper.get(`[data-formula-${name}]`).text().replace(/\s+/g, " ");
 
-function setup(modelValue: string) {
+function setup(modelValue: string, variables?: FormulaVariables) {
   const lookups = useLookupsStore();
   lookups.entities = [
     entity("sensor.buero", "Büro Temperatur", "21.8", "°C"),
@@ -56,7 +57,7 @@ function setup(modelValue: string) {
     entity("person.tim", "Tim", "home"),
   ];
   const wrapper = mount(FormulaEditor, {
-    props: { modelValue, isTechnicalDetailsVisible: false },
+    props: { modelValue, isTechnicalDetailsVisible: false, variables },
     global: {
       plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
       stubs: { CodeEditor: PlainEditor, EntityPickButton: PickStub },
@@ -138,5 +139,48 @@ describe("FormulaEditor (0.17 #7)", () => {
 
     await wrapper.get("[data-formula-replace]").trigger("click");
     expect(sent()).toEqual(["{{ is_state('binary_sensor.fenster', 'off') }}"]);
+  });
+});
+
+describe("FormulaEditor: an ingredient a trigger reads (0.17.3, Fund 84)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(renderTemplate).mockResolvedValue({ result: 1, entities: [], watchesAll: false });
+  });
+  afterEach(() => vi.mocked(renderTemplate).mockReset());
+
+  const names = new Map([
+    ["limit", "Grenze"],
+    ["day", "Tag"],
+  ]);
+  const hint = (wrapper: ReturnType<typeof setup>["wrapper"]) =>
+    wrapper.find("[data-formula-fixed-only]");
+
+  it("says before „Übernehmen“ that it takes only a fixed value then", async () => {
+    const { wrapper } = setup("{{ states('sensor.temp') | float < limit }}", {
+      names,
+      isEarly: true,
+    });
+
+    expect(hint(wrapper).text()).toBe(
+      "Ein Auslöser liest „Grenze“: Dafür geht dann nur ein fester Wert, kein Helfer und keine Formel.",
+    );
+    expect(hint(wrapper).classes()).not.toContain("is-hidden");
+
+    await wrapper.setProps({ modelValue: "{{ limit > day }}" });
+    expect(hint(wrapper).text()).toBe(
+      "Ein Auslöser liest „Grenze“, „Tag“: Dafür gehen dann nur feste Werte, keine Helfer und keine Formeln.",
+    );
+  });
+
+  it("keeps the line's room while the formula reads no ingredient, and says nothing outside triggers", async () => {
+    const { wrapper } = setup("{{ states('sensor.temp') | float < 20 }}", {
+      names,
+      isEarly: true,
+    });
+    expect(hint(wrapper).classes()).toContain("is-hidden");
+
+    await wrapper.setProps({ modelValue: "{{ limit > 3 }}", variables: { names, isEarly: false } });
+    expect(hint(wrapper).exists()).toBe(false);
   });
 });

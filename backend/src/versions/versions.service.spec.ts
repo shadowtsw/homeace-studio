@@ -5,6 +5,7 @@ import { MemoryVersionsRepository } from "./repositories/memory-versions.reposit
 import type { VersionTargetRepository } from "./repositories/version-target.repository";
 import { MAX_NAMED_VERSIONS, RELOAD_SETTLE_MS } from "./versions.constants";
 import { VERSION_SOURCE, type VersionRef } from "./versions.model";
+import { VersionRestoreGuard } from "./restore-guard";
 import { VersionsService } from "./versions.service";
 
 const T0 = Date.UTC(2026, 10, 27, 20, 0);
@@ -57,11 +58,12 @@ function setup() {
     subscribe: (options: HaSubscribeOptions) => subscriptions.push(options),
     onRestored: (handler: () => void) => restored.push(handler),
   } as unknown as HaConnectionService;
-  const service = new VersionsService(repository, target, () => clock.now, ha);
+  const guard = new VersionRestoreGuard();
+  const service = new VersionsService(repository, target, () => clock.now, ha, guard);
   service.onModuleInit();
   target.configs.set(FLUR.key, { id: "1700", alias: "Flur", brightness: 80 });
 
-  return { service, target, repository, clock, subscriptions, restored };
+  return { service, target, repository, clock, subscriptions, restored, guard };
 }
 
 describe("VersionsService", () => {
@@ -299,6 +301,29 @@ describe("VersionsService", () => {
       VERSION_SOURCE.outside,
       VERSION_SOURCE.restore,
     ]);
+  });
+
+  it("writes nothing back when the restore guard holds the version back (0.17.3, Fund 80)", async () => {
+    const { service, target, guard, clock } = setup();
+    const first = await service.list(FLUR.entityId);
+    clock.now = T0 + MINUTE;
+    target.configs.set(FLUR.key, { id: "1700", alias: "Flur", brightness: 60 });
+    await service.compareAll(VERSION_SOURCE.outside);
+    const seen: unknown[] = [];
+    guard.use((restored) => {
+      seen.push(restored);
+      return Promise.reject(new BadRequestException("BLUEPRINT_VALUE_FIXED_ONLY"));
+    });
+
+    await expect(
+      service.restore({ entityId: FLUR.entityId, versionId: first.versions[0].id }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(seen).toEqual([
+      { kind: "automation", config: { id: "1700", alias: "Flur", brightness: 80 } },
+    ]);
+    expect(target.saved).toEqual([]);
+    expect(target.configs.get(FLUR.key)).toMatchObject({ brightness: 60 });
   });
 
   it("compares the other entries when one history cannot be read", async () => {

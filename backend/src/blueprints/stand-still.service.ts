@@ -4,7 +4,7 @@ import type { BlueprintDomain } from "../core/blueprints/import/blueprintFormat"
 import { EDITOR_REPOSITORY } from "../editor/editor.constants";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import { HomeSnapshotService, type HomeSnapshot } from "../snapshot/home-snapshot.service";
-import type { Raw } from "../core/blueprints/import/tree";
+import { isRecord, type Raw } from "../core/blueprints/import/tree";
 import type { Recipe } from "../core/blueprints/recipe/recipe";
 import { BLUEPRINT_DOMAINS, BLUEPRINT_REPOSITORY } from "./blueprints.constants";
 import { BlueprintsService } from "./blueprints.service";
@@ -18,13 +18,15 @@ import {
   type UnavailableBlueprintFlow,
 } from "./stand-still";
 import { whyStill } from "./stand-still-why";
+import { fixedOnlyIn, hasEarlyHelper } from "./trigger-variables";
 
 const UNAVAILABLE = "unavailable";
 
 /**
  * Automations and scripts that stand still because of their blueprint (0.17: the list's "fehlt",
- * the check-up card "Steht still"). Only unavailable flows are looked at; their stored config
- * (automations.yaml / scripts.yaml) names the blueprint even when HA cannot set them up.
+ * the check-up card "Steht still"). Unavailable flows: their stored config (automations.yaml /
+ * scripts.yaml) names the blueprint even when HA cannot set them up. And automations HA shows as on
+ * that never start, because a trigger reads a helper (0.17.3, Fund 80, `fixedOnly`).
  */
 @Injectable()
 export class BlueprintStandStillService {
@@ -54,6 +56,44 @@ export class BlueprintStandStillService {
   }
 
   private async read(snapshot: HomeSnapshot): Promise<StandStill[]> {
+    const [still, neverStarting] = await Promise.all([
+      this.unavailable(snapshot),
+      this.fixedOnly(snapshot),
+    ]);
+    return [...still, ...neverStarting];
+  }
+
+  /**
+   * On, but never starting (0.17.3, Fund 80): a trigger of the blueprint reads a value the automation
+   * gives a helper or a formula; HA only logs it. Only automations whose filled-in trigger variables
+   * use such a function (`hasEarlyHelper`, from the snapshot) are read any further.
+   */
+  private async fixedOnly(snapshot: HomeSnapshot): Promise<StandStill[]> {
+    const keys = new Map(snapshot.registry.map((entry) => [entry.entity_id, entry.unique_id]));
+    const off = snapshot.states.filter((state) => state.state === UNAVAILABLE);
+    const offIds = new Set(off.map((state) => state.entity_id));
+    const domain = "automation" as const;
+    const candidates = [...snapshot.configs].filter(
+      ([entityId, config]) =>
+        domainOf(entityId) === domain && !offIds.has(entityId) && isRecord(config),
+    );
+    const found = await Promise.all(
+      candidates.map(async ([entityId, config]): Promise<StandStill | null> => {
+        const key = keys.get(entityId);
+        if (!key || !hasEarlyHelper(config as Raw)) return null;
+        const stored = await this.editor.loadStoredConfig({ kind: domain, key }).catch(() => null);
+        const path = blueprintPathOf(stored);
+        const recipe = path ? await this.recipeOf({ domain, path }) : null;
+        const fixed = recipe && fixedOnlyIn(recipe, config as Raw);
+        if (!path || !recipe || !fixed) return null;
+        const reason = STAND_STILL_REASON.fixedOnly;
+        return { entityId, domain, path, blueprintName: recipe.name, reason, detail: fixed.name };
+      }),
+    );
+    return found.filter((item) => item !== null);
+  }
+
+  private async unavailable(snapshot: HomeSnapshot): Promise<StandStill[]> {
     const keys = new Map(snapshot.registry.map((entry) => [entry.entity_id, entry.unique_id]));
     const candidates = snapshot.states.filter(
       (state) => state.state === UNAVAILABLE && domainOf(state.entity_id) !== null,
@@ -100,7 +140,10 @@ export class BlueprintStandStillService {
   }
 
   /** The blueprint as a recipe; null when HomeAce cannot read it (now). */
-  private async recipeOf({ domain, path }: StandStill): Promise<Recipe | null> {
+  private async recipeOf({
+    domain,
+    path,
+  }: Pick<StandStill, "domain" | "path">): Promise<Recipe | null> {
     try {
       const { checked } = await this.files.read({ domain, path });
       return checked.isOk ? checked.recipe : null;

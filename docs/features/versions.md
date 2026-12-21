@@ -61,6 +61,10 @@ A named version that becomes normal again drops out at once when 20 newer versio
   (`waitForEntityId`) and adds a `restore` version with `fromTrash`. HA may give it a new entity ID; the
   toast then names old and new, because references elsewhere still use the old one (to check on a real
   HA: whether HA keeps the old ID).
+- Both ways back (a version, the trash) ask `VersionRestoreGuard` first (0.17.3, Fund 80): a module can
+  register a check there that throws to keep a config out. The blueprints module does, for an
+  automation whose old value a trigger of its blueprint cannot read
+  ([blueprints.md](blueprints.md), "Bringing an old config back"). Nothing is written then.
 - A card of its own in the check-up, "Kürzlich gelöscht" (`components/checkup/CheckupTrash.vue`, see
   [checkup.md](checkup.md#overview-of-cards)).
 

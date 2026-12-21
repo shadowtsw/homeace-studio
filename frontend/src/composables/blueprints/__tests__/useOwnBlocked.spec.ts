@@ -11,6 +11,7 @@ import de from "@/locales/de";
 import { useEditorStore } from "@/stores/editorStore";
 import type { OwnDraft } from "@/stores/ownBlueprintStore";
 import type { EditorCatalog } from "@/types/editor";
+import type { UpdatePlan } from "@/types/ownPlan";
 
 import { useOwnBlocked } from "../useOwnBlocked";
 
@@ -104,5 +105,38 @@ describe("an own blueprint with a step that is not filled in (0.17.2, Fund 73)",
     const actions = [{ action: "light.turn_on" }, { stop: "" }, { action: "notify.unknown" }];
     const conditions = [{ ...template, value_template: "" }];
     expect(reasonFor(recipeWith({ flow: { conditions, actions } })).reason.value).toBeNull();
+  });
+});
+
+describe("a trigger formula reading a name HA does not know there (0.17.3, Fund 86)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  it("names the trigger and the name once the plan says so, and lets save without it", () => {
+    const draft = ref({ recipe: recipeWith({}), missing: [] } as unknown as OwnDraft);
+    const plan = ref<UpdatePlan | null>(null);
+    let reason!: ReturnType<typeof useOwnBlocked>;
+    const Host = defineComponent({
+      setup() {
+        reason = useOwnBlocked(
+          computed(() => draft.value),
+          computed(() => plan.value),
+        );
+        return () => null;
+      },
+    });
+    mount(Host, {
+      global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+    });
+    expect(reason.value).toBeNull();
+
+    const unknownName = { name: "nobody_knows", path: "triggers.0", kind: "template" };
+    plan.value = { unknownName } as unknown as UpdatePlan;
+    expect(reason.value).toBe(
+      "Der Auslöser „Template“ liest „nobody_knows“. Das kennt Home Assistant beim Auslösen nicht, so würde die Automation nie starten.",
+    );
+    plan.value = { unknownName: null } as unknown as UpdatePlan;
+    expect(reason.value).toBeNull();
   });
 });

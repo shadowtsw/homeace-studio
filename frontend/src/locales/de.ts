@@ -917,6 +917,8 @@ export default {
       didYouMean: "Meintest du {name} ({id})?",
       replace: "Ersetzen",
       hint: "Home Assistant rechnet nach einer kurzen Tipp-Pause, nur lesend. Es wird nichts geschaltet, und nur du siehst das Ergebnis.",
+      fixedOnly:
+        "Ein Auslöser liest {names}: Dafür geht dann nur ein fester Wert, kein Helfer und keine Formel. | Ein Auslöser liest {names}: Dafür gehen dann nur feste Werte, keine Helfer und keine Formeln.",
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     /** The ways HA has to give a value, e.g. a limit: a number or the value of an entity. */
@@ -2245,6 +2247,8 @@ export default {
       blockedUnfinishedMany:
         "Im Ablauf ist 1 Schritt noch nicht ausgefüllt. | Im Ablauf sind {count} Schritte noch nicht ausgefüllt.",
       blockedUnfinishedPlace: "In der Vorgabe von „{place}“ ist „{name}“ noch nicht ausgefüllt.",
+      blockedUnknownName:
+        "Der Auslöser „{step}“ liest „{name}“. Das kennt Home Assistant beim Auslösen nicht, so würde die Automation nie starten.",
       saved: "Blueprint gespeichert.",
       saveFailed: "Speichern hat nicht geklappt.",
       change: {
@@ -2501,6 +2505,11 @@ export default {
       newerExists: ", es gibt Version {number}",
       filling:
         "Trag die fehlenden Werte für Version {number} ein. Erst das Speichern stellt die Automation um.",
+      fillingWhy: "Für Version {number}: {why}. Erst das Speichern stellt die Automation um.",
+      fillingRefused:
+        "Home Assistant nimmt die Werte für Version {number} so nicht ({reason}). Erst das Speichern stellt die Automation um.",
+      fillingCheck:
+        "Prüf die Werte für Version {number}. Erst das Speichern stellt die Automation um.",
       fillSave: "Speichern und umstellen",
       runningNote:
         "Läuft gerade. Speichern bricht den Durchlauf ab; was danach noch käme, passiert nicht mehr.",
@@ -2562,6 +2571,8 @@ export default {
           "Steht auch danach still: Home Assistant lädt Version {number} hier nicht ({reason})",
         refused:
           "Bleibt auf Version {from}: Home Assistant würde Version {number} hier nicht laden ({reason})",
+        refusedWhy: "Bleibt auf Version {from}: {why}",
+        stillAfterWhy: "Steht auch danach still: {why}",
         fits: "Passt",
         now: "jetzt Version {number}",
         moveNone: "Keine gewählt",
@@ -2569,6 +2580,15 @@ export default {
         saveNone: "Speichern, alle bleiben auf Version {from}",
         saveFor: "Für {count} von {total} speichern",
       },
+    },
+    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79). */
+    why: {
+      runMax:
+        "{name} ergibt als Höchstzahl der Durchläufe {value}, Home Assistant verlangt eine ganze Zahl ab 2",
+      runMode:
+        "{name} ergibt den Modus „{value}“, Home Assistant kennt nur single, restart, queued und parallel",
+      fixedOnly:
+        "{name} braucht hier einen festen Wert, weil ein Auslöser ihn liest; Helfer und Formeln rechnet Home Assistant dort nicht aus",
     },
     values: {
       loading: "Werte werden geladen …",
@@ -2697,7 +2717,12 @@ export default {
       },
       replaceTitle: "Bisherige Blueprint ersetzen?",
       replaceText:
-        "{count} Eintrag nutzt sie und läuft danach mit der neuen Fassung. Verlangt die neue etwas, das fehlt, steht er still, bis du es einträgst. | {count} Einträge nutzen sie und laufen danach mit der neuen Fassung. Verlangt die neue etwas, das fehlt, stehen sie still, bis du es einträgst.",
+        "{count} Eintrag nutzt sie und läuft danach mit der neuen Fassung. Was Home Assistant dazu sagt: | {count} Einträge nutzen sie und laufen danach mit der neuen Fassung. Was Home Assistant dazu sagt:",
+      replaceMissing: "Steht danach still, bis du dort {names} einträgst",
+      replaceRefused:
+        "Steht danach still: Home Assistant lädt die neue Fassung hier nicht ({reason})",
+      replaceWhy: "Steht danach still: {why}",
+      replaceGoesOn: "Ersetzen geht trotzdem; die Durchsicht nennt sie danach.",
       replaceTextUnused: "Die bisherige Fassung wird überschrieben. Kein Eintrag nutzt sie.",
       replace: "Ersetzen",
       replaceAsk: "Bisherige ersetzen …",
@@ -3440,6 +3465,8 @@ export default {
         needsInput: "Blueprint „{name}“ verlangt jetzt etwas Neues",
         unfinished: "In der Blueprint „{name}“ ist „{step}“ noch nicht ausgefüllt",
         refused: "Home Assistant lehnt ab, was die Blueprint „{name}“ hier ergibt",
+        fixedOnly:
+          "Ein Auslöser der Blueprint „{name}“ liest „{detail}“, hier steht dafür ein Helfer: startet nie",
         unknown: "Home Assistant lädt es mit der Blueprint „{name}“ nicht",
       },
       gone: "Benutzt, was es nicht mehr gibt:",
@@ -3463,6 +3490,8 @@ export default {
           "Home Assistant führt das nicht aus: In der Blueprint „{name}“ ist „{step}“ noch nicht ausgefüllt. Sobald der Schritt dort ausgefüllt und gespeichert ist, läuft es wieder.",
         refused:
           "Home Assistant führt das nicht aus: Es lehnt ab, was die Blueprint „{name}“ mit den Werten hier ergibt ({detail}). Prüf die Werte und die eigenen Schritte hier.",
+        fixedOnly:
+          "Home Assistant startet das nie, obwohl es an ist: Ein Auslöser der Blueprint „{name}“ liest „{detail}“, und dort rechnet Home Assistant keinen Helfer und keine Formel aus. Trag für „{detail}“ einen festen Wert ein und speichere, dann läuft es wieder.",
         unknown:
           "Home Assistant führt das nicht aus: Es hat das mit der Blueprint „{name}“ nicht geladen. Der Grund steht im Protokoll von Home Assistant.",
       },

@@ -11,6 +11,7 @@ const user: JudgedUser = {
   missing: [],
   unused: [],
   refusal: null,
+  why: null,
   stuck: null,
 };
 

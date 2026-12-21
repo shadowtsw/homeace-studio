@@ -323,6 +323,7 @@ describe("OwnBlueprintsService", () => {
       currentRecipe: read.checked.isOk ? read.checked.recipe : null,
       fileHash: read.fileHash,
       isUnreadable: false,
+      unknownName: null,
     });
     expect(read.fileHash).toEqual(expect.any(String));
   });

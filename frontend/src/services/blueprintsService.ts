@@ -186,23 +186,6 @@ export function checkYamlValue(text: string): Promise<YamlValueCheck> {
   return apiPost<YamlValueCheck>({ path: "/blueprints/yaml-value", body: { text } });
 }
 
-export function importBlueprint(options: {
-  text: string;
-  path: string;
-  allowOverride: boolean;
-  sourceUrl: string | null;
-}): Promise<BlueprintSummary> {
-  return apiPost<BlueprintSummary>({
-    path: "/blueprints/import",
-    body: {
-      text: options.text,
-      path: options.path,
-      allowOverride: options.allowOverride,
-      ...(options.sourceUrl ? { sourceUrl: options.sourceUrl } : {}),
-    },
-  });
-}
-
 // ---- Own blueprints (0.17 scenes B and E) ----------------------------------------------------
 
 /**

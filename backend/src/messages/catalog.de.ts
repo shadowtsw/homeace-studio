@@ -243,8 +243,18 @@ export const CATALOG_DE: Catalog = {
     "Im Ablauf ist ein Schritt noch nicht ausgefüllt ({step}). Home Assistant würde damit keine Automation laden. Es ist nichts gespeichert.",
   BLUEPRINT_VERSION_UNFINISHED:
     "In der Blueprint „{name}“ ist ein Schritt noch nicht ausgefüllt ({step}). Solange lädt Home Assistant nichts daraus. Füll ihn in der Blueprint aus und speichere sie.",
+  BLUEPRINT_FOREIGN_UNFINISHED:
+    "In der Blueprint „{name}“ ist ein Schritt noch nicht ausgefüllt ({step}). Solange lädt Home Assistant nichts daraus. Ändern lässt sie sich in HomeAce nicht, sie kommt von außen: Hol eine fertige Fassung dort, woher sie stammt, und ersetze die bisherige damit („Blueprint holen“).",
   BLUEPRINT_VALUE_FIXED_ONLY:
     "„{name}“ braucht hier einen festen Wert: Ein Auslöser der Blueprint liest ihn, und dort rechnet Home Assistant keinen Helfer und keine Formel aus. Es ist nichts gespeichert.",
+  BLUEPRINT_RUN_MAX_INVALID:
+    "„{name}“ ergibt als Höchstzahl der Durchläufe {value}. Home Assistant verlangt eine ganze Zahl ab 2 und führt das so nicht aus. Es ist nichts gespeichert.",
+  BLUEPRINT_RUN_MODE_INVALID:
+    "„{name}“ ergibt den Modus „{value}“. Home Assistant kennt nur single, restart, queued und parallel und führt das so nicht aus. Es ist nichts gespeichert.",
+  BLUEPRINT_TRIGGER_NAME_UNKNOWN:
+    "Ein Auslöser liest „{name}“ ({step}). Das kennt Home Assistant beim Auslösen nicht, so startet keine Automation aus dieser Blueprint. Es ist nichts gespeichert.",
+  BLUEPRINT_REPLACE_STILL:
+    "Mit der neuen Fassung stünde {entityId} still, und das hat der Dialog nicht genannt. Es ist nichts ersetzt. Öffne „Bisherige ersetzen …“ noch einmal, dann nennt er es.",
   BLUEPRINT_NOT_CHECKED:
     "Home Assistant hat nicht geantwortet. Ob die Automationen mit der neuen Version laufen, ließ sich deshalb nicht prüfen. Es ist nichts gespeichert; versuch es gleich noch einmal.",
   BLUEPRINT_GOES_ALONG_REFUSED:

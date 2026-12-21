@@ -239,8 +239,18 @@ export const CATALOG_ES: Catalog = {
     "Un paso del flujo aún no está rellenado ({step}). Home Assistant no cargaría ninguna automatización con él. No se ha guardado nada.",
   BLUEPRINT_VERSION_UNFINISHED:
     "Un paso del blueprint “{name}” aún no está rellenado ({step}). Hasta entonces, Home Assistant no carga nada creado a partir de él. Rellénalo en el blueprint y guárdalo.",
+  BLUEPRINT_FOREIGN_UNFINISHED:
+    "Un paso del blueprint “{name}” aún no está rellenado ({step}). Hasta entonces, Home Assistant no carga nada creado a partir de él. Viene de fuera y no se puede cambiar en HomeAce: trae una versión terminada de donde procede y sustituye la anterior por ella («Traer blueprint»).",
   BLUEPRINT_VALUE_FIXED_ONLY:
     "“{name}” necesita aquí un valor fijo: un desencadenante del blueprint lo lee, y ahí Home Assistant no calcula ningún ayudante ni ninguna fórmula. No se ha guardado nada.",
+  BLUEPRINT_RUN_MAX_INVALID:
+    "“{name}” fija el número máximo de ejecuciones en {value}. Home Assistant exige un número entero de 2 o más y así no lo ejecuta. No se ha guardado nada.",
+  BLUEPRINT_RUN_MODE_INVALID:
+    "“{name}” fija el modo en “{value}”. Home Assistant solo conoce single, restart, queued y parallel y así no lo ejecuta. No se ha guardado nada.",
+  BLUEPRINT_TRIGGER_NAME_UNKNOWN:
+    "Un desencadenante lee «{name}» ({step}). Home Assistant no lo conoce al desencadenarse, así que no arrancaría ninguna automatización de este blueprint. No se ha guardado nada.",
+  BLUEPRINT_REPLACE_STILL:
+    "Con la nueva versión, {entityId} quedaría parada, y el diálogo no lo dijo. No se ha reemplazado nada. Vuelve a abrir «Reemplazar el actual …», entonces lo dirá.",
   BLUEPRINT_NOT_CHECKED:
     "Home Assistant no ha respondido, así que no se pudo comprobar si las automatizaciones funcionan con la nueva versión. No se ha guardado nada; inténtalo de nuevo en un momento.",
   BLUEPRINT_GOES_ALONG_REFUSED:

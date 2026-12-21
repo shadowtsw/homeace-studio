@@ -4,6 +4,8 @@ import type { VersionUser } from "../../versions/versions.model";
 import type { ValueWarning } from "../blueprint-flows.service";
 import type { BlueprintSummary } from "../blueprints.model";
 import type { BlueprintRef } from "../repositories/blueprint.repository";
+import type { SilentRefusal } from "../silent-refusals";
+import type { UnknownName } from "../trigger-names";
 import type { CopyLanguage } from "./frozen-copy";
 import type { OwnVersionSource } from "./own-history";
 
@@ -67,6 +69,8 @@ export type UpdatePlan = {
   fileHash: string | null;
   /** Changed outside HomeAce so that it cannot be read: saving overwrites it, kept as no version. */
   isUnreadable: boolean;
+  /** A trigger's formula reads a name HA does not know there: saving is refused (0.17.3, Fund 86). */
+  unknownName: UnknownName | null;
 };
 
 /** The main file as found: `outside` when it was changed outside HomeAce since it wrote it. */
@@ -81,6 +85,11 @@ export type UpdatePlanRow = {
   unused: string[];
   /** With `checkFlows`: HA's reason it would not load it on the new version, else null. */
   refusal?: string | null;
+  /**
+   * When `refusal` is a rule HomeAce found itself (HA keeps silent about it): which, so the browser
+   * says it in its own words (0.17.3, Fund 79 and 83). Missing for HA's own reasons.
+   */
+  why?: SilentRefusal;
   /**
    * With `checkFlows`: HA's reason it does not load it on the version so far, else null. It stands
    * still and cannot stay, so it goes along whatever the new version makes of it.

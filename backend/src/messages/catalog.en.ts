@@ -236,8 +236,18 @@ export const CATALOG_EN: Catalog = {
     "A step of the flow is not filled in yet ({step}). Home Assistant would load no automation with it. Nothing was saved.",
   BLUEPRINT_VERSION_UNFINISHED:
     "A step of the blueprint “{name}” is not filled in yet ({step}). Until then Home Assistant loads nothing made from it. Fill it in in the blueprint and save it.",
+  BLUEPRINT_FOREIGN_UNFINISHED:
+    "A step of the blueprint “{name}” is not filled in yet ({step}). Until then Home Assistant loads nothing made from it. It comes from outside and cannot be changed in HomeAce: get a finished version where it comes from and replace the old one with it (“Get blueprint”).",
   BLUEPRINT_VALUE_FIXED_ONLY:
     "“{name}” needs a fixed value here: a trigger of the blueprint reads it, and Home Assistant computes no helper and no formula there. Nothing was saved.",
+  BLUEPRINT_RUN_MAX_INVALID:
+    "“{name}” sets the maximum number of runs to {value}. Home Assistant needs a whole number of 2 or more and does not run it like this. Nothing was saved.",
+  BLUEPRINT_RUN_MODE_INVALID:
+    "“{name}” sets the mode to “{value}”. Home Assistant only knows single, restart, queued and parallel and does not run it like this. Nothing was saved.",
+  BLUEPRINT_TRIGGER_NAME_UNKNOWN:
+    "A trigger reads “{name}” ({step}). Home Assistant does not know it when it triggers, so no automation from this blueprint would start. Nothing was saved.",
+  BLUEPRINT_REPLACE_STILL:
+    "With the new version, {entityId} would stand still, and the dialog did not say so. Nothing was replaced. Open “Replace current …” again, it will say so then.",
   BLUEPRINT_NOT_CHECKED:
     "Home Assistant did not answer, so whether the automations run with the new version could not be checked. Nothing was saved; try again in a moment.",
   BLUEPRINT_GOES_ALONG_REFUSED:

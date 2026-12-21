@@ -303,6 +303,40 @@ describe("before the next version is written, Home Assistant is asked (0.17.2, F
   });
 });
 
+describe("mode and max of the next version are checked like the steps (0.17.3, Fund 79)", () => {
+  it("one would stand still with max 1: it stays, the row says why, nothing else changes", async () => {
+    const home = setup();
+    const { own, recipe, stateOf, pathOf } = home;
+    await own.create({ recipe: await recipe() });
+    const one = await home.automationOn(MAIN, "one");
+    // HA saves this file and `validate_config` takes it; setting the flow up fails (max < 2)
+    const next = {
+      ...(await recipe()),
+      flow: { ...(await recipe()).flow, mode: "queued", max: 1 },
+    };
+    const ref = { domain: DOMAIN, path: MAIN };
+
+    const plan = await own.plan({ ...ref, recipe: next, checkFlows: true });
+    expect(plan.rows).toEqual([
+      {
+        entityId: one,
+        missing: [],
+        unused: [],
+        refusal: "Hall light: max: value must be at least 2",
+        why: { kind: "runSetting", setting: "max", value: "1", name: "Hall light" },
+        stuck: null,
+      },
+    ]);
+    await expect(own.update({ ...NEXT, recipe: next, stayOn: [] })).rejects.toMatchObject({
+      status: 409,
+      response: { message: "BLUEPRINT_GOES_ALONG_REFUSED", params: { entityId: one } },
+    });
+
+    await own.update({ ...NEXT, recipe: next, stayOn: [one] });
+    expect([await stateOf(one), await pathOf(one)]).toEqual(["on", "homeace/hall_light_v1.yaml"]);
+  });
+});
+
 describe("a version saved unfinished before blocks nothing any more (0.17.2, Fund 74)", () => {
   const COPY = "homeace/hall_light_v2.yaml";
   const ref = { domain: DOMAIN, path: MAIN };
@@ -499,5 +533,51 @@ describe("switching those that stay: all or none (0.17.2, Fund 74)", () => {
     await expect(update()).rejects.toBe(answer);
     expect([await pathOf(one), await pathOf(two)]).toEqual([COPY, COPY]);
     saving.mockRestore();
+  });
+});
+
+describe("a trigger's formula that reads a name HA does not know there (0.17.3, Fund 86)", () => {
+  const reads = (name: string) => ({
+    trigger: "template",
+    value_template: `{{ states('input_number.living_room_target') | float(0) > ${name} }}`,
+  });
+  const unknown = {
+    status: 422,
+    response: {
+      message: "BLUEPRINT_TRIGGER_NAME_UNKNOWN",
+      params: { name: "nobody_knows", step: "template" },
+    },
+  };
+
+  it("the plan names it, and the next version is not saved", async () => {
+    const { own, save, recipe } = setup();
+    await own.create({ recipe: await recipe() });
+    save.mockClear();
+    const next = await recipe({ triggers: [reads("nobody_knows")] });
+
+    const plan = await own.plan({ domain: DOMAIN, path: MAIN, recipe: next });
+    expect(plan.unknownName).toEqual({
+      name: "nobody_knows",
+      path: "triggers.1",
+      kind: "template",
+    });
+    await expect(own.update({ ...NEXT, recipe: next, stayOn: [] })).rejects.toMatchObject(unknown);
+    expect(save).not.toHaveBeenCalled();
+    await expect(own.create({ recipe: next })).rejects.toMatchObject(unknown);
+  });
+
+  it("an ingredient's variable or a trigger variable is known; HA's silence blocks nothing", async () => {
+    const { own, repository, recipe } = setup();
+    await own.create({ recipe: await recipe() });
+    const base = await recipe({ triggers: [reads("limit")] });
+    const known = {
+      ...base,
+      flow: { ...base.flow, trigger_variables: { limit: 50 } },
+    };
+    expect((await own.plan({ domain: DOMAIN, path: MAIN, recipe: known })).unknownName).toBeNull();
+
+    const next = await recipe({ triggers: [reads("nobody_knows")] });
+    jest.spyOn(repository, "renderError").mockRejectedValue(new HaTimeoutError("render_template"));
+    expect((await own.plan({ domain: DOMAIN, path: MAIN, recipe: next })).unknownName).toBeNull();
   });
 });

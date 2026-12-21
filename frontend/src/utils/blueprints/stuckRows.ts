@@ -1,6 +1,6 @@
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { unfinishedSteps } from "@/core/blueprints/recipe/unfinished";
-import type { UpdatePlanRow } from "@/types/ownPlan";
+import type { PlanWhy, UpdatePlanRow } from "@/types/ownPlan";
 
 /**
  * What Home Assistant said of an automation before a new version is saved (0.17.2, Fund 74). Only
@@ -19,8 +19,8 @@ export const HA_HINT = {
 export type HaHint =
   | { kind: typeof HA_HINT.still; isUnfinished: boolean }
   | { kind: typeof HA_HINT.stillMissing; names: string[] }
-  | { kind: typeof HA_HINT.stillRefused; reason: string }
-  | { kind: typeof HA_HINT.refused; reason: string };
+  | { kind: typeof HA_HINT.stillRefused; reason: string; why?: PlanWhy }
+  | { kind: typeof HA_HINT.refused; reason: string; why?: PlanWhy };
 
 /** The hints HA's answers give a row; `missing`: names of the required values it lacks. */
 export function haHints({
@@ -34,12 +34,14 @@ export function haHints({
   missing: string[];
 }): HaHint[] {
   const reason = row.refusal ?? null;
-  if (!isStuck(row)) return reason === null ? [] : [{ kind: HA_HINT.refused, reason }];
+  // HomeAce found it itself: the row says it in the app's words (0.17.3, Fund 79)
+  const why = row.why && { why: row.why };
+  if (!isStuck(row)) return reason === null ? [] : [{ kind: HA_HINT.refused, reason, ...why }];
 
   const isUnfinished = was !== null && unfinishedSteps(was).length > 0;
   const hints: HaHint[] = [{ kind: HA_HINT.still, isUnfinished }];
   if (missing.length > 0) hints.push({ kind: HA_HINT.stillMissing, names: missing });
-  if (reason !== null) hints.push({ kind: HA_HINT.stillRefused, reason });
+  if (reason !== null) hints.push({ kind: HA_HINT.stillRefused, reason, ...why });
   return hints;
 }
 

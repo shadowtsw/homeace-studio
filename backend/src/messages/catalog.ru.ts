@@ -241,8 +241,18 @@ export const CATALOG_RU: Catalog = {
     "Шаг в ходе выполнения ещё не заполнен ({step}). С ним Home Assistant не загрузит ни одной автоматизации. Ничего не сохранено.",
   BLUEPRINT_VERSION_UNFINISHED:
     "В blueprint «{name}» ещё не заполнен один шаг ({step}). До тех пор Home Assistant ничего из него не загружает. Заполни шаг в blueprint и сохрани его.",
+  BLUEPRINT_FOREIGN_UNFINISHED:
+    "В blueprint «{name}» ещё не заполнен один шаг ({step}). До тех пор Home Assistant ничего из него не загружает. Он получен извне, и в HomeAce его не изменить: возьми готовую версию там, откуда он взят, и замени ею прежнюю («Получить проект»).",
   BLUEPRINT_VALUE_FIXED_ONLY:
     "Для «{name}» здесь нужно постоянное значение: его читает триггер blueprint, а там Home Assistant не вычисляет ни вспомогательные элементы, ни формулы. Ничего не сохранено.",
+  BLUEPRINT_RUN_MAX_INVALID:
+    "«{name}» задаёт максимальное число запусков {value}. Home Assistant требует целое число от 2 и так это не выполняет. Ничего не сохранено.",
+  BLUEPRINT_RUN_MODE_INVALID:
+    "«{name}» задаёт режим «{value}». Home Assistant знает только single, restart, queued и parallel и так это не выполняет. Ничего не сохранено.",
+  BLUEPRINT_TRIGGER_NAME_UNKNOWN:
+    "Триггер читает «{name}» ({step}). В момент срабатывания Home Assistant этого не знает, поэтому ни одна автоматизация из этого blueprint не запустится. Ничего не сохранено.",
+  BLUEPRINT_REPLACE_STILL:
+    "С новой версией {entityId} остановится, а диалог этого не назвал. Ничего не заменено. Открой «Заменить текущий …» ещё раз, тогда он это покажет.",
   BLUEPRINT_NOT_CHECKED:
     "Home Assistant не ответил, поэтому не удалось проверить, работают ли автоматизации с новой версией. Ничего не сохранено; попробуй ещё раз чуть позже.",
   BLUEPRINT_GOES_ALONG_REFUSED:

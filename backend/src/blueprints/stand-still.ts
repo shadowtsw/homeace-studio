@@ -19,6 +19,11 @@ export const STAND_STILL_REASON = {
   needsInput: "needsInput",
   /** HA refuses what the blueprint makes with this flow's values and own steps. */
   refused: "refused",
+  /**
+   * HA shows it as on, but it never starts: a trigger of the blueprint reads a value this flow gives
+   * a helper or a formula (0.17.3, Fund 80; `detail`: the ingredient's name).
+   */
+  fixedOnly: "fixedOnly",
   /** Not to be found out: HA's log says it. */
   unknown: "unknown",
 } as const;
@@ -34,7 +39,7 @@ export type StandStill = {
   reason: StandStillReason;
   /** `unfinished`: the step that is not filled in. */
   step?: Pick<UnfinishedStep, "section" | "kind">;
-  /** `refused`: HA's own words. */
+  /** `refused`: HA's own words; `fixedOnly`: the ingredient. */
   detail?: string;
 };
 

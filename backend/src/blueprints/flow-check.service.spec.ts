@@ -150,9 +150,24 @@ describe("why HA refused a flow made from a blueprint (0.17.2, Fund 74)", () => 
 
     expect(answerOf(said)).toEqual({
       message: "BLUEPRINT_VERSION_UNFINISHED",
-      params: { name: "Hall light", step: "template" },
+      params: { name: "Hall light", step: "template", section: "condition" },
     });
     expect(asked).not.toHaveBeenCalled();
+  });
+
+  it("does not ask to fill in a blueprint from outside, which HomeAce cannot change (0.17.3, Fund 83)", async () => {
+    const { service } = setup();
+    const unfinished = recipe({ ...plain.flow, triggers: [{ trigger: "numeric_state" }] });
+    const explain = (path: string) =>
+      service.explain({ ...automation, error: invalid(), recipe: unfinished, path });
+
+    expect(answerOf(await explain("forum/heat.yaml"))).toEqual({
+      message: "BLUEPRINT_FOREIGN_UNFINISHED",
+      params: { name: "Hall light", step: "numeric_state", section: "trigger" },
+    });
+    expect(answerOf(await explain("homeace/heat.yaml"))).toMatchObject({
+      message: "BLUEPRINT_VERSION_UNFINISHED",
+    });
   });
 
   it("else says HA's reason for the filled-in flow instead of `use_blueprint`", async () => {

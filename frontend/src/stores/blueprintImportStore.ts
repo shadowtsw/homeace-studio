@@ -3,8 +3,13 @@ import { computed, ref } from "vue";
 
 import { MAX_BLUEPRINT_BYTES } from "@/core/blueprints/import/blueprintFormat";
 import {
-  checkBlueprintText,
   importBlueprint,
+  isStillAfter,
+  planReplace as askReplace,
+  type ReplaceRow,
+} from "@/services/blueprintImportService";
+import {
+  checkBlueprintText,
   type BlueprintSummary,
   type ImportPreview,
 } from "@/services/blueprintsService";
@@ -48,6 +53,10 @@ export const useBlueprintImportStore = defineStore("blueprintImport", () => {
    * check's result counts.
    */
   let lastCheck = 0;
+  /** "Bisherige ersetzen …": what HA says of each automation on it; null while asked (Fund 82). */
+  const replaceRows = ref<ReplaceRow[] | null>(null);
+  const replaceError = ref<unknown>(null);
+  let lastReplaceAsk = 0;
 
   const host = computed(() => {
     if (!sourceUrl.value) return null;
@@ -71,6 +80,8 @@ export const useBlueprintImportStore = defineStore("blueprintImport", () => {
   /** Back to the start card, the input kept so a typo can be fixed. */
   function restart(): void {
     lastCheck++;
+    lastReplaceAsk++;
+    replaceRows.value = null;
     stage.value = "start";
     fetchFailure.value = null;
     preview.value = null;
@@ -134,6 +145,21 @@ export const useBlueprintImportStore = defineStore("blueprintImport", () => {
     }
   }
 
+  /** Asks what replacing does to the automations on the blueprint there; saves nothing. */
+  async function planReplace(): Promise<void> {
+    const ask = ++lastReplaceAsk;
+    const path = preview.value?.isOk ? preview.value.existingPath : undefined;
+    replaceRows.value = null;
+    replaceError.value = null;
+    if (!path) return;
+    try {
+      const rows = await askReplace({ text, path });
+      if (ask === lastReplaceAsk) replaceRows.value = rows;
+    } catch (error) {
+      if (ask === lastReplaceAsk) replaceError.value = error;
+    }
+  }
+
   /** Saves what was checked; the backend checks the text again. */
   async function save(mode: ImportSaveMode): Promise<BlueprintSummary | null> {
     const current = preview.value;
@@ -147,6 +173,10 @@ export const useBlueprintImportStore = defineStore("blueprintImport", () => {
         path,
         allowOverride: mode === "replace",
         sourceUrl: sourceUrl.value,
+        // Those the dialog named as standing still; the backend refuses one more (Fund 82)
+        ...(mode === "replace" && {
+          allowStill: (replaceRows.value ?? []).filter(isStillAfter).map((row) => row.entityId),
+        }),
       });
     } finally {
       isSaving.value = false;
@@ -165,11 +195,14 @@ export const useBlueprintImportStore = defineStore("blueprintImport", () => {
     host,
     isSaving,
     checkError,
+    replaceRows,
+    replaceError,
     open,
     restart,
     close,
     checkInput,
     checkFile,
+    planReplace,
     save,
   };
 });
