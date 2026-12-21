@@ -9,6 +9,7 @@ import { useEditorStore } from "@/stores/editorStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { OwnDraft } from "@/stores/ownBlueprintStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { withMissingFields } from "@/utils/blueprints/missingFields";
 import { fixedPlacesIn } from "@/utils/blueprints/ownPlaces";
 import { ownUserCount, placesFilledElsewhere } from "@/utils/blueprints/ownUsers";
 import { markedFlow, placesIn, recipeDisplayFlow } from "@/utils/blueprints/recipeFlow";
@@ -95,18 +96,20 @@ export function useRecipeFlow(
   });
   const lookups = useLookupsStore();
 
-  const displayFlow = computed(() =>
-    recipe.value
-      ? recipeDisplayFlow({
-          recipe: recipe.value,
-          ...options.value,
-          ...lookups.deviceContext,
-          placeText,
-          ingredientValue,
-          ...ownParts(recipe.value),
-        })
-      : null,
-  );
+  const displayFlow = computed(() => {
+    if (!recipe.value) return null;
+    const shown = recipeDisplayFlow({
+      recipe: recipe.value,
+      ...options.value,
+      ...lookups.deviceContext,
+      placeText,
+      ingredientValue,
+      ...ownParts(recipe.value),
+    });
+    // A fixed value still missing where the flow view has no field of its own (0.17.3)
+    const current = draft?.();
+    return current ? withMissingFields(shown, current) : shown;
+  });
 
   /**
    * An own blueprint: the fixed values it waits for, and the places whose own steps its automations
