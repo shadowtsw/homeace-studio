@@ -149,6 +149,8 @@ const { openEdit, openEditor, openMenu, blockMenus, closeAndEmit, close, apply, 
     onMoveTo: (options) => blockDrop.openMoveMenu(options),
     extras: toRef(props, "blockExtras"),
     flow,
+    // A recipe's flow changes only by the page (an own blueprint's draft), never from HA (Fund 69)
+    flowFromHa: computed(() => (props.isRecipe ? null : props.flow)),
   });
 
 /** The page may open the value editor of a chip itself (an own blueprint's window: "Wert ändern"). */

@@ -829,6 +829,8 @@ export default {
     },
     edit: {
       apply: "Übernehmen",
+      changedInHa:
+        "Nicht übernommen: Der Ablauf wurde inzwischen in Home Assistant geändert. Öffne die Stelle noch einmal.",
       remove: "Entfernen",
       search: "Suchen …",
       nothingFound: "Nichts gefunden",

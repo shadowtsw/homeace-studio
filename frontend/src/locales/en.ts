@@ -806,6 +806,8 @@ const en: MessageSchema = {
     },
     edit: {
       apply: "Apply",
+      changedInHa:
+        "Not applied: the flow was changed in Home Assistant meanwhile. Open the spot again.",
       remove: "Remove",
       search: "Search …",
       nothingFound: "Nothing found",

@@ -829,6 +829,8 @@ const fr: MessageSchema = {
     },
     edit: {
       apply: "Appliquer",
+      changedInHa:
+        "Non appliqué : le déroulement a été modifié entre-temps dans Home Assistant. Rouvre cet endroit.",
       remove: "Retirer",
       search: "Rechercher …",
       nothingFound: "Aucun résultat",

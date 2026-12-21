@@ -15,6 +15,7 @@ import { BLOCK_ACTION, blockChange } from "@/utils/flow/blockMenu";
 import { newBlock } from "@/utils/flow/blockTypes";
 
 import { useBlockMenu } from "./useBlockMenu";
+import { useChangedInHa } from "./useChangedInHa";
 import { useBlockName } from "./useBlockName";
 import { useTriggerIdEdits } from "./useTriggerIdEdits";
 import { useTypePicker } from "./useTypePicker";
@@ -77,6 +78,8 @@ type UseFlowPopoverOptions = {
   extras?: Ref<BlockExtras | undefined>;
   /** The flow shown: "Ausgelöst durch" picks its triggers, their IDs follow (0.17.0, G2). */
   flow?: Ref<DisplayFlow | null>;
+  /** The flow as HA has it, which can change under an open popover (Fund 69); none for a draft. */
+  flowFromHa?: Ref<DisplayFlow | null>;
 };
 
 /**
@@ -92,10 +95,12 @@ export function useFlowPopover({
   onMoveTo,
   extras,
   flow,
+  flowFromHa,
 }: UseFlowPopoverOptions) {
   const { t } = useI18n();
   const openEdit = ref<OpenEdit | null>(null);
   const triggerIds = useTriggerIdEdits(flow);
+  const changedInHa = useChangedInHa(flowFromHa);
   const nameOf = useBlockName();
   const blockMenu = useBlockMenu({
     canDescribe: onDescribe !== undefined,
@@ -112,6 +117,7 @@ export function useFlowPopover({
 
   function openEditor({ edit, anchor }: { edit: ChipEdit; anchor: HTMLElement }): void {
     openEdit.value = { key: nextKey++, edit: triggerIds.prepare(edit), anchor };
+    changedInHa.remember();
   }
 
   /** A popover that is just a list to pick from; `onPick` gets the value of the chosen option. */
@@ -128,6 +134,7 @@ export function useFlowPopover({
 
     const first = isLive ? options() : options;
     openEdit.value = { key, edit: menuOf(first), anchor, onPick };
+    changedInHa.remember();
     if (!isLive) return;
 
     // New lines go into the same menu; it stops once another one opens or it closes. Only the
@@ -237,6 +244,7 @@ export function useFlowPopover({
     const current = openEdit.value;
 
     if (!current) return;
+    if (changedInHa.refuses()) return close();
 
     if (current.onPick) {
       current.onPick(String(value));
@@ -265,6 +273,7 @@ export function useFlowPopover({
     const current = openEdit.value;
 
     if (!current) return;
+    if (changedInHa.refuses()) return close();
 
     closeAndEmit({ type: "set", path: areaPath, value: areaId });
     onChange({ type: "set", path: current.edit.path, value: undefined });

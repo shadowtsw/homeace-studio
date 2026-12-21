@@ -246,6 +246,17 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   the specs of the forms; click case 116 (internals).
 - Live updates refresh `flow` quietly (`refreshFlow`). If HA's config no longer equals `base`,
   `hasRemoteChange` shows a note in the save footer. Saving then overwrites the version the footer showed.
+- **A popover open while HA changes the flow** (0.17.3, Fund 69): without a draft the refresh replaces the
+  blocks under an open value window or menu, and its change goes to a place (a path), not to a block: a
+  block put in front in HA would move another one there. So "Übernehmen", a pick in a menu (the ⋮ of a
+  block, "+ Aktion", "Wohin genau?", "Verschieben nach …") and "alle im Bereich" first compare the blocks
+  with those the popover opened on (`useChangedInHa`, `utils/flow/flowSignature.ts`: every block's raw
+  config, keys in order, so HA's own order of keys is no change). Changed: nothing is written, the popover
+  closes, the message says „Nicht übernommen: Der Ablauf wurde inzwischen in Home Assistant geändert. Öffne
+  die Stelle noch einmal.“ Better nothing than the wrong block, like what is changed while saving stays
+  (Fund 57). Not for a recipe's flow (`isRecipe`: an own blueprint's draft changes only by the page) nor a
+  place's lane. Copy and trash at the row act at once and need no check. Test
+  `useFlowPopoverChangedInHa.spec.ts`.
 - **Pitfall: late answers after saving** (fixed in 0.16.3). A reload sent before a save can answer after
   it, and the own live message after a save starts a reload while HA still answers the old config. Shown,
   either one puts the old flow back in the editor, and the next save writes it over the newer one. So

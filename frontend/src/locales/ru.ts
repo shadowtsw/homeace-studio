@@ -818,6 +818,8 @@ const ru: MessageSchema = {
     },
     edit: {
       apply: "Применить",
+      changedInHa:
+        "Не применено: тем временем логику изменили в Home Assistant. Откройте это место ещё раз.",
       remove: "Убрать",
       search: "Поиск …",
       nothingFound: "Ничего не найдено",

@@ -822,6 +822,8 @@ const es: MessageSchema = {
     },
     edit: {
       apply: "Aplicar",
+      changedInHa:
+        "No se aplicó: el flujo se cambió mientras tanto en Home Assistant. Vuelve a abrir ese punto.",
       remove: "Quitar",
       search: "Buscar …",
       nothingFound: "Sin resultados",
