@@ -119,7 +119,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | List rows in groups (not usable, own, imported, HA's), source host | `utils/blueprints/blueprintList.ts` |
 | Navigation node, list column, detail with tabs, "Benutzt von" | `CategoryTree.vue`, `components/blueprints/BlueprintList.vue`, `BlueprintDetail.vue`, `BlueprintUsers.vue` |
 | Recipe as one page: card (need / plug / settings) and the app's flow view | `components/blueprints/RecipeView.vue`, `RecipeCard.vue`, `RecipeTile.vue`, `IngredientWindow.vue` |
-| The flow with places: `!input` → marker → chips, formulas, slot blocks | `utils/blueprints/recipeFlow.ts`, `composables/blueprints/useRecipeFlow.ts`, `recipeMarks.ts`, `FlowBlock.vue` (places: `FlowBlockSlot.vue`, `FlowBlockChips.vue`) |
+| The flow with places: `!input` → marker → chips, formulas, slot blocks | `utils/blueprints/recipeFlow.ts` (markers in `inputMarks.ts`), `composables/blueprints/useRecipeFlow.ts`, `recipeMarks.ts`, `FlowBlock.vue` (places: `FlowBlockSlot.vue`, `FlowBlockChips.vue`) |
 | Filling in (A3): form state, suggestions per area, the cards "Identität" (name, icon, labels) and "Ort" (folder, area) and the row "Gleich einschalten" (0.17-Fund 1, `FormSection`), create | `stores/blueprintFillStore.ts` (the fields change only through its actions `setName`, `setIcon`, `setCategoryPath`, `setIsOn`, `setArea`, `setValue`; typed YAML texts in `composables/blueprints/useYamlTexts.ts`, thing names in `useFillNames.ts`), `components/blueprints/BlueprintFill.vue` |
 | A tile's words for a thing ("ein Bewegungsmelder"; domain and device class → `blueprints.thing.*`; a field of several by their shared domain → `blueprints.things.*`, "Lampen", R36-9) | `utils/blueprints/ingredientText.ts` (`thingWordKey`, `thingListKey`) |
 | Navigation counts of what fits while a thing or a helper value is marked | `fitCountsFor`, `helperFitCountsFor` in `fillCandidates.ts`; a target with its areas and devices `thingFitCountsFor` in `targetCandidates.ts` (0.17.3, Fund 59); used by `StudioNav.vue` |
@@ -480,7 +480,9 @@ variable the entity it had (review 16.12., finding 12). The dialog then says "l�
 schwierig sich an alle zu erinnern“): the tile shows the title of its first step as the flow titles it,
 „Script-Arbeitszimmer-Licht-Mittel“, with several „…“ und 2 weitere, and the hint on hovering names
 every step (like a thing tile's names, Fund 60); an empty place without a default keeps "eigene
-Schritte". No field of its own: `useStepWords.placeText` through `SLOT_STEPS.stepsText` into
+Schritte". A scene's step is named by its scene, as the chip of its row names it (Fund 90:
+„Terrassen-Abend“, not HA's title „Aktivieren“; also `scene: scene.x`; `stepTitleOf`, so also in
+"Leer gelassen: …" and "… ist wieder fest: …"). No field of its own: `useStepWords.placeText` through `SLOT_STEPS.stepsText` into
 `useFillValueText` (filling in, the values of an automation, the tile's window); the words of device
 blocks among the steps load with the page (`stepsOfPlaces`). Outside a recipe page (the list
 "Zutaten" of the fill list) the count stays ("2 eigene Schritte").
@@ -1534,7 +1536,13 @@ in (one with a formula comes back reading a variable).
   usual ("1 h"), and with only zeros left the duration has no chip, as one not set at all
   ("Warten" and the orange field alone). `withoutWaitingParts` in `classicValues.ts`. An empty part
   in any other duration reads "– min", never "null" (`durationPartsText` in `utils/flow/formatValue.ts`).
-  Test: `utils/flow/__tests__/durationEmptyPart.spec.ts`; click case 135.
+  Test: `utils/flow/__tests__/durationEmptyPart.spec.ts`; click case 135. **While the part is still an
+  ingredient** it reads the same, with the ingredient's chip (0.17.3, Fund 91; before: "Warten [Lange
+  Minuten]", the fixed "1 h" was gone, since the chip of the whole duration became the ingredient's):
+  "Warten 1 h [Lange Minuten]", each ingredient among the parts a chip of its own, after what is
+  fixed. `recipeDisplayFlow` hands the flow view `isPlace` (a whole marker, `utils/blueprints/inputMarks.ts`);
+  `withoutWaitingParts` leaves such a part out, `placeParts` makes its chip; only in durations (`delay`,
+  `for`, `timeout`). Test: `utils/blueprints/__tests__/recipeFlowDurationPart.spec.ts`.
   `followSet` ends a missing value also when a value set above it fills it (the whole duration given
   again; the same whole with the part still `null` keeps it), when a `null` HA reads as a value is
   set (`NULL_FIELDS`: "beliebiger Zustand"), and when it was cleared because its opposite field got

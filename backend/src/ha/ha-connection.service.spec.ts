@@ -137,6 +137,90 @@ describe("HaConnectionService", () => {
     ]);
   });
 
+  describe("a command that reconnects before the timer (Session 126, finding 3)", () => {
+    // HA handles the messages of a connection in order and registers a subscription at once, so
+    // what is sent before a command is heard for it: the start of a run that "Ausführen" waits for.
+    const typesOn = (socket: FakeSocket): unknown[] => socket.sent.map((message) => message.type);
+
+    async function dropped(): Promise<FakeSocket> {
+      jest.useFakeTimers({ doNotFake: ["setImmediate"] });
+      service.subscribe({ eventType: "state_changed", handler: jest.fn() });
+      service.subscribe({ eventType: "automation_reloaded", handler: jest.fn() });
+      const first = FakeSocket.instances[0];
+      await logIn(first);
+      for (const { id } of subscriptionsOn(first)) {
+        first.receive({ id, type: "result", success: true, result: null });
+      }
+      first.close();
+      void service.call({ type: "call_service" }).catch(() => undefined);
+      const second = FakeSocket.instances[1];
+      await logIn(second);
+      return second;
+    }
+
+    it("sends every subscription again before the command", async () => {
+      const second = await dropped();
+
+      expect(typesOn(second)).toEqual([
+        "auth",
+        "subscribe_events",
+        "subscribe_events",
+        "call_service",
+      ]);
+      expect(subscriptionsOn(second)).toEqual([
+        expect.objectContaining({ event_type: "state_changed" }),
+        expect.objectContaining({ event_type: "automation_reloaded" }),
+      ]);
+    });
+
+    it("does not send them twice when the timer would have run", async () => {
+      const second = await dropped();
+
+      await jest.advanceTimersByTimeAsync(10_000);
+
+      expect(subscriptionsOn(second)).toHaveLength(2);
+      expect(FakeSocket.instances).toHaveLength(2);
+    });
+
+    it("tells who keeps state once they are back, and tries again when HA refuses one", async () => {
+      const restored = jest.fn();
+      service.onRestored(restored);
+      const second = await dropped();
+      const [stateChanged, reloaded] = subscriptionsOn(second);
+      second.receive({ id: stateChanged?.id, type: "result", success: true, result: null });
+      second.receive({ id: reloaded?.id, type: "result", success: false, error: { code: "x" } });
+      await flushPromises();
+
+      expect(restored).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(5_000);
+      for (const { id } of subscriptionsOn(second).slice(2)) {
+        second.receive({ id, type: "result", success: true, result: null });
+      }
+      await flushPromises();
+
+      expect(subscriptionsOn(second)).toHaveLength(4);
+      expect(restored).toHaveBeenCalledTimes(1);
+    });
+
+    it("sends a subscription added meanwhile once, with the others", async () => {
+      jest.useFakeTimers({ doNotFake: ["setImmediate"] });
+      service.subscribe({ eventType: "state_changed", handler: jest.fn() });
+      const first = FakeSocket.instances[0];
+      await logIn(first);
+      first.receive({ id: first.lastCommandId(), type: "result", success: true, result: null });
+      first.close();
+
+      service.subscribe({ eventType: "call_service", handler: jest.fn() });
+      void service.call({ type: "get_states" }).catch(() => undefined);
+      await logIn(FakeSocket.instances[1]);
+
+      expect(subscriptionsOn(FakeSocket.instances[1])).toEqual([
+        expect.objectContaining({ event_type: "state_changed" }),
+        expect.objectContaining({ event_type: "call_service" }),
+      ]);
+    });
+  });
+
   it("never sends a text with half a character pair, so HA keeps the connection", async () => {
     const { socket, result } = await startLoggedIn(service, "config/entity_registry/list");
     socket.receive({ id: socket.lastCommandId(), type: "result", success: true, result: [] });

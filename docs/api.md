@@ -185,6 +185,10 @@ answers as soon as HA has begun the run, however long it takes:
   with a new `last_triggered`, before the answer. A script's event carries the context of our call,
   an automation's has it as `parent_id`: that tells our run from one somebody else started in the same
   moment.
+- **Right after the connection dropped** (0.17.3, Session 126 finding 3): the click connects again, and
+  the connection subscribes again before it sends anything else, so the start is heard. Before, that
+  waited for the timer (up to 5 s), and the answer was `504 HA_TIMEOUT` after 15 s although HA had
+  started ([live-updates.md](features/live-updates.md#rules)). Test: `flow-runs.reconnect.spec.ts`.
 - **"Refused" is said only when it is certain:** HA answered, none of the reported starts is ours, it had no
   room for another run (`mode`, `current`, `max`), and `last_triggered` is still the same when asked
   once more.

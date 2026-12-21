@@ -18,6 +18,7 @@ import { mapChips } from "@/utils/flow/quietChips";
 import { toDisplayFlow, type ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
 
 import { formulaChip } from "./formulaInputs";
+import { isMark, MARK, MARK_ALL, MARK_FIND, MARK_WHOLE } from "./inputMarks";
 
 // Where the ingredients stand in a shown flow, named here as well
 export { countBlocks, placesIn, type RecipePlace } from "./recipePlaces";
@@ -29,9 +30,6 @@ export { countBlocks, placesIn, type RecipePlace } from "./recipePlaces";
  * it as marker texts, which are taken back here.
  */
 
-/** Stands for an input while the flow view builds its chips; never shown, never saved. */
-const MARK = "homeace_input.";
-const MARK_FIND = /homeace_input\.([A-Za-z0-9_-]+)/;
 /** A place for own steps, as an item of its list. */
 const SLOT_KEY = "homeace_slot";
 /**
@@ -135,11 +133,6 @@ function unmark(value: unknown, targetKeys: ReadonlySet<string>): unknown {
   return value;
 }
 
-/** A marker standing for an input, the whole text. */
-const MARK_WHOLE = /^homeace_input\.([A-Za-z0-9_-]+)$/;
-/** Every marker in a text (a block's sentence: "Wenn homeace_input.lamp ausgeschaltet ist"). */
-const MARK_ALL = /homeace_input\.([A-Za-z0-9_-]+)/g;
-
 /** The marker of an input, as the flow view gets it (a target that names it, a value). */
 export function markOf(key: string, { isTarget = false } = {}): unknown {
   return isTarget ? { entity_id: MARK + key } : MARK + key;
@@ -225,6 +218,8 @@ export function recipeDisplayFlow({
     ...options,
     ...resolvedTexts({ texts: options, resolve }),
     placeDefaults: recipe.ingredients.map(({ name, default: value }) => ({ name, value })),
+    // An ingredient in a part of a value gets a chip of its own beside the rest (Fund 91)
+    isPlace: isMark,
     flow: {
       entityId: "",
       kind: recipe.domain,
