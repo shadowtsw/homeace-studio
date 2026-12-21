@@ -533,7 +533,11 @@ typing would replace the whole list.
 - A text with line breaks gets the large field, whatever the selector says; a one-line field drops them.
 - `entity_id: all` (or `none`) stands alone (0.17.3, Fund 64): HA reads the word only as the whole value
   (`cv.comp_entity_ids`), never inside a list, so a lamp chosen in the picker next to it takes its place and
-  the row of `all` shows unticked (`togglePick` / `toggleEntity` in `utils/flow/entityMatch.ts`). Applying `all`
+  the row of `all` goes (it stands only while `all` is picked; `togglePick` / `toggleEntity` in `utils/flow/entityMatch.ts`). The row says so
+  before the click (0.17.3, owner 21.12.): it names the word in the app's words, "Alle Entitäten" (`none`: "Keine
+  Entität", `picker.matchWords`), with the grey line "steht nur allein, eine andere Auswahl ersetzt es"
+  (`picker.alone`), no longer "Gibt es in Home Assistant nicht mehr" like an entity that is gone (`heldRows` in
+  `useEntityPicker.ts`; `EntityPickerHeld.spec.ts`). No hint after the click, no dialog. Applying `all`
   untouched sends nothing, so the text stays `all`, never `["all"]` (`ChipEditorPopover.spec.ts`).
 
 **Copies** of the config or the catalog go through `plainCopy`, never `structuredClone`: the running app

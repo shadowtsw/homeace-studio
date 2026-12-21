@@ -3477,6 +3477,8 @@ const en: MessageSchema = {
     allInArea: "All {kinds} · {area}",
     allInAreaHint: "Also those added later",
     gone: "No longer exists in Home Assistant",
+    matchWords: { all: "All entities", none: "No entity" },
+    alone: "stands only alone, another choice replaces it",
     states: { unavailable: "unavailable", unknown: "unknown" },
     kinds: {
       light: "Light",

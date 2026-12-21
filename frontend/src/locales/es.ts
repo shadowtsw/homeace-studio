@@ -3518,6 +3518,8 @@ const es: MessageSchema = {
     allInArea: "Todos: {kinds} · {area}",
     allInAreaHint: "También los que se añadan más tarde",
     gone: "Ya no existe en Home Assistant",
+    matchWords: { all: "Todas las entidades", none: "Ninguna entidad" },
+    alone: "solo va sola, otra selección la sustituye",
     states: { unavailable: "no disponible", unknown: "desconocido" },
     kinds: {
       light: "Luz",

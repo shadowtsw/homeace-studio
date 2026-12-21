@@ -25,19 +25,19 @@
     </p>
 
     <div class="entity-picker__list">
-      <template v-if="goneIds.length">
+      <template v-if="heldRows.length">
         <button
-          v-for="id in goneIds"
-          :key="id"
+          v-for="row in heldRows"
+          :key="row.id"
           type="button"
-          class="entity-picker__row entity-picker__row--gone"
-          :class="{ 'entity-picker__row--on': selected.includes(id) }"
-          @click="emit('pick', id)"
+          class="entity-picker__row"
+          :class="[row.rowClass, { 'entity-picker__row--on': selected.includes(row.id) }]"
+          @click="emit('pick', row.id)"
         >
-          <span class="mdi mdi-link-variant-off" />
+          <span class="mdi" :class="row.icon" />
           <span class="entity-picker__main">
-            <b>{{ id }}</b>
-            <small>{{ t("picker.gone") }}</small>
+            <b>{{ row.name }}</b>
+            <small>{{ row.note }}</small>
           </span>
         </button>
       </template>
@@ -190,7 +190,7 @@ const {
   areaName,
   areaTarget,
   pluralKinds,
-  goneIds,
+  heldRows,
   toggleOpen,
   toggleCriterion,
   resetCriteria,

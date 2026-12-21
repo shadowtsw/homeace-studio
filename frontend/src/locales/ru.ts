@@ -3527,6 +3527,8 @@ const ru: MessageSchema = {
     allInArea: "Все {kinds} · {area}",
     allInAreaHint: "И те, что добавятся позже",
     gone: "Больше нет в Home Assistant",
+    matchWords: { all: "Все объекты", none: "Ни одного объекта" },
+    alone: "стоит только отдельно, другой выбор заменяет его",
     states: { unavailable: "недоступно", unknown: "неизвестно" },
     kinds: {
       light: "Освещение",

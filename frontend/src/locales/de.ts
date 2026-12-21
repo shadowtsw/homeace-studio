@@ -3532,6 +3532,9 @@ export default {
     allInArea: "Alle {kinds} · {area}",
     allInAreaHint: "Auch solche, die später dazukommen",
     gone: "Gibt es in Home Assistant nicht mehr",
+    /** HA's words for every and no entity (`entity_id: all`, `none`), Fund 64 */
+    matchWords: { all: "Alle Entitäten", none: "Keine Entität" },
+    alone: "steht nur allein, eine andere Auswahl ersetzt es",
     states: { unavailable: "nicht erreichbar", unknown: "unbekannt" },
     kinds: {
       light: "Licht",
