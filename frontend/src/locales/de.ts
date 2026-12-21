@@ -2170,7 +2170,7 @@ export default {
       droppedWithStep: "Mit dem Schritt ist auch {names} weg.",
       removeNote: "Damit fällt auch {names} weg. | Damit fallen auch {names} weg.",
       removeAsked:
-        "Die Vorgabe von {names} fragt nach seiner ID: danach hat sie kein Auslöser mehr. | Die Vorgaben von {names} fragen nach seiner ID: danach hat sie kein Auslöser mehr.",
+        "Die Vorgabe von {names} fragt nach seiner ID: danach hat kein Auslöser mehr diese ID. | Die Vorgaben von {names} fragen nach seiner ID: danach hat kein Auslöser mehr diese ID.",
       newIngredient: "Neue Zutat",
       newIngredientSub: "Pflicht: jede Automation schließt ihr eigenes Gerät an",
       whichIngredient: "Welche Zutat für „{what}“?",

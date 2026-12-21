@@ -805,8 +805,8 @@ recipe (`utils/blueprints/recipePlaces.ts`, still named by `recipeFlow.ts`).
   danach nicht mehr.“ (`TriggerIdUse.ownStepsElsewhere`, from `placesFilledElsewhere` in
   `utils/blueprints/ownUsers.ts` through `useRecipeFlow`; the automations' values are not read, so it is
   said whether one asks or not). **Deleting a trigger only a default asks for** (gap 2): the line under
-  "Löschen" and the message after it add „Die Vorgabe von „Danach“ fragt nach seiner ID: danach hat sie
-  kein Auslöser mehr.“ (`defaultsAskingFor` in `utils/blueprints/defaultAsks.ts`, in
+  "Löschen" and the message after it add „Die Vorgabe von „Danach“ fragt nach seiner ID: danach hat kein
+  Auslöser mehr diese ID.“ (`defaultsAskingFor` in `utils/blueprints/defaultAsks.ts`, in
   `useRecipeFlowEdit`; only an own ID no other trigger keeps).
 - **A blueprint's place for own triggers** (Session 110, finding 3): the choice of "Ausgelöst durch"
   shows it grey with „Die Auslöser in diesem Platz wählt jeder selbst, darum kann er hier keine ID
