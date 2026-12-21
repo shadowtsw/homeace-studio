@@ -62,9 +62,14 @@ A named version that becomes normal again drops out at once when 20 newer versio
   toast then names old and new, because references elsewhere still use the old one (to check on a real
   HA: whether HA keeps the old ID).
 - Both ways back (a version, the trash) ask `VersionRestoreGuard` first (0.17.3, Fund 80): a module can
-  register a check there that throws to keep a config out. The blueprints module does, for an
-  automation whose old value a trigger of its blueprint cannot read
-  ([blueprints.md](blueprints.md), "Bringing an old config back"). Nothing is written then.
+  register a check there that answers why a config would not run as it is (`RestoreRefusal`). The
+  blueprints module does, for an automation whose old value a trigger of its blueprint cannot read
+  ([blueprints.md](blueprints.md), "Bringing an old config back"). "Version zurückholen" writes
+  nothing then (the automation runs on with what it has now). The trash brings it back anyway
+  (owner 21.12.2026: otherwise nobody gets at it again, and after 30 days it is gone) and answers
+  `still`; the toast says at once what to change ("Zurückgeholt. „Heizung Bad“ startet erst, wenn
+  du für „Grenze“ einen festen Wert einträgst." or "Zurückgeholt. Home Assistant führt „Heizung Bad“
+  erst aus, wenn du die Werte änderst: …", `useTrashRestoredText`), and the check-up names it.
 - A card of its own in the check-up, "Kürzlich gelöscht" (`components/checkup/CheckupTrash.vue`, see
   [checkup.md](checkup.md#overview-of-cards)).
 

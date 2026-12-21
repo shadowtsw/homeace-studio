@@ -72,6 +72,12 @@ describe("bringing an old config back to a blueprint a trigger reads (0.17.3, Fu
     await expect(
       guard.check({ kind: "automation", config: flowWith({ limit: 21 }, { mode: "queue" }) }),
     ).rejects.toMatchObject({ response: { message: "BLUEPRINT_RUN_MODE_INVALID" } });
+    // What the trash says after bringing it back anyway (Fund 80, owner 21.12.2026)
+    const refusal = await guard.refusalOf({
+      kind: "automation",
+      config: flowWith({ limit: 21 }, { mode: "queue" }),
+    });
+    expect(refusal?.why).toMatchObject({ kind: "runSetting", setting: "mode", value: "queue" });
   });
 
   it("lets a fixed value, a default and an own trigger_variables key through", async () => {

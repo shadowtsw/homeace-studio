@@ -4346,6 +4346,10 @@ const ru: MessageSchema = {
       restored: "«{name}» снова на месте, заново создано в Home Assistant.",
       restoredNewId:
         "«{name}» снова на месте. Home Assistant выдал новый ID: {entityId} (раньше {before}).",
+      restoredFixedOnly:
+        "Восстановлено. «{name}» запустится, только когда ты введёшь постоянное значение для «{detail}».",
+      restoredStill:
+        "Восстановлено. Home Assistant выполнит «{name}», только когда ты изменишь значения: {why}.",
     },
     summary: {
       fromTrash: "восстановлено из корзины",

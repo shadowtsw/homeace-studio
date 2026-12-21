@@ -1089,8 +1089,11 @@ as outside. 20 versions without a name per entry, the oldest drops out; at most 
   deleted automations, scripts and scenes, kept 30 days with their versions ("Kürzlich gelöscht").
   `where`: `homeace` · `outside`.
 - `POST /api/versions/trash/:kind/:key/restore` creates the entry in HA again with its old id and keeps a
-  `restore` version with `fromTrash` → `{ entityId, name }` (the entity ID HA gave it)
-  (`TRASH_RESTORED`, `404 TRASH_NOT_FOUND`; the same `422` as above, the entry stays in the trash).
+  `restore` version with `fromTrash` → `{ entityId, name, still }` (the entity ID HA gave it)
+  (`TRASH_RESTORED`, `404 TRASH_NOT_FOUND`). Always, also where "Version zurückholen" gets the `422`
+  above (0.17.3, Fund 80, owner 21.12.2026: after 30 days it would be gone): `still` then says why
+  it does not run as it is (`{ kind: "fixedOnly", name, reason }` or `{ kind: "runSetting", setting,
+  value, name }`, the `why` of the plan rows), else `null`.
   Both trash routes are declared before `:entityId`.
 
 More on the model, the trash and the UI: [features/versions.md](features/versions.md).

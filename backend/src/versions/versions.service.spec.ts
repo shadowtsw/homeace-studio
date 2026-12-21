@@ -312,7 +312,8 @@ describe("VersionsService", () => {
     const seen: unknown[] = [];
     guard.use((restored) => {
       seen.push(restored);
-      return Promise.reject(new BadRequestException("BLUEPRINT_VALUE_FIXED_ONLY"));
+      const error = new BadRequestException("BLUEPRINT_VALUE_FIXED_ONLY");
+      return Promise.resolve({ error, why: { kind: "fixedOnly" } });
     });
 
     await expect(

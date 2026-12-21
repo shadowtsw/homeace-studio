@@ -4318,6 +4318,10 @@ const es: MessageSchema = {
       restored: "«{name}» ha vuelto, creado de nuevo en Home Assistant.",
       restoredNewId:
         "«{name}» ha vuelto. Home Assistant le dio un ID nuevo: {entityId} (antes {before}).",
+      restoredFixedOnly:
+        "Recuperado. «{name}» solo arranca cuando introduzcas un valor fijo para «{detail}».",
+      restoredStill:
+        "Recuperado. Home Assistant solo ejecuta «{name}» cuando cambies sus valores: {why}.",
     },
     summary: {
       fromTrash: "recuperada de la papelera",

@@ -4369,6 +4369,10 @@ const fr: MessageSchema = {
       restored: "« {name} » est de retour, recréé dans Home Assistant.",
       restoredNewId:
         "« {name} » est de retour. Home Assistant lui a donné un nouvel ID : {entityId} (avant {before}).",
+      restoredFixedOnly:
+        "Restauré. « {name} » ne démarre que lorsque vous saisissez une valeur fixe pour « {detail} ».",
+      restoredStill:
+        "Restauré. Home Assistant n’exécute « {name} » que lorsque vous modifiez ses valeurs : {why}.",
     },
     summary: {
       fromTrash: "restaurée depuis la corbeille",
