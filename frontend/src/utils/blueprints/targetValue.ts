@@ -54,12 +54,19 @@ function withIds(target: Raw, key: TargetPartKey, ids: unknown[]): Raw {
 
 /**
  * IDs with one more: HA reads `all` and `none` only alone (`cv.comp_entity_ids`), so an entity
- * takes their place, as in the picker (Fund 64; the fill list and a drop on a tile, Fund 102).
+ * takes their place, as in the picker (Fund 64; the fill list and a drop on a tile, Fund 102), and
+ * a word put in replaces the entities.
  */
 export function withEntityId(ids: readonly unknown[], id: string): unknown[] {
   if (ids.includes(id)) return [...ids];
-  const isWord = (item: unknown): boolean => typeof item === "string" && isMatchWord(item);
-  return [...(isMatchWord(id) ? ids : ids.filter((item) => !isWord(item))), id];
+  if (isMatchWord(id)) return [id];
+  return [...ids.filter((item) => !holdsMatchWord(item)), id];
+}
+
+/** HA's `all` or `none` in a value: a target's `entity_id`, an ID or a list of IDs. */
+export function holdsMatchWord(value: unknown): boolean {
+  const ids = isRecord(value) ? value.entity_id : value;
+  return asList(ids).some((id) => typeof id === "string" && isMatchWord(id));
 }
 
 /** The target with one more entity, device or area (`key`). */

@@ -6,7 +6,7 @@ import { isEmptyValue } from "@/core/blueprints/import/tree";
 import { hasThing, isPickable, withThing } from "./fillValues";
 import { helperIdOf, helperUseOf, helperValue } from "./helperValues";
 import { takesKind, thingFit } from "./targetCandidates";
-import type { ThingKind } from "./targetValue";
+import { holdsMatchWord, type ThingKind } from "./targetValue";
 
 /**
  * A row of the fill list dropped onto a tile (0.17-Fund 2): the same value a click in the list
@@ -110,7 +110,9 @@ function thingDrop({
 
   if (hasThing({ ingredient, value, id, kind })) return { refusal: TILE_REFUSAL.taken };
   const { selector } = ingredient;
-  const filledKind = isMultiple(selector) ? TILE_DROP.add : TILE_DROP.replace;
+  // An entity takes HA's `all` or `none` out, which stand only alone (Fund 102): the sign says so
+  const isAdded = isMultiple(selector) && !(kind === "entity" && holdsMatchWord(value));
+  const filledKind = isAdded ? TILE_DROP.add : TILE_DROP.replace;
   return {
     kind: isEmptyFor({ selector, value }) ? TILE_DROP.insert : filledKind,
     value: withThing({ ingredient, value, id, kind }),

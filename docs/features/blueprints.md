@@ -716,7 +716,8 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   area, device and "ohne"). **`all` and `none` stand alone here too (0.17.3, Fund 102, rule of Fund
   64):** a click in the list or a drop on the tile that puts an entity in takes HA's word `all` or
   `none` out (`withEntityId` in `targetValue.ts`, used by `targetWith` and `withThing`; HA accepts
-  them only alone), a word put in replaces the entities. The line names the word as the entity
+  them only alone), a word put in replaces the entities. Dragged, the sign says so before letting go:
+  "Loslassen: in „Light“ ersetzen", not "hinzufügen" (`holdsMatchWord` in `thingDrop`). The line names the word as the entity
   picker does, with the same grey addition: "Im Ziel: „Alle Entitäten“ (steht nur allein, eine
   andere Auswahl ersetzt es)." (`blueprints.fill.list.targetWord`, `picker.matchWords`,
   `picker.alone`), before the rest sentence. Tests: `BlueprintFillListTarget.spec.ts`, `targetCandidates.spec.ts`,

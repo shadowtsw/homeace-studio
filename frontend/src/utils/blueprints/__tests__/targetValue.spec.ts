@@ -4,6 +4,7 @@ import type { HomeFacts } from "@/core/blueprints/form/formModel";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 
 import { thingIds, thingText, withoutThing, withThing } from "../fillValues";
+import { withEntityId } from "../targetValue";
 import { tileDropFor } from "../tileDrop";
 
 /**
@@ -151,15 +152,27 @@ describe("`all` and `none` stand alone in a target (Fund 102)", () => {
   } as Ingredient;
 
   it.each(["all", ["all"], "none", "ALL"])(
-    "a lamp takes the place of %j, by click and by dragging",
+    "a lamp takes the place of %j, by click and by dragging, and the sign says „ersetzen“",
     (word) => {
       expect(click({ entity_id: word })).toEqual({ entity_id: ["light.a"] });
       expect(drop({ entity_id: word })).toEqual({
-        kind: "add",
+        kind: "replace",
         value: { entity_id: ["light.a"] },
       });
     },
   );
+
+  it("adds as before when the target names no such word", () => {
+    expect(drop({ entity_id: "light.b" })).toEqual({
+      kind: "add",
+      value: { entity_id: ["light.b", "light.a"] },
+    });
+  });
+
+  it("a word put in replaces the entities", () => {
+    expect(withEntityId(["light.a", "light.b"], "all")).toEqual(["all"]);
+    expect(withEntityId(["all"], "all")).toEqual(["all"]);
+  });
 
   it("keeps what else the target names", () => {
     expect(click({ entity_id: "all", area_id: "kitchen" })).toEqual({
