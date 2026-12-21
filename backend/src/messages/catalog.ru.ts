@@ -249,6 +249,16 @@ export const CATALOG_RU: Catalog = {
     "«{name}» задаёт максимальное число запусков {value}. Home Assistant требует целое число от 2 и так это не выполняет. Ничего не сохранено.",
   BLUEPRINT_RUN_MODE_INVALID:
     "«{name}» задаёт режим «{value}». Home Assistant знает только single, restart, queued и parallel и так это не выполняет. Ничего не сохранено.",
+  BLUEPRINT_RUN_MAX_EXCEEDED_INVALID:
+    "«{name}» задаёт сообщение при слишком многих запусках (max_exceeded) «{value}». Home Assistant знает только silent, critical, fatal, error, warning, warn, info, debug и notset и так это не выполняет. Ничего не сохранено.",
+  BLUEPRINT_TRACE_INVALID:
+    "«{name}» даёт «{value}» для сохраняемых запусков (trace). Home Assistant принимает там только stored_traces, целое число от 0, и так это не выполняет. Ничего не сохранено.",
+  BLUEPRINT_INITIAL_STATE_INVALID:
+    "«{name}» задаёт состояние при запуске Home Assistant (initial_state) «{value}». Home Assistant требует вкл. или выкл. (true/false, on/off, yes/no, 1/0) и так это не выполняет. Ничего не сохранено.",
+  BLUEPRINT_ICON_INVALID:
+    "«{name}» задаёт значок «{value}». Home Assistant требует вид префикс:имя без пробелов, например mdi:home, и так это не выполняет. Ничего не сохранено.",
+  BLUEPRINT_FIELDS_INVALID:
+    "«{name}» даёт «{value}» в полях скрипта (fields). Home Assistant принимает для каждого поля только name, description, example, default, advanced, required и selector ровно одного вида и так это не выполняет. Ничего не сохранено.",
   BLUEPRINT_TRIGGER_NAME_UNKNOWN:
     "Триггер читает «{name}» ({step}). В момент срабатывания Home Assistant этого не знает, поэтому ни одна автоматизация из этого blueprint не запустится. Ничего не сохранено.",
   BLUEPRINT_REPLACE_STILL:

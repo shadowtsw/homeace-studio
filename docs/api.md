@@ -1203,6 +1203,10 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   blueprint; `params.value`) when the filled-in `max` is no whole number from 2 or `mode` none of
   single, restart, queued, parallel: HA would save it and not load it (0.17.3, Fund 79;
   `run-settings.ts`). The same four ways.
+  `422 BLUEPRINT_RUN_MAX_EXCEEDED_INVALID`, `BLUEPRINT_TRACE_INVALID`, `BLUEPRINT_INITIAL_STATE_INVALID`,
+  `BLUEPRINT_ICON_INVALID`, `BLUEPRINT_FIELDS_INVALID` (same params; `value` with the place below the
+  key in front, "stored_traces: -1") for the other keys beside the steps HA does not take (0.17.3,
+  Fund 93; `beside-settings.ts`). The same four ways.
 - `POST /api/blueprints/flows/running` `{ entityIds }` (at most 1,000) → the entity IDs in a run right
   now (HA's `current`; a script also while `on`). Saving one ends that run, so the app says so before.
 - `GET /api/blueprints/flows/:entityId/values` → `{ domain, path, values }` as stored;

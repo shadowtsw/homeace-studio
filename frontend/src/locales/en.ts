@@ -2539,7 +2539,7 @@ const en: MessageSchema = {
         saveFor: "Save for {count} of {total}",
       },
     },
-    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79). */
+    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79 and 93). */
     why: {
       runMax:
         "{name} gives {value} as the most runs at once, Home Assistant needs a whole number from 2",
@@ -2547,6 +2547,15 @@ const en: MessageSchema = {
         "{name} gives the mode “{value}”, Home Assistant only knows single, restart, queued and parallel",
       fixedOnly:
         "{name} needs a fixed value here, because a trigger reads it; Home Assistant computes no helpers and formulas there",
+      runMaxExceeded:
+        "{name} sets the message for too many runs to “{value}”, Home Assistant only knows silent, critical, fatal, error, warning, warn, info, debug and notset",
+      trace:
+        "{name} gives “{value}” for the kept runs, Home Assistant only takes stored_traces there, a whole number from 0",
+      initialState:
+        "{name} sets the state at start to “{value}”, Home Assistant needs on or off (true/false, on/off, yes/no, 1/0)",
+      icon: "{name} sets the icon to “{value}”, Home Assistant needs the form prefix:name without spaces, like mdi:home",
+      fields:
+        "{name} gives “{value}” in the script's fields, Home Assistant only takes name, description, example, default, advanced, required and a selector of exactly one kind per field",
     },
     values: {
       loading: "Loading values …",

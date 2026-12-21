@@ -2581,7 +2581,7 @@ export default {
         saveFor: "Für {count} von {total} speichern",
       },
     },
-    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79). */
+    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79 and 93). */
     why: {
       runMax:
         "{name} ergibt als Höchstzahl der Durchläufe {value}, Home Assistant verlangt eine ganze Zahl ab 2",
@@ -2589,6 +2589,15 @@ export default {
         "{name} ergibt den Modus „{value}“, Home Assistant kennt nur single, restart, queued und parallel",
       fixedOnly:
         "{name} braucht hier einen festen Wert, weil ein Auslöser ihn liest; Helfer und Formeln rechnet Home Assistant dort nicht aus",
+      runMaxExceeded:
+        "{name} ergibt als Meldung bei zu vielen Durchläufen „{value}“, Home Assistant kennt nur silent, critical, fatal, error, warning, warn, info, debug und notset",
+      trace:
+        "{name} ergibt bei den gemerkten Durchläufen „{value}“, Home Assistant nimmt dort nur stored_traces, eine ganze Zahl ab 0",
+      initialState:
+        "{name} ergibt als Zustand beim Start „{value}“, Home Assistant verlangt an oder aus (true/false, on/off, yes/no, 1/0)",
+      icon: "{name} ergibt als Symbol „{value}“, Home Assistant verlangt die Form präfix:name ohne Leerzeichen, etwa mdi:home",
+      fields:
+        "{name} ergibt bei den Feldern des Skripts „{value}“, Home Assistant nimmt je Feld nur name, description, example, default, advanced, required und einen selector mit genau einer Art",
     },
     values: {
       loading: "Werte werden geladen …",

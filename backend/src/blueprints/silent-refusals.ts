@@ -8,8 +8,9 @@ import { fixedOnlyIn, reasonOf, type FixedOnly } from "./trigger-variables";
 
 /**
  * What HA saves without a word and then does not run, and `validate_config` does not notice either:
- * a helper where a trigger reads the value (0.17.2, Fund 77), a run setting HA does not take (0.17.3,
- * Fund 79). HomeAce finds them itself; the browser gets the kind, so it can say it in its words.
+ * a helper where a trigger reads the value (0.17.2, Fund 77), a run setting or another key beside the
+ * steps HA does not take (0.17.3, Fund 79 and 93). HomeAce finds them itself; the browser gets the
+ * kind, so it can say it in its words.
  */
 export const SILENT_REFUSAL = { fixedOnly: "fixedOnly", runSetting: "runSetting" } as const;
 

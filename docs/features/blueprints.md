@@ -1201,7 +1201,28 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (`BlueprintFillingNote.vue`, the row's `hints` in `FillingMove`): the missing values, the reason
   in these words, HA's reason, or only to check the values; up to 0.17.2 it always asked for missing
   values.
-  Not checked yet: `max_exceeded`, `trace`, `initial_state`, script `fields`, `icon`.
+- **The other keys beside the steps are checked the same way** (0.17.3, Fund 93): HA saved a
+  blueprint with `max_exceeded: quiet`, `trace: { stored_traces: -1 }`, `initial_state: maybe`, a
+  script `icon: 5` or `fields` that are no mapping of fields, and then the automation or script was
+  gone. `beside-settings.ts` checks them after HA's schemas of 2026.12.3 (each value tried in its
+  container with the real `PLATFORM_SCHEMA` and `SCRIPT_ENTITY_SCHEMA`), `py-values.ts` holds
+  Python's rules they need (`Coerce(int)`, `cv.boolean`, `cv.string`, `strip()` without U+FEFF).
+  What HA takes: `max_exceeded` one of silent, critical, fatal, error, warning, warn, info, debug,
+  notset in any case but without space; `trace` a mapping with only `stored_traces`, a whole number
+  from 0 ("5", 2.7 and true pass); `initial_state` true/false, any number or one of 1, true, yes, on,
+  enable, 0, false, no, off, disable; `icon` a text with ":" and no space after stripping (a list is
+  left to HA); `fields` a mapping of mappings with only name, description, example (texts), default,
+  advanced, required (`cv.boolean`) and a selector that is a mapping of exactly one kind. Which kinds
+  of selector there are and what each takes grows with HA's version, so that stays HA's to judge
+  (`{ nope: {} }` is still saved and not run). They go the same ways as `mode` and `max`: the row
+  stays ("Bleibt auf Version 2: „Start“ ergibt als Zustand beim Start „maybe“, Home Assistant verlangt
+  an oder aus (true/false, on/off, yes/no, 1/0)"), and a write gets `422
+  BLUEPRINT_RUN_MAX_EXCEEDED_INVALID`, `BLUEPRINT_TRACE_INVALID`, `BLUEPRINT_INITIAL_STATE_INVALID`,
+  `BLUEPRINT_ICON_INVALID` or `BLUEPRINT_FIELDS_INVALID`. `why.value` has the place below the key
+  in front ("stored_traces: -1", "a.selector: {}"), and the sentence names the ingredient whose
+  `!input` stands at the key or above that place, else the blueprint. A browser that does not know a
+  key shows HA's reason (`useWhyText` answers null). Not checked: `alias` and `description` (HA
+  refuses null, a list or a mapping there too; not asked for in Fund 93).
 - **Bringing an old config back gets the same lock** (0.17.3, Fund 80): "Version zurückholen" and
   "Kürzlich gelöscht" write an old config back as it was. Its helper value was fine on the blueprint
   back then; if a trigger reads that ingredient by now, the automation would be on and never start.

@@ -250,6 +250,16 @@ export const CATALOG_FR: Catalog = {
     "« {name} » fixe le nombre maximal d’exécutions à {value}. Home Assistant exige un nombre entier d’au moins 2 et ne l’exécute pas ainsi. Rien n’a été enregistré.",
   BLUEPRINT_RUN_MODE_INVALID:
     "« {name} » fixe le mode à « {value} ». Home Assistant ne connaît que single, restart, queued et parallel et ne l’exécute pas ainsi. Rien n’a été enregistré.",
+  BLUEPRINT_RUN_MAX_EXCEEDED_INVALID:
+    "« {name} » fixe le message en cas de trop d’exécutions (max_exceeded) à « {value} ». Home Assistant ne connaît que silent, critical, fatal, error, warning, warn, info, debug et notset et ne l’exécute pas ainsi. Rien n’a été enregistré.",
+  BLUEPRINT_TRACE_INVALID:
+    "« {name} » donne « {value} » pour les exécutions conservées (trace). Home Assistant n’y accepte que stored_traces, un nombre entier à partir de 0, et ne l’exécute pas ainsi. Rien n’a été enregistré.",
+  BLUEPRINT_INITIAL_STATE_INVALID:
+    "« {name} » fixe l’état au démarrage de Home Assistant (initial_state) à « {value} ». Home Assistant demande activé ou désactivé (true/false, on/off, yes/no, 1/0) et ne l’exécute pas ainsi. Rien n’a été enregistré.",
+  BLUEPRINT_ICON_INVALID:
+    "« {name} » fixe l’icône à « {value} ». Home Assistant demande la forme préfixe:nom sans espace, comme mdi:home, et ne l’exécute pas ainsi. Rien n’a été enregistré.",
+  BLUEPRINT_FIELDS_INVALID:
+    "« {name} » donne « {value} » dans les champs du script (fields). Home Assistant n’accepte par champ que name, description, example, default, advanced, required et un selector d’un seul type, et ne l’exécute pas ainsi. Rien n’a été enregistré.",
   BLUEPRINT_TRIGGER_NAME_UNKNOWN:
     "Un déclencheur lit « {name} » ({step}). Home Assistant ne le connaît pas au moment du déclenchement, aucune automatisation de ce blueprint ne démarrerait. Rien n’a été enregistré.",
   BLUEPRINT_REPLACE_STILL:

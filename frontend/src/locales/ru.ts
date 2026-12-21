@@ -2574,13 +2574,22 @@ const ru: MessageSchema = {
         saveFor: "Сохранить для {count} из {total}",
       },
     },
-    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79). */
+    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79 and 93). */
     why: {
       runMax: "{name} даёт максимум запусков {value}, Home Assistant требует целое число от 2",
       runMode:
         "{name} даёт режим «{value}», Home Assistant знает только single, restart, queued и parallel",
       fixedOnly:
         "{name} здесь нужно постоянное значение, потому что его читает триггер; вспомогательные элементы и формулы Home Assistant там не вычисляет",
+      runMaxExceeded:
+        "{name} задаёт сообщение при слишком многих запусках «{value}», Home Assistant знает только silent, critical, fatal, error, warning, warn, info, debug и notset",
+      trace:
+        "{name} даёт «{value}» для сохраняемых запусков, Home Assistant принимает там только stored_traces, целое число от 0",
+      initialState:
+        "{name} задаёт состояние при запуске «{value}», Home Assistant требует вкл. или выкл. (true/false, on/off, yes/no, 1/0)",
+      icon: "{name} задаёт значок «{value}», Home Assistant требует вид префикс:имя без пробелов, например mdi:home",
+      fields:
+        "{name} даёт «{value}» в полях скрипта, Home Assistant принимает для каждого поля только name, description, example, default, advanced, required и selector ровно одного вида",
     },
     values: {
       loading: "Значения загружаются …",

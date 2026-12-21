@@ -70,8 +70,9 @@ export class BlueprintFlowsService {
    *   UnprocessableEntityException `BLUEPRINT_NEEDS_NEWER_HA` when HA refuses and the blueprint names a
    *   newer Home Assistant than this one (Fund 27), `BLUEPRINT_VERSION_UNFINISHED` when a step of the
    *   blueprint is not filled in (0.17.2, Fund 74), `BLUEPRINT_VALUE_FIXED_ONLY` for a helper where a
-   *   trigger reads the value (0.17.2, Fund 77), `BLUEPRINT_RUN_MAX_INVALID` and
-   *   `BLUEPRINT_RUN_MODE_INVALID` for a `max` or `mode` HA does not take (0.17.3, Fund 79).
+   *   trigger reads the value (0.17.2, Fund 77), `BLUEPRINT_RUN_MAX_INVALID`,
+   *   `BLUEPRINT_RUN_MODE_INVALID` and the like for a `max`, `mode` or another key beside the steps
+   *   HA does not take (0.17.3, Fund 79 and 93).
    */
   async create(options: CreateFromBlueprintOptions): Promise<CreatedFromBlueprint> {
     const { domain, path } = options;
