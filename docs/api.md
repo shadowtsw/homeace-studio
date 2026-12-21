@@ -1188,7 +1188,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   `422 BLUEPRINT_REFUSED` for a blueprint HomeAce cannot read as a recipe. When HA refuses the new
   flow and the blueprint's `min_version` is above HA's version (`get_config`, core `needsNewerHa`):
   `422 BLUEPRINT_NEEDS_NEWER_HA` with `params.minVersion` and `params.haVersion`; else, when a step of
-  the blueprint is not filled in, `422 BLUEPRINT_VERSION_UNFINISHED` (`params.name`, `params.step`);
+  the blueprint is not filled in, `422 BLUEPRINT_VERSION_UNFINISHED` (`params.name`, `params.step`:
+  the kind, `params.section`; `BLUEPRINT_FOREIGN_UNFINISHED` for a blueprint not under `homeace/`,
+  which cannot be filled in in HomeAce, 0.17.3, Fund 83);
   else `400 FLOW_INVALID` with HA's reason for the filled-in flow instead of "… at 'use_blueprint'"
   (0.17.2, Fund 74). The same for `PUT …/flows/:entityId`, `…/move` and `…/adopt`. Any other error
   stays as it was.
@@ -1219,11 +1221,11 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   (`storedSourceUrl`); the same for `PUT` and `/own/plan` below. Block
   descriptions in `recipe.flow` are checked as for `PUT /api/editor/flows` (`recipe.flow.<path>.alias`);
   those of the `fromEntityId` automation stay as they are (`PUT`: those of every version and of the
-  main file). `422 BLUEPRINT_UNFINISHED` (`params.step`: the kind, "template") when a step lacks what
-  HA cannot do without (0.17.2, Fund 73; `core/blueprints/recipe/unfinished.ts`); the same for `PUT`.
-  `422 BLUEPRINT_TRIGGER_NAME_UNKNOWN` (`params.name`, `params.step`: the trigger's kind) when a
-  trigger's formula reads a name HA does not know when it triggers (0.17.3, Fund 86); the same for
-  `PUT`. HA silent: nothing is held back for it.
+  main file). `422 BLUEPRINT_UNFINISHED` (`params.step`: the kind, "template"; `params.section`)
+  when a step lacks what HA cannot do without (0.17.2, Fund 73; `core/blueprints/recipe/unfinished.ts`);
+  the same for `PUT`. `422 BLUEPRINT_TRIGGER_NAME_UNKNOWN` (`params.name`, `params.step`: the
+  trigger's kind; `params.section`) when a trigger's formula reads a name HA does not know when it
+  triggers (0.17.3, Fund 86); the same for `PUT`. HA silent: nothing is held back for it.
 - `GET /api/blueprints/own/versions?domain&path` → `{ domain, path, versions: [{ number, at, note, user?,
   source?, path, users }], isTrimmedForSize, fileHash }`, oldest first. `fileHash`: the main file as HomeAce
   wrote it last, `null` when HA could not hand it back right after (0.17.1); a draft that goes on after

@@ -239,6 +239,8 @@ export const CATALOG_ES: Catalog = {
     "Un paso del flujo aún no está rellenado ({step}). Home Assistant no cargaría ninguna automatización con él. No se ha guardado nada.",
   BLUEPRINT_VERSION_UNFINISHED:
     "Un paso del blueprint “{name}” aún no está rellenado ({step}). Hasta entonces, Home Assistant no carga nada creado a partir de él. Rellénalo en el blueprint y guárdalo.",
+  BLUEPRINT_FOREIGN_UNFINISHED:
+    "Un paso del blueprint “{name}” aún no está rellenado ({step}). Hasta entonces, Home Assistant no carga nada creado a partir de él. Viene de fuera y no se puede cambiar en HomeAce: trae una versión terminada de donde procede y sustituye la anterior por ella («Traer blueprint»).",
   BLUEPRINT_VALUE_FIXED_ONLY:
     "“{name}” necesita aquí un valor fijo: un desencadenante del blueprint lo lee, y ahí Home Assistant no calcula ningún ayudante ni ninguna fórmula. No se ha guardado nada.",
   BLUEPRINT_RUN_MAX_INVALID:

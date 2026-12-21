@@ -241,6 +241,8 @@ export const CATALOG_RU: Catalog = {
     "Шаг в ходе выполнения ещё не заполнен ({step}). С ним Home Assistant не загрузит ни одной автоматизации. Ничего не сохранено.",
   BLUEPRINT_VERSION_UNFINISHED:
     "В blueprint «{name}» ещё не заполнен один шаг ({step}). До тех пор Home Assistant ничего из него не загружает. Заполни шаг в blueprint и сохрани его.",
+  BLUEPRINT_FOREIGN_UNFINISHED:
+    "В blueprint «{name}» ещё не заполнен один шаг ({step}). До тех пор Home Assistant ничего из него не загружает. Он получен извне, и в HomeAce его не изменить: возьми готовую версию там, откуда он взят, и замени ею прежнюю («Получить проект»).",
   BLUEPRINT_VALUE_FIXED_ONLY:
     "Для «{name}» здесь нужно постоянное значение: его читает триггер blueprint, а там Home Assistant не вычисляет ни вспомогательные элементы, ни формулы. Ничего не сохранено.",
   BLUEPRINT_RUN_MAX_INVALID:

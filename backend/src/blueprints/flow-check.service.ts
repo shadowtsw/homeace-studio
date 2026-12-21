@@ -10,6 +10,7 @@ import { apiError } from "src/common/api/api-response";
 import { HaCommandError } from "src/ha/ha-command.error";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { BLUEPRINT_DOMAIN, type BlueprintDomain } from "../core/blueprints/import/blueprintFormat";
+import { isOwnPath } from "./blueprint-paths";
 import { needsNewerHa } from "../core/blueprints/import/haVersion";
 import { own, plainText, type Raw } from "../core/blueprints/import/tree";
 import { fillRecipe, type Recipe } from "../core/blueprints/recipe/recipe";
@@ -96,9 +97,14 @@ export class FlowCheckService {
    * Why HA refused to save a flow made from a blueprint, said so that it helps: HA only answers
    * "required key not provided at 'use_blueprint'", whatever is wrong. A blueprint that names a newer
    * Home Assistant comes first (Fund 27), then a step of the blueprint that is not filled in, then
-   * HA's own reason for the filled-in flow. Every other error stays as it is.
+   * HA's own reason for the filled-in flow. Every other error stays as it is. `path`: the
+   * blueprint's, when it may not be one of HomeAce (one from outside cannot be filled in here).
    */
-  async explain({ error, ...flow }: FilledFlow & { error: unknown }): Promise<unknown> {
+  async explain({
+    error,
+    path,
+    ...flow
+  }: FilledFlow & { error: unknown; path?: string }): Promise<unknown> {
     const { minVersion } = flow.recipe;
     const haVersion = minVersion ? await this.repository.haVersion().catch(() => "") : "";
     if (needsNewerHa({ minVersion, haVersion })) {
@@ -107,7 +113,10 @@ export class FlowCheckService {
     if (flowInvalidReason(error) === null) return error;
 
     const [unfinished] = unfinishedSteps(flow.recipe);
-    if (unfinished) return blueprintVersionUnfinished(flow.recipe.name, unfinished.kind);
+    if (unfinished) {
+      const isOwn = path === undefined || isOwnPath(path);
+      return blueprintVersionUnfinished({ name: flow.recipe.name, step: unfinished, isOwn });
+    }
     const reason = await this.refusalOf(flow).catch(() => null);
     if (reason === null) return error;
     return new BadRequestException(

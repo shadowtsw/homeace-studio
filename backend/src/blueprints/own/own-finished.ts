@@ -37,7 +37,7 @@ export async function requireFinished({
     throw new UnprocessableEntityException(
       apiError({
         message: MESSAGE_ID.blueprintUnfinished,
-        details: { params: { step: first.kind } },
+        details: { params: { step: first.kind, section: first.section } },
       }),
     );
   }

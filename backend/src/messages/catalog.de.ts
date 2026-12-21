@@ -243,6 +243,8 @@ export const CATALOG_DE: Catalog = {
     "Im Ablauf ist ein Schritt noch nicht ausgefüllt ({step}). Home Assistant würde damit keine Automation laden. Es ist nichts gespeichert.",
   BLUEPRINT_VERSION_UNFINISHED:
     "In der Blueprint „{name}“ ist ein Schritt noch nicht ausgefüllt ({step}). Solange lädt Home Assistant nichts daraus. Füll ihn in der Blueprint aus und speichere sie.",
+  BLUEPRINT_FOREIGN_UNFINISHED:
+    "In der Blueprint „{name}“ ist ein Schritt noch nicht ausgefüllt ({step}). Solange lädt Home Assistant nichts daraus. Ändern lässt sie sich in HomeAce nicht, sie kommt von außen: Hol eine fertige Fassung dort, woher sie stammt, und ersetze die bisherige damit („Blueprint holen“).",
   BLUEPRINT_VALUE_FIXED_ONLY:
     "„{name}“ braucht hier einen festen Wert: Ein Auslöser der Blueprint liest ihn, und dort rechnet Home Assistant keinen Helfer und keine Formel aus. Es ist nichts gespeichert.",
   BLUEPRINT_RUN_MAX_INVALID:

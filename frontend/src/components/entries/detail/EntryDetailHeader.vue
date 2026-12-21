@@ -107,9 +107,7 @@
           }}
         </button>
       </div>
-      <p v-if="filling" class="entry-detail-header__filling" data-blueprint-filling>
-        {{ t("blueprints.versions.filling", { number: filling.number }) }}
-      </p>
+      <BlueprintFillingNote v-if="filling" :filling="filling" />
       <div v-if="isTechnicalDetailsVisible" class="entry-detail-header__entity-id mono">
         {{ entry.entityId }}
       </div>
@@ -212,6 +210,7 @@ import {
   toggleAction,
 } from "@/utils/entries/entryActions";
 import AppIcon from "@/components/common/AppIcon.vue";
+import BlueprintFillingNote from "@/components/blueprints/versions/BlueprintFillingNote.vue";
 
 const props = defineProps<{
   entry: Entry;
@@ -429,12 +428,6 @@ const canDuplicate = computed(() => canDuplicateEntry(props.entry));
 .entry-detail-header__newer {
   color: var(--muted);
   font-weight: 500;
-}
-
-.entry-detail-header__filling {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: 13px;
 }
 
 .entry-detail-header__entity-id {

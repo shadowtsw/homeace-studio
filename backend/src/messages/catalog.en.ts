@@ -236,6 +236,8 @@ export const CATALOG_EN: Catalog = {
     "A step of the flow is not filled in yet ({step}). Home Assistant would load no automation with it. Nothing was saved.",
   BLUEPRINT_VERSION_UNFINISHED:
     "A step of the blueprint “{name}” is not filled in yet ({step}). Until then Home Assistant loads nothing made from it. Fill it in in the blueprint and save it.",
+  BLUEPRINT_FOREIGN_UNFINISHED:
+    "A step of the blueprint “{name}” is not filled in yet ({step}). Until then Home Assistant loads nothing made from it. It comes from outside and cannot be changed in HomeAce: get a finished version where it comes from and replace the old one with it (“Get blueprint”).",
   BLUEPRINT_VALUE_FIXED_ONLY:
     "“{name}” needs a fixed value here: a trigger of the blueprint reads it, and Home Assistant computes no helper and no formula there. Nothing was saved.",
   BLUEPRINT_RUN_MAX_INVALID:

@@ -2482,6 +2482,11 @@ const es: MessageSchema = {
       newerExists: ", existe la versión {number}",
       filling:
         "Rellena los valores que faltan para la versión {number}. Solo al guardar pasa la automatización.",
+      fillingWhy: "Para la versión {number}: {why}. Solo al guardar pasa la automatización.",
+      fillingRefused:
+        "Home Assistant no acepta así los valores para la versión {number} ({reason}). Solo al guardar pasa la automatización.",
+      fillingCheck:
+        "Revisa los valores para la versión {number}. Solo al guardar pasa la automatización.",
       fillSave: "Guardar y pasar",
       runningNote:
         "En marcha. Guardar interrumpe la ejecución; lo que vendría después ya no ocurre.",
@@ -2559,6 +2564,8 @@ const es: MessageSchema = {
         "{name} da {value} como número máximo de ejecuciones, Home Assistant exige un número entero desde 2",
       runMode:
         "{name} da el modo «{value}», Home Assistant solo conoce single, restart, queued y parallel",
+      fixedOnly:
+        "{name} necesita aquí un valor fijo, porque un desencadenante lo lee; ahí Home Assistant no calcula ayudantes ni fórmulas",
     },
     values: {
       loading: "Cargando valores …",

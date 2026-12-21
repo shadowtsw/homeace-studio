@@ -2514,6 +2514,12 @@ const fr: MessageSchema = {
       newerExists: ", la version {number} existe",
       filling:
         "Saisis les valeurs manquantes pour la version {number}. Seul l’enregistrement fait passer l’automatisation.",
+      fillingWhy:
+        "Pour la version {number} : {why}. Seul l’enregistrement fait passer l’automatisation.",
+      fillingRefused:
+        "Home Assistant n’accepte pas les valeurs ainsi pour la version {number} ({reason}). Seul l’enregistrement fait passer l’automatisation.",
+      fillingCheck:
+        "Vérifie les valeurs pour la version {number}. Seul l’enregistrement fait passer l’automatisation.",
       fillSave: "Enregistrer et passer",
       runningNote:
         "En cours. Enregistrer interrompt l’exécution ; ce qui devait suivre n’a plus lieu.",
@@ -2591,6 +2597,8 @@ const fr: MessageSchema = {
         "{name} donne {value} comme nombre maximal d’exécutions, Home Assistant exige un nombre entier à partir de 2",
       runMode:
         "{name} donne le mode « {value} », Home Assistant ne connaît que single, restart, queued et parallel",
+      fixedOnly:
+        "{name} a besoin ici d’une valeur fixe, car un déclencheur la lit ; Home Assistant n’y calcule ni entrées ni formules",
     },
     values: {
       loading: "Chargement des valeurs …",
@@ -3470,7 +3478,7 @@ const fr: MessageSchema = {
         unfinished: "Dans le blueprint « {name} », « {step} » n’est pas encore renseigné",
         refused: "Home Assistant refuse ce que donne ici le blueprint « {name} »",
         fixedOnly:
-          "Un déclencheur du blueprint « {name} » lit « {detail} », qui a ici une entrée auxiliaire : ne démarre jamais",
+          "Un déclencheur du blueprint « {name} » lit « {detail} », qui a ici une entrée : ne démarre jamais",
         unknown: "Home Assistant ne le charge pas avec le blueprint « {name} »",
       },
       gone: "Utilise ce qui n'existe plus :",
@@ -3495,7 +3503,7 @@ const fr: MessageSchema = {
         refused:
           "Home Assistant n’exécute pas ceci : il refuse ce que donne le blueprint « {name} » avec les valeurs d’ici ({detail}). Vérifiez ici les valeurs et les étapes propres.",
         fixedOnly:
-          "Home Assistant ne démarre jamais ceci, bien qu’il soit activé : un déclencheur du blueprint « {name} » lit « {detail} », et Home Assistant n’y calcule ni entrée auxiliaire ni formule. Saisissez une valeur fixe pour « {detail} » et enregistrez, puis cela fonctionne à nouveau.",
+          "Home Assistant ne démarre jamais ceci, bien qu’il soit activé : un déclencheur du blueprint « {name} » lit « {detail} », et Home Assistant n’y calcule ni entrée ni formule. Saisissez une valeur fixe pour « {detail} » et enregistrez, puis cela fonctionne à nouveau.",
         unknown:
           "Home Assistant n’exécute pas ceci : il ne l’a pas chargé avec le blueprint « {name} ». La raison figure dans le journal de Home Assistant.",
       },

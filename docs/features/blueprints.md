@@ -162,7 +162,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Switching over right after B: the automation's own value per ingredient (counter-review G14) | `utils/blueprints/ownValueAt.ts` (`originsOf`, `ownPathsOf`, `keepOwnValue`, `keepOwnThing`, `keepPlaceOnSet`, `ownStepsAt`, `adoptValuesOf`, `ownAdoptCheck`) |
 | The card "Identität" (name, explanation, author, source) in B and on every own blueprint | `components/blueprints/OwnIdentityCard.vue`, `editIdentity` in `stores/ownBlueprintStore.ts` |
 | "Blueprint teilen": the page, its state (open, decisions, check, jump), where a finding is changed, framed lines | `components/blueprints/BlueprintShare.vue` (button in `BlueprintDetail.vue`, shown by `StudioDetail.vue`), `stores/blueprintShareStore.ts`, `utils/blueprints/shareBits.ts`, `goTo` in `RecipeView.vue`, `utils/downloadText.ts` |
-| Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" with "Rückgängig" (`restoreCopies`) | `stores/blueprintVersionsStore.ts` |
+| Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" with "Rückgängig" (`restoreCopies`) | `stores/blueprintVersionsStore.ts` (its types in `types/blueprintVersions.ts`); the head's line while filling in: `components/blueprints/versions/BlueprintFillingNote.vue` |
 | "Löschen" of a blueprint (R36-12): question, reason before the click, after deleting | `stores/blueprintDeleteStore.ts`, `components/blueprints/BlueprintDeleteDialog.vue` (mounted in `StudioDialogs.vue`), button in `BlueprintDetail.vue`, `blueprintMenuOf` in `composables/contextMenu/useStudioContextMenu.ts` (`CONTEXT_KIND.blueprint` on the rows of `BlueprintList.vue`), `canDeleteBlueprint` / `blockingUsers` in `utils/blueprints/blueprintList.ts`; backend `OwnBlueprintsService.delete` / `restoreCopy` |
 | "Für welche Automationen soll Version N gelten?" (save and move): rows, hints, picks | `components/blueprints/VersionTargetDialog.vue`, `utils/blueprints/versionTargets.ts`; save in `BlueprintDetail.vue` through `composables/blueprints/useOwnSave.ts` (`askSave`), what it changes against the file now (R36-1) in `useFileChanges.ts`, move in `BlueprintMoveDialog.vue` (mounted in `StudioDialogs.vue`) |
 | Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue` (on the shared frame `versions/VersionDialogFrame.vue`), `utils/blueprints/recipeVersionLines.ts`; the restored draft in `ownBlueprintStore.restoreInto` |
@@ -1125,7 +1125,13 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   When HA refuses a flow made from a blueprint it only says "required key not provided at
   'use_blueprint'"; `explain` turns that into what helps, for "In HA anlegen", changed values, moving
   and switching over: a newer Home Assistant, else the step of the blueprint that is not filled in
-  (`422 BLUEPRINT_VERSION_UNFINISHED`), else HA's reason for the filled-in flow.
+  (`422 BLUEPRINT_VERSION_UNFINISHED`), else HA's reason for the filled-in flow. A blueprint from
+  outside (not under `homeace/`) cannot be filled in in HomeAce: `BLUEPRINT_FOREIGN_UNFINISHED` says
+  to get a finished version where it comes from and replace it (0.17.3, Fund 83). A step in these
+  messages comes as kind and section (`params.step`, `params.section`); the browser says the block's
+  title, "Wert über oder unter Grenze" instead of `numeric_state` (`withStepTitle` in
+  `utils/blueprints/stepParam.ts`, used by `messagesStore.textFor`; a kind only HA's catalog names
+  stays as it is).
 - **A `mode` or `max` HA does not take is found before saving** (0.17.3, Fund 79): HA's schema takes
   `mode` only as single, restart, queued or parallel (exact case) and `max` only as a whole number
   from 2, whatever the mode (`Coerce(int)`, then at least 2; measured in 2026.12.3: 2.7 counts as 2,
@@ -1140,7 +1146,12 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   `BLUEPRINT_RUN_MODE_INVALID`). The sentence names the ingredient, else the blueprint (the value
   stands in its file or in the automation's own keys). Rows carry `why` (`{ kind, setting, value,
   name }`), so the browser says it in its own words (`useWhyText`, `blueprints.why.*`) instead of
-  HA's English.
+  HA's English; since Fund 83 also for the helper of Fund 77 ("Bleibt auf Version 1: „Grenze“
+  braucht hier einen festen Wert, weil ein Auslöser ihn liest; …" instead of "Use of 'states' is not
+  supported in limited templates"). After "Wert eintragen …" the head says what the row said
+  (`BlueprintFillingNote.vue`, the row's `hints` in `FillingMove`): the missing values, the reason
+  in these words, HA's reason, or only to check the values; up to 0.17.2 it always asked for missing
+  values.
   Not checked yet: `max_exceeded`, `trace`, `initial_state`, script `fields`, `icon`.
 - **Bringing an old config back gets the same lock** (0.17.3, Fund 80): "Version zurückholen" and
   "Kürzlich gelöscht" write an old config back as it was. Its helper value was fine on the blueprint

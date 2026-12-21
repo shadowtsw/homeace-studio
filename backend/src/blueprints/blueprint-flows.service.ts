@@ -110,7 +110,7 @@ export class BlueprintFlowsService {
       })
       .catch(async (error: unknown) => {
         const flow = { domain, recipe: checked.recipe, values };
-        throw await this.checks.explain({ error, ...flow });
+        throw await this.checks.explain({ error, ...flow, path });
       });
 
     const icon = options.icon?.trim() ?? "";
@@ -156,7 +156,7 @@ export class BlueprintFlowsService {
       .saveBlueprintInput({ entityId, input: checked.values, user })
       .catch(async (error: unknown) => {
         const flow = { domain: use.kind, recipe: checked.recipe, values: checked.values };
-        throw await this.checks.explain({ error, ...flow, stored: use.stored });
+        throw await this.checks.explain({ error, ...flow, stored: use.stored, path });
       });
     return checked.warnings;
   }

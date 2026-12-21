@@ -2453,6 +2453,10 @@ const en: MessageSchema = {
       moveTo: "Move to version {number} …",
       newerExists: ", version {number} exists",
       filling: "Fill in the missing values for version {number}. Only saving moves the automation.",
+      fillingWhy: "For version {number}: {why}. Only saving moves the automation.",
+      fillingRefused:
+        "Home Assistant does not take the values like this for version {number} ({reason}). Only saving moves the automation.",
+      fillingCheck: "Check the values for version {number}. Only saving moves the automation.",
       fillSave: "Save and move",
       runningNote:
         "Running right now. Saving ends the run; whatever would come next no longer happens.",
@@ -2530,6 +2534,8 @@ const en: MessageSchema = {
         "{name} gives {value} as the most runs at once, Home Assistant needs a whole number from 2",
       runMode:
         "{name} gives the mode “{value}”, Home Assistant only knows single, restart, queued and parallel",
+      fixedOnly:
+        "{name} needs a fixed value here, because a trigger reads it; Home Assistant computes no helpers and formulas there",
     },
     values: {
       loading: "Loading values …",

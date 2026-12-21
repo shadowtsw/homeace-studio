@@ -35,19 +35,28 @@ export function blueprintNeedsNewerHa(params: {
   );
 }
 
+/** Where a step stands, for `{step}` in a message: the browser says it as the block's title. */
+export type StepParam = { section: string; kind: string };
+
 /**
  * `BLUEPRINT_VERSION_UNFINISHED`: HA refused a flow because a step of the blueprint itself is not
- * filled in (0.17.2, Fund 74); HA only says "use_blueprint".
+ * filled in (0.17.2, Fund 74); HA only says "use_blueprint". `BLUEPRINT_FOREIGN_UNFINISHED` for
+ * one that does not come from HomeAce, which cannot be filled in here (0.17.3, Fund 83).
  */
-export function blueprintVersionUnfinished(
-  name: string,
-  step: string,
-): UnprocessableEntityException {
+export function blueprintVersionUnfinished({
+  name,
+  step: { section, kind },
+  isOwn,
+}: {
+  name: string;
+  step: StepParam;
+  isOwn: boolean;
+}): UnprocessableEntityException {
+  const message = isOwn
+    ? MESSAGE_ID.blueprintVersionUnfinished
+    : MESSAGE_ID.blueprintForeignUnfinished;
   return new UnprocessableEntityException(
-    apiError({
-      message: MESSAGE_ID.blueprintVersionUnfinished,
-      details: { params: { name, step } },
-    }),
+    apiError({ message, details: { params: { name, step: kind, section } } }),
   );
 }
 
@@ -87,7 +96,7 @@ export function blueprintTriggerNameUnknown({
   return new UnprocessableEntityException(
     apiError({
       message: MESSAGE_ID.blueprintTriggerNameUnknown,
-      details: { params: { name, step: kind } },
+      details: { params: { name, step: kind, section: "trigger" } },
     }),
   );
 }

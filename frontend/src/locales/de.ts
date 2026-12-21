@@ -2493,6 +2493,11 @@ export default {
       newerExists: ", es gibt Version {number}",
       filling:
         "Trag die fehlenden Werte für Version {number} ein. Erst das Speichern stellt die Automation um.",
+      fillingWhy: "Für Version {number}: {why}. Erst das Speichern stellt die Automation um.",
+      fillingRefused:
+        "Home Assistant nimmt die Werte für Version {number} so nicht ({reason}). Erst das Speichern stellt die Automation um.",
+      fillingCheck:
+        "Prüf die Werte für Version {number}. Erst das Speichern stellt die Automation um.",
       fillSave: "Speichern und umstellen",
       runningNote:
         "Läuft gerade. Speichern bricht den Durchlauf ab; was danach noch käme, passiert nicht mehr.",
@@ -2570,6 +2575,8 @@ export default {
         "{name} ergibt als Höchstzahl der Durchläufe {value}, Home Assistant verlangt eine ganze Zahl ab 2",
       runMode:
         "{name} ergibt den Modus „{value}“, Home Assistant kennt nur single, restart, queued und parallel",
+      fixedOnly:
+        "{name} braucht hier einen festen Wert, weil ein Auslöser ihn liest; Helfer und Formeln rechnet Home Assistant dort nicht aus",
     },
     values: {
       loading: "Werte werden geladen …",
