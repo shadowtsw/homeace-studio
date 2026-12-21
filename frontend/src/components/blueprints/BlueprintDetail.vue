@@ -404,7 +404,7 @@ function restoreVersion({ number, recipe }: { number: number; recipe: Recipe }):
 }
 
 function discardDraft(): void {
-  if (ownDraft.value) own.discard(ownDraft.value);
+  if (ownDraft.value) void own.discardToHa(ownDraft.value);
   marked.value = null;
 }
 

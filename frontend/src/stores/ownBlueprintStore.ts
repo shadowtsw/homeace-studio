@@ -25,7 +25,6 @@ import {
   type Ingredient,
   type Recipe,
 } from "@/core/blueprints/recipe/recipe";
-import type { Raw } from "@/core/blueprints/import/tree";
 import { useThingNaming } from "@/composables/blueprints/useThingNaming";
 import { fetchFlow } from "@/services/editorService";
 import {
@@ -41,7 +40,7 @@ import { FLOW_MODES, type ConfigPath, type FlowChange } from "@/types/editor";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
 import { modeOf } from "@/utils/blueprints/ownChanges";
 import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
-import { FLOW_OP, opOf, type FlowOp } from "@/utils/blueprints/flowOps";
+import { FLOW_OP, opOf } from "@/utils/blueprints/flowOps";
 import { followPlaces, followSet, isMissingIn } from "@/utils/blueprints/followPlaces";
 import { forSaving } from "@/utils/blueprints/forSaving";
 import { ownFlowId } from "@/utils/blueprints/ownFlowId";
@@ -51,6 +50,7 @@ import * as settle from "@/utils/blueprints/ownSettle";
 import { slotValues } from "@/utils/blueprints/slotValues";
 import * as ownValue from "@/utils/blueprints/ownValueAt";
 import { valueWhenFixed, type FixedPlace } from "@/utils/blueprints/ownPlaces";
+import type { FreshDraft, IdentityField, OwnDraft } from "@/types/ownDraft";
 import { dropFrom } from "@/utils/drafts";
 import { parsePath } from "@/utils/flow/configPath";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
@@ -66,61 +66,7 @@ import { useSettingsStore } from "./settingsStore";
 /** The longest change text the backend keeps with a version. */
 const NOTE_MAX_LENGTH = 500;
 
-/** An ingredient made fixed: brought back with its key, name and words when a place opens again. */
-type Fixed = { ingredient: Ingredient; paths: string[] };
-
-/**
- * A draft of an own blueprint (0.17 scenes B, E, E2), or of a new one made from an automation. The
- * draft is the recipe; the page shows it as card and flow, and saving sends it as it is.
- */
-/** The fields of the card "Identität" (0.17, sharing question A). */
-export type IdentityField = "name" | "description" | "author" | "sourceUrl";
-
-export type OwnDraft = {
-  /** The blueprint in HA; null while a new one is not saved yet. */
-  target: BlueprintRef | null;
-  /** As saved (or as made from the automation); the draft is dirty when it differs. */
-  base: Recipe;
-  recipe: Recipe;
-  was: Record<string, Fixed>;
-  /** Values of required ones, so they come back as default when made optional again. */
-  fallbacks: Record<string, unknown>;
-  /** Fixed values that still need one (a required ingredient without value made fixed). */
-  missing: string[];
-  ops: FlowOp[];
-  /** How many of `ops` are in `base` already: changed on while it was saved (`openOps`). */
-  savedOps?: number;
-  /** Being saved right now. */
-  sending?: settle.OwnSending;
-  /** "Version N zurückholen": the draft holds that version's content (E3 a). */
-  restoredFrom?: number;
-  /**
-   * The hash of the file the draft started from (`BlueprintView.fileHash`): when the file holds
-   * another one now (changed outside, or saved in a second tab), saving overwrites that (R36-1/2).
-   */
-  baseHash: string | null;
-};
-
-/** "Blueprint daraus machen": the draft and the automation it came from. */
-export type FreshDraft = OwnDraft & {
-  from: { entityId: string; name: string; domain: BlueprintDomain };
-  /** The automation's flow as it was, for its values when it switches onto the blueprint. */
-  originFlow: Raw;
-  /** Where each value of the flow stood in `originFlow`; follows the steps (counter-review G14). */
-  origins: Record<string, string>;
-  /** Trigger IDs renamed since (Session 108, finding 4): its own steps still ask for the old ones. */
-  idRenames: placeIds.TriggerIdRename[];
-  /**
-   * The automation's value per key, the only source for switching over: things, opened fixed values
-   * as the automation has them, places for own steps with its steps (0.17-Fund 15).
-   */
-  thingValues: Raw;
-  /** Things that stay fixed everywhere: a formula names them so they cannot be replaced (review, 14). */
-  skipped: string[];
-  /** Saved: where; the page then offers to switch the automation onto it. */
-  savedAs: BlueprintRef | null;
-  isAdopted: boolean;
-};
+export type { FreshDraft, IdentityField, OwnDraft } from "@/types/ownDraft";
 
 export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
   const { namingOf } = useThingNaming();
@@ -471,6 +417,24 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     if (fresh.value === draft) fresh.value.savedAs = draft.target;
   }
 
+  /**
+   * "Verwerfen" on the page: the work so far goes and the page shows what HA holds now, also when
+   * someone saved the blueprint since the draft started (0.17.3, Fund 66; before, the state it was
+   * opened with came back). Edited on while HA is read: those edits stay on the state they started
+   * from, and the save line names the change in HA. Unread, it stays on the saved version.
+   */
+  async function discardToHa(draft: OwnDraft): Promise<void> {
+    discard(draft);
+    const { target } = draft;
+    if (!target) return;
+    await blueprints.read(target, { force: true });
+    const read = blueprints.readOf(target);
+    if (read?.status !== "ok" || !read.view.checked.isOk || isDirty(draft)) return;
+    draft.base = plainCopy(read.view.checked.recipe);
+    draft.baseHash = read.view.fileHash ?? null;
+    discard(draft);
+  }
+
   /** "Version N zurückholen": the draft takes that version's content; saving makes it the next. */
   function restoreInto(
     draft: OwnDraft,
@@ -602,6 +566,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     useIngredientAt,
     newIngredientAt,
     discard,
+    discardToHa,
     forget,
     restoreInto,
     plan,

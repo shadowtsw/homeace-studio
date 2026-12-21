@@ -42,7 +42,7 @@
         :open-labels="required.openLabels.value"
         data-own-save
         @save="save"
-        @discard="isInHa ? own.discard(current) : (isLeaving = true)"
+        @discard="isInHa ? own.discardToHa(current) : (isLeaving = true)"
       />
       <!-- Saved: the automation stays as it was; switching it over is offered, never done by itself -->
       <div v-else class="own-new__saved" role="status" data-own-saved>

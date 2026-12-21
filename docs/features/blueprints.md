@@ -530,7 +530,13 @@ draft with the plan's `currentRecipe` (compare lines of the tab "Versionen", mod
 the plan (`current`). HA says nothing live when a blueprint file changes: the plan is asked again
 0.8 s after each change, when the tab comes back to the front, and on the save click (no users:
 the first click shows the sentence, the next saves). A draft without changes does not follow the
-file on its own; its first change shows the sentence. The version's note keeps the save line's
+file on its own; its first change shows the sentence. **"Verwerfen" shows what HA holds now**
+(0.17.3, Fund 66; `ownBlueprint.discardToHa`, from `BlueprintDetail` and the page of a new one once
+saved): the work goes at once, the file is read again (`blueprints.read` with `force`), and the
+draft takes that recipe as `base` with its `fileHash`. Before, the state the page was opened with
+came back, though someone had saved since. Edited on while it is read, those edits stay on their old
+`base` (the sentence above names the change); a file that cannot be read leaves the saved version.
+`restoreInto` ("Version N zurückholen") still uses `discard` with that version's recipe. The version's note keeps the save line's
 words (what the owner changed). **The own save is never such a change** (0.17.1, counter-review
 finding 3): `useOwnSave` keeps each plan with the `baseHash` it was asked for; once the draft stands on
 another one (saved, changed on meanwhile) the old answer says nothing. No plan is asked or taken while
