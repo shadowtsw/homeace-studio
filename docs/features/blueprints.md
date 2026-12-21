@@ -1170,7 +1170,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   Auslösen nicht, so würde die Automation nie starten." and `askSave` opens no dialog for it. The
   backend refuses it with `422 BLUEPRINT_TRIGGER_NAME_UNKNOWN` (`requireFinished`, `POST` and
   `PUT …/own`); a new own blueprint only learns it from that answer, its page asks no plan. Other
-  trigger kinds bring names of their own (MQTT's `value_json`) and are left alone. The demo's fake
+  trigger kinds bring names of their own (MQTT's `value_json`) and are left alone, and so is a
+  trigger HA does not set up (Fund 100: `enabled` false; a formula or `!input` there is decided per
+  automation, so it is not asked about either: rather miss a check than hold back what HA runs). The demo's fake
   HA renders without variables, so there a formula that also reads a known name is not judged.
 - **Home Assistant is asked first** (0.17.2, Fund 74): `blueprint/save` never looks at the steps, so
   HA takes a version it then loads nothing from, and the automations on it stand still without a

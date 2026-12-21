@@ -83,6 +83,21 @@ describe("names a trigger's formula reads that HA does not know there (0.17.3, F
     expect(none.asked).not.toHaveBeenCalled();
   });
 
+  it("skips a trigger HA does not set up: enabled false, or not known before an automation (Fund 100)", () => {
+    const read = (enabled: unknown) =>
+      nameQuestions(recipe([{ ...template("{{ nobody_knows > 1 }}"), enabled }])).length;
+
+    expect(read(false)).toBe(0);
+    expect(read("off")).toBe(0);
+    expect(read(0)).toBe(0);
+    // A formula or an ingredient: HA decides per automation; nothing is held back for it
+    expect(read("{{ is_state('input_boolean.x', 'on') }}")).toBe(0);
+    expect(read({ "!input": "on" })).toBe(0);
+    expect(read(true)).toBe(1);
+    expect(read("Yes")).toBe(1);
+    expect(nameQuestions(recipe([template("{{ nobody_knows > 1 }}")]))).toHaveLength(1);
+  });
+
   it("renders at most a few formulas of one blueprint", () => {
     const many = Array.from({ length: MAX_NAME_RENDERS + 5 }, () => template("{{ a > b }}"));
     expect(nameQuestions(recipe(many))).toHaveLength(MAX_NAME_RENDERS);

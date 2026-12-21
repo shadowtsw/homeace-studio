@@ -47,6 +47,13 @@ export function isPyBoolean(value: unknown): boolean {
   return PY_TRUE.includes(word) || PY_FALSE.includes(word);
 }
 
+/** What `cv.boolean` makes of a value it takes (`isPyBoolean`): any number but 0, a word for true. */
+export function isPyTrue(value: unknown): boolean {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value !== 0;
+  return typeof value === "string" && PY_TRUE.includes(pyStrip(value.toLowerCase()));
+}
+
 /** `cv.string`: anything but nothing, a list or a mapping (a number becomes its text). */
 export const isPyText = (value: unknown): boolean =>
   value !== null && value !== undefined && typeof value !== "object";

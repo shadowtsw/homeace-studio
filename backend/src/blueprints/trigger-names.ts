@@ -1,6 +1,7 @@
 import { variablesIn } from "../core/blueprints/import/formulas";
 import { isRecord, own, type Raw } from "../core/blueprints/import/tree";
 import type { Recipe } from "../core/blueprints/recipe/recipe";
+import { isPyBoolean, isPyTrue } from "./py-values";
 
 /**
  * Trigger kinds whose `value_template` HA renders with the trigger variables only. Other kinds bring
@@ -46,7 +47,7 @@ export function nameQuestions(recipe: Recipe): NameQuestion[] {
   const variables = knownVariables(recipe);
   const questions: NameQuestion[] = [];
   triggers.forEach((trigger: unknown, index) => {
-    if (!isRecord(trigger)) return;
+    if (!isRecord(trigger) || !isSetUp(trigger)) return;
     const kind = own(trigger, "trigger") ?? own(trigger, "platform");
     const template = own(trigger, "value_template");
     if (typeof kind !== "string" || !FORMULA_TRIGGERS.has(kind)) return;
@@ -59,6 +60,16 @@ export function nameQuestions(recipe: Recipe): NameQuestion[] {
     questions.push({ path: `${key}.${index}`, kind, template, candidates, variables });
   });
   return questions.slice(0, MAX_NAME_RENDERS);
+}
+
+/**
+ * Whether HA sets the trigger up (0.17.3, Fund 100): `async_initialize_triggers` skips one whose
+ * `enabled` is false. A formula or an ingredient there is decided per automation, so such a
+ * trigger is not asked about either: rather miss a check than hold back what HA runs.
+ */
+function isSetUp(trigger: Raw): boolean {
+  const enabled = own(trigger, "enabled");
+  return enabled === undefined || (isPyBoolean(enabled) && isPyTrue(enabled));
 }
 
 /** The name HA's error says it does not know, when it is one the formula reads; else null. */
