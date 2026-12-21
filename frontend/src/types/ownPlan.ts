@@ -40,4 +40,9 @@ export type UpdatePlan = {
   fileHash: string | null;
   /** Changed outside HomeAce so that it cannot be read: saving overwrites it (review 16.12., 16). */
   isUnreadable: boolean;
+  /**
+   * A trigger's formula reads a name HA does not know when it triggers (0.17.3, Fund 86): HA's
+   * strict render said so. `path`: "triggers.0", `kind`: "template". Saving is refused.
+   */
+  unknownName?: { name: string; path: string; kind: string } | null;
 };

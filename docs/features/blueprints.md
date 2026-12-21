@@ -1082,6 +1082,22 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (`askedOneOf`). Unfinished steps cannot become the default of a place either: a default is not shown
   as steps, so nobody could fill it in. The backend refuses the rest with `BLUEPRINT_UNFINISHED`
   (`own/own-finished.ts`, `POST` and `PUT …/own`).
+- **No version is saved whose trigger formula reads a name HA does not know there** (0.17.3, Fund
+  86): HA renders a template or numeric_state trigger's `value_template` before `variables` exist,
+  with the trigger variables and `this` only. A name that is none of them (a typo, a variable of
+  `variables:`) makes the automation never start; HA only logs it, the formula window showed the
+  error but saving went through and the dialog said "Passt". `trigger-names.ts` lists the
+  candidates (`variablesIn` minus the flow's `trigger_variables`, every ingredient's variable,
+  `this`, `state`, `trigger` and Jinja tests); only then HA renders the formula strictly with the
+  known names filled in (ingredient default, else null; `FlowCheckService.unknownName`, at most ten
+  formulas). Only "x is undefined" for a candidate counts, so `{% set x %}` and HA's own functions
+  never block; HA silent blocks nothing. `/own/plan` answers `unknownName`; `useOwnBlocked` greys
+  "Speichern" out with "Der Auslöser „Template“ liest „nobody_knows“. Das kennt Home Assistant beim
+  Auslösen nicht, so würde die Automation nie starten." and `askSave` opens no dialog for it. The
+  backend refuses it with `422 BLUEPRINT_TRIGGER_NAME_UNKNOWN` (`requireFinished`, `POST` and
+  `PUT …/own`); a new own blueprint only learns it from that answer, its page asks no plan. Other
+  trigger kinds bring names of their own (MQTT's `value_json`) and are left alone. The demo's fake
+  HA renders without variables, so there a formula that also reads a known name is not judged.
 - **Home Assistant is asked first** (0.17.2, Fund 74): `blueprint/save` never looks at the steps, so
   HA takes a version it then loads nothing from, and the automations on it stand still without a
   word. Before `PUT …/own` writes anything, `judgeUsers` (`own/own-users.ts`) fills the new version

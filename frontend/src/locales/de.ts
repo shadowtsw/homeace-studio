@@ -2239,6 +2239,8 @@ export default {
       blockedUnfinishedMany:
         "Im Ablauf ist 1 Schritt noch nicht ausgefüllt. | Im Ablauf sind {count} Schritte noch nicht ausgefüllt.",
       blockedUnfinishedPlace: "In der Vorgabe von „{place}“ ist „{name}“ noch nicht ausgefüllt.",
+      blockedUnknownName:
+        "Der Auslöser „{step}“ liest „{name}“. Das kennt Home Assistant beim Auslösen nicht, so würde die Automation nie starten.",
       saved: "Blueprint gespeichert.",
       saveFailed: "Speichern hat nicht geklappt.",
       change: {

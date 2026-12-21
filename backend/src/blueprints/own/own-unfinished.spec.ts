@@ -535,3 +535,49 @@ describe("switching those that stay: all or none (0.17.2, Fund 74)", () => {
     saving.mockRestore();
   });
 });
+
+describe("a trigger's formula that reads a name HA does not know there (0.17.3, Fund 86)", () => {
+  const reads = (name: string) => ({
+    trigger: "template",
+    value_template: `{{ states('input_number.living_room_target') | float(0) > ${name} }}`,
+  });
+  const unknown = {
+    status: 422,
+    response: {
+      message: "BLUEPRINT_TRIGGER_NAME_UNKNOWN",
+      params: { name: "nobody_knows", step: "template" },
+    },
+  };
+
+  it("the plan names it, and the next version is not saved", async () => {
+    const { own, save, recipe } = setup();
+    await own.create({ recipe: await recipe() });
+    save.mockClear();
+    const next = await recipe({ triggers: [reads("nobody_knows")] });
+
+    const plan = await own.plan({ domain: DOMAIN, path: MAIN, recipe: next });
+    expect(plan.unknownName).toEqual({
+      name: "nobody_knows",
+      path: "triggers.1",
+      kind: "template",
+    });
+    await expect(own.update({ ...NEXT, recipe: next, stayOn: [] })).rejects.toMatchObject(unknown);
+    expect(save).not.toHaveBeenCalled();
+    await expect(own.create({ recipe: next })).rejects.toMatchObject(unknown);
+  });
+
+  it("an ingredient's variable or a trigger variable is known; HA's silence blocks nothing", async () => {
+    const { own, repository, recipe } = setup();
+    await own.create({ recipe: await recipe() });
+    const base = await recipe({ triggers: [reads("limit")] });
+    const known = {
+      ...base,
+      flow: { ...base.flow, trigger_variables: { limit: 50 } },
+    };
+    expect((await own.plan({ domain: DOMAIN, path: MAIN, recipe: known })).unknownName).toBeNull();
+
+    const next = await recipe({ triggers: [reads("nobody_knows")] });
+    jest.spyOn(repository, "renderError").mockRejectedValue(new HaTimeoutError("render_template"));
+    expect((await own.plan({ domain: DOMAIN, path: MAIN, recipe: next })).unknownName).toBeNull();
+  });
+});

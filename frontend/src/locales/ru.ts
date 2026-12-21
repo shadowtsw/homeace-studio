@@ -2237,6 +2237,8 @@ const ru: MessageSchema = {
       blockedUnfinishedMany:
         "В сценарии ещё не заполнен {count} шаг. | В сценарии ещё не заполнены {count} шага. | В сценарии ещё не заполнены {count} шагов.",
       blockedUnfinishedPlace: "Шаг «{name}» в значении по умолчанию «{place}» ещё не заполнен.",
+      blockedUnknownName:
+        "Триггер «{step}» читает «{name}». В момент срабатывания Home Assistant этого не знает, поэтому автоматизация никогда не запустится.",
       saved: "Проект сохранён.",
       saveFailed: "Сохранить не удалось.",
       change: {

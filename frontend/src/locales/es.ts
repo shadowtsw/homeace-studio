@@ -2230,6 +2230,8 @@ const es: MessageSchema = {
         "1 paso del flujo aún no está rellenado. | {count} pasos del flujo aún no están rellenados.",
       blockedUnfinishedPlace:
         "«{name}» aún no está rellenado en el valor predeterminado de «{place}».",
+      blockedUnknownName:
+        "El desencadenante «{step}» lee «{name}». Home Assistant no lo conoce al desencadenarse, así que la automatización nunca arrancaría.",
       saved: "Blueprint guardado.",
       saveFailed: "No se pudo guardar.",
       change: {

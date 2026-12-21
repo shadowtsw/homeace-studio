@@ -2204,6 +2204,8 @@ const en: MessageSchema = {
       blockedUnfinishedMany:
         "1 step in the flow is not filled in yet. | {count} steps in the flow are not filled in yet.",
       blockedUnfinishedPlace: "“{name}” in the default of “{place}” is not filled in yet.",
+      blockedUnknownName:
+        "The trigger “{step}” reads “{name}”. Home Assistant does not know it when it triggers, so the automation would never start.",
       saved: "Blueprint saved.",
       saveFailed: "Saving didn't work.",
       change: {

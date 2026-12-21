@@ -108,7 +108,7 @@ export class OwnBlueprintsService {
     const check = await this.checker.check({ recipe });
     const checked = requireAccepted(check);
     requireOwnSourceUrl(recipe);
-    await requireFinished({ recipe: checked.recipe, editor: this.editor });
+    await requireFinished({ recipe: checked.recipe, editor: this.editor, checks: this.checks });
     // Descriptions of blocks (Fund 17): those of the automation it was made from stay as they are
     const source = fromEntityId
       ? await Promise.resolve()
@@ -218,6 +218,7 @@ export class OwnBlueprintsService {
       currentRecipe: outside ?? latest?.recipe ?? null,
       fileHash: hash,
       isUnreadable,
+      unknownName: await this.checks.unknownName(next.recipe),
     };
   }
 
@@ -273,7 +274,7 @@ export class OwnBlueprintsService {
     return this.locks.run(lockKey(ref), async () => {
       let history = await this.requireMainHistory(ref);
       const checked = await this.checkedFor(ref.domain, recipe);
-      await requireFinished({ recipe: checked.recipe, editor: this.editor });
+      await requireFinished({ recipe: checked.recipe, editor: this.editor, checks: this.checks });
       const { outside, hash, isUnreadable } = await this.mainNow(ref, history);
       // Who stays must run on it, who goes along must run with the new version (review 16.12., 5;
       // Fund 74). Each one is read before anything is written: one HomeAce cannot move (a YAML

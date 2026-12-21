@@ -1210,6 +1210,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   those of the `fromEntityId` automation stay as they are (`PUT`: those of every version and of the
   main file). `422 BLUEPRINT_UNFINISHED` (`params.step`: the kind, "template") when a step lacks what
   HA cannot do without (0.17.2, Fund 73; `core/blueprints/recipe/unfinished.ts`); the same for `PUT`.
+  `422 BLUEPRINT_TRIGGER_NAME_UNKNOWN` (`params.name`, `params.step`: the trigger's kind) when a
+  trigger's formula reads a name HA does not know when it triggers (0.17.3, Fund 86); the same for
+  `PUT`. HA silent: nothing is held back for it.
 - `GET /api/blueprints/own/versions?domain&path` → `{ domain, path, versions: [{ number, at, note, user?,
   source?, path, users }], isTrimmedForSize, fileHash }`, oldest first. `fileHash`: the main file as HomeAce
   wrote it last, `null` when HA could not hand it back right after (0.17.1); a draft that goes on after
@@ -1239,7 +1242,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   `currentRecipe` its recipe, `fileHash` the file's hash now (as `/read` hands it out): a draft read
   at another hash is based on an older state (0.17.0, R36-1/2). `isUnreadable`: the main file was
   changed outside HomeAce so that HA or the gate refuses it; it cannot be kept as a version, and saving
-  overwrites it (review 16.12., finding 16). Saves nothing.
+  overwrites it (review 16.12., finding 16). `unknownName`: `{ name, path, kind }` when a trigger's
+  formula reads a name HA does not know there (0.17.3, Fund 86; `PUT` would refuse it), else `null`;
+  asked also while typing, only when a formula reads such a name. Saves nothing.
 - `GET /api/blueprints/own/behind?domain&path` → `[{ entityId, number, missing, unused, refusal, why? }]`
   for each automation on an older version (a frozen copy): the version it runs on, and, against the
   newest, the same `missing` / `unused` as `/own/plan`. `refusal`: why its triggers would never be set

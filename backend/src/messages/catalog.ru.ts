@@ -247,6 +247,8 @@ export const CATALOG_RU: Catalog = {
     "«{name}» задаёт максимальное число запусков {value}. Home Assistant требует целое число от 2 и так это не выполняет. Ничего не сохранено.",
   BLUEPRINT_RUN_MODE_INVALID:
     "«{name}» задаёт режим «{value}». Home Assistant знает только single, restart, queued и parallel и так это не выполняет. Ничего не сохранено.",
+  BLUEPRINT_TRIGGER_NAME_UNKNOWN:
+    "Триггер читает «{name}» ({step}). В момент срабатывания Home Assistant этого не знает, поэтому ни одна автоматизация из этого blueprint не запустится. Ничего не сохранено.",
   BLUEPRINT_NOT_CHECKED:
     "Home Assistant не ответил, поэтому не удалось проверить, работают ли автоматизации с новой версией. Ничего не сохранено; попробуй ещё раз чуть позже.",
   BLUEPRINT_GOES_ALONG_REFUSED:

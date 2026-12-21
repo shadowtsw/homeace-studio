@@ -2260,6 +2260,8 @@ const fr: MessageSchema = {
         "1 étape du déroulement n'est pas encore remplie. | {count} étapes du déroulement ne sont pas encore remplies.",
       blockedUnfinishedPlace:
         "« {name} » n'est pas encore rempli dans la valeur par défaut de « {place} ».",
+      blockedUnknownName:
+        "Le déclencheur « {step} » lit « {name} ». Home Assistant ne le connaît pas au moment du déclenchement, l’automatisation ne démarrerait donc jamais.",
       saved: "Blueprint enregistré.",
       saveFailed: "L'enregistrement n'a pas fonctionné.",
       change: {

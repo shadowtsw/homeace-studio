@@ -4,6 +4,7 @@ import { apiError } from "../common/api/api-response";
 import type { GateProblem } from "../core/blueprints/import/blueprintFormat";
 import { MESSAGE_ID } from "../messages/message-ids";
 import { RUN_SETTING, type RunSettingProblem } from "./run-settings";
+import type { UnknownName } from "./trigger-names";
 
 /** The errors of the blueprint services, built once so each answers the same everywhere. */
 
@@ -75,6 +76,19 @@ export function blueprintRunSettingInvalid({
       : MESSAGE_ID.blueprintRunModeInvalid;
   return new UnprocessableEntityException(
     apiError({ message, details: { params: { name, value } } }),
+  );
+}
+
+/** `BLUEPRINT_TRIGGER_NAME_UNKNOWN`: a trigger's formula reads a name HA does not know there. */
+export function blueprintTriggerNameUnknown({
+  name,
+  kind,
+}: UnknownName): UnprocessableEntityException {
+  return new UnprocessableEntityException(
+    apiError({
+      message: MESSAGE_ID.blueprintTriggerNameUnknown,
+      details: { params: { name, step: kind } },
+    }),
   );
 }
 

@@ -232,6 +232,7 @@ export const MESSAGE_ID = {
   blueprintValueFixedOnly: "BLUEPRINT_VALUE_FIXED_ONLY",
   blueprintRunMaxInvalid: "BLUEPRINT_RUN_MAX_INVALID",
   blueprintRunModeInvalid: "BLUEPRINT_RUN_MODE_INVALID",
+  blueprintTriggerNameUnknown: "BLUEPRINT_TRIGGER_NAME_UNKNOWN",
   blueprintNotChecked: "BLUEPRINT_NOT_CHECKED",
   blueprintGoesAlongRefused: "BLUEPRINT_GOES_ALONG_REFUSED",
   blueprintCannotStay: "BLUEPRINT_CANNOT_STAY",

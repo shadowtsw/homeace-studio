@@ -26,6 +26,7 @@ import {
 } from "./blueprints.constants";
 import type { BlueprintRepository, ValidateOptions } from "./repositories/blueprint.repository";
 import { silentReason, silentRefusalIn } from "./silent-refusals";
+import { nameQuestions, unknownOf, type UnknownName } from "./trigger-names";
 import { ownKeysOf } from "./trigger-variables";
 
 /** A flow made from a blueprint: the recipe, its values and the flow's own keys on top. */
@@ -75,6 +76,20 @@ export class FlowCheckService {
     const [list, { error }] = refused;
     const name = domain === BLUEPRINT_DOMAIN.script ? "sequence" : list;
     return plainText({ text: `${name}: ${error ?? ""}`, maxLength: HA_REASON_MAX_LENGTH });
+  }
+
+  /**
+   * The first name a trigger's formula reads that HA does not know when it triggers (0.17.3, Fund
+   * 86): HA's strict render decides, with the known names filled in. Null when there is none, and
+   * when HA does not answer: no answer blocks nothing.
+   */
+  async unknownName(recipe: Recipe): Promise<UnknownName | null> {
+    const asked = nameQuestions(recipe).map(async (question) => {
+      const { template, variables } = question;
+      const error = await this.repository.renderError({ template, variables }).catch(() => null);
+      return unknownOf(question, error);
+    });
+    return (await Promise.all(asked)).find((found) => found !== null) ?? null;
   }
 
   /**

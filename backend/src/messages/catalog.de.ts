@@ -249,6 +249,8 @@ export const CATALOG_DE: Catalog = {
     "„{name}“ ergibt als Höchstzahl der Durchläufe {value}. Home Assistant verlangt eine ganze Zahl ab 2 und führt das so nicht aus. Es ist nichts gespeichert.",
   BLUEPRINT_RUN_MODE_INVALID:
     "„{name}“ ergibt den Modus „{value}“. Home Assistant kennt nur single, restart, queued und parallel und führt das so nicht aus. Es ist nichts gespeichert.",
+  BLUEPRINT_TRIGGER_NAME_UNKNOWN:
+    "Ein Auslöser liest „{name}“ ({step}). Das kennt Home Assistant beim Auslösen nicht, so startet keine Automation aus dieser Blueprint. Es ist nichts gespeichert.",
   BLUEPRINT_NOT_CHECKED:
     "Home Assistant hat nicht geantwortet. Ob die Automationen mit der neuen Version laufen, ließ sich deshalb nicht prüfen. Es ist nichts gespeichert; versuch es gleich noch einmal.",
   BLUEPRINT_GOES_ALONG_REFUSED:

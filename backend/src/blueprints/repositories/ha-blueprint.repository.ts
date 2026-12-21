@@ -2,12 +2,16 @@ import { Injectable } from "@nestjs/common";
 
 import type { BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
 import { HaConnectionService } from "../../ha/ha-connection.service";
+import { HaCommandError } from "../../ha/ha-command.error";
 import { HA_COMMAND, HA_FLOW_ANSWER_MAX_BYTES } from "../../ha/ha.constants";
+import { plainError, renderAnswerOf } from "../../templates/render-answer";
+import { RENDER_TIMEOUT_S, TEMPLATES_HA_COMMAND } from "../../templates/templates.constants";
 import type {
   BlueprintRef,
   BlueprintRepository,
   HaBlueprintEntry,
   ListVerdict,
+  RenderOptions,
   SaveBlueprintOptions,
   SubstituteOptions,
   ValidateOptions,
@@ -76,6 +80,27 @@ export class HaBlueprintRepository implements BlueprintRepository {
       payload: options,
       maxAnswerBytes: HA_FLOW_ANSWER_MAX_BYTES,
     });
+  }
+
+  async renderError({ template, variables }: RenderOptions): Promise<string | null> {
+    try {
+      const event = await this.ha.snapshot<unknown>({
+        type: TEMPLATES_HA_COMMAND.renderTemplate,
+        payload: {
+          template,
+          variables,
+          strict: true,
+          report_errors: true,
+          timeout: RENDER_TIMEOUT_S,
+        },
+      });
+      const answer = renderAnswerOf(event);
+      return "error" in answer ? answer.error : null;
+    } catch (error) {
+      // A formula HA cannot read is its answer; anything else is no answer
+      if (error instanceof HaCommandError) return plainError(error.message);
+      throw error;
+    }
   }
 
   async haVersion(): Promise<string> {

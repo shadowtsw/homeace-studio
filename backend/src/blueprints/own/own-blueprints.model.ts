@@ -5,6 +5,7 @@ import type { ValueWarning } from "../blueprint-flows.service";
 import type { BlueprintSummary } from "../blueprints.model";
 import type { BlueprintRef } from "../repositories/blueprint.repository";
 import type { SilentRefusal } from "../silent-refusals";
+import type { UnknownName } from "../trigger-names";
 import type { CopyLanguage } from "./frozen-copy";
 import type { OwnVersionSource } from "./own-history";
 
@@ -68,6 +69,8 @@ export type UpdatePlan = {
   fileHash: string | null;
   /** Changed outside HomeAce so that it cannot be read: saving overwrites it, kept as no version. */
   isUnreadable: boolean;
+  /** A trigger's formula reads a name HA does not know there: saving is refused (0.17.3, Fund 86). */
+  unknownName: UnknownName | null;
 };
 
 /** The main file as found: `outside` when it was changed outside HomeAce since it wrote it. */
