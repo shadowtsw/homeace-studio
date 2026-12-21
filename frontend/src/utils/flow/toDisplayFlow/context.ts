@@ -72,6 +72,11 @@ export type Context = {
    * stands there, and the flow asks for it as for a field that is not set.
    */
   missingPaths: ReadonlySet<string>;
+  /**
+   * A recipe's marker of an ingredient (`ToDisplayFlowOptions.isPlace`): in a part of a value
+   * (`delay: {hours: 1, minutes: !input x}`) it gets a chip of its own (Fund 91).
+   */
+  isPlace: (value: unknown) => boolean;
 };
 
 /** One list of blocks in the config: its value and where it sits (`id` style, "actions.2.then"). */

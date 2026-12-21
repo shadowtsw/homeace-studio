@@ -194,7 +194,8 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 - **Durations with templates in their parts** (`delay: { minutes: "{{ x }}" }`, the `timeout` of a wait): read part by part as
   written ("{{ x }} min 30 s", `formatDuration`), only shown; HA adds them up only when the flow runs. A template of the whole
   duration (`delay: "{{ x }}"`) and a plain one stay editable. An empty part (`minutes: null`) reads "– min", never "null"
-  (0.17.3, Fund 89); in an own blueprint that waits for the part, the part is left out and its orange field stands beside it
+  (0.17.3, Fund 89); in an own blueprint that waits for the part, the part is left out and its orange field stands beside it,
+  or, while the part is an ingredient, its chip (Fund 91: "Warten 1 h [Lange Minuten]")
   ([blueprints.md](blueprints.md), "Places HomeAce makes no ingredient of").
 - **An action named by a template** (`action: "{{ notify_service }}"`, also `service`, `service_template`) reads as HA's
   "Aktion ausführen" with the template, then its target and data (`readOnly: "templateAction"`, `toDisplayFlow/templateAction.ts`):

@@ -48,6 +48,8 @@ export type ToDisplayFlowOptions = {
   missingPaths?: readonly string[];
   /** An own blueprint in use: its places for own steps, whose steps never follow an ID. */
   ownStepsElsewhere?: string[];
+  /** A recipe's marker of an ingredient (`recipeDisplayFlow`); nothing is one elsewhere. */
+  isPlace?: (value: unknown) => boolean;
 };
 
 /**
@@ -68,6 +70,7 @@ export function toDisplayFlow({
   placeDefaults = [],
   missingPaths = [],
   ownStepsElsewhere = [],
+  isPlace = () => false,
 }: ToDisplayFlowOptions): DisplayFlow {
   const config = flow.config;
   const mode = asText(config.mode) ?? DEFAULT_MODE;
@@ -95,6 +98,7 @@ export function toDisplayFlow({
     triggerIds,
     devices,
     missingPaths: new Set(missingPaths),
+    isPlace,
   };
 
   if (flow.kind === "script") {

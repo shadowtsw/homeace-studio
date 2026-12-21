@@ -1,8 +1,9 @@
 import type { BlockChip } from "@/types/editor";
 import { isRecord } from "@/utils/record";
 
+import { DURATION_FIELDS } from "../valueEditors";
 import { missingChips, valueChips, type ClassicFields } from "./classicChips";
-import { join, type Raw } from "./context";
+import { join, type Context, type Raw } from "./context";
 
 const isNoValue = (value: unknown): boolean => value === null || value === "";
 
@@ -33,13 +34,26 @@ export function classicValues({
 
   const given = fields.filter((field) => !empty.includes(field));
   const shown = withoutWaitingParts({ ...classic, fields: given });
-  return [...valueChips({ ...classic, raw: shown, fields: given }), ...asking];
+  return [
+    ...valueChips({ ...classic, raw: shown, fields: given }),
+    ...placeParts({ ...classic, fields: given }),
+    ...asking,
+  ];
+}
+
+type PartOptions = { field: string; part: unknown; context: Context };
+
+/** An ingredient of a recipe as a part of a duration (`delay: {hours: 1, minutes: !input x}`). */
+function isPlacePart({ field, part, context }: PartOptions): boolean {
+  return DURATION_FIELDS.has(field) && context.isPlace(part);
 }
 
 /**
- * A value an own blueprint waits for a part of (`delay: {hours: 0, minutes: !input x}`, Fund 89):
- * the part is left out like a value not set, never "null min"; the field that asks for it stands
- * beside (`withMissingFields`). With only zeros left the value has no chip, as one not set at all.
+ * A value an own blueprint waits for a part of (`delay: {hours: 0, minutes: !input x}`): made fixed
+ * without a value (Fund 89), or the part is an ingredient (Fund 91). The part is left out like a
+ * value not set, never "null min"; the field that asks for it (`withMissingFields`) or the chip of
+ * the ingredient (`placeParts`) stands beside. With only zeros left the value has no chip, as one not
+ * set at all: „Warten 1 h [Lange Minuten]“, „Warten [Lange Minuten]“.
  */
 function withoutWaitingParts({ raw, fields, id, context }: ClassicFields): Raw {
   const shown: Raw = { ...raw };
@@ -47,11 +61,23 @@ function withoutWaitingParts({ raw, fields, id, context }: ClassicFields): Raw {
     const value = raw[field];
     if (!isRecord(value)) continue;
     const isWaiting = (part: string): boolean =>
-      isNoValue(value[part]) && context.missingPaths.has(join(join(id, field), part));
+      isPlacePart({ field, part: value[part], context }) ||
+      (isNoValue(value[part]) && context.missingPaths.has(join(join(id, field), part)));
     const left = Object.entries(value).filter(([part]) => !isWaiting(part));
     if (left.length === Object.keys(value).length) continue;
     const isNothing = left.every(([, part]) => part === 0 || isNoValue(part));
     shown[field] = isNothing ? undefined : Object.fromEntries(left);
   }
   return shown;
+}
+
+/** Each ingredient among the parts of a duration as a chip of its own; the recipe names it. */
+function placeParts({ raw, fields, context }: ClassicFields): BlockChip[] {
+  return fields.flatMap((field) => {
+    const value = raw[field];
+    if (!isRecord(value)) return [];
+    return Object.values(value)
+      .filter((part) => isPlacePart({ field, part, context }))
+      .map((part): BlockChip => ({ kind: "value", text: String(part) }));
+  });
 }
