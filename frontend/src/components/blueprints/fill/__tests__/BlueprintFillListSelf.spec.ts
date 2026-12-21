@@ -41,7 +41,7 @@ const entity = (entityId: string, name: string) => ({
 
 /** The values of a finished entry (A4) with the tile marked; what reaches HA is counted. */
 function setupEntry(ownId: string, values: Record<string, unknown> = {}) {
-  const domain = ownId.split(".")[0];
+  const domain = ownId.startsWith("script.") ? "script" : "automation";
   const recipe = { domain, ingredients: [field(domain)], sections: [] } as unknown as Recipe;
   const written: unknown[] = [];
   useBlueprintFillStore().setEntrySession({

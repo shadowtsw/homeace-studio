@@ -14,7 +14,7 @@ function showTimer(duration: string, hasSections = true) {
   const settings: HelperSettings = { duration, restore: false };
   const wrapper = mount(HelperSettingsFields, {
     props: {
-      type: "timer",
+      type: "timer" as const,
       modelValue: settings,
       hasSections,
       "onUpdate:modelValue": (next: HelperSettings) => wrapper.setProps({ modelValue: next }),
