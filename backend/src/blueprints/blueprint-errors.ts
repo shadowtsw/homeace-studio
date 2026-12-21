@@ -3,6 +3,7 @@ import { BadRequestException, UnprocessableEntityException } from "@nestjs/commo
 import { apiError } from "../common/api/api-response";
 import type { GateProblem } from "../core/blueprints/import/blueprintFormat";
 import { MESSAGE_ID } from "../messages/message-ids";
+import { RUN_SETTING, type RunSettingProblem } from "./run-settings";
 
 /** The errors of the blueprint services, built once so each answers the same everywhere. */
 
@@ -56,6 +57,24 @@ export function blueprintVersionUnfinished(
 export function blueprintValueFixedOnly(name: string): UnprocessableEntityException {
   return new UnprocessableEntityException(
     apiError({ message: MESSAGE_ID.blueprintValueFixedOnly, details: { params: { name } } }),
+  );
+}
+
+/**
+ * `BLUEPRINT_RUN_MAX_INVALID`, `BLUEPRINT_RUN_MODE_INVALID`: what the blueprint makes of `max` or
+ * `mode` here HA does not take; it would not set the flow up (0.17.3, Fund 79).
+ */
+export function blueprintRunSettingInvalid({
+  setting,
+  value,
+  name,
+}: RunSettingProblem): UnprocessableEntityException {
+  const message =
+    setting === RUN_SETTING.max
+      ? MESSAGE_ID.blueprintRunMaxInvalid
+      : MESSAGE_ID.blueprintRunModeInvalid;
+  return new UnprocessableEntityException(
+    apiError({ message, details: { params: { name, value } } }),
   );
 }
 

@@ -245,6 +245,10 @@ export const CATALOG_DE: Catalog = {
     "In der Blueprint „{name}“ ist ein Schritt noch nicht ausgefüllt ({step}). Solange lädt Home Assistant nichts daraus. Füll ihn in der Blueprint aus und speichere sie.",
   BLUEPRINT_VALUE_FIXED_ONLY:
     "„{name}“ braucht hier einen festen Wert: Ein Auslöser der Blueprint liest ihn, und dort rechnet Home Assistant keinen Helfer und keine Formel aus. Es ist nichts gespeichert.",
+  BLUEPRINT_RUN_MAX_INVALID:
+    "„{name}“ ergibt als Höchstzahl der Durchläufe {value}. Home Assistant verlangt eine ganze Zahl ab 2 und führt das so nicht aus. Es ist nichts gespeichert.",
+  BLUEPRINT_RUN_MODE_INVALID:
+    "„{name}“ ergibt den Modus „{value}“. Home Assistant kennt nur single, restart, queued und parallel und führt das so nicht aus. Es ist nichts gespeichert.",
   BLUEPRINT_NOT_CHECKED:
     "Home Assistant hat nicht geantwortet. Ob die Automationen mit der neuen Version laufen, ließ sich deshalb nicht prüfen. Es ist nichts gespeichert; versuch es gleich noch einmal.",
   BLUEPRINT_GOES_ALONG_REFUSED:

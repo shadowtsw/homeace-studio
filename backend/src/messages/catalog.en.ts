@@ -238,6 +238,10 @@ export const CATALOG_EN: Catalog = {
     "A step of the blueprint “{name}” is not filled in yet ({step}). Until then Home Assistant loads nothing made from it. Fill it in in the blueprint and save it.",
   BLUEPRINT_VALUE_FIXED_ONLY:
     "“{name}” needs a fixed value here: a trigger of the blueprint reads it, and Home Assistant computes no helper and no formula there. Nothing was saved.",
+  BLUEPRINT_RUN_MAX_INVALID:
+    "“{name}” sets the maximum number of runs to {value}. Home Assistant needs a whole number of 2 or more and does not run it like this. Nothing was saved.",
+  BLUEPRINT_RUN_MODE_INVALID:
+    "“{name}” sets the mode to “{value}”. Home Assistant only knows single, restart, queued and parallel and does not run it like this. Nothing was saved.",
   BLUEPRINT_NOT_CHECKED:
     "Home Assistant did not answer, so whether the automations run with the new version could not be checked. Nothing was saved; try again in a moment.",
   BLUEPRINT_GOES_ALONG_REFUSED:

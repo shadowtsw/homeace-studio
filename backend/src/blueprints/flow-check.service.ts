@@ -25,7 +25,8 @@ import {
   HA_REASON_MAX_LENGTH,
 } from "./blueprints.constants";
 import type { BlueprintRepository, ValidateOptions } from "./repositories/blueprint.repository";
-import { fixedOnlyIn, ownKeysOf, reasonOf } from "./trigger-variables";
+import { silentReason, silentRefusalIn } from "./silent-refusals";
+import { ownKeysOf } from "./trigger-variables";
 
 /** A flow made from a blueprint: the recipe, its values and the flow's own keys on top. */
 export type FilledFlow = {
@@ -41,8 +42,9 @@ export type FilledFlow = {
  * (0.17.2, Fund 74). It answers exactly like saving the flow and like loading it through its
  * blueprint (measured on 2026.12.3 and 2025.8.0, scripts/ha-check "Unfinished steps"), so nobody is
  * treated more strictly than by HA: unknown kinds of a forum blueprint are HA's to judge.
- * Not asked: `mode`, `max` and what else stands beside the steps. HA does not check what a trigger
- * variable gets; `fixedOnlyIn` does.
+ * HA does not check what stands beside the steps nor what a trigger variable gets; `mode`, `max`
+ * (0.17.3, Fund 79) and the trigger variables are found by `silentRefusalIn`. Not checked: the
+ * other keys beside the steps (`max_exceeded`, `trace`, `initial_state`, a script's `fields`).
  */
 @Injectable()
 export class FlowCheckService {
@@ -65,7 +67,10 @@ export class FlowCheckService {
     }
     const answer = await this.ask(withVariables(lists, config));
     const refused = Object.entries(answer).find(([, { valid }]) => !valid);
-    if (!refused) return reasonOf(fixedOnlyIn(recipe, config));
+    if (!refused) {
+      const silent = silentRefusalIn(recipe, config, ownKeysOf(stored));
+      return silent && silentReason(silent);
+    }
 
     const [list, { error }] = refused;
     const name = domain === BLUEPRINT_DOMAIN.script ? "sequence" : list;

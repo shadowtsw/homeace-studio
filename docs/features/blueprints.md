@@ -1092,11 +1092,27 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   unknown kinds is let through when HA takes it. No answer: nothing is saved, `503
   BLUEPRINT_NOT_CHECKED` says so. `unknown_error` counts as refused, since loading falls over the same
   flow (`time_pattern` with an empty field). Lists over 2 MB are not sent (`FLOW_CHECK_MAX_BYTES`; HA
-  drops the connection at 4 MB). Not asked: `mode`, `max` and what else stands beside the steps.
+  drops the connection at 4 MB). Not asked: what stands beside the steps; `mode` and `max` HomeAce
+  checks itself (next rule).
   When HA refuses a flow made from a blueprint it only says "required key not provided at
   'use_blueprint'"; `explain` turns that into what helps, for "In HA anlegen", changed values, moving
   and switching over: a newer Home Assistant, else the step of the blueprint that is not filled in
   (`422 BLUEPRINT_VERSION_UNFINISHED`), else HA's reason for the filled-in flow.
+- **A `mode` or `max` HA does not take is found before saving** (0.17.3, Fund 79): HA's schema takes
+  `mode` only as single, restart, queued or parallel (exact case) and `max` only as a whole number
+  from 2, whatever the mode (`Coerce(int)`, then at least 2; measured in 2026.12.3: 2.7 counts as 2,
+  "3.0", `true` and "{{ 3 }}" are refused). `validate_config` lets a blueprint flow through with it,
+  and HA then does not load the automation: after "gespeichert" it stood still when an ingredient gave
+  `max` the 1 (7 of 626 forum blueprints pass `mode` or `max` through). `run-settings.ts` checks
+  the filled-in flow and `silent-refusals.ts` puts it beside the helper of Fund 77, so the same ways
+  find it: saving a version (`refusalOf`; the row stays: "Bleibt auf Version 2: „Läufe“ ergibt in
+  Version 3 als Höchstzahl der Durchläufe 1, Home Assistant verlangt eine ganze Zahl ab 2"), the
+  dialog "Auf Version N umstellen" (`movePlanFor`), and making an automation, changing its values,
+  moving and adopting one (`checkValues`: `422 BLUEPRINT_RUN_MAX_INVALID` /
+  `BLUEPRINT_RUN_MODE_INVALID`). The sentence names the ingredient, else the blueprint (the value
+  stands in its file or in the automation's own keys). Rows carry `why` (`{ kind, setting, value,
+  name }`), so the browser says it in its own words (`useTargetHintText`) instead of HA's English.
+  Not checked yet: `max_exceeded`, `trace`, `initial_state`, script `fields`, `icon`.
 - **A broken version blocks nothing** (0.17.2, Fund 74): up to 0.17.1 a version with an empty template
   could be saved; its automations stood still, HA refused to move them onto a frozen copy of it, and
   so every later save failed, also the one that repaired it. Now an automation HA does not load on

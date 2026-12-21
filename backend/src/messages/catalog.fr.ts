@@ -244,6 +244,10 @@ export const CATALOG_FR: Catalog = {
     "Une étape du blueprint « {name} » n’est pas encore remplie ({step}). D’ici là, Home Assistant ne charge rien de ce qui en est issu. Remplissez-la dans le blueprint et enregistrez-le.",
   BLUEPRINT_VALUE_FIXED_ONLY:
     "« {name} » a besoin ici d’une valeur fixe : un déclencheur du blueprint la lit, et Home Assistant n’y calcule ni entrée ni formule. Rien n’a été enregistré.",
+  BLUEPRINT_RUN_MAX_INVALID:
+    "« {name} » fixe le nombre maximal d’exécutions à {value}. Home Assistant exige un nombre entier d’au moins 2 et ne l’exécute pas ainsi. Rien n’a été enregistré.",
+  BLUEPRINT_RUN_MODE_INVALID:
+    "« {name} » fixe le mode à « {value} ». Home Assistant ne connaît que single, restart, queued et parallel et ne l’exécute pas ainsi. Rien n’a été enregistré.",
   BLUEPRINT_NOT_CHECKED:
     "Home Assistant n’a pas répondu ; impossible donc de vérifier si les automatisations fonctionnent avec la nouvelle version. Rien n’a été enregistré ; réessayez dans un instant.",
   BLUEPRINT_GOES_ALONG_REFUSED:

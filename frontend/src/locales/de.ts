@@ -2552,6 +2552,15 @@ export default {
           "Steht auch danach still: Home Assistant lädt Version {number} hier nicht ({reason})",
         refused:
           "Bleibt auf Version {from}: Home Assistant würde Version {number} hier nicht laden ({reason})",
+        refusedWhy: "Bleibt auf Version {from}: {why}",
+        stillAfterWhy: "Steht auch danach still: {why}",
+        /** Why a row stays or stands still, said by HomeAce itself (0.17.3, Fund 79). */
+        why: {
+          runMax:
+            "{name} ergibt in Version {number} als Höchstzahl der Durchläufe {value}, Home Assistant verlangt eine ganze Zahl ab 2",
+          runMode:
+            "{name} ergibt in Version {number} den Modus „{value}“, Home Assistant kennt nur single, restart, queued und parallel",
+        },
         fits: "Passt",
         now: "jetzt Version {number}",
         moveNone: "Keine gewählt",

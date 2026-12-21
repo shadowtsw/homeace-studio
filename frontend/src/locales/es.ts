@@ -2541,6 +2541,15 @@ const es: MessageSchema = {
           "Seguirá parada: Home Assistant no carga aquí la versión {number} ({reason})",
         refused:
           "Se queda en la versión {from}: Home Assistant no cargaría aquí la versión {number} ({reason})",
+        refusedWhy: "Se queda en la versión {from}: {why}",
+        stillAfterWhy: "Seguirá parada: {why}",
+        /** Why a row stays or stands still, said by HomeAce itself (0.17.3, Fund 79). */
+        why: {
+          runMax:
+            "{name} da {value} como número máximo de ejecuciones en la versión {number}, Home Assistant exige un número entero desde 2",
+          runMode:
+            "{name} da el modo «{value}» en la versión {number}, Home Assistant solo conoce single, restart, queued y parallel",
+        },
         fits: "Encaja",
         now: "ahora versión {number}",
         moveNone: "Ninguna elegida",

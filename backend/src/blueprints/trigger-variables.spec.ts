@@ -84,6 +84,7 @@ describe("an ingredient a trigger reads needs a fixed value (0.17.2, Fund 77)", 
       missing: [],
       unused: [],
       refusal: `Limit: ${said("states")}`,
+      why: { kind: "fixedOnly", name: "Limit", reason: said("states") },
     });
     expect(movePlanFor(recipe(), { limit: 30 }).refusal).toBeNull();
   });

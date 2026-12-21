@@ -1185,6 +1185,10 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   and a trigger of the blueprint reads it: HA would save it and never set up the triggers (0.17.2,
   Fund 77; `fixedOnlyOf` in `trigger-variables.ts`). Also for `PUT …/flows/:entityId`, `…/move` and
   `…/adopt`.
+  `422 BLUEPRINT_RUN_MAX_INVALID` / `BLUEPRINT_RUN_MODE_INVALID` (`params.name`, the ingredient or the
+  blueprint; `params.value`) when the filled-in `max` is no whole number from 2 or `mode` none of
+  single, restart, queued, parallel: HA would save it and not load it (0.17.3, Fund 79;
+  `run-settings.ts`). The same four ways.
 - `POST /api/blueprints/flows/running` `{ entityIds }` (at most 1,000) → the entity IDs in a run right
   now (HA's `current`; a script also while `on`). Saving one ends that run, so the app says so before.
 - `GET /api/blueprints/flows/:entityId/values` → `{ domain, path, values }` as stored;
@@ -1223,8 +1227,10 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   of the new version it has no value for (it would stand still), and own values the new version no
   longer has (they lose their effect). With `checkFlows: true` (the dialog, not while typing) HA is asked
   about each one (0.17.2, Fund 74), and a row has `refusal` (HA's reason it would not load it on the new
-  version, else `null`) and `stuck` (HA's reason it does not load it on the version so far, else `null`:
-  it stands still and goes along); `503 BLUEPRINT_NOT_CHECKED` when HA does not answer. `next`: the number the new version gets. `outside`: the number
+  version, else `null`), `stuck` (HA's reason it does not load it on the version so far, else `null`:
+  it stands still and goes along) and, when HomeAce found the refusal itself, `why`
+  (`{ kind: "fixedOnly", name, reason }` or `{ kind: "runSetting", setting, value, name }`, 0.17.3,
+  Fund 79) so the dialog says it in its words; `503 BLUEPRINT_NOT_CHECKED` when HA does not answer. `next`: the number the new version gets. `outside`: the number
   the file state gets when the main file was changed outside HomeAce since HomeAce last wrote it
   (compared by a hash of what HA hands back), else `null`. `dropping`: the versions that drop out
   because all versions together would grow too large (16 MB; 400 kB in the demo); never the newest,
@@ -1234,10 +1240,11 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   at another hash is based on an older state (0.17.0, R36-1/2). `isUnreadable`: the main file was
   changed outside HomeAce so that HA or the gate refuses it; it cannot be kept as a version, and saving
   overwrites it (review 16.12., finding 16). Saves nothing.
-- `GET /api/blueprints/own/behind?domain&path` → `[{ entityId, number, missing, unused, refusal }]`
+- `GET /api/blueprints/own/behind?domain&path` → `[{ entityId, number, missing, unused, refusal, why? }]`
   for each automation on an older version (a frozen copy): the version it runs on, and, against the
   newest, the same `missing` / `unused` as `/own/plan`. `refusal`: why its triggers would never be set
-  up there (a trigger reads a helper's formula, 0.17.2, Fund 77), else null; HA is not asked. Saves no
+  up there (a trigger reads a helper's formula, 0.17.2, Fund 77) or HA would not take its `mode` /
+  `max` (0.17.3, Fund 79), with `why` as in `/own/plan`, else null; HA is not asked. Saves no
   blueprint.
 - **A version file that cannot be read** (empty, cut off, no gzip, no history of this blueprint
   inside): every call that needs the history (`/own/versions`, `/own/version`, `/own/behind`,

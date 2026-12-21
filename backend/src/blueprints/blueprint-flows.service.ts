@@ -6,7 +6,7 @@ import {
 } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
-import { blueprintRefused, blueprintValueFixedOnly } from "./blueprint-errors";
+import { blueprintRefused } from "./blueprint-errors";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import {
   BLUEPRINT_DOMAIN,
@@ -28,7 +28,8 @@ import type { VersionUser } from "../versions/versions.model";
 import { cleanValues } from "./blueprint-values";
 import { BlueprintsService } from "./blueprints.service";
 import { FlowCheckService } from "./flow-check.service";
-import { fixedOnlyOf, ownKeysOf } from "./trigger-variables";
+import { silentRefusalError, silentRefusalOf } from "./silent-refusals";
+import { ownKeysOf } from "./trigger-variables";
 
 /** A value that does not fit; the flow is made or saved anyway (core `buildForm`, probe8). */
 export type ValueWarning = { key: string; problems: ValueProblem[] };
@@ -93,7 +94,8 @@ export class BlueprintFlowsService {
    *   UnprocessableEntityException `BLUEPRINT_NEEDS_NEWER_HA` when HA refuses and the blueprint names a
    *   newer Home Assistant than this one (Fund 27), `BLUEPRINT_VERSION_UNFINISHED` when a step of the
    *   blueprint is not filled in (0.17.2, Fund 74), `BLUEPRINT_VALUE_FIXED_ONLY` for a helper where a
-   *   trigger reads the value (0.17.2, Fund 77).
+   *   trigger reads the value (0.17.2, Fund 77), `BLUEPRINT_RUN_MAX_INVALID` and
+   *   `BLUEPRINT_RUN_MODE_INVALID` for a `max` or `mode` HA does not take (0.17.3, Fund 79).
    */
   async create(options: CreateFromBlueprintOptions): Promise<CreatedFromBlueprint> {
     const { domain, path } = options;
@@ -216,8 +218,9 @@ export class BlueprintFlowsService {
       );
     }
 
-    const fixedOnly = fixedOnlyOf(recipe, given, stored ? ownKeysOf(stored) : {});
-    if (fixedOnly) throw blueprintValueFixedOnly(fixedOnly.name);
+    // What HA saves and then does not run: a helper a trigger reads, `mode` or `max` (Fund 77, 79)
+    const silent = silentRefusalOf(recipe, given, stored ? ownKeysOf(stored) : {});
+    if (silent) throw silentRefusalError(silent);
 
     const warnings = form.fields
       .filter((field) => field.state === FIELD_STATE.wrong)

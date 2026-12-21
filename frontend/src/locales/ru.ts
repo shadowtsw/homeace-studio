@@ -2546,6 +2546,15 @@ const ru: MessageSchema = {
           "Будет стоять и после этого: Home Assistant не загружает здесь версию {number} ({reason})",
         refused:
           "Остаётся на версии {from}: Home Assistant не загрузил бы здесь версию {number} ({reason})",
+        refusedWhy: "Остаётся на версии {from}: {why}",
+        stillAfterWhy: "Будет стоять и после этого: {why}",
+        /** Why a row stays or stands still, said by HomeAce itself (0.17.3, Fund 79). */
+        why: {
+          runMax:
+            "{name} даёт в версии {number} максимум запусков {value}, Home Assistant требует целое число от 2",
+          runMode:
+            "{name} даёт в версии {number} режим «{value}», Home Assistant знает только single, restart, queued и parallel",
+        },
         fits: "Подходит",
         now: "сейчас версия {number}",
         moveNone: "Ничего не выбрано",

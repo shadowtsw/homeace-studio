@@ -2512,6 +2512,15 @@ const en: MessageSchema = {
           "Stands still afterwards too: Home Assistant does not load version {number} here ({reason})",
         refused:
           "Stays on version {from}: Home Assistant would not load version {number} here ({reason})",
+        refusedWhy: "Stays on version {from}: {why}",
+        stillAfterWhy: "Stands still afterwards too: {why}",
+        /** Why a row stays or stands still, said by HomeAce itself (0.17.3, Fund 79). */
+        why: {
+          runMax:
+            "{name} gives {value} as the most runs at once in version {number}, Home Assistant needs a whole number from 2",
+          runMode:
+            "{name} gives the mode “{value}” in version {number}, Home Assistant only knows single, restart, queued and parallel",
+        },
         fits: "Fits",
         now: "now version {number}",
         moveNone: "None picked",

@@ -241,6 +241,10 @@ export const CATALOG_ES: Catalog = {
     "Un paso del blueprint “{name}” aún no está rellenado ({step}). Hasta entonces, Home Assistant no carga nada creado a partir de él. Rellénalo en el blueprint y guárdalo.",
   BLUEPRINT_VALUE_FIXED_ONLY:
     "“{name}” necesita aquí un valor fijo: un desencadenante del blueprint lo lee, y ahí Home Assistant no calcula ningún ayudante ni ninguna fórmula. No se ha guardado nada.",
+  BLUEPRINT_RUN_MAX_INVALID:
+    "“{name}” fija el número máximo de ejecuciones en {value}. Home Assistant exige un número entero de 2 o más y así no lo ejecuta. No se ha guardado nada.",
+  BLUEPRINT_RUN_MODE_INVALID:
+    "“{name}” fija el modo en “{value}”. Home Assistant solo conoce single, restart, queued y parallel y así no lo ejecuta. No se ha guardado nada.",
   BLUEPRINT_NOT_CHECKED:
     "Home Assistant no ha respondido, así que no se pudo comprobar si las automatizaciones funcionan con la nueva versión. No se ha guardado nada; inténtalo de nuevo en un momento.",
   BLUEPRINT_GOES_ALONG_REFUSED:

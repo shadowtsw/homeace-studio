@@ -11,7 +11,8 @@ import {
   type Recipe,
 } from "../../core/blueprints/recipe/recipe";
 import type { VersionUser } from "../../versions/versions.model";
-import { fixedOnlyOf, ownKeysOf, reasonOf } from "../trigger-variables";
+import { silentReason, silentRefusalOf } from "../silent-refusals";
+import { ownKeysOf } from "../trigger-variables";
 import type { UpdatePlanRow } from "./own-blueprints.model";
 import {
   addOwnVersion,
@@ -60,16 +61,20 @@ export function planFor(
 
 /**
  * The same for moving an automation onto the newest version, with the reason it would never start
- * there: a trigger reads what it takes from a helper (0.17.2, Fund 77). HA itself is not asked.
- * `stored`: the automation's stored config; its own keys win in HA (0.17.3, Fund 87).
+ * there: a trigger reads what it takes from a helper (0.17.2, Fund 77), `mode` or `max` HA does not
+ * take (0.17.3, Fund 79). HA itself is not asked. `stored`: the automation's stored config; its own
+ * keys win in HA (0.17.3, Fund 87).
  */
 export function movePlanFor(
   recipe: Recipe,
   values: Raw,
   stored: Raw = {},
 ): Omit<UpdatePlanRow, "entityId"> {
-  const fixedOnly = fixedOnlyOf(recipe, values, ownKeysOf(stored));
-  return { ...planFor(recipe, values), refusal: reasonOf(fixedOnly) };
+  const silent = silentRefusalOf(recipe, values, ownKeysOf(stored));
+  const plan = planFor(recipe, values);
+  return silent
+    ? { ...plan, refusal: silentReason(silent), why: silent }
+    : { ...plan, refusal: null };
 }
 
 /**

@@ -156,4 +156,39 @@ describe("VersionTargetDialog (Für welche Automationen soll Version N gelten?)"
     await wrapper.find("[data-version-confirm]").trigger("click");
     expect(wrapper.emitted("confirm")).toEqual([[["automation.flur"]]]);
   });
+  it("says in its own words which run setting HA does not take (0.17.3, Fund 79)", async () => {
+    const wrapper = setup("save");
+    const why = { kind: "runSetting", setting: "max", value: "1", name: "Läufe" } as const;
+    const mode = { kind: "runSetting", setting: "mode", value: "Single", name: "Flur" } as const;
+    const reason = "Läufe: max: value must be at least 2";
+    await wrapper.setProps({
+      rows: [
+        {
+          entityId: "automation.bad",
+          from: 2,
+          hints: [{ kind: "refused", reason, why }],
+          canPick: false,
+        },
+        {
+          entityId: "automation.flur",
+          from: 2,
+          hints: [
+            { kind: "still", isUnfinished: false },
+            { kind: "stillRefused", reason: "Flur: mode: …", why: mode },
+          ],
+          canPick: false,
+          goesAlong: true,
+        },
+      ],
+    });
+
+    const bad = wrapper.find('[data-version-row="automation.bad"]').text();
+    expect(bad).toContain(
+      "Bleibt auf Version 2: „Läufe“ ergibt in Version 3 als Höchstzahl der Durchläufe 1, Home Assistant verlangt eine ganze Zahl ab 2",
+    );
+    expect(bad).not.toContain("value must be");
+    expect(wrapper.find('[data-version-row="automation.flur"]').text()).toContain(
+      "Steht auch danach still: „Flur“ ergibt in Version 3 den Modus „Single“, Home Assistant kennt nur single, restart, queued und parallel",
+    );
+  });
 });
