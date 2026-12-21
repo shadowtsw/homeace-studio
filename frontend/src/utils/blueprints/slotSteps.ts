@@ -5,6 +5,7 @@ import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import type { DisplayBlock, FlowChange } from "@/types/editor";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
 import { plainCopy } from "@/utils/plainCopy";
+import { asRecord } from "@/utils/record";
 
 /**
  * Own steps in a blueprint's place (0.17 point 6): a place with the selector `action`, `condition`
@@ -89,4 +90,23 @@ export function laneBlocks(blocks: DisplayBlock[], slotKey: string): DisplayBloc
     branches: block.branches.map((branch) => ({ ...branch, blocks: branch.blocks.map(visit) })),
   });
   return blocks.map(visit);
+}
+
+/** HA's action that activates a scene; its short form is `scene: scene.x`. */
+const SCENE_ACTION = "scene.turn_on";
+
+/**
+ * A step in words (a place's tile, "Leer gelassen: …"): its title in the flow. A scene's step is
+ * named by its scene instead, as the chip of its row names it (Fund 90): HA's title for it is only
+ * "Aktivieren", where a script's step is titled with the script's name.
+ */
+export function stepTitleOf(block: DisplayBlock): string {
+  const raw = asRecord(block.raw);
+  const action = raw.action ?? raw.service;
+  const isScene = action === SCENE_ACTION || (action === undefined && "scene" in raw);
+  // The chip of the scenes: an entity chip without a label (areas and the like have one)
+  const scenes = isScene
+    ? block.chips.find((chip) => chip.kind === "entity" && !chip.label && !chip.isMissing)
+    : undefined;
+  return scenes?.text || block.title;
 }

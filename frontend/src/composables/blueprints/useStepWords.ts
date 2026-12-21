@@ -3,7 +3,7 @@ import { useI18n } from "vue-i18n";
 import { defaultSteps } from "@/core/blueprints/recipe/ownEdit";
 import { listOfSteps } from "@/core/blueprints/recipe/placeSteps";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
-import { slotListKey, type SlotListKey } from "@/utils/blueprints/slotSteps";
+import { slotListKey, stepTitleOf, type SlotListKey } from "@/utils/blueprints/slotSteps";
 import { deviceDomainsIn, toDisplayFlow } from "@/utils/flow/toDisplayFlow";
 import { plainCopy } from "@/utils/plainCopy";
 
@@ -26,7 +26,10 @@ export function useStepWords(stepsOf: () => unknown[]) {
     domainsOf: () => deviceDomainsIn({ actions: stepsOf() }),
   });
 
-  /** The titles of the steps, top level only; `listKey`: what the place holds (conditions …). */
+  /**
+   * The titles of the steps, top level only; a scene's step by its scene (Fund 90). `listKey`: what
+   * the place holds (conditions …).
+   */
   function titlesOf(steps: unknown[], listKey: SlotListKey = "actions"): string[] {
     const { entityNames, ...rest } = options.value;
     const flow = toDisplayFlow({
@@ -39,7 +42,7 @@ export function useStepWords(stepsOf: () => unknown[]) {
         isEditable: false,
       },
     });
-    return flow[listKey].map((block) => block.title);
+    return flow[listKey].map(stepTitleOf);
   }
 
   /** „Skript … ausführen“, „Licht an“ und 1 weiterer; "" for none. `count`: how many are named. */

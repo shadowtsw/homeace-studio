@@ -480,7 +480,9 @@ variable the entity it had (review 16.12., finding 12). The dialog then says "l�
 schwierig sich an alle zu erinnern“): the tile shows the title of its first step as the flow titles it,
 „Script-Arbeitszimmer-Licht-Mittel“, with several „…“ und 2 weitere, and the hint on hovering names
 every step (like a thing tile's names, Fund 60); an empty place without a default keeps "eigene
-Schritte". No field of its own: `useStepWords.placeText` through `SLOT_STEPS.stepsText` into
+Schritte". A scene's step is named by its scene, as the chip of its row names it (Fund 90:
+„Terrassen-Abend“, not HA's title „Aktivieren“; also `scene: scene.x`; `stepTitleOf`, so also in
+"Leer gelassen: …" and "… ist wieder fest: …"). No field of its own: `useStepWords.placeText` through `SLOT_STEPS.stepsText` into
 `useFillValueText` (filling in, the values of an automation, the tile's window); the words of device
 blocks among the steps load with the page (`stepsOfPlaces`). Outside a recipe page (the list
 "Zutaten" of the fill list) the count stays ("2 eigene Schritte").

@@ -8,7 +8,9 @@ import { createI18n } from "vue-i18n";
 import FillValue from "@/components/blueprints/fill/FillValue.vue";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
+import { useEditorStore } from "@/stores/editorStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import type { DeviceWords, EntityOption } from "@/types/editor";
 
 import RecipeView from "../RecipeView.vue";
@@ -141,5 +143,49 @@ describe("a place's tile names its steps (0.17.3, owner 17.12.)", () => {
     const tile = tileOf(run("script.flur_aus"));
     await flushPromises();
     expect(tile.text()).toContain("Flur aus");
+  });
+
+  describe("a scene is named by its scene, as its row in the flow names it (Fund 90)", () => {
+    /** As dropping a scene into a place makes it; HA calls the action „Aktivieren“. */
+    const scene = { action: "scene.turn_on", target: { entity_id: "scene.terrasse_abend" } };
+    beforeEach(() => {
+      useLookupsStore().entities = [
+        ...useLookupsStore().entities,
+        { entityId: "scene.terrasse_abend", name: "Terrassen-Abend" } as unknown as EntityOption,
+      ];
+      const turnOn = {
+        name: "Aktivieren",
+        description: null,
+        fields: {},
+        target: { entity: [{ domain: ["scene"] }] },
+      };
+      // By the language of the settings, which a test takes from the browser
+      useEditorStore().catalogs = {
+        [useSettingsStore().locale]: {
+          triggers: {},
+          conditions: {},
+          actions: { "scene.turn_on": turnOn },
+        },
+      };
+    });
+
+    it("shows the scene's name, not HA's word for the action", async () => {
+      const tile = tileOf([scene]);
+      await flushPromises();
+      expect(tile.text()).toBe("„Terrassen-Abend“");
+    });
+
+    it("names it so among others and in the hint, also in HA's short form", async () => {
+      const tile = tileOf([{ scene: "scene.terrasse_abend" }, run("script.flur_aus")]);
+      await flushPromises();
+      expect(tile.text()).toBe("„Terrassen-Abend“ und 1 weiterer");
+      expect(tile.attributes("title")).toBe("„Terrassen-Abend“, „Flur aus“");
+    });
+
+    it("keeps HA's word while no scene is chosen", async () => {
+      const tile = tileOf([{ action: "scene.turn_on" }]);
+      await flushPromises();
+      expect(tile.text()).toBe("„Aktivieren“");
+    });
   });
 });
