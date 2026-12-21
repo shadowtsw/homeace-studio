@@ -78,7 +78,8 @@ friendly name → integration name), plus state-only entities (`isInRegistry: fa
 **HA connection:** `HaConnectionService` connects lazily on the first `call`. Each command gets an `id`,
 and the answer with the same `id` resolves the promise. `success: false` rejects with `HaCommandError`,
 and no answer within 15 s rejects with a timeout. `subscribe(eventType, handler)` adds a listener. After
-a disconnect it reconnects every 5 s while subscriptions exist and sends them again. It uses Node's
+a disconnect it reconnects every 5 s while subscriptions exist and sends them again; a command that
+reconnects first sends them all before itself (0.17.3), so nothing it causes goes unheard. It uses Node's
 built-in `WebSocket` (Node 22+), with no `ws` package. HA works through our messages in order and sends
 events and answers over the same connection, so an event that HA sent before an answer is here first
 (used by "Ausführen", [api.md](api.md#post-apientriesentityidrun--turn-on--turn-off)).

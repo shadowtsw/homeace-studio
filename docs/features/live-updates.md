@@ -100,7 +100,12 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   the last save, never replaces a newer flow. Own saves send a live message too, and HA may still
   answer the old config to the reload it starts; for at most 30 s, then the open flow is read once more
   (0.17.0). Details: pitfall "late answers after saving" in [flow-editor.md](flow-editor.md#drafts-and-saving).
-- `HaConnectionService` reconnects every 5 s while subscriptions exist and subscribes again.
+- `HaConnectionService` reconnects every 5 s while subscriptions exist and subscribes again. **A command
+  that reconnects first** (a click within those 5 s) sends every subscription again before itself, all at
+  once (0.17.3, Session 126 finding 3; `resubscribeAll`, run by `connect`): HA handles a connection's
+  messages in order and registers a subscription at once, so what the command causes is heard. Before,
+  the events of up to 5 s after a drop were lost, and "Ausführen" waited 15 s for a start it never saw.
+  `onRestored` runs once they are back, whoever connected; a subscription added meanwhile goes with them.
 - Every quiet reload must keep what the user is doing: drafts stay, forms keep the user's edits
   (see [../ui/detail.md](../ui/detail.md)), and selections stay.
 - Except when the open entry is gone: a quiet reload without it closes its details with a message, and the

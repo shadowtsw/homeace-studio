@@ -41,7 +41,8 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   hours. Refused because it runs already and its mode takes no other one: "„…“ läuft schon und wurde
   nicht noch einmal gestartet." (`ENTRY_ALREADY_RUNNING`), shown like every answer of the backend that
   says no. HA started nothing because it could not load the automation or its variables fail: "„…“ wurde
-  nicht gestartet. Der Grund steht im Protokoll von Home Assistant." (`ENTRY_NOT_STARTED`). The battery message's "Ausführen" goes the same way. How it knows:
+  nicht gestartet. Der Grund steht im Protokoll von Home Assistant." (`ENTRY_NOT_STARTED`). The battery message's "Ausführen" goes the same way. Right after the connection to HA dropped it
+  says the same at once (0.17.3; before: "antwortet nicht rechtzeitig" after 15 s). How it knows:
   [api.md](../api.md#post-apientriesentityidrun--turn-on--turn-off). Click case 119.
 - **Rename (name):** saved in HA with "Rückgängig" in the toast (`toastStore.show(text, tone, undo)`).
 - **Entity ID:** the dialog lists every reference first (flows with a count, members of scenes and
