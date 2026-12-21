@@ -957,6 +957,11 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   file as changed outside and keeps its state as a version before saving over it. One version too
   many rather than an outside change overwritten without one (before: no hash, so nothing was
   noticed until the next save).
+  A copy HA wrote after it gave no answer (0.17.3, Fund 85; HA froze during `blueprint/save` of
+  `…_v1.yaml`) stood on no record, and the next save wrote `…_v1_2.yaml` beside it. Now
+  `OwnCopiesService.write` takes the file at the copy's path when it is on no record and holds the
+  same recipe (`sameConfig` of what HomeAce reads back); a file there with anything else stays as it
+  is and the copy goes beside it, as before.
   Still open: when the third of the three saves of a move fails, the description keeps a trailing
   space (`NUDGE` in `editor.service.ts`).
 - **One write at a time per own blueprint** (review 16.12., finding 19): `update`, `restoreCopy`,

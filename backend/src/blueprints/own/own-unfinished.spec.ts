@@ -25,6 +25,7 @@ import { MemoryOwnHistoryRepository } from "../repositories/own-history.reposito
 import type { StandStill } from "../stand-still";
 import type { BlueprintStandStillService } from "../stand-still.service";
 import { withTriggerBridges } from "../../core/blueprints/recipe/triggerBridges";
+import { frozenRecipe } from "./frozen-copy";
 import { addOwnVersion, withCopy } from "./own-history";
 import { OwnBlueprintsService } from "./own-blueprints.service";
 import { OwnLocksService } from "./own-locks.service";
@@ -638,5 +639,48 @@ describe("a trigger's formula reads an ingredient bridged only in variables (0.1
     const moved = { ...LIMIT, bridges: [{ variable: "limit", isTriggerVariable: true }] };
     const browser = { ...sent, ingredients: [...sent.ingredients.slice(0, -1), moved] };
     expect(withTriggerBridges(browser)).toBe(browser);
+  });
+});
+
+describe("a copy HA wrote after it gave no answer (0.17.3, Fund 85)", () => {
+  const COPY = "homeace/hall_light_v1.yaml";
+  const ref = { domain: DOMAIN, path: MAIN };
+
+  /** Version 1 with an automation on it, and the copy of version 1 HA wrote after a timeout. */
+  async function leftOver(copy: (recipe: Recipe) => Recipe = (recipe) => recipe) {
+    const home = setup();
+    const first = await home.recipe();
+    await home.own.create({ recipe: first });
+    const one = await home.automationOn(MAIN, "one");
+    const frozen = frozenRecipe({ recipe: copy(first), number: 1, language: "en" });
+    const check = await home.checker.check({ recipe: frozen });
+    if (!check.isOk) throw new Error("refused");
+    await home.repository.save({
+      domain: DOMAIN,
+      path: COPY,
+      yaml: check.yaml,
+      allowOverride: false,
+    });
+    const next = await home.recipe({ actions: [{ action: "light.turn_on" }] });
+    await home.own.update({ ...NEXT, recipe: next, stayOn: [one] });
+    return { ...home, one };
+  }
+
+  it("is taken as the copy of its version the next time, not a second one beside it", async () => {
+    const { own, one, files, pathOf } = await leftOver();
+    expect(await files()).toEqual([MAIN, COPY]);
+    expect(await pathOf(one)).toBe(COPY);
+    const { versions } = await own.versions(ref);
+    expect(versions.map(({ number, path }) => [number, path])).toEqual([
+      [1, COPY],
+      [2, MAIN],
+    ]);
+  });
+
+  it("a file of that name with something else in it stays as it is", async () => {
+    const other = (recipe: Recipe): Recipe => ({ ...recipe, description: "someone else's" });
+    const { one, files, pathOf } = await leftOver(other);
+    expect((await files()).sort()).toEqual([MAIN, COPY, "homeace/hall_light_v1_2.yaml"]);
+    expect(await pathOf(one)).toBe("homeace/hall_light_v1_2.yaml");
   });
 });
