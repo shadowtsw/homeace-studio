@@ -1460,7 +1460,7 @@ in (one with a formula comes back reading a variable).
   usual ("1 h"), and with only zeros left the duration has no chip, as one not set at all
   ("Warten" and the orange field alone). `withoutWaitingParts` in `classicValues.ts`. An empty part
   in any other duration reads "– min", never "null" (`durationPartsText` in `utils/flow/formatValue.ts`).
-  Test: `utils/flow/__tests__/durationEmptyPart.spec.ts`.
+  Test: `utils/flow/__tests__/durationEmptyPart.spec.ts`; click case 135.
   `followSet` ends a missing value also when a value set above it fills it (the whole duration given
   again; the same whole with the part still `null` keeps it), when a `null` HA reads as a value is
   set (`NULL_FIELDS`: "beliebiger Zustand"), and when it was cleared because its opposite field got
