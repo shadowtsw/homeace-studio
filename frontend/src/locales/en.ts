@@ -3449,6 +3449,8 @@ const en: MessageSchema = {
           "Home Assistant does not run this: it refuses what the blueprint “{name}” makes with the values here ({detail}). Check the values and the own steps here.",
         fixedOnly:
           "Home Assistant never starts this, even though it is on: a trigger of the blueprint “{name}” reads “{detail}”, and Home Assistant computes no helper and no formula there. Enter a fixed value for “{detail}” and save, then it runs again.",
+        fixedOnlyOff:
+          "Switched off, and it would never start when switched on either: a trigger of the blueprint “{name}” reads “{detail}”, and there Home Assistant works out no helper and no formula. Enter a fixed value for “{detail}” and save; then it starts again once it is on.",
         unknown:
           "Home Assistant does not run this: it did not load it with the blueprint “{name}”. The reason is in Home Assistant's log.",
       },

@@ -3504,6 +3504,8 @@ export default {
           "Home Assistant führt das nicht aus: Es lehnt ab, was die Blueprint „{name}“ mit den Werten hier ergibt ({detail}). Prüf die Werte und die eigenen Schritte hier.",
         fixedOnly:
           "Home Assistant startet das nie, obwohl es an ist: Ein Auslöser der Blueprint „{name}“ liest „{detail}“, und dort rechnet Home Assistant keinen Helfer und keine Formel aus. Trag für „{detail}“ einen festen Wert ein und speichere, dann läuft es wieder.",
+        fixedOnlyOff:
+          "Ist ausgeschaltet und startet auch eingeschaltet nie: Ein Auslöser der Blueprint „{name}“ liest „{detail}“, und dort rechnet Home Assistant keinen Helfer und keine Formel aus. Trag für „{detail}“ einen festen Wert ein und speichere, dann startet es wieder, sobald es an ist.",
         unknown:
           "Home Assistant führt das nicht aus: Es hat das mit der Blueprint „{name}“ nicht geladen. Der Grund steht im Protokoll von Home Assistant.",
       },

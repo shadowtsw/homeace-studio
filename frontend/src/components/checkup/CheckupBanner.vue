@@ -119,7 +119,7 @@ function text(finding: CheckupFinding): string {
 
   switch (finding.kind) {
     case "standStill":
-      return stillText(finding.blueprint, "banner");
+      return stillText(finding.blueprint, "banner", finding.isOn);
     case "gone":
       return t("checkup.banner.gone", { ids: finding.refs.map((ref) => ref.entityId).join(", ") });
     case "unavailable": {

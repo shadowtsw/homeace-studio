@@ -3529,6 +3529,8 @@ const fr: MessageSchema = {
           "Home Assistant n’exécute pas ceci : il refuse ce que donne le blueprint « {name} » avec les valeurs d’ici ({detail}). Vérifiez ici les valeurs et les étapes propres.",
         fixedOnly:
           "Home Assistant ne démarre jamais ceci, bien qu’il soit activé : un déclencheur du blueprint « {name} » lit « {detail} », et Home Assistant n’y calcule ni entrée ni formule. Saisissez une valeur fixe pour « {detail} » et enregistrez, puis cela fonctionne à nouveau.",
+        fixedOnlyOff:
+          "Désactivé, et il ne démarrerait jamais non plus une fois activé : un déclencheur du blueprint « {name} » lit « {detail} », et là Home Assistant ne calcule ni entrée ni formule. Saisissez une valeur fixe pour « {detail} » et enregistrez ; il redémarrera alors dès qu’il sera activé.",
         unknown:
           "Home Assistant n’exécute pas ceci : il ne l’a pas chargé avec le blueprint « {name} ». La raison figure dans le journal de Home Assistant.",
       },

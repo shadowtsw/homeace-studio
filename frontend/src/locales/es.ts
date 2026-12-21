@@ -3489,6 +3489,8 @@ const es: MessageSchema = {
           "Home Assistant no ejecuta esto: rechaza lo que resulta del blueprint «{name}» con los valores de aquí ({detail}). Revisa aquí los valores y los pasos propios.",
         fixedOnly:
           "Home Assistant nunca inicia esto, aunque esté activado: un desencadenante del blueprint «{name}» lee «{detail}», y ahí Home Assistant no calcula ningún ayudante ni ninguna fórmula. Introduce un valor fijo para «{detail}» y guarda; entonces vuelve a funcionar.",
+        fixedOnlyOff:
+          "Está desactivado y tampoco arrancaría nunca al activarlo: un desencadenante del blueprint «{name}» lee «{detail}», y ahí Home Assistant no calcula ningún ayudante ni ninguna fórmula. Introduce un valor fijo para «{detail}» y guarda; entonces vuelve a arrancar en cuanto esté activado.",
         unknown:
           "Home Assistant no ejecuta esto: no lo ha cargado con el blueprint «{name}». El motivo está en el registro de Home Assistant.",
       },

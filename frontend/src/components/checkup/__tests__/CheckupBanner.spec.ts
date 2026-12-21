@@ -110,4 +110,14 @@ describe("CheckupBanner: why an automation stands still because of its blueprint
     expect(wrapper.text()).toContain("Trag für „Grenze“ einen festen Wert ein und speichere");
     expect(wrapper.text()).toContain("Wert eintragen");
   });
+
+  it("does not say it is on when it is switched off (0.17.3, Fund 103)", () => {
+    const finding = { ...still({ reason: "fixedOnly", detail: "Grenze" }), isOn: false };
+    const text = setup(finding).wrapper.text();
+
+    expect(text).not.toContain("obwohl es an ist");
+    expect(text).toContain("Ist ausgeschaltet und startet auch eingeschaltet nie:");
+    expect(text).toContain("dann startet es wieder, sobald es an ist.");
+    expect(text).toContain("Wert eintragen");
+  });
 });
