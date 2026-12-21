@@ -1136,7 +1136,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   its branches, options, repeats and waits, and the defaults of places for own steps. Only what every
   HA since 2025.8 refuses counts, never more (measured step by step against `validate_config`, saving
   and loading; the check "Unfinished steps" in `scripts/ha-check/checks-unfinished.mjs` repeats it):
-  an action without data, an empty text, `at: null` and an empty `target` are fine, a kind nobody lists
+  an action without data, an empty text, `at: null` and an empty `target` are fine, so is a `repeat`
+  with `while` or `until` without conditions (null or `[]`; HA stops a `while` after 10 000 rounds,
+  0.17.3, Fund 85; `count` and `for_each` as null HA refuses), a kind nobody lists
   says nothing, and a step switched off counts, since HA refuses it as well. Kinds HA describes itself
   are read from its catalog (`catalogNeeds`: required fields without a default, the target). In the
   app `useOwnBlocked` greys "Speichern" out and names the step ("Im Ablauf ist „Template“ noch nicht

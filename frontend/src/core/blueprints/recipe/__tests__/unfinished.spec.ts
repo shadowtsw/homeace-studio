@@ -131,6 +131,22 @@ describe("steps that are not filled in (0.17.2, Fund 73)", () => {
     ]);
   });
 
+  it("takes a repeat while or until without conditions, as HA does (0.17.3, Fund 85)", () => {
+    // HA 2026.12.3 takes while and until as null or [], for_each as []; count and for_each not as null
+    const taken = [
+      { repeat: { while: null, sequence: [] } },
+      { repeat: { until: null, sequence: [] } },
+      { repeat: { while: [], sequence: [] } },
+      { repeat: { for_each: [], sequence: [] } },
+    ];
+    expect(found(automation({ actions: taken }))).toEqual([]);
+    const refused = [{ repeat: { count: null, sequence: [] } }, { repeat: { for_each: null } }];
+    expect(found(automation({ actions: refused }))).toEqual([
+      "actions.0 repeat: count",
+      "actions.1 repeat: count",
+    ]);
+  });
+
   it("asks what a kind HA describes itself needs, its target as well", () => {
     const flow = automation({
       triggers: [
