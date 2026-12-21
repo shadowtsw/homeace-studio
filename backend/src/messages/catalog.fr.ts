@@ -250,6 +250,8 @@ export const CATALOG_FR: Catalog = {
     "« {name} » fixe le mode à « {value} ». Home Assistant ne connaît que single, restart, queued et parallel et ne l’exécute pas ainsi. Rien n’a été enregistré.",
   BLUEPRINT_TRIGGER_NAME_UNKNOWN:
     "Un déclencheur lit « {name} » ({step}). Home Assistant ne le connaît pas au moment du déclenchement, aucune automatisation de ce blueprint ne démarrerait. Rien n’a été enregistré.",
+  BLUEPRINT_REPLACE_STILL:
+    "Avec la nouvelle version, {entityId} serait à l’arrêt, et la boîte de dialogue ne l’a pas indiqué. Rien n’a été remplacé. Rouvre « Remplacer l’actuel … », elle l’indiquera alors.",
   BLUEPRINT_NOT_CHECKED:
     "Home Assistant n’a pas répondu ; impossible donc de vérifier si les automatisations fonctionnent avec la nouvelle version. Rien n’a été enregistré ; réessayez dans un instant.",
   BLUEPRINT_GOES_ALONG_REFUSED:

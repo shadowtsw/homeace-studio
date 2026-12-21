@@ -249,6 +249,8 @@ export const CATALOG_RU: Catalog = {
     "«{name}» задаёт режим «{value}». Home Assistant знает только single, restart, queued и parallel и так это не выполняет. Ничего не сохранено.",
   BLUEPRINT_TRIGGER_NAME_UNKNOWN:
     "Триггер читает «{name}» ({step}). В момент срабатывания Home Assistant этого не знает, поэтому ни одна автоматизация из этого blueprint не запустится. Ничего не сохранено.",
+  BLUEPRINT_REPLACE_STILL:
+    "С новой версией {entityId} остановится, а диалог этого не назвал. Ничего не заменено. Открой «Заменить текущий …» ещё раз, тогда он это покажет.",
   BLUEPRINT_NOT_CHECKED:
     "Home Assistant не ответил, поэтому не удалось проверить, работают ли автоматизации с новой версией. Ничего не сохранено; попробуй ещё раз чуть позже.",
   BLUEPRINT_GOES_ALONG_REFUSED:

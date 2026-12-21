@@ -251,6 +251,8 @@ export const CATALOG_DE: Catalog = {
     "„{name}“ ergibt den Modus „{value}“. Home Assistant kennt nur single, restart, queued und parallel und führt das so nicht aus. Es ist nichts gespeichert.",
   BLUEPRINT_TRIGGER_NAME_UNKNOWN:
     "Ein Auslöser liest „{name}“ ({step}). Das kennt Home Assistant beim Auslösen nicht, so startet keine Automation aus dieser Blueprint. Es ist nichts gespeichert.",
+  BLUEPRINT_REPLACE_STILL:
+    "Mit der neuen Fassung stünde {entityId} still, und das hat der Dialog nicht genannt. Es ist nichts ersetzt. Öffne „Bisherige ersetzen …“ noch einmal, dann nennt er es.",
   BLUEPRINT_NOT_CHECKED:
     "Home Assistant hat nicht geantwortet. Ob die Automationen mit der neuen Version laufen, ließ sich deshalb nicht prüfen. Es ist nichts gespeichert; versuch es gleich noch einmal.",
   BLUEPRINT_GOES_ALONG_REFUSED:

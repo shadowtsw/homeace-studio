@@ -1137,13 +1137,21 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   `unreadable` / `duplicateKey` with `line` and `column`, `forbiddenTag` (every tag, also `!input`),
   `wrongType` (a date and the like), `limit` (deeper than 20 or more than 5,000 parts), `timeout`.
   `429 BLUEPRINT_BUSY` shares the lane of texts from outside. Saving checks the value again.
-- `POST /api/blueprints/import` `{ text, path, allowOverride?, sourceUrl? }` checks the text again and
+- `POST /api/blueprints/import` `{ text, path, allowOverride?, allowStill?, sourceUrl? }` checks the text again and
   saves what HomeAce writes from it (`BLUEPRINT_SAVED`) → the list row. `path`: one folder and a file,
   `[a-z0-9_-]`, `.yaml`, never `homeace/` or `homeassistant/` (`400 BLUEPRINT_PATH_INVALID`); `sourceUrl` http(s),
   without user name or password, no lone surrogates (`400`). The server cuts query and fragment itself
   (`core/blueprints/import/sourceUrl.ts`), also from the `source_url` inside the text, so no token reaches HA.
   `422 BLUEPRINT_REFUSED` with `data.problems`, `409 BLUEPRINT_EXISTS` without `allowOverride`,
-  `422 BLUEPRINT_INVALID` (`params.reason`, HA's own refusal as plain text).
+  `422 BLUEPRINT_INVALID` (`params.reason`, HA's own refusal as plain text). With `allowOverride` it asks
+  HA about the automations on the file first, like `/import/plan` (0.17.3, Fund 82): one that would stand
+  still and is not in `allowStill` (entity IDs, at most 1,000) refuses the whole replace with
+  `409 BLUEPRINT_REPLACE_STILL` (`params.entityId`); `503 BLUEPRINT_NOT_CHECKED` when HA does not answer.
+- `POST /api/blueprints/import/plan` `{ text, path }` → `[{ entityId, missing, refusal, why? }]`: what
+  replacing the blueprint at `path` with this text does to each automation on it (0.17.3, Fund 82). `missing`:
+  required inputs of the new text it has no value for (by key); `refusal`: HA's reason it would not load it
+  (`validate_config` and HomeAce's own rules, `why` as in `/own/plan`), else `null`. `[]` when nothing is at
+  `path`. Saves nothing; `422 BLUEPRINT_REFUSED`, `503 BLUEPRINT_NOT_CHECKED`.
 - `DELETE /api/blueprints?domain&path` (`BLUEPRINT_DELETED`); `409 BLUEPRINT_IN_USE` while an automation
   or script uses it, `404 BLUEPRINT_NOT_FOUND`. An own file (`homeace/…`) goes through its versions: a
   frozen copy keeps its version in the list (without a file, "Datei entfernen"); the main file takes

@@ -1,6 +1,7 @@
 import { BlueprintsController } from "./blueprints.controller";
 import type { BlueprintListRow } from "./blueprints.model";
 import type { BlueprintsService } from "./blueprints.service";
+import type { ImportReplaceService } from "./import-replace.service";
 import type { OwnBlueprintsService } from "./own/own-blueprints.service";
 import type { OwnVersionMarksService } from "./own/own-version-marks";
 import type { BlueprintStandStillService } from "./stand-still.service";
@@ -20,13 +21,15 @@ function setup() {
   const marks = {
     marks: jest.fn().mockResolvedValue({ automation: new Map(), script: new Map() }),
   };
+  const replacing = { plan: jest.fn().mockResolvedValue([]), replace: jest.fn() };
   const controller = new BlueprintsController(
     blueprints as unknown as BlueprintsService,
     own as unknown as OwnBlueprintsService,
     standStill as unknown as BlueprintStandStillService,
     marks as unknown as OwnVersionMarksService,
+    replacing as unknown as ImportReplaceService,
   );
-  return { blueprints, own, standStill, marks, controller };
+  return { blueprints, own, standStill, marks, replacing, controller };
 }
 
 describe("BlueprintsController", () => {
@@ -86,9 +89,25 @@ describe("BlueprintsController", () => {
       const { blueprints, controller } = setup();
       blueprints.importText.mockResolvedValue({ path: dto.path });
 
-      await controller.import({ ...dto, allowOverride: true });
+      await controller.import(dto);
 
-      expect(blueprints.importText).toHaveBeenCalledWith({ ...dto, allowOverride: true });
+      expect(blueprints.importText).toHaveBeenCalledWith({ ...dto, allowOverride: false });
+    });
+
+    it("replaces through the check of the automations on it (0.17.3, Fund 82)", async () => {
+      const { blueprints, replacing, controller } = setup();
+
+      await controller.import({ ...dto, allowOverride: true, allowStill: ["automation.a"] });
+      await controller.import({ ...dto, allowOverride: true });
+      await controller.planReplace({ text: dto.text, path: dto.path });
+
+      expect(replacing.replace).toHaveBeenNthCalledWith(1, {
+        ...dto,
+        allowStill: ["automation.a"],
+      });
+      expect(replacing.replace).toHaveBeenNthCalledWith(2, { ...dto, allowStill: [] });
+      expect(replacing.plan).toHaveBeenCalledWith({ text: dto.text, path: dto.path });
+      expect(blueprints.importText).not.toHaveBeenCalled();
     });
 
     it("overrides a file only when the request says exactly true", async () => {

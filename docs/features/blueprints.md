@@ -144,7 +144,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | The value of a target: one more or one less entity, its words (0.17.1) | `utils/blueprints/targetValue.ts`, the words in every tile and place through `composables/blueprints/useThingText.ts`; a tile shows two names and "+ n", its hover hint (`title`, the same one as for every other tile text) names all of them, "ohne …" too, at most 20 per list then "+ n" (0.17.3, Fund 60: `thingText` with `isFull`, `FillValue`); what counts as empty: core `isEmptyFor` (`import/selectors.ts`), for all values at once `withoutEmptyValues` beside it |
 | Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue` (tile texts in `useValueTiles.ts`), `EntryFlowTab.vue`, `draftsStore.blueprintValues` (what is changed while the values are saved stays a draft: `sendBlueprintValues`) |
 | "Blueprint holen" (A5): "Import Blueprint" link unpacked (`unpackImportLink`), link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
-| A5 steps (start, checking, refused, preview), save new / copy / replace | `stores/blueprintImportStore.ts` (`setInput` for the box), `components/blueprints/BlueprintImport.vue` (button in `BlueprintList.vue`; the lines of "Schau drauf" through `composables/blueprints/useLookText.ts`) |
+| A5 steps (start, checking, refused, preview), save new / copy / replace | `stores/blueprintImportStore.ts` (`setInput` for the box), `components/blueprints/BlueprintImport.vue` (button in `BlueprintList.vue`; the lines of "Schau drauf" through `composables/blueprints/useLookText.ts`; the replace dialog `import/ImportReplaceDialog.vue` with `services/blueprintImportService.ts`, backend `import-replace.service.ts`) |
 | The source link in the import preview (0.17.0): one calm line like "Gibt es schon" when `storedSourceUrl` drops a user, password, query or fragment ("Als Quelle gespeichert: {url} (ohne Benutzer, Query und Fragment)", one fixed wording) or keeps none (over 2000 characters, not http(s): "Kein Quell-Link gespeichert"). Nothing for a link kept as given. The link is plain text; the dropped part is never shown (it may be a token). The given link is the typed link, or the `source_url` of a pasted text or file (`rawSourceUrlIn`, read from the text as typed); the stored form always comes from the core rule | `components/blueprints/ImportSourceNote.vue`, `utils/blueprints/sourceNote.ts`, `sourceRaw` in `stores/blueprintImportStore.ts`; the reserved-folder note moved to `ImportReservedNote.vue` to keep `BlueprintImport.vue` from growing |
 | Texts without HTML tags in the import preview (review 16.12., finding 13 v2): one calm line like "Gibt es schon" ("Ohne HTML-Tags.") when names or descriptions of the blueprint, its inputs or sections lost a real tag (`stripTags`, see the gate below): how many, and the first as it was and as it is taken ("Zum Beispiel wird „Lux < 30 <b>und</b> mehr“ zu „Lux < 30 und mehr“."), both as plain text, one line of at most 120 characters. Values like a default are no texts | `core/blueprints/import/cutTexts.ts` (`cutTextsOf`, `text.cut` of the gate), `components/blueprints/import/ImportCutNote.vue`; "Gibt es schon" moved to `ImportExistsNote.vue` to keep `BlueprintImport.vue` from growing |
 | Typed names without HTML tags (finding 13 v2): name, explanation and author of an own blueprint (`OwnIdentityCard`, hint under the field) and the name and explanation of an ingredient (`IngredientWords` in its window, the hint line of `IngredientWindow` as a warning) say "Wird ohne HTML-Tags gespeichert: „…“" while a real tag is typed; the server drops it with the same rule on saving | `composables/blueprints/useTagHint.ts` |
@@ -212,6 +212,18 @@ schon": name and author are only what the text claims) and brings `existingPath`
 (older left, new right; the host of `source_url`, "Aus Text oder Datei" for a pasted text or a file),
 marked when they differ or one is unknown, and the "Schau drauf" lines the new version has and the
 one there has not ("Neu: …"). Only then it sends `existingPath` with `allowOverride`.
+**HA is asked about the automations on it first** (0.17.3, Fund 82): HA saves a new text over a
+blueprint without looking at them, so one that lacks a value of the new text or that HA no longer
+loads stood still without a word. Opening the dialog asks `POST /api/blueprints/import/plan`
+(`ImportReplaceService`, the same `judgeUsers` as before an own blueprint's next version is saved);
+the dialog (`import/ImportReplaceDialog.vue`, origin block in `ImportOrigin.vue`) has one row per
+automation from the start ("Wird geprüft …", so it keeps its height), then "Passt", "Steht danach
+still, bis du dort „Mehr“ einträgst" or "Steht danach still: …" with HA's reason or HomeAce's own
+words (`useWhyText`). "Ersetzen" waits for that answer; replacing stays possible, since a blueprint
+from outside has no version to stay on ("Ersetzen geht trotzdem; die Durchsicht nennt sie
+danach."). The click sends those rows as `allowStill`; the backend asks again and refuses the whole
+replace when one more would stand still (`409 BLUEPRINT_REPLACE_STILL`), so nothing slips through
+between the dialog and the click, nor from a client that never asked.
 An own blueprint (`homeace/`) never has the path of an import, so a text named like one (same kind,
 case and outer spaces ignored, `hasOwnNamed` on the list in the browser) shows the same block with
 "Eine eigene Blueprint heißt genauso …" and only "Speichern": it lands under "Importiert" next to
@@ -1121,13 +1133,14 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   and HA then does not load the automation: after "gespeichert" it stood still when an ingredient gave
   `max` the 1 (7 of 626 forum blueprints pass `mode` or `max` through). `run-settings.ts` checks
   the filled-in flow and `silent-refusals.ts` puts it beside the helper of Fund 77, so the same ways
-  find it: saving a version (`refusalOf`; the row stays: "Bleibt auf Version 2: „Läufe“ ergibt in
-  Version 3 als Höchstzahl der Durchläufe 1, Home Assistant verlangt eine ganze Zahl ab 2"), the
+  find it: saving a version (`refusalOf`; the row stays: "Bleibt auf Version 2: „Läufe“ ergibt als
+  Höchstzahl der Durchläufe 1, Home Assistant verlangt eine ganze Zahl ab 2"), the
   dialog "Auf Version N umstellen" (`movePlanFor`), and making an automation, changing its values,
   moving and adopting one (`checkValues`: `422 BLUEPRINT_RUN_MAX_INVALID` /
   `BLUEPRINT_RUN_MODE_INVALID`). The sentence names the ingredient, else the blueprint (the value
   stands in its file or in the automation's own keys). Rows carry `why` (`{ kind, setting, value,
-  name }`), so the browser says it in its own words (`useTargetHintText`) instead of HA's English.
+  name }`), so the browser says it in its own words (`useWhyText`, `blueprints.why.*`) instead of
+  HA's English.
   Not checked yet: `max_exceeded`, `trace`, `initial_state`, script `fields`, `icon`.
 - **A broken version blocks nothing** (0.17.2, Fund 74): up to 0.17.1 a version with an empty template
   could be saved; its automations stood still, HA refused to move them onto a frozen copy of it, and

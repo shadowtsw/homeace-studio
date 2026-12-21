@@ -2556,13 +2556,6 @@ export default {
           "Bleibt auf Version {from}: Home Assistant würde Version {number} hier nicht laden ({reason})",
         refusedWhy: "Bleibt auf Version {from}: {why}",
         stillAfterWhy: "Steht auch danach still: {why}",
-        /** Why a row stays or stands still, said by HomeAce itself (0.17.3, Fund 79). */
-        why: {
-          runMax:
-            "{name} ergibt in Version {number} als Höchstzahl der Durchläufe {value}, Home Assistant verlangt eine ganze Zahl ab 2",
-          runMode:
-            "{name} ergibt in Version {number} den Modus „{value}“, Home Assistant kennt nur single, restart, queued und parallel",
-        },
         fits: "Passt",
         now: "jetzt Version {number}",
         moveNone: "Keine gewählt",
@@ -2570,6 +2563,13 @@ export default {
         saveNone: "Speichern, alle bleiben auf Version {from}",
         saveFor: "Für {count} von {total} speichern",
       },
+    },
+    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79). */
+    why: {
+      runMax:
+        "{name} ergibt als Höchstzahl der Durchläufe {value}, Home Assistant verlangt eine ganze Zahl ab 2",
+      runMode:
+        "{name} ergibt den Modus „{value}“, Home Assistant kennt nur single, restart, queued und parallel",
     },
     values: {
       loading: "Werte werden geladen …",
@@ -2698,7 +2698,12 @@ export default {
       },
       replaceTitle: "Bisherige Blueprint ersetzen?",
       replaceText:
-        "{count} Eintrag nutzt sie und läuft danach mit der neuen Fassung. Verlangt die neue etwas, das fehlt, steht er still, bis du es einträgst. | {count} Einträge nutzen sie und laufen danach mit der neuen Fassung. Verlangt die neue etwas, das fehlt, stehen sie still, bis du es einträgst.",
+        "{count} Eintrag nutzt sie und läuft danach mit der neuen Fassung. Was Home Assistant dazu sagt: | {count} Einträge nutzen sie und laufen danach mit der neuen Fassung. Was Home Assistant dazu sagt:",
+      replaceMissing: "Steht danach still, bis du dort {names} einträgst",
+      replaceRefused:
+        "Steht danach still: Home Assistant lädt die neue Fassung hier nicht ({reason})",
+      replaceWhy: "Steht danach still: {why}",
+      replaceGoesOn: "Ersetzen geht trotzdem; die Durchsicht nennt sie danach.",
       replaceTextUnused: "Die bisherige Fassung wird überschrieben. Kein Eintrag nutzt sie.",
       replace: "Ersetzen",
       replaceAsk: "Bisherige ersetzen …",

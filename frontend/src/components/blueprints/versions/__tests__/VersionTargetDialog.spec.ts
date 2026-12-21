@@ -184,11 +184,11 @@ describe("VersionTargetDialog (Für welche Automationen soll Version N gelten?)"
 
     const bad = wrapper.find('[data-version-row="automation.bad"]').text();
     expect(bad).toContain(
-      "Bleibt auf Version 2: „Läufe“ ergibt in Version 3 als Höchstzahl der Durchläufe 1, Home Assistant verlangt eine ganze Zahl ab 2",
+      "Bleibt auf Version 2: „Läufe“ ergibt als Höchstzahl der Durchläufe 1, Home Assistant verlangt eine ganze Zahl ab 2",
     );
     expect(bad).not.toContain("value must be");
     expect(wrapper.find('[data-version-row="automation.flur"]').text()).toContain(
-      "Steht auch danach still: „Flur“ ergibt in Version 3 den Modus „Single“, Home Assistant kennt nur single, restart, queued und parallel",
+      "Steht auch danach still: „Flur“ ergibt den Modus „Single“, Home Assistant kennt nur single, restart, queued und parallel",
     );
   });
 });

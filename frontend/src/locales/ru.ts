@@ -2550,13 +2550,6 @@ const ru: MessageSchema = {
           "Остаётся на версии {from}: Home Assistant не загрузил бы здесь версию {number} ({reason})",
         refusedWhy: "Остаётся на версии {from}: {why}",
         stillAfterWhy: "Будет стоять и после этого: {why}",
-        /** Why a row stays or stands still, said by HomeAce itself (0.17.3, Fund 79). */
-        why: {
-          runMax:
-            "{name} даёт в версии {number} максимум запусков {value}, Home Assistant требует целое число от 2",
-          runMode:
-            "{name} даёт в версии {number} режим «{value}», Home Assistant знает только single, restart, queued и parallel",
-        },
         fits: "Подходит",
         now: "сейчас версия {number}",
         moveNone: "Ничего не выбрано",
@@ -2564,6 +2557,12 @@ const ru: MessageSchema = {
         saveNone: "Сохранить, все остаются на версии {from}",
         saveFor: "Сохранить для {count} из {total}",
       },
+    },
+    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79). */
+    why: {
+      runMax: "{name} даёт максимум запусков {value}, Home Assistant требует целое число от 2",
+      runMode:
+        "{name} даёт режим «{value}», Home Assistant знает только single, restart, queued и parallel",
     },
     values: {
       loading: "Значения загружаются …",
@@ -2686,7 +2685,12 @@ const ru: MessageSchema = {
       },
       replaceTitle: "Заменить текущий проект?",
       replaceText:
-        "{count} запись использует его и потом будет работать с новой версией. Если новая потребует то, чего нет, запись встанет, пока ты это не заполнишь. | {count} записи используют его и потом будут работать с новой версией. Если новая потребует то, чего нет, они встанут, пока ты это не заполнишь. | {count} записей используют его и потом будут работать с новой версией. Если новая потребует то, чего нет, они встанут, пока ты это не заполнишь.",
+        "{count} запись использует его и потом будет работать с новой версией. Что говорит Home Assistant: | {count} записи используют его и потом будут работать с новой версией. Что говорит Home Assistant: | {count} записей используют его и потом будут работать с новой версией. Что говорит Home Assistant:",
+      replaceMissing: "Потом будет стоять, пока ты не заполнишь там {names}",
+      replaceRefused:
+        "Потом будет стоять: Home Assistant не загружает здесь новую версию ({reason})",
+      replaceWhy: "Потом будет стоять: {why}",
+      replaceGoesOn: "Заменить всё равно можно; проверка потом их назовёт.",
       replaceTextUnused: "Текущая версия будет перезаписана. Ни одна запись её не использует.",
       replace: "Заменить",
       replaceAsk: "Заменить текущий …",

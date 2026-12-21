@@ -244,6 +244,8 @@ export const CATALOG_EN: Catalog = {
     "“{name}” sets the mode to “{value}”. Home Assistant only knows single, restart, queued and parallel and does not run it like this. Nothing was saved.",
   BLUEPRINT_TRIGGER_NAME_UNKNOWN:
     "A trigger reads “{name}” ({step}). Home Assistant does not know it when it triggers, so no automation from this blueprint would start. Nothing was saved.",
+  BLUEPRINT_REPLACE_STILL:
+    "With the new version, {entityId} would stand still, and the dialog did not say so. Nothing was replaced. Open “Replace current …” again, it will say so then.",
   BLUEPRINT_NOT_CHECKED:
     "Home Assistant did not answer, so whether the automations run with the new version could not be checked. Nothing was saved; try again in a moment.",
   BLUEPRINT_GOES_ALONG_REFUSED:

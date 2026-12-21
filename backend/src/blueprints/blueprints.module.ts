@@ -32,6 +32,7 @@ import {
   type OwnHistoryRepository,
 } from "./repositories/own-history.repository";
 import { FlowCheckService } from "./flow-check.service";
+import { ImportReplaceService } from "./import-replace.service";
 import { BlueprintStandStillService } from "./stand-still.service";
 
 /**
@@ -51,6 +52,7 @@ import { BlueprintStandStillService } from "./stand-still.service";
     BlueprintCheckerService,
     FlowCheckService,
     BlueprintStandStillService,
+    ImportReplaceService,
     { provide: RUN_BLUEPRINT_CHECK, useValue: runCheckInWorker },
     { provide: BLUEPRINT_REPOSITORY, useClass: HaBlueprintRepository },
     {

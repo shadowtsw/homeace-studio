@@ -2516,13 +2516,6 @@ const en: MessageSchema = {
           "Stays on version {from}: Home Assistant would not load version {number} here ({reason})",
         refusedWhy: "Stays on version {from}: {why}",
         stillAfterWhy: "Stands still afterwards too: {why}",
-        /** Why a row stays or stands still, said by HomeAce itself (0.17.3, Fund 79). */
-        why: {
-          runMax:
-            "{name} gives {value} as the most runs at once in version {number}, Home Assistant needs a whole number from 2",
-          runMode:
-            "{name} gives the mode “{value}” in version {number}, Home Assistant only knows single, restart, queued and parallel",
-        },
         fits: "Fits",
         now: "now version {number}",
         moveNone: "None picked",
@@ -2530,6 +2523,13 @@ const en: MessageSchema = {
         saveNone: "Save, all stay on version {from}",
         saveFor: "Save for {count} of {total}",
       },
+    },
+    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79). */
+    why: {
+      runMax:
+        "{name} gives {value} as the most runs at once, Home Assistant needs a whole number from 2",
+      runMode:
+        "{name} gives the mode “{value}”, Home Assistant only knows single, restart, queued and parallel",
     },
     values: {
       loading: "Loading values …",
@@ -2654,7 +2654,12 @@ const en: MessageSchema = {
       },
       replaceTitle: "Replace the current blueprint?",
       replaceText:
-        "{count} entry uses it and runs with the new version afterwards. If the new one asks for something missing, it stands still until you fill it in. | {count} entries use it and run with the new version afterwards. If the new one asks for something missing, they stand still until you fill it in.",
+        "{count} entry uses it and runs with the new version afterwards. What Home Assistant says about it: | {count} entries use it and run with the new version afterwards. What Home Assistant says about it:",
+      replaceMissing: "Stands still afterwards until you fill in {names} there",
+      replaceRefused:
+        "Stands still afterwards: Home Assistant does not load the new version here ({reason})",
+      replaceWhy: "Stands still afterwards: {why}",
+      replaceGoesOn: "Replacing still works; the check-up names them afterwards.",
       replaceTextUnused: "The current version is overwritten. No entry uses it.",
       replace: "Replace",
       replaceAsk: "Replace current …",

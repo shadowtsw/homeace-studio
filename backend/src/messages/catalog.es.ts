@@ -247,6 +247,8 @@ export const CATALOG_ES: Catalog = {
     "“{name}” fija el modo en “{value}”. Home Assistant solo conoce single, restart, queued y parallel y así no lo ejecuta. No se ha guardado nada.",
   BLUEPRINT_TRIGGER_NAME_UNKNOWN:
     "Un desencadenante lee «{name}» ({step}). Home Assistant no lo conoce al desencadenarse, así que no arrancaría ninguna automatización de este blueprint. No se ha guardado nada.",
+  BLUEPRINT_REPLACE_STILL:
+    "Con la nueva versión, {entityId} quedaría parada, y el diálogo no lo dijo. No se ha reemplazado nada. Vuelve a abrir «Reemplazar el actual …», entonces lo dirá.",
   BLUEPRINT_NOT_CHECKED:
     "Home Assistant no ha respondido, así que no se pudo comprobar si las automatizaciones funcionan con la nueva versión. No se ha guardado nada; inténtalo de nuevo en un momento.",
   BLUEPRINT_GOES_ALONG_REFUSED:

@@ -2577,13 +2577,6 @@ const fr: MessageSchema = {
           "Reste sur la version {from} : Home Assistant ne chargerait pas la version {number} ici ({reason})",
         refusedWhy: "Reste sur la version {from} : {why}",
         stillAfterWhy: "Reste à l’arrêt ensuite : {why}",
-        /** Why a row stays or stands still, said by HomeAce itself (0.17.3, Fund 79). */
-        why: {
-          runMax:
-            "{name} donne {value} comme nombre maximal d’exécutions dans la version {number}, Home Assistant exige un nombre entier à partir de 2",
-          runMode:
-            "{name} donne le mode « {value} » dans la version {number}, Home Assistant ne connaît que single, restart, queued et parallel",
-        },
         fits: "Convient",
         now: "actuellement version {number}",
         moveNone: "Aucune choisie",
@@ -2591,6 +2584,13 @@ const fr: MessageSchema = {
         saveNone: "Enregistrer, toutes restent sur la version {from}",
         saveFor: "Enregistrer pour {count} sur {total}",
       },
+    },
+    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79). */
+    why: {
+      runMax:
+        "{name} donne {value} comme nombre maximal d’exécutions, Home Assistant exige un nombre entier à partir de 2",
+      runMode:
+        "{name} donne le mode « {value} », Home Assistant ne connaît que single, restart, queued et parallel",
     },
     values: {
       loading: "Chargement des valeurs …",
@@ -2720,7 +2720,12 @@ const fr: MessageSchema = {
       },
       replaceTitle: "Remplacer le blueprint actuel ?",
       replaceText:
-        "{count} entrée l’utilise et fonctionnera ensuite avec la nouvelle version. Si la nouvelle demande quelque chose qui manque, elle s’arrête jusqu’à ce que vous le renseigniez. | {count} entrées l’utilisent et fonctionneront ensuite avec la nouvelle version. Si la nouvelle demande quelque chose qui manque, elles s’arrêtent jusqu’à ce que vous le renseigniez.",
+        "{count} entrée l’utilise et fonctionnera ensuite avec la nouvelle version. Ce qu’en dit Home Assistant : | {count} entrées l’utilisent et fonctionneront ensuite avec la nouvelle version. Ce qu’en dit Home Assistant :",
+      replaceMissing: "Sera à l’arrêt ensuite jusqu’à ce que vous y renseigniez {names}",
+      replaceRefused:
+        "Sera à l’arrêt ensuite : Home Assistant ne charge pas la nouvelle version ici ({reason})",
+      replaceWhy: "Sera à l’arrêt ensuite : {why}",
+      replaceGoesOn: "Le remplacement reste possible ; la révision les indique ensuite.",
       replaceTextUnused: "La version actuelle est écrasée. Aucune entrée ne l’utilise.",
       replace: "Remplacer",
       replaceAsk: "Remplacer l’actuel …",

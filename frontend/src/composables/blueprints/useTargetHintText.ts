@@ -1,6 +1,6 @@
 import { useI18n } from "vue-i18n";
 
-import type { PlanWhy } from "@/types/ownPlan";
+import { useWhyText } from "@/composables/blueprints/useWhyText";
 import { HA_HINT } from "@/utils/blueprints/stuckRows";
 import { TARGET_HINT, type TargetHint } from "@/utils/blueprints/versionTargets";
 
@@ -22,12 +22,7 @@ export function useTargetHintText(): (hint: TargetHint, place: HintPlace) => Hin
   const say = (key: string, params: Record<string, unknown> = {}) =>
     t(`blueprints.versions.target.${key}`, params);
   // A run setting HA does not take, in the app's words (0.17.3, Fund 79); else HA's reason
-  const whyOf = (why: PlanWhy | undefined, number: number): string | null => {
-    if (why?.kind !== "runSetting") return null;
-    const { setting, value, name } = why;
-    const key = setting === "max" ? "why.runMax" : "why.runMode";
-    return say(key, { name: quoted([name]), value, number });
-  };
+  const whyOf = useWhyText();
 
   return (hint, { mode, number, from }) => {
     const { kind } = hint;
@@ -59,12 +54,12 @@ export function useTargetHintText(): (hint: TargetHint, place: HintPlace) => Hin
       case HA_HINT.stillMissing:
         return warn(say("stillAfterMissing", { names: quoted(hint.names) }));
       case HA_HINT.stillRefused: {
-        const why = whyOf(hint.why, number);
+        const why = whyOf(hint.why);
         if (why !== null) return warn(say("stillAfterWhy", { why }));
         return warn(say("stillAfterRefused", { number, reason: hint.reason }));
       }
       case HA_HINT.refused: {
-        const why = whyOf(hint.why, number);
+        const why = whyOf(hint.why);
         if (why !== null) return warn(say("refusedWhy", { from, why }));
         return warn(say("refused", { from, number, reason: hint.reason }));
       }

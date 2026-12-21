@@ -2545,13 +2545,6 @@ const es: MessageSchema = {
           "Se queda en la versión {from}: Home Assistant no cargaría aquí la versión {number} ({reason})",
         refusedWhy: "Se queda en la versión {from}: {why}",
         stillAfterWhy: "Seguirá parada: {why}",
-        /** Why a row stays or stands still, said by HomeAce itself (0.17.3, Fund 79). */
-        why: {
-          runMax:
-            "{name} da {value} como número máximo de ejecuciones en la versión {number}, Home Assistant exige un número entero desde 2",
-          runMode:
-            "{name} da el modo «{value}» en la versión {number}, Home Assistant solo conoce single, restart, queued y parallel",
-        },
         fits: "Encaja",
         now: "ahora versión {number}",
         moveNone: "Ninguna elegida",
@@ -2559,6 +2552,13 @@ const es: MessageSchema = {
         saveNone: "Guardar, todas se quedan en la versión {from}",
         saveFor: "Guardar para {count} de {total}",
       },
+    },
+    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79). */
+    why: {
+      runMax:
+        "{name} da {value} como número máximo de ejecuciones, Home Assistant exige un número entero desde 2",
+      runMode:
+        "{name} da el modo «{value}», Home Assistant solo conoce single, restart, queued y parallel",
     },
     values: {
       loading: "Cargando valores …",
@@ -2683,7 +2683,11 @@ const es: MessageSchema = {
       },
       replaceTitle: "¿Reemplazar el blueprint actual?",
       replaceText:
-        "{count} entrada lo usa y después funcionará con la nueva versión. Si la nueva pide algo que falta, se queda parada hasta que lo rellenes. | {count} entradas lo usan y después funcionarán con la nueva versión. Si la nueva pide algo que falta, se quedan paradas hasta que lo rellenes.",
+        "{count} entrada lo usa y después funcionará con la nueva versión. Lo que dice Home Assistant: | {count} entradas lo usan y después funcionarán con la nueva versión. Lo que dice Home Assistant:",
+      replaceMissing: "Quedará parada hasta que rellenes allí {names}",
+      replaceRefused: "Quedará parada: Home Assistant no carga aquí la nueva versión ({reason})",
+      replaceWhy: "Quedará parada: {why}",
+      replaceGoesOn: "Reemplazar sigue siendo posible; la revisión las nombra después.",
       replaceTextUnused: "La versión actual se sobrescribe. Ninguna entrada la usa.",
       replace: "Reemplazar",
       replaceAsk: "Reemplazar el actual …",
