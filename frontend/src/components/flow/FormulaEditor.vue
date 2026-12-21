@@ -45,6 +45,15 @@
     />
 
     <p class="formula-editor__hint">{{ t("flow.formula.hint") }}</p>
+    <!-- A trigger reads it: only a fixed value then (0.17.3, Fund 84); its line kept while typing -->
+    <p
+      v-if="variables?.isEarly"
+      class="formula-editor__hint"
+      :class="{ 'is-hidden': fixedOnly.length === 0 }"
+      data-formula-fixed-only
+    >
+      {{ fixedOnlyText }}
+    </p>
   </div>
 </template>
 
@@ -57,6 +66,7 @@ import EntityPickButton from "@/components/common/EntityPickButton.vue";
 import { CODE_LANGUAGE } from "@/components/common/codeEditor/codeLanguage";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityOption } from "@/types/editor";
+import type { FormulaVariables } from "@/types/flowChips";
 import { ingredientsRead } from "@/utils/blueprints/formulaInputs";
 import { replaceEntityId, snippetFor, snippetKindOf } from "@/utils/templates/formulaPatterns";
 
@@ -79,7 +89,7 @@ const props = defineProps<{
   /** Takes the focus when it opens (the formula window); a settings tab leaves it alone. */
   isAutofocus?: boolean;
   /** In a blueprint: the variables its formulas may read, with the ingredient's name. */
-  variables?: ReadonlyMap<string, string>;
+  variables?: FormulaVariables;
 }>();
 
 const emit = defineEmits<{ "update:modelValue": [text: string] }>();
@@ -94,9 +104,16 @@ const chosenName = computed(() => chosen.value?.name ?? null);
 const chosenIds = computed(() => (chosen.value ? [chosen.value.entityId] : []));
 
 /** The ingredients the formula reads right now, by name. */
-const inputs = computed(() =>
-  props.variables ? ingredientsRead({ text: props.modelValue, variables: props.variables }) : [],
-);
+const inputs = computed(() => {
+  const variables = props.variables?.names;
+  return variables ? ingredientsRead({ text: props.modelValue, variables }) : [];
+});
+/** Those a trigger reads: they take no helper then, only a fixed value. */
+const fixedOnly = computed(() => (props.variables?.isEarly ? inputs.value : []));
+const fixedOnlyText = computed(() => {
+  const names = fixedOnly.value.map((name) => t("blueprints.own.quoted", { name })).join(", ");
+  return t("flow.formula.fixedOnly", { names }, Math.max(fixedOnly.value.length, 1));
+});
 
 function choose(entityId: string): void {
   chosen.value = lookups.entities.find((entity) => entity.entityId === entityId) ?? null;
@@ -146,5 +163,9 @@ void lookups.loadEntities();
   margin: 0;
   color: var(--muted);
   font-size: 12px;
+}
+
+.formula-editor__hint.is-hidden {
+  visibility: hidden;
 }
 </style>

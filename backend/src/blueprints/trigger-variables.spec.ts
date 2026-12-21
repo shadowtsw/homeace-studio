@@ -84,7 +84,17 @@ describe("an ingredient a trigger reads needs a fixed value (0.17.2, Fund 77)", 
       missing: [],
       unused: [],
       refusal: `Limit: ${said("states")}`,
+      why: { kind: "fixedOnly", name: "Limit", reason: said("states") },
     });
     expect(movePlanFor(recipe(), { limit: 30 }).refusal).toBeNull();
+  });
+
+  it("follows HA when the automation brings its own trigger_variables (0.17.3, Fund 87)", () => {
+    const helper = { limit: "{{ states('input_number.x') | float(0) }}" };
+    const stored = { use_blueprint: {}, trigger_variables: { limit_value: 40 } };
+    expect(fixedOnlyOf(recipe(), helper, { trigger_variables: { limit_value: 40 } })).toBeNull();
+    expect(movePlanFor(recipe(), helper, stored).refusal).toBeNull();
+    // Its own `variables` replace nothing a trigger reads
+    expect(fixedOnlyOf(recipe(), helper, { variables: { limit_value: 40 } })).not.toBeNull();
   });
 });

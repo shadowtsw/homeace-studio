@@ -108,7 +108,7 @@ export class OwnBlueprintsService {
     const check = await this.checker.check({ recipe });
     const checked = requireAccepted(check);
     requireOwnSourceUrl(recipe);
-    await requireFinished({ recipe: checked.recipe, editor: this.editor });
+    await requireFinished({ recipe: checked.recipe, editor: this.editor, checks: this.checks });
     // Descriptions of blocks (Fund 17): those of the automation it was made from stay as they are
     const source = fromEntityId
       ? await Promise.resolve()
@@ -218,6 +218,7 @@ export class OwnBlueprintsService {
       currentRecipe: outside ?? latest?.recipe ?? null,
       fileHash: hash,
       isUnreadable,
+      unknownName: await this.checks.unknownName(next.recipe),
     };
   }
 
@@ -235,8 +236,9 @@ export class OwnBlueprintsService {
       if (version === latest || !version.copyPath) continue;
       const users = await this.usersOn({ domain: history.domain, path: version.copyPath });
       for (const entityId of users) {
-        const { input } = await this.editor.getBlueprintUse(entityId);
-        rows.push({ entityId, number: version.number, ...movePlanFor(latest.recipe, input) });
+        const { input, stored } = await this.editor.getBlueprintUse(entityId);
+        const { number } = version;
+        rows.push({ entityId, number, ...movePlanFor(latest.recipe, input, stored) });
       }
     }
     return rows;
@@ -272,7 +274,7 @@ export class OwnBlueprintsService {
     return this.locks.run(lockKey(ref), async () => {
       let history = await this.requireMainHistory(ref);
       const checked = await this.checkedFor(ref.domain, recipe);
-      await requireFinished({ recipe: checked.recipe, editor: this.editor });
+      await requireFinished({ recipe: checked.recipe, editor: this.editor, checks: this.checks });
       const { outside, hash, isUnreadable } = await this.mainNow(ref, history);
       // Who stays must run on it, who goes along must run with the new version (review 16.12., 5;
       // Fund 74). Each one is read before anything is written: one HomeAce cannot move (a YAML
@@ -403,11 +405,9 @@ export class OwnBlueprintsService {
         throw blueprintVersionInvalid(number);
       }
 
-      const checked = await this.blueprintFlows.checkValues({
-        domain: use.kind,
-        path: targetPath,
-        values,
-      });
+      // Its own keys stay on the new file (`moveToBlueprint`), so they count as in HA (Fund 87)
+      const file = { domain: use.kind, path: targetPath, stored: use.stored };
+      const checked = await this.blueprintFlows.checkValues({ ...file, values });
       // Own steps of a place: new descriptions checked like a flow's, the stored ones stay (finding 11)
       requirePlaceDescriptions({
         recipe: checked.recipe,

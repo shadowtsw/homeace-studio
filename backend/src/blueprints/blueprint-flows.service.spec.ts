@@ -120,6 +120,50 @@ describe("BlueprintFlowsService", () => {
     expect(editor.saveBlueprintInput).toHaveBeenCalledTimes(1);
   });
 
+  it("refuses a max HA does not take before anything is made or saved (0.17.3, Fund 79)", async () => {
+    const { service, editor, flows } = setup();
+    const read = placesRecipe({ runs: "number" });
+    const [runs] = read.ingredients;
+    runs.field = FIELD_KIND.number;
+    read.flow = { triggers: [], actions: [], mode: "queued", max: { "!input": "runs" } };
+    jest.spyOn(service, "recipeOf").mockResolvedValue(read);
+    const refused = {
+      message: "BLUEPRINT_RUN_MAX_INVALID",
+      params: { name: "runs", value: "1" },
+    };
+
+    const made = service.create({
+      domain: "automation",
+      path: PATH,
+      name: "New",
+      values: { runs: 1 },
+    });
+    expect(await errorOf(made)).toMatchObject({ status: 422, response: refused });
+    const changed = service.changeValues({ entityId: "automation.x", values: { runs: 1 } });
+    expect(await errorOf(changed)).toMatchObject({ status: 422, response: refused });
+    expect(flows.create).not.toHaveBeenCalled();
+    expect(editor.saveBlueprintInput).not.toHaveBeenCalled();
+
+    await service.changeValues({ entityId: "automation.x", values: { runs: 2 } });
+    expect(editor.saveBlueprintInput).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes a helper when the automation's own trigger_variables replace the blueprint's (0.17.3, Fund 87)", async () => {
+    const { service, editor } = setup();
+    const read = placesRecipe({ limit: "number" });
+    const [limit] = read.ingredients;
+    limit.field = FIELD_KIND.number;
+    limit.bridges = [{ variable: "limit", isTriggerVariable: true }];
+    jest.spyOn(service, "recipeOf").mockResolvedValue(read);
+    // Written by hand into the automation's YAML: HA takes it in place of the blueprint's
+    const stored = { use_blueprint: { path: PATH, input: {} }, trigger_variables: { limit: 40 } };
+    editor.getBlueprintUse.mockResolvedValue({ kind: "automation", path: PATH, input: {}, stored });
+    const values = { limit: "{{ states('input_number.x') | float(0) }}" };
+
+    await service.changeValues({ entityId: "automation.x", values });
+    expect(editor.saveBlueprintInput).toHaveBeenCalledTimes(1);
+  });
+
   it("leaves out a target that names nothing, so HA takes the default the tile shows (0.17.1)", async () => {
     const { service, editor } = setup();
     const places = placesRecipe({ extra: "target", more: "target" });

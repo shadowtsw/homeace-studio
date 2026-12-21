@@ -122,7 +122,8 @@ describe("formulas of an own blueprint (0.17-Fund 72)", () => {
 
     const edit = openEditor.mock.calls[0]?.[0].edit;
     expect(edit?.value).toBe("{{ states(lux) | int < 30 }}");
-    expect([...(edit?.variables ?? [])]).toEqual([["lux", "Helligkeit"]]);
+    expect([...(edit?.variables?.names ?? [])]).toEqual([["lux", "Helligkeit"]]);
+    expect(edit?.variables?.isEarly).toBe(false);
   });
 
   it("offers no change where the blueprint is only looked at", () => {

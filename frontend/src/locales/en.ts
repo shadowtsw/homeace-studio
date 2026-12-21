@@ -894,6 +894,8 @@ const en: MessageSchema = {
       didYouMean: "Did you mean {name} ({id})?",
       replace: "Replace",
       hint: "Home Assistant computes it after a short pause in typing, read only. Nothing is switched, and only you see the result.",
+      fixedOnly:
+        "A trigger reads {names}: only a fixed value works for it then, no helper and no formula. | A trigger reads {names}: only fixed values work for them then, no helpers and no formulas.",
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     variants: {
@@ -2210,6 +2212,8 @@ const en: MessageSchema = {
       blockedUnfinishedMany:
         "1 step in the flow is not filled in yet. | {count} steps in the flow are not filled in yet.",
       blockedUnfinishedPlace: "“{name}” in the default of “{place}” is not filled in yet.",
+      blockedUnknownName:
+        "The trigger “{step}” reads “{name}”. Home Assistant does not know it when it triggers, so the automation would never start.",
       saved: "Blueprint saved.",
       saveFailed: "Saving didn't work.",
       change: {
@@ -2460,6 +2464,10 @@ const en: MessageSchema = {
       moveTo: "Move to version {number} …",
       newerExists: ", version {number} exists",
       filling: "Fill in the missing values for version {number}. Only saving moves the automation.",
+      fillingWhy: "For version {number}: {why}. Only saving moves the automation.",
+      fillingRefused:
+        "Home Assistant does not take the values like this for version {number} ({reason}). Only saving moves the automation.",
+      fillingCheck: "Check the values for version {number}. Only saving moves the automation.",
       fillSave: "Save and move",
       runningNote:
         "Running right now. Saving ends the run; whatever would come next no longer happens.",
@@ -2521,6 +2529,8 @@ const en: MessageSchema = {
           "Stands still afterwards too: Home Assistant does not load version {number} here ({reason})",
         refused:
           "Stays on version {from}: Home Assistant would not load version {number} here ({reason})",
+        refusedWhy: "Stays on version {from}: {why}",
+        stillAfterWhy: "Stands still afterwards too: {why}",
         fits: "Fits",
         now: "now version {number}",
         moveNone: "None picked",
@@ -2528,6 +2538,15 @@ const en: MessageSchema = {
         saveNone: "Save, all stay on version {from}",
         saveFor: "Save for {count} of {total}",
       },
+    },
+    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79). */
+    why: {
+      runMax:
+        "{name} gives {value} as the most runs at once, Home Assistant needs a whole number from 2",
+      runMode:
+        "{name} gives the mode “{value}”, Home Assistant only knows single, restart, queued and parallel",
+      fixedOnly:
+        "{name} needs a fixed value here, because a trigger reads it; Home Assistant computes no helpers and formulas there",
     },
     values: {
       loading: "Loading values …",
@@ -2652,7 +2671,12 @@ const en: MessageSchema = {
       },
       replaceTitle: "Replace the current blueprint?",
       replaceText:
-        "{count} entry uses it and runs with the new version afterwards. If the new one asks for something missing, it stands still until you fill it in. | {count} entries use it and run with the new version afterwards. If the new one asks for something missing, they stand still until you fill it in.",
+        "{count} entry uses it and runs with the new version afterwards. What Home Assistant says about it: | {count} entries use it and run with the new version afterwards. What Home Assistant says about it:",
+      replaceMissing: "Stands still afterwards until you fill in {names} there",
+      replaceRefused:
+        "Stands still afterwards: Home Assistant does not load the new version here ({reason})",
+      replaceWhy: "Stands still afterwards: {why}",
+      replaceGoesOn: "Replacing still works; the check-up names them afterwards.",
       replaceTextUnused: "The current version is overwritten. No entry uses it.",
       replace: "Replace",
       replaceAsk: "Replace current …",
@@ -3385,6 +3409,8 @@ const en: MessageSchema = {
         needsInput: "Blueprint “{name}” now asks for something new",
         unfinished: "In the blueprint “{name}”, “{step}” is not filled in yet",
         refused: "Home Assistant refuses what the blueprint “{name}” makes here",
+        fixedOnly:
+          "A trigger of the blueprint “{name}” reads “{detail}”, which has a helper here: never starts",
         unknown: "Home Assistant does not load it with the blueprint “{name}”",
       },
       gone: "Uses what no longer exists:",
@@ -3408,6 +3434,8 @@ const en: MessageSchema = {
           "Home Assistant does not run this: in the blueprint “{name}”, “{step}” is not filled in yet. Once the step is filled in there and saved, it runs again.",
         refused:
           "Home Assistant does not run this: it refuses what the blueprint “{name}” makes with the values here ({detail}). Check the values and the own steps here.",
+        fixedOnly:
+          "Home Assistant never starts this, even though it is on: a trigger of the blueprint “{name}” reads “{detail}”, and Home Assistant computes no helper and no formula there. Enter a fixed value for “{detail}” and save, then it runs again.",
         unknown:
           "Home Assistant does not run this: it did not load it with the blueprint “{name}”. The reason is in Home Assistant's log.",
       },

@@ -2,6 +2,9 @@ import { variablesIn } from "@/core/blueprints/import/formulas";
 import { isTemplate } from "@/core/blueprints/import/tree";
 import type { BlockChip } from "@/types/editor";
 
+/** Where a formula is computed before `variables` exist (core `triggerBridges.ts`, EARLY_KEYS). */
+const EARLY_KEYS = new Set<unknown>(["triggers", "trigger", "trigger_variables"]);
+
 /** The ingredients a formula reads through their variables, in order. */
 export function formulaInputs({
   text,
@@ -17,7 +20,7 @@ export function formulaInputs({
   return [...new Set(keys)];
 }
 
-/** The same by name, for the formula window (`ChipEdit.variables`). */
+/** The same by name, for the formula window (`ChipEdit.variables.names`). */
 export function ingredientsRead({
   text,
   variables,
@@ -30,8 +33,9 @@ export function ingredientsRead({
 
 /**
  * A chip of a blueprint's flow that shows a formula: which ingredients it reads (`formula`), and for
- * its window which variables it may read. The bridge behind a variable stays with the ingredient
- * (`Ingredient.bridges`), so the text can be changed like any other formula.
+ * its window which variables it may read and whether a trigger reads them (`isEarly`). The bridge
+ * behind a variable stays with the ingredient (`Ingredient.bridges`), so the text can be changed
+ * like any other formula.
  */
 export function formulaChip({
   chip,
@@ -46,6 +50,7 @@ export function formulaChip({
   const shown = formula.length > 0 ? { ...chip, formula } : chip;
   if (chip.edit?.editor.type !== "template" || byVariable.size === 0) return shown;
 
-  const variables = new Map([...byVariable].map(([name, key]) => [name, names[key] ?? key]));
+  const named = new Map([...byVariable].map(([name, key]) => [name, names[key] ?? key]));
+  const variables = { names: named, isEarly: EARLY_KEYS.has(chip.edit.path[0]) };
   return { ...shown, edit: { ...chip.edit, variables } };
 }

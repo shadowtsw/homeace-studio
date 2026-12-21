@@ -7,9 +7,10 @@ import { BlueprintStandStillService } from "./stand-still.service";
 
 type StateLike = { entity_id: string; state: string };
 
-function snapshotOf(states: StateLike[]): HomeSnapshot {
+function snapshotOf(states: StateLike[], configs = new Map<string, unknown>()): HomeSnapshot {
   return {
     states,
+    configs,
     registry: states.map((state) => ({
       entity_id: state.entity_id,
       unique_id: `key_${state.entity_id}`,
@@ -93,6 +94,53 @@ describe("BlueprintStandStillService", () => {
 
     await expect(service.find()).resolves.toEqual([]);
     expect(editor.loadStoredConfig).not.toHaveBeenCalled();
+  });
+
+  describe("on, but never starting (0.17.3, Fund 80)", () => {
+    const LIMIT = {
+      key: "limit",
+      name: "Grenze",
+      bridges: [{ variable: "limit", isTriggerVariable: true }],
+    };
+    const recipe = { name: "Heizung", ingredients: [LIMIT], flow: {} };
+    const filled = (limit: unknown) => ({ trigger_variables: { limit }, triggers: [] });
+
+    it("names an automation whose trigger reads a helper the automation gives that value", async () => {
+      const configs = new Map<string, unknown>([
+        ["automation.heat", filled("{{ states('input_number.limit') | float }}")],
+        ["automation.fixed", filled(21)],
+        ["automation.plain", { triggers: [] }],
+      ]);
+      const states = ["heat", "fixed", "plain"].map((name) => ({
+        entity_id: `automation.${name}`,
+        state: "on",
+      }));
+      const { editor, files, service } = setup(snapshotOf(states, configs));
+      editor.loadStoredConfig.mockResolvedValue({ use_blueprint: { path: "x/heat.yaml" } });
+      files.read.mockResolvedValue({ checked: { isOk: true, recipe } });
+
+      await expect(service.find()).resolves.toEqual([
+        {
+          entityId: "automation.heat",
+          domain: "automation",
+          path: "x/heat.yaml",
+          blueprintName: "Heizung",
+          reason: "fixedOnly",
+          detail: "Grenze",
+        },
+      ]);
+      // Only the one whose trigger variables use a helper is read any further
+      expect(editor.loadStoredConfig).toHaveBeenCalledTimes(1);
+    });
+
+    it("says nothing when the blueprint cannot be read", async () => {
+      const configs = new Map<string, unknown>([["automation.heat", filled("{{ states.x.y }}")]]);
+      const { service } = setup(
+        snapshotOf([{ entity_id: "automation.heat", state: "on" }], configs),
+      );
+
+      await expect(service.find()).resolves.toEqual([]);
+    });
   });
 
   describe("one read per snapshot", () => {

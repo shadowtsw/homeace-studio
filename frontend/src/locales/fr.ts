@@ -917,6 +917,8 @@ const fr: MessageSchema = {
       didYouMean: "Vouliez-vous dire {name} ({id}) ?",
       replace: "Remplacer",
       hint: "Home Assistant calcule après une courte pause de frappe, en lecture seule. Rien n'est commuté, et vous seul voyez le résultat.",
+      fixedOnly:
+        "Un déclencheur lit {names} : seule une valeur fixe convient alors, ni entrée ni formule. | Un déclencheur lit {names} : seules des valeurs fixes conviennent alors, ni entrées ni formules.",
     },
     units: { days: "j", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     variants: {
@@ -2266,6 +2268,8 @@ const fr: MessageSchema = {
         "1 étape du déroulement n'est pas encore remplie. | {count} étapes du déroulement ne sont pas encore remplies.",
       blockedUnfinishedPlace:
         "« {name} » n'est pas encore rempli dans la valeur par défaut de « {place} ».",
+      blockedUnknownName:
+        "Le déclencheur « {step} » lit « {name} ». Home Assistant ne le connaît pas au moment du déclenchement, l’automatisation ne démarrerait donc jamais.",
       saved: "Blueprint enregistré.",
       saveFailed: "L'enregistrement n'a pas fonctionné.",
       change: {
@@ -2521,6 +2525,12 @@ const fr: MessageSchema = {
       newerExists: ", la version {number} existe",
       filling:
         "Saisis les valeurs manquantes pour la version {number}. Seul l’enregistrement fait passer l’automatisation.",
+      fillingWhy:
+        "Pour la version {number} : {why}. Seul l’enregistrement fait passer l’automatisation.",
+      fillingRefused:
+        "Home Assistant n’accepte pas les valeurs ainsi pour la version {number} ({reason}). Seul l’enregistrement fait passer l’automatisation.",
+      fillingCheck:
+        "Vérifie les valeurs pour la version {number}. Seul l’enregistrement fait passer l’automatisation.",
       fillSave: "Enregistrer et passer",
       runningNote:
         "En cours. Enregistrer interrompt l’exécution ; ce qui devait suivre n’a plus lieu.",
@@ -2582,6 +2592,8 @@ const fr: MessageSchema = {
           "Reste à l’arrêt ensuite : Home Assistant ne charge pas la version {number} ici ({reason})",
         refused:
           "Reste sur la version {from} : Home Assistant ne chargerait pas la version {number} ici ({reason})",
+        refusedWhy: "Reste sur la version {from} : {why}",
+        stillAfterWhy: "Reste à l’arrêt ensuite : {why}",
         fits: "Convient",
         now: "actuellement version {number}",
         moveNone: "Aucune choisie",
@@ -2589,6 +2601,15 @@ const fr: MessageSchema = {
         saveNone: "Enregistrer, toutes restent sur la version {from}",
         saveFor: "Enregistrer pour {count} sur {total}",
       },
+    },
+    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79). */
+    why: {
+      runMax:
+        "{name} donne {value} comme nombre maximal d’exécutions, Home Assistant exige un nombre entier à partir de 2",
+      runMode:
+        "{name} donne le mode « {value} », Home Assistant ne connaît que single, restart, queued et parallel",
+      fixedOnly:
+        "{name} a besoin ici d’une valeur fixe, car un déclencheur la lit ; Home Assistant n’y calcule ni entrées ni formules",
     },
     values: {
       loading: "Chargement des valeurs …",
@@ -2718,7 +2739,12 @@ const fr: MessageSchema = {
       },
       replaceTitle: "Remplacer le blueprint actuel ?",
       replaceText:
-        "{count} entrée l’utilise et fonctionnera ensuite avec la nouvelle version. Si la nouvelle demande quelque chose qui manque, elle s’arrête jusqu’à ce que vous le renseigniez. | {count} entrées l’utilisent et fonctionneront ensuite avec la nouvelle version. Si la nouvelle demande quelque chose qui manque, elles s’arrêtent jusqu’à ce que vous le renseigniez.",
+        "{count} entrée l’utilise et fonctionnera ensuite avec la nouvelle version. Ce qu’en dit Home Assistant : | {count} entrées l’utilisent et fonctionneront ensuite avec la nouvelle version. Ce qu’en dit Home Assistant :",
+      replaceMissing: "Sera à l’arrêt ensuite jusqu’à ce que vous y renseigniez {names}",
+      replaceRefused:
+        "Sera à l’arrêt ensuite : Home Assistant ne charge pas la nouvelle version ici ({reason})",
+      replaceWhy: "Sera à l’arrêt ensuite : {why}",
+      replaceGoesOn: "Le remplacement reste possible ; la révision les indique ensuite.",
       replaceTextUnused: "La version actuelle est écrasée. Aucune entrée ne l’utilise.",
       replace: "Remplacer",
       replaceAsk: "Remplacer l’actuel …",
@@ -3463,6 +3489,8 @@ const fr: MessageSchema = {
         needsInput: "Le blueprint « {name} » demande maintenant quelque chose de nouveau",
         unfinished: "Dans le blueprint « {name} », « {step} » n’est pas encore renseigné",
         refused: "Home Assistant refuse ce que donne ici le blueprint « {name} »",
+        fixedOnly:
+          "Un déclencheur du blueprint « {name} » lit « {detail} », qui a ici une entrée : ne démarre jamais",
         unknown: "Home Assistant ne le charge pas avec le blueprint « {name} »",
       },
       gone: "Utilise ce qui n'existe plus :",
@@ -3486,6 +3514,8 @@ const fr: MessageSchema = {
           "Home Assistant n’exécute pas ceci : dans le blueprint « {name} », « {step} » n’est pas encore renseigné. Dès que l’étape y sera renseignée et enregistrée, cela repartira.",
         refused:
           "Home Assistant n’exécute pas ceci : il refuse ce que donne le blueprint « {name} » avec les valeurs d’ici ({detail}). Vérifiez ici les valeurs et les étapes propres.",
+        fixedOnly:
+          "Home Assistant ne démarre jamais ceci, bien qu’il soit activé : un déclencheur du blueprint « {name} » lit « {detail} », et Home Assistant n’y calcule ni entrée ni formule. Saisissez une valeur fixe pour « {detail} » et enregistrez, puis cela fonctionne à nouveau.",
         unknown:
           "Home Assistant n’exécute pas ceci : il ne l’a pas chargé avec le blueprint « {name} ». La raison figure dans le journal de Home Assistant.",
       },

@@ -106,7 +106,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Backend: move a flow onto another blueprint file (three saves) | `EditorService.moveToBlueprint` |
 | Backend: switch a plain flow onto an own blueprint (check, three saves) | `OwnBlueprintsService.adoptFlow`, `EditorService.adoptBlueprint` |
 | Backend: home facts for `buildForm`, device list | `backend/src/lookups/home-facts.ts`, `home-facts.service.ts`, `devices.controller.ts` |
-| Backend: flows that stand still because of their blueprint (missing, broken, unfinished, asks more, refused) | `backend/src/blueprints/stand-still.ts`, `stand-still-why.ts` (which of them when the file is fine), `stand-still.service.ts`; used by `GET /api/blueprints` (`stand-still-rows.ts`) and the check-up |
+| Backend: flows that stand still because of their blueprint (missing, broken, unfinished, asks more, refused; on but never starting, `fixedOnly`, 0.17.3) | `backend/src/blueprints/stand-still.ts`, `stand-still-why.ts` (which of them when the file is fine), `stand-still.service.ts`; used by `GET /api/blueprints` (`stand-still-rows.ts`) and the check-up |
 | Backend: whether HA would load a flow, and why not (0.17.2) | `flow-check.service.ts`, what HA does not check `trigger-variables.ts`; for everyone on an own blueprint `own/own-users.ts`; moving those that stay, all or none `own/own-switch.ts`; the frozen copies `own/own-copies.service.ts` |
 | Demo: blueprint files and HA's `blueprint/*` answers | `backend/src/demo/demo-blueprints.ts`, `demo/fake-ha/blueprints.ts` (also: a blueprint flow is refused without a required value and handed out filled in, like HA) |
 
@@ -144,7 +144,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | The value of a target: one more or one less entity, device or area, its words (0.17.1; devices and areas 0.17.3, Fund 59) | `utils/blueprints/targetValue.ts` (`targetWith`, `targetWithout` by key; `targetRestOf`: what has no row); the rows of areas and devices, what fits and what a drop takes in `utils/blueprints/targetCandidates.ts`; the line naming the rest `composables/blueprints/useTargetRest.ts`; the words in every tile and place through `composables/blueprints/useThingText.ts`; a tile shows two names and "+ n", its hover hint (`title`, the same one as for every other tile text) names all of them, "ohne …" too, at most 20 per list then "+ n" (0.17.3, Fund 60: `thingText` with `isFull`, `FillValue`); what counts as empty: core `isEmptyFor` (`import/selectors.ts`), for all values at once `withoutEmptyValues` beside it |
 | Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue` (tile texts in `useValueTiles.ts`), `EntryFlowTab.vue`, `draftsStore.blueprintValues` (what is changed while the values are saved stays a draft: `sendBlueprintValues`) |
 | "Blueprint holen" (A5): "Import Blueprint" link unpacked (`unpackImportLink`), link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
-| A5 steps (start, checking, refused, preview), save new / copy / replace | `stores/blueprintImportStore.ts` (`setInput` for the box), `components/blueprints/BlueprintImport.vue` (button in `BlueprintList.vue`; the lines of "Schau drauf" through `composables/blueprints/useLookText.ts`) |
+| A5 steps (start, checking, refused, preview), save new / copy / replace | `stores/blueprintImportStore.ts` (`setInput` for the box), `components/blueprints/BlueprintImport.vue` (button in `BlueprintList.vue`; the lines of "Schau drauf" through `composables/blueprints/useLookText.ts`; the replace dialog `import/ImportReplaceDialog.vue` with `services/blueprintImportService.ts`, backend `import-replace.service.ts`) |
 | The source link in the import preview (0.17.0): one calm line like "Gibt es schon" when `storedSourceUrl` drops a user, password, query or fragment ("Als Quelle gespeichert: {url} (ohne Benutzer, Query und Fragment)", one fixed wording) or keeps none (over 2000 characters, not http(s): "Kein Quell-Link gespeichert"). Nothing for a link kept as given. The link is plain text; the dropped part is never shown (it may be a token). The given link is the typed link, or the `source_url` of a pasted text or file (`rawSourceUrlIn`, read from the text as typed); the stored form always comes from the core rule | `components/blueprints/ImportSourceNote.vue`, `utils/blueprints/sourceNote.ts`, `sourceRaw` in `stores/blueprintImportStore.ts`; the reserved-folder note moved to `ImportReservedNote.vue` to keep `BlueprintImport.vue` from growing |
 | Texts without HTML tags in the import preview (review 16.12., finding 13 v2): one calm line like "Gibt es schon" ("Ohne HTML-Tags.") when names or descriptions of the blueprint, its inputs or sections lost a real tag (`stripTags`, see the gate below): how many, and the first as it was and as it is taken ("Zum Beispiel wird „Lux < 30 <b>und</b> mehr“ zu „Lux < 30 und mehr“."), both as plain text, one line of at most 120 characters. Values like a default are no texts | `core/blueprints/import/cutTexts.ts` (`cutTextsOf`, `text.cut` of the gate), `components/blueprints/import/ImportCutNote.vue`; "Gibt es schon" moved to `ImportExistsNote.vue` to keep `BlueprintImport.vue` from growing |
 | Typed names without HTML tags (finding 13 v2): name, explanation and author of an own blueprint (`OwnIdentityCard`, hint under the field) and the name and explanation of an ingredient (`IngredientWords` in its window, the hint line of `IngredientWindow` as a warning) say "Wird ohne HTML-Tags gespeichert: „…“" while a real tag is typed; the server drops it with the same rule on saving | `composables/blueprints/useTagHint.ts` |
@@ -162,7 +162,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Switching over right after B: the automation's own value per ingredient (counter-review G14) | `utils/blueprints/ownValueAt.ts` (`originsOf`, `ownPathsOf`, `keepOwnValue`, `keepOwnThing`, `keepPlaceOnSet`, `ownStepsAt`, `adoptValuesOf`, `ownAdoptCheck`) |
 | The card "Identität" (name, explanation, author, source) in B and on every own blueprint | `components/blueprints/OwnIdentityCard.vue`, `editIdentity` in `stores/ownBlueprintStore.ts` |
 | "Blueprint teilen": the page, its state (open, decisions, check, jump), where a finding is changed, framed lines | `components/blueprints/BlueprintShare.vue` (button in `BlueprintDetail.vue`, shown by `StudioDetail.vue`), `stores/blueprintShareStore.ts`, `utils/blueprints/shareBits.ts`, `goTo` in `RecipeView.vue`, `utils/downloadText.ts` |
-| Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" with "Rückgängig" (`restoreCopies`) | `stores/blueprintVersionsStore.ts` |
+| Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" with "Rückgängig" (`restoreCopies`) | `stores/blueprintVersionsStore.ts` (its types in `types/blueprintVersions.ts`); the head's line while filling in: `components/blueprints/versions/BlueprintFillingNote.vue` |
 | "Löschen" of a blueprint (R36-12): question, reason before the click, after deleting | `stores/blueprintDeleteStore.ts`, `components/blueprints/BlueprintDeleteDialog.vue` (mounted in `StudioDialogs.vue`), button in `BlueprintDetail.vue`, `blueprintMenuOf` in `composables/contextMenu/useStudioContextMenu.ts` (`CONTEXT_KIND.blueprint` on the rows of `BlueprintList.vue`), `canDeleteBlueprint` / `blockingUsers` in `utils/blueprints/blueprintList.ts`; backend `OwnBlueprintsService.delete` / `restoreCopy` |
 | "Für welche Automationen soll Version N gelten?" (save and move): rows, hints, picks | `components/blueprints/VersionTargetDialog.vue`, `utils/blueprints/versionTargets.ts`; save in `BlueprintDetail.vue` through `composables/blueprints/useOwnSave.ts` (`askSave`), what it changes against the file now (R36-1) in `useFileChanges.ts`, move in `BlueprintMoveDialog.vue` (mounted in `StudioDialogs.vue`) |
 | Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue` (on the shared frame `versions/VersionDialogFrame.vue`), `utils/blueprints/recipeVersionLines.ts`; the restored draft in `ownBlueprintStore.restoreInto` |
@@ -212,6 +212,18 @@ schon": name and author are only what the text claims) and brings `existingPath`
 (older left, new right; the host of `source_url`, "Aus Text oder Datei" for a pasted text or a file),
 marked when they differ or one is unknown, and the "Schau drauf" lines the new version has and the
 one there has not ("Neu: …"). Only then it sends `existingPath` with `allowOverride`.
+**HA is asked about the automations on it first** (0.17.3, Fund 82): HA saves a new text over a
+blueprint without looking at them, so one that lacks a value of the new text or that HA no longer
+loads stood still without a word. Opening the dialog asks `POST /api/blueprints/import/plan`
+(`ImportReplaceService`, the same `judgeUsers` as before an own blueprint's next version is saved);
+the dialog (`import/ImportReplaceDialog.vue`, origin block in `ImportOrigin.vue`) has one row per
+automation from the start ("Wird geprüft …", so it keeps its height), then "Passt", "Steht danach
+still, bis du dort „Mehr“ einträgst" or "Steht danach still: …" with HA's reason or HomeAce's own
+words (`useWhyText`). "Ersetzen" waits for that answer; replacing stays possible, since a blueprint
+from outside has no version to stay on ("Ersetzen geht trotzdem; die Durchsicht nennt sie
+danach."). The click sends those rows as `allowStill`; the backend asks again and refuses the whole
+replace when one more would stand still (`409 BLUEPRINT_REPLACE_STILL`), so nothing slips through
+between the dialog and the click, nor from a client that never asked.
 An own blueprint (`homeace/`) never has the path of an import, so a text named like one (same kind,
 case and outer spaces ignored, `hasOwnNamed` on the list in the browser) shows the same block with
 "Eine eigene Blueprint heißt genauso …" and only "Speichern": it lands under "Importiert" next to
@@ -1085,7 +1097,13 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (`refusalOf`: it stays on its version, with HA's sentence), the dialog "Auf Version N umstellen"
   (`movePlanFor`: the row says why and cannot be picked), and making an automation, changing its
   values, moving and adopting one (`checkValues`: `422 BLUEPRINT_VALUE_FIXED_ONLY` names the
-  ingredient). Nothing new is asked of HA for it.
+  ingredient). Nothing new is asked of HA for it. An automation with its own `trigger_variables` beside
+  `use_blueprint` (written by hand; they replace the blueprint's, probe9) gives the trigger that value,
+  so a helper for the ingredient is fine there (0.17.3, Fund 87): `checkValues` takes the stored flow's
+  own keys when changing values and moving (`stored`, `ownKeysOf`), `movePlanFor` too, like `refusalOf`.
+  The formula window says it before "Übernehmen" when a trigger's formula reads an ingredient
+  (0.17.3, Fund 84, [templates.md](templates.md#rules)): until 0.17.2 the ingredient lost its helper
+  without a word.
 - **No version is saved with a step that is not filled in** (0.17.2, Fund 73): a template without its
   formula, a state trigger without its entity. HA saves such a blueprint without a word and then loads
   no automation on it. One rule for both sides, `core/blueprints/recipe/unfinished.ts` (which fields:
@@ -1104,6 +1122,22 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (`askedOneOf`). Unfinished steps cannot become the default of a place either: a default is not shown
   as steps, so nobody could fill it in. The backend refuses the rest with `BLUEPRINT_UNFINISHED`
   (`own/own-finished.ts`, `POST` and `PUT …/own`).
+- **No version is saved whose trigger formula reads a name HA does not know there** (0.17.3, Fund
+  86): HA renders a template or numeric_state trigger's `value_template` before `variables` exist,
+  with the trigger variables and `this` only. A name that is none of them (a typo, a variable of
+  `variables:`) makes the automation never start; HA only logs it, the formula window showed the
+  error but saving went through and the dialog said "Passt". `trigger-names.ts` lists the
+  candidates (`variablesIn` minus the flow's `trigger_variables`, every ingredient's variable,
+  `this`, `state`, `trigger` and Jinja tests); only then HA renders the formula strictly with the
+  known names filled in (ingredient default, else null; `FlowCheckService.unknownName`, at most ten
+  formulas). Only "x is undefined" for a candidate counts, so `{% set x %}` and HA's own functions
+  never block; HA silent blocks nothing. `/own/plan` answers `unknownName`; `useOwnBlocked` greys
+  "Speichern" out with "Der Auslöser „Template“ liest „nobody_knows“. Das kennt Home Assistant beim
+  Auslösen nicht, so würde die Automation nie starten." and `askSave` opens no dialog for it. The
+  backend refuses it with `422 BLUEPRINT_TRIGGER_NAME_UNKNOWN` (`requireFinished`, `POST` and
+  `PUT …/own`); a new own blueprint only learns it from that answer, its page asks no plan. Other
+  trigger kinds bring names of their own (MQTT's `value_json`) and are left alone. The demo's fake
+  HA renders without variables, so there a formula that also reads a known name is not judged.
 - **Home Assistant is asked first** (0.17.2, Fund 74): `blueprint/save` never looks at the steps, so
   HA takes a version it then loads nothing from, and the automations on it stand still without a
   word. Before `PUT …/own` writes anything, `judgeUsers` (`own/own-users.ts`) fills the new version
@@ -1114,11 +1148,51 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   unknown kinds is let through when HA takes it. No answer: nothing is saved, `503
   BLUEPRINT_NOT_CHECKED` says so. `unknown_error` counts as refused, since loading falls over the same
   flow (`time_pattern` with an empty field). Lists over 2 MB are not sent (`FLOW_CHECK_MAX_BYTES`; HA
-  drops the connection at 4 MB). Not asked: `mode`, `max` and what else stands beside the steps.
+  drops the connection at 4 MB). Not asked: what stands beside the steps; `mode` and `max` HomeAce
+  checks itself (next rule).
   When HA refuses a flow made from a blueprint it only says "required key not provided at
   'use_blueprint'"; `explain` turns that into what helps, for "In HA anlegen", changed values, moving
   and switching over: a newer Home Assistant, else the step of the blueprint that is not filled in
-  (`422 BLUEPRINT_VERSION_UNFINISHED`), else HA's reason for the filled-in flow.
+  (`422 BLUEPRINT_VERSION_UNFINISHED`), else HA's reason for the filled-in flow. A blueprint from
+  outside (not under `homeace/`) cannot be filled in in HomeAce: `BLUEPRINT_FOREIGN_UNFINISHED` says
+  to get a finished version where it comes from and replace it (0.17.3, Fund 83). A step in these
+  messages comes as kind and section (`params.step`, `params.section`); the browser says the block's
+  title, "Wert über oder unter Grenze" instead of `numeric_state` (`withStepTitle` in
+  `utils/blueprints/stepParam.ts`, used by `messagesStore.textFor`; a kind only HA's catalog names
+  stays as it is).
+- **A `mode` or `max` HA does not take is found before saving** (0.17.3, Fund 79): HA's schema takes
+  `mode` only as single, restart, queued or parallel (exact case) and `max` only as a whole number
+  from 2, whatever the mode (`Coerce(int)`, then at least 2; measured in 2026.12.3: 2.7 counts as 2,
+  "3.0", `true` and "{{ 3 }}" are refused). `validate_config` lets a blueprint flow through with it,
+  and HA then does not load the automation: after "gespeichert" it stood still when an ingredient gave
+  `max` the 1 (7 of 626 forum blueprints pass `mode` or `max` through). `run-settings.ts` checks
+  the filled-in flow and `silent-refusals.ts` puts it beside the helper of Fund 77, so the same ways
+  find it: saving a version (`refusalOf`; the row stays: "Bleibt auf Version 2: „Läufe“ ergibt als
+  Höchstzahl der Durchläufe 1, Home Assistant verlangt eine ganze Zahl ab 2"), the
+  dialog "Auf Version N umstellen" (`movePlanFor`), and making an automation, changing its values,
+  moving and adopting one (`checkValues`: `422 BLUEPRINT_RUN_MAX_INVALID` /
+  `BLUEPRINT_RUN_MODE_INVALID`). The sentence names the ingredient, else the blueprint (the value
+  stands in its file or in the automation's own keys). Rows carry `why` (`{ kind, setting, value,
+  name }`), so the browser says it in its own words (`useWhyText`, `blueprints.why.*`) instead of
+  HA's English; since Fund 83 also for the helper of Fund 77 ("Bleibt auf Version 1: „Grenze“
+  braucht hier einen festen Wert, weil ein Auslöser ihn liest; …" instead of "Use of 'states' is not
+  supported in limited templates"). After "Wert eintragen …" the head says what the row said
+  (`BlueprintFillingNote.vue`, the row's `hints` in `FillingMove`): the missing values, the reason
+  in these words, HA's reason, or only to check the values; up to 0.17.2 it always asked for missing
+  values.
+  Not checked yet: `max_exceeded`, `trace`, `initial_state`, script `fields`, `icon`.
+- **Bringing an old config back gets the same lock** (0.17.3, Fund 80): "Version zurückholen" and
+  "Kürzlich gelöscht" write an old config back as it was. Its helper value was fine on the blueprint
+  back then; if a trigger reads that ingredient by now, the automation would be on and never start.
+  `VersionsService` asks `VersionRestoreGuard` (`versions/restore-guard.ts`) before it writes; the
+  blueprints module registers its rule there (`restore-check.service.ts`, the other way round would be a
+  module circle: editor → versions). The rule is `silentRefusalOf` with the config's own keys, so the
+  answer is the one of changing values: `422 BLUEPRINT_VALUE_FIXED_ONLY` or `BLUEPRINT_RUN_*_INVALID`,
+  nothing written, the entry stays in the trash. Without the blueprint, or one HomeAce cannot read,
+  HA decides, as before. One already on such a config (restored before 0.17.3, or the blueprint
+  changed in HA) is named by the check-up: `STAND_STILL_REASON.fixedOnly` (`stand-still.service.ts`
+  looks at automations whose filled-in `trigger_variables` in the snapshot use a function HA does not
+  compute there, `hasEarlyHelper`, and reads only those further), with "Wert eintragen".
 - **A broken version blocks nothing** (0.17.2, Fund 74): up to 0.17.1 a version with an empty template
   could be saved; its automations stood still, HA refused to move them onto a frozen copy of it, and
   so every later save failed, also the one that repaired it. Now an automation HA does not load on

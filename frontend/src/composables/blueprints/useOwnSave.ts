@@ -94,7 +94,7 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
   const isPlanning = ref(false);
 
   const { noteWords, noteText, changesNote, changesLabel } = useOwnChangeWords(ownDraft);
-  const blockedBy = useOwnBlocked(ownDraft);
+  const blockedBy = useOwnBlocked(ownDraft, preview);
 
   /** Automations on the main file; those on older versions are not touched by saving. */
   const mainUsers = computed(() => {
@@ -193,6 +193,8 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
       if (!plan) return;
       // Something the owner has not seen yet: it shows above the save line, the next click saves
       answer.value = { plan, baseHash: baseHash.value };
+      // A trigger reads a name HA does not know there: the save line says so (Fund 86)
+      if (plan.unknownName) return;
       // Unless one runs on it now (moved there in a second tab): then the dialog asks (review, 5)
       if (plan.rows.length === 0) {
         if (sameNotices(shown, noticesOf(plan))) await saveDraft([], plan.dropping);
@@ -214,6 +216,11 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
       const plan = await refreshPreview(true);
       const running = plan ? await fetchRunning(plan.rows.map((item) => item.entityId)) : [];
       if (!saving.value || !plan) return;
+      // A trigger reads a name HA does not know there: no dialog, the save line says why (Fund 86)
+      if (plan.unknownName) {
+        saving.value = null;
+        return;
+      }
       // The version the file holds now, not the one the draft started from (R36-2)
       const from = plan.current;
       saving.value = {

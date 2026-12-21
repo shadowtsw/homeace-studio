@@ -46,10 +46,25 @@ export function fixedOnlyIn(recipe: Recipe, config: Raw): FixedOnly | null {
   return null;
 }
 
-/** The same for values that are not filled in yet; null while a required one is missing. */
-export function fixedOnlyOf(recipe: Recipe, values: Raw): FixedOnly | null {
-  const { config } = fillRecipe({ recipe, values });
+/**
+ * The same for values that are not filled in yet; null while a required one is missing. `own`: the
+ * automation's own keys beside `use_blueprint` (`ownKeysOf`); they replace the blueprint's, as in
+ * HA, so an own `trigger_variables` written by hand leaves no helper for a trigger (0.17.3, Fund 87).
+ */
+export function fixedOnlyOf(recipe: Recipe, values: Raw, own: Raw = {}): FixedOnly | null {
+  const { config } = fillRecipe({ recipe, values, own });
   return config ? fixedOnlyIn(recipe, config) : null;
+}
+
+/** Everything of a stored flow but the blueprint it uses: its own keys, which win in HA (probe9). */
+export function ownKeysOf(stored: Raw): Raw {
+  return Object.fromEntries(Object.entries(stored).filter(([key]) => key !== "use_blueprint"));
+}
+
+/** Whether a filled-in flow's trigger variables use what HA does not compute there; cheap, no recipe. */
+export function hasEarlyHelper(config: Raw): boolean {
+  const variables = own(config, "trigger_variables");
+  return isRecord(variables) && Object.values(variables).some((value) => unknownIn(value) !== null);
 }
 
 /** As a reason in a sentence, next to those of HA. */

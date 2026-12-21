@@ -47,7 +47,12 @@ click      ── ChipEditorPopover → FormulaEditor (v-model = the text "Über
   formula without an ingredient, and through "Ändern" next to one that reads ingredients. There HA
   cannot compute it: the ingredient's variable only exists in an automation made from the blueprint, so
   nothing is asked and "Ergebnis jetzt" says which ingredient it depends on (`ChipEdit.variables` →
-  `FormulaResult.inputs`).
+  `FormulaResult.inputs`). A trigger's formula (`isEarly`: under `triggers`, as in core
+  `triggerBridges.ts`) gets one grey line more under the hint, before "Übernehmen" (0.17.3, Fund 84;
+  owner: a hint, no modal): "Ein Auslöser liest „Grenze“: Dafür geht dann nur ein fester Wert, kein
+  Helfer und keine Formel." Saving moves the bridge to `trigger_variables`, where HA computes no helper
+  (Fund 77), so the ingredient takes none any more. The line keeps its room while the formula reads no
+  ingredient, so the window does not jump while typing.
 - **Red (owner 09.12.):** a formula is red when it names an entity HA does not have, decided from the
   entity list the app already has (`lookups.knownEntities`: enabled and disabled entities and the
   entries), **never** by asking HA in the background. Only IDs in quotes or after `states.` count, and

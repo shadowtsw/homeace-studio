@@ -79,3 +79,21 @@ describe("rows of automations Home Assistant does not load (0.17.2, Fund 74)", (
     });
   });
 });
+
+describe("rows HomeAce holds back itself carry why (0.17.3, Fund 79)", () => {
+  const why = { kind: "runSetting", setting: "max", value: "1", name: "Lampe" } as const;
+  const refusal = "Lampe: max: value must be at least 2";
+
+  it("a row that stays gets the run setting HA does not take", () => {
+    expect(rowOf({ stuck: null, refusal, why })).toMatchObject({
+      hints: [{ kind: "refused", reason: refusal, why }],
+      canPick: false,
+    });
+  });
+
+  it("one that stands still and would stay so says it as well", () => {
+    expect(rowOf({ stuck: REASON, refusal, why }, UNFINISHED)).toMatchObject({
+      hints: [{ kind: "still" }, { kind: "stillRefused", reason: refusal, why }],
+    });
+  });
+});

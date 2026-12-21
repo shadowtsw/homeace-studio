@@ -21,6 +21,7 @@ import { numberNotExact } from "../ha/ha-rest.service";
 import type { HaEvent } from "../ha/ha.types";
 import type { VersionTargetRepository } from "./repositories/version-target.repository";
 import type { VersionsRepository } from "./repositories/versions.repository";
+import { VersionRestoreGuard } from "./restore-guard";
 import {
   addVersion,
   applyRenames,
@@ -119,6 +120,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     @Inject(VERSION_TARGET_REPOSITORY) private readonly target: VersionTargetRepository,
     @Inject(VERSIONS_CLOCK) private readonly now: () => number,
     private readonly ha: HaConnectionService,
+    private readonly guard: VersionRestoreGuard,
   ) {}
 
   onModuleInit(): void {
@@ -276,7 +278,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
    * before stays in the list and bringing back can be undone. Entity IDs renamed since then are
    * replaced by their current ones.
    *
-   * @throws NotFoundException `VERSION_NOT_FOUND`.
+   * @throws NotFoundException `VERSION_NOT_FOUND`; what `VersionRestoreGuard` refuses (Fund 80).
    */
   async restore({
     entityId,
@@ -300,6 +302,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     });
     // The id ties an automation or scene to its entity; it never changes, whatever the version says.
     const toSave = ref.kind === VERSION_KIND.script ? config : { ...config, id: ref.key };
+    await this.guard.check({ kind: ref.kind, config: toSave });
 
     // What HA has now stays a version, also when no compare has seen it yet (a change from outside a
     // moment ago, or one within the grace after an own save); the dialog promises it stays.
@@ -496,7 +499,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
    * Brings a deleted entry back: writes its last config to HA under the same storage key (HA then
    * gives it its entity ID again) and keeps a version "aus dem Papierkorb".
    *
-   * @throws NotFoundException `TRASH_NOT_FOUND` when it is not in the trash.
+   * @throws NotFoundException `TRASH_NOT_FOUND` when it is not in the trash; the guard's answer.
    */
   async restoreFromTrash({
     kind,
@@ -517,6 +520,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
 
     const ref = history.ref;
     const config = ref.kind === VERSION_KIND.script ? last.config : { ...last.config, id: ref.key };
+    await this.guard.check({ kind: ref.kind, config });
     this.ownSaves.set(refId(ref), this.now() + OWN_SAVE_GRACE_MS);
     await this.target.saveStoredConfig({ ref, config });
     const entityId = (await this.target.waitForEntityId(ref)) ?? ref.entityId;
@@ -524,8 +528,8 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
 
     await this.versions.update({
       ref: restoredRef,
-      change: (current) => {
-        const back = addVersion({
+      change: (current) =>
+        addVersion({
           history: withRef({ history: current, ref: restoredRef }),
           config,
           source: VERSION_SOURCE.restore,
@@ -533,11 +537,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
           newId: randomUUID,
           user,
           fromTrash: true,
-        });
-        const restored = { ...back };
-        delete restored.deleted;
-        return restored;
-      },
+        }),
     });
     this.logger.log(`Brought ${entityId} back from the trash`);
 

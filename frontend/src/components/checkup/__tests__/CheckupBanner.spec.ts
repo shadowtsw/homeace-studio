@@ -96,9 +96,18 @@ describe("CheckupBanner: why an automation stands still because of its blueprint
     );
   });
 
-  it("asks for a value only when one is missing", () => {
+  it("asks for a value when one is missing", () => {
     const wrapper = said({ reason: "needsInput" });
     expect(wrapper.text()).toContain("verlangt jetzt etwas, das hier fehlt");
+    expect(wrapper.text()).toContain("Wert eintragen");
+  });
+
+  it("says it is on but never starts when a trigger reads a helper value (0.17.3, Fund 80)", () => {
+    const wrapper = said({ reason: "fixedOnly", detail: "Grenze" });
+    expect(wrapper.text()).toContain(
+      "Home Assistant startet das nie, obwohl es an ist: Ein Auslöser der Blueprint „Flurlicht“ liest „Grenze“",
+    );
+    expect(wrapper.text()).toContain("Trag für „Grenze“ einen festen Wert ein und speichere");
     expect(wrapper.text()).toContain("Wert eintragen");
   });
 });
