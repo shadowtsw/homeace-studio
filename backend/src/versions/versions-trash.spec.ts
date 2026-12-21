@@ -5,6 +5,7 @@ import { MemoryVersionsRepository } from "./repositories/memory-versions.reposit
 import type { VersionTargetRepository } from "./repositories/version-target.repository";
 import { DAY_MS, TRASH_DAYS } from "./versions.constants";
 import { VERSION_SOURCE, type VersionRef } from "./versions.model";
+import { VersionRestoreGuard } from "./restore-guard";
 import { VersionsService } from "./versions.service";
 
 const T0 = Date.UTC(2026, 10, 27, 20, 0);
@@ -59,9 +60,10 @@ function setup() {
     subscribe: () => undefined,
     onRestored: () => undefined,
   } as unknown as HaConnectionService;
-  const service = new VersionsService(repository, ha, () => clock.now, connection);
+  const guard = new VersionRestoreGuard();
+  const service = new VersionsService(repository, ha, () => clock.now, connection, guard);
 
-  return { service, ha, repository, clock };
+  return { service, ha, repository, clock, guard };
 }
 
 describe("VersionsService trash", () => {
@@ -91,6 +93,32 @@ describe("VersionsService trash", () => {
     expect(await service.trash()).toEqual([]);
     const view = await service.list(COFFEE.entityId);
     expect(view.versions.at(-1)).toMatchObject({ source: VERSION_SOURCE.restore, fromTrash: true });
+  });
+
+  it("leaves an entry in the trash when the restore guard holds it back (0.17.3, Fund 80)", async () => {
+    const { service, ha, guard } = setup();
+    await service.list(COFFEE.entityId);
+    const ref = await service.prepareDelete(COFFEE.entityId);
+    ha.remove(COFFEE);
+    if (ref) await service.markDeleted({ ref, where: "homeace" });
+    const seen: unknown[] = [];
+    guard.use((restored) => {
+      seen.push(restored);
+      return Promise.reject(new Error("BLUEPRINT_VALUE_FIXED_ONLY"));
+    });
+
+    await expect(service.restoreFromTrash({ kind: "automation", key: "1800" })).rejects.toThrow(
+      "BLUEPRINT_VALUE_FIXED_ONLY",
+    );
+
+    expect(seen).toEqual([
+      {
+        kind: "automation",
+        config: { id: "1800", alias: "Kaffeemaschine morgens", actions: [] },
+      },
+    ]);
+    expect(ha.configs.has("1800")).toBe(false);
+    expect(await service.trash()).toEqual([expect.objectContaining({ key: "1800" })]);
   });
 
   it("puts an entry deleted outside HomeAce Studio into the trash on the next compare", async () => {

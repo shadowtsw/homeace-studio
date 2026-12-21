@@ -3431,6 +3431,8 @@ const es: MessageSchema = {
         needsInput: "El blueprint «{name}» ahora pide algo nuevo",
         unfinished: "En el blueprint «{name}», «{step}» aún está sin rellenar",
         refused: "Home Assistant rechaza lo que resulta aquí del blueprint «{name}»",
+        fixedOnly:
+          "Un desencadenante del blueprint «{name}» lee «{detail}», que aquí tiene un ayudante: nunca se inicia",
         unknown: "Home Assistant no lo carga con el blueprint «{name}»",
       },
       gone: "Usa lo que ya no existe:",
@@ -3454,6 +3456,8 @@ const es: MessageSchema = {
           "Home Assistant no ejecuta esto: en el blueprint «{name}», «{step}» aún está sin rellenar. En cuanto el paso esté rellenado y guardado allí, volverá a funcionar.",
         refused:
           "Home Assistant no ejecuta esto: rechaza lo que resulta del blueprint «{name}» con los valores de aquí ({detail}). Revisa aquí los valores y los pasos propios.",
+        fixedOnly:
+          "Home Assistant nunca inicia esto, aunque esté activado: un desencadenante del blueprint «{name}» lee «{detail}», y ahí Home Assistant no calcula ningún ayudante ni ninguna fórmula. Introduce un valor fijo para «{detail}» y guarda; entonces vuelve a funcionar.",
         unknown:
           "Home Assistant no ejecuta esto: no lo ha cargado con el blueprint «{name}». El motivo está en el registro de Home Assistant.",
       },

@@ -1077,13 +1077,16 @@ as outside. 20 versions without a name per entry, the oldest drops out; at most 
 - `POST /api/versions/:entityId/:versionId/restore` writes the version back to HA (the id of automations
   and scenes stays) and keeps it as a new `restore` version, so the state before stays in the list
   (`VERSION_RESTORED`). Entity IDs renamed in HomeAce Studio since that version are replaced by their
-  current ones; the answer lists them as `renamed: [{ from, to, at }]`.
+  current ones; the answer lists them as `renamed: [{ from, to, at }]`. An automation from a blueprint
+  whose old value a trigger would read as a helper, or whose run setting HA would not take, is not
+  written back: `422 BLUEPRINT_VALUE_FIXED_ONLY` / `BLUEPRINT_RUN_*_INVALID` (0.17.3, Fund 80).
 - `GET /api/versions/trash` → `[{ kind, key, entityId, name, deletedAt, where, daysLeft, versionCount }]`:
   deleted automations, scripts and scenes, kept 30 days with their versions ("Kürzlich gelöscht").
   `where`: `homeace` · `outside`.
 - `POST /api/versions/trash/:kind/:key/restore` creates the entry in HA again with its old id and keeps a
   `restore` version with `fromTrash` → `{ entityId, name }` (the entity ID HA gave it)
-  (`TRASH_RESTORED`, `404 TRASH_NOT_FOUND`). Both trash routes are declared before `:entityId`.
+  (`TRASH_RESTORED`, `404 TRASH_NOT_FOUND`; the same `422` as above, the entry stays in the trash).
+  Both trash routes are declared before `:entityId`.
 
 More on the model, the trash and the UI: [features/versions.md](features/versions.md).
 

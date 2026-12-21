@@ -61,6 +61,12 @@ export function ownKeysOf(stored: Raw): Raw {
   return Object.fromEntries(Object.entries(stored).filter(([key]) => key !== "use_blueprint"));
 }
 
+/** Whether a filled-in flow's trigger variables use what HA does not compute there; cheap, no recipe. */
+export function hasEarlyHelper(config: Raw): boolean {
+  const variables = own(config, "trigger_variables");
+  return isRecord(variables) && Object.values(variables).some((value) => unknownIn(value) !== null);
+}
+
 /** As a reason in a sentence, next to those of HA. */
 export const reasonOf = (found: FixedOnly | null): string | null =>
   found && `${found.name}: ${found.reason}`;

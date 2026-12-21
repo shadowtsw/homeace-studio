@@ -3391,6 +3391,8 @@ const en: MessageSchema = {
         needsInput: "Blueprint “{name}” now asks for something new",
         unfinished: "In the blueprint “{name}”, “{step}” is not filled in yet",
         refused: "Home Assistant refuses what the blueprint “{name}” makes here",
+        fixedOnly:
+          "A trigger of the blueprint “{name}” reads “{detail}”, which has a helper here: never starts",
         unknown: "Home Assistant does not load it with the blueprint “{name}”",
       },
       gone: "Uses what no longer exists:",
@@ -3414,6 +3416,8 @@ const en: MessageSchema = {
           "Home Assistant does not run this: in the blueprint “{name}”, “{step}” is not filled in yet. Once the step is filled in there and saved, it runs again.",
         refused:
           "Home Assistant does not run this: it refuses what the blueprint “{name}” makes with the values here ({detail}). Check the values and the own steps here.",
+        fixedOnly:
+          "Home Assistant never starts this, even though it is on: a trigger of the blueprint “{name}” reads “{detail}”, and Home Assistant computes no helper and no formula there. Enter a fixed value for “{detail}” and save, then it runs again.",
         unknown:
           "Home Assistant does not run this: it did not load it with the blueprint “{name}”. The reason is in Home Assistant's log.",
       },

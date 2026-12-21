@@ -15,9 +15,7 @@
       <small v-if="finding.kind === 'unused'">{{ t("checkup.banner.unusedNote") }}</small>
       <div class="checkup-banner__buttons">
         <button
-          v-if="
-            finding.kind === 'standStill' && finding.blueprint?.reason === 'needsInput' && hasFlow
-          "
+          v-if="finding.kind === 'standStill' && asksValue(finding.blueprint?.reason) && hasFlow"
           class="btn btn--primary"
           type="button"
           @click="emit('showFlow')"
@@ -78,7 +76,7 @@ import { useI18n } from "vue-i18n";
 import { useStillText } from "@/composables/texts/useStillText";
 import { useRunTexts } from "@/composables/texts/useRunTexts";
 
-import type { CheckupFinding, CheckupKind } from "@/services/checkupService";
+import type { CheckupFinding, CheckupKind, StandStillReason } from "@/services/checkupService";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { relativeTime } from "@/utils/runs/relativeTime";
 
@@ -107,6 +105,9 @@ const KIND_ICON: Record<CheckupKind, string> = {
   stale: "mdi-clock-outline",
   behind: "mdi-arrow-up-bold-circle-outline",
 };
+
+/** A value is what is wrong: one is missing, or a trigger reads one that has a helper here. */
+const asksValue = (reason?: StandStillReason) => reason === "needsInput" || reason === "fixedOnly";
 
 const { t, locale } = useI18n();
 const { errorText } = useRunTexts();

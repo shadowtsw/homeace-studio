@@ -1,0 +1,60 @@
+import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
+
+import { BLUEPRINT_DOMAIN, type BlueprintDomain } from "../core/blueprints/import/blueprintFormat";
+import { isRecord, own, type Raw } from "../core/blueprints/import/tree";
+import type { Recipe } from "../core/blueprints/recipe/recipe";
+import { VersionRestoreGuard, type RestoredConfig } from "../versions/restore-guard";
+import { BlueprintsService } from "./blueprints.service";
+import { silentRefusalError, silentRefusalOf } from "./silent-refusals";
+import { ownKeysOf } from "./trigger-variables";
+
+/**
+ * "Version zurückholen" and "Kürzlich gelöscht" write an old config back as it was (0.17.3, Fund
+ * 80). Its values were fine on the blueprint back then; by now a trigger may read one of them, and a
+ * helper there leaves the automation on and never starting. So bringing it back gets the lock that
+ * changing its values has (`silentRefusalOf`): `BLUEPRINT_VALUE_FIXED_ONLY` names the ingredient,
+ * `BLUEPRINT_RUN_*_INVALID` a run setting HA does not take. Without the blueprint, or one HomeAce
+ * cannot read, nothing is held back: HA decides then, as before.
+ */
+@Injectable()
+export class BlueprintRestoreCheckService implements OnModuleInit {
+  private readonly logger = new Logger(BlueprintRestoreCheckService.name);
+
+  constructor(
+    private readonly guard: VersionRestoreGuard,
+    private readonly blueprints: BlueprintsService,
+  ) {}
+
+  onModuleInit(): void {
+    this.guard.use((restored) => this.check(restored));
+  }
+
+  /** @throws UnprocessableEntityException when the blueprint would not run with these values. */
+  async check({ kind, config }: RestoredConfig): Promise<void> {
+    const domain = domainOf(kind);
+    const use = own(config, "use_blueprint");
+    const path = isRecord(use) ? own(use, "path") : undefined;
+    if (!domain || typeof path !== "string") return;
+
+    const recipe = await this.recipeOf(domain, path);
+    if (!recipe) return;
+    const input = own(use as Raw, "input");
+    const found = silentRefusalOf(recipe, isRecord(input) ? input : {}, ownKeysOf(config));
+    if (found) throw silentRefusalError(found);
+  }
+
+  private async recipeOf(domain: BlueprintDomain, path: string): Promise<Recipe | null> {
+    try {
+      const { checked } = await this.blueprints.read({ domain, path });
+      return checked.isOk ? checked.recipe : null;
+    } catch (error) {
+      this.logger.warn(`Could not read ${domain}/${path} before bringing back: ${String(error)}`);
+      return null;
+    }
+  }
+}
+
+function domainOf(kind: string): BlueprintDomain | null {
+  if (kind === BLUEPRINT_DOMAIN.automation) return BLUEPRINT_DOMAIN.automation;
+  return kind === BLUEPRINT_DOMAIN.script ? BLUEPRINT_DOMAIN.script : null;
+}

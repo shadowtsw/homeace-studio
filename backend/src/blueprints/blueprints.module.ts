@@ -8,6 +8,7 @@ import { EditorModule } from "../editor/editor.module";
 import { EntriesModule } from "../entries/entries.module";
 import { HaModule } from "../ha/ha.module";
 import { LookupsModule } from "../lookups/lookups.module";
+import { VersionsModule } from "../versions/versions.module";
 import { DEFAULT_OVERLAY_FILE, OVERLAY_ENV } from "../overlay/overlay.constants";
 import { BlueprintFlowsController } from "./blueprint-flows.controller";
 import { BlueprintFlowsService } from "./blueprint-flows.service";
@@ -33,6 +34,7 @@ import {
 } from "./repositories/own-history.repository";
 import { FlowCheckService } from "./flow-check.service";
 import { ImportReplaceService } from "./import-replace.service";
+import { BlueprintRestoreCheckService } from "./restore-check.service";
 import { BlueprintStandStillService } from "./stand-still.service";
 
 /**
@@ -40,7 +42,7 @@ import { BlueprintStandStillService } from "./stand-still.service";
  * scripts made from one; own blueprints with versions.
  */
 @Module({
-  imports: [HaModule, EditorModule, EntriesModule, LookupsModule, SnapshotModule],
+  imports: [HaModule, EditorModule, EntriesModule, LookupsModule, SnapshotModule, VersionsModule],
   controllers: [BlueprintsController, BlueprintFlowsController, OwnBlueprintsController],
   providers: [
     BlueprintsService,
@@ -53,6 +55,7 @@ import { BlueprintStandStillService } from "./stand-still.service";
     FlowCheckService,
     BlueprintStandStillService,
     ImportReplaceService,
+    BlueprintRestoreCheckService,
     { provide: RUN_BLUEPRINT_CHECK, useValue: runCheckInWorker },
     { provide: BLUEPRINT_REPOSITORY, useClass: HaBlueprintRepository },
     {

@@ -3469,6 +3469,8 @@ const fr: MessageSchema = {
         needsInput: "Le blueprint « {name} » demande maintenant quelque chose de nouveau",
         unfinished: "Dans le blueprint « {name} », « {step} » n’est pas encore renseigné",
         refused: "Home Assistant refuse ce que donne ici le blueprint « {name} »",
+        fixedOnly:
+          "Un déclencheur du blueprint « {name} » lit « {detail} », qui a ici une entrée auxiliaire : ne démarre jamais",
         unknown: "Home Assistant ne le charge pas avec le blueprint « {name} »",
       },
       gone: "Utilise ce qui n'existe plus :",
@@ -3492,6 +3494,8 @@ const fr: MessageSchema = {
           "Home Assistant n’exécute pas ceci : dans le blueprint « {name} », « {step} » n’est pas encore renseigné. Dès que l’étape y sera renseignée et enregistrée, cela repartira.",
         refused:
           "Home Assistant n’exécute pas ceci : il refuse ce que donne le blueprint « {name} » avec les valeurs d’ici ({detail}). Vérifiez ici les valeurs et les étapes propres.",
+        fixedOnly:
+          "Home Assistant ne démarre jamais ceci, bien qu’il soit activé : un déclencheur du blueprint « {name} » lit « {detail} », et Home Assistant n’y calcule ni entrée auxiliaire ni formule. Saisissez une valeur fixe pour « {detail} » et enregistrez, puis cela fonctionne à nouveau.",
         unknown:
           "Home Assistant n’exécute pas ceci : il ne l’a pas chargé avec le blueprint « {name} ». La raison figure dans le journal de Home Assistant.",
       },

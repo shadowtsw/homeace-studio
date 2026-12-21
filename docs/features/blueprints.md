@@ -106,7 +106,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Backend: move a flow onto another blueprint file (three saves) | `EditorService.moveToBlueprint` |
 | Backend: switch a plain flow onto an own blueprint (check, three saves) | `OwnBlueprintsService.adoptFlow`, `EditorService.adoptBlueprint` |
 | Backend: home facts for `buildForm`, device list | `backend/src/lookups/home-facts.ts`, `home-facts.service.ts`, `devices.controller.ts` |
-| Backend: flows that stand still because of their blueprint (missing, broken, unfinished, asks more, refused) | `backend/src/blueprints/stand-still.ts`, `stand-still-why.ts` (which of them when the file is fine), `stand-still.service.ts`; used by `GET /api/blueprints` (`stand-still-rows.ts`) and the check-up |
+| Backend: flows that stand still because of their blueprint (missing, broken, unfinished, asks more, refused; on but never starting, `fixedOnly`, 0.17.3) | `backend/src/blueprints/stand-still.ts`, `stand-still-why.ts` (which of them when the file is fine), `stand-still.service.ts`; used by `GET /api/blueprints` (`stand-still-rows.ts`) and the check-up |
 | Backend: whether HA would load a flow, and why not (0.17.2) | `flow-check.service.ts`, what HA does not check `trigger-variables.ts`; for everyone on an own blueprint `own/own-users.ts`; moving those that stay, all or none `own/own-switch.ts`; the frozen copies `own/own-copies.service.ts` |
 | Demo: blueprint files and HA's `blueprint/*` answers | `backend/src/demo/demo-blueprints.ts`, `demo/fake-ha/blueprints.ts` (also: a blueprint flow is refused without a required value and handed out filled in, like HA) |
 
@@ -1142,6 +1142,18 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   name }`), so the browser says it in its own words (`useWhyText`, `blueprints.why.*`) instead of
   HA's English.
   Not checked yet: `max_exceeded`, `trace`, `initial_state`, script `fields`, `icon`.
+- **Bringing an old config back gets the same lock** (0.17.3, Fund 80): "Version zurückholen" and
+  "Kürzlich gelöscht" write an old config back as it was. Its helper value was fine on the blueprint
+  back then; if a trigger reads that ingredient by now, the automation would be on and never start.
+  `VersionsService` asks `VersionRestoreGuard` (`versions/restore-guard.ts`) before it writes; the
+  blueprints module registers its rule there (`restore-check.service.ts`, the other way round would be a
+  module circle: editor → versions). The rule is `silentRefusalOf` with the config's own keys, so the
+  answer is the one of changing values: `422 BLUEPRINT_VALUE_FIXED_ONLY` or `BLUEPRINT_RUN_*_INVALID`,
+  nothing written, the entry stays in the trash. Without the blueprint, or one HomeAce cannot read,
+  HA decides, as before. One already on such a config (restored before 0.17.3, or the blueprint
+  changed in HA) is named by the check-up: `STAND_STILL_REASON.fixedOnly` (`stand-still.service.ts`
+  looks at automations whose filled-in `trigger_variables` in the snapshot use a function HA does not
+  compute there, `hasEarlyHelper`, and reads only those further), with "Wert eintragen".
 - **A broken version blocks nothing** (0.17.2, Fund 74): up to 0.17.1 a version with an empty template
   could be saved; its automations stood still, HA refused to move them onto a frozen copy of it, and
   so every later save failed, also the one that repaired it. Now an automation HA does not load on

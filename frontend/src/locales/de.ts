@@ -3445,6 +3445,8 @@ export default {
         needsInput: "Blueprint „{name}“ verlangt jetzt etwas Neues",
         unfinished: "In der Blueprint „{name}“ ist „{step}“ noch nicht ausgefüllt",
         refused: "Home Assistant lehnt ab, was die Blueprint „{name}“ hier ergibt",
+        fixedOnly:
+          "Ein Auslöser der Blueprint „{name}“ liest „{detail}“, hier steht dafür ein Helfer: startet nie",
         unknown: "Home Assistant lädt es mit der Blueprint „{name}“ nicht",
       },
       gone: "Benutzt, was es nicht mehr gibt:",
@@ -3468,6 +3470,8 @@ export default {
           "Home Assistant führt das nicht aus: In der Blueprint „{name}“ ist „{step}“ noch nicht ausgefüllt. Sobald der Schritt dort ausgefüllt und gespeichert ist, läuft es wieder.",
         refused:
           "Home Assistant führt das nicht aus: Es lehnt ab, was die Blueprint „{name}“ mit den Werten hier ergibt ({detail}). Prüf die Werte und die eigenen Schritte hier.",
+        fixedOnly:
+          "Home Assistant startet das nie, obwohl es an ist: Ein Auslöser der Blueprint „{name}“ liest „{detail}“, und dort rechnet Home Assistant keinen Helfer und keine Formel aus. Trag für „{detail}“ einen festen Wert ein und speichere, dann läuft es wieder.",
         unknown:
           "Home Assistant führt das nicht aus: Es hat das mit der Blueprint „{name}“ nicht geladen. Der Grund steht im Protokoll von Home Assistant.",
       },

@@ -6,9 +6,9 @@ import { apiFetch, apiPost } from "./api";
 export type CheckupKind =
   "standStill" | "gone" | "unavailable" | "failed" | "unused" | "stale" | "behind";
 
-/** Why a blueprint flow stands still (backend `STAND_STILL_REASON`). */
+/** Why a blueprint flow stands still (backend `STAND_STILL_REASON`; `fixedOnly` since 0.17.3). */
 export type StandStillReason =
-  "missing" | "broken" | "unfinished" | "needsInput" | "refused" | "unknown";
+  "missing" | "broken" | "unfinished" | "needsInput" | "refused" | "fixedOnly" | "unknown";
 
 /** The blueprint behind it (its file name when it is missing) and why. */
 export type StillBlueprint = {
@@ -17,7 +17,7 @@ export type StillBlueprint = {
   reason: StandStillReason;
   /** `unfinished`: the step of the blueprint that is not filled in. */
   step?: Pick<UnfinishedStep, "section" | "kind">;
-  /** `refused`: HA's own words. */
+  /** `refused`: HA's own words; `fixedOnly`: the ingredient a trigger reads. */
   detail?: string;
 };
 
