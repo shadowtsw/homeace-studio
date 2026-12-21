@@ -4,10 +4,34 @@ import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { Recipe } from "../../core/blueprints/recipe/recipe";
 import { catalogNeeds } from "../../core/blueprints/recipe/stepNeeds";
+import { withTriggerBridges } from "../../core/blueprints/recipe/triggerBridges";
 import { unfinishedSteps } from "../../core/blueprints/recipe/unfinished";
 import type { EditorService } from "../../editor/editor.service";
 import { blueprintTriggerNameUnknown } from "../blueprint-errors";
+import { requireAccepted } from "../blueprints.service";
+import type { BlueprintCheck } from "../check/blueprint-check";
+import type { BlueprintCheckerService } from "../check/blueprint-checker.service";
 import type { FlowCheckService } from "../flow-check.service";
+
+/**
+ * A recipe sent for an own blueprint as it is judged and saved: accepted by the worker, and an
+ * ingredient a trigger's formula reads bridged in `trigger_variables`, where HA finds it (0.17.3,
+ * Fund 92). The browser does the same in `forSaving`; a client that skips it got "gespeichert" and
+ * an automation that never started. Twice changes nothing: only a recipe the bridges move goes
+ * through the worker once more, for the YAML HA gets.
+ *
+ * @throws UnprocessableEntityException `BLUEPRINT_REFUSED` when the worker refuses it.
+ */
+export async function acceptedOwn(
+  checker: Pick<BlueprintCheckerService, "check">,
+  recipe: unknown,
+): Promise<Extract<BlueprintCheck, { isOk: true }>> {
+  const checked = requireAccepted(await checker.check({ recipe }));
+  const bridged = withTriggerBridges(checked.recipe);
+  return bridged === checked.recipe
+    ? checked
+    : requireAccepted(await checker.check({ recipe: bridged }));
+}
 
 /** Only HA's field names and targets are read from it, not its words. */
 const CATALOG_LANGUAGE = "en";

@@ -21,7 +21,7 @@ import { requireDescriptions, requirePlaceDescriptions } from "../../editor/desc
 import { EditorService } from "../../editor/editor.service";
 import { BlueprintFlowsService } from "../blueprint-flows.service";
 import { freePathFor, isOwnPath, ownPathFor } from "../blueprint-paths";
-import { BlueprintsService, requireAccepted } from "../blueprints.service";
+import { BlueprintsService } from "../blueprints.service";
 import { FlowCheckService } from "../flow-check.service";
 import { BlueprintCheckerService } from "../check/blueprint-checker.service";
 import type { BlueprintRef } from "../repositories/blueprint.repository";
@@ -56,7 +56,7 @@ import {
 } from "./own-plan";
 import { historyOfFile } from "./history-of-file";
 import { OwnLocksService } from "./own-locks.service";
-import { requireFinished } from "./own-finished";
+import { acceptedOwn, requireFinished } from "./own-finished";
 import { requireStayOn } from "./own-stay-on";
 import { isRefusal, switchStaying } from "./own-switch";
 import { judgeUsers, planRowOf, type JudgedUser, type JudgeOptions } from "./own-users";
@@ -106,8 +106,7 @@ export class OwnBlueprintsService {
    *   no free name is left.
    */
   async create({ recipe, note = "", fromEntityId, user }: CreateOwnOptions): Promise<OwnCreated> {
-    const check = await this.checker.check({ recipe });
-    const checked = requireAccepted(check);
+    const checked = await acceptedOwn(this.checker, recipe);
     requireOwnSourceUrl(recipe);
     await requireFinished({ recipe: checked.recipe, editor: this.editor, checks: this.checks });
     // Descriptions of blocks (Fund 17): those of the automation it was made from stay as they are
@@ -633,8 +632,7 @@ export class OwnBlueprintsService {
 
   /** A recipe for this domain, checked in the worker. */
   private async checkedFor(domain: BlueprintDomain, recipe: unknown) {
-    const check = await this.checker.check({ recipe });
-    const checked = requireAccepted(check);
+    const checked = await acceptedOwn(this.checker, recipe);
     requireOwnSourceUrl(recipe);
     if (checked.recipe.domain !== domain) {
       throw blueprintRefused([{ code: GATE_PROBLEM.unsupportedDomain, path: "blueprint.domain" }]);

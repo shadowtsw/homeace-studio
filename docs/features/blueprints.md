@@ -1111,7 +1111,11 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **A trigger's formula changed by hand finds the ingredient it reads** (0.17.2, Fund 77): HA computes
   it before `variables` exist, knows `trigger_variables` only and says nothing about a name that is
   not there: the automation is on and never starts. `forSaving` moves the bridge there on every save
-  and for its dialog (`withTriggerBridges`, `core/blueprints/recipe/triggerBridges.ts`). An
+  and for its dialog (`withTriggerBridges`, `core/blueprints/recipe/triggerBridges.ts`). The server
+  does the same since 0.17.3 (Fund 92, `acceptedOwn` in `own/own-finished.ts`, for making, the plan
+  and saving a version): a client that skipped `forSaving` got 200 and an automation that never
+  started. Twice changes nothing; only a recipe the bridges move goes through the worker once more,
+  for the YAML HA gets. An
   automation that gives this ingredient a helper ("{{ states('input_number.x') }}") would then stop:
   HA cannot set up its triggers and only logs it, `validate_config` does not notice. So
   `trigger-variables.ts` in the backend finds it, on every way onto such a version: saving a version

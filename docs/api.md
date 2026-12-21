@@ -1220,7 +1220,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   saving again with HA's current values as `base` overwrites on purpose. Without `base` the save
   overwrites, as before.
 - `POST /api/blueprints/own` `{ recipe, note?, fromEntityId? }` saves a recipe as an own blueprint (`BLUEPRINT_SAVED`, 201)
-  → the list row and `fileHash` (as under `/own/versions`). The recipe goes through the same check in the worker as a file; the path is
+  → the list row and `fileHash` (as under `/own/versions`). The recipe goes through the same check in the worker as a file; an
+  ingredient a trigger's formula reads is bridged in `trigger_variables` first, as the browser does (0.17.3, Fund 92; also
+  for `/own/plan` and `PUT /own`); the path is
   `homeace/<name>.yaml` or the first free `<name>_2.yaml` …, never over another file (frozen copies
   on record count as taken). Version 1. `note`: plain text, at most 500 characters. `fromEntityId`:
   the automation or script it was made from (same domain, else `400 VALIDATION_FAILED`), kept with
