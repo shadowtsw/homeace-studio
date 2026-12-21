@@ -10,6 +10,7 @@ import { useFlowUndoStore } from "@/stores/flowUndoStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { ChipEdit, FlowChange } from "@/types/editor";
+import { defaultsAskingFor } from "@/utils/blueprints/defaultAsks";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { ownPutBack, ownState } from "@/utils/blueprints/ownPutBack";
 import { plainCopy } from "@/utils/plainCopy";
@@ -85,6 +86,8 @@ export function useRecipeFlowEdit({
   const own = useOwnBlueprintStore();
   const toasts = useToastStore();
   const flowUndo = useFlowUndoStore();
+  const quotedList = (names: string[]): string =>
+    names.map((name) => t("blueprints.own.quoted", { name })).join(", ");
 
   // "Rückgängig" ends with the draft, in its store (`ownBlueprintStore.endUndo`). Without a draft the
   // steps of a place go back through this page, so it ends with the page
@@ -98,16 +101,19 @@ export function useRecipeFlowEdit({
   function onFlowChange(change: FlowChange): void {
     const current = draft();
     if (!current) return;
-    const isRemoval = removedPartOf(change) !== null;
-    const before = isRemoval ? ownState(current) : null;
+    const removed = removedPartOf(change);
+    const before = removed ? ownState(current) : null;
+    // A trigger only a default asks for: said before it goes (Session 109, gap 2)
+    const asked = removed ? askedText(plainCopy(current.recipe), removed.path.join(".")) : "";
     const newBlock = change.type === "insert" ? newBlockId(current.recipe, change.listPath) : null;
     const dropped = own.changeFlow(current, change);
     if (marked.value && !byKey.value.has(marked.value)) marked.value = null;
     if (markedFixed.value && valueAt(current.recipe.flow, markedFixed.value) === undefined) {
       markedFixed.value = null;
     }
-    const names = dropped.map((item) => t("blueprints.own.quoted", { name: item.name })).join(", ");
-    const note = names === "" ? undefined : t("blueprints.own.droppedWithStep", { names });
+    const names = quotedList(dropped.map((item) => item.name));
+    const droppedNote = names === "" ? "" : t("blueprints.own.droppedWithStep", { names });
+    const note = [droppedNote, asked].filter(Boolean).join(" ") || undefined;
     // "Gelöscht" names what went along: "Rückgängig" in it brings both back
     if (note && !before) toasts.show({ text: note, tone: "info" });
     flowUndo.changed({
@@ -130,17 +136,26 @@ export function useRecipeFlowEdit({
     }
   }
 
-  /** "Löschen" of a step names what leaves the recipe with it. */
+  /** „Die Vorgabe von „Danach“ fragt nach seiner ID …“, or "" (Session 109, gap 2). */
+  function askedText(recipe: Recipe, blockId: string): string {
+    const places = defaultsAskingFor(recipe, blockId);
+    if (places.length === 0) return "";
+    return t("blueprints.own.removeAsked", { names: quotedList(places) }, places.length);
+  }
+
+  /** "Löschen" of a step names what leaves the recipe with it, and a default left asking for it. */
   function removeNote(block: { id: string }): string | null {
     const current = draft();
     if (!current) return null;
-    const gone = onlyUsedIn(plainCopy(current.recipe), block.id);
-    if (gone.length === 0) return null;
-    return t(
-      "blueprints.own.removeNote",
-      { names: gone.map((item) => t("blueprints.own.quoted", { name: item.name })).join(", ") },
-      gone.length,
-    );
+    const recipe = plainCopy(current.recipe);
+    const gone = onlyUsedIn(recipe, block.id).map((item) => item.name);
+    const notes = [
+      gone.length > 0
+        ? t("blueprints.own.removeNote", { names: quotedList(gone) }, gone.length)
+        : "",
+      askedText(recipe, block.id),
+    ].filter(Boolean);
+    return notes.length > 0 ? notes.join(" ") : null;
   }
 
   /** Things of the recipe a value editor of this kind can take. */

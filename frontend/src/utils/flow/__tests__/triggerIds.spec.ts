@@ -17,6 +17,7 @@ const triggerIds: FlowTexts["triggerIds"] = {
   formulaKeeps: (ids) =>
     t("flow.triggerId.formulaKeeps", { ids: ids.map((id) => `„${id}“`).join(", ") }, ids.length),
   inDefaults: (names) => t("flow.triggerId.inDefaults", { names: names.join(", ") }, names.length),
+  ownStepsElsewhere: (names) => t("flow.triggerId.ownStepsElsewhere", { names: names.join(", ") }),
 };
 const base = {
   titles: { trigger: "Ausgelöst durch", state: "Zustand ändert sich", time: "Uhrzeit" },

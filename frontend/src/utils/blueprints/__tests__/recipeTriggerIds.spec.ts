@@ -25,6 +25,7 @@ const texts = {
     usedBy: (count: number) => `von ${count} benutzt`,
     formulaKeeps: (ids: string[]) => `Formel behält ${ids.join(", ")}`,
     inDefaults: (places: string[]) => `Vorgabe von ${places.join(", ")}`,
+    ownStepsElsewhere: (places: string[]) => `Eigene in ${places.join(", ")} ziehen nicht mit`,
   },
 } as unknown as FlowTexts;
 
@@ -149,6 +150,27 @@ describe("trigger IDs in a blueprint's flow (0.17.0, G2)", () => {
       { value: "an", sub: "ID an" },
       { value: "1", sub: "ID 1" },
     ]);
+  });
+
+  it("says that own steps of automations in a place do not follow the ID (Session 109, gap 1)", () => {
+    const flow = recipeDisplayFlow({
+      recipe,
+      entityNames: {},
+      catalog: null,
+      texts,
+      ownStepsElsewhere: ["Danach", "Zum Schluss"],
+    });
+
+    // A trigger with an ID (rename, take away) and one without (give it one: its number goes)
+    expect(flow.triggers[0]?.idChip?.edit?.note).toContain(
+      "Eigene in Danach, Zum Schluss ziehen nicht mit",
+    );
+    expect(flow.triggers[1]?.addable.at(-1)?.note).toBe(
+      "Eigene in Danach, Zum Schluss ziehen nicht mit",
+    );
+    // Without automations on it, or places of that kind, nothing to say
+    const alone = recipeDisplayFlow({ recipe, entityNames: {}, catalog: null, texts });
+    expect(alone.triggers[1]?.addable.at(-1)?.note).toBeUndefined();
   });
 
   it("shows a place for own triggers grey with the reason, and gives it no ID (Session 110, finding 3)", () => {

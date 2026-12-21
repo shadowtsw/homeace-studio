@@ -53,7 +53,7 @@ const ASSUMED: Record<string, Record<string, unknown>> = {
 };
 
 /** Fields HA takes only one of: what a state is, and what it is not. */
-const OPPOSITE: Record<string, string> = {
+export const OPPOSITE: Record<string, string> = {
   from: "not_from",
   to: "not_to",
   not_from: "from",
@@ -61,7 +61,7 @@ const OPPOSITE: Record<string, string> = {
 };
 const NEGATED_PREFIX = "not_";
 /** Fields where `null` is a value: HA's "any state", and a response that is cleared. */
-const NULL_FIELDS = new Set(["from", "to", "set_conversation_response"]);
+export const NULL_FIELDS = new Set(["from", "to", "set_conversation_response"]);
 
 export type ClassicFields = {
   raw: Raw;

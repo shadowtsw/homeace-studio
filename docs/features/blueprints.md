@@ -464,7 +464,14 @@ reads an ingredient through its bridge variable (`states(temperatur)`); when tha
 with the steps, its bridge goes too, so `slotValues` puts a `variables` step in front that gives the
 variable the entity it had (review 16.12., finding 12). The dialog then says "läuft danach anders"
 (one step more), never "genau wie jetzt". While filling in, a place with a default says "Leer gelassen:
-„…“" on its tile.
+„…“" on its tile. **A filled place names its steps** (0.17.3, owner 17.12.: „bei 20 platzhaltern wirds
+schwierig sich an alle zu erinnern“): the tile shows the title of its first step as the flow titles it,
+„Script-Arbeitszimmer-Licht-Mittel“, with several „…“ und 2 weitere, and the hint on hovering names
+every step (like a thing tile's names, Fund 60); an empty place without a default keeps "eigene
+Schritte". No field of its own: `useStepWords.placeText` through `SLOT_STEPS.stepsText` into
+`useFillValueText` (filling in, the values of an automation, the tile's window); the words of device
+blocks among the steps load with the page (`stepsOfPlaces`). Outside a recipe page (the list
+"Zutaten" of the fill list) the count stays ("2 eigene Schritte").
 
 **Editing an own blueprint** (E, E2): the recipe page of an own blueprint is editable at once
 (`ownBlueprint.draftFor`). The flow uses the app's flow editor on the marker flow; each change goes
@@ -1422,8 +1429,19 @@ in (one with a formula comes back reading a variable).
   (`missingPaths` of `toDisplayFlow`; `classicValues.ts`, `askingChip` in `fieldChips.ts`). Without one
   only "Verwerfen" helped. A `null` in any other flow stays as it was. `ownBlueprintFill.spec.ts` has
   the kinds of places. The window starts as for a field not set, and "Übernehmen" takes also what it
-  starts with (`ChipEdit.isAsked`). Without a field stay places HomeAce makes no ingredient of, in files
-  changed by hand: a part of a duration (`delay: {minutes: !input x}`), a single step instead of a list. The automation's places of a new blueprint (`origins`,
+  starts with (`ChipEdit.isAsked`). **Places HomeAce makes no ingredient of** (0.17.3, rest of Session
+  114), in files written by hand: a part of a duration (`delay: {minutes: !input x}`), a step written
+  alone instead of in a list (`sequence: {delay: !input x}`, the flow view shows no block for it), a
+  value inside nested data (`rgb_color: [!input r, 0, 0]`). `withMissingFields`
+  (`utils/blueprints/missingFields.ts`, called by `useRecipeFlow`) gives each missing path no chip
+  asks for a chip on its innermost block (a whole list written as one step: the first block of its
+  list), named and edited like the ingredient that stood there (`was`), writing exactly at the path;
+  so it has its tile under "Fest eingestellt" too. The duration's own chip beside it is unchanged.
+  `followSet` ends a missing value also when a value set above it fills it (the whole duration given
+  again; the same whole with the part still `null` keeps it), when a `null` HA reads as a value is
+  set (`NULL_FIELDS`: "beliebiger Zustand"), and when it was cleared because its opposite field got
+  the value ("ist nicht": `not_to` written, `to` taken out; `OPPOSITE`). A value cleared otherwise
+  stays missing. `ownBlueprintFillByHand.spec.ts` has these places. The automation's places of a new blueprint (`origins`,
   counter-review G14) follow the same way, into the default of a place (`@<key>.0.delay`) and
   back; a copied step keeps them too. Their marks stand only on plain values
   (`canCarryMark`): never on a formula or an `!input` (`dropUnused` reads them), `null` (HA's

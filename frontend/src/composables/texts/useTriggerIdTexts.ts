@@ -16,6 +16,7 @@ export function useTriggerIdTexts(): TriggerIdTexts & { taken: (sentences: strin
     formulaKeeps: (ids) => t("flow.triggerId.formulaKeeps", { ids: listed(ids) }, ids.length),
     inDefaults: (places) =>
       t("flow.triggerId.inDefaults", { names: listed(places) }, places.length),
+    ownStepsElsewhere: (places) => t("flow.triggerId.ownStepsElsewhere", { names: listed(places) }),
     taken: (sentences) => t("flow.triggerId.taken", { names: listed(sentences) }, sentences.length),
   };
 }

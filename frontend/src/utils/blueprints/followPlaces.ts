@@ -1,5 +1,6 @@
-import { isEmptyValue } from "@/core/blueprints/import/tree";
+import { isEmptyValue, valueAt } from "@/core/blueprints/import/tree";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
+import { NULL_FIELDS, OPPOSITE } from "@/utils/flow/toDisplayFlow/classicChips";
 import { plainCopy } from "@/utils/plainCopy";
 
 import { marksIn, marksInDefaults, putAt, unmarked } from "./followMarks";
@@ -93,19 +94,44 @@ export function followPlaces<W extends { paths: string[] }, T>(
   return done.out;
 }
 
+const isNoValue = (value: unknown): boolean => value === null || value === "";
+
+/** Whether the opposite field of a path ("nicht zu" for "zu") holds a value now. */
+function isInOpposite(recipe: Recipe, path: string): boolean {
+  const parts = path.split(".");
+  const opposite = OPPOSITE[parts.pop() ?? ""];
+  return (
+    opposite !== undefined && !isEmptyValue(valueAt(recipe.flow, [...parts, opposite].join(".")))
+  );
+}
+
 /**
- * A value of the flow set on its own, no step moving: filled, it is no longer missing. Taken out
- * (`undefined`: "Sonst" removed, 0.17.0 Fund 39), what stood inside it goes along, so a fixed
- * value of a step that is gone neither stays missing (and blocks saving) nor opens again.
+ * A value of the flow set on its own, no step moving: filled, it is no longer missing, and neither
+ * is a part of it the new value fills (a whole duration given for its missing minutes, 0.17.3). A
+ * `null` HA reads as a value counts ("beliebiger Zustand"). Taken out (`undefined`: "Sonst"
+ * removed, 0.17.0 Fund 39), what stood inside it goes along, so a fixed value of a step that is
+ * gone neither stays missing (and blocks saving) nor opens again. A value cleared itself stays
+ * missing, unless it went to its opposite field: "ist nicht" writes `not_to` and takes out `to`
+ * (0.17.3).
  */
 export function followSet<W extends { paths: string[] }>(
   draft: PlacesByPath<W>,
   { path, value }: { path: string; value: unknown },
 ): void {
-  if (!isEmptyValue(value)) draft.missing = draft.missing.filter((item) => item !== path);
+  const isNullValue = value === null && NULL_FIELDS.has(path.split(".").at(-1) ?? "");
+  const below = (item: string): string | null =>
+    item.startsWith(`${path}.`) ? item.slice(path.length + 1) : null;
+  if (!isEmptyValue(value) || isNullValue) {
+    const isFilled = (item: string): boolean => {
+      const rest = below(item);
+      return item === path || (rest !== null && !isNoValue(valueAt(value, rest)));
+    };
+    draft.missing = draft.missing.filter((item) => !isFilled(item));
+  }
   if (value !== undefined) return;
-  const isKept = (item: string): boolean => !item.startsWith(`${path}.`);
-  draft.missing = draft.missing.filter(isKept);
+  const isKept = (item: string): boolean => below(item) === null;
+  const isMoved = (item: string): boolean => item === path && isInOpposite(draft.recipe, path);
+  draft.missing = draft.missing.filter((item) => isKept(item) && !isMoved(item));
   draft.was = Object.fromEntries(
     Object.entries(draft.was).map(([key, item]) => [
       key,

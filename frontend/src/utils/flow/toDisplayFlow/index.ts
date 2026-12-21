@@ -46,6 +46,8 @@ export type ToDisplayFlowOptions = {
   placeDefaults?: PlaceDefault[];
   /** Places where an own blueprint waits for a value ("Fest" without one), dotted; none elsewhere. */
   missingPaths?: readonly string[];
+  /** An own blueprint in use: its places for own steps, whose steps never follow an ID. */
+  ownStepsElsewhere?: string[];
 };
 
 /**
@@ -65,6 +67,7 @@ export function toDisplayFlow({
   deviceWords = {},
   placeDefaults = [],
   missingPaths = [],
+  ownStepsElsewhere = [],
 }: ToDisplayFlowOptions): DisplayFlow {
   const config = flow.config;
   const mode = asText(config.mode) ?? DEFAULT_MODE;
@@ -119,6 +122,7 @@ export function toDisplayFlow({
       : {
           formulas: templatesOf([config, placeDefaults.map((item) => item.value)]),
           defaults: placeDefaults,
+          ownStepsElsewhere,
         };
   const parts = use ? withTriggerIds({ parts: blocks, texts, use }) : blocks;
 

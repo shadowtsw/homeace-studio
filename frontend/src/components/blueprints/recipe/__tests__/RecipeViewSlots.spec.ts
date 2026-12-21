@@ -2,12 +2,14 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { reactive } from "vue";
+import { h, reactive } from "vue";
 import { createI18n } from "vue-i18n";
 
+import FillValue from "@/components/blueprints/fill/FillValue.vue";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
-import type { DeviceWords } from "@/types/editor";
+import { useLookupsStore } from "@/stores/lookupsStore";
+import type { DeviceWords, EntityOption } from "@/types/editor";
 
 import RecipeView from "../RecipeView.vue";
 
@@ -78,5 +80,66 @@ describe("a place with steps as its default, from a reactive recipe (0.17-Fund 1
 
     expect(errors).toEqual([]);
     expect(wrapper.text()).toContain("Leer gelassen: „");
+  });
+});
+
+describe("a place's tile names its steps (0.17.3, owner 17.12.)", () => {
+  const scripts: [string, string][] = [
+    ["script.arbeitszimmer_mittel", "Script-Arbeitszimmer-Licht-Mittel"],
+    ["script.flur_aus", "Flur aus"],
+    ["script.kueche_an", "Küche an"],
+  ];
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    useLookupsStore().entities = scripts.map(([entityId, name]) => ({
+      entityId,
+      name,
+    })) as unknown as EntityOption[];
+  });
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  /** The fill page: the tile's value line is a FillValue in the slot of RecipeView. */
+  function tileOf(value: unknown) {
+    const recipe = recipeWithDefault();
+    const wrapper = mount(RecipeView, {
+      props: {
+        recipe,
+        flowId: "fill:automation:homeace/taste.yaml",
+        isTechnicalDetailsVisible: false,
+        values: { taste_1_kurz: value },
+        isFilling: true,
+      },
+      slots: {
+        value: ({ ingredient }: { ingredient: Ingredient }) =>
+          h(FillValue, { ingredient, value, names: {} }),
+      },
+      attachTo: document.body,
+      global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+    });
+    return wrapper.get(".fill-value__text");
+  }
+  const run = (entityId: string) => ({ action: entityId });
+
+  it("shows the name of its one step instead of „1 eigener Schritt“", async () => {
+    const tile = tileOf([run("script.arbeitszimmer_mittel")]);
+    await flushPromises();
+    expect(tile.text()).toContain("Script-Arbeitszimmer-Licht-Mittel");
+    expect(tile.text()).not.toContain("eigener Schritt");
+  });
+
+  it("names the first of several and counts the rest; the hint names every one", async () => {
+    const tile = tileOf(scripts.map(([entityId]) => run(entityId)));
+    await flushPromises();
+    expect(tile.text()).toMatch(/^„[^“]*Script-Arbeitszimmer-Licht-Mittel[^“]*“ und 2 weitere$/);
+    const hint = tile.attributes("title") ?? "";
+    for (const [, name] of scripts) expect(hint).toContain(name);
+  });
+
+  it("takes one step alone as HA does", async () => {
+    const tile = tileOf(run("script.flur_aus"));
+    await flushPromises();
+    expect(tile.text()).toContain("Flur aus");
   });
 });

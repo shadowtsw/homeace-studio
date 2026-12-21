@@ -166,6 +166,11 @@ export type TriggerIdUse = {
   formulas: string[];
   /** The defaults of a blueprint's places: their steps are shown nowhere in the flow. */
   defaults: PlaceDefault[];
+  /**
+   * The places for own steps (conditions, actions) of an own blueprint automations use, by name:
+   * the steps they put there ask for IDs by text and never follow (Session 109, gap 1).
+   */
+  ownStepsElsewhere?: string[];
 };
 
 /** The default of a blueprint's place, by the place's name. */

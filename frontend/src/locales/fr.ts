@@ -530,6 +530,8 @@ const fr: MessageSchema = {
         "Une formule lit l’ID : là, {ids} reste tel quel. | Une formule lit les ID : là, {ids} restent tels quels.",
       inDefaults:
         "La valeur par défaut de {names} demande cet ID. | Les valeurs par défaut de {names} demandent cet ID.",
+      ownStepsElsewhere:
+        "Les étapes propres dans {names} ne suivent pas : si une automatisation de ce blueprint y demande cet ID, elles ne s’exécutent plus.",
       taken:
         "{names} a déjà cet ID. Les conditions valent alors pour les deux. | {names} ont déjà cet ID. Les conditions valent alors pour tous.",
     },
@@ -829,6 +831,8 @@ const fr: MessageSchema = {
     },
     edit: {
       apply: "Appliquer",
+      changedInHa:
+        "Non appliqué : le déroulement a été modifié entre-temps dans Home Assistant. Rouvre cet endroit.",
       remove: "Retirer",
       search: "Rechercher …",
       nothingFound: "Aucun résultat",
@@ -2183,6 +2187,8 @@ const fr: MessageSchema = {
       },
       droppedWithStep: "{names} est parti avec l'étape.",
       removeNote: "{names} disparaît aussi. | {names} disparaissent aussi.",
+      removeAsked:
+        "La valeur par défaut de {names} demande son ID : ensuite, aucun déclencheur ne l’a plus. | Les valeurs par défaut de {names} demandent son ID : ensuite, aucun déclencheur ne l’a plus.",
       newIngredient: "Nouvel ingrédient",
       newIngredientSub: "Obligatoire : chaque automatisation branche son propre appareil",
       whichIngredient: "Quel ingrédient pour « {what} » ?",

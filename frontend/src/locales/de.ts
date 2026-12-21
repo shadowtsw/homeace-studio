@@ -529,6 +529,8 @@ export default {
       /** Conditions in the default of a blueprint's place, shown nowhere in the flow. */
       inDefaults:
         "Die Vorgabe von {names} fragt nach dieser ID. | Die Vorgaben von {names} fragen nach dieser ID.",
+      ownStepsElsewhere:
+        "Eigene Schritte in {names} ziehen nicht mit: Fragt eine Automation aus dieser Blueprint dort nach dieser ID, laufen sie danach nicht mehr.",
       taken:
         "Diese ID hat schon {names}. Bedingungen gelten dann für beide. | Diese ID haben schon {names}. Bedingungen gelten dann für alle.",
     },
@@ -829,6 +831,8 @@ export default {
     },
     edit: {
       apply: "Übernehmen",
+      changedInHa:
+        "Nicht übernommen: Der Ablauf wurde inzwischen in Home Assistant geändert. Öffne die Stelle noch einmal.",
       remove: "Entfernen",
       search: "Suchen …",
       nothingFound: "Nichts gefunden",
@@ -2165,6 +2169,8 @@ export default {
       },
       droppedWithStep: "Mit dem Schritt ist auch {names} weg.",
       removeNote: "Damit fällt auch {names} weg. | Damit fallen auch {names} weg.",
+      removeAsked:
+        "Die Vorgabe von {names} fragt nach seiner ID: danach hat kein Auslöser mehr diese ID. | Die Vorgaben von {names} fragen nach seiner ID: danach hat kein Auslöser mehr diese ID.",
       newIngredient: "Neue Zutat",
       newIngredientSub: "Pflicht: jede Automation schließt ihr eigenes Gerät an",
       whichIngredient: "Welche Zutat für „{what}“?",

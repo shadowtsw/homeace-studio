@@ -1,6 +1,7 @@
 import { useI18n } from "vue-i18n";
 
 import { defaultSteps } from "@/core/blueprints/recipe/ownEdit";
+import { listOfSteps } from "@/core/blueprints/recipe/placeSteps";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import { slotListKey, type SlotListKey } from "@/utils/blueprints/slotSteps";
 import { deviceDomainsIn, toDisplayFlow } from "@/utils/flow/toDisplayFlow";
@@ -10,6 +11,8 @@ import { useFlowDisplayOptions } from "./useRecipeFlow";
 
 /** At most this many steps are named; the rest is counted ("und 2 weitere"). */
 const NAMED_STEPS = 2;
+/** A place's tile names its first step only (owner's form, Fahrplan 0.17.3): „…“ und 2 weitere. */
+const NAMED_ON_TILE = 1;
 
 /**
  * Steps in words, the way the flow view titles them (0.17-Fund 15): the default of a place for own
@@ -39,14 +42,14 @@ export function useStepWords(stepsOf: () => unknown[]) {
     return flow[listKey].map((block) => block.title);
   }
 
-  /** „Skript … ausführen“, „Licht an“ und 1 weiterer; "" for none. */
-  function titlesText(titles: string[]): string {
+  /** „Skript … ausführen“, „Licht an“ und 1 weiterer; "" for none. `count`: how many are named. */
+  function titlesText(titles: string[], count = NAMED_STEPS): string {
     if (titles.length === 0) return "";
     const named = titles
-      .slice(0, NAMED_STEPS)
+      .slice(0, count)
       .map((title) => t("blueprints.own.quoted", { name: title }))
       .join(", ");
-    const more = titles.length - NAMED_STEPS;
+    const more = titles.length - count;
     return more > 0 ? t("blueprints.own.slot.andMore", { steps: named, count: more }, more) : named;
   }
 
@@ -64,5 +67,20 @@ export function useStepWords(stepsOf: () => unknown[]) {
     return steps ? t("blueprints.own.slot.leftEmpty", { steps }) : null;
   }
 
-  return { titlesOf, titlesText, stepsText, leftEmptyText };
+  /**
+   * The steps a place holds now, named as the flow titles them (0.17.3, owner 17.12.: „bei 20
+   * platzhaltern wirds schwierig sich an alle zu erinnern“); `isAll` names every one. null for none.
+   */
+  function placeText(
+    ingredient: Ingredient | undefined,
+    value: unknown,
+    isAll = false,
+  ): string | null {
+    const listKey = ingredient ? slotListKey(ingredient) : null;
+    if (!listKey) return null;
+    const titles = titlesOf(listOfSteps(plainCopy(value ?? null)), listKey);
+    return titlesText(titles, isAll ? titles.length : NAMED_ON_TILE) || null;
+  }
+
+  return { titlesOf, titlesText, stepsText, leftEmptyText, placeText };
 }

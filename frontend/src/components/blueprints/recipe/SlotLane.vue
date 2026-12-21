@@ -87,10 +87,11 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const { laneId, ingredient, catalog, displayFlow, blocks, add, blockId, setSteps } = useLaneFlow({
-  slotKey: () => props.slotKey,
-  slots: inject(SLOT_STEPS, null),
-});
+const { laneId, ingredient, catalog, displayFlow, idFlow, blocks, add, blockId, setSteps } =
+  useLaneFlow({
+    slotKey: () => props.slotKey,
+    slots: inject(SLOT_STEPS, null),
+  });
 
 function onChange(change: FlowChange): void {
   // First: it keeps the folds of a deleted step for "Rückgängig"
@@ -110,6 +111,7 @@ const { openEdit, openMenu, blockMenus, closeAndEmit, close, apply, applyArea } 
   onChange,
   onDescribe: startDescribing,
   onMoveTo: (options) => blockDrop.openMoveMenu(options),
+  flow: idFlow,
 });
 
 const isEditable = ref(true);
