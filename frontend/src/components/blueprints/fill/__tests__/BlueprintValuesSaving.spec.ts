@@ -9,6 +9,7 @@ import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import type { Raw } from "@/core/blueprints/import/tree";
 import { emptyRecipe, INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
+import { ApiError } from "@/services/api";
 import {
   fetchBlueprintValues,
   saveBlueprintValues,
@@ -142,7 +143,11 @@ describe("BlueprintValuesView: edited on while saving (0.17.1)", () => {
     await page.save();
     await page.finish();
 
-    expect(saveBlueprintValues).toHaveBeenCalledWith({ entityId: ID, values: { wait: 2 } });
+    expect(saveBlueprintValues).toHaveBeenCalledWith({
+      entityId: ID,
+      values: { wait: 2 },
+      base: { wait: 1, lights: { entity_id: [] } },
+    });
     expect(page.shown()).toEqual({ wait: 2 });
   });
 
@@ -155,6 +160,7 @@ describe("BlueprintValuesView: edited on while saving (0.17.1)", () => {
     expect(vi.mocked(saveBlueprintValues).mock.calls[0]?.[0]).toEqual({
       entityId: ID,
       values: { wait: 2 },
+      base: { wait: 1 },
     });
     expect(shown()).toEqual({ wait: 2, other: 9 });
     expect(useDraftsStore().blueprintValues[ID]).toMatchObject({ base: { wait: 2 } });
@@ -165,6 +171,7 @@ describe("BlueprintValuesView: edited on while saving (0.17.1)", () => {
     expect(vi.mocked(saveBlueprintValues)).toHaveBeenLastCalledWith({
       entityId: ID,
       values: { wait: 2, other: 9 },
+      base: { wait: 2 },
     });
     expect(wrapper.findComponent(SaveFooter).exists()).toBe(false);
   });
@@ -260,5 +267,58 @@ describe("BlueprintValuesView: edited on while saving (0.17.1)", () => {
 
     expect(shown()).toEqual({ wait: 2, other: 9 });
     expect(useDraftsStore().blueprintValues[ID]).toMatchObject({ base: { wait: 2 } });
+  });
+});
+
+describe("BlueprintValuesView: changed in Home Assistant meanwhile (0.17.3, Fund 65)", () => {
+  const changedInHa = () => new ApiError("FLOW_CHANGED_IN_HA", 409, { params: { entityId: ID } });
+  const footerNote = (wrapper: ReturnType<typeof setUp>) =>
+    wrapper.findComponent(SaveFooter).props("note");
+
+  it("HA's values changed: nothing saved, HA's load quietly, the edits stay, the save line says so", async () => {
+    const wrapper = setUp();
+    await flushPromises();
+    wrapper.findComponent(RecipeView).vm.$emit("set-value", "wait", 2);
+    await flushPromises();
+    vi.mocked(saveBlueprintValues).mockRejectedValueOnce(changedInHa());
+    vi.mocked(fetchBlueprintValues).mockResolvedValue(storedWith({ wait: 5 }));
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+
+    // Sent with the values the edits started from
+    expect(saveBlueprintValues).toHaveBeenCalledWith({
+      entityId: ID,
+      values: { wait: 2 },
+      base: { wait: 1 },
+    });
+    expect(wrapper.findComponent(RecipeView).props("values")).toEqual({ wait: 2 });
+    expect(footerNote(wrapper)).toBe(de.save.remoteChanged);
+    expect(useToastStore().toasts.filter((toast) => toast.tone === "error")).toEqual([]);
+
+    // Saving again overwrites what HA has now, on purpose
+    vi.mocked(saveBlueprintValues).mockResolvedValueOnce([]);
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    expect(saveBlueprintValues).toHaveBeenLastCalledWith({
+      entityId: ID,
+      values: { wait: 2 },
+      base: { wait: 5 },
+    });
+    expect(wrapper.findComponent(SaveFooter).exists()).toBe(false);
+  });
+
+  it("HA's values cannot be read after the refusal: a toast with its text says it", async () => {
+    const wrapper = setUp();
+    await flushPromises();
+    wrapper.findComponent(RecipeView).vm.$emit("set-value", "wait", 2);
+    await flushPromises();
+    vi.mocked(saveBlueprintValues).mockRejectedValueOnce(changedInHa());
+    vi.mocked(fetchBlueprintValues).mockRejectedValue(new Error("offline"));
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+
+    // The toast shows the text of the refusal (here without the catalog: its fallback)
+    expect(useToastStore().toasts.filter((toast) => toast.tone === "error")).toHaveLength(1);
+    expect(wrapper.findComponent(RecipeView).props("values")).toEqual({ wait: 2 });
   });
 });

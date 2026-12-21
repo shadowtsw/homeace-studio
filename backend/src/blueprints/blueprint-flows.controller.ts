@@ -4,14 +4,14 @@ import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { HaUser } from "../preferences/ha-user";
 import { HaUserParam } from "../preferences/ha-user.decorator";
-import {
-  BlueprintFlowsService,
-  type BlueprintValues,
-  type CreatedFromBlueprint,
-  type ValueWarning,
-} from "./blueprint-flows.service";
+import type { BlueprintValues, CreatedFromBlueprint, ValueWarning } from "./blueprint-flows.model";
+import { BlueprintFlowsService } from "./blueprint-flows.service";
 import { BLUEPRINTS_ROUTE } from "./blueprints.constants";
-import { BlueprintValuesDto, CreateFromBlueprintDto, RunningFlowsDto } from "./dto/blueprint.dto";
+import {
+  ChangeBlueprintValuesDto,
+  CreateFromBlueprintDto,
+  RunningFlowsDto,
+} from "./dto/blueprint.dto";
 
 /** Automations and scripts made from a blueprint (docs/api.md, "Blueprints"). */
 @Controller(`${BLUEPRINTS_ROUTE}/flows`)
@@ -37,14 +37,14 @@ export class BlueprintFlowsController {
     return this.blueprintFlows.values(entityId);
   }
 
-  /** Replaces all values (A4); a run in progress ends. */
+  /** Replaces all values (A4); a run in progress ends. Changed in HA since `base`: 409. */
   @Put(":entityId/values")
   @ResponseMessage(MESSAGE_ID.blueprintValuesSaved)
   changeValues(
     @Param("entityId") entityId: string,
-    @Body() dto: BlueprintValuesDto,
+    @Body() dto: ChangeBlueprintValuesDto,
     @HaUserParam() user: HaUser | undefined,
   ): Promise<ValueWarning[]> {
-    return this.blueprintFlows.changeValues({ entityId, values: dto.values, user });
+    return this.blueprintFlows.changeValues({ entityId, values: dto.values, base: dto.base, user });
   }
 }

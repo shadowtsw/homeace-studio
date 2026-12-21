@@ -24,8 +24,11 @@ import { HaBlueprintRepository } from "../repositories/ha-blueprint.repository";
 import { MemoryOwnHistoryRepository } from "../repositories/own-history.repository";
 import type { StandStill } from "../stand-still";
 import type { BlueprintStandStillService } from "../stand-still.service";
+import { withTriggerBridges } from "../../core/blueprints/recipe/triggerBridges";
+import { frozenRecipe } from "./frozen-copy";
 import { addOwnVersion, withCopy } from "./own-history";
 import { OwnBlueprintsService } from "./own-blueprints.service";
+import { OwnLocksService } from "./own-locks.service";
 import { OwnCopiesService } from "./own-copies.service";
 
 const DOMAIN = "automation" as const;
@@ -52,6 +55,8 @@ function setup() {
     new HaEditorRepository(ha, rest),
     versions as unknown as VersionsService,
   );
+  const histories = new MemoryOwnHistoryRepository();
+  const locks = new OwnLocksService(histories, editor);
   const flows = new BlueprintFlowsService(
     blueprints,
     new HomeFactsService(ha),
@@ -59,8 +64,8 @@ function setup() {
     editor,
     {} as EntriesService,
     new FlowCheckService(repository),
+    locks,
   );
-  const histories = new MemoryOwnHistoryRepository();
   /** Flows standing still (the check-up's list); none unless a test says so. */
   const standing: StandStill[] = [];
   const own = new OwnBlueprintsService(
@@ -73,6 +78,7 @@ function setup() {
     { find: () => Promise.resolve(standing) } as unknown as BlueprintStandStillService,
     new FlowCheckService(repository),
     new OwnCopiesService(blueprints, checker, histories),
+    locks,
   );
   const save = jest.spyOn(blueprints, "save");
 
@@ -579,5 +585,102 @@ describe("a trigger's formula that reads a name HA does not know there (0.17.3, 
     const next = await recipe({ triggers: [reads("nobody_knows")] });
     jest.spyOn(repository, "renderError").mockRejectedValue(new HaTimeoutError("render_template"));
     expect((await own.plan({ domain: DOMAIN, path: MAIN, recipe: next })).unknownName).toBeNull();
+  });
+});
+
+describe("a trigger's formula reads an ingredient bridged only in variables (0.17.3, Fund 92)", () => {
+  const LIMIT = {
+    key: "limit",
+    name: "Limit",
+    description: "",
+    selector: { kind: "number" as const, options: { min: 0, max: 100 } },
+    field: "number" as const,
+    role: "optional" as const,
+    default: 50,
+    section: null,
+    bridges: [{ variable: "limit" }],
+  };
+  const reads = {
+    trigger: "template",
+    value_template: "{{ states('input_number.living_room_target') | float(0) > limit }}",
+  };
+  /** The recipe as a client sends it that skips the browser's `forSaving`. */
+  async function handTyped(recipe: () => Promise<Recipe>): Promise<Recipe> {
+    const base = await recipe();
+    const flow = { ...base.flow, triggers: [...(base.flow.triggers as object[]), reads] };
+    return { ...base, ingredients: [...base.ingredients, LIMIT], flow };
+  }
+  const bridgesIn = async (blueprints: BlueprintsService, path: string) => {
+    const view = await blueprints.read({ domain: DOMAIN, path });
+    if (!view.checked.isOk) throw new Error("refused");
+    return view.checked.recipe.ingredients.find((item) => item.key === "limit")?.bridges;
+  };
+
+  it("is saved where HA finds it: in trigger_variables, once, as the browser saves it", async () => {
+    const { own, blueprints, recipe } = setup();
+    const created = await own.create({ recipe: await handTyped(recipe) });
+    expect(await bridgesIn(blueprints, created.path)).toEqual([
+      { variable: "limit", isTriggerVariable: true },
+    ]);
+
+    await own.update({ ...NEXT, path: created.path, recipe: await handTyped(recipe), stayOn: [] });
+    expect(await bridgesIn(blueprints, created.path)).toEqual([
+      { variable: "limit", isTriggerVariable: true },
+    ]);
+  });
+
+  it("the plan judges what is saved; one bridged already stays exactly so", async () => {
+    const { own, recipe } = setup();
+    const created = await own.create({ recipe: await recipe() });
+    const sent = await handTyped(recipe);
+    const plan = await own.plan({ domain: DOMAIN, path: created.path, recipe: sent });
+    expect(plan.unknownName).toBeNull();
+    // Twice changes nothing: the browser's `forSaving` has moved it already
+    const moved = { ...LIMIT, bridges: [{ variable: "limit", isTriggerVariable: true }] };
+    const browser = { ...sent, ingredients: [...sent.ingredients.slice(0, -1), moved] };
+    expect(withTriggerBridges(browser)).toBe(browser);
+  });
+});
+
+describe("a copy HA wrote after it gave no answer (0.17.3, Fund 85)", () => {
+  const COPY = "homeace/hall_light_v1.yaml";
+  const ref = { domain: DOMAIN, path: MAIN };
+
+  /** Version 1 with an automation on it, and the copy of version 1 HA wrote after a timeout. */
+  async function leftOver(copy: (recipe: Recipe) => Recipe = (recipe) => recipe) {
+    const home = setup();
+    const first = await home.recipe();
+    await home.own.create({ recipe: first });
+    const one = await home.automationOn(MAIN, "one");
+    const frozen = frozenRecipe({ recipe: copy(first), number: 1, language: "en" });
+    const check = await home.checker.check({ recipe: frozen });
+    if (!check.isOk) throw new Error("refused");
+    await home.repository.save({
+      domain: DOMAIN,
+      path: COPY,
+      yaml: check.yaml,
+      allowOverride: false,
+    });
+    const next = await home.recipe({ actions: [{ action: "light.turn_on" }] });
+    await home.own.update({ ...NEXT, recipe: next, stayOn: [one] });
+    return { ...home, one };
+  }
+
+  it("is taken as the copy of its version the next time, not a second one beside it", async () => {
+    const { own, one, files, pathOf } = await leftOver();
+    expect(await files()).toEqual([MAIN, COPY]);
+    expect(await pathOf(one)).toBe(COPY);
+    const { versions } = await own.versions(ref);
+    expect(versions.map(({ number, path }) => [number, path])).toEqual([
+      [1, COPY],
+      [2, MAIN],
+    ]);
+  });
+
+  it("a file of that name with something else in it stays as it is", async () => {
+    const other = (recipe: Recipe): Recipe => ({ ...recipe, description: "someone else's" });
+    const { one, files, pathOf } = await leftOver(other);
+    expect((await files()).sort()).toEqual([MAIN, COPY, "homeace/hall_light_v1_2.yaml"]);
+    expect(await pathOf(one)).toBe("homeace/hall_light_v1_2.yaml");
   });
 });

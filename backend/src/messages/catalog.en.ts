@@ -244,6 +244,16 @@ export const CATALOG_EN: Catalog = {
     "“{name}” sets the maximum number of runs to {value}. Home Assistant needs a whole number of 2 or more and does not run it like this. Nothing was saved.",
   BLUEPRINT_RUN_MODE_INVALID:
     "“{name}” sets the mode to “{value}”. Home Assistant only knows single, restart, queued and parallel and does not run it like this. Nothing was saved.",
+  BLUEPRINT_RUN_MAX_EXCEEDED_INVALID:
+    "“{name}” sets the message for too many runs (max_exceeded) to “{value}”. Home Assistant only knows silent, critical, fatal, error, warning, warn, info, debug and notset and does not run it like this. Nothing was saved.",
+  BLUEPRINT_TRACE_INVALID:
+    "“{name}” gives “{value}” for the kept runs (trace). Home Assistant only takes stored_traces there, a whole number of 0 or more, and does not run it like this. Nothing was saved.",
+  BLUEPRINT_INITIAL_STATE_INVALID:
+    "“{name}” sets the state when Home Assistant starts (initial_state) to “{value}”. Home Assistant needs on or off (true/false, on/off, yes/no, 1/0) and does not run it like this. Nothing was saved.",
+  BLUEPRINT_ICON_INVALID:
+    "“{name}” sets the icon to “{value}”. Home Assistant needs the form prefix:name without spaces, like mdi:home, and does not run it like this. Nothing was saved.",
+  BLUEPRINT_FIELDS_INVALID:
+    "“{name}” gives “{value}” in the script's fields. Home Assistant only takes name, description, example, default, advanced, required and a selector of exactly one kind per field and does not run it like this. Nothing was saved.",
   BLUEPRINT_TRIGGER_NAME_UNKNOWN:
     "A trigger reads “{name}” ({step}). Home Assistant does not know it when it triggers, so no automation from this blueprint would start. Nothing was saved.",
   BLUEPRINT_REPLACE_STILL:

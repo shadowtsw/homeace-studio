@@ -21,7 +21,7 @@ import { requireDescriptions, requirePlaceDescriptions } from "../../editor/desc
 import { EditorService } from "../../editor/editor.service";
 import { BlueprintFlowsService } from "../blueprint-flows.service";
 import { freePathFor, isOwnPath, ownPathFor } from "../blueprint-paths";
-import { BlueprintsService, requireAccepted } from "../blueprints.service";
+import { BlueprintsService } from "../blueprints.service";
 import { FlowCheckService } from "../flow-check.service";
 import { BlueprintCheckerService } from "../check/blueprint-checker.service";
 import type { BlueprintRef } from "../repositories/blueprint.repository";
@@ -54,8 +54,9 @@ import {
   requireOwnSourceUrl,
   requireVersion,
 } from "./own-plan";
-import { lockKey, OwnLock } from "./own-lock";
-import { requireFinished } from "./own-finished";
+import { historyOfFile } from "./history-of-file";
+import { OwnLocksService } from "./own-locks.service";
+import { acceptedOwn, requireFinished } from "./own-finished";
 import { requireStayOn } from "./own-stay-on";
 import { isRefusal, switchStaying } from "./own-switch";
 import { judgeUsers, planRowOf, type JudgedUser, type JudgeOptions } from "./own-users";
@@ -82,8 +83,6 @@ import {
 @Injectable()
 export class OwnBlueprintsService {
   private readonly logger = new Logger(OwnBlueprintsService.name);
-  /** One write at a time per own blueprint (review 16.12., finding 19). */
-  private readonly locks = new OwnLock();
 
   constructor(
     private readonly blueprints: BlueprintsService,
@@ -95,6 +94,8 @@ export class OwnBlueprintsService {
     private readonly standStill: BlueprintStandStillService,
     private readonly checks: FlowCheckService,
     private readonly copies: OwnCopiesService,
+    /** One write at a time per own blueprint (review 16.12., finding 19; Fund 81). */
+    private readonly locks: OwnLocksService,
   ) {}
 
   /**
@@ -105,8 +106,7 @@ export class OwnBlueprintsService {
    *   no free name is left.
    */
   async create({ recipe, note = "", fromEntityId, user }: CreateOwnOptions): Promise<OwnCreated> {
-    const check = await this.checker.check({ recipe });
-    const checked = requireAccepted(check);
+    const checked = await acceptedOwn(this.checker, recipe);
     requireOwnSourceUrl(recipe);
     await requireFinished({ recipe: checked.recipe, editor: this.editor, checks: this.checks });
     // Descriptions of blocks (Fund 17): those of the automation it was made from stay as they are
@@ -271,7 +271,7 @@ export class OwnBlueprintsService {
     user,
     ...ref
   }: UpdateOwnOptions): Promise<OwnVersionsView> {
-    return this.locks.run(lockKey(ref), async () => {
+    return this.locks.run(ref, async () => {
       let history = await this.requireMainHistory(ref);
       const checked = await this.checkedFor(ref.domain, recipe);
       await requireFinished({ recipe: checked.recipe, editor: this.editor, checks: this.checks });
@@ -388,10 +388,11 @@ export class OwnBlueprintsService {
    *   one no file holds any more; NotFoundException `VERSION_NOT_FOUND`.
    */
   async moveFlow({ entityId, number, values, user }: MoveFlowOptions): Promise<MovedFlow> {
-    return this.locks.run(await this.flowLockKey(entityId), async () => {
+    return this.locks.forFlow(entityId, async () => {
       const use = await this.editor.getBlueprintUse(entityId);
       let history: OwnHistory | null = null;
-      if (isOwnPath(use.path)) history = await this.historyOfFile(use.kind, use.path);
+      const now = { domain: use.kind, path: use.path };
+      if (isOwnPath(use.path)) history = await historyOfFile(this.histories, now);
       const from = history ? versionOfPath(history, use.path) : null;
 
       if (!history || !from) {
@@ -503,8 +504,8 @@ export class OwnBlueprintsService {
    * @throws ConflictException `BLUEPRINT_IN_USE` with the path and how many use it.
    */
   async delete(ref: BlueprintRef): Promise<void> {
-    return this.locks.run(await this.mainLockKey(ref), async () => {
-      const history = await this.historyOfFile(ref.domain, ref.path);
+    return this.locks.forFile(ref, async () => {
+      const history = await historyOfFile(this.histories, ref);
       if (history && ref.path !== history.path) {
         requireNotInUse({ path: ref.path, count: (await this.usersOn(ref)).length });
         // Else a copy deleted outside HomeAce is gone already: its version just keeps no file
@@ -531,18 +532,6 @@ export class OwnBlueprintsService {
     });
   }
 
-  /** The lock of the main file a file belongs to: a frozen copy locks its main file. */
-  private async mainLockKey(ref: BlueprintRef): Promise<string> {
-    const history = await this.historyOfFile(ref.domain, ref.path);
-    return lockKey({ domain: ref.domain, path: history?.path ?? ref.path });
-  }
-
-  /** The lock of the own blueprint a flow runs on. */
-  private async flowLockKey(entityId: string): Promise<string> {
-    const use = await this.editor.getBlueprintUse(entityId);
-    return this.mainLockKey({ domain: use.kind, path: use.path });
-  }
-
   /**
    * The history of an own main file. One made outside HomeAce, or before it kept versions, starts
    * with its current content as version 1, written here: the GETs `/own/versions`, `/own/version`
@@ -553,7 +542,7 @@ export class OwnBlueprintsService {
    */
   private async requireMainHistory(ref: BlueprintRef): Promise<OwnHistory> {
     let history: OwnHistory | null = null;
-    if (isOwnPath(ref.path)) history = await this.historyOfFile(ref.domain, ref.path);
+    if (isOwnPath(ref.path)) history = await historyOfFile(this.histories, ref);
     if (!isOwnPath(ref.path) || (history && history.path !== ref.path)) {
       throw blueprintPathInvalid(ref.path);
     }
@@ -577,15 +566,6 @@ export class OwnBlueprintsService {
               at: this.now(),
             }),
     });
-  }
-
-  /** The history a file belongs to: as its main file or as one of its frozen copies. */
-  private async historyOfFile(domain: BlueprintDomain, path: string): Promise<OwnHistory | null> {
-    const own = await this.histories.read({ domain, path });
-    if (own && own.versions.length > 0) return own;
-    const all = await this.histories.list(domain);
-    const main = all.find((index) => index.versions.some((item) => item.copyPath === path));
-    return main ? this.histories.read({ domain, path: main.path }) : null;
   }
 
   /**
@@ -637,7 +617,7 @@ export class OwnBlueprintsService {
     number,
     language,
   }: BlueprintRef & { number: number; language: CopyLanguage }): Promise<string> {
-    return this.locks.run(lockKey({ domain, path }), async () => {
+    return this.locks.run({ domain, path }, async () => {
       const history = await this.requireMainHistory({ domain, path });
       const version = requireVersion(history, number);
       if (version === latestVersion(history)) {
@@ -652,8 +632,7 @@ export class OwnBlueprintsService {
 
   /** A recipe for this domain, checked in the worker. */
   private async checkedFor(domain: BlueprintDomain, recipe: unknown) {
-    const check = await this.checker.check({ recipe });
-    const checked = requireAccepted(check);
+    const checked = await acceptedOwn(this.checker, recipe);
     requireOwnSourceUrl(recipe);
     if (checked.recipe.domain !== domain) {
       throw blueprintRefused([{ code: GATE_PROBLEM.unsupportedDomain, path: "blueprint.domain" }]);

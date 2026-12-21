@@ -1,7 +1,7 @@
 import type { BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
 import type { Recipe } from "../../core/blueprints/recipe/recipe";
 import type { VersionUser } from "../../versions/versions.model";
-import type { ValueWarning } from "../blueprint-flows.service";
+import type { ValueWarning } from "../blueprint-flows.model";
 import type { BlueprintSummary } from "../blueprints.model";
 import type { BlueprintRef } from "../repositories/blueprint.repository";
 import type { SilentRefusal } from "../silent-refusals";

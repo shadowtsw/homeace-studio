@@ -29,6 +29,7 @@ import { STAND_STILL_REASON, type StandStill } from "../stand-still";
 import type { BlueprintStandStillService } from "../stand-still.service";
 import { OwnHistoryBrokenError } from "./own-history-broken.error";
 import { OwnBlueprintsService } from "./own-blueprints.service";
+import { OwnLocksService } from "./own-locks.service";
 import { OwnCopiesService } from "./own-copies.service";
 import { OwnVersionMarksService, withVersionMarks } from "./own-version-marks";
 
@@ -52,6 +53,8 @@ function setup(maxLength?: number) {
     new HaEditorRepository(ha, rest),
     versions as unknown as VersionsService,
   );
+  const histories = new MemoryOwnHistoryRepository(undefined, maxLength);
+  const locks = new OwnLocksService(histories, editor);
   const flows = new BlueprintFlowsService(
     blueprints,
     new HomeFactsService(ha),
@@ -59,8 +62,8 @@ function setup(maxLength?: number) {
     editor,
     {} as EntriesService,
     new FlowCheckService(repository),
+    locks,
   );
-  const histories = new MemoryOwnHistoryRepository(undefined, maxLength);
   /** How often a write made the home snapshot read again (the check-up must see it at once). */
   let invalidated = 0;
   const snapshots = {
@@ -83,6 +86,7 @@ function setup(maxLength?: number) {
     standStill,
     new FlowCheckService(repository),
     new OwnCopiesService(blueprints, checker, histories),
+    locks,
   );
   const marks = new OwnVersionMarksService(histories);
 
@@ -190,6 +194,7 @@ function setup(maxLength?: number) {
 
   return {
     own,
+    flows,
     marks,
     blueprints,
     versions,
@@ -208,6 +213,16 @@ function setup(maxLength?: number) {
     histories,
     invalidated: () => invalidated,
   };
+}
+
+/** Lets a promise run until it settles or waits on something: a few rounds of the event loop. */
+async function runUntilItWaits(promise: Promise<unknown>): Promise<void> {
+  let isSettled = false;
+  const settle = () => (isSettled = true);
+  promise.then(settle, settle);
+  for (let round = 0; round < 50 && !isSettled; round += 1) {
+    await new Promise((resolve) => setImmediate(resolve));
+  }
 }
 
 beforeEach(() => {
@@ -698,6 +713,38 @@ describe("OwnBlueprintsService", () => {
       [1, COPY],
       [2, MAIN],
     ]);
+  });
+
+  it("a value saved in a second tab while the next version is saved is never lost (Fund 81)", async () => {
+    const { own, flows, editor, recipe, version2, automationOn, storedConfig } = setup();
+    await own.create({ recipe: await recipe() });
+    const entityId = await automationOn(MAIN);
+    const changed = { ...VALUES, wait: 42 };
+    // The second tab saves right after the save read this automation's values (Session 128: in
+    // the same quarter second); it waits for the save, or it would be overwritten
+    const readUse = editor.getBlueprintUse.bind(editor);
+    const other: { saving?: Promise<unknown> } = {};
+    jest.spyOn(editor, "getBlueprintUse").mockImplementation(async (id) => {
+      const use = await readUse(id);
+      if (!other.saving) {
+        other.saving = flows.changeValues({ entityId, values: changed, base: VALUES });
+        await runUntilItWaits(other.saving);
+      }
+      return use;
+    });
+
+    await own.update({
+      domain: DOMAIN,
+      path: MAIN,
+      recipe: await version2(),
+      stayOn: [entityId],
+      allowDrop: [],
+      language: "de",
+    });
+    await other.saving;
+
+    // It stays on version 1 with the value of the second tab; its base still holds after the move
+    expect((await storedConfig("own1"))?.use_blueprint).toEqual({ path: COPY, input: changed });
   });
 
   it("a double click on Rückgängig writes the copy once (finding 19)", async () => {

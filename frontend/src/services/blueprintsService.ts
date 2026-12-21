@@ -139,17 +139,14 @@ export function fetchBlueprintValues(entityId: string): Promise<BlueprintFlowVal
   });
 }
 
-export function saveBlueprintValues({
-  entityId,
-  values,
-}: {
-  entityId: string;
-  values: Raw;
-}): Promise<ValueWarning[]> {
+/** `base`: the values the edits started from; HA's differ → 409 `FLOW_CHANGED_IN_HA` (Fund 65). */
+type ValuesToSave = { entityId: string; values: Raw; base?: Raw };
+
+export function saveBlueprintValues({ entityId, ...body }: ValuesToSave): Promise<ValueWarning[]> {
   return apiSend<ValueWarning[]>({
     method: "PUT",
     path: `/blueprints/flows/${encodeURIComponent(entityId)}/values`,
-    body: { values },
+    body,
   });
 }
 

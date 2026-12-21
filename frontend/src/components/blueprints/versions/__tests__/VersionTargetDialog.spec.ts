@@ -192,6 +192,49 @@ describe("VersionTargetDialog (Für welche Automationen soll Version N gelten?)"
     );
   });
 
+  it("says the other keys beside the steps in its own words too (0.17.3, Fund 93)", async () => {
+    const wrapper = setup("save");
+    const said = {
+      max_exceeded: [
+        "quiet",
+        "„Flur“ ergibt als Meldung bei zu vielen Durchläufen „quiet“, Home Assistant kennt nur silent",
+      ],
+      trace: [
+        "stored_traces: -1",
+        "„Flur“ ergibt bei den gemerkten Durchläufen „stored_traces: -1“, Home Assistant nimmt dort nur stored_traces",
+      ],
+      initial_state: [
+        "maybe",
+        "„Flur“ ergibt als Zustand beim Start „maybe“, Home Assistant verlangt an oder aus",
+      ],
+      icon: ["5", "„Flur“ ergibt als Symbol „5“, Home Assistant verlangt die Form präfix:name"],
+      fields: [
+        "a.selector: {}",
+        "„Flur“ ergibt bei den Feldern des Skripts „a.selector: {}“, Home Assistant nimmt je Feld nur",
+      ],
+    } as const;
+    const settings = Object.keys(said) as (keyof typeof said)[];
+    const rows = settings.map((setting): TargetRow => ({
+      entityId: `automation.${setting}`,
+      from: 2,
+      hints: [
+        {
+          kind: "refused",
+          reason: `Flur: ${setting}: …`,
+          why: { kind: "runSetting", setting, value: said[setting][0], name: "Flur" },
+        },
+      ],
+      canPick: false,
+    }));
+    await wrapper.setProps({ rows });
+
+    for (const [setting, [, text]] of Object.entries(said)) {
+      const row = wrapper.find(`[data-version-row="automation.${setting}"]`).text();
+      expect(row).toContain(`Bleibt auf Version 2: ${text}`);
+      expect(row).not.toContain(`${setting}: …`);
+    }
+  });
+
   it("says why a value needs to be fixed instead of HA's English sentence (0.17.3, Fund 83)", async () => {
     const wrapper = setup("move");
     const reason = "Grenze: Use of 'states' is not supported in limited templates";

@@ -276,8 +276,15 @@ chosen area, "… im Zuhause" when none is chosen or the area is gone (review fi
 `BlueprintValuesView` → `GET …/flows/:entityId/values` → form → `PUT …/values` → same checks →
 `EditorService.saveBlueprintInput` replaces only `use_blueprint.input` and records a version. Loading,
 saving and "Wert eintragen …" go through `loadOrderStore` (0.17.1; [helpers.md](helpers.md), "back to a
-helper while it saves"): this save has no guard against an old state, so an old value shown again would
-go back to HA with the next save.
+helper while it saves"), so an old value shown again never goes back to HA with the next save.
+**Changed in HA meanwhile** (0.17.3, Fund 65; the guard of flows, helpers, groups and scenes):
+`useValuesSave` sends `base`, the values the edits started from (`draftsStore.blueprintValues[…].base`).
+When HA's stored `input` differs (key order aside), `changeValues` writes nothing and answers `409
+FLOW_CHANGED_IN_HA`; the page loads HA's values quietly, the edits stay, and the save line says
+`save.remoteChanged` ("Inzwischen in Home Assistant geändert. Speichern überschreibt das.") instead of
+a toast. The next save sends HA's values as `base` and overwrites on purpose. The same note shows
+before the click when the page loaded HA's newer values onto a kept draft. "Wert eintragen …" (the
+move) sends no `base`.
 
 **Own steps in a place** (point 6, A3 and A4): `RecipeView` while filling in hands `SlotLane` to
 the slot block (`RECIPE_MARKS.slotLane`). The lane builds a small flow of its own from the place's
@@ -525,7 +532,13 @@ draft with the plan's `currentRecipe` (compare lines of the tab "Versionen", mod
 the plan (`current`). HA says nothing live when a blueprint file changes: the plan is asked again
 0.8 s after each change, when the tab comes back to the front, and on the save click (no users:
 the first click shows the sentence, the next saves). A draft without changes does not follow the
-file on its own; its first change shows the sentence. The version's note keeps the save line's
+file on its own; its first change shows the sentence. **"Verwerfen" shows what HA holds now**
+(0.17.3, Fund 66; `ownBlueprint.discardToHa`, from `BlueprintDetail` and the page of a new one once
+saved): the work goes at once, the file is read again (`blueprints.read` with `force`), and the
+draft takes that recipe as `base` with its `fileHash`. Before, the state the page was opened with
+came back, though someone had saved since. Edited on while it is read, those edits stay on their old
+`base` (the sentence above names the change); a file that cannot be read leaves the saved version.
+`restoreInto` ("Version N zurückholen") still uses `discard` with that version's recipe. The version's note keeps the save line's
 words (what the owner changed). **The own save is never such a change** (0.17.1, counter-review
 finding 3): `useOwnSave` keeps each plan with the `baseHash` it was asked for; once the draft stands on
 another one (saved, changed on meanwhile) the old answer says nothing. No plan is asked or taken while
@@ -946,6 +959,11 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   file as changed outside and keeps its state as a version before saving over it. One version too
   many rather than an outside change overwritten without one (before: no hash, so nothing was
   noticed until the next save).
+  A copy HA wrote after it gave no answer (0.17.3, Fund 85; HA froze during `blueprint/save` of
+  `…_v1.yaml`) stood on no record, and the next save wrote `…_v1_2.yaml` beside it. Now
+  `OwnCopiesService.write` takes the file at the copy's path when it is on no record and holds the
+  same recipe (`sameConfig` of what HomeAce reads back); a file there with anything else stays as it
+  is and the copy goes beside it, as before.
   Still open: when the third of the three saves of a move fails, the description keeps a trailing
   space (`NUDGE` in `editor.service.ts`).
 - **One write at a time per own blueprint** (review 16.12., finding 19): `update`, `restoreCopy`,
@@ -954,6 +972,14 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   other: the second finds the automations moved to the copy already and is refused with its own
   reason (`409 BLUEPRINT_ON_OTHER_VERSION`, toast "„automation.x“ läuft inzwischen auf einer anderen
   Version dieser Blueprint …"; the app plans again), never a second copy; a double click on "Rückgängig" writes the copy once.
+  **"Werte ändern" takes the same lock** (0.17.3, Fund 81): `OwnLocksService` (`own/own-locks.service.ts`)
+  holds the one `OwnLock` for `OwnBlueprintsService` and `BlueprintFlowsService.changeValues`
+  (`forFlow`: the main file of the blueprint a flow runs on; one not own is never taken). Before,
+  values saved in a second tab while the next version was saved went lost: `update` moved the
+  automation onto the frozen copy with the values it had read first, and both tabs said
+  "gespeichert" (`two-windows.mjs`, Session 128). Now the values wait and land on the file the
+  automation runs on afterwards; when the save changed them (going along, moved forward), the guard
+  of Fund 65 refuses with "Inzwischen in Home Assistant geändert …".
 - **Nothing drops out unannounced** (owner 10.12.): `…/own/plan` names the versions the size limit
   would drop (`dropping`), the app says so above the save button and in the version dialog, and
   `PUT …/own` drops exactly those (`allowDrop`, `withoutVersions`), else `409
@@ -1092,7 +1118,11 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **A trigger's formula changed by hand finds the ingredient it reads** (0.17.2, Fund 77): HA computes
   it before `variables` exist, knows `trigger_variables` only and says nothing about a name that is
   not there: the automation is on and never starts. `forSaving` moves the bridge there on every save
-  and for its dialog (`withTriggerBridges`, `core/blueprints/recipe/triggerBridges.ts`). An
+  and for its dialog (`withTriggerBridges`, `core/blueprints/recipe/triggerBridges.ts`). The server
+  does the same since 0.17.3 (Fund 92, `acceptedOwn` in `own/own-finished.ts`, for making, the plan
+  and saving a version): a client that skipped `forSaving` got 200 and an automation that never
+  started. Twice changes nothing; only a recipe the bridges move goes through the worker once more,
+  for the YAML HA gets. An
   automation that gives this ingredient a helper ("{{ states('input_number.x') }}") would then stop:
   HA cannot set up its triggers and only logs it, `validate_config` does not notice. So
   `trigger-variables.ts` in the backend finds it, on every way onto such a version: saving a version
@@ -1113,7 +1143,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   its branches, options, repeats and waits, and the defaults of places for own steps. Only what every
   HA since 2025.8 refuses counts, never more (measured step by step against `validate_config`, saving
   and loading; the check "Unfinished steps" in `scripts/ha-check/checks-unfinished.mjs` repeats it):
-  an action without data, an empty text, `at: null` and an empty `target` are fine, a kind nobody lists
+  an action without data, an empty text, `at: null` and an empty `target` are fine, so is a `repeat`
+  with `while` or `until` without conditions (null or `[]`; HA stops a `while` after 10 000 rounds,
+  0.17.3, Fund 85; `count` and `for_each` as null HA refuses), a kind nobody lists
   says nothing, and a step switched off counts, since HA refuses it as well. Kinds HA describes itself
   are read from its catalog (`catalogNeeds`: required fields without a default, the target). In the
   app `useOwnBlocked` greys "Speichern" out and names the step ("Im Ablauf ist „Template“ noch nicht
@@ -1182,7 +1214,28 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (`BlueprintFillingNote.vue`, the row's `hints` in `FillingMove`): the missing values, the reason
   in these words, HA's reason, or only to check the values; up to 0.17.2 it always asked for missing
   values.
-  Not checked yet: `max_exceeded`, `trace`, `initial_state`, script `fields`, `icon`.
+- **The other keys beside the steps are checked the same way** (0.17.3, Fund 93): HA saved a
+  blueprint with `max_exceeded: quiet`, `trace: { stored_traces: -1 }`, `initial_state: maybe`, a
+  script `icon: 5` or `fields` that are no mapping of fields, and then the automation or script was
+  gone. `beside-settings.ts` checks them after HA's schemas of 2026.12.3 (each value tried in its
+  container with the real `PLATFORM_SCHEMA` and `SCRIPT_ENTITY_SCHEMA`), `py-values.ts` holds
+  Python's rules they need (`Coerce(int)`, `cv.boolean`, `cv.string`, `strip()` without U+FEFF).
+  What HA takes: `max_exceeded` one of silent, critical, fatal, error, warning, warn, info, debug,
+  notset in any case but without space; `trace` a mapping with only `stored_traces`, a whole number
+  from 0 ("5", 2.7 and true pass); `initial_state` true/false, any number or one of 1, true, yes, on,
+  enable, 0, false, no, off, disable; `icon` a text with ":" and no space after stripping (a list is
+  left to HA); `fields` a mapping of mappings with only name, description, example (texts), default,
+  advanced, required (`cv.boolean`) and a selector that is a mapping of exactly one kind. Which kinds
+  of selector there are and what each takes grows with HA's version, so that stays HA's to judge
+  (`{ nope: {} }` is still saved and not run). They go the same ways as `mode` and `max`: the row
+  stays ("Bleibt auf Version 2: „Start“ ergibt als Zustand beim Start „maybe“, Home Assistant verlangt
+  an oder aus (true/false, on/off, yes/no, 1/0)"), and a write gets `422
+  BLUEPRINT_RUN_MAX_EXCEEDED_INVALID`, `BLUEPRINT_TRACE_INVALID`, `BLUEPRINT_INITIAL_STATE_INVALID`,
+  `BLUEPRINT_ICON_INVALID` or `BLUEPRINT_FIELDS_INVALID`. `why.value` has the place below the key
+  in front ("stored_traces: -1", "a.selector: {}"), and the sentence names the ingredient whose
+  `!input` stands at the key or above that place, else the blueprint. A browser that does not know a
+  key shows HA's reason (`useWhyText` answers null). Not checked: `alias` and `description` (HA
+  refuses null, a list or a mapping there too; not asked for in Fund 93).
 - **Bringing an old config back gets the same lock** (0.17.3, Fund 80): "Version zurückholen" and
   "Kürzlich gelöscht" write an old config back as it was. Its helper value was fine on the blueprint
   back then; if a trigger reads that ingredient by now, the automation would be on and never start.

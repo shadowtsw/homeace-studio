@@ -2,12 +2,17 @@ import type { Recipe } from "@/core/blueprints/recipe/recipe";
 
 /**
  * Why HA would not run it, found by HomeAce itself (HA saves it without a word): a helper where a
- * trigger reads the value (0.17.2, Fund 77), a run setting HA does not take (0.17.3, Fund 79).
- * `name`: the ingredient that gives it, else the blueprint's name.
+ * trigger reads the value (0.17.2, Fund 77), a run setting or another key beside the steps HA does
+ * not take (0.17.3, Fund 79 and 93). `name`: the ingredient that gives it, else the blueprint's name;
+ * `value`: the value as text, with the place below the setting in front ("stored_traces: -1").
  */
 export type PlanWhy =
   | { kind: "fixedOnly"; name: string; reason: string }
-  | { kind: "runSetting"; setting: "mode" | "max"; value: string; name: string };
+  | { kind: "runSetting"; setting: RunSetting; value: string; name: string };
+
+/** The keys beside the steps HomeAce checks itself (backend `run-settings.ts`). */
+export type RunSetting =
+  "mode" | "max" | "max_exceeded" | "trace" | "initial_state" | "icon" | "fields";
 
 /** What a new version means for one automation: required values it lacks, own ones without use. */
 export type UpdatePlanRow = {

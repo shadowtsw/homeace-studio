@@ -2602,7 +2602,7 @@ const fr: MessageSchema = {
         saveFor: "Enregistrer pour {count} sur {total}",
       },
     },
-    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79). */
+    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79 and 93). */
     why: {
       runMax:
         "{name} donne {value} comme nombre maximal d’exécutions, Home Assistant exige un nombre entier à partir de 2",
@@ -2610,6 +2610,15 @@ const fr: MessageSchema = {
         "{name} donne le mode « {value} », Home Assistant ne connaît que single, restart, queued et parallel",
       fixedOnly:
         "{name} a besoin ici d’une valeur fixe, car un déclencheur la lit ; Home Assistant n’y calcule ni entrées ni formules",
+      runMaxExceeded:
+        "{name} fixe le message en cas de trop d’exécutions à « {value} », Home Assistant ne connaît que silent, critical, fatal, error, warning, warn, info, debug et notset",
+      trace:
+        "{name} donne « {value} » pour les exécutions conservées, Home Assistant n’y accepte que stored_traces, un nombre entier à partir de 0",
+      initialState:
+        "{name} fixe l’état au démarrage à « {value} », Home Assistant demande activé ou désactivé (true/false, on/off, yes/no, 1/0)",
+      icon: "{name} fixe l’icône à « {value} », Home Assistant demande la forme préfixe:nom sans espace, comme mdi:home",
+      fields:
+        "{name} donne « {value} » dans les champs du script, Home Assistant n’accepte par champ que name, description, example, default, advanced, required et un selector d’un seul type",
     },
     values: {
       loading: "Chargement des valeurs …",

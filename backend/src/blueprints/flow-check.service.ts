@@ -45,8 +45,8 @@ export type FilledFlow = {
  * blueprint (measured on 2026.12.3 and 2025.8.0, scripts/ha-check "Unfinished steps"), so nobody is
  * treated more strictly than by HA: unknown kinds of a forum blueprint are HA's to judge.
  * HA does not check what stands beside the steps nor what a trigger variable gets; `mode`, `max`
- * (0.17.3, Fund 79) and the trigger variables are found by `silentRefusalIn`. Not checked: the
- * other keys beside the steps (`max_exceeded`, `trace`, `initial_state`, a script's `fields`).
+ * (0.17.3, Fund 79), `max_exceeded`, `trace`, `initial_state`, a script's `icon` and `fields`
+ * (Fund 93) and the trigger variables are found by `silentRefusalIn`.
  */
 @Injectable()
 export class FlowCheckService {

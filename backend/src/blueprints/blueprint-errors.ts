@@ -2,8 +2,8 @@ import { BadRequestException, UnprocessableEntityException } from "@nestjs/commo
 
 import { apiError } from "../common/api/api-response";
 import type { GateProblem } from "../core/blueprints/import/blueprintFormat";
-import { MESSAGE_ID } from "../messages/message-ids";
-import { RUN_SETTING, type RunSettingProblem } from "./run-settings";
+import { MESSAGE_ID, type MessageId } from "../messages/message-ids";
+import type { RunSetting, RunSettingProblem } from "./run-settings";
 import type { UnknownName } from "./trigger-names";
 
 /** The errors of the blueprint services, built once so each answers the same everywhere. */
@@ -70,19 +70,28 @@ export function blueprintValueFixedOnly(name: string): UnprocessableEntityExcept
   );
 }
 
+/** The sentence for each run setting and other key beside the steps (0.17.3, Fund 79 and 93). */
+const RUN_SETTING_MESSAGE: Record<RunSetting, MessageId> = {
+  max: MESSAGE_ID.blueprintRunMaxInvalid,
+  mode: MESSAGE_ID.blueprintRunModeInvalid,
+  max_exceeded: MESSAGE_ID.blueprintRunMaxExceededInvalid,
+  trace: MESSAGE_ID.blueprintTraceInvalid,
+  initial_state: MESSAGE_ID.blueprintInitialStateInvalid,
+  icon: MESSAGE_ID.blueprintIconInvalid,
+  fields: MESSAGE_ID.blueprintFieldsInvalid,
+};
+
 /**
- * `BLUEPRINT_RUN_MAX_INVALID`, `BLUEPRINT_RUN_MODE_INVALID`: what the blueprint makes of `max` or
- * `mode` here HA does not take; it would not set the flow up (0.17.3, Fund 79).
+ * `BLUEPRINT_RUN_MAX_INVALID`, `BLUEPRINT_RUN_MODE_INVALID` and the like: what the blueprint makes of
+ * `max`, `mode` or another key beside the steps here HA does not take; it would not set the flow up
+ * (0.17.3, Fund 79 and 93).
  */
 export function blueprintRunSettingInvalid({
   setting,
   value,
   name,
 }: RunSettingProblem): UnprocessableEntityException {
-  const message =
-    setting === RUN_SETTING.max
-      ? MESSAGE_ID.blueprintRunMaxInvalid
-      : MESSAGE_ID.blueprintRunModeInvalid;
+  const message = RUN_SETTING_MESSAGE[setting];
   return new UnprocessableEntityException(
     apiError({ message, details: { params: { name, value } } }),
   );

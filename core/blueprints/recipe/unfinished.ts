@@ -38,6 +38,8 @@ export type UnfinishedStep = {
 /** Actions whose own value HA needs; all others take nothing as well (`stop`, a reply). */
 const ACTION_VALUES = ["delay", "wait_template", "scene", "event"] as const;
 const REPEAT_KINDS = ["count", "for_each", "while", "until"] as const;
+/** HA takes these without conditions, as null as well (2026.12.3; `count` and `for_each` not). */
+const REPEAT_OPEN = ["while", "until"];
 const GROUPS = ["and", "or", "not"] as const;
 /** Deeper than any real flow, as in core/flow. */
 const MAX_DEPTH = 64;
@@ -175,7 +177,9 @@ function visitAction(
   lists(step, path, ACTION_LISTS);
   const { repeat } = step;
   if (!isPlainRecord(repeat)) return;
-  if (!REPEAT_KINDS.some((key) => isGiven(own(repeat, key)))) {
+  const isKind = (key: string) =>
+    isGiven(own(repeat, key)) || (REPEAT_OPEN.includes(key) && Object.hasOwn(repeat, key));
+  if (!REPEAT_KINDS.some(isKind)) {
     found.push({ path, section, kind: "repeat", fields: ["count"], place });
   }
   lists(repeat, join(path, "repeat"), REPEAT_LISTS);

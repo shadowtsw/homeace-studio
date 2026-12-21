@@ -251,6 +251,16 @@ export const CATALOG_DE: Catalog = {
     "„{name}“ ergibt als Höchstzahl der Durchläufe {value}. Home Assistant verlangt eine ganze Zahl ab 2 und führt das so nicht aus. Es ist nichts gespeichert.",
   BLUEPRINT_RUN_MODE_INVALID:
     "„{name}“ ergibt den Modus „{value}“. Home Assistant kennt nur single, restart, queued und parallel und führt das so nicht aus. Es ist nichts gespeichert.",
+  BLUEPRINT_RUN_MAX_EXCEEDED_INVALID:
+    "„{name}“ ergibt als Meldung bei zu vielen Durchläufen (max_exceeded) „{value}“. Home Assistant kennt nur silent, critical, fatal, error, warning, warn, info, debug und notset und führt das so nicht aus. Es ist nichts gespeichert.",
+  BLUEPRINT_TRACE_INVALID:
+    "„{name}“ ergibt bei den gemerkten Durchläufen (trace) „{value}“. Home Assistant nimmt dort nur stored_traces, eine ganze Zahl ab 0, und führt das so nicht aus. Es ist nichts gespeichert.",
+  BLUEPRINT_INITIAL_STATE_INVALID:
+    "„{name}“ ergibt als Zustand beim Start von Home Assistant (initial_state) „{value}“. Home Assistant verlangt an oder aus (true/false, on/off, yes/no, 1/0) und führt das so nicht aus. Es ist nichts gespeichert.",
+  BLUEPRINT_ICON_INVALID:
+    "„{name}“ ergibt als Symbol (icon) „{value}“. Home Assistant verlangt die Form präfix:name ohne Leerzeichen, etwa mdi:home, und führt das so nicht aus. Es ist nichts gespeichert.",
+  BLUEPRINT_FIELDS_INVALID:
+    "„{name}“ ergibt bei den Feldern des Skripts (fields) „{value}“. Home Assistant nimmt je Feld nur name, description, example, default, advanced, required und einen selector mit genau einer Art und führt das so nicht aus. Es ist nichts gespeichert.",
   BLUEPRINT_TRIGGER_NAME_UNKNOWN:
     "Ein Auslöser liest „{name}“ ({step}). Das kennt Home Assistant beim Auslösen nicht, so startet keine Automation aus dieser Blueprint. Es ist nichts gespeichert.",
   BLUEPRINT_REPLACE_STILL:
