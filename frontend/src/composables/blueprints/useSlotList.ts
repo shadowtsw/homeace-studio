@@ -51,19 +51,18 @@ export function useSlotList({
   );
 
   /**
-   * A row that cannot go in: every row of a place without a lane; the open entry itself in the
-   * list of its own place (A4), which would start itself: "diese Automation" and why.
+   * A row that cannot go in: every row of a place without a lane; the open entry itself (A4),
+   * "diese Automation" and why. In its own place it would start itself; on any other tile it
+   * says what dragging it there says (0.17.3, Fund 97: a click put it in without a word), and a
+   * stored value that names it stays as it is.
    */
   function blockedOf(id: string): RowBlock {
-    if (!isSlot.value) return {};
-    if (isUnused.value) return { blockedWhy: unusedWhy.value };
+    if (isSlot.value && isUnused.value) return { blockedWhy: unusedWhy.value };
     const own = fillStore.session?.entityId;
     if (!own || own !== id) return {};
     const kind = selfKindOf(own);
-    return {
-      blockedWhy: t(`blueprints.fill.list.selfWhy.${kind}`),
-      selfLabel: t(`blueprints.fill.list.self.${kind}`),
-    };
+    const why = isSlot.value ? `blueprints.fill.list.selfWhy.${kind}` : `drag.why.tileSelf.${kind}`;
+    return { blockedWhy: t(why), selfLabel: t(`blueprints.fill.list.self.${kind}`) };
   }
 
   /**

@@ -383,11 +383,12 @@ blueprints (HA's, imported ones) have no tile drag.
 
 **The open entry in that list** (A4, 0.17.0, Fund 21): an automation or script that changes its own
 values finds itself among the rows; put in as a step it would start itself. Its row (`FillSession.entityId`
-→ `selfOf` in `BlueprintFillList`) is pale with the label "diese Automation" / "dieses Skript" (the
+→ `blockedOf` in `useSlotList`) is pale with the label "diese Automation" / "dieses Skript" (the
 small label of the entity list's rows, "deaktiviert", "Mitglied"); a click does not put it in but
 says why in place of the second line (`useBlockedReason`, Fund 19: "Eine Automation kann sich nicht
 selbst starten."); dragged, the lane refuses it in grey with the same sentence (`useFlowEntityDrop`
-option `selfWhy`, `selfId` = the entry). Only in the list of a place for own steps.
+option `selfWhy`, `selfId` = the entry). The list of every other tile treats its row the same way
+with the sentence of the drop (0.17.3, Fund 97, see "In a finished entry" further down).
 
 **A YAML field** (point 6): an input whose selector has no field (`FIELD_KIND.yaml`, e.g. `object`)
 shows a code editor in the list column (`FillYamlField` with `CodeEditor`). 450 ms after typing →
@@ -687,8 +688,12 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   allows it, everything else shows the grey sign with its reason. The open entry itself goes onto none of
   its own tiles (0.17.2): "Das ist diese Automation selbst." / "Das ist dieses Skript selbst."
   (`tileDropFor` with `selfId`, `drag.why.tileSelf`); a place for own steps keeps its own sentence
-  ("… kann sich nicht selbst starten."). A value that names the entry already stays. Only dragging: a
-  click on its row in the fill list still puts it in. Tests: `EntryTileDrop.spec.ts`, click case 112.
+  ("… kann sich nicht selbst starten."). A value that names the entry already stays. A click on its row
+  in the fill list does the same since 0.17.3 (Fund 97; before, it put it in without a word): the row
+  is pale with "diese Automation", the click puts nothing in and says "Das ist diese Automation
+  selbst." in place of the second line, a stored value on itself is not taken out
+  (`useSlotList.blockedOf`). Tests: `EntryTileDrop.spec.ts`, `BlueprintFillListSelf.spec.ts`, click
+  case 112.
   **A target keeps all of its keys (0.17.1, review finding 1):** a click and a drop change one ID under
   one key; the others, `floor_id`, `label_id` and `exclude` stay as HA has them, as a list or a text
   (`targetWith`, `targetWithout`). Before, an area came back as an entity and a label was gone.
