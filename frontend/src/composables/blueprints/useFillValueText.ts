@@ -49,6 +49,9 @@ export function useFillValueText({
       if (left) return left;
     }
     if (own.field === FIELD_KIND.thing && isGiven.value) return thingText(shown.value);
+    // A place names its steps as the flow titles them, not their count (0.17.3)
+    const steps = own.field === FIELD_KIND.slot ? slots?.stepsText?.(own.key, shown.value) : null;
+    if (steps) return steps;
     return valueText({
       ingredient: own,
       value: shown.value,
@@ -59,10 +62,17 @@ export function useFillValueText({
     });
   });
 
-  /** The hint on hovering: all names of a thing tile, where the tile shows two and "+ 2" (Fund 60). */
-  const fullText = computed(() =>
-    ingredient().field === FIELD_KIND.thing && isGiven.value ? thingText(shown.value, true) : "",
-  );
+  /**
+   * The hint on hovering: all names of a thing tile, where the tile shows two and "+ 2" (Fund 60),
+   * and every step of a place, where the tile names one and "und 2 weitere" (0.17.3).
+   */
+  const fullText = computed(() => {
+    const own = ingredient();
+    if (!isGiven.value) return "";
+    if (own.field === FIELD_KIND.thing) return thingText(shown.value, true);
+    if (own.field === FIELD_KIND.slot) return slots?.stepsText?.(own.key, shown.value, true) ?? "";
+    return "";
+  });
 
   const placeholder = computed(() =>
     isRequired.value ? t("blueprints.fill.missing") : t(selectorWordKey(ingredient())),

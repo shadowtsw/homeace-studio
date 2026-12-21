@@ -68,6 +68,11 @@ export type SlotSteps = {
    * for an empty default.
    */
   defaultText?: (key: string) => string | null;
+  /**
+   * The steps a value holds in words, as the flow titles them (0.17.3): a place's tile names its
+   * steps instead of counting them. `isAll` names every step (the hint on hovering); null for none.
+   */
+  stepsText?: (key: string, value: unknown, isAll?: boolean) => string | null;
 };
 
 export const SLOT_STEPS: InjectionKey<SlotSteps> = Symbol("slotSteps");

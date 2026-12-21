@@ -1,3 +1,5 @@
+import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
+import { defaultSteps } from "@/core/blueprints/recipe/ownEdit";
 import { listOfSteps } from "@/core/blueprints/recipe/placeSteps";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import type { DisplayBlock, FlowChange } from "@/types/editor";
@@ -21,6 +23,25 @@ const LIST_OF_SELECTOR: Readonly<Record<string, SlotListKey>> = {
 
 export function slotListKey(ingredient: Pick<Ingredient, "selector">): SlotListKey | null {
   return LIST_OF_SELECTOR[ingredient.selector.kind] ?? null;
+}
+
+/**
+ * Every step the places for own steps hold, their defaults and the values given (0.17.3): the page
+ * names them in words, so the words of device blocks among them get loaded.
+ */
+export function stepsOfPlaces(
+  ingredients: readonly Ingredient[],
+  values: Record<string, unknown> | undefined,
+): unknown[] {
+  return (
+    ingredients
+      .filter((item) => item.field === FIELD_KIND.slot)
+      // Plain copies: the recipe is reactive, and the core copies with structuredClone
+      .flatMap((item) => [
+        ...defaultSteps(plainCopy(item)),
+        ...listOfSteps(plainCopy(values?.[item.key] ?? null)),
+      ])
+  );
 }
 
 /**

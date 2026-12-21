@@ -121,16 +121,15 @@ import { useRecipeShow } from "@/composables/blueprints/useRecipeShow";
 import { useRecipeTiles } from "@/composables/blueprints/useRecipeTiles";
 import { useTileWindow } from "@/composables/blueprints/useTileWindow";
 import { useStepWords } from "@/composables/blueprints/useStepWords";
-import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { buildForm, type HomeFacts } from "@/core/blueprints/form/formModel";
-import { defaultSteps, fixLockOf } from "@/core/blueprints/recipe/ownEdit";
+import { fixLockOf } from "@/core/blueprints/recipe/ownEdit";
 import { formInputsOf } from "@/core/blueprints/form/prefill";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 import { hasDifferentValues } from "@/utils/blueprints/reopenPlace";
 import type { ShareTarget } from "@/utils/blueprints/shareBits";
-import { plainCopy } from "@/utils/plainCopy";
+import { stepsOfPlaces } from "@/utils/blueprints/slotSteps";
 import * as placeId from "@/utils/blueprints/placeId";
 
 import IngredientWindow from "./IngredientWindow.vue";
@@ -335,12 +334,7 @@ const { onFlowChange, removeNote, askThing, editFixedValue } = useRecipeFlowEdit
 });
 
 // Places for own steps of an own blueprint: made from steps, added, fixed again (0.17-Fund 15)
-const slotDefaults = (): unknown[] =>
-  props.recipe.ingredients
-    .filter((item) => item.field === FIELD_KIND.slot)
-    // Plain copies: the recipe is reactive, and the core copies with structuredClone
-    .flatMap((item) => defaultSteps(plainCopy(item)));
-const stepWords = useStepWords(slotDefaults);
+const stepWords = useStepWords(() => stepsOfPlaces(props.recipe.ingredients, props.values));
 const { extras: blockExtras } = useOwnSlots({
   draft: () => props.draft,
   recipe: () => props.recipe,
@@ -379,6 +373,7 @@ provide(SLOT_STEPS, {
   set: (key, steps) => emit("set-value", key, steps),
   ingredientOf: (key) => byKey.value.get(key) ?? null,
   defaultText: (key) => stepWords.leftEmptyText(byKey.value.get(key)),
+  stepsText: (key, value, isAll) => stepWords.placeText(byKey.value.get(key), value, isAll),
 });
 </script>
 

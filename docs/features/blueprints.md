@@ -464,7 +464,14 @@ reads an ingredient through its bridge variable (`states(temperatur)`); when tha
 with the steps, its bridge goes too, so `slotValues` puts a `variables` step in front that gives the
 variable the entity it had (review 16.12., finding 12). The dialog then says "läuft danach anders"
 (one step more), never "genau wie jetzt". While filling in, a place with a default says "Leer gelassen:
-„…“" on its tile.
+„…“" on its tile. **A filled place names its steps** (0.17.3, owner 17.12.: „bei 20 platzhaltern wirds
+schwierig sich an alle zu erinnern“): the tile shows the title of its first step as the flow titles it,
+„Script-Arbeitszimmer-Licht-Mittel“, with several „…“ und 2 weitere, and the hint on hovering names
+every step (like a thing tile's names, Fund 60); an empty place without a default keeps "eigene
+Schritte". No field of its own: `useStepWords.placeText` through `SLOT_STEPS.stepsText` into
+`useFillValueText` (filling in, the values of an automation, the tile's window); the words of device
+blocks among the steps load with the page (`stepsOfPlaces`). Outside a recipe page (the list
+"Zutaten" of the fill list) the count stays ("2 eigene Schritte").
 
 **Editing an own blueprint** (E, E2): the recipe page of an own blueprint is editable at once
 (`ownBlueprint.draftFor`). The flow uses the app's flow editor on the marker flow; each change goes

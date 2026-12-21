@@ -53,7 +53,7 @@
     "frontend/src/components/blueprints/own/OwnBlueprintNew.vue": 231,
     "frontend/src/components/blueprints/recipe/IngredientWindow.vue": 301,
     "frontend/src/components/blueprints/recipe/RecipeCard.vue": 310,
-    "frontend/src/components/blueprints/recipe/RecipeView.vue": 384,
+    "frontend/src/components/blueprints/recipe/RecipeView.vue": 379,
     "frontend/src/components/blueprints/versions/BlueprintVersionDialog.vue": 256,
     "frontend/src/components/blueprints/versions/VersionTargetDialog.vue": 251,
     "frontend/src/components/checkup/CheckupCardView.vue": 221,
