@@ -2304,8 +2304,6 @@ const ru: MessageSchema = {
       steps: "{count} шаг | {count} шага | {count} шагов",
       on: "вкл.",
       off: "выкл.",
-      durationHint: "Часы:минуты:секунды, например 0:05:00",
-      durationUnit: "ч:мм:сс",
       fixedAgain: "Снова постоянное значение",
       fromHelper: "из «{name}»",
       helperNow: "из вспомогательного элемента, сейчас {state}",

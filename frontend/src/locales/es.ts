@@ -2297,8 +2297,6 @@ const es: MessageSchema = {
       steps: "1 paso | {count} pasos",
       on: "encendido",
       off: "apagado",
-      durationHint: "Horas:minutos:segundos, por ejemplo 0:05:00",
-      durationUnit: "h:mm:ss",
       fixedAgain: "De nuevo un valor fijo",
       fromHelper: "de «{name}»",
       helperNow: "del ayudante, ahora {state}",

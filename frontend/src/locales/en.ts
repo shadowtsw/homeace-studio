@@ -2271,8 +2271,6 @@ const en: MessageSchema = {
       steps: "1 step | {count} steps",
       on: "on",
       off: "off",
-      durationHint: "Hours:minutes:seconds, for example 0:05:00",
-      durationUnit: "h:mm:ss",
       fixedAgain: "Fixed value again",
       fromHelper: "from “{name}”",
       helperNow: "from the helper, now {state}",

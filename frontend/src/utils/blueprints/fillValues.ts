@@ -3,10 +3,9 @@ import type { DeviceFacts, EntityFacts } from "@/core/blueprints/import/selector
 import type { HomeFacts } from "@/core/blueprints/form/formModel";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import { isMultiple } from "@/core/blueprints/import/selectors";
-import { isRecord, type Raw } from "@/core/blueprints/import/tree";
+import { isRecord } from "@/core/blueprints/import/tree";
 import type { DeviceOption } from "@/services/blueprintsService";
 import type { EntityOption } from "@/types/editor";
-import { durationSeconds } from "@/core/blueprints/form/durationValue";
 import { shownUnit, type TimeUnitWords } from "@/utils/timeUnit";
 
 import {
@@ -148,32 +147,6 @@ export function unitOf(ingredient: Ingredient, words: TimeUnitWords): string {
   const options = ingredient.selector.options;
   const unit = isRecord(options) ? options.unit_of_measurement : undefined;
   return typeof unit === "string" ? shownUnit(unit, words) : "";
-}
-
-const pad = (part: number): string => String(part).padStart(2, "0");
-
-/**
- * A duration as "h:mm:ss" for its input, read the way HA reads it (`durationSeconds`): "00:05" is
- * five minutes, {"minutes":"5"} and "300" too. A sign and fractions of a second stay ("-0:30:00",
- * "0:00:01.5"). What HA does not read stays as the text it is, so looking never changes a value.
- */
-export function durationText(value: unknown): string {
-  const seconds = durationSeconds(value);
-  if (seconds === null) return typeof value === "string" ? value : "";
-  const millis = Math.round(Math.abs(seconds) * 1000);
-  const fraction =
-    millis % 1000 === 0 ? "" : `.${String(millis % 1000).padStart(3, "0")}`.replace(/0+$/, "");
-  const total = Math.floor(millis / 1000);
-  const clock = `${Math.floor(total / 3600)}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
-  return `${seconds < 0 ? "-" : ""}${clock}${fraction}`;
-}
-
-/** "h:mm:ss", "mm:ss" or plain seconds as HA's duration; null when it is none of these. */
-export function parseDuration(text: string): Raw | null {
-  const parts = text.trim().split(":");
-  if (parts.length > 3 || parts.some((part) => !/^\d+$/.test(part))) return null;
-  const [seconds = 0, minutes = 0, hours = 0] = parts.map(Number).reverse();
-  return { hours, minutes, seconds };
 }
 
 /** The most names the hint of a tile lists; a longer list ends with "+ n". */

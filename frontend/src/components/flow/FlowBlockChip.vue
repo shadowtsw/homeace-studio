@@ -16,6 +16,7 @@
     :data-path="path"
     :data-formula="formulaLook?.kind"
     :title="formulaTitle"
+    v-bind="$attrs"
     @click="(event: MouseEvent) => emit('open', event)"
   >
     <span v-if="icon" class="mdi" :class="icon" />
@@ -55,8 +56,11 @@ const LIST_PREVIEW = 5;
 
 /**
  * One chip of a block: an entity, a value or a text in its sentence, a field at HA's default in the
- * line below (`default`), or "+ Option" (`add`).
+ * line below (`default`), or "+ Option" (`add`). Other attributes go onto the chip itself, not onto
+ * "mehr" beside it (a tile's duration names its ingredient, 0.17.3).
  */
+defineOptions({ inheritAttrs: false });
+
 const props = defineProps<{
   kind: BlockChip["kind"] | "default" | "add";
   text: string;

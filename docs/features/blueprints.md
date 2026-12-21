@@ -132,7 +132,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | The folder of scripts, scenes and helpers in the fill list (0.17.1, Fund 54): the entity list carries the folder of the entries list, not the backend's (it reads the scope of plain entities only); the list and the navigation counts read `lookups.entitiesWithFolders` | `utils/entries/entryFolders.ts` (`withEntryFolders`), `stores/lookupsStore.ts`, `StudioNav.vue`, `BlueprintFillList.vue` |
 | The rows of the fill list (0.17.1, Fund 52): the same face as the normal list (`ThingFace`): an entry with its kind's tile and "Skript · Bereich", an entity with its grey tile, "Gerät · Bereich" and its state on the right, a device "Gerät · Bereich", an area of a target "Bereich" (0.17.3, Fund 59), a helper for a value with what it holds on the right; the ID only with technical details; a drag handle on the right, no tick box, ⋮, pencil, switch or play | `components/blueprints/fill/FillListRow.vue`, `components/common/ThingFace.vue`; guard: click case 114 |
 | A long fill list (0.17-Fund 5, order 0.17.1 Fund 53): groups from the inside out by the view of the navigation, foldable heads, sorted first and cut to 150 after; the filter line under the search (Fund 7) | `utils/blueprints/fillOrder.ts` (`orderFillRows`, `limitGroups`, `startingHome`), `composables/blueprints/useFillHome.ts`, `FillGroupedRows.vue`, `FillLooseRows.vue`, `composables/entryList/useGroupFolds.ts`, `LONG_FILL_LIST` in `fillCandidates.ts`; guard: click case 113 |
-| A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue` |
+| A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue`; a duration in words with the flow's fields behind a click (0.17.3, Fund 76): `components/blueprints/fill/FillDuration.vue`, which way a value takes in `composables/blueprints/useFillDuration.ts` |
 | The jump from a tile to its place and back (Fund 25): a click on a tile only marks it (the places light up, the flow does not move); the corner symbol "Zur Stelle" (`blueprints.share.toStep`, `mdi-crosshairs-gps`; narrow: its own area, a fifth of the tile, at least 44 px, a line between) jumps to the first place, every time, also twice in a row on the same tile, and closes a tile window; an ingredient without a place has no symbol. Which place is current (▲ ▼), the folded steps around it and a fully folded "Ablauf" open with every jump and stay open (0.17.1, Fund 46), the scrolling | `components/blueprints/TileJump.vue` (the symbol, in `RecipeTile.vue`; the tile is a `div role="button"` so the symbol is no button in a button), `composables/blueprints/useRecipeTiles.ts` (what a click on a tile or place does; `TILE_PLACES` in `recipeMarks.ts` tells a tile whether it has a place and jumps), `composables/blueprints/useRecipeShow.ts` (asks for the place by the key just clicked: `marked` is the page's model and still holds the old key in that moment; opens the way with `openAround` before it scrolls), `utils/scrollToPlace.ts` |
 | The section "Ablauf · n Schritte" while filling in (over 40 steps it starts folded): "Zur Stelle" opens it and the jump follows. It stays open after "Zurück zur Liste", × at "Passt zu" and a click on another tile, so the page does not jump up (0.17.1, Fund 46; until 0.17.0 it folded again), also over a change of the tab, until the user folds it or another page opens. Nothing is kept: the next time it starts by the rule of 40 steps, decided once per page, so a flow that grows meanwhile does not fold | `composables/blueprints/useFlowSection.ts` (`RecipeView`), the state in `stores/flowFoldsStore.ts`, its end in `composables/studio/useDetailLeaving.ts`; see [flow-editor.md](flow-editor.md#folding-and-descriptions-0170-funde-16-and-17) |
 | Own steps in a place (point 6): the lane inside the slot block, its own editing scope | `components/blueprints/SlotLane.vue` (its small flow, page ids and new steps in `composables/blueprints/useLaneFlow.ts`; handed to `FlowBlock` through `RECIPE_MARKS.slotLane`, values through `SLOT_STEPS` from `RecipeView`), `utils/blueprints/slotSteps.ts` |
@@ -140,7 +140,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | "Je nachdem" (D1): where it is offered, start rows, demo values, the try-out row | `utils/blueprints/conditionalValues.ts` |
 | "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts`, rows, menu and what is open in `composables/blueprints/useConditionalDraft.ts`, `useConditionalPopover.ts`, `useConditionalRequired.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
 | The list column "Passt zu: …" (A3 and A4), narrowed by the navigation; for a place for own steps: what becomes a step, click = end of the place, drag into it (Fund 21); a place without a lane says so (Fund 26) | `BlueprintFillList.vue` (what it offers, what is ticked and what a click does in `composables/blueprints/useFillPick.ts`, 0.17.3; with `FillListHelp.vue`: what the field asks for and its description; `FillOthersNote.vue`: the heading "Passt eigentlich nicht" and its reason), `composables/blueprints/useSlotList.ts`, `FillListRow.vue` (`blockedWhy`), `utils/blueprints/fillCandidates.ts` (`stepCandidatesFor`), `stores/blueprintFillStore.ts` (`registerSlotEnd`, `registerTileEnd`, `appendToSlot`, `appendAtTile`, kept in `utils/blueprints/slotEnds.ts`: the lane first, the tile while the flow is folded, Fund 37), `SlotLane.vue`, `useFlowEntityDrop.ts` (`appendTo`, from `composables/dragDrop/useEntityChoices.ts`) |
-| Value shapes (single, list), durations, home facts | `utils/blueprints/fillValues.ts` |
+| Value shapes (single, list), home facts | `utils/blueprints/fillValues.ts` |
 | The value of a target: one more or one less entity, device or area, its words (0.17.1; devices and areas 0.17.3, Fund 59) | `utils/blueprints/targetValue.ts` (`targetWith`, `targetWithout` by key; `targetRestOf`: what has no row); the rows of areas and devices, what fits and what a drop takes in `utils/blueprints/targetCandidates.ts`; the line naming the rest `composables/blueprints/useTargetRest.ts`; the words in every tile and place through `composables/blueprints/useThingText.ts`; a tile shows two names and "+ n", its hover hint (`title`, the same one as for every other tile text) names all of them, "ohne …" too, at most 20 per list then "+ n" (0.17.3, Fund 60: `thingText` with `isFull`, `FillValue`); what counts as empty: core `isEmptyFor` (`import/selectors.ts`), for all values at once `withoutEmptyValues` beside it |
 | Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue` (tile texts in `useValueTiles.ts`), `EntryFlowTab.vue`, `draftsStore.blueprintValues` (what is changed while the values are saved stays a draft: `sendBlueprintValues`) |
 | "Blueprint holen" (A5): "Import Blueprint" link unpacked (`unpackImportLink`), link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
@@ -1250,19 +1250,31 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **A tile dragged over the flow is refused with the reason** (0.17.0, Fund 43; before, nothing
   happened and nothing said so): `flowRefusalOf` in `useFlowEntityDrop.ts`. Not in `ONLY_ELSEWHERE`,
   since the groups of the card take that kind.
-- **A duration HA cannot read warns (0.17.3, Fund 68, 76):** a tile with a duration (`FIELD_KIND.duration`) that holds
-  "5 min" or the like shows `notADuration` under the value ("keine Dauer, die Home Assistant liest, zum Beispiel
-  0:05:00"), and only warns, like a number out of range: a blueprint may use the input only in a formula, which takes
-  "5 min", and where it is a duration HA refuses it when saving. `durationSeconds` in
-  `core/blueprints/form/durationValue.ts` reads what `cv.time_period` reads (HA 2026.12.3, asked in the container):
-  `0:05:00`, `00:05` (two parts are hours:minutes), signs (a negative offset is valid), spaces, `1e2`, seconds as number
-  or text, an object with days, hours, minutes, seconds, milliseconds (each a number or a text that is one). The tile
-  shows a stored value the way HA reads it (`durationText`: "00:05" → "0:05:00", `{minutes: "5"}` → "0:05:00",
-  fractions and a sign stay); what HA does not read stays as the text it is. Looking at a tile and leaving it never
-  changes the stored value (only a typed change emits). How the tile reads typed text (`parseDuration`, two parts
-  = minutes:seconds) is the owner's to decide. The "Home Assistant nimmt es trotzdem an" footer leaves such values
-  out (`FormModel.wrong`). Checks live in `valueChecks.ts`, re-exported by `formModel.ts`. Tests:
-  `durationValue.spec.ts`, `fillValues.spec.ts`, `useValueTiles.spec.ts`.
+- **A duration has the fields of the flow (0.17.3, Fund 76; owner 21.12.: „damit der user gar nicht erst rätseln
+  muss“):** a tile with a duration (`FIELD_KIND.duration`), while filling in, in the values of a finished entry and as
+  the default in an own blueprint's window, shows it in words like its chip in the flow ("5 min", "1 h 30 min",
+  "30 min vorher") as a `FlowBlockChip`; a click opens the flow's chip editor at the chip (`ChipEditorPopover`, one
+  field per part, days, milliseconds and before / after where the selector has them: `durationKind`). No "h:mm:ss"
+  to type any more: until then typing read two parts as minutes:seconds and showing read them as HA does
+  (hours:minutes), so "00:05" typed was five seconds and showed as five minutes once stored. Which way a value takes
+  is the flow's own choice (`editorForSelector` in `useFillDuration`), so the tile and the flow take the same values:
+  "00:05" (HA: hours and minutes), "0:05:00", seconds as a number or text, `{minutes: "5"}`, a sign where the selector
+  allows one, fractions down to a millisecond. **Looking never changes a value**: "Übernehmen" without a change sends
+  nothing (`inputState`), and a change keeps the form the value had (`joinDuration`: "00:05" becomes "00:06:00",
+  300 becomes 360, an object stays an object; a new one is written as HA's editor does, `{hours, minutes, seconds}`).
+  The fields keep what is typed (90 minutes stay 90 in the window); a value written as text is written whole
+  ("01:30:00"), and the next opening shows 1 h 30 min, as the flow does. A formula, a text HA does not read ("5 min")
+  and a value finer than a millisecond keep the text field the tile has for formulas (code font); while it is typed
+  in, it stays that field, even once the text reads as a duration, so nothing turns into a chip under the cursor
+  (`isTyping`). An object the fields cannot hold (a formula in a part) is only shown in words. "5 min" stored that
+  way still shows `notADuration` under the value ("keine Dauer, die Home Assistant liest, zum Beispiel 0:05:00") and
+  only warns, like a number out of range: a blueprint may use the input only in a formula, which takes "5 min", and
+  where it is a duration HA refuses it when saving. `durationSeconds` in `core/blueprints/form/durationValue.ts`
+  reads what `cv.time_period` reads (HA 2026.12.3, asked in the container); the fields read every such form to the
+  same length (`FillDuration.spec.ts`). The "Home Assistant nimmt es trotzdem an" footer leaves such values out
+  (`FormModel.wrong`). Checks live in `valueChecks.ts`, re-exported by `formModel.ts`. Tests:
+  `durationValue.spec.ts`, `FillDuration.spec.ts`, `RecipeViewWindowWords.spec.ts`, `useValueTiles.spec.ts`; click
+  case 144.
 
 ## Inputs shown only when (`visible`, HA 2026.11)
 

@@ -2306,8 +2306,6 @@ export default {
       steps: "1 Schritt | {count} Schritte",
       on: "an",
       off: "aus",
-      durationHint: "Stunden:Minuten:Sekunden, zum Beispiel 0:05:00",
-      durationUnit: "h:mm:ss",
       fixedAgain: "Wieder fester Wert",
       fromHelper: "aus „{name}“",
       helperNow: "aus dem Helfer, gerade {state}",
