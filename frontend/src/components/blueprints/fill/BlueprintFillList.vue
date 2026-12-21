@@ -102,6 +102,8 @@
             {{ t("blueprints.fill.list.narrowHint") }}
           </template>
         </p>
+        <!-- A target: what it holds without a row here stays, and is named (Fund 59) -->
+        <p v-if="targetRest" class="fill-list__say" data-fill-target-rest>{{ targetRest }}</p>
         <!-- "Je nachdem" (D1): where a helper goes in as a formula, rows of conditions go too -->
         <button
           v-if="isConditionalOffered && !search"
@@ -125,7 +127,7 @@
         <FillGroupedRows
           :rows="candidates.here"
           :scope="scope"
-          :chosen="chosen"
+          :is-chosen="isChosen"
           :blocked-of="blockedOf"
           :area-name="areaName"
           :limit="LIMIT"
@@ -161,7 +163,7 @@
         <FillLooseRows
           v-if="candidates.loose.length > 0"
           :rows="candidates.loose"
-          :chosen="chosen"
+          :is-chosen="isChosen"
           :blocked-of="blockedOf"
           :limit="LIMIT"
           :search="search"
@@ -174,12 +176,12 @@
             <FillOthersNote :ingredient="ingredient" />
             <FillListRow
               v-for="row in shown(candidates.others)"
-              :key="row.id"
+              :key="rowKeyOf(row)"
               :row="row"
-              :is-chosen="chosen.includes(row.id)"
+              :is-chosen="isChosen(row)"
               v-bind="blockedOf(row.id)"
               :area-name="areaName(row.areaId)"
-              @toggle="toggle(row.id)"
+              @toggle="toggle(row)"
             />
           </template>
           <button
@@ -228,34 +230,19 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useFillPick } from "@/composables/blueprints/useFillPick";
 import { useFillScope } from "@/composables/blueprints/useFillScope";
 import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
 import { useSlotList } from "@/composables/blueprints/useSlotList";
+import { useTargetRest } from "@/composables/blueprints/useTargetRest";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useConditionalStore } from "@/stores/conditionalStore";
-import { useLookupsStore } from "@/stores/lookupsStore";
-import {
-  candidatesFor,
-  helperCandidatesFor,
-  stepCandidatesFor,
-  type FillRow,
-} from "@/utils/blueprints/fillCandidates";
+import type { FillRow } from "@/utils/blueprints/fillCandidates";
 import { canBeConditional, conditionalOf } from "@/utils/blueprints/conditionalValues";
-import {
-  isPickable,
-  isTypedIngredient,
-  selectOptions,
-  thingIds,
-  withoutThing,
-  withThing,
-} from "@/utils/blueprints/fillValues";
-import {
-  HELPER_DOMAINS,
-  helperIdOf,
-  helperUseOf,
-  helperValue,
-} from "@/utils/blueprints/helperValues";
+import { isPickable, isTypedIngredient, selectOptions } from "@/utils/blueprints/fillValues";
+import { HELPER_DOMAINS, helperUseOf } from "@/utils/blueprints/helperValues";
+import { rowKeyOf } from "@/utils/blueprints/targetCandidates";
 
 import FillIngredientList from "./FillIngredientList.vue";
 import FillGroupedRows from "./FillGroupedRows.vue";
@@ -282,7 +269,6 @@ const { t } = useI18n();
 const { catalog } = useFlowDisplayOptions();
 const fillStore = useBlueprintFillStore();
 const conditionalStore = useConditionalStore();
-const lookups = useLookupsStore();
 const search = ref("");
 const isOthersShown = ref(false);
 
@@ -304,13 +290,6 @@ const helperUse = computed(() =>
     ? helperUseOf({ recipe: current.value.recipe, ingredient: ingredient.value })
     : null,
 );
-const chosen = computed(() => {
-  // Steps can repeat: nothing in a place's list is ticked
-  if (isSlot.value) return [];
-  if (!helperUse.value || !ingredient.value) return thingIds(value.value);
-  const helperId = helperIdOf({ field: ingredient.value.field, value: value.value });
-  return helperId ? [helperId] : [];
-});
 const isConditionalOffered = computed(() =>
   current.value && ingredient.value
     ? canBeConditional({ recipe: current.value.recipe, ingredient: ingredient.value })
@@ -335,61 +314,12 @@ watch(
 
 // What the navigation narrows the list to (area, folder, or all)
 const { scope, areaName, scopeName, filterLabel, showEverywhere } = useFillScope();
-
-const candidates = computed(() => {
-  if (!ingredient.value) return null;
-  if (isPickable(ingredient.value)) {
-    return candidatesFor({
-      ingredient: ingredient.value,
-      entities: lookups.entitiesWithFolders,
-      devices: fillStore.devices,
-      home: fillStore.home,
-      scope: scope.value,
-      search: search.value,
-    });
-  }
-  if (isSlot.value && slotSection.value) {
-    return stepCandidatesFor({
-      section: slotSection.value,
-      entities: lookups.entitiesWithFolders,
-      catalog: catalog.value,
-      scope: scope.value,
-      search: search.value,
-    });
-  }
-  return helperUse.value
-    ? helperCandidatesFor({
-        domains: helperUse.value.domains,
-        entities: lookups.entitiesWithFolders,
-        scope: scope.value,
-        search: search.value,
-      })
-    : null;
-});
+// What fits, what is ticked, what a click does; a target also offers areas and devices (Fund 59)
+const pick = { ingredient, value, scope, search, catalog, slotSection, isSlot, helperUse };
+const { candidates, isChosen, toggle } = useFillPick({ ...pick, appendStep });
+const targetRest = useTargetRest({ ingredient, value });
 
 const shown = (rows: FillRow[]): FillRow[] => rows.slice(0, LIMIT);
-
-/** A click takes it, or gives it back when it is in already (a value then has its default). */
-function toggle(id: string): void {
-  const item = ingredient.value;
-  if (!item) return;
-  if (isSlot.value) {
-    void appendStep(item.key, id);
-    return;
-  }
-  const use = helperUse.value;
-  if (use) {
-    const next = chosen.value.includes(id)
-      ? undefined
-      : helperValue({ field: item.field, entityId: id, as: use.as });
-    if (next !== null) current.value?.setValue(item.key, next);
-    return;
-  }
-  const next = chosen.value.includes(id)
-    ? withoutThing({ ingredient: item, value: value.value, id })
-    : withThing({ ingredient: item, value: value.value, id });
-  current.value?.setValue(item.key, next);
-}
 </script>
 
 <style scoped>

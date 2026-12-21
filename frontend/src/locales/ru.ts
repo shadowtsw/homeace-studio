@@ -2390,6 +2390,9 @@ const ru: MessageSchema = {
         slot: "Щелчок добавляет шаг в конец «{name}» в ходе ниже, или перетащите строку в это место.",
         unused: "«{name}» не используется в ходе.",
         device: "Устройство",
+        area: "Пространство",
+        targetRest:
+          "Тоже в цели, но без своей строки здесь: {names}. Остаётся, пока ты не очистишь цель через «×» на плитке.",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {
           automation: "эта автоматизация",
@@ -3147,6 +3150,7 @@ const ru: MessageSchema = {
       sortLevel: "Только между папками одного уровня",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "Устройство подходит только в плитку",
+      areaOnlyTile: "Пространство подходит только в плитку",
       /** A blueprint anywhere but on a folder. */
       blueprintOnlyFolder: "Проект можно бросить только на папку",
       /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */

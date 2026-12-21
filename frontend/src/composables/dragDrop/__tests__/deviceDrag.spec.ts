@@ -208,3 +208,47 @@ describe("a blueprint of the list (DRAG_KIND.blueprint, 0.17-Fund 4)", () => {
     expect(drop).not.toHaveBeenCalled();
   });
 });
+
+describe("an area of the fill list (DRAG_KIND.area, 0.17.3, Fund 59)", () => {
+  const areaDrag: Drag = { kind: DRAG_KIND.area, id: "kitchen", ids: ["kitchen"], look };
+  const ONLY_TILE = "Ein Bereich passt nur in eine Kachel";
+
+  it("is refused by name on an area, a folder, a flow and a scene, and changes nothing there", () => {
+    const onEntryDropped = vi.fn<(entityId: string) => void>();
+    const onPlainEntityDropped = vi.fn<(entityId: string) => void>();
+    const folder = within(() =>
+      useEntryDropTarget({ text: () => "Loslassen: …", onEntryDropped, onPlainEntityDropped }),
+    );
+    const openMenu = vi.fn<(options: unknown) => void>();
+    const emitChange = vi.fn<(change: unknown) => void>();
+    const flow = within(() =>
+      useFlowEntityDrop({
+        flow: ref(null),
+        selfId: ref("automation.x"),
+        isEditable: ref(true),
+        catalog: ref(null),
+        openMenu,
+        emitChange,
+      }),
+    );
+    const drop = vi.fn<() => void>();
+    const scene = within(() =>
+      useSignZone({ sign: ref({ text: "Loslassen: hinzufügen", isOk: true }), drop }),
+    );
+
+    for (const { zone } of [folder, flow, scene]) {
+      expect(zone.ready(areaDrag)).toBe(DROP_READY.no);
+      expect(zone.over(areaDrag, point())).toEqual({
+        text: ONLY_TILE,
+        isOk: false,
+        isSingle: true,
+      });
+      zone.drop(areaDrag, point());
+    }
+    expect(onEntryDropped).not.toHaveBeenCalled();
+    expect(onPlainEntityDropped).not.toHaveBeenCalled();
+    expect(openMenu).not.toHaveBeenCalled();
+    expect(emitChange).not.toHaveBeenCalled();
+    expect(drop).not.toHaveBeenCalled();
+  });
+});

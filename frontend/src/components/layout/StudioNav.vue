@@ -80,7 +80,6 @@ import type { Area } from "@/types/entry";
 import { tidyCandidates } from "@/utils/areas/areaTidy";
 import { isUnusable } from "@/utils/blueprints/blueprintList";
 import {
-  fitCountsFor,
   helperFitCountsFor,
   slotSectionOf,
   stepFitCountsFor,
@@ -88,6 +87,7 @@ import {
 } from "@/utils/blueprints/fillCandidates";
 import { isPickable } from "@/utils/blueprints/fillValues";
 import { helperUseOf } from "@/utils/blueprints/helperValues";
+import { thingFitCountsFor } from "@/utils/blueprints/targetCandidates";
 import type { CategoryNode } from "@/utils/categories/categoryTree";
 import { moveSibling, parentOf } from "@/utils/categories/folderOrder";
 import { areaFilter, areaOfFilter } from "@/utils/entries/entryFilter";
@@ -141,7 +141,7 @@ const fitCounts = computed((): FitCounts | null => {
     const use = helperUseOf({ recipe: session.recipe, ingredient });
     return use ? helperFitCountsFor({ domains: use.domains, entities }) : null;
   }
-  return fitCountsFor({
+  return thingFitCountsFor({
     ingredient,
     entities,
     devices: fillStore.devices,

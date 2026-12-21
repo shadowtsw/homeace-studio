@@ -22,6 +22,15 @@ export const inFolder = (categoryPath: string | null, path: string | null): bool
     ? categoryPath === null
     : categoryPath === path || (categoryPath?.startsWith(`${path}/`) ?? false);
 
+/** Whether a thing lies where the navigation points (a folder with its subfolders, an area, or all). */
+export function isInScope(
+  thing: { areaId: string | null; folder: string | null },
+  scope: FillScope,
+): boolean {
+  if (scope.kind === "all") return true;
+  return scope.kind === "area" ? thing.areaId === scope.areaId : inFolder(thing.folder, scope.path);
+}
+
 /**
  * The folders of a device's entities that count: with a folder chosen on the left only those
  * inside it, with "Ohne Ordner" none (the list says "no folder", so no name of one stands there).

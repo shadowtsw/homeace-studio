@@ -11,6 +11,7 @@
     :aria-pressed="isChosen"
     :aria-disabled="blocked.isBlocked.value || undefined"
     :data-fill-candidate="row.id"
+    :data-fill-kind="kind"
     @pointerdown="press"
     @dragstart.prevent
     @click="blocked.run(() => emit('toggle'))"
@@ -56,10 +57,12 @@ import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { entrySubtitle } from "@/utils/entries/entrySubtitle";
 import type { FillRow } from "@/utils/blueprints/fillCandidates";
+import { kindOfRow } from "@/utils/blueprints/targetCandidates";
 
 /**
  * One thing the marked ingredient can take; ticked when it is in. A click puts it into the marked
- * tile; dragged, it goes onto any tile that takes it (0.17-Fund 2).
+ * tile; dragged, it goes onto any tile that takes it (0.17-Fund 2). An entity, a device, or an area
+ * of a target (0.17.3, Fund 59).
  */
 const props = defineProps<{
   row: FillRow;
@@ -82,21 +85,23 @@ const plainDrag = usePlainEntityDrag();
 /** A row that cannot go in is pale; a click says why, and a drop onto the place says it in grey. */
 const blocked = useBlockedReason(() => props.blockedWhy);
 
-const icon = computed(() =>
-  props.row.isDevice
-    ? "mdi-devices"
-    : (DOMAIN_ICON[props.row.id.split(".")[0] ?? ""] ?? "mdi-shape-outline"),
-);
+const kind = computed(() => kindOfRow(props.row));
+/** The symbol of the kind: an area as in the navigation, a device, an entity by its domain. */
+const icon = computed(() => {
+  if (kind.value === "area") return "mdi-map-marker-outline";
+  if (kind.value === "device") return "mdi-devices";
+  return DOMAIN_ICON[props.row.id.split(".")[0] ?? ""] ?? "mdi-shape-outline";
+});
 
 /**
  * Pressed and moved: dragged. An entity goes like a row of the entity list (a flow, a folder or
- * an area takes it there too); a device has its own kind, which only a tile takes.
+ * an area takes it there too); a device and an area have their own kind, which only a tile takes.
  */
 function press(event: PointerEvent): void {
   pressToDrag(event, () => {
-    const { id, name, isDevice } = props.row;
+    const { id, name } = props.row;
     const look = { icon: null, fallback: icon.value ?? FALLBACK_DOMAIN_ICON, tone: "", name };
-    if (isDevice) return { kind: DRAG_KIND.device, id, ids: [id], look };
+    if (kind.value !== "entity") return { kind: DRAG_KIND[kind.value], id, ids: [id], look };
 
     const entity = lookups.entities.find((item) => item.entityId === id);
     if (entity) plainDrag.start(entity);
@@ -105,13 +110,13 @@ function press(event: PointerEvent): void {
 }
 /** The entry behind it (script, scene, helper, automation): its tile has the kind's color and its own icon. */
 const entry = computed(() =>
-  props.row.isDevice
+  kind.value !== "entity"
     ? null
     : (entriesStore.entries.find((item) => item.entityId === props.row.id) ?? null),
 );
 /** The entity behind it (not a device): its short name, device and state, like the normal list. */
 const entity = computed(() =>
-  props.row.isDevice
+  kind.value !== "entity"
     ? null
     : (lookups.entities.find((item) => item.entityId === props.row.id) ?? null),
 );
@@ -125,9 +130,13 @@ const stateText = computed(() => {
 });
 /** HA has no state for it right now: the state shows in the warning color, as in the picker. */
 const isUnavailable = computed(() => entity.value?.state === "unavailable");
-/** Second line: "Skript · Bereich" for an entry, "Gerät · Bereich" for an entity; the ID only with technical details. */
+/**
+ * Second line: "Skript · Bereich" for an entry, "Gerät · Bereich" for an entity and a device, just
+ * "Bereich" for an area; the ID of an entity only with technical details.
+ */
 const sub = computed(() => {
-  if (settings.isTechnicalDetailsVisible && !props.row.isDevice) return props.row.id;
+  if (kind.value === "area") return t("blueprints.fill.list.area");
+  if (settings.isTechnicalDetailsVisible && kind.value === "entity") return props.row.id;
   if (entry.value) return entrySubtitle({ entry: entry.value, where: props.areaName, t });
   const first = props.row.isDevice ? t("blueprints.fill.list.device") : option.value?.deviceName;
   return [first, props.areaName].filter(Boolean).join(" · ");

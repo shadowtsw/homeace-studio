@@ -5,7 +5,14 @@ import type { DeviceOption } from "@/services/blueprintsService";
 import type { BlockSection, EditorCatalog, EntityOption } from "@/types/editor";
 import { entityFit } from "@/utils/flow/entityBlocks";
 
-import { foldersInScope, inFolder, innermostFolder, scopeOf, type FillScope } from "./fillFolders";
+import {
+  foldersInScope,
+  inFolder,
+  innermostFolder,
+  isInScope,
+  scopeOf,
+  type FillScope,
+} from "./fillFolders";
 
 export { scopeOf, type FillScope };
 
@@ -23,6 +30,8 @@ export type FillRow = {
   /** A device: all folders of its entities that count; the order then picks the one nearest to the own place. */
   folders?: readonly string[];
   isDevice: boolean;
+  /** An area of a target (0.17.3, Fund 59): a row of its own, by its area ID. */
+  isArea?: boolean;
   /** What a helper holds right now, for a value ("21 °C"). */
   state?: string;
 };
@@ -102,11 +111,7 @@ export function candidatesFor({
           isDevice: false,
         },
         fits: fact ? entityFits(fact, filter) : false,
-        isHere:
-          scope.kind === "all" ||
-          (scope.kind === "area"
-            ? entity.areaId === scope.areaId
-            : inFolder(entity.categoryPath, scope.path)),
+        isHere: isInScope({ areaId: entity.areaId, folder: entity.categoryPath }, scope),
         isLoose: entity.areaId === null && entity.categoryPath === null,
       };
     });
@@ -146,11 +151,7 @@ export function helperCandidatesFor({
         state: entity.unit ? `${entity.state} ${entity.unit}` : entity.state,
       },
       fits: true,
-      isHere:
-        scope.kind === "all" ||
-        (scope.kind === "area"
-          ? entity.areaId === scope.areaId
-          : inFolder(entity.categoryPath, scope.path)),
+      isHere: isInScope({ areaId: entity.areaId, folder: entity.categoryPath }, scope),
       isLoose: entity.areaId === null && entity.categoryPath === null,
     }));
   return split(rows, scope);
@@ -213,11 +214,7 @@ export function stepCandidatesFor({
         isDevice: false,
       },
       fits: true,
-      isHere:
-        scope.kind === "all" ||
-        (scope.kind === "area"
-          ? entity.areaId === scope.areaId
-          : inFolder(entity.categoryPath, scope.path)),
+      isHere: isInScope({ areaId: entity.areaId, folder: entity.categoryPath }, scope),
       isLoose: entity.areaId === null && entity.categoryPath === null,
     }));
   return split(rows, scope);
@@ -241,7 +238,8 @@ export function stepFitCountsFor({
   );
 }
 
-function split(
+/** The rows split by what fits and where the navigation points. */
+export function split(
   rows: { row: FillRow; fits: boolean; isHere: boolean; isLoose: boolean }[],
   scope: FillScope,
 ): FillCandidates {
@@ -322,7 +320,9 @@ export function helperFitCountsFor({
   );
 }
 
-function countsOf(fitting: { folders: (string | null)[]; areaId: string | null }[]): FitCounts {
+export function countsOf(
+  fitting: { folders: (string | null)[]; areaId: string | null }[],
+): FitCounts {
   return {
     total: fitting.length,
     folder: (path) =>

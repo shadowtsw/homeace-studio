@@ -2359,6 +2359,9 @@ const en: MessageSchema = {
         slot: "A click adds it at the end of “{name}” in the flow below, or drag the row into the place.",
         unused: "“{name}” is not used in the flow.",
         device: "Device",
+        area: "Area",
+        targetRest:
+          'Also in the target, without a row here: {names}. It stays in until you clear the target with "×" on the tile.',
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {
           automation: "this automation",
@@ -3104,6 +3107,7 @@ const en: MessageSchema = {
       sortLevel: "Only between folders on the same level",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "A device only goes into a tile",
+      areaOnlyTile: "An area only goes into a tile",
       /** A blueprint anywhere but on a folder. */
       blueprintOnlyFolder: "A blueprint only goes onto a folder",
       /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */
