@@ -2270,6 +2270,10 @@ const fr: MessageSchema = {
         "« {name} » n'est pas encore rempli dans la valeur par défaut de « {place} ».",
       blockedUnknownName:
         "Le déclencheur « {step} » lit « {name} ». Home Assistant ne le connaît pas au moment du déclenchement, l’automatisation ne démarrerait donc jamais.",
+      nameHintEmpty:
+        "Home Assistant ne connaît pas « {name} » au moment du déclenchement ; là, il compte comme vide.",
+      nameHintFails:
+        "Home Assistant ne connaît pas « {name} » au moment du déclenchement. Si un déclencheur arrive à cet endroit, il y échoue.",
       saved: "Blueprint enregistré.",
       saveFailed: "L'enregistrement n'a pas fonctionné.",
       change: {

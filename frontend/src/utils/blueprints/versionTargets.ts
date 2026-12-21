@@ -188,7 +188,7 @@ type Translate = (key: string, params: Record<string, unknown>, plural?: number)
  * all together grow too large.
  */
 export type PlanNotice = {
-  kind: "behind" | "outside" | "unreadable" | "dropping";
+  kind: "behind" | "outside" | "unreadable" | "names" | "dropping";
   icon: string;
   text: string;
 };
@@ -221,6 +221,13 @@ export function planNotices({
       icon: "mdi-file-alert-outline",
       text: t("blueprints.versions.outsideUnreadable", {}),
     });
+  }
+  const names = (plan.nameHints ?? []).map(({ name, fails }) =>
+    t(`blueprints.own.${fails ? "nameHintFails" : "nameHintEmpty"}`, { name }),
+  );
+  if (names.length > 0) {
+    const text = [...new Set(names)].join(" ");
+    notices.push({ kind: "names", icon: "mdi-information-outline", text });
   }
   if (plan.dropping.length > 0) {
     const count = plan.dropping.length;

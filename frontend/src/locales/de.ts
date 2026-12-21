@@ -2249,6 +2249,9 @@ export default {
       blockedUnfinishedPlace: "In der Vorgabe von „{place}“ ist „{name}“ noch nicht ausgefüllt.",
       blockedUnknownName:
         "Der Auslöser „{step}“ liest „{name}“. Das kennt Home Assistant beim Auslösen nicht, so würde die Automation nie starten.",
+      nameHintEmpty: "„{name}“ kennt Home Assistant beim Auslösen nicht, dort zählt es als leer.",
+      nameHintFails:
+        "„{name}“ kennt Home Assistant beim Auslösen nicht. Kommt ein Auslöser an diese Stelle, scheitert er dort.",
       saved: "Blueprint gespeichert.",
       saveFailed: "Speichern hat nicht geklappt.",
       change: {

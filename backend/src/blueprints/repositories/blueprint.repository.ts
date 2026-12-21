@@ -20,7 +20,7 @@ export type SubstituteOptions = BlueprintRef & { input: Record<string, unknown> 
 export type ValidateOptions = { triggers?: unknown; conditions?: unknown; actions?: unknown };
 
 /** A formula HA renders once with these variables; nothing keeps running. */
-export type RenderOptions = { template: string; variables: Record<string, unknown> };
+export type NamesOptions = { names: string[]; variables: Record<string, unknown> };
 
 /** HA's verdict on one list, and its reason when it refuses it. */
 export type ListVerdict = { valid: boolean; error?: string | null };
@@ -38,8 +38,8 @@ export interface BlueprintRepository {
   users(ref: BlueprintRef): Promise<string[]>;
   /** Whether HA would load these steps (`validate_config`), by list; writes nothing. */
   validate(options: ValidateOptions): Promise<Record<string, ListVerdict>>;
-  /** HA's error for this formula (`render_template`, strict), null when it renders. */
-  renderError(options: RenderOptions): Promise<string | null>;
+  /** The names HA's templates do not know (`render_template` of `x is defined`, reads no state). */
+  unknownNames(options: NamesOptions): Promise<string[]>;
   /** HA's version ("2026.12.0"); "" when HA does not say (`get_config`). */
   haVersion(): Promise<string>;
 }

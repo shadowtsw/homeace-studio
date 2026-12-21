@@ -2247,6 +2247,10 @@ const ru: MessageSchema = {
       blockedUnfinishedPlace: "Шаг «{name}» в значении по умолчанию «{place}» ещё не заполнен.",
       blockedUnknownName:
         "Триггер «{step}» читает «{name}». В момент срабатывания Home Assistant этого не знает, поэтому автоматизация никогда не запустится.",
+      nameHintEmpty:
+        "В момент срабатывания Home Assistant не знает «{name}», там это считается пустым.",
+      nameHintFails:
+        "В момент срабатывания Home Assistant не знает «{name}». Если триггер дойдёт до этого места, он там завершится ошибкой.",
       saved: "Проект сохранён.",
       saveFailed: "Сохранить не удалось.",
       change: {

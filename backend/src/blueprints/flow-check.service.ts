@@ -27,7 +27,7 @@ import {
 } from "./blueprints.constants";
 import type { BlueprintRepository, ValidateOptions } from "./repositories/blueprint.repository";
 import { silentReason, silentRefusalIn } from "./silent-refusals";
-import { nameQuestions, unknownOf, type UnknownName } from "./trigger-names";
+import { judgeNames, nameQuestions, type NameCheck } from "./trigger-names";
 import { ownKeysOf } from "./trigger-variables";
 
 /** A flow made from a blueprint: the recipe, its values and the flow's own keys on top. */
@@ -80,17 +80,21 @@ export class FlowCheckService {
   }
 
   /**
-   * The first name a trigger's formula reads that HA does not know when it triggers (0.17.3, Fund
-   * 86): HA's strict render decides, with the known names filled in. Null when there is none, and
-   * when HA does not answer: no answer blocks nothing.
+   * Names a trigger's formula reads that HA does not know when it triggers (0.17.3, Fund 86 and
+   * 101): HA says which names it knows, the formula's text whether one fails there every time
+   * (`judgeNames`). Nothing of it depends on the home's state now. No answer blocks nothing.
    */
-  async unknownName(recipe: Recipe): Promise<UnknownName | null> {
+  async nameCheck(recipe: Recipe): Promise<NameCheck> {
     const asked = nameQuestions(recipe).map(async (question) => {
-      const { template, variables } = question;
-      const error = await this.repository.renderError({ template, variables }).catch(() => null);
-      return unknownOf(question, error);
+      const { candidates: names, variables } = question;
+      const unknown = await this.repository.unknownNames({ names, variables }).catch(() => []);
+      return judgeNames(question, unknown);
     });
-    return (await Promise.all(asked)).find((found) => found !== null) ?? null;
+    const answers = await Promise.all(asked);
+    return {
+      unknownName: answers.find((answer) => answer.unknownName)?.unknownName ?? null,
+      nameHints: answers.flatMap((answer) => answer.nameHints),
+    };
   }
 
   /**

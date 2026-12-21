@@ -339,6 +339,7 @@ describe("OwnBlueprintsService", () => {
       fileHash: read.fileHash,
       isUnreadable: false,
       unknownName: null,
+      nameHints: [],
     });
     expect(read.fileHash).toEqual(expect.any(String));
   });

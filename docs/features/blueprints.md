@@ -1162,10 +1162,21 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   `variables:`) makes the automation never start; HA only logs it, the formula window showed the
   error but saving went through and the dialog said "Passt". `trigger-names.ts` lists the
   candidates (`variablesIn` minus the flow's `trigger_variables`, every ingredient's variable,
-  `this`, `state`, `trigger` and Jinja tests); only then HA renders the formula strictly with the
-  known names filled in (ingredient default, else null; `FlowCheckService.unknownName`, at most ten
-  formulas). Only "x is undefined" for a candidate counts, so `{% set x %}` and HA's own functions
-  never block; HA silent blocks nothing. `/own/plan` answers `unknownName`; `useOwnBlocked` greys
+  `this`, `state`, `trigger`, Jinja tests, names the formula defines itself and places that read no
+  value: `trigger-name-uses.ts`); HA then says which of them it does not know, with one render of
+  `x is defined` per name (`repositories/names-question.ts`, at most ten formulas; it reads no state).
+  **Only what fails whatever the home's state blocks** (0.17.3, Fund 101, owner 21.12.2026: up to
+  then HA's strict render with today's states decided, so `{{ is_state(x, 'on') and not vacation }}`
+  was refused with the switch on and saved with it off). HA renders trigger formulas leniently: an
+  unknown name only raises where it is compared, computed with, read into or turned into a number
+  (`> < + - * / % .x [0]`, `| float`, `| int`; measured on 2026.12.3, `trigger-name-uses.spec.ts`),
+  elsewhere (`not x`, `x == 'on'`, `'a' ~ x`, `x | default(1)`) it counts as empty. `judgeNames`
+  blocks such a raising place only in a formula without `and`, `or`, `if` and loops, where every
+  part runs every time; every other unknown name is a hint (`nameHints`, `fails` true when the
+  place raises). The hint stands above the save line and in the dialog, in the notices' pattern
+  (`planNotices` kind `names`): „„vacation“ kennt Home Assistant beim Auslösen nicht, dort zählt es
+  als leer.“, or „… Kommt ein Auslöser an diese Stelle, scheitert er dort.“ HA silent blocks
+  nothing. `/own/plan` answers `unknownName` and `nameHints`; `useOwnBlocked` greys
   "Speichern" out with "Der Auslöser „Template“ liest „nobody_knows“. Das kennt Home Assistant beim
   Auslösen nicht, so würde die Automation nie starten." and `askSave` opens no dialog for it. The
   backend refuses it with `422 BLUEPRINT_TRIGGER_NAME_UNKNOWN` (`requireFinished`, `POST` and
@@ -1173,7 +1184,7 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   trigger kinds bring names of their own (MQTT's `value_json`) and are left alone, and so is a
   trigger HA does not set up (Fund 100: `enabled` false; a formula or `!input` there is decided per
   automation, so it is not asked about either: rather miss a check than hold back what HA runs). The demo's fake
-  HA renders without variables, so there a formula that also reads a known name is not judged.
+  HA answers the `x is defined` question with the variables given.
 - **Home Assistant is asked first** (0.17.2, Fund 74): `blueprint/save` never looks at the steps, so
   HA takes a version it then loads nothing from, and the automations on it stand still without a
   word. Before `PUT …/own` writes anything, `judgeUsers` (`own/own-users.ts`) fills the new version

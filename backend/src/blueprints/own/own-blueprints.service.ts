@@ -218,7 +218,7 @@ export class OwnBlueprintsService {
       currentRecipe: outside ?? latest?.recipe ?? null,
       fileHash: hash,
       isUnreadable,
-      unknownName: await this.checks.unknownName(next.recipe),
+      ...(await this.checks.nameCheck(next.recipe)),
     };
   }
 

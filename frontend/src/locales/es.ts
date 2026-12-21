@@ -2240,6 +2240,9 @@ const es: MessageSchema = {
         "«{name}» aún no está rellenado en el valor predeterminado de «{place}».",
       blockedUnknownName:
         "El desencadenante «{step}» lee «{name}». Home Assistant no lo conoce al desencadenarse, así que la automatización nunca arrancaría.",
+      nameHintEmpty: "Home Assistant no conoce «{name}» al desencadenarse; allí cuenta como vacío.",
+      nameHintFails:
+        "Home Assistant no conoce «{name}» al desencadenarse. Si un desencadenante llega a ese punto, falla allí.",
       saved: "Blueprint guardado.",
       saveFailed: "No se pudo guardar.",
       change: {

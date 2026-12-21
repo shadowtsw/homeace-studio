@@ -2214,6 +2214,10 @@ const en: MessageSchema = {
       blockedUnfinishedPlace: "“{name}” in the default of “{place}” is not filled in yet.",
       blockedUnknownName:
         "The trigger “{step}” reads “{name}”. Home Assistant does not know it when it triggers, so the automation would never start.",
+      nameHintEmpty:
+        "Home Assistant does not know “{name}” when a trigger fires; there it counts as empty.",
+      nameHintFails:
+        "Home Assistant does not know “{name}” when a trigger fires. If a trigger gets to that place, it fails there.",
       saved: "Blueprint saved.",
       saveFailed: "Saving didn't work.",
       change: {

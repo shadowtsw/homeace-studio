@@ -5,7 +5,7 @@ import type { ValueWarning } from "../blueprint-flows.model";
 import type { BlueprintSummary } from "../blueprints.model";
 import type { BlueprintRef } from "../repositories/blueprint.repository";
 import type { SilentRefusal } from "../silent-refusals";
-import type { UnknownName } from "../trigger-names";
+import type { NameHint, UnknownName } from "../trigger-names";
 import type { CopyLanguage } from "./frozen-copy";
 import type { OwnVersionSource } from "./own-history";
 
@@ -71,6 +71,8 @@ export type UpdatePlan = {
   isUnreadable: boolean;
   /** A trigger's formula reads a name HA does not know there: saving is refused (0.17.3, Fund 86). */
   unknownName: UnknownName | null;
+  /** Names HA does not know that do not stop saving, said before it (0.17.3, Fund 101). */
+  nameHints: NameHint[];
 };
 
 /** The main file as found: `outside` when it was changed outside HomeAce since it wrote it. */
