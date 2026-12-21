@@ -25,7 +25,7 @@ import {
   HA_REASON_MAX_LENGTH,
 } from "./blueprints.constants";
 import type { BlueprintRepository, ValidateOptions } from "./repositories/blueprint.repository";
-import { fixedOnlyIn, reasonOf } from "./trigger-variables";
+import { fixedOnlyIn, ownKeysOf, reasonOf } from "./trigger-variables";
 
 /** A flow made from a blueprint: the recipe, its values and the flow's own keys on top. */
 export type FilledFlow = {
@@ -110,11 +110,6 @@ export class FlowCheckService {
       throw new ServiceUnavailableException(apiError({ message: MESSAGE_ID.blueprintNotChecked }));
     }
   }
-}
-
-/** Everything of a stored flow but the blueprint it uses. */
-function ownKeysOf(stored: Raw): Raw {
-  return Object.fromEntries(Object.entries(stored).filter(([key]) => key !== "use_blueprint"));
 }
 
 /** The lists HA checks, under the names it checks them by; `undefined` where HA needs one. */

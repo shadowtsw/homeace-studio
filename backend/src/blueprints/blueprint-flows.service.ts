@@ -28,7 +28,7 @@ import type { VersionUser } from "../versions/versions.model";
 import { cleanValues } from "./blueprint-values";
 import { BlueprintsService } from "./blueprints.service";
 import { FlowCheckService } from "./flow-check.service";
-import { fixedOnlyOf } from "./trigger-variables";
+import { fixedOnlyOf, ownKeysOf } from "./trigger-variables";
 
 /** A value that does not fit; the flow is made or saved anyway (core `buildForm`, probe8). */
 export type ValueWarning = { key: string; problems: ValueProblem[] };
@@ -146,7 +146,8 @@ export class BlueprintFlowsService {
    */
   async changeValues({ entityId, values, user }: ChangeValuesOptions): Promise<ValueWarning[]> {
     const use = await this.editor.getBlueprintUse(entityId);
-    const checked = await this.checkValues({ domain: use.kind, path: use.path, values });
+    const { kind: domain, path, stored } = use;
+    const checked = await this.checkValues({ domain, path, values, stored });
     requirePlaceDescriptions({ recipe: checked.recipe, values: checked.values, before: use.input });
 
     await this.editor
@@ -160,6 +161,8 @@ export class BlueprintFlowsService {
 
   /**
    * Values for a blueprint file as HomeAce takes them: a fresh plain copy, checked against the home.
+   * `stored`: the flow they go into, when it keeps its own keys beside `use_blueprint` (they win in
+   * HA, probe9; 0.17.3, Fund 87); a new flow or one switched over has none.
    *
    * @throws like {@link create}.
    */
@@ -167,10 +170,12 @@ export class BlueprintFlowsService {
     domain,
     path,
     values,
+    stored,
   }: {
     domain: BlueprintDomain;
     path: string;
     values: unknown;
+    stored?: Raw;
   }): Promise<{ values: Raw; warnings: ValueWarning[]; recipe: Recipe }> {
     const recipe = await this.recipeOf({ domain, path });
     const slots = recipe.ingredients.filter((item) => item.field === FIELD_KIND.slot);
@@ -211,7 +216,7 @@ export class BlueprintFlowsService {
       );
     }
 
-    const fixedOnly = fixedOnlyOf(recipe, given);
+    const fixedOnly = fixedOnlyOf(recipe, given, stored ? ownKeysOf(stored) : {});
     if (fixedOnly) throw blueprintValueFixedOnly(fixedOnly.name);
 
     const warnings = form.fields

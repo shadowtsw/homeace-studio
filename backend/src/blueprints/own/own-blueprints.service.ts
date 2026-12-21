@@ -235,8 +235,9 @@ export class OwnBlueprintsService {
       if (version === latest || !version.copyPath) continue;
       const users = await this.usersOn({ domain: history.domain, path: version.copyPath });
       for (const entityId of users) {
-        const { input } = await this.editor.getBlueprintUse(entityId);
-        rows.push({ entityId, number: version.number, ...movePlanFor(latest.recipe, input) });
+        const { input, stored } = await this.editor.getBlueprintUse(entityId);
+        const { number } = version;
+        rows.push({ entityId, number, ...movePlanFor(latest.recipe, input, stored) });
       }
     }
     return rows;
@@ -403,11 +404,9 @@ export class OwnBlueprintsService {
         throw blueprintVersionInvalid(number);
       }
 
-      const checked = await this.blueprintFlows.checkValues({
-        domain: use.kind,
-        path: targetPath,
-        values,
-      });
+      // Its own keys stay on the new file (`moveToBlueprint`), so they count as in HA (Fund 87)
+      const file = { domain: use.kind, path: targetPath, stored: use.stored };
+      const checked = await this.blueprintFlows.checkValues({ ...file, values });
       // Own steps of a place: new descriptions checked like a flow's, the stored ones stay (finding 11)
       requirePlaceDescriptions({
         recipe: checked.recipe,
