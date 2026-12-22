@@ -57,3 +57,19 @@ describe("checkupStore.ignore", () => {
     expect(checkup.ignoredCount).toBe(0);
   });
 });
+
+describe("checkupStore: a name in the file that differs (0.17.3, question 4b)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it('counts on "Durchsicht" but has no banner: the name field offers it already', () => {
+    const checkup = useCheckupStore();
+    checkup.findings = [
+      { key: "nameInFile:script.a", kind: "nameInFile", entityId: "script.a" } as CheckupFinding,
+      { key: "behind:script.a", kind: "behind", entityId: "script.a" } as CheckupFinding,
+    ];
+
+    expect(checkup.count).toBe(1);
+    expect(checkup.countOf("nameInFile")).toBe(1);
+    expect(checkup.findingsFor("script.a")).toEqual([]);
+  });
+});

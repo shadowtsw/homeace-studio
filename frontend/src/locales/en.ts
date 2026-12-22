@@ -3411,6 +3411,20 @@ const en: MessageSchema = {
     allFineText: "Nothing points into the void, no forgotten helpers.",
     hidden: "{count} hidden",
     showHidden: "Show again",
+    /** The card "Name in der Datei weicht ab" (0.17.3, question 4b). */
+    names: {
+      alignAll: "Align all ({count})",
+      progress: "{done} of {total} …",
+      summary: "{done} aligned, {rest} not. The rows say why.",
+      lost: "Stopped, {count} aligned. What still differs is listed below.",
+      outcome: {
+        changed: "Not aligned: the name or the file changed in the meantime",
+        kept: "Not aligned: HomeAce Studio does not write this file",
+        failed: "Not aligned: Home Assistant refused or did not answer",
+        notTried: "Not tried: Home Assistant could no longer be reached",
+        unanswered: "Not aligned: no answer came back",
+      },
+    },
     ignore: "Hide",
     ignoreTitle: "Hide, do not report again",
     new: "New",
@@ -3427,6 +3441,7 @@ const en: MessageSchema = {
       stale: "Quiet for 30 days or never ran",
       trash: "Kept 30 days, with versions",
       behind: "Own blueprint, older version",
+      nameInFile: "File still says the old name",
     },
     kinds: {
       standStill: "Stands still",
@@ -3436,6 +3451,7 @@ const en: MessageSchema = {
       unused: "Not used anywhere",
       stale: "Idle for a long time",
       behind: "Older version",
+      nameInFile: "Name in the file differs",
     },
     hints: {
       standStill:
@@ -3447,6 +3463,8 @@ const en: MessageSchema = {
       stale: "Not triggered for more than 30 days, or never. Is it still needed?",
       behind:
         "Runs on an older version of your own blueprint. That is fine; move it whenever you like.",
+      nameInFile:
+        "Renamed before HomeAce Studio wrote the name into the file too: the file (for helpers, Home Assistant's storage) still says the old name, which Home Assistant also shows in its own screens and in copies. “Align” writes only the name into it; Home Assistant reloads the entry. Automations, scripts and scenes get a version.",
     },
     rows: {
       standStill: {
@@ -3467,6 +3485,7 @@ const en: MessageSchema = {
       lastRun: "Last {time}",
       off: "switched off",
       behind: "Blueprint “{name}”: version {number}, version {latest} exists",
+      nameInFile: "File still says “{alias}”",
     },
     banner: {
       standStill: {
@@ -3928,6 +3947,7 @@ const en: MessageSchema = {
     nameAligned: "Name in the file aligned: “{name}”",
     nameAlignChanged: "Not aligned: the name or the file changed in the meantime.",
     nameAlignKept: "Not aligned: HomeAce Studio does not write this file.",
+    namesAligned: "{count} name aligned | {count} names aligned",
     duplicated: "Copy created, with folder, labels and area",
     duplicatedHelper:
       "Copy created, with settings, folder, labels and area. Its value starts fresh.",

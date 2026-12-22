@@ -4,7 +4,7 @@ import type { EntryKind } from "@/types/entry";
 import { apiFetch, apiPost } from "./api";
 
 export type CheckupKind =
-  "standStill" | "gone" | "unavailable" | "failed" | "unused" | "stale" | "behind";
+  "standStill" | "gone" | "unavailable" | "failed" | "unused" | "stale" | "behind" | "nameInFile";
 
 /** Why a blueprint flow stands still (backend `STAND_STILL_REASON`; `fixedOnly` since 0.17.3). */
 export type StandStillReason =
@@ -39,6 +39,8 @@ export type CheckupFinding = {
   blueprint?: StillBlueprint;
   /** behind: the own blueprint (its main file), the version it runs on and the newest. */
   older?: { name: string; path: string; number: number; latest: number };
+  /** nameInFile: the name the entry's file still says (0.17.3, question 4b). */
+  fileName?: string;
 };
 
 export type CheckupOverview = {
@@ -55,6 +57,7 @@ export const CHECKUP_KINDS: readonly CheckupKind[] = [
   "unused",
   "stale",
   "behind",
+  "nameInFile",
 ];
 
 /**
@@ -62,6 +65,15 @@ export const CHECKUP_KINDS: readonly CheckupKind[] = [
  * the entry (an older blueprint version may stay, owner 07.12.; its head offers to move on).
  */
 export const QUIET_CHECKUP_KINDS: ReadonlySet<CheckupKind> = new Set(["behind"]);
+
+/**
+ * Kinds without a banner on the entry: the quiet ones, and a name in the file that differs, which the
+ * name field under "Eigenschaften" already offers to align (question 4).
+ */
+export const BANNERLESS_CHECKUP_KINDS: ReadonlySet<CheckupKind> = new Set([
+  ...QUIET_CHECKUP_KINDS,
+  "nameInFile",
+]);
 
 export function fetchCheckup(): Promise<CheckupOverview> {
   return apiFetch<CheckupOverview>({ path: "/checkup" });

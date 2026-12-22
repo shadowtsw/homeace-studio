@@ -31,6 +31,13 @@
         <CheckupTrash v-else-if="card === CHECKUP_TRASH" @select="(id) => emit('select', id)" />
 
         <template v-else>
+          <CheckupNamesBar
+            v-if="card === 'nameInFile' && findings.length"
+            v-bind="{ count: findings.length, isRunning: names.isRunning.value }"
+            :progress="names.progress.value"
+            :notice="names.notice.value"
+            @align-all="names.align(findings)"
+          />
           <div v-for="finding in findings" :key="finding.key" class="checkup-card__row">
             <span class="checkup-card__icon" :class="`kind-${finding.entryKind}`">
               <span class="mdi" :class="ENTRY_KIND_ICON[finding.entryKind]" />
@@ -38,6 +45,13 @@
             <span class="checkup-card__main">
               <b>{{ finding.name }}</b>
               <span class="checkup-card__why">{{ reason(finding) }}</span>
+              <span
+                v-if="names.outcomeText(finding.entityId)"
+                class="checkup-card__why"
+                data-outcome
+              >
+                {{ names.outcomeText(finding.entityId) }}
+              </span>
               <span v-if="finding.refs.length" class="checkup-card__refs">
                 <span
                   v-for="ref in finding.refs"
@@ -59,6 +73,17 @@
               <span class="mdi mdi-arrow-up-bold" />{{
                 t("blueprints.versions.moveTo", { number: finding.older.latest })
               }}
+            </button>
+            <button
+              v-if="finding.kind === 'nameInFile'"
+              class="btn btn--sm"
+              type="button"
+              :disabled="names.isRunning.value"
+              :aria-busy="names.isBusy(finding.entityId)"
+              data-checkup-align
+              @click="names.align([finding])"
+            >
+              <span class="mdi mdi-rename-outline" />{{ t("detail.nameAlign") }}
             </button>
             <button class="btn btn--sm" type="button" @click="emit('select', finding.entityId)">
               <span class="mdi mdi-open-in-new" />{{ t("checkup.open") }}
@@ -106,7 +131,8 @@ import { useI18n } from "vue-i18n";
 import BatteryList from "@/components/battery/BatteryList.vue";
 import BatteryNotifyControl from "@/components/battery/BatteryNotifyControl.vue";
 import BatteryToolbar from "@/components/battery/BatteryToolbar.vue";
-import { useStillText } from "@/composables/texts/useStillText";
+import { useCheckupNames } from "@/composables/checkup/useCheckupNames";
+import { useCheckupReason } from "@/composables/texts/useCheckupReason";
 import { CHECKUP_BATTERY, CHECKUP_TRASH, type CheckupCard } from "@/constants/checkup";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import type { CheckupFinding } from "@/services/checkupService";
@@ -116,8 +142,8 @@ import { useCheckupStore } from "@/stores/checkupStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { cardTitleKey } from "@/utils/checkup/cards";
-import { relativeTime } from "@/utils/runs/relativeTime";
 
+import CheckupNamesBar from "./CheckupNamesBar.vue";
 import CheckupTrash from "./CheckupTrash.vue";
 
 /**
@@ -136,8 +162,9 @@ const emit = defineEmits<{
   back: [];
 }>();
 
-const { t, locale } = useI18n();
-const stillText = useStillText();
+const { t } = useI18n();
+const reason = useCheckupReason();
+const names = useCheckupNames();
 const checkup = useCheckupStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
@@ -150,40 +177,6 @@ const hint = computed(() => {
   return props.card === CHECKUP_TRASH ? t("versions.trash.hint") : t(`checkup.hints.${props.card}`);
 });
 const findings = computed(() => checkup.findings.filter((finding) => finding.kind === props.card));
-
-function reason(finding: CheckupFinding): string {
-  const since = (iso: string): string =>
-    relativeTime({ iso, now: new Date(), locale: locale.value });
-
-  switch (finding.kind) {
-    case "standStill":
-      return stillText(finding.blueprint, "rows");
-    case "gone":
-      return t("checkup.rows.gone");
-    case "unavailable":
-      return t("checkup.rows.unavailable");
-    case "failed":
-      return finding.failedAt
-        ? t("checkup.rows.failed", { time: since(finding.failedAt) })
-        : t("checkup.kinds.failed");
-    case "unused":
-      return t("checkup.rows.unused");
-    case "stale": {
-      const when = finding.lastTriggered
-        ? t("checkup.rows.lastRun", { time: since(finding.lastTriggered) })
-        : t("checkup.rows.never");
-      return finding.isOn ? when : `${when} · ${t("checkup.rows.off")}`;
-    }
-    case "behind":
-      return finding.older
-        ? t("checkup.rows.behind", {
-            number: finding.older.number,
-            name: finding.older.name,
-            latest: finding.older.latest,
-          })
-        : t("checkup.kinds.behind");
-  }
-}
 
 /** "Auf Version N umstellen …" for this one: the same dialog as on the blueprint (E3 c). */
 function moveOn(finding: CheckupFinding): void {

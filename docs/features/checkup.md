@@ -14,7 +14,9 @@ battery overview. All cards are always shown, in the same places; those without 
   On phones the cards come first, a card's content as the detail layer.
 - A finding's "Öffnen" shows the entry in the detail column; its header says "‹ <card>" and leads back
   to the card (`backLabel` on `EntryDetail`; on phones the header arrow does the same).
-- "Neu" marks cards new in the running minor version (`CHECKUP_CARD_NEW_IN`, `isNewIn`).
+- "Neu" marks cards new in the running minor version (`CHECKUP_CARD_NEW_IN`, `isNewIn`). "Name in der
+  Datei weicht ab" came with the patch 0.17.3 and is marked `0.17`: it says "Neu" while 0.17.x runs and
+  loses it with 0.18.
 
 ## Findings
 
@@ -29,6 +31,7 @@ battery overview. All cards are always shown, in the same places; those without 
 | `failed` | the newest run of an automation or script ended with an error |
 | `unused` | a storage helper (or `schedule`) no automation or script uses (`CHECKED_HELPER_DOMAINS`), created at least `UNUSED_GRACE_DAYS` (7) days ago |
 | `stale` | an automation that has not run for `STALE_AFTER_DAYS` (30) days; one that never ran counts from its creation |
+| `nameInFile` | the entry's own file still says an older name than the entry (renamed before 0.17.3) and HomeAce can write it (0.17.3, question 4b). Also for flows disabled in HA; not for packages or a flow with a large unquoted number. Counted on "Durchsicht", no banner (the name field under "Eigenschaften" offers "Angleichen"). The card shows "Alle angleichen (n)" above the rows and "Angleichen" per row: the rows are the preview, exactly they go, in parts of 25 (`useAlignNames`), and the server writes nothing that changed since. After a run the card says what was aligned and what not, each row left says why (`useCheckupNames`, `CheckupNamesBar`). The scan: `checkup/names-in-files.service.ts`, the decision `entries/names/name-in-file.ts` |
 
 HomeAce's own battery notification gets no `gone` or `unavailable` finding (`CheckupService`): it
 names every battery device, so an unavailable or removed one is what it exists for; the battery card
@@ -50,10 +53,11 @@ see.
 | Analysis | `backend/src/checkup/checkup-analysis.ts` |
 | Findings per snapshot, ignore list | `backend/src/checkup/checkup.service.ts`, `checkup.controller.ts` (`GET /api/checkup`, `POST/DELETE /api/checkup/ignore`) |
 | Shared data (entries, states, registry, every flow config, newest run per flow; 20 s cache, cleared by live changes) | `backend/src/snapshot/home-snapshot.service.ts` |
+| Second line of a row (why it is there) | `composables/texts/useCheckupReason.ts` |
 | Cards in the list column | `frontend/src/components/checkup/CheckupList.vue`, cards in `constants/checkup.ts`, choice in `utils/checkup/cards.ts` |
 | A card's content in the detail column (findings with "Öffnen" and ignore, restore hidden; or the trash) | `frontend/src/components/checkup/CheckupCardView.vue`, `CheckupTrash.vue`; switched in `components/layout/StudioDetail.vue` |
 | Banner in the detail (to the flow, to the history, turn off, delete, ignore) | `frontend/src/components/checkup/CheckupBanner.vue` |
-| Store (`findings`, `trash`, `card`, `countOf`, `count` without quiet kinds, `findingsFor(entityId)` without quiet kinds; `QUIET_CHECKUP_KINDS` = `behind`) | `frontend/src/stores/checkupStore.ts`, `services/checkupService.ts` |
+| Store (`findings`, `trash`, `card`, `countOf`, `count` without quiet kinds, `findingsFor(entityId)` without kinds that have no banner; `QUIET_CHECKUP_KINDS` = `behind`, `BANNERLESS_CHECKUP_KINDS` = those and `nameInFile`) | `frontend/src/stores/checkupStore.ts`, `services/checkupService.ts` |
 
 ## Recently deleted
 
@@ -71,5 +75,5 @@ list in `checkupStore.trash`, loaded with the findings; model and caveats in
   opened from a card, or by a link from there (a group's member, "Abhängigkeiten"), lead back with
   "← <link source>" step by step, then "← <card>".
 - A new kind needs: `CHECKUP_KIND` (backend) and the frontend type, an icon in `CHECKUP_CARD_ICON`, a
-  reason text in `reason()` (`CheckupCardView`), texts `checkup.kinds.*` / `checkup.hints.*` /
+  reason text in `useCheckupReason`, texts `checkup.kinds.*` / `checkup.hints.*` /
   `checkup.cards.*` / `checkup.rows.*` in all five locales, and banner actions if they make sense.

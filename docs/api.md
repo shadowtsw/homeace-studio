@@ -867,9 +867,16 @@ with `kind`:
   automation or script config (templates included) and in no scene or group; dashboards are not checked.
   A helper created less than 7 days ago is not reported (registry `created_at`);
 - `stale`: an automation whose `last_triggered` is older than 30 days; one that never ran counts from
-  its registry `created_at` (unknown: reported).
-Disabled entries are skipped. The data comes from a shared snapshot (`snapshot/`), cached 20 s and
-dropped on every live change.
+  its registry `created_at` (unknown: reported);
+- `nameInFile` (0.17.3, question 4b): the entry's own file (`alias` in automations.yaml / scripts.yaml, a
+  scene's name in scenes.yaml, a stored helper's name) says another name than the entry, and HomeAce can
+  write it; `fileName` is that name. Not for packages or a flow with a large unquoted number. Only entries
+  with a name of their own in HA's registry are read from their file (`nameCandidates`), a read is kept
+  while HA says the same about the name (`checkup/names-in-files.service.ts`). "Alle angleichen" goes
+  through `POST /api/entries/align-names`.
+Disabled entries are skipped, except for `nameInFile` (only the file decides). The data comes from a
+shared snapshot (`snapshot/`), cached 20 s and dropped on every live change and when HomeAce writes a
+name into a file.
 `POST /ignore` `{ key }` hides a finding (overlay `checkupIgnored`, `CHECKUP_IGNORED`), `DELETE /ignore`
 shows all again (`CHECKUP_RESTORED`).
 

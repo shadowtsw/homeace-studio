@@ -3467,6 +3467,20 @@ export default {
     allFineText: "Keine Verweise ins Leere, keine vergessenen Helfer.",
     hidden: "{count} ausgeblendet",
     showHidden: "Wieder zeigen",
+    /** The card "Name in der Datei weicht ab" (0.17.3, question 4b). */
+    names: {
+      alignAll: "Alle angleichen ({count})",
+      progress: "{done} von {total} …",
+      summary: "{done} angeglichen, {rest} nicht. Warum, steht bei den Zeilen.",
+      lost: "Abgebrochen, {count} angeglichen. Was noch abweicht, steht unten.",
+      outcome: {
+        changed: "Nicht angeglichen: Name oder Datei inzwischen geändert",
+        kept: "Nicht angeglichen: Diese Datei schreibt HomeAce Studio nicht",
+        failed: "Nicht angeglichen: Home Assistant hat abgelehnt oder nicht geantwortet",
+        notTried: "Nicht versucht: Home Assistant war nicht mehr erreichbar",
+        unanswered: "Nicht angeglichen: keine Antwort bekommen",
+      },
+    },
     ignore: "Ausblenden",
     ignoreTitle: "Ausblenden, nicht mehr melden",
     new: "Neu",
@@ -3483,6 +3497,7 @@ export default {
       stale: "Seit 30 Tagen still oder nie gelaufen",
       trash: "30 Tage aufgehoben, samt Versionen",
       behind: "Eigene Blueprint, ältere Version",
+      nameInFile: "Datei sagt noch den alten Namen",
     },
     kinds: {
       standStill: "Steht still",
@@ -3492,6 +3507,7 @@ export default {
       unused: "Wird nirgends benutzt",
       stale: "Lange nicht gelaufen",
       behind: "Ältere Version",
+      nameInFile: "Name in der Datei weicht ab",
     },
     hints: {
       standStill:
@@ -3505,6 +3521,8 @@ export default {
       stale: "Seit mehr als 30 Tagen nicht ausgelöst, oder noch nie. Wird sie noch gebraucht?",
       behind:
         "Läuft auf einer älteren Version deiner eigenen Blueprint. Das ist erlaubt; umstellen kannst du, wann du willst.",
+      nameInFile:
+        "Umbenannt, bevor HomeAce Studio den Namen auch in die Datei schrieb: Die Datei (bei Helfern der Speicher von Home Assistant) sagt noch den alten Namen, den Home Assistant auch in seiner eigenen Oberfläche und in Kopien zeigt. „Angleichen“ schreibt nur den Namen hinein; Home Assistant lädt den Eintrag dabei neu. Automationen, Skripte und Szenen bekommen eine Version.",
     },
     rows: {
       standStill: {
@@ -3525,6 +3543,7 @@ export default {
       lastRun: "Zuletzt {time}",
       off: "ausgeschaltet",
       behind: "Blueprint „{name}“: Version {number}, es gibt Version {latest}",
+      nameInFile: "In der Datei noch „{alias}“",
     },
     banner: {
       standStill: {
@@ -3997,6 +4016,7 @@ export default {
     nameAligned: "Name in der Datei angeglichen: „{name}“",
     nameAlignChanged: "Nicht angeglichen: Name oder Datei haben sich inzwischen geändert.",
     nameAlignKept: "Nicht angeglichen: Diese Datei schreibt HomeAce Studio nicht.",
+    namesAligned: "Ein Name angeglichen | {count} Namen angeglichen",
     duplicated: "Kopie angelegt, mit Ordner, Labels und Bereich",
     duplicatedHelper:
       "Kopie angelegt, mit Einstellungen, Ordner, Labels und Bereich. Der Wert startet neu.",

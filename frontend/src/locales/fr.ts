@@ -3490,6 +3490,20 @@ const fr: MessageSchema = {
     allFineText: "Rien ne pointe dans le vide, aucune entrée oubliée.",
     hidden: "{count} masqué(s)",
     showHidden: "Afficher à nouveau",
+    /** The card "Name in der Datei weicht ab" (0.17.3, question 4b). */
+    names: {
+      alignAll: "Tout aligner ({count})",
+      progress: "{done} sur {total} …",
+      summary: "{done} aligné(s), {rest} non. Les lignes disent pourquoi.",
+      lost: "Interrompu, {count} aligné(s). Ce qui diffère encore est listé ci-dessous.",
+      outcome: {
+        changed: "Non aligné : le nom ou le fichier a changé entre-temps",
+        kept: "Non aligné : HomeAce Studio n’écrit pas ce fichier",
+        failed: "Non aligné : Home Assistant a refusé ou n’a pas répondu",
+        notTried: "Pas essayé : Home Assistant n’était plus joignable",
+        unanswered: "Non aligné : aucune réponse reçue",
+      },
+    },
     ignore: "Masquer",
     ignoreTitle: "Masquer, ne plus signaler",
     new: "Nouveau",
@@ -3506,6 +3520,7 @@ const fr: MessageSchema = {
       stale: "Silencieux depuis 30 jours ou jamais lancé",
       trash: "Gardés 30 jours, avec leurs versions",
       behind: "Blueprint perso, version plus ancienne",
+      nameInFile: "Le fichier indique encore l’ancien nom",
     },
     kinds: {
       standStill: "À l’arrêt",
@@ -3515,6 +3530,7 @@ const fr: MessageSchema = {
       unused: "Utilisée nulle part",
       stale: "Inactive depuis longtemps",
       behind: "Version plus ancienne",
+      nameInFile: "Nom différent dans le fichier",
     },
     hints: {
       standStill:
@@ -3528,6 +3544,8 @@ const fr: MessageSchema = {
       stale: "Pas déclenchée depuis plus de 30 jours, ou jamais. Est-elle encore utile ?",
       behind:
         "Tourne sur une version plus ancienne de ton blueprint perso. C’est permis ; tu peux la faire passer quand tu veux.",
+      nameInFile:
+        "Renommé avant que HomeAce Studio n’écrive aussi le nom dans le fichier : le fichier (pour les entrées, le stockage de Home Assistant) indique encore l’ancien nom, que Home Assistant affiche aussi dans ses propres écrans et dans les copies. « Aligner » n’y écrit que le nom ; Home Assistant recharge l’élément. Les automatisations, scripts et scènes reçoivent une version.",
     },
     rows: {
       standStill: {
@@ -3548,6 +3566,7 @@ const fr: MessageSchema = {
       lastRun: "Dernière fois {time}",
       off: "désactivée",
       behind: "Blueprint « {name} » : version {number}, la version {latest} existe",
+      nameInFile: "Le fichier indique encore « {alias} »",
     },
     banner: {
       standStill: {
@@ -4027,6 +4046,7 @@ const fr: MessageSchema = {
     nameAligned: "Nom aligné dans le fichier : « {name} »",
     nameAlignChanged: "Non aligné : le nom ou le fichier a changé entre-temps.",
     nameAlignKept: "Non aligné : HomeAce Studio n’écrit pas ce fichier.",
+    namesAligned: "{count} nom aligné | {count} noms alignés",
     duplicated: "Copie créée, avec dossier, étiquettes et pièce",
     duplicatedHelper:
       "Copie créée, avec réglages, dossier, étiquettes et pièce. Sa valeur repart de zéro.",

@@ -104,6 +104,7 @@ const KIND_ICON: Record<CheckupKind, string> = {
   unused: "mdi-cancel",
   stale: "mdi-clock-outline",
   behind: "mdi-arrow-up-bold-circle-outline",
+  nameInFile: "mdi-rename-outline",
 };
 
 /** A value is what is wrong: one is missing, or a trigger reads one that has a helper here. */
@@ -148,6 +149,9 @@ function text(finding: CheckupFinding): string {
     }
     case "behind":
       return olderText(finding);
+    // No banner of its own (the name field offers "Angleichen"); here for completeness
+    case "nameInFile":
+      return t("checkup.rows.nameInFile", { alias: finding.fileName ?? "" });
   }
 }
 
