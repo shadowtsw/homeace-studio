@@ -2207,6 +2207,8 @@ const en: MessageSchema = {
         backDone: "“{name}” is fixed again: {steps}. The ingredient left the recipe.",
         backDoneEmpty: "Place “{name}” removed. Its default was empty, nothing stands there now.",
         leftEmpty: "Left empty: {steps}",
+        /** A step of a place with its target (0.17.3, Fund 98): „Einschalten · Wohnzimmer“. */
+        stepWithTarget: "{title} · {things}",
         andMore: "{steps} and 1 more | {steps} and {count} more",
         name: {
           button: "Button {number} {press}",

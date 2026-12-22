@@ -2263,6 +2263,8 @@ const fr: MessageSchema = {
         backDoneEmpty:
           "Place « {name} » retirée. Sa valeur par défaut était vide, il n’y a plus rien à cet endroit.",
         leftEmpty: "Laissée vide : {steps}",
+        /** A step of a place with its target (0.17.3, Fund 98): „Einschalten · Wohnzimmer“. */
+        stepWithTarget: "{title} · {things}",
         andMore: "{steps} et 1 autre | {steps} et {count} autres",
         name: {
           button: "Bouton {number} {press}",

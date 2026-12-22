@@ -2239,6 +2239,8 @@ const ru: MessageSchema = {
         backDoneEmpty:
           "Место «{name}» убрано. Его значение по умолчанию было пустым, там теперь ничего нет.",
         leftEmpty: "Если пусто: {steps}",
+        /** A step of a place with its target (0.17.3, Fund 98): „Einschalten · Wohnzimmer“. */
+        stepWithTarget: "{title} · {things}",
         andMore: "{steps} и ещё {count} | {steps} и ещё {count} | {steps} и ещё {count}",
         name: {
           button: "Кнопка {number} {press}",

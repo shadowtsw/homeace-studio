@@ -5,7 +5,8 @@ import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import type { DisplayBlock, FlowChange } from "@/types/editor";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
 import { plainCopy } from "@/utils/plainCopy";
-import { asRecord } from "@/utils/record";
+import { asRecord, isRecord } from "@/utils/record";
+import { isTemplate } from "@/utils/flow/valueEditors";
 
 /**
  * Own steps in a blueprint's place (0.17 point 6): a place with the selector `action`, `condition`
@@ -90,6 +91,33 @@ export function laneBlocks(blocks: DisplayBlock[], slotKey: string): DisplayBloc
     branches: block.branches.map((branch) => ({ ...branch, blocks: branch.blocks.map(visit) })),
   });
   return blocks.map(visit);
+}
+
+/** The keys of a target, which old configs put next to the action instead of in `target`. */
+const TARGET_PARTS = ["entity_id", "device_id", "area_id", "floor_id", "label_id"] as const;
+
+/**
+ * The target of an action step, to name it on a place's tile (0.17.3, Fund 98): `target`, else the
+ * keys of a target beside the action (old configs); null for a step without one, a scene's (named
+ * by its scene already) and one whose target is a formula or an ingredient (no names to give).
+ */
+export function stepTargetOf(block: DisplayBlock): Record<string, unknown> | null {
+  const raw = asRecord(block.raw);
+  if (raw.action === undefined && raw.service === undefined) return null;
+  if (stepTitleOf(block) !== block.title) return null;
+  const beside = Object.fromEntries(
+    TARGET_PARTS.filter((key) => raw[key] !== undefined).map((key) => [key, raw[key]]),
+  );
+  const target = raw.target === undefined ? beside : raw.target;
+  if (!isRecord(target) || Object.keys(target).length === 0 || !isPlain(target)) return null;
+  return target;
+}
+
+/** IDs as text, in a target's keys or lists; no formula among them. */
+function isPlain(value: unknown): boolean {
+  if (Array.isArray(value)) return value.every(isPlain);
+  if (typeof value === "string") return !isTemplate(value);
+  return isRecord(value) && Object.values(value).every(isPlain);
 }
 
 /** HA's action that activates a scene; its short form is `scene: scene.x`. */

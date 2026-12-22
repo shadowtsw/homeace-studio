@@ -2242,6 +2242,8 @@ export default {
         backDoneEmpty:
           "Platz „{name}“ entfernt. Seine Vorgabe war leer, an der Stelle steht jetzt nichts.",
         leftEmpty: "Leer gelassen: {steps}",
+        /** A step of a place with its target (0.17.3, Fund 98): „Einschalten · Wohnzimmer“. */
+        stepWithTarget: "{title} · {things}",
         andMore: "{steps} und 1 weiterer | {steps} und {count} weitere",
         name: {
           button: "Taste {number} {press}",

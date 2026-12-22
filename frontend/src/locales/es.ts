@@ -2232,6 +2232,8 @@ const es: MessageSchema = {
         backDoneEmpty:
           "Lugar «{name}» quitado. Su valor por defecto estaba vacío, ahí ya no hay nada.",
         leftEmpty: "Si se deja vacío: {steps}",
+        /** A step of a place with its target (0.17.3, Fund 98): „Einschalten · Wohnzimmer“. */
+        stepWithTarget: "{title} · {things}",
         andMore: "{steps} y 1 más | {steps} y {count} más",
         name: {
           button: "Botón {number} {press}",

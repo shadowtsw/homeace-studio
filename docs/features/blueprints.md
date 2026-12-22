@@ -494,7 +494,12 @@ schwierig sich an alle zu erinnern“): the tile shows the title of its first st
 every step (like a thing tile's names, Fund 60); an empty place without a default keeps "eigene
 Schritte". A scene's step is named by its scene, as the chip of its row names it (Fund 90:
 „Terrassen-Abend“, not HA's title „Aktivieren“; also `scene: scene.x`; `stepTitleOf`, so also in
-"Leer gelassen: …" and "… ist wieder fest: …"). No field of its own: `useStepWords.placeText` through `SLOT_STEPS.stepsText` into
+"Leer gelassen: …" and "… ist wieder fest: …"). **An action with a target names it** (0.17.3, Fund 98):
+„Einschalten · Wohnzimmer“, several „Einschalten · Licht Keller, Licht Flur + 2“ (the app's enumeration
+of targets, `useThingText` / `thingText`), every name in the hint on hovering; `stepTargetOf` in
+`slotSteps.ts` takes `target` or the target keys beside the action (old configs), not for a scene's
+step nor for a target in a formula. HA's `all` / `none` read „Alle Entitäten“ / „Keine Entität“ there
+too (Session 140). No field of its own: `useStepWords.placeText` through `SLOT_STEPS.stepsText` into
 `useFillValueText` (filling in, the values of an automation, the tile's window); the words of device
 blocks among the steps load with the page (`stepsOfPlaces`). Outside a recipe page (the list
 "Zutaten" of the fill list) the count stays ("2 eigene Schritte").
