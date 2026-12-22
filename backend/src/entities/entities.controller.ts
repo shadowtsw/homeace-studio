@@ -13,6 +13,7 @@ import {
 
 import { apiError } from "../common/api/api-response";
 import { ResponseMessage } from "../common/api/response-message.decorator";
+import { SavePlace } from "../common/api/save-place.decorator";
 import { MESSAGE_ID } from "../messages/message-ids";
 import {
   BulkEntitiesDto,
@@ -74,6 +75,7 @@ export class EntitiesController {
 
   /** Name, icon, area, labels, aliases, hidden, disabled, "Show as". */
   @Patch(":entityId")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.entryUpdated)
   update(
     @Param("entityId", EntityIdPipe) entityId: string,
@@ -84,6 +86,7 @@ export class EntitiesController {
 
   /** Unit and decimal places. */
   @Patch(":entityId/display")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.entryUpdated)
   updateDisplay(
     @Param("entityId", EntityIdPipe) entityId: string,
@@ -93,6 +96,7 @@ export class EntitiesController {
   }
 
   @Patch(":entityId/extras")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.entryExtrasSaved)
   async updateExtras(
     @Param("entityId", EntityIdPipe) entityId: string,

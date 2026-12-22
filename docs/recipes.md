@@ -14,11 +14,16 @@ Checklists for changes that touch several places. Feature-specific recipes are o
    throw `BadRequestException(apiError(MESSAGE_ID.x, { params }))` and friends for errors.
 4. **Message IDs** in `messages/message-ids.ts` plus a text in all five `catalog.*.ts`
    ([features/i18n.md](features/i18n.md)).
-5. **Tests**: `*.spec.ts` next to the file. Pure logic in its own file without Nest (like
+5. **Save place or not** (every route that is no `GET`): put it into the list in
+   `common/api/save-places.spec.ts`. "save" when what the user typed waits in the page and a button named
+   "Speichern", "In HA speichern" or "Anlegen" sends it again: then mark the handler `@SavePlace()`.
+   "retry" for everything else (start, delete, on/off, a drag). It picks the text when Home Assistant
+   drops away ([api.md](api.md)).
+6. **Tests**: `*.spec.ts` next to the file. Pure logic in its own file without Nest (like
    `checkup-analysis.ts`).
-6. **Docs**: a section in [api.md](api.md), the feature page, and the module line in
+7. **Docs**: a section in [api.md](api.md), the feature page, and the module line in
    [architecture.md](architecture.md).
-7. **Frontend**: a function in `services/<feature>Service.ts` using `apiFetch` / `apiPost` / `apiSend`
+8. **Frontend**: a function in `services/<feature>Service.ts` using `apiFetch` / `apiPost` / `apiSend`
    with **relative** paths (ingress), and types mirroring the backend model.
 
 ## New HA command or REST call

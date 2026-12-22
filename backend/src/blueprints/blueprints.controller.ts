@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Post, Query } from "@nestjs/common";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
+import { SavePlace } from "src/common/api/save-place.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { isOwnPath } from "./blueprint-paths";
 import { BLUEPRINTS_ROUTE } from "./blueprints.constants";
@@ -73,6 +74,7 @@ export class BlueprintsController {
    * automations on it first (0.17.3, Fund 82; `ImportReplaceService`).
    */
   @Post("import")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.blueprintSaved)
   import(@Body() dto: ImportBlueprintDto): Promise<BlueprintSummary> {
     const { text, path, sourceUrl } = dto;

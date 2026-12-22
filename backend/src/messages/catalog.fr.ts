@@ -12,7 +12,8 @@ export const CATALOG_FR: Catalog = {
   INTERNAL_ERROR: "Une erreur inattendue s'est produite.",
   HA_TIMEOUT:
     "Home Assistant n'a pas répondu à temps. Rechargez pour voir si cela a quand même fonctionné.",
-  HA_UNREACHABLE:
+  HA_UNREACHABLE: "Home Assistant était brièvement injoignable. Réessayez.",
+  HA_UNREACHABLE_SAVING:
     "Home Assistant était brièvement injoignable. Une partie est peut-être déjà enregistrée. Enregistrez à nouveau.",
   HA_ANSWER_TOO_LARGE:
     "La réponse de Home Assistant est trop volumineuse (plus de {maxMb} Mo), HomeAce n'ouvre donc pas ce déroulement. Modifiez-le directement dans Home Assistant.",

@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Headers, Param, Post, Put } from "@nestjs/common";
 import type { IncomingHttpHeaders } from "node:http";
 
+import { SavePlace } from "../common/api/save-place.decorator";
 import type { OwnThemeRecord } from "../core/themes/ownThemes";
 import { haUserFrom } from "../preferences/ha-user";
 import { CreateThemeDto } from "./dto/create-theme.dto";
@@ -20,6 +21,7 @@ export class ThemesController {
   }
 
   @Post()
+  @SavePlace()
   create(
     @Headers() headers: IncomingHttpHeaders,
     @Body() dto: CreateThemeDto,
@@ -29,6 +31,7 @@ export class ThemesController {
 
   /** The editor saved an own theme; it is checked again and keeps its id. */
   @Put(":id")
+  @SavePlace()
   update(
     @Headers() headers: IncomingHttpHeaders,
     @Param("id") id: string,

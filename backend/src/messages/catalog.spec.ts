@@ -15,13 +15,27 @@ describe("message catalog", () => {
   });
 
   // Owner 22.12. (Session 144 Punkt 5): no "reload", unsaved work does not live through it
-  it("says after HA was gone that a part may be saved and to save again", () => {
-    expect(getCatalog("de")[MESSAGE_ID.haUnreachable]).toBe(
+  it("says after HA was gone under a save place that a part may be saved and to save again", () => {
+    expect(getCatalog("de")[MESSAGE_ID.haUnreachableSaving]).toBe(
       "Home Assistant war kurz nicht erreichbar. Vielleicht ist schon ein Teil gespeichert. Bitte noch einmal speichern.",
     );
+  });
+
+  // Owner 22.12. 20:51 (Session 146 point 4): start, delete, on/off are no saving
+  it("says after HA was gone everywhere else to try again, without a word about saving", () => {
+    expect(getCatalog("de")[MESSAGE_ID.haUnreachable]).toBe(
+      "Home Assistant war kurz nicht erreichbar. Bitte noch einmal versuchen.",
+    );
+    const mentionsSaving = LANGUAGES.filter((language) =>
+      /speicher|save|guard|enregistr|сохран/i.test(getCatalog(language)[MESSAGE_ID.haUnreachable]),
+    );
+    expect(mentionsSaving).toEqual([]);
+  });
+
+  it("mentions a reload in neither text", () => {
     const mentionsReload = LANGUAGES.filter((language) =>
-      /neuladen|reload|recarga|recharg|перезагруз/i.test(
-        getCatalog(language)[MESSAGE_ID.haUnreachable],
+      [MESSAGE_ID.haUnreachable, MESSAGE_ID.haUnreachableSaving].some((id) =>
+        /neuladen|reload|recarga|recharg|перезагруз/i.test(getCatalog(language)[id]),
       ),
     );
     expect(mentionsReload).toEqual([]);
