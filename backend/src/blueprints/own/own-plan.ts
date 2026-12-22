@@ -15,6 +15,7 @@ import {
 import type { VersionUser } from "../../versions/versions.model";
 import { silentReason, silentRefusalOf } from "../silent-refusals";
 import { ownKeysOf } from "../trigger-variables";
+import { asksOf, lostAsks } from "./own-asks";
 import type { UpdatePlanRow } from "./own-blueprints.model";
 import {
   addOwnVersion,
@@ -75,16 +76,24 @@ export function unknownKindsOf(recipe: Recipe, values: Raw, stored: Raw = {}): s
  * The same for moving an automation onto the newest version, with the reason it would never start
  * there: a trigger reads what it takes from a helper (0.17.2, Fund 77), `mode`, `max` or another key
  * beside the steps HA does not take (0.17.3, Fund 79 and 93). HA itself is not asked. `stored`: the automation's stored config; its own
- * keys win in HA (0.17.3, Fund 87).
+ * keys win in HA (0.17.3, Fund 87). `was`: the version it runs on now; its own steps that ask for a
+ * trigger ID `recipe` no longer has are named like in the plan (`lostAsks`, Session 140), whichever
+ * way the move goes.
  */
 export function movePlanFor(
   recipe: Recipe,
   values: Raw,
   stored: Raw = {},
+  was: Recipe | null = null,
 ): Omit<UpdatePlanRow, "entityId"> {
   const silent = silentRefusalOf(recipe, values, ownKeysOf(stored));
   const unknownKinds = unknownKindsOf(recipe, values, stored);
-  const plan = { ...planFor(recipe, values), ...(unknownKinds.length > 0 && { unknownKinds }) };
+  const lost = was ? lostAsks({ asks: asksOf(was, values), now: was, next: recipe }) : [];
+  const plan = {
+    ...planFor(recipe, values),
+    ...(unknownKinds.length > 0 && { unknownKinds }),
+    ...(lost.length > 0 && { lostAsks: lost }),
+  };
   return silent
     ? { ...plan, refusal: silentReason(silent), why: silent }
     : { ...plan, refusal: null };

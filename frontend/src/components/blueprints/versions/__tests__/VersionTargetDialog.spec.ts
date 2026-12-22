@@ -110,6 +110,31 @@ describe("VersionTargetDialog (Für welche Automationen soll Version N gelten?)"
     expect(wrapper.emitted("fill")).toEqual([["automation.unten"]]);
   });
 
+  // Session 140 continued: "Umstellen …" says what saving says, in the same words, as a hint
+  it("names own steps asking for a lost trigger ID in the same words when saving and moving", () => {
+    const asking: TargetRow = {
+      entityId: "automation.bad",
+      from: 1,
+      hints: [{ kind: TARGET_HINT.lostAsks, names: ["Danach"], ids: ["fenster_auf"] }],
+      canPick: true,
+    };
+    const texts = (["save", "move"] as const).map((mode) => {
+      const wrapper = mount(VersionTargetDialog, {
+        props: { mode, number: 3, from: 1, rows: [asking], changes: [], isBusy: false },
+        global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+      });
+      const input = wrapper.find('[data-version-row="automation.bad"] input');
+      expect((input.element as HTMLInputElement).checked).toBe(false);
+      expect((input.element as HTMLInputElement).disabled).toBe(false);
+      return wrapper.find('[data-version-hint="lostAsks"]').text();
+    });
+
+    expect(texts[0]).toBe(
+      "„Danach“: die eigenen Schritte hier fragen nach „fenster_auf“. In Version 3 hat kein Auslöser diese ID, sie laufen dann nicht mehr. Ohne Haken bleibt sie auf ihrer Version.",
+    );
+    expect(texts[1]).toBe(texts[0]);
+  });
+
   it("says from one automation's head where several move at once, not from Benutzt von", () => {
     const fromHead = setup("move", [], true).find("[data-version-several]");
     expect(fromHead.text()).toBe("Mehrere auf einmal: über „Benutzt von“ der Blueprint.");

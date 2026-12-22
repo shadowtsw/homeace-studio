@@ -25,6 +25,8 @@ import RecipeView from "../../recipe/RecipeView.vue";
 import BlueprintValuesView from "../BlueprintValuesView.vue";
 
 const recipe = vi.hoisted(() => ({ value: null as unknown }));
+/** "Wert eintragen …" onto version 2; its row in the dialog said nothing more. */
+const FILLING = { target: { domain: "automation", path: "demo/hall.yaml" }, number: 2, hints: [] };
 const moveToVersion = vi.hoisted(() => ({
   filling: null as unknown,
   finish: vi.fn<() => Promise<boolean>>(),
@@ -254,7 +256,7 @@ describe("BlueprintValuesView: edited on while saving (0.17.1)", () => {
   });
 
   it("„Wert eintragen …“: a tile changed while it moves stays unsaved on the new version", async () => {
-    moveToVersion.filling = { target: { domain: "automation", path: "demo/hall.yaml" }, number: 2 };
+    moveToVersion.filling = FILLING;
     let endMove!: (isMoved: boolean) => void;
     moveToVersion.finish.mockReturnValueOnce(
       new Promise<boolean>((resolve) => (endMove = resolve)),
@@ -326,7 +328,7 @@ describe("BlueprintValuesView: changed in Home Assistant meanwhile (0.17.3, Fund
 
   // The rest of Fund 65: "Wert eintragen …" overwrote values changed in HA meanwhile, unseen
   it("„Wert eintragen …“: the same, nothing moved, the save line says so, saving again moves", async () => {
-    moveToVersion.filling = { target: { domain: "automation", path: "demo/hall.yaml" }, number: 2 };
+    moveToVersion.filling = FILLING;
     const wrapper = setUp();
     await flushPromises();
     wrapper.findComponent(RecipeView).vm.$emit("set-value", "wait", 2);
@@ -348,7 +350,7 @@ describe("BlueprintValuesView: changed in Home Assistant meanwhile (0.17.3, Fund
   });
 
   it("„Wert eintragen …“ refused for another reason: a toast says why, the edits stay", async () => {
-    moveToVersion.filling = { target: { domain: "automation", path: "demo/hall.yaml" }, number: 2 };
+    moveToVersion.filling = FILLING;
     const wrapper = setUp();
     await flushPromises();
     wrapper.findComponent(RecipeView).vm.$emit("set-value", "wait", 2);

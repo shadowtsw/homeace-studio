@@ -21,19 +21,15 @@
         <span class="mdi mdi-link-off" />
         <span>{{ t("blueprints.values.standStill", { names: standStill.join(", ") }) }}</span>
       </p>
-      <!-- "Wert eintragen …" onto a version without a place that has own steps (0.17 point 6) -->
+      <!-- "Wert eintragen …": own steps that stop on the newest version (useFillingLoss) -->
       <p
-        v-if="lostSteps.length > 0"
+        v-for="loss in losses"
+        :key="loss.kind"
         class="blueprint-values__note blueprint-values__note--warn"
-        data-values-lost-steps
+        :data-values-loss="loss.kind"
       >
         <span class="mdi mdi-alert-outline" />
-        <span>{{
-          t("blueprints.versions.target.lostStepsMove", {
-            names: lostSteps.join(", "),
-            number: filling?.number ?? 0,
-          })
-        }}</span>
+        <span>{{ loss.text }}</span>
       </p>
       <p v-if="gone.length > 0" class="blueprint-values__note" data-values-gone>
         <span class="mdi mdi-information-outline" />
@@ -95,11 +91,11 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SaveFooter from "@/components/common/SaveFooter.vue";
+import { useFillingLoss } from "@/composables/blueprints/useFillingLoss";
 import { useRunningNote } from "@/composables/blueprints/useRunningNote";
 import { useValueTiles } from "@/composables/blueprints/useValueTiles";
 import { useValuesSave } from "@/composables/blueprints/useValuesSave";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
-import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { buildForm, FIELD_STATE } from "@/core/blueprints/form/formModel";
 import { formInputsOf } from "@/core/blueprints/form/prefill";
 import { INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe/recipe";
@@ -240,20 +236,8 @@ const gone = computed(() =>
   recipe.value ? Object.keys(values.value).filter((key) => !ingredientOf(key)) : [],
 );
 
-/**
- * "Wert eintragen …": own steps in places the newest version no longer has. Moving leaves them
- * behind (the state before stays a version of the automation), so the page says so first.
- */
-const lostSteps = computed(() => {
-  const before = blueprints.readOf(stored.value);
-  if (!filling.value || before?.status !== "ok" || !before.view.checked.isOk) return [];
-  const old = before.view.checked.recipe;
-  return Object.keys(saved.value ?? {})
-    .filter((key) => !ingredientOf(key))
-    .map((key) => old.ingredients.find((item) => item.key === key))
-    .filter((item) => item?.field === FIELD_KIND.slot)
-    .map((item) => t("blueprints.own.quoted", { name: item?.name ?? "" }));
-});
+/** "Wert eintragen …": own steps that stop once saving moves it, said first. */
+const losses = useFillingLoss({ filling, stored, saved, ingredientOf });
 
 function removeGone(): void {
   if (!saved.value) return;

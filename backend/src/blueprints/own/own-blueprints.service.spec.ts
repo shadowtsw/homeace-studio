@@ -489,6 +489,44 @@ describe("OwnBlueprintsService", () => {
     expect(behind.some((row) => row.entityId === moving)).toBe(false);
   });
 
+  it("names the own steps that ask for a trigger ID the newest version lacks when moving, either way", async () => {
+    const { own, recipe, automationOn } = setup();
+    const first = await recipe();
+    const withId = (id: string): Recipe => {
+      const [trigger, ...rest] = first.flow.triggers as Record<string, unknown>[];
+      return { ...first, flow: { ...first.flow, triggers: [{ ...trigger, id }, ...rest] } };
+    };
+    const asking = (id: string) => ({
+      ...VALUES,
+      also_do: [{ if: [{ condition: "trigger", id }], then: [{ action: "light.turn_on" }] }],
+    });
+    const update = { domain: DOMAIN, path: MAIN, language: "en" as const, allowDrop: [] };
+    await own.create({ recipe: withId("motion_on") });
+    const onOne = await automationOn(MAIN, "own1", asking("motion_on"));
+    await own.update({ ...update, stayOn: [onOne], recipe: withId("motion") });
+    const lostOf = async (entityId: string) =>
+      (await own.behind({ domain: DOMAIN, path: MAIN })).find((row) => row.entityId === entityId)
+        ?.lostAsks;
+    expect(await lostOf(onOne)).toEqual([{ key: "also_do", ids: ["motion_on"] }]);
+
+    const onTwo = await automationOn(MAIN, "own2", asking("motion"));
+    const plain = await automationOn(MAIN, "own3");
+    // Version 3 is version 1 again: back for the one on version 2, nothing lost for the one on 1
+    await own.update({ ...update, stayOn: [onTwo, plain], recipe: withId("motion_on") });
+
+    expect(await lostOf(onTwo)).toEqual([{ key: "also_do", ids: ["motion"] }]);
+    expect(await lostOf(onOne)).toBeUndefined();
+    expect(await lostOf(plain)).toBeUndefined();
+    const behind = await own.behind({ domain: DOMAIN, path: MAIN });
+    expect(behind.map((row) => [row.entityId, row.number]).sort()).toEqual(
+      [
+        [onOne, 1],
+        [onTwo, 2],
+        [plain, 2],
+      ].sort(),
+    );
+  });
+
   it("marks list rows of own files with the version they hold and their main file", async () => {
     const { own, marks, blueprints, recipe, version2, automationOn } = setup();
     await own.create({ recipe: await recipe() });

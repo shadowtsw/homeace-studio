@@ -2589,6 +2589,8 @@ export default {
           "{names}: die eigenen Schritte hier gibt es in Version {number} nicht mehr, sie fallen beim Umstellen weg. Der Stand davor bleibt in den Versionen der Automation.",
         lostAsksSave:
           "{names}: die eigenen Schritte hier fragen nach {ids}. In Version {number} hat kein Auslöser diese ID, sie laufen dann nicht mehr. Ohne Haken bleibt sie auf ihrer Version.",
+        lostAsksMove:
+          "{names}: die eigenen Schritte hier fragen nach {ids}. In Version {number} hat kein Auslöser diese ID, sie laufen nach dem Umstellen nicht mehr. Der Stand davor bleibt in den Versionen der Automation.",
         emptiedStepsSave:
           "{names}: in Version {number} ein leerer Platz, wo jetzt feste Schritte stehen. Sie laufen dort nicht mehr. Ohne Haken bleibt sie auf ihrer Version.",
         emptiedStepsMove:

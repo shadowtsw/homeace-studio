@@ -1329,7 +1329,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   newest, the same `missing` / `unused` as `/own/plan`. `refusal`: why its triggers would never be set
   up there (a trigger reads a helper's formula, 0.17.2, Fund 77) or HA would not take its `mode` /
   `max` (0.17.3, Fund 79), with `why` as in `/own/plan`, else null; HA is not asked. `unknownKinds`
-  as in `/own/plan`. Saves no blueprint.
+  as in `/own/plan`. `lostAsks` as in `/own/plan`, with the version it runs on as the version so far
+  and the newest as the new one, whichever way that goes (a newest that brought back an older state
+  too; 0.17.3, Session 140 continued); missing when there is none. Saves no blueprint.
 - **A version file that cannot be read** (empty, cut off, no gzip, no history of this blueprint
   inside): every call that needs the history (`/own/versions`, `/own/version`, `/own/behind`,
   `/own/plan`, `PUT /own`, moving, adopting, deleting, and a frozen copy of it that would get a
