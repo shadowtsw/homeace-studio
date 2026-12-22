@@ -83,7 +83,7 @@ describe("renaming in the list or the title: the field after a failure (0.17.3, 
 
   it("closes once the rename went through", async () => {
     const { actions, studio, update } = setUp();
-    update.mockResolvedValue();
+    update.mockResolvedValue(null);
     studio.startRename({ entityId: FLUR, place: "list" });
 
     actions.renameInPlace({ entityId: FLUR, name: "Flur Licht abends" });
@@ -94,7 +94,7 @@ describe("renaming in the list or the title: the field after a failure (0.17.3, 
 
   it("leaves a field alone that was opened on another entry meanwhile", async () => {
     const { actions, studio, update } = setUp();
-    update.mockResolvedValue();
+    update.mockResolvedValue(null);
     studio.startRename({ entityId: FLUR, place: "list" });
 
     actions.renameInPlace({ entityId: FLUR, name: "Flur Licht abends" });

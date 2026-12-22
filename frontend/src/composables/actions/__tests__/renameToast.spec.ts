@@ -156,7 +156,7 @@ describe("renaming in the title or the list while HA hangs (0.17.3, Session 151 
     try {
       vi.mocked(fetchNameInFile).mockReturnValue(new Promise(() => undefined));
       vi.mocked(fetchRunning).mockReturnValue(new Promise(() => undefined));
-      const update = vi.spyOn(useEntriesStore(), "updateEntry").mockResolvedValue();
+      const update = vi.spyOn(useEntriesStore(), "updateEntry").mockResolvedValue(null);
       const actions = setUp();
 
       const renamed = actions.rename({ entry: script, name: "Eingang aus" });
