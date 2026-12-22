@@ -8,6 +8,8 @@
     :aria-invalid="isOver || undefined"
     :placeholder="placeholder"
     :maxlength="limit === undefined ? NAME_MAX_LENGTH : undefined"
+    :disabled="isBusy"
+    :aria-busy="isBusy || undefined"
     autocomplete="off"
     @keydown.enter.prevent="finish(true)"
     @keydown.esc.prevent.stop="finish(false)"
@@ -21,7 +23,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 
 /** A name typed in place (folders, entries, areas) is cut here, as the browser does. */
 const NAME_MAX_LENGTH = 100;
@@ -33,6 +35,11 @@ const NAME_MAX_LENGTH = 100;
  * A description (0.17.0, Fund 17) sets `isClearable` and `limit`: empty saves "" (it is removed),
  * nothing is cut while typing, and over the limit the field stays open; the caller says why with
  * the length it gets through `length`.
+ *
+ * A caller that keeps the field while it saves sets `isBusy`: the text stays as typed and cannot be
+ * changed. When the save failed the field is still there and `isBusy` ends: the text can be saved
+ * again or changed, Esc discards it (0.17.3, Session 146 point 2). `draft` is such a typed text
+ * when the field is shown again.
  */
 const props = defineProps<{
   value: string;
@@ -42,6 +49,10 @@ const props = defineProps<{
   isClearable?: boolean;
   /** At most this many characters; more keeps the field open instead of cutting the text. */
   limit?: number;
+  /** The text to start from when it is not `value`: typed before, not saved yet. */
+  draft?: string;
+  /** The typed text is being saved: shown, not editable. */
+  isBusy?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -51,7 +62,7 @@ const emit = defineEmits<{
   length: [count: number];
 }>();
 
-const draft = ref(props.value);
+const draft = ref(props.draft ?? props.value);
 const input = useTemplateRef("input");
 let isDone = false;
 
@@ -73,6 +84,18 @@ onMounted(() => {
   input.value?.focus();
   input.value?.select();
 });
+
+// Still here after saving: it failed. The text takes a save again; the field only takes the focus
+// back when nothing else has it by now (the user may have gone on elsewhere)
+watch(
+  () => props.isBusy,
+  async (isBusy, wasBusy) => {
+    if (isBusy || !wasBusy) return;
+    isDone = false;
+    await nextTick();
+    if (document.activeElement === document.body) input.value?.focus();
+  },
+);
 
 function finish(isSave: boolean): void {
   if (isDone) return;

@@ -23,9 +23,12 @@ type EntryActions = DuplicateEntry & {
   /** The helper waiting for "really delete?"; null when no confirmation is open. */
   deletingEntry: Ref<Entry | null>;
   save: (options: { entityId: string; changes: EntryChanges }) => Promise<boolean>;
-  /** Renames in HA with "Rückgängig" in the toast. */
-  rename: (options: { entry: Entry; name: string }) => Promise<void>;
-  /** The inline name field (list row or title) was confirmed: closes it and renames that entry. */
+  /** Renames in HA with "Rückgängig" in the toast. @returns Whether HA took the name. */
+  rename: (options: { entry: Entry; name: string }) => Promise<boolean>;
+  /**
+   * The inline name field (list row or title) was confirmed: renames that entry and closes the
+   * field; after a failure it stays open with the typed name.
+   */
   renameInPlace: (options: { entityId: string; name: string }) => void;
   act: (options: { entry: Entry; action: EntryAction }) => Promise<void>;
   /**
@@ -153,7 +156,7 @@ export function useEntryActions(): EntryActions {
     entryDrafts.drop(entry.entityId);
   }
 
-  async function rename({ entry, name }: { entry: Entry; name: string }): Promise<void> {
+  async function rename({ entry, name }: { entry: Entry; name: string }): Promise<boolean> {
     const previous = entry.name;
     // Busy from the first moment: the two questions before the rename may take up to 2 s
     isBusy.value = true;
@@ -161,7 +164,7 @@ export function useEntryActions(): EntryActions {
     const isDone = await run({
       action: () => entriesStore.updateEntry({ entityId: entry.entityId, changes: { name } }),
     });
-    if (!isDone) return;
+    if (!isDone) return false;
     entryDrafts.followName({ entityId: entry.entityId, name });
 
     toasts.show({
@@ -180,6 +183,19 @@ export function useEntryActions(): EntryActions {
         });
       },
     });
+    return true;
+  }
+
+  /** The field stays with the typed name while HA is asked, and after HA refused or was away. */
+  async function renameInPlace({ entityId, name }: { entityId: string; name: string }) {
+    const entry = entriesStore.entries.find((item) => item.entityId === entityId);
+    if (!entry) return studio.stopRename();
+    studio.keepRename({ entityId, draft: name, isSaving: true });
+    const isDone = await rename({ entry, name });
+    // Another field opened meanwhile is not this one
+    if (studio.renaming?.entityId !== entityId) return;
+    if (isDone) studio.stopRename();
+    else studio.keepRename({ entityId, draft: name, isSaving: false });
   }
 
   return {
@@ -196,11 +212,7 @@ export function useEntryActions(): EntryActions {
       }),
     ...duplication,
     rename,
-    renameInPlace: ({ entityId, name }) => {
-      studio.stopRename();
-      const entry = entriesStore.entries.find((item) => item.entityId === entityId);
-      if (entry) void rename({ entry, name });
-    },
+    renameInPlace: (options) => void renameInPlace(options),
     act: async ({ entry, action }) => {
       const notify = battery.notify?.automation;
       if (action === ENTRY_ACTION.run && notify && notify.entityId === entry.entityId) {

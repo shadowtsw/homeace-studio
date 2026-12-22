@@ -30,6 +30,7 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
 | Entity ID field with suggestion (`slugifyName` like HA) | `components/entries/detail/EntityIdField.vue`, `utils/entities/entityId.ts` |
 | Enabled / hidden / aliases (rows of `SettingsRow`, the same for plain entities in `EntityVisibilityForm.vue`) | `components/entries/detail/EntryVisibilityForm.vue`, `VisibilityAliases.vue` |
 | Inline name input (list row, title, folders, areas) | `components/common/InlineNameInput.vue`. Enter or blur saves, Esc cancels |
+| The name of an entry typed in its list row or the title | `components/entries/EntryNameInput.vue` (one field for both places) over `InlineNameInput`; `useEntryActions.renameInPlace`, `studio.renaming` (`draft`, `isSaving`), `studio.keepRename` |
 | Entries, update, extras, actions | `backend/src/entries/entries.service.ts`, `entries.controller.ts`, `entry-extras.ts` |
 | "Ausführen" of an automation or script: begun, refused or failed (0.17.2) | `backend/src/entries/runs/` (`flow-runs.service.ts`, `run-refusal.ts` pure) |
 | Entity ID rename | `backend/src/rename/rename.service.ts`; `core/entityIdRefs.ts` (pure: `countEntityId`, `replaceEntityId`, the one rule for HA's saved flows and for unsaved edits); dialog `RenameEntityDialog.vue` with `RenameReferenceList.vue` |
@@ -44,6 +45,12 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   nicht gestartet. Der Grund steht im Protokoll von Home Assistant." (`ENTRY_NOT_STARTED`). The battery message's "Ausführen" goes the same way. Right after the connection to HA dropped it
   says the same at once (0.17.3; before: "antwortet nicht rechtzeitig" after 15 s). How it knows:
   [api.md](../api.md#post-apientriesentityidrun--turn-on--turn-off). Click case 119.
+- **Rename in place keeps what was typed (0.17.3, Session 146 point 2):** the field in the list row or
+  the title stays while the name is saved, with the typed name and not editable, and closes when HA took
+  it. When HA refused or was away it is still open with that name ("Flur Licht abends" typed, HA away for
+  a moment: before, the field was closed and the old name stood there again): Enter saves it again, Esc
+  discards it as always. The same in both places (`EntryNameInput`). A field opened on another entry in
+  the meantime is left alone.
 - **Rename (name):** saved in HA with "Rückgängig" in the toast (`toastStore.show(text, tone, undo)`).
   Since 0.17.3 (Fund 104, owner 21.12.: "an allen Stellen") the name goes everywhere it stands: HA's
   display name and the entry's own config (`alias`, a scene's or stored helper's `name`; see

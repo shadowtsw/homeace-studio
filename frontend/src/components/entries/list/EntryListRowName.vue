@@ -1,7 +1,7 @@
 <template>
-  <InlineNameInput
+  <EntryNameInput
     v-if="isRenaming"
-    :value="entry.name"
+    :entry="entry"
     :label="t('list.rename')"
     @save="(name) => emit('rename', name)"
     @cancel="emit('cancelRename')"
@@ -38,7 +38,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
-import InlineNameInput from "@/components/common/InlineNameInput.vue";
+import EntryNameInput from "@/components/entries/EntryNameInput.vue";
 import { useBatteryStore } from "@/stores/batteryStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import type { Entry } from "@/types/entry";
