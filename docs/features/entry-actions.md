@@ -51,7 +51,13 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   same. The entity ID stays ("Entity-ID ändern" changes it). Where HA does not let HomeAce change the
   file (a flow outside automations.yaml / scripts.yaml), the name field in "Eigenschaften" says so
   before saving (`detail.nameStaysInFile`); a flow read-only for a large unquoted number keeps it too
-  and the field gives that reason (`detail.nameStaysInFileNumber`). Unsaved edits of the flow stay
+  and the field gives that reason (`detail.nameStaysInFileNumber`). Both come from one decision in the
+  backend (`GET /api/entries/:id/name-in-file`, `entries/names/name-in-file.ts`, read from the file, also
+  for a flow disabled in HA; `composables/useNameInFile.ts`). **"Angleichen"** (0.17.3, question 4): where
+  the file still says an older name (renamed before 0.17.3), the field shows "In der Datei steht noch
+  „…“. · Angleichen" (`NameInFileLine.vue`, the pattern of `EntityIdField`'s suggestion); a click writes
+  the entry's name into the file (`POST /api/entries/align-names`, the writing of a rename, a version
+  with it) and reads again. Nothing where HomeAce may not write the file. Unsaved edits of the flow stay
   and go on from the new alias (`useEntryDrafts.followName`). A block that calls a script directly (`action: script.<key>`)
   shows the script's name now, not HA's alias from the catalog (`genericBlock`; `lookups.entityNames`
   also knows a script by its key and every entry by the list's name).

@@ -128,6 +128,25 @@ write it, `reason` `outside` (a flow outside automations.yaml / scripts.yaml, `a
 integrations) or none is written in its file. Read from the file, also for a flow disabled in HA; never
 from on/off. `400 ENTRY_NOT_IN_REGISTRY` for YAML-only entities.
 
+`POST /api/entries/align-names` (0.17.3, questions 4 and 4b; `entries/names/align-names.service.ts`):
+"Angleichen" in the name field and on the check-up card, and "Alle angleichen". Body
+`{ "items": [{ "entityId": "script.flur", "name": "Eingang aus", "alias": "Flur aus" }] }`: each row as
+the page showed it, 1 to 25 rows (`ALIGN_NAMES_MAX`; HA writes the whole file and reloads the entry for
+each, so one request stays well under a minute; the page sends more in parts). Strings only, an entity ID
+pattern, at most 1000 characters per name. Answers `ENTRY_NAMES_ALIGNED` with one row per entity
+`{ entityId, result }`, in order, a repeated entity once:
+
+- `written`: the entry's name (as HA has it now, never the one sent) is in its file; only the name
+  changed there (`NameInFileService`, the writing of a rename). Flows and scenes got a version.
+- `same`: nothing differs any more. `kept`: HomeAce may not write that file (package, large number).
+- `changed`: nothing written, because the entry's name is not `name` any more, or its file does not say
+  `alias` any more (read again right before writing), or the entry is gone.
+- `failed`: HA refused this one (the next rows still run) or was lost; `notTried`: after a lost HA the rest
+  is not tried.
+
+The rows run one after the other, never two files at once; a flow on an own blueprint waits for its lock
+like a rename (Fund 99). HA reloads each written entry: a run in progress ends.
+
 `GET /api/entries/:entityId/details` → `{ aliases }`: HA leaves aliases out of the registry list, so
 they are read for the open entry only (`config/entity_registry/get`). Newer HA versions keep a `null` in the
 aliases that stands for the entity's own name: it is never shown and is kept when the aliases are saved.

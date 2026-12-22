@@ -2,16 +2,21 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post } from 
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
+import { AlignNamesDto } from "./dto/align-names.dto";
 import { MoveEntryDto } from "./dto/move-entry.dto";
 import { UpdateEntryDto } from "./dto/update-entry.dto";
 import { UpdateExtrasDto } from "./dto/update-extras.dto";
 import { EntriesService } from "./entries.service";
 import { ENTRY_ACTION, type Entry, type EntryAction, type EntryDetails } from "./entry.model";
 import type { NameInFileState } from "./names/name-in-file";
+import { AlignNamesService, type AlignResult } from "./names/align-names.service";
 
 @Controller("entries")
 export class EntriesController {
-  constructor(private readonly entriesService: EntriesService) {}
+  constructor(
+    private readonly entriesService: EntriesService,
+    private readonly alignNamesService: AlignNamesService,
+  ) {}
 
   @Get()
   findAll(): Promise<Entry[]> {
@@ -22,6 +27,19 @@ export class EntriesController {
   @Get(":entityId/details")
   details(@Param("entityId") entityId: string): Promise<EntryDetails> {
     return this.entriesService.details(entityId);
+  }
+
+  /**
+   * "Angleichen" / "Alle angleichen": writes each entry's name into its own file while the file
+   * still says what the page showed (docs/api.md).
+   */
+  @Post("align-names")
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage(MESSAGE_ID.entryNamesAligned)
+  alignNames(@Body() dto: AlignNamesDto): Promise<AlignResult[]> {
+    return this.alignNamesService.align(
+      dto.items.map(({ entityId, name, alias }) => ({ entityId, name, alias })),
+    );
   }
 
   /** Whether the name in the entry's own file differs and HomeAce may write it ("Angleichen"). */

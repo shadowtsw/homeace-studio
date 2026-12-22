@@ -66,6 +66,7 @@ export const CATALOG_DE: Catalog = {
     "{entityId} stammt aus YAML ohne unique_id und kann keiner Kategorie zugeordnet werden.",
   ENTRY_MOVED: "Verschoben.",
   ENTRY_UPDATED: "Gespeichert.",
+  ENTRY_NAMES_ALIGNED: "Namen in den Dateien angeglichen.",
   ENTRY_ACTION_DONE: "Erledigt.",
   ENTRY_ACTION_UNSUPPORTED: "„{action}“ geht für {entityId} nicht.",
   ENTRY_ALREADY_RUNNING: "„{name}“ läuft schon und wurde nicht noch einmal gestartet.",

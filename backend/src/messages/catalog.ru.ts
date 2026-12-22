@@ -66,6 +66,7 @@ export const CATALOG_RU: Catalog = {
     "{entityId} задан в YAML без unique_id, поэтому его нельзя поместить в категорию.",
   ENTRY_MOVED: "Перемещено.",
   ENTRY_UPDATED: "Сохранено.",
+  ENTRY_NAMES_ALIGNED: "Имена в файлах выровнены.",
   ENTRY_ACTION_DONE: "Готово.",
   ENTRY_ACTION_UNSUPPORTED: "«{action}» не работает для {entityId}.",
   ENTRY_ALREADY_RUNNING: "«{name}» уже выполняется, ещё раз запустить не удалось.",

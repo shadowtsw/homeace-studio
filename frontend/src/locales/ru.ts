@@ -1903,6 +1903,8 @@ const ru: MessageSchema = {
       "Не находится в automations.yaml или scripts.yaml: переименование меняет только имя в Home Assistant, в файле YAML остаётся «{alias}».",
     nameStaysInFileNumber:
       "Из-за очень большого числа без кавычек HomeAce Studio не записывает файл: переименование меняет только имя в Home Assistant, в файле YAML остаётся «{alias}».",
+    nameInFile: "В файле всё ещё «{alias}».",
+    nameAlign: "Выровнять",
     notInRegistry:
       "Этот объект задан в YAML без unique_id. Папку, метки и пространство для него задать нельзя.",
     categoryPlaceholder: "например, Дом/Терраса",
@@ -3993,6 +3995,9 @@ const ru: MessageSchema = {
     undo: "Отменить",
     undone: "Отменено",
     renamedEntry: "Переименовано в «{name}»",
+    nameAligned: "Имя в файле выровнено: «{name}»",
+    nameAlignChanged: "Не выровнено: имя или файл тем временем изменились.",
+    nameAlignKept: "Не выровнено: HomeAce Studio не записывает этот файл.",
     duplicated: "Копия создана, с папкой, метками и пространством",
     duplicatedHelper:
       "Копия создана: с настройками, папкой, метками и пространством. Её значение начинается заново.",

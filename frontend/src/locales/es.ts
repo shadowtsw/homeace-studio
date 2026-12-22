@@ -1901,6 +1901,8 @@ const es: MessageSchema = {
       "No está en automations.yaml ni en scripts.yaml: al renombrar solo cambia el nombre en Home Assistant, el archivo YAML conserva «{alias}».",
     nameStaysInFileNumber:
       "Un número muy grande sin comillas impide que HomeAce Studio escriba el archivo: al renombrar solo cambia el nombre en Home Assistant, el archivo YAML conserva «{alias}».",
+    nameInFile: "El archivo todavía dice «{alias}».",
+    nameAlign: "Igualar",
     notInRegistry:
       "Esta entidad viene de YAML sin unique_id. No se le pueden asignar carpeta, etiquetas ni área.",
     categoryPlaceholder: "p. ej. Casa/Terraza",
@@ -3969,14 +3971,16 @@ const es: MessageSchema = {
     undo: "Deshacer",
     undone: "Deshecho",
     renamedEntry: "Renombrado como “{name}”",
+    nameAligned: "Nombre igualado en el archivo: «{name}»",
+    nameAlignChanged: "No igualado: el nombre o el archivo cambió entretanto.",
+    nameAlignKept: "No igualado: HomeAce Studio no escribe este archivo.",
     duplicated: "Copia creada, con carpeta, etiquetas y área",
     duplicatedHelper:
       "Copia creada, con ajustes, carpeta, etiquetas y área. Su valor empieza de nuevo.",
     duplicatedOff:
       "Copia creada, con carpeta, etiquetas y área. Está apagada para que nada se ejecute dos veces.",
     duplicatedWithEdits: "Los cambios están en la copia, aún sin guardar.",
-    duplicatedEditsFailed:
-      "Copia creada, pero sin los cambios sin guardar: no se pudieron pasar.",
+    duplicatedEditsFailed: "Copia creada, pero sin los cambios sin guardar: no se pudieron pasar.",
     renamedFolder: "“{from}” ahora es “{to}”",
     orderSaved: "Orden guardado, solo en HomeAce Studio",
     orderReset: "Carpetas de nuevo en orden alfabético",

@@ -89,3 +89,32 @@ export async function updateEntryExtras({
 }: UpdateEntryExtrasOptions): Promise<void> {
   await apiSend<null>({ method: "PATCH", path: `${entryPath(entityId)}/extras`, body: extras });
 }
+
+/**
+ * The name in the entry's own file (backend `nameInFileState`, the one place that decides it):
+ * `differs` offers "Angleichen"; `kept` with `reason` where HA does not let HomeAce write it.
+ */
+export type NameInFileState = {
+  status: "same" | "differs" | "kept" | "none";
+  alias: string | null;
+  reason: "outside" | "number" | "yaml" | null;
+};
+
+export function fetchNameInFile(entityId: string): Promise<NameInFileState> {
+  return apiFetch<NameInFileState>({ path: `${entryPath(entityId)}/name-in-file` });
+}
+
+/** Rows per request of "Alle angleichen" (backend `ALIGN_NAMES_MAX`); more go in parts. */
+export const ALIGN_NAMES_MAX = 25;
+
+/** A row as the page showed it: nothing is written when HA or the file says something else now. */
+export type AlignItem = { entityId: string; name: string; alias: string };
+
+export type AlignOutcome = "written" | "same" | "changed" | "kept" | "failed" | "notTried";
+
+export type AlignResult = { entityId: string; result: AlignOutcome };
+
+/** Writes each entry's name into its file, one after the other (backend `AlignNamesService`). */
+export function alignNames(items: AlignItem[]): Promise<AlignResult[]> {
+  return apiPost<AlignResult[]>({ path: "/entries/align-names", body: { items } });
+}

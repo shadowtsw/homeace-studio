@@ -1881,6 +1881,8 @@ const en: MessageSchema = {
       "Not in automations.yaml or scripts.yaml: renaming changes only the name in Home Assistant, the YAML file keeps “{alias}”.",
     nameStaysInFileNumber:
       "A very large number without quotes keeps HomeAce Studio out of the file: renaming changes only the name in Home Assistant, the YAML file keeps “{alias}”.",
+    nameInFile: "The file still says “{alias}”.",
+    nameAlign: "Align",
     notInRegistry:
       "This entity comes from YAML without a unique_id. Folder, labels and area cannot be set for it.",
     categoryPlaceholder: "e.g. House/Terrace",
@@ -3923,6 +3925,9 @@ const en: MessageSchema = {
     undo: "Undo",
     undone: "Undone",
     renamedEntry: "Renamed to “{name}”",
+    nameAligned: "Name in the file aligned: “{name}”",
+    nameAlignChanged: "Not aligned: the name or the file changed in the meantime.",
+    nameAlignKept: "Not aligned: HomeAce Studio does not write this file.",
     duplicated: "Copy created, with folder, labels and area",
     duplicatedHelper:
       "Copy created, with settings, folder, labels and area. Its value starts fresh.",

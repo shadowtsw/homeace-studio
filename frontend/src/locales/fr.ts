@@ -1925,6 +1925,8 @@ const fr: MessageSchema = {
       "Ne se trouve pas dans automations.yaml ou scripts.yaml : renommer ne change que le nom dans Home Assistant, le fichier YAML garde « {alias} ».",
     nameStaysInFileNumber:
       "Un très grand nombre sans guillemets empêche HomeAce Studio d'écrire le fichier : renommer ne change que le nom dans Home Assistant, le fichier YAML garde « {alias} ».",
+    nameInFile: "Le fichier indique encore « {alias} ».",
+    nameAlign: "Aligner",
     notInRegistry:
       "Cette entité provient du YAML sans unique_id. Dossier, étiquettes et pièce ne peuvent pas être définis.",
     categoryPlaceholder: "par ex. Maison/Terrasse",
@@ -4022,6 +4024,9 @@ const fr: MessageSchema = {
     undo: "Annuler",
     undone: "Annulé",
     renamedEntry: "Renommé en « {name} »",
+    nameAligned: "Nom aligné dans le fichier : « {name} »",
+    nameAlignChanged: "Non aligné : le nom ou le fichier a changé entre-temps.",
+    nameAlignKept: "Non aligné : HomeAce Studio n’écrit pas ce fichier.",
     duplicated: "Copie créée, avec dossier, étiquettes et pièce",
     duplicatedHelper:
       "Copie créée, avec réglages, dossier, étiquettes et pièce. Sa valeur repart de zéro.",
