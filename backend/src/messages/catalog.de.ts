@@ -12,6 +12,8 @@ export const CATALOG_DE: Catalog = {
   INTERNAL_ERROR: "Ein unerwarteter Fehler ist aufgetreten.",
   HA_TIMEOUT:
     "Home Assistant antwortet nicht rechtzeitig. Ob es trotzdem geklappt hat, siehst du nach dem Neuladen.",
+  HA_UNREACHABLE:
+    "Home Assistant war kurz nicht erreichbar. Ob es trotzdem geklappt hat, siehst du nach dem Neuladen; sonst bitte noch einmal.",
   HA_ANSWER_TOO_LARGE:
     "Die Antwort von Home Assistant ist zu groß (über {maxMb} MB). HomeAce öffnet diesen Ablauf deshalb nicht; bearbeite ihn direkt in Home Assistant.",
   HA_ANSWER_TOO_LARGE_GENERAL:

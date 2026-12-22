@@ -6,6 +6,7 @@ import { HaCommandError } from "./ha-command.error";
 import type { HaMessage, PendingRequest, SnapshotWaiter } from "./ha-connection.types";
 import type { HaEndpoint } from "./ha-endpoint";
 import { HaTimeoutError } from "./ha-timeout.error";
+import { HaUnreachableError } from "./ha-unreachable.error";
 import {
   HA_ANSWER_MAX_BYTES,
   HA_COMMAND,
@@ -244,11 +245,13 @@ export class HaConnectionService implements OnModuleDestroy {
         this.handleMessage({ raw: String(event.data), onLoggedIn: resolve, onLoginFailed: reject });
       });
       socket.addEventListener("error", () => {
-        reject(new Error(`Cannot reach Home Assistant at ${this.endpoint.websocketUrl}`));
+        reject(
+          new HaUnreachableError(`Cannot reach Home Assistant at ${this.endpoint.websocketUrl}`),
+        );
       });
       socket.addEventListener("close", () => {
         // After a successful login this reject is a no-op; it only matters if HA hangs up during login.
-        reject(new Error("Home Assistant closed the connection during login"));
+        reject(new HaUnreachableError("Home Assistant closed the connection during login"));
         this.handleClose();
       });
     });
@@ -430,9 +433,7 @@ export class HaConnectionService implements OnModuleDestroy {
   private settleRequest(message: HaMessage): void {
     const request = message.id === undefined ? undefined : this.pending.get(message.id);
 
-    if (!request || message.id === undefined) {
-      return;
-    }
+    if (!request || message.id === undefined) return;
 
     clearTimeout(request.timer);
     this.pending.delete(message.id);
@@ -449,9 +450,7 @@ export class HaConnectionService implements OnModuleDestroy {
   private failRequest({ id, error }: { id: number; error: Error }): void {
     const request = this.pending.get(id);
 
-    if (!request) {
-      return;
-    }
+    if (!request) return;
 
     clearTimeout(request.timer);
     this.pending.delete(id);
@@ -465,7 +464,7 @@ export class HaConnectionService implements OnModuleDestroy {
 
     const openRequestIds = [...this.pending.keys()];
     openRequestIds.forEach((id) =>
-      this.failRequest({ id, error: new Error("Home Assistant disconnected") }),
+      this.failRequest({ id, error: new HaUnreachableError("Home Assistant disconnected") }),
     );
 
     if (wasConnected && !this.isShuttingDown) {
@@ -476,10 +475,7 @@ export class HaConnectionService implements OnModuleDestroy {
   }
 
   private send(payload: Record<string, unknown>): void {
-    if (!this.socket) {
-      throw new Error("Not connected to Home Assistant");
-    }
-
+    if (!this.socket) throw new HaUnreachableError("Not connected to Home Assistant");
     this.socket.send(JSON.stringify(payload));
   }
 }

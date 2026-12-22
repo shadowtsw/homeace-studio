@@ -12,6 +12,7 @@ import { OwnHistoryBrokenError } from "src/blueprints/own/own-history-broken.err
 import { DemoLimitError } from "src/demo/demo-limit.error";
 import { HaAnswerTooLargeError } from "src/ha/ha-answer-too-large.error";
 import { HaTimeoutError } from "src/ha/ha-timeout.error";
+import { HaUnreachableError } from "src/ha/ha-unreachable.error";
 import { HA_FLOW_ANSWER_MAX_BYTES } from "src/ha/ha.constants";
 import { isKnownMessageId } from "src/messages/catalog";
 import { MESSAGE_ID, type MessageId } from "src/messages/message-ids";
@@ -47,6 +48,15 @@ export class ApiExceptionFilter implements ExceptionFilter {
       this.logger.warn(exception.message);
       const answer: ApiResponse = { message: MESSAGE_ID.haTimeout, error: true, data: null };
       response.status(HttpStatus.GATEWAY_TIMEOUT).json(answer);
+      return;
+    }
+
+    // HA restarts or is gone (Fund 85 c): not our error either; a sent request may have been done,
+    // and a save of several steps its first ones, so the text says to reload and look
+    if (exception instanceof HaUnreachableError) {
+      this.logger.warn(exception.message);
+      const answer: ApiResponse = { message: MESSAGE_ID.haUnreachable, error: true, data: null };
+      response.status(HttpStatus.SERVICE_UNAVAILABLE).json(answer);
       return;
     }
 
