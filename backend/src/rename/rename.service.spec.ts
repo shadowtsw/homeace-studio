@@ -14,7 +14,6 @@ import { HaEntriesRepository } from "../entries/repositories/ha-entries.reposito
 import { FlowRunsService } from "../entries/runs/flow-runs.service";
 import { HaFlowRunRepository } from "../entries/runs/ha-flow-run.repository";
 import { GroupsService } from "../groups/groups.service";
-import { HaCommandError } from "../ha/ha-command.error";
 import { HaRestError } from "../ha/ha-rest.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import { HaUnreachableError } from "../ha/ha-unreachable.error";
@@ -161,15 +160,7 @@ describe("RenameService", () => {
         type: HA_COMMAND.entityRegistryUpdate,
         payload: { entity_id: SCRIPT, disabled_by: "user" },
       });
-      // Like the real HA, which never sets up a disabled flow and so does not hand it out
-      const loadConfig = made.editor.loadConfig.bind(made.editor);
-      jest
-        .spyOn(made.editor, "loadConfig")
-        .mockImplementation((options) =>
-          options.entityId === SCRIPT
-            ? Promise.reject(new HaCommandError("not_found", "Entity not found"))
-            : loadConfig(options),
-        );
+      // The fake HA never sets up a disabled flow and so does not hand it out, like the real one
       const file = () =>
         made.editor.loadStoredConfig({ kind: "script", key: "terrace_evening_mood" });
       return { ...made, file };

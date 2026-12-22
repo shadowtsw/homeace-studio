@@ -60,6 +60,8 @@ export type FakeHaData = {
   readonly deletedNames: Map<string, string>;
   /** The state a flow had before HA could not load it any more, by entity ID (loading.ts). */
   readonly stoodStill: Map<string, string>;
+  /** Automations and scripts enabled since HA last loaded them: not set up yet (set-up.ts). */
+  readonly notSetUp: Set<string>;
 };
 
 /** Empty registries on the demo home's areas and labels; `FakeHa` then adds the home's entities. */
@@ -95,6 +97,7 @@ export function createData(home: DemoHome): FakeHaData {
     binaryDeviceClassOnlyOnCreate: false,
     deletedNames: new Map<string, string>(),
     stoodStill: new Map<string, string>(),
+    notSetUp: new Set<string>(),
   };
 }
 

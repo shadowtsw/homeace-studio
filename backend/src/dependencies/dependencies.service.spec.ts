@@ -13,7 +13,6 @@ import { HaEntriesRepository } from "../entries/repositories/ha-entries.reposito
 import { FlowRunsService } from "../entries/runs/flow-runs.service";
 import { HaFlowRunRepository } from "../entries/runs/ha-flow-run.repository";
 import { GroupsService } from "../groups/groups.service";
-import { HaCommandError } from "../ha/ha-command.error";
 import { HA_COMMAND } from "../ha/ha.constants";
 import { LiveService } from "../live/live.service";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
@@ -154,15 +153,7 @@ describe("DependenciesService", () => {
         type: HA_COMMAND.entityRegistryUpdate,
         payload: { entity_id: SCRIPT, disabled_by: "user" },
       });
-      // Like the real HA, which never sets up a disabled flow and so does not hand it out
-      const loadConfig = setup.editor.loadConfig.bind(setup.editor);
-      jest
-        .spyOn(setup.editor, "loadConfig")
-        .mockImplementation((options) =>
-          options.entityId === SCRIPT
-            ? Promise.reject(new HaCommandError("not_found", "Entity not found"))
-            : loadConfig(options),
-        );
+      // The fake HA never sets up a disabled flow and so does not hand it out, like the real one
       return setup;
     }
 

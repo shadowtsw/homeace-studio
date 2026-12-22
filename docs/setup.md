@@ -37,6 +37,15 @@ nested folders, automations and scripts with all common block types, scenes, hel
 Everything works (move, rename, edit, save, create, delete), nothing is saved, a restart resets it.
 `HA_URL` and `HA_TOKEN` are not needed and the real overlay file is not touched.
 
+The fake HA behind it (`backend/src/demo/fake-ha/`) answers like the real one wherever a difference
+once hid an error. Since 0.17.3 that includes disabled automations and scripts (`fake-ha/set-up.ts`,
+measured on HA 2026.12.3): a disabled one has no state and `automation/config` / `script/config` do not
+find it (the file still has it), `automation.trigger` starts nothing and the script's own service is
+gone; enabled again it is "unavailable" with `restored` until `automation.reload` (with `id`: only
+that one), `script.reload` (refuses `id`) or a save of its config. When the real HA turns out to behave
+differently from the fake, change the fake in the same step and add the case to
+`fake-ha/set-up.spec.ts` or its neighbours.
+
 The invented home has upper limits (`DEMO_LIMITS` in `backend/src/demo/demo.constants.ts`: 500
 entries, 200 folders per kind, 100 areas, 100 labels, 1,000 items per overlay list, 1,000 version
 histories with the oldest trash dropping out) and sizes, counted as JSON length: 32 KB per saved

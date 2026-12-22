@@ -60,7 +60,9 @@ export function startDemoRun({
   call,
 }: DemoRunOptions & { call: HaContext }): Promise<void> {
   const flow = flowOf({ ha, entityId });
-  if (!flow || ha.states.get(entityId)?.state === UNAVAILABLE) return Promise.resolve();
+  const state = ha.states.get(entityId)?.state;
+  // No state: disabled in HA, which starts nothing then and says nothing (measured, Session 149)
+  if (!flow || state === undefined || state === UNAVAILABLE) return Promise.resolve();
 
   const trace = newTrace({ flow, call });
   keepTrace({ flow, trace });

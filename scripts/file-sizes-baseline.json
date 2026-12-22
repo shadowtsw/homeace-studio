@@ -9,7 +9,7 @@
     "backend/src/blueprints/own/own-blueprints.service.ts": 675,
     "backend/src/categories/categories.service.ts": 329,
     "backend/src/demo/fake-ha/groups.ts": 444,
-    "backend/src/demo/fake-ha/registry.ts": 433,
+    "backend/src/demo/fake-ha/registry.ts": 400,
     "backend/src/demo/fake-ha/template-helpers.ts": 479,
     "backend/src/demo/fake-ha/templates.ts": 328,
     "backend/src/dryrun/trace-replay.ts": 472,
