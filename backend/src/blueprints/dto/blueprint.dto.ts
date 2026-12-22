@@ -250,8 +250,11 @@ export class RestoreCopyDto extends BlueprintRefQuery {
   language?: CopyLanguage;
 }
 
-/** "Auf Version N umstellen" with the values for that version. */
-export class MoveFlowDto extends BlueprintValuesDto {
+/**
+ * "Auf Version N umstellen" with the values for that version ("Wert eintragen …"); `base` as for
+ * "Werte ändern" (0.17.3, Fund 65).
+ */
+export class MoveFlowDto extends ChangeBlueprintValuesDto {
   @IsInt()
   @Min(1)
   number!: number;

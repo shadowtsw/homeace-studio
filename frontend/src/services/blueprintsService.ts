@@ -290,15 +290,14 @@ export function fetchRunning(entityIds: string[]): Promise<string[]> {
 /** "Auf Version N umstellen": `unusedCopy` is a frozen copy nobody uses any more. */
 export type MovedFlow = { warnings: ValueWarning[]; unusedCopy: string | null };
 
-/** Puts an automation on an own blueprint onto a newer version, with the values for it. */
-export function moveToVersion(options: {
-  entityId: string;
-  number: number;
-  values: Raw;
-}): Promise<MovedFlow> {
+type MoveOptions = { entityId: string; number: number; values: Raw; base?: Raw };
+
+/** Puts an automation onto a newer version of its own blueprint; `base` as for values (Fund 65). */
+export function moveToVersion(options: MoveOptions): Promise<MovedFlow> {
+  const { entityId, base, ...body } = options;
   return apiPost<MovedFlow>({
-    path: `/blueprints/flows/${encodeURIComponent(options.entityId)}/move`,
-    body: { number: options.number, values: options.values },
+    path: `/blueprints/flows/${encodeURIComponent(entityId)}/move`,
+    body: base ? { ...body, base } : body,
   });
 }
 

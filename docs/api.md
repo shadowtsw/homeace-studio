@@ -1343,12 +1343,13 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   `allowUnreadable` is not true: the app sends it only after the plan's notice was shown.
   Every automation in `stayOn` is read first; one HomeAce cannot move (`400 FLOW_NOT_EDITABLE`, a YAML
   package) refuses the whole save before anything is written.
-- `POST /api/blueprints/flows/:entityId/move` `{ number, values }` puts an automation on an own blueprint
+- `POST /api/blueprints/flows/:entityId/move` `{ number, values, base? }` puts an automation on an own blueprint
   onto a newer version (`BLUEPRINT_MOVED`) → `{ warnings, unusedCopy }`. Values are checked like
   `POST /api/blueprints/flows`, the descriptions of own steps in a place too (a description its stored
   values have stays; review 16.12., finding 11); `unusedCopy` names the frozen copy it left when nothing uses it any
   more (the app offers to remove it). `400 BLUEPRINT_VERSION_INVALID` for the same or an older
-  version, or one no file holds.
+  version, or one no file holds. `base` as for `PUT …/values` (0.17.3, rest of Fund 65: "Wert eintragen …"):
+  HA has other values than the edits started from → `409 FLOW_CHANGED_IN_HA`, nothing moved.
 - `POST /api/blueprints/own/copy` `{ domain, path, number, language? }` writes the frozen copy of version
   `number` of the main file `path` again from the stored version ("Rückgängig" after "Datei
   entfernen") → `{ path }` (`BLUEPRINT_COPY_RESTORED`), under its old name when that is free; nothing

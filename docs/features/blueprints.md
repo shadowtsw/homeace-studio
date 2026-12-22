@@ -284,7 +284,11 @@ FLOW_CHANGED_IN_HA`; the page loads HA's values quietly, the edits stay, and the
 `save.remoteChanged` ("Inzwischen in Home Assistant geändert. Speichern überschreibt das.") instead of
 a toast. The next save sends HA's values as `base` and overwrites on purpose. The same note shows
 before the click when the page loaded HA's newer values onto a kept draft. "Wert eintragen …" (the
-move) sends no `base`.
+move, `POST …/flows/:entityId/move`) sends the same `base` since the rest of Fund 65 (0.17.3):
+`moveFlow` refuses the same way before anything moves, `blueprintVersionsStore.finishFilling` throws
+every refusal and stays filling, and `useValuesSave` says it like a save of values (the save line, or a
+toast with the reason). The move dialog's own "Umstellen" (`confirmMove`) reads the values just before
+it moves and sends them as `base`; a change in between stops it with the refusal's toast.
 
 **Own steps in a place** (point 6, A3 and A4): `RecipeView` while filling in hands `SlotLane` to
 the slot block (`RECIPE_MARKS.slotLane`). The lane builds a small flow of its own from the place's

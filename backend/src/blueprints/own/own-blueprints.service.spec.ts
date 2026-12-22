@@ -532,6 +532,27 @@ describe("OwnBlueprintsService", () => {
     ]);
   });
 
+  // The rest of Fund 65: "Wert eintragen …" overwrote values changed in HA meanwhile, unseen
+  it("moves nothing when HA has other values than the edits started from, and moves on purpose without", async () => {
+    const { own, recipe, version2, automationOn, storedPath, storedConfig } = setup();
+    await own.create({ recipe: await recipe() });
+    const entityId = await automationOn(MAIN);
+    const update = { domain: DOMAIN, path: MAIN, stayOn: [entityId], language: "en" as const };
+    await own.update({ ...update, recipe: await version2(), allowDrop: [] });
+    const before = { ...VALUES, motion: "binary_sensor.hall_motion" };
+
+    await expect(
+      own.moveFlow({ entityId, number: 2, values: { ...before, wait: 30 }, base: before }),
+    ).rejects.toMatchObject({ response: { message: "FLOW_CHANGED_IN_HA" } });
+    expect(await storedPath()).toBe(COPY);
+
+    await own.moveFlow({ entityId, number: 2, values: { ...before, wait: 30 }, base: VALUES });
+    expect(await storedPath()).toBe(MAIN);
+    expect((await storedConfig("own1"))?.use_blueprint).toMatchObject({
+      input: { motion: "binary_sensor.hall_motion", wait: 30 },
+    });
+  });
+
   it("deletes an own blueprint with its frozen copies and versions, refused while any is used (R36-12)", async () => {
     const { own, blueprints, recipe, version2, automationOn, removeAutomation, invalidated } =
       setup();

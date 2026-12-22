@@ -137,12 +137,13 @@ describe("OwnBlueprintsController", () => {
   it("moves a flow onto a version for the person", async () => {
     const { service, controller } = setup();
 
-    await controller.move("automation.flur", { number: 2, values: { a: 1 } }, anna);
+    await controller.move("automation.flur", { number: 2, values: { a: 1 }, base: { a: 0 } }, anna);
 
     expect(service.moveFlow).toHaveBeenCalledWith({
       entityId: "automation.flur",
       number: 2,
       values: { a: 1 },
+      base: { a: 0 },
       user: anna,
     });
   });

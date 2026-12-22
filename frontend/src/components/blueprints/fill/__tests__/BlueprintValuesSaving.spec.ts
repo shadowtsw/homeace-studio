@@ -321,4 +321,41 @@ describe("BlueprintValuesView: changed in Home Assistant meanwhile (0.17.3, Fund
     expect(useToastStore().toasts.filter((toast) => toast.tone === "error")).toHaveLength(1);
     expect(wrapper.findComponent(RecipeView).props("values")).toEqual({ wait: 2 });
   });
+
+  // The rest of Fund 65: "Wert eintragen …" overwrote values changed in HA meanwhile, unseen
+  it("„Wert eintragen …“: the same, nothing moved, the save line says so, saving again moves", async () => {
+    moveToVersion.filling = { target: { domain: "automation", path: "demo/hall.yaml" }, number: 2 };
+    const wrapper = setUp();
+    await flushPromises();
+    wrapper.findComponent(RecipeView).vm.$emit("set-value", "wait", 2);
+    await flushPromises();
+    moveToVersion.finish.mockRejectedValueOnce(changedInHa());
+    vi.mocked(fetchBlueprintValues).mockResolvedValue(storedWith({ wait: 5 }));
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+
+    expect(moveToVersion.finish).toHaveBeenCalledWith({ wait: 2 }, { wait: 1 });
+    expect(wrapper.findComponent(RecipeView).props("values")).toEqual({ wait: 2 });
+    expect(footerNote(wrapper)).toBe(de.save.remoteChanged);
+    expect(useToastStore().toasts.filter((toast) => toast.tone === "error")).toEqual([]);
+
+    moveToVersion.finish.mockResolvedValueOnce(true);
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    expect(moveToVersion.finish).toHaveBeenLastCalledWith({ wait: 2 }, { wait: 5 });
+  });
+
+  it("„Wert eintragen …“ refused for another reason: a toast says why, the edits stay", async () => {
+    moveToVersion.filling = { target: { domain: "automation", path: "demo/hall.yaml" }, number: 2 };
+    const wrapper = setUp();
+    await flushPromises();
+    wrapper.findComponent(RecipeView).vm.$emit("set-value", "wait", 2);
+    await flushPromises();
+    moveToVersion.finish.mockRejectedValueOnce(new Error("offline"));
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+
+    expect(useToastStore().toasts.filter((toast) => toast.tone === "error")).toHaveLength(1);
+    expect(useDraftsStore().blueprintValues[ID]).toMatchObject({ value: { wait: 2 } });
+  });
 });

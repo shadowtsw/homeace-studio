@@ -73,9 +73,16 @@ export function useValuesSave(options: Options) {
     // What is changed until HA answers stays a draft
     const sending = drafts.sendBlueprintValues(id);
     if (versions.fillingFor(id)) {
-      // Saving the values for the newest version is what moves it onto that one
-      const send = () => versions.finishFilling(next);
-      if (!(await loadOrder.save({ entityId: id, send }))) return sending.failed();
+      // Saving the values for the newest version is what moves it onto that one; with the values the
+      // edits started from, like a save of values (rest of Fund 65)
+      const send = () => versions.finishFilling(next, base);
+      try {
+        if (!(await loadOrder.save({ entityId: id, send }))) return sending.failed();
+      } catch (error) {
+        sending.failed();
+        if (isChangedInHa(error)) return showChangeInHa(id, error);
+        return showError(error, "blueprints.versions.moveFailed");
+      }
       sending.saved(next);
       if (id !== entityId()) return;
       stored.value = null;
@@ -94,7 +101,7 @@ export function useValuesSave(options: Options) {
     } catch (error) {
       sending.failed();
       if (isChangedInHa(error)) await showChangeInHa(id, error);
-      else toasts.show({ text: textOf(error), tone: "error" });
+      else showError(error);
     } finally {
       isSaving.value = false;
     }
@@ -108,12 +115,13 @@ export function useValuesSave(options: Options) {
       stored.value = answer;
       await blueprints.read({ domain: answer.domain, path: answer.path });
     } catch {
-      toasts.show({ text: textOf(error), tone: "error" });
+      showError(error);
     }
   }
 
-  const textOf = (error: unknown) =>
-    messages.textFor({ error, fallback: t("errors.actionFailed") });
+  function showError(error: unknown, fallback = "errors.actionFailed"): void {
+    toasts.show({ text: messages.textFor({ error, fallback: t(fallback) }), tone: "error" });
+  }
 
   return { isSaving, remoteNote, save };
 }

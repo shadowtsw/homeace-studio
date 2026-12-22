@@ -160,6 +160,7 @@ export class OwnBlueprintsController {
       entityId,
       number: dto.number,
       values: dto.values,
+      base: dto.base,
       user,
     });
   }

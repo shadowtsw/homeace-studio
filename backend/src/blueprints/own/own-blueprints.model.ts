@@ -139,6 +139,8 @@ export type MoveFlowOptions = {
   /** A newer version than the one it runs on. */
   number: number;
   values: unknown;
+  /** The values the edits started from; HA has others: nothing moved (Fund 65, like "Werte ändern"). */
+  base?: unknown;
   user?: VersionUser;
 };
 
