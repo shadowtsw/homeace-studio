@@ -3749,6 +3749,8 @@ const en: MessageSchema = {
       "The entity ID is now {id}, one reference updated | The entity ID is now {id}, {count} references updated",
     skipped:
       "One entry still names the old ID; please change it yourself | {count} entries still name the old ID; please change them yourself",
+    manualBlueprint:
+      "one place in the blueprint {name}: please change it there yourself | {count} places in the blueprint {name}: please change them there yourself",
   },
   visibility: {
     title: "Visibility & voice",

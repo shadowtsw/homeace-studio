@@ -3815,6 +3815,9 @@ export default {
       "Entity-ID ist jetzt {id}, ein Verweis angepasst | Entity-ID ist jetzt {id}, {count} Verweise angepasst",
     skipped:
       "Ein Eintrag nennt noch die alte ID; bitte selbst anpassen | {count} Einträge nennen noch die alte ID; bitte selbst anpassen",
+    /** The flow's blueprint file names the ID itself; `name` comes quoted (0.17.3, Session 154). */
+    manualBlueprint:
+      "eine Stelle in der Blueprint {name}: bitte dort selbst anpassen | {count} Stellen in der Blueprint {name}: bitte dort selbst anpassen",
   },
   visibility: {
     title: "Sichtbarkeit & Sprache",

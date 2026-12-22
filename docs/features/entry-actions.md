@@ -50,7 +50,7 @@ ends a run of another flow. Every way that enables goes through one of two route
 | The name of an entry typed in its list row or the title | `components/entries/EntryNameInput.vue` (one field for both places) over `InlineNameInput`; `useEntryActions.renameInPlace`, `studio.renaming` (`draft`, `isSaving`), `studio.keepRename` |
 | Entries, update, extras, actions | `backend/src/entries/entries.service.ts`, `entries.controller.ts`, `entry-extras.ts` |
 | "Ausführen" of an automation or script: begun, refused or failed (0.17.2) | `backend/src/entries/runs/` (`flow-runs.service.ts`, `run-refusal.ts` pure) |
-| Entity ID rename | `backend/src/rename/rename.service.ts`; `core/entityIdRefs.ts` (pure: `countEntityId`, `replaceEntityId`, the one rule for HA's saved flows and for unsaved edits); dialog `RenameEntityDialog.vue` with `RenameReferenceList.vue` |
+| Entity ID rename | `backend/src/rename/rename.service.ts` (the rename and what it writes), `rename/entity-references.ts` (where the ID stands, what of it HomeAce can write, what a blueprint file names itself), `rename/flow-reference-writer.ts` (the one way a flow is written); `core/entityIdRefs.ts` (pure: `countEntityId`, `replaceEntityId`, the one rule for HA's saved flows and for unsaved edits); dialog `RenameEntityDialog.vue` with `RenameReferenceList.vue` |
 | Duplicate | `backend/src/duplicate/duplicate.service.ts` |
 
 ## Behavior

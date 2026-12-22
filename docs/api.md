@@ -198,7 +198,10 @@ ignored check-up findings over, and with `withReferences` rewrites every editabl
 puts the new ID into every group helper in the old one's place (a group that cannot be saved right now
 stays in `skipped`).
 Answers `{ entityId, updated, skipped }` with `ENTRY_RENAMED`; `skipped` are places that still name the
-old ID. `400 ENTRY_ID_INVALID` (another domain, not `[a-z0-9_]`), `409 ENTRY_ID_TAKEN`,
+old ID, each with a `reason`: `manual` (HomeAce does not write it: scene, YAML group, a flow outside
+the two main files), `unticked` (`withReferences` false), `blueprint` (the place stands in the flow's
+blueprint file, see below), `failed` (the write did not work) or `unreachable` (HA dropped away on the
+way). `updated` counts only the places really replaced. `400 ENTRY_ID_INVALID` (another domain, not `[a-z0-9_]`), `409 ENTRY_ID_TAKEN`,
 `409 ENTRY_ID_CIRCLE` (a group gets an ID that it, or a group in it, already names as a member; params
 `name`, the group, and `entityId`), `400 ENTRY_NOT_IN_REGISTRY`.
 
@@ -212,7 +215,20 @@ old ID. `400 ENTRY_ID_INVALID` (another domain, not `[a-z0-9_]`), `409 ENTRY_ID_
   lock (`FlowWriteGate`, Fund 99) the stored config is read, the ID replaced and the whole config saved;
   HA checks it again when it takes it; then a version of HomeAce is kept. A flow whose write did not work
   (HA refused the config, it left its file meanwhile) goes to `skipped`, the others are still written;
-  the registry rename has happened by then. Only HA dropping away (`503 HA_UNREACHABLE`) ends the call.
+  the registry rename has happened by then. A file that does not name the ID is not written at all.
+- **HA dropping away on the way** no longer ends the call with `503` (0.17.3, Session 154, H1 of the
+  counter-review): the registry has the new ID by then, so the call answers what it has. The flow it
+  could not reach and every one after it are in `skipped` with `unreachable`, nothing more is tried.
+- **A blueprint file that names the ID itself** (0.17.3, Session 154, Fund 1 of the counter-review; a
+  fixed entity, or the default of an input the flow leaves alone): a flow made from a blueprint is
+  counted in what HA runs, but only its own values are written. `rename/entity-references.ts` tells
+  the two apart: with nothing in the own values the flow is `isEditable: false` with
+  `blueprint: { path, name, count }` and goes to `skipped` (`reason: "blueprint"`), nothing is
+  written; with places in both, `count` are the places its values give (HA fills the blueprint with
+  the changed values, what still names the ID is the file's), it is written and answered in
+  `updated` with that count and once more in `skipped` with the file's. Before, such a flow was
+  listed as editable and answered as `updated` while its file stayed as it was. HomeAce writes no
+  blueprint file for a rename; the dialog and the toast name the blueprint.
 
 ## POST /api/entries/:entityId/duplicate
 

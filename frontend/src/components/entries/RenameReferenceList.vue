@@ -3,7 +3,10 @@
     <li v-for="row in rows" :key="row.entityId">
       <span>{{ row.name }}</span>
       <span class="rename-refs__counts">
-        <small v-if="row.reference && !row.reference.isEditable" class="rename-refs__manual">
+        <small
+          v-if="row.reference && !row.reference.isEditable && !row.reference.blueprint"
+          class="rename-refs__manual"
+        >
           {{
             t(
               row.reference.kind === "scene" || row.reference.kind === "group"
@@ -12,8 +15,21 @@
             )
           }}
         </small>
-        <small v-else-if="row.reference">
+        <small v-else-if="row.reference?.isEditable">
           {{ t("renameId.places", { count: row.reference.count }, row.reference.count) }}
+        </small>
+        <!-- The blueprint file names the ID itself: HomeAce writes the flow's values, never that file -->
+        <small v-if="row.reference?.blueprint" class="rename-refs__manual" data-rename-blueprint>
+          {{
+            t(
+              "renameId.manualBlueprint",
+              {
+                count: row.reference.blueprint.count,
+                name: t("blueprints.own.quoted", { name: row.reference.blueprint.name }),
+              },
+              row.reference.blueprint.count,
+            )
+          }}
         </small>
         <small v-if="row.draftCount" data-rename-draft>
           {{ t("renameId.draftPlaces", { count: row.draftCount }, row.draftCount) }}

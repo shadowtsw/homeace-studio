@@ -44,16 +44,29 @@ export async function shownOfDisabled(
   ref: DisabledRef,
 ): Promise<Config | null> {
   const stored = await storedOfDisabled(editor, ref);
-  const use = stored?.[BLUEPRINT_KEY];
-  if (stored === null || !isRecord(use) || typeof use.path !== "string") return stored;
+  if (stored === null) return null;
+  return (await filledOf(editor, { kind: ref.kind, stored })) ?? stored;
+}
+
+/**
+ * A stored config made from a blueprint, filled with its values the way HA hands out a flow it has
+ * set up: the flow's own keys win, `use_blueprint` is gone. Null when it is not made from a
+ * blueprint or HA cannot fill it (file gone, a required value missing).
+ */
+export async function filledOf(
+  editor: Pick<EditorRepository, "fillBlueprint">,
+  { kind, stored }: { kind: FlowKind; stored: Config },
+): Promise<Config | null> {
+  const use = stored[BLUEPRINT_KEY];
+  if (!isRecord(use) || typeof use.path !== "string") return null;
 
   try {
     const input = isRecord(use.input) ? use.input : {};
-    const filled = await editor.fillBlueprint({ kind: ref.kind, path: use.path, input });
+    const filled = await editor.fillBlueprint({ kind, path: use.path, input });
     const own = Object.entries(stored).filter(([key]) => key !== BLUEPRINT_KEY);
     return { ...filled, ...Object.fromEntries(own) };
   } catch {
-    return stored;
+    return null;
   }
 }
 

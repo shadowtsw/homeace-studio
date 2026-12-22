@@ -3791,6 +3791,8 @@ const es: MessageSchema = {
       "El ID de entidad es ahora {id}, una referencia actualizada | El ID de entidad es ahora {id}, {count} referencias actualizadas",
     skipped:
       "Una entrada todavía nombra el ID antiguo; cámbiala tú mismo | {count} entradas todavía nombran el ID antiguo; cámbialas tú mismo",
+    manualBlueprint:
+      "un sitio en el blueprint {name}: cámbialo allí tú mismo | {count} sitios en el blueprint {name}: cámbialos allí tú mismo",
   },
   visibility: {
     title: "Visibilidad y voz",
