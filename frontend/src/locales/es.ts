@@ -1902,6 +1902,8 @@ const es: MessageSchema = {
       "No está en automations.yaml ni en scripts.yaml: al renombrar solo cambia el nombre en Home Assistant, el archivo YAML conserva «{alias}».",
     nameStaysInFileNumber:
       "Un número muy grande sin comillas impide que HomeAce Studio escriba el archivo: al renombrar solo cambia el nombre en Home Assistant, el archivo YAML conserva «{alias}».",
+    nameStaysInYaml:
+      "Al renombrar solo cambia el nombre en Home Assistant, el archivo YAML conserva «{alias}».",
     nameInFile: "El archivo todavía dice «{alias}».",
     nameAlign: "Igualar",
     nameRunningRename: "En marcha: renombrar interrumpe la ejecución",

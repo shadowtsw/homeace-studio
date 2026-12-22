@@ -1927,6 +1927,8 @@ const fr: MessageSchema = {
       "Ne se trouve pas dans automations.yaml ou scripts.yaml : renommer ne change que le nom dans Home Assistant, le fichier YAML garde « {alias} ».",
     nameStaysInFileNumber:
       "Un très grand nombre sans guillemets empêche HomeAce Studio d'écrire le fichier : renommer ne change que le nom dans Home Assistant, le fichier YAML garde « {alias} ».",
+    nameStaysInYaml:
+      "Renommer ne change que le nom dans Home Assistant, le fichier YAML garde « {alias} ».",
     nameInFile: "Le fichier indique encore « {alias} ».",
     nameAlign: "Aligner",
     nameRunningRename: "En cours : renommer interrompt l’exécution",

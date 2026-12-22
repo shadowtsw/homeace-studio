@@ -1905,6 +1905,8 @@ const ru: MessageSchema = {
       "Не находится в automations.yaml или scripts.yaml: переименование меняет только имя в Home Assistant, в файле YAML остаётся «{alias}».",
     nameStaysInFileNumber:
       "Из-за очень большого числа без кавычек HomeAce Studio не записывает файл: переименование меняет только имя в Home Assistant, в файле YAML остаётся «{alias}».",
+    nameStaysInYaml:
+      "Переименование меняет только имя в Home Assistant, в файле YAML остаётся «{alias}».",
     nameInFile: "В файле всё ещё «{alias}».",
     nameAlign: "Выровнять",
     nameRunningRename: "Сейчас выполняется: переименование прервёт запуск",

@@ -1916,6 +1916,8 @@ export default {
       "Steht nicht in automations.yaml bzw. scripts.yaml: Umbenennen ändert nur den Namen in Home Assistant, in der YAML-Datei bleibt „{alias}“.",
     nameStaysInFileNumber:
       "Eine sehr große Zahl ohne Anführungszeichen hält HomeAce Studio aus der Datei heraus: Umbenennen ändert nur den Namen in Home Assistant, in der YAML-Datei bleibt „{alias}“.",
+    nameStaysInYaml:
+      "Umbenennen ändert nur den Namen in Home Assistant, in der YAML-Datei bleibt „{alias}“.",
     nameInFile: "In der Datei steht noch „{alias}“.",
     nameAlign: "Angleichen",
     nameRunningRename: "Läuft gerade: Umbenennen bricht den Durchlauf ab",

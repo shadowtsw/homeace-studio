@@ -1883,6 +1883,8 @@ const en: MessageSchema = {
       "Not in automations.yaml or scripts.yaml: renaming changes only the name in Home Assistant, the YAML file keeps “{alias}”.",
     nameStaysInFileNumber:
       "A very large number without quotes keeps HomeAce Studio out of the file: renaming changes only the name in Home Assistant, the YAML file keeps “{alias}”.",
+    nameStaysInYaml:
+      "Renaming changes only the name in Home Assistant, the YAML file keeps “{alias}”.",
     nameInFile: "The file still says “{alias}”.",
     nameAlign: "Align",
     nameRunningRename: "Running right now: renaming ends the run",
