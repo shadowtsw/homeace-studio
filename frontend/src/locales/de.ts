@@ -2619,6 +2619,7 @@ export default {
       save: "In HA speichern",
       saved: "In HA gespeichert.",
       awake: "Gespeichert, sie läuft wieder.",
+      savedOnVersion: "Gespeichert, auf Version {number}.",
       backToList: "Zurück zur Liste",
     },
     import: {

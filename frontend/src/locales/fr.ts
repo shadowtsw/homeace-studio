@@ -2642,6 +2642,7 @@ const fr: MessageSchema = {
       save: "Enregistrer dans HA",
       saved: "Enregistré dans HA.",
       awake: "Enregistré, elle repart.",
+      savedOnVersion: "Enregistré, sur la version {number}.",
       backToList: "Retour à la liste",
     },
     import: {

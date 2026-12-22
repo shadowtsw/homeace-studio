@@ -9,6 +9,7 @@ import {
   type OwnHistoryRepository,
 } from "../repositories/own-history.repository";
 import { historyOfFile } from "./history-of-file";
+import { versionOfPath } from "./own-history";
 import { lockKey, OwnLock } from "./own-lock";
 
 /**
@@ -51,6 +52,12 @@ export class OwnLocksService implements OnModuleInit {
   async forFlow<T>(entityId: string, task: () => Promise<T>): Promise<T> {
     const use = await this.editor.getBlueprintUse(entityId);
     return this.forFile({ domain: use.kind, path: use.path }, task);
+  }
+
+  /** The number of the version of an own blueprint a file holds; null for any other file. */
+  async versionOf(ref: BlueprintRef): Promise<number | null> {
+    const history = isOwnPath(ref.path) ? await historyOfFile(this.histories, ref) : null;
+    return history ? (versionOfPath(history, ref.path)?.number ?? null) : null;
   }
 
   /**

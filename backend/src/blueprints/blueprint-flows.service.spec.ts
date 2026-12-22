@@ -336,12 +336,13 @@ describe("BlueprintFlowsService", () => {
   it("changes the values of a blueprint flow (A4), checked like new ones", async () => {
     const { service, editor } = setup();
 
-    const warnings = await service.changeValues({
+    const saved = await service.changeValues({
       entityId: "automation.terrace",
       values: { motion: MOTION, light: LIGHT, wait: 30 },
     });
 
-    expect(warnings).toEqual([]);
+    // No own blueprint: no version to name
+    expect(saved).toEqual({ warnings: [], path: expect.any(String) as string, version: null });
     expect(editor.saveBlueprintInput).toHaveBeenCalledWith({
       entityId: "automation.terrace",
       input: { motion: MOTION, light: LIGHT, wait: 30 },

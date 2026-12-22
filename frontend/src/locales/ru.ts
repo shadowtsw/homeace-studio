@@ -2611,6 +2611,7 @@ const ru: MessageSchema = {
       save: "Сохранить в HA",
       saved: "Сохранено в HA.",
       awake: "Сохранено, она снова работает.",
+      savedOnVersion: "Сохранено, в версии {number}.",
       backToList: "Назад к списку",
     },
     import: {

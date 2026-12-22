@@ -806,6 +806,8 @@ describe("OwnBlueprintsService", () => {
 
     // It stays on version 1 with the value of the second tab; its base still holds after the move
     expect((await storedConfig("own1"))?.use_blueprint).toEqual({ path: COPY, input: changed });
+    // and the second tab learns where they landed: "Gespeichert, auf Version 1"
+    await expect(other.saving).resolves.toEqual({ warnings: [], path: COPY, version: 1 });
   });
 
   it("a rename in a second tab while the next version is saved is never lost (Fund 99)", async () => {

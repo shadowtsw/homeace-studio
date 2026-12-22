@@ -1228,7 +1228,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 - `GET /api/blueprints/flows/:entityId/values` → `{ domain, path, values }` as stored;
   `400 BLUEPRINT_NOT_USED` for a flow of its own.
 - `PUT /api/blueprints/flows/:entityId/values` `{ values, base? }` replaces all values (A4,
-  `BLUEPRINT_VALUES_SAVED`) → `warnings`; checked like `POST`; a description the stored values
+  `BLUEPRINT_VALUES_SAVED`) → `{ warnings, path, version }`: `path` the blueprint file the values
+  landed on, `version` its number in the own blueprint's history (null on one not own or with no
+  history; 0.17.3, Fund 81); checked like `POST`; a description the stored values
   already have stays as it is. The rest of the stored flow stays, own
   keys too. HA reloads the flow, which ends a run in progress: the app says so before.
   `base` (0.17.3, Fund 65, optional): GET's `values` the edits started from. When HA's stored values

@@ -1004,7 +1004,10 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   automation onto the frozen copy with the values it had read first, and both tabs said
   "gespeichert" (`two-windows.mjs`, Session 128). Now the values wait and land on the file the
   automation runs on afterwards; when the save changed them (going along, moved forward), the guard
-  of Fund 65 refuses with "Inzwischen in Home Assistant geändert …".
+  of Fund 65 refuses with "Inzwischen in Home Assistant geändert …". When they landed on another
+  file (a frozen copy), `PUT …/values` answers its `path` and `version` (`OwnLocksService.versionOf`)
+  and the toast says "Gespeichert, auf Version {n}." instead of "In HA gespeichert."
+  (`useValuesSave`, `blueprints.values.savedOnVersion`); no dialog.
   **Renaming an automation or script on it waits too** (0.17.3, Fund 99): renaming writes `alias` into
   the config (Fund 104), and the move wrote the config back it had read before, so a rename in the
   same quarter second was gone while both said "gespeichert" (`two-windows.mjs`, race 4).

@@ -2577,6 +2577,7 @@ const en: MessageSchema = {
       save: "Save to HA",
       saved: "Saved in HA.",
       awake: "Saved, it runs again.",
+      savedOnVersion: "Saved, on version {number}.",
       backToList: "Back to the list",
     },
     import: {

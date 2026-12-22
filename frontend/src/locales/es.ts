@@ -2606,6 +2606,7 @@ const es: MessageSchema = {
       save: "Guardar en HA",
       saved: "Guardado en HA.",
       awake: "Guardado, vuelve a funcionar.",
+      savedOnVersion: "Guardado, en la versión {number}.",
       backToList: "Volver a la lista",
     },
     import: {

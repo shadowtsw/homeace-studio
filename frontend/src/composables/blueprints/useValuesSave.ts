@@ -9,6 +9,7 @@ import {
   fetchBlueprintValues,
   saveBlueprintValues,
   type BlueprintFlowValues,
+  type SavedValues,
 } from "@/services/blueprintsService";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
@@ -32,6 +33,8 @@ type Options = {
   /** Reads it anew, once "Wert eintragen …" moved it onto the newest version. */
   load: (entityId: string) => Promise<void>;
 };
+
+type SavedTextOptions = { saved: SavedValues; shown: BlueprintFlowValues; wasStill: boolean };
 
 /**
  * "In HA speichern" of the values of an automation or script made from a blueprint (A4). It sends the
@@ -90,14 +93,15 @@ export function useValuesSave(options: Options) {
     }
     isSaving.value = true;
     try {
-      await loadOrder.save({
+      const saved = await loadOrder.save({
         entityId: id,
         send: () => saveBlueprintValues({ entityId: id, values: next, base }),
       });
       sending.saved(next);
       // Another entry opened meanwhile keeps its own; one opened again loads what is saved
-      if (id === entityId() && stored.value) stored.value.values = next;
-      toasts.show({ text: wasStill ? t("blueprints.values.awake") : t("blueprints.values.saved") });
+      if (id === entityId() && stored.value)
+        stored.value = { ...stored.value, path: saved.path, values: next };
+      toasts.show({ text: savedText({ saved, shown, wasStill }) });
     } catch (error) {
       sending.failed();
       if (isChangedInHa(error)) await showChangeInHa(id, error);
@@ -117,6 +121,17 @@ export function useValuesSave(options: Options) {
     } catch {
       showError(error);
     }
+  }
+
+  /**
+   * A version saved in another tab meanwhile moved it onto a frozen copy, and the values waited and
+   * landed there: the toast names the version (Fund 81), else "In HA gespeichert." as before.
+   */
+  function savedText({ saved, shown, wasStill }: SavedTextOptions): string {
+    if (saved.path !== shown.path && saved.version !== null) {
+      return t("blueprints.values.savedOnVersion", { number: saved.version });
+    }
+    return wasStill ? t("blueprints.values.awake") : t("blueprints.values.saved");
   }
 
   function showError(error: unknown, fallback = "errors.actionFailed"): void {
