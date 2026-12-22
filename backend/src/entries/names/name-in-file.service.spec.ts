@@ -32,7 +32,10 @@ function setUp({
   const recordSaved = jest.fn().mockResolvedValue(undefined);
   const service = new NameInFileService(
     { requireStoredFlow } as unknown as EditorService,
-    { saveConfig } as unknown as EditorRepository,
+    {
+      saveConfig,
+      loadConfig: () => Promise.resolve({ alias: "Paket-Name" }),
+    } as unknown as EditorRepository,
     {
       findStorageId: () => Promise.resolve(scene ? "1700" : null),
       loadConfig: () => Promise.resolve(scene),
@@ -132,5 +135,91 @@ describe("NameInFileService (Fund 104: renaming writes the name where it stands)
 
     expect(result).toBe("none");
     expect(updateHelper).not.toHaveBeenCalled();
+  });
+});
+
+describe("NameInFileService: reading and aligning (0.17.3, questions 4 and 4b)", () => {
+  const named = (entityId: string, kind: Entry["kind"], name: string) => ({ entityId, kind, name });
+
+  it("reads whether the file says another name, and why HomeAce may not write it", async () => {
+    const differs = setUp({ flow: { alias: "Flur aus", sequence: [] } });
+    const outside = setUp({ flow: null });
+    const number = setUp({ flow: { alias: "Flur aus", sequence: [{ delay: 2 ** 60 }] } });
+    const integration = setUp();
+
+    expect(await differs.service.read(named("script.flur", "script", "Eingang aus"))).toEqual({
+      status: "differs",
+      alias: "Flur aus",
+      reason: null,
+    });
+    expect(await outside.service.read(named("script.pkg", "script", "Eingang aus"))).toEqual({
+      status: "kept",
+      alias: "Paket-Name",
+      reason: "outside",
+    });
+    expect(await number.service.read(named("script.n", "script", "Eingang aus"))).toEqual({
+      status: "kept",
+      alias: "Flur aus",
+      reason: "number",
+    });
+    expect(
+      await integration.service.read({
+        ...named("scene.hue", "scene", "Kino"),
+        isIntegrationScene: true,
+      }),
+    ).toEqual({ status: "none", alias: null, reason: null });
+  });
+
+  it("writes only the name, and only while the file still says what the page showed", async () => {
+    const stored = { alias: "Flur aus", sequence: [{ delay: 1 }], mode: "single" };
+    const fresh = setUp({ flow: stored });
+    const moved = setUp({ flow: { ...stored, alias: "Flur zu" } });
+
+    const entry = named("script.flur", "script", "Eingang aus");
+    expect(await fresh.service.align({ entry, alias: "Flur aus" })).toBe("written");
+    expect(fresh.saveConfig).toHaveBeenCalledWith({
+      kind: "script",
+      key: "flur_kopie",
+      config: { ...stored, alias: "Eingang aus" },
+    });
+    expect(fresh.recordSaved).toHaveBeenCalledWith({ entityId: "script.flur" });
+
+    expect(await moved.service.align({ entry, alias: "Flur aus" })).toBe("changed");
+    expect(moved.saveConfig).not.toHaveBeenCalled();
+  });
+
+  it("aligns nothing that is the same already, or that HomeAce may not write", async () => {
+    const same = setUp({ flow: { alias: "Eingang aus" } });
+    const outside = setUp({ flow: null });
+    const entry = named("script.flur", "script", "Eingang aus");
+
+    expect(await same.service.align({ entry, alias: "Flur aus" })).toBe("same");
+    expect(await outside.service.align({ entry, alias: "Paket-Name" })).toBe("kept");
+    expect(same.saveConfig).not.toHaveBeenCalled();
+    expect(outside.saveConfig).not.toHaveBeenCalled();
+  });
+
+  it("aligns a scene and a stored helper by the same writing as a rename", async () => {
+    const scene = setUp({ scene: { id: "1700", name: "Abend", entities: {} } });
+    const helper = setUp({ helper: { id: "gast", name: "Gast", initial: true } });
+
+    expect(
+      await scene.service.align({ entry: named("scene.abend", "scene", "Kino"), alias: "Abend" }),
+    ).toBe("written");
+    expect(scene.saveScene).toHaveBeenCalledWith({
+      id: "1700",
+      config: { id: "1700", name: "Kino", entities: {} },
+    });
+    expect(
+      await helper.service.align({
+        entry: named("input_boolean.gast", "helper", "Besuch"),
+        alias: "Gast",
+      }),
+    ).toBe("written");
+    expect(helper.updateHelper).toHaveBeenCalledWith({
+      type: "input_boolean",
+      helperId: "gast",
+      payload: { name: "Besuch", initial: true },
+    });
   });
 });

@@ -1901,6 +1901,10 @@ const es: MessageSchema = {
       "No está en automations.yaml ni en scripts.yaml: al renombrar solo cambia el nombre en Home Assistant, el archivo YAML conserva «{alias}».",
     nameStaysInFileNumber:
       "Un número muy grande sin comillas impide que HomeAce Studio escriba el archivo: al renombrar solo cambia el nombre en Home Assistant, el archivo YAML conserva «{alias}».",
+    nameInFile: "El archivo todavía dice «{alias}».",
+    nameAlign: "Igualar",
+    nameRunningRename: "En marcha: renombrar interrumpe la ejecución",
+    nameRunningAlign: "En marcha: igualar interrumpe la ejecución",
     notInRegistry:
       "Esta entidad viene de YAML sin unique_id. No se le pueden asignar carpeta, etiquetas ni área.",
     categoryPlaceholder: "p. ej. Casa/Terraza",
@@ -3447,6 +3451,20 @@ const es: MessageSchema = {
     allFineText: "Nada apunta al vacío, ningún ayudante olvidado.",
     hidden: "{count} ocultos",
     showHidden: "Mostrar de nuevo",
+    /** The card "Name in der Datei weicht ab" (0.17.3, question 4b). */
+    names: {
+      alignAll: "Igualar todos ({count})",
+      progress: "{done} de {total} …",
+      summary: "{done} igualados, {rest} no. Las filas dicen por qué.",
+      lost: "Interrumpido, {count} igualados. Lo que aún difiere está abajo.",
+      outcome: {
+        changed: "No igualado: el nombre o el archivo cambió entretanto",
+        kept: "No igualado: HomeAce Studio no escribe este archivo",
+        failed: "No igualado: Home Assistant lo rechazó o no respondió",
+        notTried: "No intentado: Home Assistant ya no estaba disponible",
+        unanswered: "No igualado: no llegó respuesta",
+      },
+    },
     ignore: "Ocultar",
     ignoreTitle: "Ocultar, no volver a informar",
     new: "Nuevo",
@@ -3463,6 +3481,7 @@ const es: MessageSchema = {
       stale: "Sin actividad en 30 días o nunca ejecutado",
       trash: "Se guardan 30 días, con versiones",
       behind: "Blueprint propio, versión más antigua",
+      nameInFile: "El archivo aún dice el nombre antiguo",
     },
     kinds: {
       standStill: "Está parada",
@@ -3472,6 +3491,7 @@ const es: MessageSchema = {
       unused: "No se usa en ningún sitio",
       stale: "Inactiva desde hace mucho",
       behind: "Versión más antigua",
+      nameInFile: "El nombre en el archivo es distinto",
     },
     hints: {
       standStill:
@@ -3485,6 +3505,8 @@ const es: MessageSchema = {
       stale: "Sin desencadenarse desde hace más de 30 días, o nunca. ¿Todavía hace falta?",
       behind:
         "Funciona con una versión más antigua de tu blueprint propio. Está permitido; puedes pasarla cuando quieras.",
+      nameInFile:
+        "Renombrado antes de que HomeAce Studio escribiera también el nombre en el archivo: el archivo (en los ayudantes, el almacenamiento de Home Assistant) aún dice el nombre antiguo, que Home Assistant muestra también en sus propias pantallas y en las copias. «Igualar» solo escribe el nombre; Home Assistant recarga la entrada. Las automatizaciones, scripts y escenas reciben una versión.",
     },
     rows: {
       standStill: {
@@ -3505,6 +3527,7 @@ const es: MessageSchema = {
       lastRun: "Última vez {time}",
       off: "apagada",
       behind: "Blueprint «{name}»: versión {number}, existe la versión {latest}",
+      nameInFile: "El archivo aún dice «{alias}»",
     },
     banner: {
       standStill: {
@@ -3969,14 +3992,19 @@ const es: MessageSchema = {
     undo: "Deshacer",
     undone: "Deshecho",
     renamedEntry: "Renombrado como “{name}”",
+    renamedKeepsFile: "Renombrado. El archivo YAML mantiene “{alias}”.",
+    renamedRunStopped: "Renombrado. La ejecución en curso se interrumpió.",
+    nameAligned: "Nombre igualado en el archivo: «{name}»",
+    nameAlignChanged: "No igualado: el nombre o el archivo cambió entretanto.",
+    nameAlignKept: "No igualado: HomeAce Studio no escribe este archivo.",
+    namesAligned: "{count} nombre igualado | {count} nombres igualados",
     duplicated: "Copia creada, con carpeta, etiquetas y área",
     duplicatedHelper:
       "Copia creada, con ajustes, carpeta, etiquetas y área. Su valor empieza de nuevo.",
     duplicatedOff:
       "Copia creada, con carpeta, etiquetas y área. Está apagada para que nada se ejecute dos veces.",
     duplicatedWithEdits: "Los cambios están en la copia, aún sin guardar.",
-    duplicatedEditsFailed:
-      "Copia creada, pero sin los cambios sin guardar: no se pudieron pasar.",
+    duplicatedEditsFailed: "Copia creada, pero sin los cambios sin guardar: no se pudieron pasar.",
     renamedFolder: "“{from}” ahora es “{to}”",
     orderSaved: "Orden guardado, solo en HomeAce Studio",
     orderReset: "Carpetas de nuevo en orden alfabético",

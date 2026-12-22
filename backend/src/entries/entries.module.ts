@@ -10,6 +10,7 @@ import { VersionsModule } from "../versions/versions.module";
 import { ENTRY_REPOSITORY } from "./entries.constants";
 import { EntriesController } from "./entries.controller";
 import { EntriesService } from "./entries.service";
+import { AlignNamesService } from "./names/align-names.service";
 import { NameInFileService } from "./names/name-in-file.service";
 import { HaEntriesRepository } from "./repositories/ha-entries.repository";
 import { FLOW_RUN_REPOSITORY } from "./runs/flow-run.repository";
@@ -31,10 +32,11 @@ import { HaFlowRunRepository } from "./runs/ha-flow-run.repository";
   providers: [
     EntriesService,
     NameInFileService,
+    AlignNamesService,
     { provide: ENTRY_REPOSITORY, useClass: HaEntriesRepository },
     FlowRunsService,
     { provide: FLOW_RUN_REPOSITORY, useClass: HaFlowRunRepository },
   ],
-  exports: [EntriesService],
+  exports: [EntriesService, NameInFileService],
 })
 export class EntriesModule {}

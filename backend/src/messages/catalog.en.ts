@@ -63,6 +63,7 @@ export const CATALOG_EN: Catalog = {
   ENTITY_DEVICE_AREA_MISSING: "Say which area it should be (or none).",
   ENTRY_MOVED: "Moved.",
   ENTRY_UPDATED: "Saved.",
+  ENTRY_NAMES_ALIGNED: "Names in the files aligned.",
   ENTRY_ACTION_DONE: "Done.",
   ENTRY_ACTION_UNSUPPORTED: '"{action}" does not work for {entityId}.',
   ENTRY_ALREADY_RUNNING: '"{name}" is already running and was not started again.',

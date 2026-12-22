@@ -278,4 +278,33 @@ describe("check-up", () => {
 
     expect([...times]).toEqual([["automation.a", 1_700_000_000_500]]);
   });
+
+  it("names entries whose file says an older name, also one disabled in HA (question 4b)", () => {
+    const findings = analyzeCheckup({
+      entries: [
+        entry("script.eingang", { name: "Eingang aus" }),
+        entry("automation.off", { name: "Nacht", isDisabled: true, state: null }),
+        entry("script.same", { name: "Same" }),
+      ],
+      states: [],
+      registryIds: new Set(),
+      scriptKeys: new Set(),
+      groupMembers: new Set<string>(),
+      configs: new Map(),
+      lastRuns: new Map(),
+      createdAt: new Map(),
+      now: NOW,
+      ignored: new Set(),
+      namesInFiles: new Map([
+        ["script.eingang", "Flur aus"],
+        ["automation.off", "Nacht alt"],
+      ]),
+    });
+
+    const names = findings.filter((finding) => finding.kind === "nameInFile");
+    expect(names.map(({ key, name, fileName }) => ({ key, name, fileName }))).toEqual([
+      { key: "nameInFile:script.eingang", name: "Eingang aus", fileName: "Flur aus" },
+      { key: "nameInFile:automation.off", name: "Nacht", fileName: "Nacht alt" },
+    ]);
+  });
 });

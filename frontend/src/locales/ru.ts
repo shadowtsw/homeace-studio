@@ -1903,6 +1903,10 @@ const ru: MessageSchema = {
       "Не находится в automations.yaml или scripts.yaml: переименование меняет только имя в Home Assistant, в файле YAML остаётся «{alias}».",
     nameStaysInFileNumber:
       "Из-за очень большого числа без кавычек HomeAce Studio не записывает файл: переименование меняет только имя в Home Assistant, в файле YAML остаётся «{alias}».",
+    nameInFile: "В файле всё ещё «{alias}».",
+    nameAlign: "Выровнять",
+    nameRunningRename: "Сейчас выполняется: переименование прервёт запуск",
+    nameRunningAlign: "Сейчас выполняется: выравнивание прервёт запуск",
     notInRegistry:
       "Этот объект задан в YAML без unique_id. Папку, метки и пространство для него задать нельзя.",
     categoryPlaceholder: "например, Дом/Терраса",
@@ -3458,6 +3462,20 @@ const ru: MessageSchema = {
     allFineText: "Нет ссылок в пустоту и забытых вспомогательных элементов.",
     hidden: "Скрыто: {count}",
     showHidden: "Показать снова",
+    /** The card "Name in der Datei weicht ab" (0.17.3, question 4b). */
+    names: {
+      alignAll: "Выровнять все ({count})",
+      progress: "{done} из {total} …",
+      summary: "Выровнено: {done}, не выровнено: {rest}. Причина указана в строках.",
+      lost: "Прервано, выровнено: {count}. Что ещё отличается, показано ниже.",
+      outcome: {
+        changed: "Не выровнено: имя или файл тем временем изменились",
+        kept: "Не выровнено: HomeAce Studio не записывает этот файл",
+        failed: "Не выровнено: Home Assistant отказал или не ответил",
+        notTried: "Не выполнялось: Home Assistant стал недоступен",
+        unanswered: "Не выровнено: ответ не пришёл",
+      },
+    },
     ignore: "Скрыть",
     ignoreTitle: "Скрыть и больше не сообщать",
     new: "Новое",
@@ -3474,6 +3492,7 @@ const ru: MessageSchema = {
       stale: "30 дней тишины или ни разу не запускалось",
       trash: "Хранятся 30 дней вместе с версиями",
       behind: "Свой проект, старая версия",
+      nameInFile: "В файле всё ещё старое имя",
     },
     kinds: {
       standStill: "Стоит",
@@ -3483,6 +3502,7 @@ const ru: MessageSchema = {
       unused: "Нигде не используется",
       stale: "Давно не запускалось",
       behind: "Старая версия",
+      nameInFile: "Имя в файле отличается",
     },
     hints: {
       standStill:
@@ -3494,6 +3514,8 @@ const ru: MessageSchema = {
         "Ни одна автоматизация и ни один скрипт не использует этот элемент. Панели HomeAce Studio не проверяет.",
       stale: "Не срабатывала больше 30 дней или ни разу. Она ещё нужна?",
       behind: "Работает на старой версии твоего проекта. Это допустимо; переведи, когда захочешь.",
+      nameInFile:
+        "Переименовано до того, как HomeAce Studio стал записывать имя и в файл: в файле (у вспомогательных элементов — в хранилище Home Assistant) всё ещё старое имя, которое Home Assistant показывает и в своём интерфейсе, и в копиях. «Выровнять» записывает туда только имя; Home Assistant при этом перезагружает запись. Автоматизации, скрипты и сцены получают версию.",
     },
     rows: {
       standStill: {
@@ -3514,6 +3536,7 @@ const ru: MessageSchema = {
       lastRun: "Последний раз {time}",
       off: "выключено",
       behind: "Проект «{name}»: версия {number}, есть версия {latest}",
+      nameInFile: "В файле всё ещё «{alias}»",
     },
     banner: {
       standStill: {
@@ -3993,6 +4016,12 @@ const ru: MessageSchema = {
     undo: "Отменить",
     undone: "Отменено",
     renamedEntry: "Переименовано в «{name}»",
+    renamedKeepsFile: "Переименовано. В файле YAML остаётся «{alias}».",
+    renamedRunStopped: "Переименовано. Текущий запуск прерван.",
+    nameAligned: "Имя в файле выровнено: «{name}»",
+    nameAlignChanged: "Не выровнено: имя или файл тем временем изменились.",
+    nameAlignKept: "Не выровнено: HomeAce Studio не записывает этот файл.",
+    namesAligned: "Выровнено {count} имя | Выровнено {count} имени | Выровнено {count} имён",
     duplicated: "Копия создана, с папкой, метками и пространством",
     duplicatedHelper:
       "Копия создана: с настройками, папкой, метками и пространством. Её значение начинается заново.",

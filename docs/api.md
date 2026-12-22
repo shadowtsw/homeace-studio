@@ -119,6 +119,34 @@ Changes what HA keeps in its entity registry. Every field is optional; missing o
   when the other changes went through without the refused one (a new area, or the name taken away while an
   area is set). Anything else HA refuses: `400 ENTRY_UPDATE_REFUSED` with HA's `reason`.
 
+`GET /api/entries/:entityId/name-in-file` → `{ status, alias, reason }` (0.17.3, questions 4 and 5;
+`entries/names/name-in-file.ts`, the one place that decides it): `differs` when the entry's own file says
+another name (`alias`) and HomeAce may write it ("Angleichen"); `same`; `kept` when HA does not let HomeAce
+write it, `reason` `outside` (a flow outside automations.yaml / scripts.yaml, `alias` = the one HA runs),
+`number` (a flow with a number HomeAce could only save rounded) or `yaml` (a scene or helper from YAML,
+`alias` unknown); `none` when the entry keeps no name of its own (config-entry helpers, scenes of
+integrations) or none is written in its file. Read from the file, also for a flow disabled in HA; never
+from on/off. `400 ENTRY_NOT_IN_REGISTRY` for YAML-only entities.
+
+`POST /api/entries/align-names` (0.17.3, questions 4 and 4b; `entries/names/align-names.service.ts`):
+"Angleichen" in the name field and on the check-up card, and "Alle angleichen". Body
+`{ "items": [{ "entityId": "script.flur", "name": "Eingang aus", "alias": "Flur aus" }] }`: each row as
+the page showed it, 1 to 25 rows (`ALIGN_NAMES_MAX`; HA writes the whole file and reloads the entry for
+each, so one request stays well under a minute; the page sends more in parts). Strings only, an entity ID
+pattern, at most 1000 characters per name. Answers `ENTRY_NAMES_ALIGNED` with one row per entity
+`{ entityId, result }`, in order, a repeated entity once:
+
+- `written`: the entry's name (as HA has it now, never the one sent) is in its file; only the name
+  changed there (`NameInFileService`, the writing of a rename). Flows and scenes got a version.
+- `same`: nothing differs any more. `kept`: HomeAce may not write that file (package, large number).
+- `changed`: nothing written, because the entry's name is not `name` any more, or its file does not say
+  `alias` any more (read again right before writing), or the entry is gone.
+- `failed`: HA refused this one (the next rows still run) or was lost; `notTried`: after a lost HA the rest
+  is not tried.
+
+The rows run one after the other, never two files at once; a flow on an own blueprint waits for its lock
+like a rename (Fund 99). HA reloads each written entry: a run in progress ends.
+
 `GET /api/entries/:entityId/details` → `{ aliases }`: HA leaves aliases out of the registry list, so
 they are read for the open entry only (`config/entity_registry/get`). Newer HA versions keep a `null` in the
 aliases that stands for the entity's own name: it is never shown and is kept when the aliases are saved.
@@ -839,9 +867,16 @@ with `kind`:
   automation or script config (templates included) and in no scene or group; dashboards are not checked.
   A helper created less than 7 days ago is not reported (registry `created_at`);
 - `stale`: an automation whose `last_triggered` is older than 30 days; one that never ran counts from
-  its registry `created_at` (unknown: reported).
-Disabled entries are skipped. The data comes from a shared snapshot (`snapshot/`), cached 20 s and
-dropped on every live change.
+  its registry `created_at` (unknown: reported);
+- `nameInFile` (0.17.3, question 4b): the entry's own file (`alias` in automations.yaml / scripts.yaml, a
+  scene's name in scenes.yaml, a stored helper's name) says another name than the entry, and HomeAce can
+  write it; `fileName` is that name. Not for packages or a flow with a large unquoted number. Only entries
+  with a name of their own in HA's registry are read from their file (`nameCandidates`), a read is kept
+  while HA says the same about the name (`checkup/names-in-files.service.ts`). "Alle angleichen" goes
+  through `POST /api/entries/align-names`.
+Disabled entries are skipped, except for `nameInFile` (only the file decides). The data comes from a
+shared snapshot (`snapshot/`), cached 20 s and dropped on every live change and when HomeAce writes a
+name into a file.
 `POST /ignore` `{ key }` hides a finding (overlay `checkupIgnored`, `CHECKUP_IGNORED`), `DELETE /ignore`
 shows all again (`CHECKUP_RESTORED`).
 

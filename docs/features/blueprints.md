@@ -169,7 +169,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Frozen copies folded into their blueprint's row (`older`), `byUser` still per file | `foldCopies` in `utils/blueprints/blueprintList.ts`, `stores/blueprintsStore.ts` (`allRows`, `rows`) |
 | "Aus Blueprint: X · Version 2, es gibt Version 3" and "Auf Version N umstellen …" in the automation | `EntryDetailHeader.vue`; the list row's mark and tooltip in `EntryListRowName.vue` |
 | "Auf älteren Versionen" in "Benutzt von" | `BlueprintUsers.vue` |
-| An automation on an older version: its own version's tiles; "Wert eintragen …" and "Läuft gerade" | `BlueprintValuesView.vue` (`filling`; the notes above the tiles about own steps that stop in `composables/blueprints/useFillingLoss.ts`), running poll every 5 s in `composables/blueprints/useRunningNote.ts` |
+| An automation on an older version: its own version's tiles; "Wert eintragen …" and "Läuft gerade" | `BlueprintValuesView.vue` (`filling`; the notes above the tiles about own steps that stop in `composables/blueprints/useFillingLoss.ts`), running poll every 5 s in `composables/blueprints/useRunningNote.ts` (also the name field, see [entry-actions.md](entry-actions.md)) |
 
 `core/` is copied to the frontend and the backend (see [recipes.md](../recipes.md#shared-code-in-core)).
 

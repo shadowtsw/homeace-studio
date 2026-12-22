@@ -44,6 +44,8 @@ export const MESSAGE_ID = {
   entryNotInRegistry: "ENTRY_NOT_IN_REGISTRY",
   entryMoved: "ENTRY_MOVED",
   entryUpdated: "ENTRY_UPDATED",
+  /** "Angleichen": the names in the files were written; data lists each entry (0.17.3). */
+  entryNamesAligned: "ENTRY_NAMES_ALIGNED",
   entryActionDone: "ENTRY_ACTION_DONE",
   entryActionUnsupported: "ENTRY_ACTION_UNSUPPORTED",
   /** HA refused to start it: it runs, and its mode takes no other run (409, params `name`). */

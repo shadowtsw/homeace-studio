@@ -44,6 +44,7 @@ function setup() {
     editor,
     () => (time += 60_000),
     new LiveService(ha),
+    nameInFileStub(),
   );
   const service = new EntitySortingService(
     snapshots,

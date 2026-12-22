@@ -57,7 +57,14 @@ function setup(
     new FlowWriteGate(),
   );
   const editor = new HaEditorRepository(ha, new DemoHaRestService(fake));
-  const snapshots = new HomeSnapshotService(entries, ha, editor, () => 0, new LiveService(ha));
+  const snapshots = new HomeSnapshotService(
+    entries,
+    ha,
+    editor,
+    () => 0,
+    new LiveService(ha),
+    nameInFileStub(),
+  );
   const service = new RenameService(
     ha,
     entries,

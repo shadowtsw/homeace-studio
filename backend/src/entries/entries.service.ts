@@ -22,6 +22,7 @@ import {
   type EntryChanges,
   type EntryDetails,
 } from "./entry.model";
+import type { NameInFileState } from "./names/name-in-file";
 import { NameInFileService } from "./names/name-in-file.service";
 import { hasChanges, normalizeChanges, refused, withoutAreaRule } from "./registry-changes";
 import type { EntryRepository } from "./repositories/entry.repository";
@@ -101,6 +102,14 @@ export class EntriesService {
     }
 
     return details;
+  }
+
+  /**
+   * Whether the name in the entry's own file differs from its name and whether HomeAce may write it
+   * (0.17.3, questions 4 and 5): "Angleichen" and the hints of the name field ask here.
+   */
+  async nameInFile(entityId: string): Promise<NameInFileState> {
+    return this.names.read(await this.requireRegistered(entityId));
   }
 
   /**

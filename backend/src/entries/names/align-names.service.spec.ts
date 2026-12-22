@@ -1,0 +1,105 @@
+import { BadRequestException } from "@nestjs/common";
+
+import { FlowWriteGate } from "../../editor/flow-write-gate";
+import { HaUnreachableError } from "../../ha/ha-unreachable.error";
+import type { Entry } from "../entry.model";
+import type { EntryRepository } from "../repositories/entry.repository";
+import { AlignNamesService } from "./align-names.service";
+import type { NameInFileService } from "./name-in-file.service";
+
+const entryOf = (entityId: string, name: string): Entry =>
+  ({
+    entityId,
+    name,
+    kind: entityId.startsWith("input_") ? "helper" : "automation",
+    isInRegistry: true,
+  }) as Entry;
+
+function setUp(entries: Entry[], align: NameInFileService["align"]) {
+  const names = { align: jest.fn(align) };
+  const gate = new FlowWriteGate();
+  const gated: string[] = [];
+  gate.use((entityId, task) => {
+    gated.push(entityId);
+    return task();
+  });
+  const service = new AlignNamesService(
+    { findAll: () => Promise.resolve(entries) } as unknown as EntryRepository,
+    names as unknown as NameInFileService,
+    gate,
+  );
+  return { service, names, gated };
+}
+
+const item = (entityId: string, name: string, alias = "Alt") => ({ entityId, name, alias });
+
+describe('AlignNamesService (0.17.3, question 4b: "Alle angleichen")', () => {
+  it("writes one entry after the other, never two files at once, flows under their lock", async () => {
+    let running = 0;
+    let most = 0;
+    const { service, gated } = setUp(
+      [entryOf("automation.a", "A"), entryOf("automation.b", "B"), entryOf("input_boolean.c", "C")],
+      async () => {
+        running++;
+        most = Math.max(most, running);
+        await Promise.resolve();
+        running--;
+        return "written";
+      },
+    );
+
+    const results = await service.align([
+      item("automation.a", "A"),
+      item("automation.b", "B"),
+      item("input_boolean.c", "C"),
+    ]);
+
+    expect(results.map((r) => r.result)).toEqual(["written", "written", "written"]);
+    expect(most).toBe(1);
+    expect(gated).toEqual(["automation.a", "automation.b"]);
+  });
+
+  it("writes nothing for an entry renamed or gone since the page read the card", async () => {
+    const { service, names } = setUp([entryOf("automation.a", "Neu")], () =>
+      Promise.resolve("written"),
+    );
+
+    const results = await service.align([item("automation.a", "Alt"), item("automation.x", "X")]);
+
+    expect(results).toEqual([
+      { entityId: "automation.a", result: "changed" },
+      { entityId: "automation.x", result: "changed" },
+    ]);
+    expect(names.align).not.toHaveBeenCalled();
+  });
+
+  it("goes on after HA refused one entry, and stops when HA is gone", async () => {
+    const { service } = setUp(
+      ["a", "b", "c", "d"].map((key) => entryOf(`automation.${key}`, key)),
+      ({ entry }) => {
+        if (entry.entityId === "automation.a") throw new BadRequestException("refused");
+        if (entry.entityId === "automation.b") throw new HaUnreachableError("gone");
+        return Promise.resolve("written");
+      },
+    );
+
+    const results = await service.align(
+      ["a", "b", "c", "d"].map((key) => item(`automation.${key}`, key)),
+    );
+
+    expect(results.map((r) => r.result)).toEqual(["failed", "failed", "notTried", "notTried"]);
+  });
+
+  it("aligns an entry once when the page sent it twice, and passes the name in the file on", async () => {
+    const { service, names } = setUp([entryOf("automation.a", "A")], () => Promise.resolve("same"));
+
+    const results = await service.align([
+      item("automation.a", "A", "F"),
+      item("automation.a", "A"),
+    ]);
+
+    expect(results).toEqual([{ entityId: "automation.a", result: "same" }]);
+    expect(names.align).toHaveBeenCalledTimes(1);
+    expect(names.align).toHaveBeenCalledWith({ entry: entryOf("automation.a", "A"), alias: "F" });
+  });
+});

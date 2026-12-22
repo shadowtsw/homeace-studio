@@ -8,6 +8,7 @@ import {
   type CheckupCard,
 } from "@/constants/checkup";
 import {
+  BANNERLESS_CHECKUP_KINDS,
   fetchCheckup,
   ignoreFinding,
   QUIET_CHECKUP_KINDS,
@@ -116,10 +117,13 @@ export const useCheckupStore = defineStore("checkup", () => {
     await load();
   }
 
-  /** An entry's findings for its banner and flow; quiet kinds (an older version) left out. */
+  /**
+   * An entry's findings for its banner and flow; kinds without a banner (an older version, a name
+   * in the file the name field offers to align) left out.
+   */
   function findingsFor(entityId: string | null | undefined): CheckupFinding[] {
     const found = entityId ? (byEntity.value.get(entityId) ?? []) : [];
-    return found.filter((finding) => !QUIET_CHECKUP_KINDS.has(finding.kind));
+    return found.filter((finding) => !BANNERLESS_CHECKUP_KINDS.has(finding.kind));
   }
 
   /** The number on "Durchsicht": findings that need a look, quiet kinds not counted. */

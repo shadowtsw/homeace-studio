@@ -15,6 +15,9 @@ export const ENTRY_KINDS: readonly EntryKind[] = [
   ENTRY_KIND.helper,
 ];
 
+/** The kinds HA runs as flows: a reload of their file ends a run in progress. */
+export const FLOW_KINDS: readonly string[] = [ENTRY_KIND.automation, ENTRY_KIND.script];
+
 export const ENTRY_KIND_ICON: Record<EntryKind, string> = {
   automation: "mdi-robot-outline",
   script: "mdi-script-text-outline",
