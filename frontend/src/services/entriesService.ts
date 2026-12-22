@@ -111,7 +111,13 @@ export type AlignOutcome = "written" | "same" | "changed" | "kept" | "failed" | 
 
 export type AlignResult = { entityId: string; result: AlignOutcome };
 
-/** Writes each entry's name into its file, one after the other (backend `AlignNamesService`). */
-export function alignNames(items: AlignItem[]): Promise<AlignResult[]> {
-  return apiPost<AlignResult[]>({ path: "/entries/align-names", body: { items } });
+/** A row as the server answers it; `later`: its request ran out of time, the row is sent again. */
+export type AlignAnswer = { entityId: string; result: AlignOutcome | "later" };
+
+/**
+ * Writes each entry's name into its file, one after the other (backend `AlignNamesService`). On
+ * a slow Home Assistant the server stops starting rows after about 20 s and answers the rest `later`.
+ */
+export function alignNames(items: AlignItem[]): Promise<AlignAnswer[]> {
+  return apiPost<AlignAnswer[]>({ path: "/entries/align-names", body: { items } });
 }

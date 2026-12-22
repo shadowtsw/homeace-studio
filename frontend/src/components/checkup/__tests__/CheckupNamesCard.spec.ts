@@ -138,6 +138,47 @@ describe('CheckupCardView: "Name in der Datei weicht ab" (0.17.3, question 4b)',
     expect(wrapper.findAll("[data-outcome]")).toHaveLength(3);
   });
 
+  // Session 152, question 1: the page stopped waiting, the server had written the part
+  it("counts what the card no longer shows when the answer of a part never came", async () => {
+    api.align.mockRejectedValue(new Error("no answer"));
+    // Read again, the check-up finds two of the three aligned
+    api.checkup.mockResolvedValue({
+      findings: [rows[2]] as CheckupFinding[],
+      ignoredCount: 0,
+      checkedAt: "",
+    });
+    const wrapper = mountCard();
+
+    await wrapper.get("[data-align-all]").trigger("click");
+    await flushPromises();
+
+    expect(wrapper.get("[data-align-notice]").text()).toBe(
+      "Abgebrochen, 2 angeglichen. Was noch abweicht, steht unten.",
+    );
+    expect(wrapper.findAll("[data-outcome]").map((row) => row.text())).toEqual([
+      "Nicht angeglichen: keine Antwort bekommen",
+    ]);
+  });
+
+  // Session 152, question 3: a row that was never sent was not tried
+  it("says of rows that were never sent that they were not tried", async () => {
+    const many = Array.from({ length: 27 }, (_, index) =>
+      finding(`n${index}`, `Neu ${index}`, `Alt ${index}`),
+    );
+    useCheckupStore().findings = many;
+    // The first part of 25 gets no answer; the last two rows are never sent
+    api.align.mockRejectedValue(new Error("no answer"));
+    api.checkup.mockResolvedValue({ findings: many, ignoredCount: 0, checkedAt: "" });
+    const wrapper = mountCard();
+
+    await wrapper.get("[data-align-all]").trigger("click");
+    await flushPromises();
+
+    const outcomes = wrapper.findAll("[data-outcome]").map((row) => row.text());
+    expect(outcomes.filter((text) => text.startsWith("Nicht versucht"))).toHaveLength(2);
+    expect(outcomes.filter((text) => text.endsWith("keine Antwort bekommen"))).toHaveLength(25);
+  });
+
   it("aligns one row by its own button", async () => {
     api.align.mockResolvedValue([{ entityId: "script.b", result: "written" }]);
     api.checkup.mockResolvedValue({ findings: [], ignoredCount: 0, checkedAt: "" });

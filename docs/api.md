@@ -173,6 +173,12 @@ pattern, at most 1000 characters per name. Answers `ENTRY_NAMES_ALIGNED` with on
   are both read again right before each single write, not once per request.
 - `failed`: HA refused this one (the next rows still run) or was lost; `notTried`: after a lost HA the rest
   is not tried.
+- `later`: the time of this request was up (`ALIGN_PART_MS`, 20 s since it arrived): the row was not
+  started, nothing of it was read or written, the page sends it again at the head of its next part. The
+  first row of a request always runs and a row in work is finished, so every request gets at least one
+  row further. Why: on a slow Home Assistant one row takes seconds (measured at a fifth of a core: a part
+  of 25 over 60 s, the page stopped waiting while the server wrote on). The clock is a parameter of
+  `AlignNamesService.align`; the unit test moves it, no real time is measured there.
 
 The rows run one after the other, never two files at once; a flow on an own blueprint waits for its lock
 like a rename (Fund 99). HA reloads each written entry: a run in progress ends. Every row that was not

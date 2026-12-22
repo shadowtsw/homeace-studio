@@ -5,7 +5,7 @@ import { FlowWriteGate } from "../../editor/flow-write-gate";
 import { HaUnreachableError } from "../../ha/ha-unreachable.error";
 import type { Entry } from "../entry.model";
 import type { EntryRepository } from "../repositories/entry.repository";
-import { AlignNamesService } from "./align-names.service";
+import { ALIGN_PART_MS, AlignNamesService } from "./align-names.service";
 import type { NameInFileService } from "./name-in-file.service";
 
 const entryOf = (entityId: string, name: string): Entry =>
@@ -169,5 +169,67 @@ describe('AlignNamesService (0.17.3, question 4b: "Alle angleichen")', () => {
 
     expect(results).toEqual([{ entityId: "automation.a", result: "changed" }]);
     expect(names.align).not.toHaveBeenCalled();
+  });
+});
+
+describe("AlignNamesService: a request stops starting rows when its time is up (Session 152, question 1)", () => {
+  const ids = ["automation.a", "automation.b", "automation.c", "automation.d"];
+  const entries = ids.map((entityId) => entryOf(entityId, entityId));
+  const items = ids.map((entityId) => item(entityId, entityId));
+
+  /** A clock the test moves: every written row takes `perRow` ms. No real time passes. */
+  function slowHome(perRow: number) {
+    let now = 1_000_000;
+    const parts = setUp(entries, () => {
+      now += perRow;
+      return Promise.resolve("written");
+    });
+    return { ...parts, clock: () => now };
+  }
+
+  it("answers the rows it did not start as `later`, in order, and leaves their files alone", async () => {
+    const { service, names, clock, checked } = slowHome(ALIGN_PART_MS / 2);
+
+    const results = await service.align(items, clock);
+
+    expect(results.map((row) => row.result)).toEqual(["written", "written", "later", "later"]);
+    expect(names.align).toHaveBeenCalledTimes(2);
+    // Nothing was tried for them: the check-up has nothing new to read
+    expect(checked).toEqual([]);
+  });
+
+  it("always runs the first row, however slow the home is: every request gets further", async () => {
+    const { service, clock } = slowHome(ALIGN_PART_MS * 3);
+
+    const first = await service.align(items, clock);
+    const second = await service.align(items.slice(1), clock);
+
+    expect(first.map((row) => row.result)).toEqual(["written", "later", "later", "later"]);
+    expect(second.map((row) => row.result)).toEqual(["written", "later", "later"]);
+  });
+
+  it("runs all rows while the time is not up", async () => {
+    const { service, clock } = slowHome(ALIGN_PART_MS / 10);
+
+    const results = await service.align(items, clock);
+
+    expect(results.map((row) => row.result)).toEqual(["written", "written", "written", "written"]);
+  });
+
+  it("says `notTried`, not `later`, after Home Assistant was lost", async () => {
+    let now = 0;
+    const { service } = setUp(entries, () => {
+      now += ALIGN_PART_MS * 2;
+      return Promise.reject(new HaUnreachableError("gone"));
+    });
+
+    const results = await service.align(items, () => now);
+
+    expect(results.map((row) => row.result)).toEqual([
+      "failed",
+      "notTried",
+      "notTried",
+      "notTried",
+    ]);
   });
 });
