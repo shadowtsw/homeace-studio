@@ -50,4 +50,49 @@ describe("a flow HA does not find", () => {
 
     await expect(service.getFlow("automation.x")).rejects.toBe(refused);
   });
+
+  // Fund 85 b, seen on HA 2026.12.3: HA never sets up a flow disabled in HA, so `automation/config`
+  // does not find it, while automations.yaml still has it. Plan and save of a version read it there.
+  describe("because it is disabled in HA", () => {
+    const stored = {
+      id: "k1",
+      alias: "Off",
+      use_blueprint: { path: "homeace/own.yaml", input: { word: "b" } },
+    };
+    const serviceWith = (disabledBy: string | null) => {
+      const editor = {
+        loadConfig: jest.fn().mockRejectedValue(new HaCommandError("not_found", "Not found")),
+        loadRegistryEntries: jest.fn().mockResolvedValue({
+          "automation.off": {
+            entity_id: "automation.off",
+            unique_id: "k1",
+            disabled_by: disabledBy,
+          },
+        }),
+        loadStorageKey: jest.fn(({ config }: { config: { id: string } }) => config.id),
+        loadStoredConfig: jest.fn().mockResolvedValue(stored),
+      } as unknown as EditorRepository;
+      return new EditorService(editor, noVersions);
+    };
+
+    it("is read from its file for its blueprint and every write", async () => {
+      const service = serviceWith("user");
+
+      await expect(service.requireStoredFlow("automation.off")).resolves.toEqual({
+        kind: "automation",
+        key: "k1",
+        stored,
+      });
+      await expect(service.getBlueprintUse("automation.off")).resolves.toMatchObject({
+        path: "homeace/own.yaml",
+        input: { word: "b" },
+      });
+    });
+
+    it("stays gone when the registry does not say disabled", async () => {
+      await expect(serviceWith(null).requireStoredFlow("automation.off")).rejects.toMatchObject({
+        response: { message: "FLOW_GONE" },
+      });
+    });
+  });
 });

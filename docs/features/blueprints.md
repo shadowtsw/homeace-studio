@@ -1348,6 +1348,12 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   word of the entry head's badge), it may stay or go along like any other, deleting a file it runs on is
   refused, and "Datei entfernen" is not offered for its copy. A disabled flow on a missing file gets no
   row of its own. `GET /api/blueprints/users` stays HA's answer. The fake HA leaves them out like HA.
+  HA's `automation/config` / `script/config` do not find a disabled flow either (seen on 2026.12.3: the
+  plan answered `FLOW_GONE`); `EditorService.requireStoredFlow` (and with it `getBlueprintUse`, moving,
+  values, renaming, deleting) then reads it from its file by the registry's unique ID
+  (`editor/disabled-stored.ts`). `getFlow` (the editor) still asks HA only. The fake HA still answers
+  `automation/config` for a disabled flow, so only the unit test (`flow-gone.spec.ts`) and the lab check
+  (`gegenpruefung-0.17.2/s144-fund85b-deaktiviert.mjs`) catch it.
 - **Formulas and bridged values stay open** (`fixPlace` → `formulaNotReplaced`): a template reads
   them by name, fixing would leave the template reading nothing. Things and slots stay open too
   (`fixLockOf`); the switch names why.

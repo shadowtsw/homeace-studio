@@ -13,7 +13,7 @@
     "backend/src/demo/fake-ha/template-helpers.ts": 479,
     "backend/src/demo/fake-ha/templates.ts": 328,
     "backend/src/dryrun/trace-replay.ts": 472,
-    "backend/src/editor/editor.service.ts": 653,
+    "backend/src/editor/editor.service.ts": 652,
     "backend/src/entities/entities.service.ts": 739,
     "backend/src/entities/entity-properties.ts": 320,
     "backend/src/entries/entry.mapper.ts": 315,
