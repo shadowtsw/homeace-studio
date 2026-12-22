@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { i18n } from "@/i18n";
 import de from "@/locales/de";
+import { useEntriesStore } from "@/stores/entriesStore";
+import type { Entry } from "@/types/entry";
 
 import { bulkToast, enabledFlowToast } from "../enabledToast";
 
@@ -65,15 +67,27 @@ describe("the toast after a change for several entities", () => {
   });
 
   it("says so, as an error, when one of them is not loaded yet", () => {
+    useEntriesStore().entries = [{ entityId: "script.b", name: "Flurlicht" } as Entry];
     const toast = bulkToast([
       { ...ok("automation.a"), flowSetUp: "done" },
       { ...ok("script.b"), flowSetUp: "pending" },
     ]);
 
+    // By name where the list knows it, else by its ID: a bare "not all" left the user searching
     expect(toast).toEqual({
-      text: `In HA gespeichert, für 2 Entitäten. ${de.toast.enabledFlowsPending}`,
+      text: "In HA gespeichert, für 2 Entitäten. Aktiviert, aber von Home Assistant noch nicht geladen: „Flurlicht“. Lade in Home Assistant die Automationen und Skripte neu.",
       tone: "error",
     });
+  });
+
+  it("names at most three of those not loaded and counts the rest", () => {
+    const toast = bulkToast(
+      ["a", "b", "c", "d", "e"].map((id) => ({ ...ok(`script.${id}`), flowSetUp: "pending" })),
+    );
+
+    expect(toast.text).toContain(
+      "noch nicht geladen: „script.a“, „script.b“, „script.c“ und 2 weitere. Lade",
+    );
   });
 
   it("keeps the count and the reason of what HA refused, with the reload after them", () => {

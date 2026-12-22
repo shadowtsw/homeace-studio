@@ -1,10 +1,9 @@
 import { i18n } from "@/i18n";
 import type { RenameResult, SkipReason } from "@/services/renameService";
 
-export type RenameToast = { text: string; tone?: "error" };
+import { listedNames } from "./listedNames";
 
-/** At most this many entries are named in a sentence; the rest is counted ("und 2 weitere"). */
-const NAMED = 3;
+export type RenameToast = { text: string; tone?: "error" };
 
 /**
  * Which sentence says a reason. "Verweise" unticked and places HomeAce never writes read the same:
@@ -27,13 +26,7 @@ const ORDER = ["skippedFailed", "skippedUnreachable", "skippedBlueprint", "skipp
  */
 export function renameToasts(result: RenameResult): RenameToast[] {
   const { t } = i18n.global;
-  const quoted = (name: string): string => t("blueprints.own.quoted", { name });
-  const listed = (names: string[]): string => {
-    const unique = [...new Set(names)];
-    const named = unique.slice(0, NAMED).map(quoted).join(", ");
-    const more = unique.length - NAMED;
-    return more > 0 ? t("renameId.andMore", { names: named, count: more }, more) : named;
-  };
+  const listed = (names: string[]): string => listedNames({ names, moreKey: "renameId.andMore" });
 
   const places = result.updated.reduce((sum, item) => sum + item.count, 0);
   const toasts: RenameToast[] = [

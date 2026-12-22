@@ -3999,8 +3999,9 @@ const en: MessageSchema = {
     },
     enabledFlows: "Home Assistant reloaded the enabled automations and scripts for it.",
     enabledFlowsPending:
-      "Not all enabled automations and scripts are loaded yet: reload them in Home Assistant.",
+      "Enabled, but not loaded by Home Assistant yet: {names}. Reload the automations and scripts in Home Assistant.",
     enabledFlowsAll: "Home Assistant reloaded all automations for that.",
+    enabledFlowsMore: "{names} and one more | {names} and {count} more",
     findingIgnored: "Will not be reported again",
     movedMany: "Moved one entry to {path} | Moved {count} entries to {path}",
     movedOutMany: "Took one entry out of its folder | Took {count} entries out of their folders",

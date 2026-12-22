@@ -124,6 +124,11 @@ Changes what HA keeps in its entity registry. Every field is optional; missing o
   the registry (`disabled_by` before the write). Measured on HA 2026.12.3 (Session 149): no reload
   ends a run of another automation or script; `script.reload` also takes over what was changed in
   scripts.yaml by hand since the last load, and a script changed that way ends its run.
+  Several enabled in one request (`POST /api/entities/bulk`) are set up together after all registry
+  writes (`FlowSetUp.afterEnabledMany`, 0.17.3): `script.reload` once for all scripts, each automation
+  by its `id` (all at once, `"doneAll"`, when HA refuses the field), and HomeAce asks for all of them
+  in one wait of 5 s in total, not 5 s each; a kind HA refuses to reload is `"pending"` without
+  waiting. Before, 15 scripts were 15 times `script.reload` and up to 75 s of waiting.
 - `aliases` (up to 20) replace the list; they are trimmed, blanks dropped, each name kept once
   (ignoring case).
 - `isHidden` / `isDisabled` set `hidden_by` / `disabled_by` to `user` or back to `null`. HA does not load

@@ -4072,9 +4072,11 @@ export default {
         "Aktiviert, aber Home Assistant hat das Skript noch nicht geladen. Lade in Home Assistant die Skripte neu, dann ist es da.",
     },
     enabledFlows: "Home Assistant hat die aktivierten Automationen und Skripte dafür neu geladen.",
+    /** `names`: up to three names in quotes, the rest counted with `enabledFlowsMore`. */
     enabledFlowsPending:
-      "Nicht alle aktivierten Automationen und Skripte sind schon geladen: Lade sie in Home Assistant neu.",
+      "Aktiviert, aber von Home Assistant noch nicht geladen: {names}. Lade in Home Assistant die Automationen und Skripte neu.",
     enabledFlowsAll: "Dabei hat Home Assistant alle Automationen neu geladen.",
+    enabledFlowsMore: "{names} und ein weiterer | {names} und {count} weitere",
     findingIgnored: "Wird nicht mehr gemeldet",
     movedMany: "Ein Eintrag nach {path} verschoben | {count} Einträge nach {path} verschoben",
     movedOutMany: "Ein Eintrag aus dem Ordner genommen | {count} Einträge aus dem Ordner genommen",

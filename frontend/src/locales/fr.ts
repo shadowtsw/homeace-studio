@@ -4098,8 +4098,9 @@ const fr: MessageSchema = {
     },
     enabledFlows: "Home Assistant a rechargé pour cela les automatisations et les scripts activés.",
     enabledFlowsPending:
-      "Les automatisations et scripts activés ne sont pas encore tous chargés : rechargez-les dans Home Assistant.",
+      "Activé, mais pas encore chargé par Home Assistant : {names}. Rechargez les automatisations et les scripts dans Home Assistant.",
     enabledFlowsAll: "Home Assistant a rechargé toutes les automatisations pour cela.",
+    enabledFlowsMore: "{names} et un autre | {names} et {count} autres",
     findingIgnored: "Ne sera plus signalé",
     movedMany: "Un élément déplacé vers {path} | {count} éléments déplacés vers {path}",
     movedOutMany: "Un élément sorti de son dossier | {count} éléments sortis de leurs dossiers",

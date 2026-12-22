@@ -6,13 +6,15 @@ import type { FlowSetUp } from "../editor/flow-set-up";
 import type { HaEntityRegistryEntry, HaEntityRegistryUpdateResult } from "../ha/ha.types";
 import { MESSAGE_ID } from "../messages/message-ids";
 
-export type AfterEnableOptions = {
-  flowSetUp: FlowSetUp;
+/** One registry write that may have enabled an entity. */
+export type Enabling = {
   /** The registry entry as it was before the write. */
   entry: HaEntityRegistryEntry;
   wanted: { isDisabled?: boolean };
   result: HaEntityRegistryUpdateResult | null;
 };
+
+export type AfterEnableOptions = Enabling & { flowSetUp: FlowSetUp };
 
 /**
  * After the registry write of an enable. "ok" does not mean it worked: HA 2026.11+ answers yes when
@@ -24,14 +26,44 @@ export type AfterEnableOptions = {
  */
 export async function afterEnable({
   flowSetUp,
-  entry,
-  wanted,
-  result,
+  ...written
 }: AfterEnableOptions): Promise<FlowSetUpResult | null> {
-  if (wanted.isDisabled !== false || !result) return null;
+  return wasEnabled(written) ? flowSetUp.afterEnabled(written.entry.entity_id) : null;
+}
+
+/**
+ * Whether this registry write enabled an entity that was disabled. For several in one go: they are
+ * set up together afterwards (`FlowSetUp.afterEnabledMany`), not one reload each.
+ *
+ * @throws BadRequestException `ENTITY_ENABLE_NO_EFFECT`.
+ */
+export function wasEnabled({ entry, wanted, result }: Enabling): boolean {
+  if (wanted.isDisabled !== false || !result) return false;
   if (result.entity_entry?.disabled_by) {
     throw new BadRequestException(apiError({ message: MESSAGE_ID.entityEnableNoEffect }));
   }
 
-  return entry.disabled_by ? flowSetUp.afterEnabled(entry.entity_id) : null;
+  return Boolean(entry.disabled_by);
+}
+
+/**
+ * The results of a change for several entities, with what came of setting up the automations and
+ * scripts it enabled (`enabled`, collected while writing): one reload and one wait for all of them
+ * at the end, not one each (0.17.3, Fund 5 of the counter-review; `FlowSetUp.afterEnabledMany`).
+ */
+export async function withFlowSetUps<T extends { entityId: string }>({
+  flowSetUp,
+  enabled,
+  results,
+}: {
+  flowSetUp: FlowSetUp;
+  enabled: ReadonlySet<string>;
+  results: T[];
+}): Promise<(T & { flowSetUp?: FlowSetUpResult })[]> {
+  const setUps = await flowSetUp.afterEnabledMany([...enabled]);
+
+  return results.map((result) => {
+    const found = setUps.get(result.entityId);
+    return found ? { ...result, flowSetUp: found } : result;
+  });
 }

@@ -38,7 +38,7 @@ ends a run of another flow. Every way that enables goes through one of two route
 | --- | --- |
 | "Aktivieren" in the detail header, the switch "Aktiviert" under "Eigenschaften" | `PATCH /api/entries/:id` (`EntriesService.update`) |
 | "Entitäten" view: the switch in the details, "Aktivieren" in the context menu | `PATCH /api/entities/:id` (`EntitiesService.update`) |
-| "Entitäten" view: several ticked, "Mehr …" → "Aktiviert" | `POST /api/entities/bulk` (one result each; the toast adds one sentence) |
+| "Entitäten" view: several ticked, "Mehr …" → "Aktiviert" | `POST /api/entities/bulk` (one result each; the toast adds one sentence). All registry writes first, then one set-up for all (`FlowSetUp.afterEnabledMany`, `entities/entity-enabling.ts` `withFlowSetUps`): `script.reload` once, each automation by its `id`, one wait of 5 s in total. Those HA has not loaded are named in the error toast: "Aktiviert, aber von Home Assistant noch nicht geladen: „A“, „B“, „C“ und 2 weitere. Lade in Home Assistant die Automationen und Skripte neu." (`utils/entries/listedNames.ts`) |
 | "Zurückholen" from "Kürzlich gelöscht" | does not enable: a flow deleted while disabled comes back disabled |
 
 ## Where what lives
