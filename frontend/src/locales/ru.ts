@@ -2315,6 +2315,7 @@ const ru: MessageSchema = {
       fixedAgain: "Снова постоянное значение",
       fromHelper: "из «{name}»",
       helperNow: "из вспомогательного элемента, сейчас {state}",
+      endlessLoop: "Без условия: Home Assistant остановится после 10 000 повторов.",
       clear: "Очистить {name}",
       more: "+ {count}",
       missing: "ещё не заполнено",
@@ -2496,6 +2497,7 @@ const ru: MessageSchema = {
       foot: "Каждое сохранение даёт новый номер. Если автоматизация работает на более старой версии, эта версия лежит в Home Assistant отдельным файлом проекта и работает и без HomeAce.",
       restore: "Вернуть версию {number} …",
       restored: "Версия {number} возвращена",
+      changedOutside: "Файл был изменён вне HomeAce.",
       restoreOutside:
         "Файл был изменён вне HomeAce. Возврат вернёт его к версии {number}.",
       madeFrom: "сделано из твоей автоматизации «{name}»",
@@ -2565,6 +2567,8 @@ const ru: MessageSchema = {
           "{names}: в версии {number} пустое место там, где сейчас стоят постоянные шаги. После перевода они не выполняются, пока вы не вставите туда свои. Прежнее состояние остаётся в версиях автоматизации.",
         runningSave: "Сейчас выполняется: сохранение прервёт запуск",
         runningMove: "Сейчас выполняется: перевод прервёт запуск",
+        unknownKind:
+          "{names}: Home Assistant {version} не знает этот вид | {names}: Home Assistant {version} не знает эти виды | {names}: Home Assistant {version} не знает эти виды",
         stillUnfinished: "Стоит, потому что версия {from} не закончена. Поэтому переходит тоже.",
         stillRefused:
           "Стоит, потому что Home Assistant не загружает здесь версию {from}. Поэтому переходит тоже.",
@@ -2611,6 +2615,7 @@ const ru: MessageSchema = {
       save: "Сохранить в HA",
       saved: "Сохранено в HA.",
       awake: "Сохранено, она снова работает.",
+      savedOnVersion: "Сохранено, в версии {number}.",
       backToList: "Назад к списку",
     },
     import: {

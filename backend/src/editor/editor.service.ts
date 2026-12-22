@@ -30,6 +30,7 @@ import {
   type FlowKind,
 } from "./editor.model";
 import { requireDescriptions } from "./descriptions";
+import { storedOfDisabled } from "./disabled-stored";
 import { collectEntityIds } from "./flow-entities";
 import { OwnSaves } from "./own-saves";
 import { toFlowError } from "./flow-errors";
@@ -442,24 +443,25 @@ export class EditorService {
    *   outside automations.yaml / scripts.yaml.
    * @throws NotFoundException `FLOW_GONE` when HA does not find it.
    */
-  async requireStoredFlow(
-    entityId: string,
-  ): Promise<{ kind: FlowKind; key: string; stored: Record<string, unknown> }> {
+  async requireStoredFlow(entityId: string): Promise<StoredFlow & { kind: FlowKind }> {
     const { kind, key, stored } = await this.loadStoredFlow(entityId);
     return { kind, key, stored };
   }
 
-  /** {@link requireStoredFlow}, plus the config HA runs now (what the editor shows). */
-  private async loadStoredFlow(entityId: string): Promise<{
-    kind: FlowKind;
-    key: string;
-    stored: Record<string, unknown>;
-    current: Record<string, unknown>;
-  }> {
+  /**
+   * {@link requireStoredFlow}, plus the config HA runs now (what the editor shows); for a flow
+   * disabled in HA, which HA does not set up, the stored one (0.17.3, Fund 85 b).
+   */
+  private async loadStoredFlow(
+    entityId: string,
+  ): Promise<StoredFlow & { kind: FlowKind; current: Record<string, unknown> }> {
     const kind = requireFlowKind(entityId);
-    const current = await this.loadConfig({ kind, entityId });
+    const current = await this.loadConfig({ kind, entityId }).catch(async (error: unknown) => {
+      const disabled = await storedOfDisabled(this.editor, { kind, entityId });
+      if (disabled === null) throw error;
+      return disabled;
+    });
     const found = await this.findStoredFlow({ kind, entityId, config: current });
-
     if (found === null) {
       throw new BadRequestException(
         apiError({ message: MESSAGE_ID.flowNotEditable, details: { params: { entityId } } }),
@@ -503,11 +505,8 @@ export class EditorService {
     config: Record<string, unknown>;
   }): Promise<StoredFlow | null> {
     const key = await this.editor.loadStorageKey({ kind, entityId, config });
-
     if (key === null) return null;
-
     const stored = await this.editor.loadStoredConfig({ kind, key });
-
     return stored === null ? null : { key, stored };
   }
 

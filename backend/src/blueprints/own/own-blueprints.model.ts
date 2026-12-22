@@ -85,6 +85,11 @@ export type UpdatePlanRow = {
   missing: string[];
   /** Own values for ingredients the new version no longer has: they lose their effect. */
   unused: string[];
+  /**
+   * Kinds of selector in the script's `fields` HA does not know (`HA_SELECTOR_KINDS` of 2026.12):
+   * HA would not set it up. Said in the row, never refused (0.17.3, Fund 93); missing when none.
+   */
+  unknownKinds?: string[];
   /** With `checkFlows`: HA's reason it would not load it on the new version, else null. */
   refusal?: string | null;
   /**
@@ -139,6 +144,8 @@ export type MoveFlowOptions = {
   /** A newer version than the one it runs on. */
   number: number;
   values: unknown;
+  /** The values the edits started from; HA has others: nothing moved (Fund 65, like "Werte ändern"). */
+  base?: unknown;
   user?: VersionUser;
 };
 

@@ -5,6 +5,7 @@ import { createDemoHome } from "../../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../../demo/demo-ha.services";
 import { FakeHa } from "../../demo/fake-ha";
 import { EditorService } from "../../editor/editor.service";
+import { FlowWriteGate } from "../../editor/flow-write-gate";
 import type { FlowsService } from "../../editor/flows.service";
 import { HaEditorRepository } from "../../editor/repositories/ha-editor.repository";
 import type { EntriesService } from "../../entries/entries.service";
@@ -56,7 +57,9 @@ function setup() {
     versions as unknown as VersionsService,
   );
   const histories = new MemoryOwnHistoryRepository();
-  const locks = new OwnLocksService(histories, editor);
+  const gate = new FlowWriteGate();
+  const locks = new OwnLocksService(histories, editor, gate);
+  locks.onModuleInit();
   const flows = new BlueprintFlowsService(
     blueprints,
     new HomeFactsService(ha),
@@ -75,7 +78,10 @@ function setup() {
     editor,
     histories,
     { invalidate: jest.fn() } as unknown as HomeSnapshotService,
-    { find: () => Promise.resolve(standing) } as unknown as BlueprintStandStillService,
+    {
+      find: () => Promise.resolve(standing),
+      uncounted: () => Promise.resolve(standing),
+    } as unknown as BlueprintStandStillService,
     new FlowCheckService(repository),
     new OwnCopiesService(blueprints, checker, histories),
     locks,

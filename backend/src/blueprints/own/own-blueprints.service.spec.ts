@@ -11,6 +11,7 @@ import { createDemoHome } from "../../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../../demo/demo-ha.services";
 import { FakeHa } from "../../demo/fake-ha";
 import { EditorService } from "../../editor/editor.service";
+import { FlowWriteGate } from "../../editor/flow-write-gate";
 import type { FlowsService } from "../../editor/flows.service";
 import { HaEditorRepository } from "../../editor/repositories/ha-editor.repository";
 import type { EntriesService } from "../../entries/entries.service";
@@ -25,7 +26,8 @@ import { FlowCheckService } from "../flow-check.service";
 import { BlueprintCheckerService } from "../check/blueprint-checker.service";
 import { HaBlueprintRepository } from "../repositories/ha-blueprint.repository";
 import { MemoryOwnHistoryRepository } from "../repositories/own-history.repository";
-import { STAND_STILL_REASON, type StandStill } from "../stand-still";
+import { disabledFlowsOf } from "../disabled-flows";
+import { STAND_STILL_REASON, type DisabledFlow, type StandStill } from "../stand-still";
 import type { BlueprintStandStillService } from "../stand-still.service";
 import { OwnHistoryBrokenError } from "./own-history-broken.error";
 import { OwnBlueprintsService } from "./own-blueprints.service";
@@ -54,7 +56,9 @@ function setup(maxLength?: number) {
     versions as unknown as VersionsService,
   );
   const histories = new MemoryOwnHistoryRepository(undefined, maxLength);
-  const locks = new OwnLocksService(histories, editor);
+  const gate = new FlowWriteGate();
+  const locks = new OwnLocksService(histories, editor, gate);
+  locks.onModuleInit();
   const flows = new BlueprintFlowsService(
     blueprints,
     new HomeFactsService(ha),
@@ -73,8 +77,15 @@ function setup(maxLength?: number) {
   } as unknown as HomeSnapshotService;
   /** Flows standing still (the check-up's list); none unless a test says so. */
   const standing: StandStill[] = [];
+  /** Flows disabled in HA (Fund 85 b), read like the service does: registry and stored config. */
+  const disabled = async (): Promise<DisabledFlow[]> =>
+    disabledFlowsOf(
+      await ha.call<HaEntityRegistryEntry[]>({ type: HA_COMMAND.entityRegistryList }),
+      new HaEditorRepository(ha, rest),
+    );
   const standStill = {
     find: () => Promise.resolve(standing),
+    uncounted: async () => [...standing, ...(await disabled())],
   } as unknown as BlueprintStandStillService;
   const own = new OwnBlueprintsService(
     blueprints,
@@ -209,8 +220,15 @@ function setup(maxLength?: number) {
     breakOutside,
     removeAutomation,
     standing,
+    disable: (entityId: string) =>
+      ha.call({
+        type: HA_COMMAND.entityRegistryUpdate,
+        payload: { entity_id: entityId, disabled_by: "user" },
+      }),
     editor,
     histories,
+    gate,
+    rest,
     invalidated: () => invalidated,
   };
 }
@@ -527,6 +545,27 @@ describe("OwnBlueprintsService", () => {
     ]);
   });
 
+  // The rest of Fund 65: "Wert eintragen …" overwrote values changed in HA meanwhile, unseen
+  it("moves nothing when HA has other values than the edits started from, and moves on purpose without", async () => {
+    const { own, recipe, version2, automationOn, storedPath, storedConfig } = setup();
+    await own.create({ recipe: await recipe() });
+    const entityId = await automationOn(MAIN);
+    const update = { domain: DOMAIN, path: MAIN, stayOn: [entityId], language: "en" as const };
+    await own.update({ ...update, recipe: await version2(), allowDrop: [] });
+    const before = { ...VALUES, motion: "binary_sensor.hall_motion" };
+
+    await expect(
+      own.moveFlow({ entityId, number: 2, values: { ...before, wait: 30 }, base: before }),
+    ).rejects.toMatchObject({ response: { message: "FLOW_CHANGED_IN_HA" } });
+    expect(await storedPath()).toBe(COPY);
+
+    await own.moveFlow({ entityId, number: 2, values: { ...before, wait: 30 }, base: VALUES });
+    expect(await storedPath()).toBe(MAIN);
+    expect((await storedConfig("own1"))?.use_blueprint).toMatchObject({
+      input: { motion: "binary_sensor.hall_motion", wait: 30 },
+    });
+  });
+
   it("deletes an own blueprint with its frozen copies and versions, refused while any is used (R36-12)", async () => {
     const { own, blueprints, recipe, version2, automationOn, removeAutomation, invalidated } =
       setup();
@@ -589,6 +628,27 @@ describe("OwnBlueprintsService", () => {
 
     await expect(own.delete({ domain: DOMAIN, path: MAIN })).rejects.toMatchObject({
       response: { params: { count: 2 } },
+    });
+  });
+
+  // Fund 85 b: HA never sets up a disabled automation and does not name it as a user of the file
+  it("an automation disabled in HA is in the save dialog, may stay, and keeps its file in use", async () => {
+    const { own, blueprints, recipe, version2, automationOn, storedPath, disable } = setup();
+    await own.create({ recipe: await recipe() });
+    const on = await automationOn(MAIN, "own1");
+    const off = await automationOn(MAIN, "own2");
+    await disable(off);
+    expect(await blueprints.users({ domain: DOMAIN, path: MAIN })).toEqual([on]);
+
+    const plan = await own.plan({ domain: DOMAIN, path: MAIN, recipe: await version2() });
+    expect(plan.rows.map((row) => row.entityId).sort()).toEqual([on, off].sort());
+
+    // It may stay on version 1 like any other (both stay: version 2 needs a value they lack)
+    const update = { domain: DOMAIN, path: MAIN, language: "en" as const, allowDrop: [] };
+    await own.update({ ...update, recipe: await version2(), stayOn: [on, off] });
+    expect(await storedPath("own2")).toBe(COPY);
+    await expect(own.delete({ domain: DOMAIN, path: COPY })).rejects.toMatchObject({
+      response: { message: "BLUEPRINT_IN_USE", params: { path: COPY, count: 2 } },
     });
   });
 
@@ -746,6 +806,43 @@ describe("OwnBlueprintsService", () => {
 
     // It stays on version 1 with the value of the second tab; its base still holds after the move
     expect((await storedConfig("own1"))?.use_blueprint).toEqual({ path: COPY, input: changed });
+    // and the second tab learns where they landed: "Gespeichert, auf Version 1"
+    await expect(other.saving).resolves.toEqual({ warnings: [], path: COPY, version: 1 });
+  });
+
+  it("a rename in a second tab while the next version is saved is never lost (Fund 99)", async () => {
+    const { own, versions, gate, recipe, version2, automationOn, storedConfig, rest } = setup();
+    await own.create({ recipe: await recipe() });
+    const entityId = await automationOn(MAIN);
+    // The second tab renames right after the move read the config of this automation (two-windows.mjs,
+    // race 4): EntriesService.update writes "alias" into the config through the gate (Fund 104).
+    // The move keeps the version before right after reading; that is the moment.
+    const other: { renaming?: Promise<unknown> } = {};
+    versions.recordSaved.mockImplementationOnce(async () => {
+      other.renaming = gate.run(entityId, async () => {
+        const stored = await storedConfig("own1");
+        await rest.post({
+          path: HA_REST_PATH.automationConfig + "own1",
+          body: { ...stored, alias: "Renamed" },
+        });
+      });
+      await runUntilItWaits(other.renaming);
+    });
+
+    await own.update({
+      domain: DOMAIN,
+      path: MAIN,
+      recipe: await version2(),
+      stayOn: [entityId],
+      allowDrop: [],
+      language: "de",
+    });
+    await other.renaming;
+
+    // It stays on version 1 under its new name
+    const stored = await storedConfig("own1");
+    expect(stored?.alias).toBe("Renamed");
+    expect((stored?.use_blueprint as { path: string }).path).toBe(COPY);
   });
 
   it("a double click on Rückgängig writes the copy once (finding 19)", async () => {

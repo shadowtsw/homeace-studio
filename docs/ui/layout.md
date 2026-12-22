@@ -170,6 +170,12 @@ Choosing a tree node always sets `isNavOpen = false`, and opening an entry alway
 - `↑` / `↓` walk through the open list rows and open each entry (`useListArrowKeys` in EntryList, not inside inputs or dialogs).
 - `F2` renames the open entry, in its list row when that row is visible, otherwise in the detail title
   (`useStudioWindowEvents`).
+- **A key that already belongs to someone stays theirs** (Fund 108, 0.17.3): page-wide keys (`↑`/`↓`, `F2`, the
+  menu key, Escape of a dialog) do nothing while the user types (fields and the code editor, which types into a
+  `contenteditable` element: `isTypingPlace` in `utils/keyboard.ts`), in controls whose ARIA role brings its own arrow
+  keys (menu, listbox, combobox, slider, grid, tree, radiogroup, spinbutton: `isArrowKeyTaken`), and when a handler
+  already called `preventDefault` (the code editor closing its search with Escape keeps the dialog open). New
+  page-wide keys use these two checks, not a list of tag names.
 
 ## Context menu
 

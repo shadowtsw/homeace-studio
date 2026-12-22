@@ -9,6 +9,7 @@ import {
   fetchBlueprintValues,
   saveBlueprintValues,
   type BlueprintFlowValues,
+  type SavedValues,
 } from "@/services/blueprintsService";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
@@ -32,6 +33,8 @@ type Options = {
   /** Reads it anew, once "Wert eintragen …" moved it onto the newest version. */
   load: (entityId: string) => Promise<void>;
 };
+
+type SavedTextOptions = { saved: SavedValues; shown: BlueprintFlowValues; wasStill: boolean };
 
 /**
  * "In HA speichern" of the values of an automation or script made from a blueprint (A4). It sends the
@@ -73,9 +76,16 @@ export function useValuesSave(options: Options) {
     // What is changed until HA answers stays a draft
     const sending = drafts.sendBlueprintValues(id);
     if (versions.fillingFor(id)) {
-      // Saving the values for the newest version is what moves it onto that one
-      const send = () => versions.finishFilling(next);
-      if (!(await loadOrder.save({ entityId: id, send }))) return sending.failed();
+      // Saving the values for the newest version is what moves it onto that one; with the values the
+      // edits started from, like a save of values (rest of Fund 65)
+      const send = () => versions.finishFilling(next, base);
+      try {
+        if (!(await loadOrder.save({ entityId: id, send }))) return sending.failed();
+      } catch (error) {
+        sending.failed();
+        if (isChangedInHa(error)) return showChangeInHa(id, error);
+        return showError(error, "blueprints.versions.moveFailed");
+      }
       sending.saved(next);
       if (id !== entityId()) return;
       stored.value = null;
@@ -83,18 +93,19 @@ export function useValuesSave(options: Options) {
     }
     isSaving.value = true;
     try {
-      await loadOrder.save({
+      const saved = await loadOrder.save({
         entityId: id,
         send: () => saveBlueprintValues({ entityId: id, values: next, base }),
       });
       sending.saved(next);
       // Another entry opened meanwhile keeps its own; one opened again loads what is saved
-      if (id === entityId() && stored.value) stored.value.values = next;
-      toasts.show({ text: wasStill ? t("blueprints.values.awake") : t("blueprints.values.saved") });
+      if (id === entityId() && stored.value)
+        stored.value = { ...stored.value, path: saved.path, values: next };
+      toasts.show({ text: savedText({ saved, shown, wasStill }) });
     } catch (error) {
       sending.failed();
       if (isChangedInHa(error)) await showChangeInHa(id, error);
-      else toasts.show({ text: textOf(error), tone: "error" });
+      else showError(error);
     } finally {
       isSaving.value = false;
     }
@@ -108,12 +119,24 @@ export function useValuesSave(options: Options) {
       stored.value = answer;
       await blueprints.read({ domain: answer.domain, path: answer.path });
     } catch {
-      toasts.show({ text: textOf(error), tone: "error" });
+      showError(error);
     }
   }
 
-  const textOf = (error: unknown) =>
-    messages.textFor({ error, fallback: t("errors.actionFailed") });
+  /**
+   * A version saved in another tab meanwhile moved it onto a frozen copy, and the values waited and
+   * landed there: the toast names the version (Fund 81), else "In HA gespeichert." as before.
+   */
+  function savedText({ saved, shown, wasStill }: SavedTextOptions): string {
+    if (saved.path !== shown.path && saved.version !== null) {
+      return t("blueprints.values.savedOnVersion", { number: saved.version });
+    }
+    return wasStill ? t("blueprints.values.awake") : t("blueprints.values.saved");
+  }
+
+  function showError(error: unknown, fallback = "errors.actionFailed"): void {
+    toasts.show({ text: messages.textFor({ error, fallback: t(fallback) }), tone: "error" });
+  }
 
   return { isSaving, remoteNote, save };
 }

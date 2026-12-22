@@ -1,6 +1,7 @@
 import { useI18n } from "vue-i18n";
 
 import { useWhyText } from "@/composables/blueprints/useWhyText";
+import { HA_SELECTOR_KINDS_FROM } from "@/core/blueprints/import/haSelectorKinds";
 import { HA_HINT } from "@/utils/blueprints/stuckRows";
 import { TARGET_HINT, type TargetHint } from "@/utils/blueprints/versionTargets";
 
@@ -49,6 +50,11 @@ export function useTargetHintText(): (hint: TargetHint, place: HintPlace) => Hin
         );
       case TARGET_HINT.running:
         return warn(say(isSaving ? "runningSave" : "runningMove"));
+      case TARGET_HINT.unknownKind: {
+        // From the list of the HA version it was read from: never refused (Fund 93)
+        const params = { names: quoted(hint.names), version: HA_SELECTOR_KINDS_FROM };
+        return warn(t("blueprints.versions.target.unknownKind", params, hint.names.length));
+      }
       case HA_HINT.still:
         return warn(say(hint.isUnfinished ? "stillUnfinished" : "stillRefused", { from }));
       case HA_HINT.stillMissing:

@@ -43,6 +43,17 @@ export type StandStill = {
   detail?: string;
 };
 
+/**
+ * An automation or script on a blueprint that is disabled in HA (0.17.3, Fund 85 b): HA never sets it
+ * up, so it does not count it as a user of the file. Not standing still: the check-up leaves it out.
+ */
+export type DisabledFlow = Pick<StandStill, "entityId" | "domain" | "path"> & {
+  reason: "disabled";
+};
+
+/** Flows on a blueprint HA leaves out when it names its users: standing still, or disabled. */
+export type UncountedFlow = StandStill | DisabledFlow;
+
 /** What the check-up says of the blueprint behind it. */
 export type StillBlueprint = Pick<StandStill, "path" | "reason" | "step" | "detail"> & {
   name: string;

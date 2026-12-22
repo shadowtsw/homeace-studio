@@ -9,7 +9,9 @@
  *
  * A key HA allows and the gate does not (`core/blueprints/import/blueprintFormat.ts`) makes every
  * blueprint with it "nicht lesbar" (0.17.0 test finding 2: `visible`, HA 2026.11): exit code 1.
- * A new selector only gets the YAML field (`core/blueprints/import/selectors.ts`): listed, exit code 0.
+ * A new selector only gets the YAML field (`core/blueprints/import/selectors.ts`): listed, exit code 0;
+ * add it to `core/blueprints/import/haSelectorKinds.ts`, else a script field with it is said as
+ * unknown to HA in the move dialog (0.17.3, Fund 93).
  * Part of the HA release check (docs/recipes.md#ha-release-check, docs/ha-compatibility.md).
  */
 import { execFileSync } from "node:child_process";
@@ -23,15 +25,14 @@ import { HA_IMAGE } from "./constants.mjs";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const HA_SOURCE = "/usr/src/homeassistant/homeassistant";
 
-/** HA's selector types as of HA 2026.12.1 (46); the ones HomeAce has no field for get YAML. */
+/** HA's selector types as HomeAce knows them: the one list in core (`HA_SELECTOR_KINDS`). */
 const KNOWN_SELECTORS = new Set(
-  (
-    "action app addon area assist_pipeline attribute automation_behavior backup_location boolean " +
-    "choose color_rgb color_temp condition config_entry constant conversation_agent country date " +
-    "datetime device_class device duration entity file floor icon label language location media " +
-    "number numeric_threshold object qr_code select serial_port state_class state statistic " +
-    "target template text theme time trigger unit_of_measurement"
-  ).split(" "),
+  [
+    ...readFileSync(join(ROOT, "core/blueprints/import/haSelectorKinds.ts"), "utf8")
+      .split("export const HA_SELECTOR_KINDS:")[1]
+      .split("]);")[0]
+      .matchAll(/"(\w+)"/g),
+  ].map((match) => match[1]),
 );
 
 /** HomeAce's operators of `visible` (`core/blueprints/import/visibility.ts`). */
@@ -87,7 +88,7 @@ try {
   console.log(
     `Selektoren: ${selectors.size}` +
       (fresh.length
-        ? `, neu (bekommen das YAML-Feld): ${fresh.join(", ")}`
+        ? `, neu (bekommen das YAML-Feld; in haSelectorKinds.ts eintragen): ${fresh.join(", ")}`
         : ", nichts Neues") +
       (gone.length ? `, nicht mehr da: ${gone.join(", ")}` : ""),
   );

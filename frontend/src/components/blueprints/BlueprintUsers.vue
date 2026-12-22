@@ -49,13 +49,11 @@ import { useI18n } from "vue-i18n";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import { useEntriesStore } from "@/stores/entriesStore";
 import type { EntryKind } from "@/types/entry";
-
-/** HA marks an automation or script it cannot set up as unavailable. */
-const UNAVAILABLE = "unavailable";
+import { userStateKey } from "@/utils/blueprints/ownUsers";
 
 /**
  * Who uses a blueprint (0.17 scene A1, "Benutzt von"): each entry with its folder and whether it is
- * off or stands still; a click opens it, "← <blueprint>" leads back.
+ * off, disabled in HA or stands still; a click opens it, "← <blueprint>" leads back.
  */
 const props = defineProps<{
   users: string[];
@@ -99,10 +97,9 @@ const rows = computed<UserRow[]>(() => {
         entry.categoryPath ?? t("blueprints.users.noFolder"),
         ...(version !== undefined ? [t("blueprints.versions.number", { number: version })] : []),
       ].join(" · ");
-      const isStill = entry.state === UNAVAILABLE;
-      let state = "";
-      if (isStill) state = t("blueprints.users.still");
-      else if (entry.state === "off") state = t("blueprints.users.off");
+      const key = userStateKey(entry);
+      const isStill = key === "blueprints.users.still";
+      const state = key ? t(key) : "";
       return {
         entityId,
         name: entry.name,

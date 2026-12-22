@@ -4,6 +4,7 @@ import { HaCommandError } from "./ha-command.error";
 import { HaConnectionService } from "./ha-connection.service";
 import type { HaEndpoint } from "./ha-endpoint";
 import { HaTimeoutError } from "./ha-timeout.error";
+import { HaUnreachableError } from "./ha-unreachable.error";
 import { HA_REQUEST_TIMEOUT_MS } from "./ha.constants";
 
 type Listener = (event: { data?: string }) => void;
@@ -327,6 +328,8 @@ describe("HaConnectionService", () => {
 
     socket.close();
     await expect(result).rejects.toThrow("Home Assistant disconnected");
+    // Said as "kurz nicht erreichbar", not as an unexpected error (Fund 85 c)
+    await expect(result).rejects.toBeInstanceOf(HaUnreachableError);
 
     void service.call({ type: "get_states" }).catch(() => undefined);
     expect(FakeSocket.instances).toHaveLength(2);

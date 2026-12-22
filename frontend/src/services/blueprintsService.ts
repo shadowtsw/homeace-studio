@@ -141,9 +141,11 @@ export function fetchBlueprintValues(entityId: string): Promise<BlueprintFlowVal
 
 /** `base`: the values the edits started from; HA's differ → 409 `FLOW_CHANGED_IN_HA` (Fund 65). */
 type ValuesToSave = { entityId: string; values: Raw; base?: Raw };
+/** The file the values are on now, its version of an own blueprint or null (Fund 81). */
+export type SavedValues = { warnings: ValueWarning[]; path: string; version: number | null };
 
-export function saveBlueprintValues({ entityId, ...body }: ValuesToSave): Promise<ValueWarning[]> {
-  return apiSend<ValueWarning[]>({
+export function saveBlueprintValues({ entityId, ...body }: ValuesToSave): Promise<SavedValues> {
+  return apiSend<SavedValues>({
     method: "PUT",
     path: `/blueprints/flows/${encodeURIComponent(entityId)}/values`,
     body,
@@ -290,15 +292,13 @@ export function fetchRunning(entityIds: string[]): Promise<string[]> {
 /** "Auf Version N umstellen": `unusedCopy` is a frozen copy nobody uses any more. */
 export type MovedFlow = { warnings: ValueWarning[]; unusedCopy: string | null };
 
-/** Puts an automation on an own blueprint onto a newer version, with the values for it. */
-export function moveToVersion(options: {
-  entityId: string;
-  number: number;
-  values: Raw;
-}): Promise<MovedFlow> {
+type MoveOptions = { entityId: string; number: number; values: Raw; base?: Raw };
+/** Puts an automation onto a newer version of its own blueprint; `base` as for values (Fund 65). */
+export function moveToVersion(options: MoveOptions): Promise<MovedFlow> {
+  const { entityId, base, ...body } = options;
   return apiPost<MovedFlow>({
-    path: `/blueprints/flows/${encodeURIComponent(options.entityId)}/move`,
-    body: { number: options.number, values: options.values },
+    path: `/blueprints/flows/${encodeURIComponent(entityId)}/move`,
+    body: base ? { ...body, base } : body,
   });
 }
 

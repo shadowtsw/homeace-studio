@@ -19,6 +19,8 @@ export type UpdatePlanRow = {
   entityId: string;
   missing: string[];
   unused: string[];
+  /** Kinds of selector in the script's fields HA does not know (Fund 93): said, never refused. */
+  unknownKinds?: string[];
   /** Asked with `checkFlows`: HA's reason it would not load it on the new version, else null. */
   refusal?: string | null;
   /** Asked with `checkFlows`: HA's reason it does not load it now, so it goes along; else null. */

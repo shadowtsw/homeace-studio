@@ -33,7 +33,7 @@ export class BlueprintsController {
   @Get()
   async list(): Promise<BlueprintListRow[]> {
     const [rows, marks] = await Promise.all([
-      this.standStill.find().then((still) => this.blueprints.list(still)),
+      this.standStill.uncounted().then((still) => this.blueprints.list(still)),
       this.marks.marks(),
     ]);
     return withVersionMarks(rows, marks);

@@ -17,7 +17,7 @@
       role="dialog"
       :aria-label="edit.title"
       data-own-scroll
-      @keydown.esc.stop="emit('close')"
+      @keydown.esc.stop="(event: KeyboardEvent) => !event.defaultPrevented && emit('close')"
     >
       <div class="chip-editor__head">
         <div class="chip-editor__title">{{ edit.title }}</div>

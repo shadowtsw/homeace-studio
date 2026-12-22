@@ -4,7 +4,7 @@ import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { HaUser } from "../preferences/ha-user";
 import { HaUserParam } from "../preferences/ha-user.decorator";
-import type { BlueprintValues, CreatedFromBlueprint, ValueWarning } from "./blueprint-flows.model";
+import type { BlueprintValues, CreatedFromBlueprint, SavedValues } from "./blueprint-flows.model";
 import { BlueprintFlowsService } from "./blueprint-flows.service";
 import { BLUEPRINTS_ROUTE } from "./blueprints.constants";
 import {
@@ -44,7 +44,7 @@ export class BlueprintFlowsController {
     @Param("entityId") entityId: string,
     @Body() dto: ChangeBlueprintValuesDto,
     @HaUserParam() user: HaUser | undefined,
-  ): Promise<ValueWarning[]> {
+  ): Promise<SavedValues> {
     return this.blueprintFlows.changeValues({ entityId, values: dto.values, base: dto.base, user });
   }
 }

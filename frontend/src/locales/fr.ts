@@ -2339,6 +2339,7 @@ const fr: MessageSchema = {
       fixedAgain: "De nouveau une valeur fixe",
       fromHelper: "de « {name} »",
       helperNow: "de l’entrée, actuellement {state}",
+      endlessLoop: "Sans condition : Home Assistant s’arrête après 10 000 tours.",
       clear: "Vider {name}",
       more: "+ {count}",
       missing: "manque encore",
@@ -2524,6 +2525,7 @@ const fr: MessageSchema = {
       foot: "Chaque enregistrement donne un nouveau numéro. Si une automatisation tourne sur une version plus ancienne, celle-ci reste dans Home Assistant comme fichier de blueprint à part et tourne aussi sans HomeAce.",
       restore: "Restaurer la version {number} …",
       restored: "Version {number} restaurée",
+      changedOutside: "Le fichier a été modifié en dehors de HomeAce.",
       restoreOutside:
         "Le fichier a été modifié en dehors de HomeAce. Restaurer le remet à la version {number}.",
       madeFrom: "créé à partir de ton automatisation « {name} »",
@@ -2594,6 +2596,8 @@ const fr: MessageSchema = {
           "{names} : la version {number} a un emplacement vide là où se trouvent maintenant des étapes fixes. Après le passage, elles ne s’exécutent plus tant que vous n’y mettez pas les vôtres. L’état d’avant reste dans les versions de l’automatisation.",
         runningSave: "En cours : enregistrer interrompt l’exécution",
         runningMove: "En cours : passer interrompt l’exécution",
+        unknownKind:
+          "{names} : Home Assistant {version} ne connaît pas ce type | {names} : Home Assistant {version} ne connaît pas ces types",
         stillUnfinished: "À l’arrêt, car la version {from} n’est pas terminée ; passe donc aussi.",
         stillRefused:
           "À l’arrêt, car Home Assistant ne charge pas la version {from} ici ; passe donc aussi.",
@@ -2642,6 +2646,7 @@ const fr: MessageSchema = {
       save: "Enregistrer dans HA",
       saved: "Enregistré dans HA.",
       awake: "Enregistré, elle repart.",
+      savedOnVersion: "Enregistré, sur la version {number}.",
       backToList: "Retour à la liste",
     },
     import: {

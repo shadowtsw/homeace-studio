@@ -6,6 +6,8 @@ import { computed, defineComponent } from "vue";
 
 import { useBlueprintFillStore, type BlueprintFill } from "@/stores/blueprintFillStore";
 import { useOwnBlueprintStore, type FreshDraft, type OwnDraft } from "@/stores/ownBlueprintStore";
+import { useStudioStore } from "@/stores/studioStore";
+import type { Entry } from "@/types/entry";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 
 import { useStudioWindowEvents } from "../useStudioWindowEvents";
@@ -45,6 +47,45 @@ function leaving(unsaved: string[] = []): boolean {
 }
 
 beforeEach(() => setActivePinia(createPinia()));
+
+describe("useStudioWindowEvents: F2 renames the open entry", () => {
+  const open = { entityId: "script.a", isInRegistry: true } as Entry;
+
+  /** Presses F2 on the first `[data-target]` in this markup. @returns The rename asked for. */
+  function pressF2(html: string): unknown {
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          useStudioWindowEvents({
+            entry: computed(() => open),
+            unsavedIds: computed(() => new Set()),
+          });
+          return () => null;
+        },
+      }),
+    );
+    document.body.innerHTML = html;
+    const target = document.querySelector("[data-target]") ?? document.body;
+    target.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "F2", bubbles: true, cancelable: true }),
+    );
+    wrapper.unmount();
+    document.body.innerHTML = "";
+    return useStudioStore().renaming;
+  }
+
+  it("from the page: renames", () => {
+    expect(pressF2("<div data-target></div>")).not.toBeNull();
+  });
+
+  // Fund 108: the code editor types into an editable element, not into an input
+  it("in the code editor or a field: the key stays the typing's", () => {
+    expect(
+      pressF2('<div contenteditable="true" role="textbox"><p data-target>x</p></div>'),
+    ).toBeNull();
+    expect(pressF2("<input data-target />")).toBeNull();
+  });
+});
 
 describe("useStudioWindowEvents: the browser asks before unsaved work goes (R36-8)", () => {
   it("nothing unsaved: it lets go", () => {

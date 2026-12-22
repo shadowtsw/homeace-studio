@@ -106,7 +106,7 @@ describe("blueprintVersionsStore: moving on (E3 c)", () => {
     expect(versions.move?.rows?.map((row) => row.entityId)).toEqual(["automation.bad"]);
   });
 
-  it("moves the picked ones with only the values the newest version still has", async () => {
+  it("moves the picked ones with only the values the newest version still has, from those read (Fund 65)", async () => {
     vi.mocked(fetchBlueprintValues).mockResolvedValue({
       values: { door: "binary_sensor.tuer", delay: 5 },
     } as never);
@@ -119,6 +119,7 @@ describe("blueprintVersionsStore: moving on (E3 c)", () => {
       entityId: "automation.bad",
       number: 3,
       values: { door: "binary_sensor.tuer" },
+      base: { door: "binary_sensor.tuer", delay: 5 },
     });
     expect(versions.move).toBeNull();
   });

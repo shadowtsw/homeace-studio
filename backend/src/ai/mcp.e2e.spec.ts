@@ -10,6 +10,7 @@ import { FakeHa } from "../demo/fake-ha";
 import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
 import { EntriesService } from "../entries/entries.service";
 import { nameInFileStub } from "../entries/names/name-in-file.stub";
+import { FlowWriteGate } from "../editor/flow-write-gate";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
 import { FlowRunsService } from "../entries/runs/flow-runs.service";
 import { HaFlowRunRepository } from "../entries/runs/ha-flow-run.repository";
@@ -32,6 +33,7 @@ async function setup() {
     categories,
     new FlowRunsService(new HaFlowRunRepository(ha)),
     nameInFileStub(),
+    new FlowWriteGate(),
   );
   const live = new LiveService(ha);
   const plans = new AiPlansService(overlay, entries, categories, live);

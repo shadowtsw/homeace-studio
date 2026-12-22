@@ -6,6 +6,13 @@ import type { VersionUser } from "../versions/versions.model";
 /** A value that does not fit; the flow is made or saved anyway (core `buildForm`, probe8). */
 export type ValueWarning = { key: string; problems: ValueProblem[] };
 
+/**
+ * What saving the values of a flow answers: the warnings, and the file they are on now with its
+ * version of an own blueprint (null for any other file). A version saved in another tab meanwhile may
+ * have moved the flow onto a frozen copy (0.17.3, Fund 81); the app then names the version.
+ */
+export type SavedValues = { warnings: ValueWarning[]; path: string; version: number | null };
+
 export type CreateFromBlueprintOptions = {
   domain: BlueprintDomain;
   path: string;

@@ -1,5 +1,6 @@
 import { emptyRecipe, type Recipe } from "../core/blueprints/recipe/recipe";
 import { movePlanFor } from "./own/own-plan";
+import { judgeUsers, planRowOf } from "./own/own-users";
 import { isRunMax, runSettingIn } from "./run-settings";
 import { silentRefusalError, silentRefusalOf } from "./silent-refusals";
 
@@ -219,6 +220,53 @@ describe("the other keys beside the steps the way HA takes them (0.17.3, Fund 93
     expect(movePlanFor(recipe({ initial_state: "maybe" }), {})).toMatchObject({
       refusal: "Hall light: initial_state: invalid boolean value",
       why: { kind: "runSetting", setting: "initial_state", value: "maybe", name: "Hall light" },
+    });
+  });
+});
+
+describe("a kind of selector HA does not know in a script's fields (0.17.3, Fund 93)", () => {
+  const script = (fields: unknown): Recipe => ({
+    ...recipe({}),
+    domain: "script",
+    flow: { sequence: [], fields },
+  });
+  const nope = { who: { name: "Who", selector: { nope: {} } } };
+
+  it("is said in the move row and goes along: no refusal, nothing held back", () => {
+    expect(movePlanFor(script(nope), {})).toEqual({
+      missing: [],
+      unused: [],
+      unknownKinds: ["nope"],
+      refusal: null,
+    });
+    expect(silentRefusalOf(script(nope), {})).toBeNull();
+    expect(movePlanFor(script({ who: { selector: { text: {} } } }), {})).not.toHaveProperty(
+      "unknownKinds",
+    );
+  });
+
+  it("is said in the save dialog's row, with or without asking HA", async () => {
+    const useOf = () =>
+      Promise.resolve({ kind: "script", input: {}, stored: {}, path: "homeace/a.yaml" });
+    const users = await judgeUsers({
+      users: ["script.a"],
+      path: "homeace/a.yaml",
+      next: script(nope),
+      now: null,
+      useOf: useOf as never,
+      checks: null,
+    });
+    const [user] = users;
+    if (!user) throw new Error("no row");
+    expect(planRowOf(user, { isAsked: false })).toEqual({
+      entityId: "script.a",
+      missing: [],
+      unused: [],
+      unknownKinds: ["nope"],
+    });
+    expect(planRowOf(user, { isAsked: true })).toMatchObject({
+      unknownKinds: ["nope"],
+      refusal: null,
     });
   });
 });

@@ -14,6 +14,7 @@ import {
   fetchBlueprintValues,
   saveBlueprintValues,
   type BlueprintFlowValues,
+  type SavedValues,
 } from "@/services/blueprintsService";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useFlowUndoStore } from "@/stores/flowUndoStore";
@@ -32,7 +33,7 @@ const moveToVersion = vi.hoisted(() => ({
 vi.mock("@/services/blueprintsService", async (original) => ({
   ...(await original<object>()),
   fetchBlueprintValues: vi.fn<(entityId: string) => Promise<BlueprintFlowValues>>(),
-  saveBlueprintValues: vi.fn<(options: { values: Raw }) => Promise<never[]>>(),
+  saveBlueprintValues: vi.fn<(options: { values: Raw }) => Promise<SavedValues>>(),
   fetchRunning: vi.fn<() => Promise<string[]>>(() => Promise.resolve([])),
   fetchDevices: vi.fn<() => Promise<never[]>>(() => Promise.resolve([])),
 }));
@@ -64,6 +65,7 @@ const ingredient = (key: string): Ingredient => ({
   role: INGREDIENT_ROLE.optional,
   section: null,
 });
+const SAVED: SavedValues = { warnings: [], path: "demo/hall.yaml", version: null };
 const storedWith = (values: Raw): BlueprintFlowValues =>
   ({ domain: "automation", path: "demo/hall.yaml", values }) as unknown as BlueprintFlowValues;
 
@@ -81,7 +83,7 @@ function setUp() {
 async function startSaving() {
   let endSave!: () => void;
   vi.mocked(saveBlueprintValues).mockReturnValueOnce(
-    new Promise((resolve) => (endSave = () => resolve([]))),
+    new Promise((resolve) => (endSave = () => resolve(SAVED))),
   );
   const wrapper = setUp();
   await flushPromises();
@@ -166,7 +168,7 @@ describe("BlueprintValuesView: edited on while saving (0.17.1)", () => {
     expect(useDraftsStore().blueprintValues[ID]).toMatchObject({ base: { wait: 2 } });
     expect(wrapper.findComponent(SaveFooter).exists()).toBe(true);
 
-    vi.mocked(saveBlueprintValues).mockResolvedValueOnce([]);
+    vi.mocked(saveBlueprintValues).mockResolvedValueOnce(SAVED);
     await save();
     expect(vi.mocked(saveBlueprintValues)).toHaveBeenLastCalledWith({
       entityId: ID,
@@ -296,7 +298,7 @@ describe("BlueprintValuesView: changed in Home Assistant meanwhile (0.17.3, Fund
     expect(useToastStore().toasts.filter((toast) => toast.tone === "error")).toEqual([]);
 
     // Saving again overwrites what HA has now, on purpose
-    vi.mocked(saveBlueprintValues).mockResolvedValueOnce([]);
+    vi.mocked(saveBlueprintValues).mockResolvedValueOnce(SAVED);
     wrapper.findComponent(SaveFooter).vm.$emit("save");
     await flushPromises();
     expect(saveBlueprintValues).toHaveBeenLastCalledWith({
@@ -320,5 +322,66 @@ describe("BlueprintValuesView: changed in Home Assistant meanwhile (0.17.3, Fund
     // The toast shows the text of the refusal (here without the catalog: its fallback)
     expect(useToastStore().toasts.filter((toast) => toast.tone === "error")).toHaveLength(1);
     expect(wrapper.findComponent(RecipeView).props("values")).toEqual({ wait: 2 });
+  });
+
+  // The rest of Fund 65: "Wert eintragen …" overwrote values changed in HA meanwhile, unseen
+  it("„Wert eintragen …“: the same, nothing moved, the save line says so, saving again moves", async () => {
+    moveToVersion.filling = { target: { domain: "automation", path: "demo/hall.yaml" }, number: 2 };
+    const wrapper = setUp();
+    await flushPromises();
+    wrapper.findComponent(RecipeView).vm.$emit("set-value", "wait", 2);
+    await flushPromises();
+    moveToVersion.finish.mockRejectedValueOnce(changedInHa());
+    vi.mocked(fetchBlueprintValues).mockResolvedValue(storedWith({ wait: 5 }));
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+
+    expect(moveToVersion.finish).toHaveBeenCalledWith({ wait: 2 }, { wait: 1 });
+    expect(wrapper.findComponent(RecipeView).props("values")).toEqual({ wait: 2 });
+    expect(footerNote(wrapper)).toBe(de.save.remoteChanged);
+    expect(useToastStore().toasts.filter((toast) => toast.tone === "error")).toEqual([]);
+
+    moveToVersion.finish.mockResolvedValueOnce(true);
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    expect(moveToVersion.finish).toHaveBeenLastCalledWith({ wait: 2 }, { wait: 5 });
+  });
+
+  it("„Wert eintragen …“ refused for another reason: a toast says why, the edits stay", async () => {
+    moveToVersion.filling = { target: { domain: "automation", path: "demo/hall.yaml" }, number: 2 };
+    const wrapper = setUp();
+    await flushPromises();
+    wrapper.findComponent(RecipeView).vm.$emit("set-value", "wait", 2);
+    await flushPromises();
+    moveToVersion.finish.mockRejectedValueOnce(new Error("offline"));
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+
+    expect(useToastStore().toasts.filter((toast) => toast.tone === "error")).toHaveLength(1);
+    expect(useDraftsStore().blueprintValues[ID]).toMatchObject({ value: { wait: 2 } });
+  });
+});
+
+/** Fund 81: a version saved in another tab moved it onto a frozen copy; the values landed there. */
+describe("BlueprintValuesView: saved on another version meanwhile (0.17.3, Fund 81)", () => {
+  async function saveAnswered(saved: SavedValues) {
+    const wrapper = setUp();
+    await flushPromises();
+    wrapper.findComponent(RecipeView).vm.$emit("set-value", "wait", 2);
+    await flushPromises();
+    vi.mocked(saveBlueprintValues).mockResolvedValueOnce(saved);
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    return useToastStore().toasts.map((toast) => toast.text);
+  }
+
+  it("the toast names the version the values landed on", async () => {
+    const texts = await saveAnswered({ ...SAVED, path: "demo/hall_v1.yaml", version: 1 });
+    expect(texts).toEqual(["Gespeichert, auf Version 1."]);
+  });
+
+  it("saved where it was: the toast stays as before", async () => {
+    const texts = await saveAnswered({ ...SAVED, version: 3 });
+    expect(texts).toEqual([de.blueprints.values.saved]);
   });
 });

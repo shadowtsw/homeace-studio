@@ -184,6 +184,25 @@ describe("BlueprintsService", () => {
     ]);
   });
 
+  // Fund 85 b: HA leaves a disabled automation out of the users; "Benutzt von" names it all the same
+  it("names a flow disabled in HA among the users of its file", async () => {
+    const { service } = setup();
+    const path = "demo/light_on_motion.yaml";
+
+    const list = await service.list([
+      { entityId: "automation.off", domain: "automation", path, reason: "disabled" },
+      {
+        entityId: "automation.gone",
+        domain: "automation",
+        path: "x/gone.yaml",
+        reason: "disabled",
+      },
+    ]);
+
+    expect(list.find((row) => row.path === path)?.users).toContain("automation.off");
+    expect(list.some((row) => row.path === "x/gone.yaml")).toBe(false);
+  });
+
   it("names the blueprint that is there already, and a free path next to it", async () => {
     const { service } = setup();
     const path = "imported/motion_light_now.yaml";

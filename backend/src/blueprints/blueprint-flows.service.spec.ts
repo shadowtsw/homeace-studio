@@ -12,6 +12,7 @@ import { FakeHa } from "../demo/fake-ha";
 import { FIELD_KIND } from "../core/blueprints/import/blueprintFormat";
 import type { Recipe } from "../core/blueprints/recipe/recipe";
 import type { EditorService } from "../editor/editor.service";
+import { FlowWriteGate } from "../editor/flow-write-gate";
 import type { FlowsService } from "../editor/flows.service";
 import type { EntriesService } from "../entries/entries.service";
 import { HA_COMMAND, HA_REST_PATH } from "../ha/ha.constants";
@@ -55,7 +56,11 @@ function setup() {
     editor as unknown as EditorService,
     entries as unknown as EntriesService,
     new FlowCheckService(repository),
-    new OwnLocksService(new MemoryOwnHistoryRepository(), editor as unknown as EditorService),
+    new OwnLocksService(
+      new MemoryOwnHistoryRepository(),
+      editor as unknown as EditorService,
+      new FlowWriteGate(),
+    ),
   );
   return { ha, rest: new DemoHaRestService(fake), service, flows, editor, entries, repository };
 }
@@ -331,12 +336,13 @@ describe("BlueprintFlowsService", () => {
   it("changes the values of a blueprint flow (A4), checked like new ones", async () => {
     const { service, editor } = setup();
 
-    const warnings = await service.changeValues({
+    const saved = await service.changeValues({
       entityId: "automation.terrace",
       values: { motion: MOTION, light: LIGHT, wait: 30 },
     });
 
-    expect(warnings).toEqual([]);
+    // No own blueprint: no version to name
+    expect(saved).toEqual({ warnings: [], path: expect.any(String) as string, version: null });
     expect(editor.saveBlueprintInput).toHaveBeenCalledWith({
       entityId: "automation.terrace",
       input: { motion: MOTION, light: LIGHT, wait: 30 },

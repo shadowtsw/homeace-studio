@@ -30,6 +30,7 @@ import type {
   ChangeValuesOptions,
   CreatedFromBlueprint,
   CreateFromBlueprintOptions,
+  SavedValues,
   ValueWarning,
 } from "./blueprint-flows.model";
 import { cleanValues } from "./blueprint-values";
@@ -121,17 +122,12 @@ export class BlueprintFlowsService {
    * Replaces all values of a flow made from a blueprint (A4). Saving ends a run in progress
    * (probe11/12). One write at a time with the own blueprint it runs on: a version saved in another
    * tab meanwhile moved it with the values read before (0.17.3, Fund 81); waiting, this save reads
-   * what that left.
+   * what that left, and answers the file it wrote onto with its version.
    *
    * @throws like {@link create}, and `BLUEPRINT_NOT_USED` for a flow of its own; ConflictException
    *   `FLOW_CHANGED_IN_HA` when HA's values are no longer `base` (key order aside), nothing written.
    */
-  async changeValues({
-    entityId,
-    values,
-    base,
-    user,
-  }: ChangeValuesOptions): Promise<ValueWarning[]> {
+  async changeValues({ entityId, values, base, user }: ChangeValuesOptions): Promise<SavedValues> {
     return this.locks.forFlow(entityId, async () => {
       const use = await this.editor.getBlueprintUse(entityId);
       // Someone else saved values since the page loaded them (HA, another tab): never overwrite that
@@ -151,7 +147,8 @@ export class BlueprintFlowsService {
           const flow = { domain: use.kind, recipe: checked.recipe, values: checked.values };
           throw await this.checks.explain({ error, ...flow, stored: use.stored, path });
         });
-      return checked.warnings;
+      const version = await this.locks.versionOf({ domain, path });
+      return { warnings: checked.warnings, path, version };
     });
   }
 

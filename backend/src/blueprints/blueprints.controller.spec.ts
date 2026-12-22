@@ -17,7 +17,7 @@ function setup() {
     delete: jest.fn().mockResolvedValue(undefined),
   };
   const own = { delete: jest.fn().mockResolvedValue(undefined) };
-  const standStill = { find: jest.fn().mockResolvedValue([]) };
+  const standStill = { uncounted: jest.fn().mockResolvedValue([]) };
   const marks = {
     marks: jest.fn().mockResolvedValue({ automation: new Map(), script: new Map() }),
   };
@@ -34,10 +34,10 @@ function setup() {
 
 describe("BlueprintsController", () => {
   describe("list", () => {
-    it("hands what stands still to the list and puts the version marks on the rows", async () => {
+    it("hands what stands still or is disabled to the list and puts the version marks on the rows", async () => {
       const { blueprints, standStill, marks, controller } = setup();
       const still = [{ entityId: "automation.a" }];
-      standStill.find.mockResolvedValue(still);
+      standStill.uncounted.mockResolvedValue(still);
       const mark = { number: 2, latest: 3, mainPath: "homeace/mine.yaml", name: "Mine" };
       marks.marks.mockResolvedValue({
         automation: new Map([["homeace/mine.yaml", mark]]),

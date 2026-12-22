@@ -217,8 +217,10 @@ kind, with ignore and restore. It reloads on mount. See [../features/checkup.md]
 
 - The search field is a `v-model` on `studio.search`; the filters go through `studio.selectScope` /
   `studio.toggleListScope`. Don't keep a copy in the component.
-- Arrow-key navigation is a `window` listener in `useListArrowKeys` (EntryList). It skips inputs and dialogs. New
-  keyboard-driven UI has to do the same.
+- Arrow-key navigation is a `window` listener in `useListArrowKeys` (EntryList). It skips dialogs and every key that
+  already belongs to someone (`isArrowKeyTaken` in `utils/keyboard.ts`: fields, the code editor, menus and lists to pick
+  from, a key a handler already used; Fund 108). New keyboard-driven UI has to do the same
+  ([layout → Keyboard](layout.md#keyboard)).
 - Drag sources show the closed hand through a class set on `pointerdown` and cleared on
   `pointerup`, `dragstart` and `dragend` (see `EntityListRow`), never through `:active`: Chromium
   keeps `:active` after a drag that is cancelled or dropped back on the row, so the closed hand stays.

@@ -13,6 +13,8 @@ export const MESSAGE_ID = {
   payloadTooLarge: "PAYLOAD_TOO_LARGE",
   internalError: "INTERNAL_ERROR",
   haTimeout: "HA_TIMEOUT",
+  /** HA could not be reached or hung up before answering (503; HaUnreachableError, Fund 85 c). */
+  haUnreachable: "HA_UNREACHABLE",
   /**
    * HA's answer to reading one automation or script was larger than the app reads (502, params
    * `maxMb`; HA_FLOW_ANSWER_MAX_BYTES): the text says to edit it in HA.

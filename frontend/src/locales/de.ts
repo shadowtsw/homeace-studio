@@ -2316,6 +2316,7 @@ export default {
       fixedAgain: "Wieder fester Wert",
       fromHelper: "aus „{name}“",
       helperNow: "aus dem Helfer, gerade {state}",
+      endlessLoop: "Ohne Bedingung: Home Assistant hört nach 10.000 Runden auf.",
       clear: "{name} leeren",
       more: "+ {count}",
       missing: "fehlt noch",
@@ -2503,6 +2504,7 @@ export default {
       foot: "Jedes Speichern gibt eine neue Nummer. Läuft eine Automation auf einer älteren Version, liegt diese als eigene Blueprint-Datei in Home Assistant und läuft auch ohne HomeAce.",
       restore: "Version {number} zurückholen …",
       restored: "Version {number} zurückgeholt",
+      changedOutside: "Die Datei wurde außerhalb von HomeAce geändert.",
       restoreOutside:
         "Die Datei wurde außerhalb von HomeAce geändert. Zurückholen setzt sie auf Version {number}.",
       madeFrom: "aus deiner Automation „{name}“ gemacht",
@@ -2572,6 +2574,8 @@ export default {
           "{names}: in Version {number} ein leerer Platz, wo jetzt feste Schritte stehen. Sie laufen nach dem Umstellen nicht mehr, bis du dort eigene einsetzt. Der Stand davor bleibt in den Versionen der Automation.",
         runningSave: "Läuft gerade: Speichern bricht den Durchlauf ab",
         runningMove: "Läuft gerade: Umstellen bricht den Durchlauf ab",
+        unknownKind:
+          "{names}: Home Assistant {version} kennt diese Art nicht | {names}: Home Assistant {version} kennt diese Arten nicht",
         stillUnfinished: "Steht still, weil Version {from} unfertig ist. Geht deshalb mit.",
         stillRefused:
           "Steht still, weil Home Assistant Version {from} hier nicht lädt. Geht deshalb mit.",
@@ -2619,6 +2623,7 @@ export default {
       save: "In HA speichern",
       saved: "In HA gespeichert.",
       awake: "Gespeichert, sie läuft wieder.",
+      savedOnVersion: "Gespeichert, auf Version {number}.",
       backToList: "Zurück zur Liste",
     },
     import: {

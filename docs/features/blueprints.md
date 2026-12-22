@@ -106,7 +106,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Backend: move a flow onto another blueprint file (three saves) | `EditorService.moveToBlueprint` |
 | Backend: switch a plain flow onto an own blueprint (check, three saves) | `OwnBlueprintsService.adoptFlow`, `EditorService.adoptBlueprint` |
 | Backend: home facts for `buildForm`, device list | `backend/src/lookups/home-facts.ts`, `home-facts.service.ts`, `devices.controller.ts` |
-| Backend: flows that stand still because of their blueprint (missing, broken, unfinished, asks more, refused; on but never starting, `fixedOnly`, 0.17.3) | `backend/src/blueprints/stand-still.ts`, `stand-still-why.ts` (which of them when the file is fine), `stand-still.service.ts`; used by `GET /api/blueprints` (`stand-still-rows.ts`) and the check-up |
+| Backend: flows that stand still because of their blueprint (missing, broken, unfinished, asks more, refused; on but never starting, `fixedOnly`, 0.17.3); flows disabled in HA, which HA does not name as users (Fund 85 b) | `backend/src/blueprints/stand-still.ts`, `stand-still-why.ts` (which of them when the file is fine), `stand-still.service.ts`, `disabled-flows.ts`; used by `GET /api/blueprints` (`stand-still-rows.ts`), `usersOn` and the check-up (standing still only) |
 | Backend: whether HA would load a flow, and why not (0.17.2) | `flow-check.service.ts`, what HA does not check `trigger-variables.ts`; for everyone on an own blueprint `own/own-users.ts`; moving those that stay, all or none `own/own-switch.ts`; the frozen copies `own/own-copies.service.ts` |
 | Demo: blueprint files and HA's `blueprint/*` answers | `backend/src/demo/demo-blueprints.ts`, `demo/fake-ha/blueprints.ts` (also: a blueprint flow is refused without a required value and handed out filled in, like HA) |
 
@@ -165,7 +165,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" with "Rückgängig" (`restoreCopies`) | `stores/blueprintVersionsStore.ts` (its types in `types/blueprintVersions.ts`); the head's line while filling in: `components/blueprints/versions/BlueprintFillingNote.vue` |
 | "Löschen" of a blueprint (R36-12): question, reason before the click, after deleting | `stores/blueprintDeleteStore.ts`, `components/blueprints/BlueprintDeleteDialog.vue` (mounted in `StudioDialogs.vue`), button in `BlueprintDetail.vue`, `blueprintMenuOf` in `composables/contextMenu/useStudioContextMenu.ts` (`CONTEXT_KIND.blueprint` on the rows of `BlueprintList.vue`), `canDeleteBlueprint` / `blockingUsers` in `utils/blueprints/blueprintList.ts`; backend `OwnBlueprintsService.delete` / `restoreCopy` |
 | "Für welche Automationen soll Version N gelten?" (save and move): rows, hints, picks | `components/blueprints/VersionTargetDialog.vue`, `utils/blueprints/versionTargets.ts`; save in `BlueprintDetail.vue` through `composables/blueprints/useOwnSave.ts` (`askSave`), what it changes against the file now (R36-1) in `useFileChanges.ts`, move in `BlueprintMoveDialog.vue` (mounted in `StudioDialogs.vue`) |
-| Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue` (on the shared frame `versions/VersionDialogFrame.vue`; versions read by `useOwnVersionRecipes`), `utils/blueprints/recipeVersionLines.ts`; the restored draft in `ownBlueprintStore.restoreInto`, against a file changed outside in `useOutsideFile` (Fund 96) |
+| Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue` (on the shared frame `versions/VersionDialogFrame.vue`; versions read by `useOwnVersionRecipes`), `utils/blueprints/recipeVersionLines.ts`; the restored draft in `ownBlueprintStore.restoreInto`, against a file changed outside in `useOutsideFile` (`outsideFileOf`, also for the tab; Fund 96) |
 | Frozen copies folded into their blueprint's row (`older`), `byUser` still per file | `foldCopies` in `utils/blueprints/blueprintList.ts`, `stores/blueprintsStore.ts` (`allRows`, `rows`) |
 | "Aus Blueprint: X · Version 2, es gibt Version 3" and "Auf Version N umstellen …" in the automation | `EntryDetailHeader.vue`; the list row's mark and tooltip in `EntryListRowName.vue` |
 | "Auf älteren Versionen" in "Benutzt von" | `BlueprintUsers.vue` |
@@ -284,7 +284,11 @@ FLOW_CHANGED_IN_HA`; the page loads HA's values quietly, the edits stay, and the
 `save.remoteChanged` ("Inzwischen in Home Assistant geändert. Speichern überschreibt das.") instead of
 a toast. The next save sends HA's values as `base` and overwrites on purpose. The same note shows
 before the click when the page loaded HA's newer values onto a kept draft. "Wert eintragen …" (the
-move) sends no `base`.
+move, `POST …/flows/:entityId/move`) sends the same `base` since the rest of Fund 65 (0.17.3):
+`moveFlow` refuses the same way before anything moves, `blueprintVersionsStore.finishFilling` throws
+every refusal and stays filling, and `useValuesSave` says it like a save of values (the save line, or a
+toast with the reason). The move dialog's own "Umstellen" (`confirmMove`) reads the values just before
+it moves and sends them as `base`; a change in between stops it with the refusal's toast.
 
 **Own steps in a place** (point 6, A3 and A4): `RecipeView` while filling in hands `SlotLane` to
 the slot block (`RECIPE_MARKS.slotLane`). The lane builds a small flow of its own from the place's
@@ -588,8 +592,10 @@ HomeAce"; any version that differs from the file, the newest too, can be brought
 line „Die Datei wurde außerhalb von HomeAce geändert. Zurückholen setzt sie auf Version {n}.“ in
 front of the button (the dialog's note style, `version-dialog__keep`). The draft then starts from
 the file (`base`, `baseHash`), so the newest version is a change to save; saving keeps the file's
-state as a version of its own first (`outside` in the plan), as after any change outside. Not done:
-the tab "Versionen" still tags the newest version „= jetzt“ while the file differs.
+state as a version of its own first (`outside` in the plan), as after any change outside. The tab
+"Versionen" follows the same rule (`outsideFileOf`, one source for both; Session 144): changed
+outside, no version is tagged „= jetzt“, and the line „Die Datei wurde außerhalb von HomeAce
+geändert.“ stands on top (`blueprints.versions.changedOutside`). Opening the tab reads the file again.
 
 ## Deleting a blueprint
 
@@ -1000,7 +1006,17 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   automation onto the frozen copy with the values it had read first, and both tabs said
   "gespeichert" (`two-windows.mjs`, Session 128). Now the values wait and land on the file the
   automation runs on afterwards; when the save changed them (going along, moved forward), the guard
-  of Fund 65 refuses with "Inzwischen in Home Assistant geändert …".
+  of Fund 65 refuses with "Inzwischen in Home Assistant geändert …". When they landed on another
+  file (a frozen copy), `PUT …/values` answers its `path` and `version` (`OwnLocksService.versionOf`)
+  and the toast says "Gespeichert, auf Version {n}." instead of "In HA gespeichert."
+  (`useValuesSave`, `blueprints.values.savedOnVersion`); no dialog.
+  **Renaming an automation or script on it waits too** (0.17.3, Fund 99): renaming writes `alias` into
+  the config (Fund 104), and the move wrote the config back it had read before, so a rename in the
+  same quarter second was gone while both said "gespeichert" (`two-windows.mjs`, race 4).
+  `EntriesService.update` runs both steps of a new name (config, then HA's display name) through
+  `FlowWriteGate` (`editor/flow-write-gate.ts`, in the editor module so the entries module needs no
+  import of the blueprint module); `OwnLocksService` sets it to `forFlowIfAny` on start. A flow on no
+  own blueprint, a helper, a scene, or a change without a new name does not wait.
 - **Nothing drops out unannounced** (owner 10.12.): `…/own/plan` names the versions the size limit
   would drop (`dropping`), the app says so above the save button and in the version dialog, and
   `PUT …/own` drops exactly those (`allowDrop`, `withoutVersions`), else `409
@@ -1166,7 +1182,10 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   and loading; the check "Unfinished steps" in `scripts/ha-check/checks-unfinished.mjs` repeats it):
   an action without data, an empty text, `at: null` and an empty `target` are fine, so is a `repeat`
   with `while` or `until` without conditions (null or `[]`; HA stops a `while` after 10 000 rounds,
-  0.17.3, Fund 85; `count` and `for_each` as null HA refuses), a kind nobody lists
+  0.17.3, Fund 85; a place for own conditions that is a `while` and stays empty says so on its tile,
+  "Ohne Bedingung: Home Assistant hört nach 10.000 Runden auf.", `isEndlessLoopPlace` in
+  `utils/blueprints/endlessLoop.ts`, Fund 85 d; an empty `until` runs once and says nothing, like the
+  flow editor; `count` and `for_each` as null HA refuses), a kind nobody lists
   says nothing, and a step switched off counts, since HA refuses it as well. Kinds HA describes itself
   are read from its catalog (`catalogNeeds`: required fields without a default, the target). In the
   app `useOwnBlocked` greys "Speichern" out and names the step ("Im Ablauf ist „Template“ noch nicht
@@ -1272,8 +1291,16 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   enable, 0, false, no, off, disable; `icon` a text with ":" and no space after stripping (a list is
   left to HA); `fields` a mapping of mappings with only name, description, example (texts), default,
   advanced, required (`cv.boolean`) and a selector that is a mapping of exactly one kind. Which kinds
-  of selector there are and what each takes grows with HA's version, so that stays HA's to judge
-  (`{ nope: {} }` is still saved and not run). They go the same ways as `mode` and `max`: the row
+  of selector there are and what each takes grows with HA's version, so a kind is never refused:
+  `{ nope: {} }` is still saved and HA does not set the script up. Since Fund 93 (0.17.3, owner's
+  choice) the row says it, the row stays pickable: "„nope“: Home Assistant 2026.12 kennt diese Art
+  nicht" (`unknownKinds` of `/own/plan` and `/own/behind`, `unknownKindsOf` in `own/own-plan.ts`,
+  `TARGET_HINT.unknownKind`). The known kinds are a fixed list, `HA_SELECTOR_KINDS` in
+  `core/blueprints/import/haSelectorKinds.ts` (46, read from `SELECTORS` in HA 2026.12.3's
+  container), so the answer never depends on the home's state; HA has no way to ask for them. The
+  version in the sentence is the one the list is from (`HA_SELECTOR_KINDS_FROM`), not the running
+  HA's. `scripts/ha-check/blueprint-schema.mjs` reads the same list and names new kinds in the HA
+  release check. They go the same ways as `mode` and `max`: the row
   stays ("Bleibt auf Version 2: „Start“ ergibt als Zustand beim Start „maybe“, Home Assistant verlangt
   an oder aus (true/false, on/off, yes/no, 1/0)"), and a write gets `422
   BLUEPRINT_RUN_MAX_EXCEEDED_INVALID`, `BLUEPRINT_TRACE_INVALID`, `BLUEPRINT_INITIAL_STATE_INVALID`,
@@ -1312,6 +1339,21 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **HA 2025.8 does not count a flow it could not load as a user** of its blueprint (`search/related`,
   `blueprint/delete`); 2026 does. `usersOn` (`own-blueprints.service.ts`) and the list add those
   standing still, so the dialog, "Benutzt von" and deleting are right on both.
+- **HA never counts a flow disabled in HA** (registry `disabled_by`; HA does not set it up, so
+  `search/related` and `blueprint/delete` leave it out; 0.17.3, Fund 85 b). `disabled-flows.ts` reads them
+  from the registry and their stored config (only the registry decides, on or off plays no part),
+  `BlueprintStandStillService.disabled()` once per snapshot (`PerSnapshot`, `snapshot/per-snapshot.ts`),
+  `uncounted()` = standing still + disabled for `usersOn` and the list (never the check-up). So the save
+  dialog lists it ("deaktiviert" after the folder, `userStateKey` in `utils/blueprints/ownUsers.ts`, the
+  word of the entry head's badge), it may stay or go along like any other, deleting a file it runs on is
+  refused, and "Datei entfernen" is not offered for its copy. A disabled flow on a missing file gets no
+  row of its own. `GET /api/blueprints/users` stays HA's answer. The fake HA leaves them out like HA.
+  HA's `automation/config` / `script/config` do not find a disabled flow either (seen on 2026.12.3: the
+  plan answered `FLOW_GONE`); `EditorService.requireStoredFlow` (and with it `getBlueprintUse`, moving,
+  values, renaming, deleting) then reads it from its file by the registry's unique ID
+  (`editor/disabled-stored.ts`). `getFlow` (the editor) still asks HA only. The fake HA still answers
+  `automation/config` for a disabled flow, so only the unit test (`flow-gone.spec.ts`) and the lab check
+  (`gegenpruefung-0.17.2/s144-fund85b-deaktiviert.mjs`) catch it.
 - **Formulas and bridged values stay open** (`fixPlace` → `formulaNotReplaced`): a template reads
   them by name, fixing would leave the template reading nothing. Things and slots stay open too
   (`fixLockOf`); the switch names why.

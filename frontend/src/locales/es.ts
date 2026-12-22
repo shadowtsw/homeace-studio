@@ -2307,6 +2307,7 @@ const es: MessageSchema = {
       fixedAgain: "De nuevo un valor fijo",
       fromHelper: "de «{name}»",
       helperNow: "del ayudante, ahora {state}",
+      endlessLoop: "Sin condición: Home Assistant se detiene tras 10.000 vueltas.",
       clear: "Vaciar {name}",
       more: "+ {count}",
       missing: "todavía falta",
@@ -2490,6 +2491,7 @@ const es: MessageSchema = {
       foot: "Cada guardado da un número nuevo. Si una automatización funciona con una versión más antigua, esa versión queda en Home Assistant como archivo de blueprint propio y funciona también sin HomeAce.",
       restore: "Recuperar la versión {number} …",
       restored: "Versión {number} recuperada",
+      changedOutside: "El archivo se cambió fuera de HomeAce.",
       restoreOutside:
         "El archivo se cambió fuera de HomeAce. Recuperar lo devuelve a la versión {number}.",
       madeFrom: "hecho a partir de tu automatización «{name}»",
@@ -2559,6 +2561,8 @@ const es: MessageSchema = {
           "{names}: la versión {number} tiene un hueco vacío donde ahora hay pasos fijos. Tras cambiar ya no se ejecutan hasta que pongas los tuyos ahí. El estado anterior queda en las versiones de la automatización.",
         runningSave: "En marcha: guardar interrumpe la ejecución",
         runningMove: "En marcha: pasar interrumpe la ejecución",
+        unknownKind:
+          "{names}: Home Assistant {version} no conoce este tipo | {names}: Home Assistant {version} no conoce estos tipos",
         stillUnfinished: "Parada porque la versión {from} está sin terminar; por eso pasa también.",
         stillRefused:
           "Parada porque Home Assistant no carga aquí la versión {from}; por eso pasa también.",
@@ -2606,6 +2610,7 @@ const es: MessageSchema = {
       save: "Guardar en HA",
       saved: "Guardado en HA.",
       awake: "Guardado, vuelve a funcionar.",
+      savedOnVersion: "Guardado, en la versión {number}.",
       backToList: "Volver a la lista",
     },
     import: {

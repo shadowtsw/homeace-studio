@@ -12,6 +12,8 @@ export const CATALOG_RU: Catalog = {
   INTERNAL_ERROR: "Произошла непредвиденная ошибка.",
   HA_TIMEOUT:
     "Home Assistant не ответил вовремя. Перезагрузите, чтобы увидеть, получилось ли всё же.",
+  HA_UNREACHABLE:
+    "Home Assistant был ненадолго недоступен. Перезагрузите, чтобы увидеть, получилось ли всё же; если нет, попробуйте ещё раз.",
   HA_ANSWER_TOO_LARGE:
     "Ответ Home Assistant слишком большой (больше {maxMb} МБ), поэтому HomeAce не открывает эту логику. Измените её прямо в Home Assistant.",
   HA_ANSWER_TOO_LARGE_GENERAL:

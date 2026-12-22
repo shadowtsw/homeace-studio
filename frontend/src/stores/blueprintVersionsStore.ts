@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
+import type { Raw } from "@/core/blueprints/import/tree";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { i18n } from "@/i18n";
 import {
@@ -189,6 +190,8 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
           entityId,
           number: current.number,
           values: valuesFor(values, next),
+          // Changed in HA between reading and moving: nothing moved, the toast says it (Fund 65)
+          base: values,
         });
         moved += 1;
         if (done.unusedCopy) left.add(done.unusedCopy);
@@ -307,32 +310,22 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
     filling.value = null;
   }
 
-  /** Saving the values entered for the newest version moves the automation onto it. */
-  async function finishFilling(values: Record<string, unknown>): Promise<boolean> {
+  /**
+   * Saving the values entered for the newest version moves the automation onto it. A refusal throws
+   * and it stays filling: the page says why, like for any save of values (`base`: Fund 65).
+   */
+  async function finishFilling(values: Raw, base?: Raw): Promise<boolean> {
     const current = filling.value;
     if (!current) return false;
     isBusy.value = true;
     try {
-      const done = await moveToVersion({
-        entityId: current.entityId,
-        number: current.number,
-        values,
-      });
+      const { entityId, number, target } = current;
+      const done = await moveToVersion({ entityId, number, values, base });
       filling.value = null;
-      movedToast({
-        target: current.target,
-        entityIds: [current.entityId],
-        number: current.number,
-        left: new Set(done.unusedCopy ? [done.unusedCopy] : []),
-      });
-      await refresh(current.target);
+      const left = new Set(done.unusedCopy ? [done.unusedCopy] : []);
+      movedToast({ target, entityIds: [entityId], number, left });
+      await refresh(target);
       return true;
-    } catch (error) {
-      toasts.show({
-        text: messages.textFor({ error, fallback: t("blueprints.versions.moveFailed") }),
-        tone: "error",
-      });
-      return false;
     } finally {
       isBusy.value = false;
     }

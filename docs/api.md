@@ -8,7 +8,14 @@ Errors every route can send: an unexpected one is `500 INTERNAL_ERROR` (logged, 
 Home Assistant gives no answer within 15 s (`HA_REQUEST_TIMEOUT_MS`, WebSocket or REST) the answer
 is `504 HA_TIMEOUT` instead ("Home Assistant antwortet nicht rechtzeitig …", a warning in the log):
 HA may still have done it, so the text says to reload and look (`HaTimeoutError` in `ha/`, mapped
-in `common/api/api-exception.filter.ts`). When HA's answer is larger than the app reads (64 MB; 8 MB
+in `common/api/api-exception.filter.ts`). When HA cannot be reached or hangs up before answering
+(HA restarts: the WebSocket closes with commands open, a REST request is refused or dropped, or the
+Supervisor's proxy answers 502/503) the answer is `503 HA_UNREACHABLE` ("Home Assistant war kurz
+nicht erreichbar. Ob es trotzdem geklappt hat, siehst du nach dem Neuladen; sonst bitte noch
+einmal.", a warning in the log; `HaUnreachableError`; 0.17.3, Fund 85 c, before `500
+INTERNAL_ERROR`). It does not say "nothing saved": a request sent before the drop may have been done,
+and a save of several steps (config, then name; a blueprint, then the automations on it) its first
+ones. When HA's answer is larger than the app reads (64 MB; 8 MB
 for one automation, script or blueprint, [architecture.md](architecture.md#backend-modules)) it is
 `502 HA_ANSWER_TOO_LARGE` with `params.maxMb` ("Die Antwort von Home Assistant ist zu groß (über
 {maxMb} MB). HomeAce öffnet diesen Ablauf deshalb nicht; bearbeite ihn direkt in Home Assistant.", a
@@ -1119,7 +1126,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 
 - `GET /api/blueprints` → `[{ domain, path, name, description, author, sourceUrl, inputCount, isOwn,
   error, users }]` for both domains, sorted by name; `users` are the entity IDs made from it (as
-  `/users`, plus those standing still on it, which HA 2025.8 does not count), so the list needs no
+  `/users`, plus those standing still on it, which HA 2025.8 does not count, and those disabled in HA,
+  which HA never counts; 0.17.3, Fund 85 b), so the list needs no
   request per row. Texts are plain text (tags and invisible characters
   removed), `sourceUrl` only http(s) and cut like below, `isOwn` for `homeace/…`, `error` is HA's reason when it cannot
   load the file. A file that is gone but still named by unavailable flows gets a row of its own after
@@ -1227,7 +1235,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 - `GET /api/blueprints/flows/:entityId/values` → `{ domain, path, values }` as stored;
   `400 BLUEPRINT_NOT_USED` for a flow of its own.
 - `PUT /api/blueprints/flows/:entityId/values` `{ values, base? }` replaces all values (A4,
-  `BLUEPRINT_VALUES_SAVED`) → `warnings`; checked like `POST`; a description the stored values
+  `BLUEPRINT_VALUES_SAVED`) → `{ warnings, path, version }`: `path` the blueprint file the values
+  landed on, `version` its number in the own blueprint's history (null on one not own or with no
+  history; 0.17.3, Fund 81); checked like `POST`; a description the stored values
   already have stays as it is. The rest of the stored flow stays, own
   keys too. HA reloads the flow, which ends a run in progress: the app says so before.
   `base` (0.17.3, Fund 65, optional): GET's `values` the edits started from. When HA's stored values
@@ -1278,6 +1288,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   about each one (0.17.2, Fund 74), and a row has `refusal` (HA's reason it would not load it on the new
   version, else `null`), `stuck` (HA's reason it does not load it on the version so far, else `null`:
   it stands still and goes along) and, when HomeAce found the refusal itself, `why`
+  (see below). Asked or not, a row has `unknownKinds` when the script's `fields` hold a kind of
+  selector HA 2026.12 does not know (`["nope"]`, 0.17.3, Fund 93): said in the row, never refused;
+  missing when none. `why`
   (`{ kind: "fixedOnly", name, reason }` or `{ kind: "runSetting", setting, value, name }`, 0.17.3,
   Fund 79) so the dialog says it in its words; `503 BLUEPRINT_NOT_CHECKED` when HA does not answer. `next`: the number the new version gets. `outside`: the number
   the file state gets when the main file was changed outside HomeAce since HomeAce last wrote it
@@ -1297,8 +1310,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   for each automation on an older version (a frozen copy): the version it runs on, and, against the
   newest, the same `missing` / `unused` as `/own/plan`. `refusal`: why its triggers would never be set
   up there (a trigger reads a helper's formula, 0.17.2, Fund 77) or HA would not take its `mode` /
-  `max` (0.17.3, Fund 79), with `why` as in `/own/plan`, else null; HA is not asked. Saves no
-  blueprint.
+  `max` (0.17.3, Fund 79), with `why` as in `/own/plan`, else null; HA is not asked. `unknownKinds`
+  as in `/own/plan`. Saves no blueprint.
 - **A version file that cannot be read** (empty, cut off, no gzip, no history of this blueprint
   inside): every call that needs the history (`/own/versions`, `/own/version`, `/own/behind`,
   `/own/plan`, `PUT /own`, moving, adopting, deleting, and a frozen copy of it that would get a
@@ -1343,12 +1356,13 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   `allowUnreadable` is not true: the app sends it only after the plan's notice was shown.
   Every automation in `stayOn` is read first; one HomeAce cannot move (`400 FLOW_NOT_EDITABLE`, a YAML
   package) refuses the whole save before anything is written.
-- `POST /api/blueprints/flows/:entityId/move` `{ number, values }` puts an automation on an own blueprint
+- `POST /api/blueprints/flows/:entityId/move` `{ number, values, base? }` puts an automation on an own blueprint
   onto a newer version (`BLUEPRINT_MOVED`) → `{ warnings, unusedCopy }`. Values are checked like
   `POST /api/blueprints/flows`, the descriptions of own steps in a place too (a description its stored
   values have stays; review 16.12., finding 11); `unusedCopy` names the frozen copy it left when nothing uses it any
   more (the app offers to remove it). `400 BLUEPRINT_VERSION_INVALID` for the same or an older
-  version, or one no file holds.
+  version, or one no file holds. `base` as for `PUT …/values` (0.17.3, rest of Fund 65: "Wert eintragen …"):
+  HA has other values than the edits started from → `409 FLOW_CHANGED_IN_HA`, nothing moved.
 - `POST /api/blueprints/own/copy` `{ domain, path, number, language? }` writes the frozen copy of version
   `number` of the main file `path` again from the stored version ("Rückgängig" after "Datei
   entfernen") → `{ path }` (`BLUEPRINT_COPY_RESTORED`), under its old name when that is free; nothing

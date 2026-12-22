@@ -1,6 +1,6 @@
 import type { Component, InjectionKey, Ref } from "vue";
 
-import type { Ingredient } from "@/core/blueprints/recipe/recipe";
+import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import type { ChipEdit, DisplayBlock } from "@/types/editor";
 
 /**
@@ -86,6 +86,8 @@ export const SLOT_STEPS: InjectionKey<SlotSteps> = Symbol("slotSteps");
 export type TilePlaces = {
   has: (key: string) => boolean;
   jump: (key: string) => void;
+  /** The recipe shown, for what a place means where it stands (an empty "solange", Fund 85 d). */
+  recipe?: () => Recipe;
 };
 
 export const TILE_PLACES: InjectionKey<TilePlaces> = Symbol("tilePlaces");

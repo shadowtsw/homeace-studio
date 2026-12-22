@@ -8,6 +8,7 @@ import {
 } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { refuseIfChangedInHa } from "src/common/api/save-guard";
 import {
   blueprintPathInvalid,
   blueprintRefused,
@@ -385,26 +386,25 @@ export class OwnBlueprintsService {
    * like new ones; the automation's state before is kept as a version first.
    *
    * @throws BadRequestException `BLUEPRINT_VERSION_INVALID` for the same or an older version, or
-   *   one no file holds any more; NotFoundException `VERSION_NOT_FOUND`.
+   *   one no file holds any more; NotFoundException `VERSION_NOT_FOUND`; ConflictException
+   *   `FLOW_CHANGED_IN_HA` when HA's values are no longer `base`, nothing moved (Fund 65).
    */
-  async moveFlow({ entityId, number, values, user }: MoveFlowOptions): Promise<MovedFlow> {
+  async moveFlow({ entityId, number, values, base, user }: MoveFlowOptions): Promise<MovedFlow> {
     return this.locks.forFlow(entityId, async () => {
       const use = await this.editor.getBlueprintUse(entityId);
+      // The same guard as "Werte ändern": values changed in HA meanwhile are never overwritten unseen
+      refuseIfChangedInHa({ entityId, base, current: use.input });
       let history: OwnHistory | null = null;
       const now = { domain: use.kind, path: use.path };
       if (isOwnPath(use.path)) history = await historyOfFile(this.histories, now);
       const from = history ? versionOfPath(history, use.path) : null;
 
-      if (!history || !from) {
-        throw blueprintVersionInvalid(number);
-      }
+      if (!history || !from) throw blueprintVersionInvalid(number);
 
       const target = requireVersion(history, number);
       const targetPath = target === latestVersion(history) ? history.path : target.copyPath;
 
-      if (target.number <= from.number || !targetPath) {
-        throw blueprintVersionInvalid(number);
-      }
+      if (target.number <= from.number || !targetPath) throw blueprintVersionInvalid(number);
 
       // Its own keys stay on the new file (`moveToBlueprint`), so they count as in HA (Fund 87)
       const file = { domain: use.kind, path: targetPath, stored: use.stored };
@@ -662,9 +662,9 @@ export class OwnBlueprintsService {
     };
   }
 
-  /** Everyone on a file, also who stands still on it and on one that is gone (own-in-use.ts). */
+  /** Everyone on a file, also who stands still or is disabled, on one that is gone too (own-in-use). */
   private async usersOn(ref: BlueprintRef): Promise<string[]> {
-    const standing = await this.standStill.find();
+    const standing = await this.standStill.uncounted();
     const users = await this.blueprints.users(ref).catch((error: unknown) => {
       if (error instanceof NotFoundException) return [];
       throw error;

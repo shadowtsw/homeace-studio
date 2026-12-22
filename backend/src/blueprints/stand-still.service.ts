@@ -1,20 +1,23 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 
-import type { BlueprintDomain } from "../core/blueprints/import/blueprintFormat";
 import { EDITOR_REPOSITORY } from "../editor/editor.constants";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import { HomeSnapshotService, type HomeSnapshot } from "../snapshot/home-snapshot.service";
+import { PerSnapshot } from "../snapshot/per-snapshot";
 import { isRecord, type Raw } from "../core/blueprints/import/tree";
 import type { Recipe } from "../core/blueprints/recipe/recipe";
 import { BLUEPRINT_DOMAINS, BLUEPRINT_REPOSITORY } from "./blueprints.constants";
 import { BlueprintsService } from "./blueprints.service";
+import { disabledFlowsOf, flowDomainOf as domainOf } from "./disabled-flows";
 import { FlowCheckService } from "./flow-check.service";
 import type { BlueprintRepository } from "./repositories/blueprint.repository";
 import {
   blueprintPathOf,
   STAND_STILL_REASON,
   standStillOf,
+  type DisabledFlow,
   type StandStill,
+  type UncountedFlow,
   type UnavailableBlueprintFlow,
 } from "./stand-still";
 import { whyStill } from "./stand-still-why";
@@ -26,12 +29,16 @@ const UNAVAILABLE = "unavailable";
  * Automations and scripts that stand still because of their blueprint (0.17: the list's "fehlt",
  * the check-up card "Steht still"). Unavailable flows: their stored config (automations.yaml /
  * scripts.yaml) names the blueprint even when HA cannot set them up. And automations HA shows as on
- * that never start, because a trigger reads a helper (0.17.3, Fund 80, `fixedOnly`).
+ * that never start, because a trigger reads a helper (0.17.3, Fund 80, `fixedOnly`). Beside them,
+ * for the users of a file only: the flows disabled in HA (Fund 85 b, `disabled`).
  */
 @Injectable()
 export class BlueprintStandStillService {
   private readonly logger = new Logger(BlueprintStandStillService.name);
-  private found: { snapshot: HomeSnapshot; result: Promise<StandStill[]> } | null = null;
+  private readonly still = new PerSnapshot((snapshot) => this.read(snapshot));
+  private readonly off = new PerSnapshot((snapshot) =>
+    disabledFlowsOf(snapshot.registry, this.editor),
+  );
 
   constructor(
     private readonly snapshots: HomeSnapshotService,
@@ -43,16 +50,18 @@ export class BlueprintStandStillService {
 
   /** The same snapshot gives the same answer; read once. */
   async find(): Promise<StandStill[]> {
-    const snapshot = await this.snapshots.get();
-    if (this.found?.snapshot !== snapshot) {
-      const result = this.read(snapshot);
-      this.found = { snapshot, result };
-      // A failed read is not kept; the next call tries again
-      result.catch(() => {
-        if (this.found?.result === result) this.found = null;
-      });
-    }
-    return this.found.result;
+    return this.still.of(await this.snapshots.get());
+  }
+
+  /** Flows on a blueprint that are disabled in HA (`disabled-flows.ts`); read once per snapshot. */
+  async disabled(): Promise<DisabledFlow[]> {
+    return this.off.of(await this.snapshots.get());
+  }
+
+  /** Both, for the users of a file: HA names neither of them. */
+  async uncounted(): Promise<UncountedFlow[]> {
+    const [still, off] = await Promise.all([this.find(), this.disabled()]);
+    return [...still, ...off];
   }
 
   private async read(snapshot: HomeSnapshot): Promise<StandStill[]> {
@@ -154,11 +163,4 @@ export class BlueprintStandStillService {
       return null;
     }
   }
-}
-
-function domainOf(entityId: string): BlueprintDomain | null {
-  const domain = entityId.split(".")[0];
-  return (BLUEPRINT_DOMAINS as readonly string[]).includes(domain)
-    ? (domain as BlueprintDomain)
-    : null;
 }

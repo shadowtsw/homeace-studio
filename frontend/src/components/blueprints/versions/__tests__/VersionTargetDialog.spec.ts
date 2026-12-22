@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
+import { useEntriesStore } from "@/stores/entriesStore";
+import type { Entry } from "@/types/entry";
 import { TARGET_HINT, type PlanNotice, type TargetRow } from "@/utils/blueprints/versionTargets";
 
 import VersionTargetDialog from "../VersionTargetDialog.vue";
@@ -62,6 +64,23 @@ describe("VersionTargetDialog (Für welche Automationen soll Version N gelten?)"
     expect(keller).toContain("hat in Version 3 keine Wirkung mehr");
     expect(keller).toContain("Läuft gerade: Speichern bricht den Durchlauf ab");
     expect(wrapper.find("[data-version-fill]").exists()).toBe(false);
+  });
+
+  // Fund 85 b: an automation disabled in HA is in the list, with the app's word for it
+  it("names an automation disabled in HA, one switched off and one standing still", () => {
+    const entry = (entityId: string, more: Partial<Entry>) =>
+      ({ entityId, name: entityId, kind: "automation", categoryPath: "Haus", ...more }) as Entry;
+    useEntriesStore().entries = [
+      entry("automation.oben", { isDisabled: true, state: "unavailable" }),
+      entry("automation.unten", { state: "off" }),
+      entry("automation.keller", { state: "unavailable" }),
+    ];
+    const wrapper = setup("save");
+    const sub = (id: string) => wrapper.find(`[data-version-row="${id}"] small`).text();
+
+    expect(sub("automation.oben")).toBe("Haus · deaktiviert");
+    expect(sub("automation.unten")).toBe("Haus · ausgeschaltet");
+    expect(sub("automation.keller")).toBe("Haus · steht still");
   });
 
   it("saves with none picked, so all stay on the version so far", async () => {
@@ -233,6 +252,33 @@ describe("VersionTargetDialog (Für welche Automationen soll Version N gelten?)"
       expect(row).toContain(`Bleibt auf Version 2: ${text}`);
       expect(row).not.toContain(`${setting}: …`);
     }
+  });
+
+  it("says a kind of selector HA does not know in the row, and the row can still be picked (Fund 93)", async () => {
+    const wrapper = setup("save");
+    await wrapper.setProps({
+      rows: [
+        {
+          entityId: "script.a",
+          from: 2,
+          hints: [{ kind: TARGET_HINT.unknownKind, names: ["nope"] }],
+          canPick: true,
+        },
+        {
+          entityId: "script.b",
+          from: 2,
+          hints: [{ kind: TARGET_HINT.unknownKind, names: ["nope", "nada"] }],
+          canPick: true,
+        },
+      ],
+    });
+
+    const row = wrapper.find('[data-version-row="script.a"]');
+    expect(row.text()).toContain("„nope“: Home Assistant 2026.12 kennt diese Art nicht");
+    expect((row.find("input").element as HTMLInputElement).disabled).toBe(false);
+    expect(wrapper.find('[data-version-row="script.b"]').text()).toContain(
+      "„nope“, „nada“: Home Assistant 2026.12 kennt diese Arten nicht",
+    );
   });
 
   it("says why a value needs to be fixed instead of HA's English sentence (0.17.3, Fund 83)", async () => {

@@ -11,6 +11,8 @@ export const CATALOG_EN: Catalog = {
   PAYLOAD_TOO_LARGE: "This is too large to send.",
   INTERNAL_ERROR: "An unexpected error occurred.",
   HA_TIMEOUT: "Home Assistant did not answer in time. Reload to see whether it worked anyway.",
+  HA_UNREACHABLE:
+    "Home Assistant was briefly unreachable. Reload to see whether it worked anyway; if not, please try again.",
   HA_ANSWER_TOO_LARGE:
     "Home Assistant's answer is too large (over {maxMb} MB), so HomeAce does not open this flow. Edit it directly in Home Assistant.",
   HA_ANSWER_TOO_LARGE_GENERAL:

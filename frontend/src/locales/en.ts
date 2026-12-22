@@ -2282,6 +2282,7 @@ const en: MessageSchema = {
       fixedAgain: "Fixed value again",
       fromHelper: "from “{name}”",
       helperNow: "from the helper, now {state}",
+      endlessLoop: "Without a condition: Home Assistant stops after 10,000 rounds.",
       clear: "Clear {name}",
       more: "+ {count}",
       missing: "still missing",
@@ -2463,6 +2464,7 @@ const en: MessageSchema = {
       foot: "Every save gives a new number. When an automation runs on an older version, that version is kept as a blueprint file of its own in Home Assistant and runs without HomeAce too.",
       restore: "Restore version {number} …",
       restored: "Version {number} restored",
+      changedOutside: "The file was changed outside HomeAce.",
       restoreOutside:
         "The file was changed outside HomeAce. Restoring sets it back to version {number}.",
       madeFrom: "made from your automation “{name}”",
@@ -2530,6 +2532,8 @@ const en: MessageSchema = {
           "{names}: version {number} has an empty place where fixed steps are now. After moving they no longer run until you put your own there. The state before stays in the automation's versions.",
         runningSave: "Running right now: saving ends the run",
         runningMove: "Running right now: moving ends the run",
+        unknownKind:
+          "{names}: Home Assistant {version} does not know this kind | {names}: Home Assistant {version} does not know these kinds",
         stillUnfinished: "Stands still because version {from} is not finished, so it goes along.",
         stillRefused:
           "Stands still because Home Assistant does not load version {from} here, so it goes along.",
@@ -2577,6 +2581,7 @@ const en: MessageSchema = {
       save: "Save to HA",
       saved: "Saved in HA.",
       awake: "Saved, it runs again.",
+      savedOnVersion: "Saved, on version {number}.",
       backToList: "Back to the list",
     },
     import: {
