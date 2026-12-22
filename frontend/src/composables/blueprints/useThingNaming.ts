@@ -30,6 +30,8 @@ export function useThingNaming() {
       ...deviceNames,
       ...lookups.entityNames,
       ...flow.entityNames,
+      // A renamed entry by its name now, over the names the flow brought when it opened (Fund 104)
+      ...lookups.entryNames,
     };
     // Areas tell same names apart (question b); without the device list numbers do
     const devices = await fetchDevices().catch(() => []);

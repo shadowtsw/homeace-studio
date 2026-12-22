@@ -127,7 +127,7 @@ export type BuildCopyPayloadOptions = {
   name: string;
 };
 
-/** The body for `<type>/create` of a copy: everything of the stored helper with a new name. */
+/** The body for `<type>/create` of a copy, or `<type>/update` of a rename: everything of the stored helper with a new name. */
 export function buildCopyPayload({ stored, name }: BuildCopyPayloadOptions): HaPayload {
   const kept = Object.entries(stored).filter(([field]) => field !== STORAGE_ID_FIELD);
 

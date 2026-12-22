@@ -1894,6 +1894,10 @@ export default {
     yes: "Ja",
     no: "Nein",
     none: "–",
+    nameStaysInFile:
+      "Steht nicht in automations.yaml bzw. scripts.yaml: Umbenennen ändert nur den Namen in Home Assistant, in der YAML-Datei bleibt „{alias}“.",
+    nameStaysInFileNumber:
+      "Eine sehr große Zahl ohne Anführungszeichen hält HomeAce Studio aus der Datei heraus: Umbenennen ändert nur den Namen in Home Assistant, in der YAML-Datei bleibt „{alias}“.",
     notInRegistry:
       "Diese Entität stammt aus YAML ohne unique_id. Ordner, Labels und Bereich lassen sich dafür nicht setzen.",
     categoryPlaceholder: "z. B. Haus/Terrasse",

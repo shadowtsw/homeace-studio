@@ -1884,6 +1884,10 @@ const ru: MessageSchema = {
     yes: "Да",
     no: "Нет",
     none: "–",
+    nameStaysInFile:
+      "Не находится в automations.yaml или scripts.yaml: переименование меняет только имя в Home Assistant, в файле YAML остаётся «{alias}».",
+    nameStaysInFileNumber:
+      "Из-за очень большого числа без кавычек HomeAce Studio не записывает файл: переименование меняет только имя в Home Assistant, в файле YAML остаётся «{alias}».",
     notInRegistry:
       "Этот объект задан в YAML без unique_id. Папку, метки и пространство для него задать нельзя.",
     categoryPlaceholder: "например, Дом/Терраса",

@@ -343,6 +343,36 @@ describe("toDisplayFlow", () => {
     expect(flow.actions[0]).toMatchObject({ title: "Gute Nacht", icon: "mdi-script-text-outline" });
   });
 
+  it("titles a script call with the name the script has now, not HA's alias (Fund 104)", () => {
+    // HA describes each script as an action named by its alias; renamed in HomeAce, the alias was old
+    const withAlias = {
+      ...catalog,
+      actions: {
+        ...catalog.actions,
+        "script.flur_aus_kopie": {
+          name: "Flur aus (Kopie)",
+          description: null,
+          fields: {},
+          target: null,
+        },
+      },
+    } as EditorCatalog;
+    const flow = toDisplayFlow({
+      flow: {
+        entityId: "script.x",
+        kind: "script",
+        config: { sequence: [{ action: "script.flur_aus_kopie" }, { action: "script.turn_on" }] },
+        entityNames: { "script.flur_aus_kopie": "Eingang aus" },
+        isEditable: true,
+      },
+      catalog: withAlias,
+      texts,
+    });
+
+    expect(flow.actions[0]?.title).toBe("Eingang aus");
+    expect(flow.actions[1]?.title).toBe(catalog.actions["script.turn_on"]?.name ?? "script.turn_on");
+  });
+
   it("reads the sequence of a script", () => {
     const flow = toDisplayFlow({
       flow: {

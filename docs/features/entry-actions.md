@@ -45,11 +45,23 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   says the same at once (0.17.3; before: "antwortet nicht rechtzeitig" after 15 s). How it knows:
   [api.md](../api.md#post-apientriesentityidrun--turn-on--turn-off). Click case 119.
 - **Rename (name):** saved in HA with "Rückgängig" in the toast (`toastStore.show(text, tone, undo)`).
+  Since 0.17.3 (Fund 104, owner 21.12.: "an allen Stellen") the name goes everywhere it stands: HA's
+  display name and the entry's own config (`alias`, a scene's or stored helper's `name`; see
+  [api.md](../api.md#patch-apientriesentityid)), so HA's editor, its list of actions and copies say the
+  same. The entity ID stays ("Entity-ID ändern" changes it). Where HA does not let HomeAce change the
+  file (a flow outside automations.yaml / scripts.yaml), the name field in "Eigenschaften" says so
+  before saving (`detail.nameStaysInFile`); a flow read-only for a large unquoted number keeps it too
+  and the field gives that reason (`detail.nameStaysInFileNumber`). Unsaved edits of the flow stay
+  and go on from the new alias (`useEntryDrafts.followName`). A block that calls a script directly (`action: script.<key>`)
+  shows the script's name now, not HA's alias from the catalog (`genericBlock`; `lookups.entityNames`
+  also knows a script by its key and every entry by the list's name).
 - **Entity ID:** the dialog lists every reference first (flows with a count, members of scenes and
   groups). The registry rename moves history and statistics along. Favorite, note and ignored findings move
   to the new ID, and editable flows are rewritten when "Verweise" is ticked. Matching is on whole IDs only
   (`light.terrace` never hits `light.terrace_paths`), and service names are left out. Places that cannot
-  be rewritten are reported back.
+  be rewritten are reported back. Unsaved edits of the entry (flow, settings, scene, group, blueprint
+  values) go along to the new ID and stay unsaved; nothing is saved in HA (0.17.3, Fund 106, see
+  [flow-editor.md](flow-editor.md#drafts-and-saving)).
 - **Duplicate:** flows: `FlowsService.create` with the original as template, then folder, labels and area.
   An automation copy is **switched off**. Scenes: `SceneCreateService.create` with the original's config
   (a fresh object: only `icon`, `entities`, `metadata`, new id and name), then folder, labels and area; a
@@ -72,7 +84,7 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   back (`async_get_or_create`, checked in HA's source for 2025.8 and today). A script's key and a stored
   helper's id come from the name (`scriptKeyFor`, HA's own id for helpers), so "X (Kopie)" has the same
   key every time; automations and scenes take the time as id and never meet an old one. Renaming in
-  HomeAce writes the registry name, not the `alias`, so the remembered name wins over the copy's alias:
+  HomeAce wrote only the registry name before 0.17.3, not the `alias`, so the remembered name won over the copy's alias:
   a copy of a renamed copy could show the name of an earlier, deleted copy (Fund 38, since scripts could
   be copied). A copy now clears the name; the other remembered settings and new entries ("+ Neu", from a
   blueprint) still take them. The demo remembers the name only (`fake-ha/data.ts`, `deletedNames`).

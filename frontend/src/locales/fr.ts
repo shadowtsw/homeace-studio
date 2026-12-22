@@ -1906,6 +1906,10 @@ const fr: MessageSchema = {
     yes: "Oui",
     no: "Non",
     none: "–",
+    nameStaysInFile:
+      "Ne se trouve pas dans automations.yaml ou scripts.yaml : renommer ne change que le nom dans Home Assistant, le fichier YAML garde « {alias} ».",
+    nameStaysInFileNumber:
+      "Un très grand nombre sans guillemets empêche HomeAce Studio d'écrire le fichier : renommer ne change que le nom dans Home Assistant, le fichier YAML garde « {alias} ».",
     notInRegistry:
       "Cette entité provient du YAML sans unique_id. Dossier, étiquettes et pièce ne peuvent pas être définis.",
     categoryPlaceholder: "par ex. Maison/Terrasse",

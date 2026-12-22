@@ -2,7 +2,15 @@ import { computed, ref, type Ref } from "vue";
 
 import { useFlowUndoStore } from "@/stores/flowUndoStore";
 import type { Flow, FlowChange } from "@/types/editor";
-import { dropFrom, isSameData, keepIn, sendDraft, type Draft } from "@/utils/drafts";
+import {
+  dropFrom,
+  isSameData,
+  keepIn,
+  moveIn,
+  sendDraft,
+  type Draft,
+  type EntityIdMove,
+} from "@/utils/drafts";
 import { configPutBack } from "@/utils/flow/putBack";
 import { applyEditorChange, type EventDevices } from "@/utils/flow/triggerIdFollow";
 
@@ -95,6 +103,38 @@ export function useFlowDrafts({ flow }: { flow: Readonly<Ref<Flow | null>> }) {
     flowUndo.drop(entityId);
   }
 
+  /**
+   * The flow has a new entity ID ("Entity-ID ändern"): its edits go along and stay unsaved (Fund
+   * 106). "Rückgängig" of a deleted block ends, since it would put the block back under the old ID.
+   */
+  function move({ from, to }: EntityIdMove): void {
+    if (from === to) return;
+    drafts.value = moveIn(drafts.value, { from, to });
+    for (const kept of [inHa, asSent]) {
+      const config = kept.get(from);
+      kept.delete(from);
+      if (config) kept.set(to, config);
+    }
+    flowUndo.drop(from);
+  }
+
+  /**
+   * The flow was renamed and HA has the name as its alias now (Fund 104): the edits stay and go on
+   * from it, so the footer does not call it a change in HA and a save does not write the old name
+   * back. An alias the user changed in the draft stays theirs.
+   */
+  function renamed({ entityId, name }: { entityId: string; name: string }): void {
+    const draft = drafts.value[entityId];
+    if (!draft) return;
+
+    const isOwnAlias = draft.value.alias !== draft.base.alias;
+    const base = { ...draft.base, alias: name };
+    const value = isOwnAlias ? draft.value : { ...draft.value, alias: name };
+    drafts.value = { ...drafts.value, [entityId]: { ...draft, base, value } };
+    const saved = inHa.get(entityId);
+    if (saved) inHa.set(entityId, { ...saved, alias: name });
+  }
+
   /** The edits go to HA; saved, "Rückgängig" of what was deleted before ends. */
   function send(entityId: string): SentFlow {
     const undo = flowUndo.send(entityId);
@@ -123,6 +163,8 @@ export function useFlowDrafts({ flow }: { flow: Readonly<Ref<Flow | null>> }) {
     unsavedIds,
     applyChange,
     drop,
+    move,
+    renamed,
     send,
   };
 }

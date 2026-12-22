@@ -1862,6 +1862,10 @@ const en: MessageSchema = {
     yes: "Yes",
     no: "No",
     none: "–",
+    nameStaysInFile:
+      "Not in automations.yaml or scripts.yaml: renaming changes only the name in Home Assistant, the YAML file keeps “{alias}”.",
+    nameStaysInFileNumber:
+      "A very large number without quotes keeps HomeAce Studio out of the file: renaming changes only the name in Home Assistant, the YAML file keeps “{alias}”.",
     notInRegistry:
       "This entity comes from YAML without a unique_id. Folder, labels and area cannot be set for it.",
     categoryPlaceholder: "e.g. House/Terrace",

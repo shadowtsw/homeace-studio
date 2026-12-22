@@ -1,23 +1,22 @@
 import { ref, type Ref, nextTick } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
 import { ENTRY_ACTION, type EntryAction } from "@/constants/entries";
 import { useBatteryStore } from "@/stores/batteryStore";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
-import { useDraftsStore } from "@/stores/draftsStore";
-import { useEditorStore } from "@/stores/editorStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useFoldersStore } from "@/stores/foldersStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
-import { useLookupsStore } from "@/stores/lookupsStore";
 import { duplicateEntry } from "@/services/entriesService";
-import { renameEntity } from "@/services/renameService";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry, EntryChanges, RenameTarget } from "@/types/entry";
 import { notifyHits } from "@/utils/battery/batteryNotify";
 import { goesToTrash } from "@/utils/entries/entryActions";
+
+import { useRenameId } from "./useRenameId";
 
 type EntryActions = {
   isBusy: Ref<boolean>;
@@ -64,12 +63,11 @@ export function useEntryActions(): EntryActions {
   const { t } = useI18n();
   const entriesStore = useEntriesStore();
   const foldersStore = useFoldersStore();
-  const lookups = useLookupsStore();
   const messages = useMessagesStore();
   const toasts = useToastStore();
   const groupDrafts = useGroupDraftsStore();
-  const drafts = useDraftsStore();
-  const editorStore = useEditorStore();
+  const entryDrafts = useEntryDrafts();
+  const { renameId } = useRenameId();
 
   const isBusy = ref(false);
   const deletingEntry = ref<Entry | null>(null);
@@ -87,53 +85,16 @@ export function useEntryActions(): EntryActions {
     });
   }
 
-  /** The entry gets its new ID; the open entry and every list follow it. */
-  async function confirmRenameId({
-    newEntityId,
-    withReferences,
-  }: {
+  /** The entry gets its new ID; the open entry and every list follow it (`useRenameId`). */
+  async function confirmRenameId(options: {
     newEntityId: string;
     withReferences: boolean;
   }): Promise<void> {
     const current = renamingId.value;
     if (!current) return;
 
-    await run({
-      action: async () => {
-        // The old ID leaves the list: no "gibt es nicht mehr", the new ID opens instead
-        const result = await entriesStore.removing({
-          entityId: current.entry.entityId,
-          removal: { reason: "rename" },
-          work: async () => {
-            const renamed = await renameEntity({
-              entityId: current.entry.entityId,
-              newEntityId,
-              withReferences,
-            });
-            await entriesStore.load();
-            return renamed;
-          },
-        });
-        // A plain entity is only in the entity list (its row, its details)
-        void lookups.loadEntities(true);
-        if (studio.selectedEntityId === current.entry.entityId) studio.selectEntry(result.entityId);
-
-        const places = result.updated.reduce((sum, item) => sum + item.count, 0);
-        toasts.show({
-          text:
-            places > 0
-              ? t("renameId.doneWith", { id: result.entityId, count: places }, places)
-              : t("renameId.done", { id: result.entityId }),
-        });
-        if (result.skipped.length > 0) {
-          toasts.show({
-            text: t("renameId.skipped", { count: result.skipped.length }, result.skipped.length),
-            tone: "error",
-          });
-        }
-        renamingId.value = null;
-      },
-    });
+    const isDone = await run({ action: () => renameId({ target: current.entry, ...options }) });
+    if (isDone) renamingId.value = null;
   }
 
   /** Runs one request; errors become an error toast. @returns Whether it worked. */
@@ -164,7 +125,6 @@ export function useEntryActions(): EntryActions {
 
   async function confirmDisable(): Promise<void> {
     const entry = disablingEntry.value;
-
     if (!entry) return;
 
     const isDone = await run({
@@ -178,7 +138,6 @@ export function useEntryActions(): EntryActions {
 
   async function confirmDelete(): Promise<void> {
     const entry = deletingEntry.value;
-
     if (!entry) return;
 
     const isDeleted = await run({
@@ -192,9 +151,7 @@ export function useEntryActions(): EntryActions {
     deletingEntry.value = null;
     // The details close, or show the switch of a "Schalter als …" (dummy V75): `useGoneEntries`
     // Unsaved edits of a deleted entry have nowhere to go: the browser must not ask about them
-    editorStore.dropDraft(entry.entityId);
-    drafts.dropEntry(entry.entityId);
-    groupDrafts.dropEdit(entry.entityId);
+    entryDrafts.drop(entry.entityId);
   }
 
   async function rename({ entry, name }: { entry: Entry; name: string }): Promise<void> {
@@ -203,14 +160,20 @@ export function useEntryActions(): EntryActions {
       action: () => entriesStore.updateEntry({ entityId: entry.entityId, changes: { name } }),
     });
     if (!isDone) return;
+    entryDrafts.followName({ entityId: entry.entityId, name });
 
     toasts.show({
       text: t("toast.renamedEntry", { name }),
       tone: "success",
       undo: () => {
         void run({
-          action: () =>
-            entriesStore.updateEntry({ entityId: entry.entityId, changes: { name: previous } }),
+          action: async () => {
+            await entriesStore.updateEntry({
+              entityId: entry.entityId,
+              changes: { name: previous },
+            });
+            entryDrafts.followName({ entityId: entry.entityId, name: previous });
+          },
           successText: t("toast.undone"),
         });
       },
@@ -223,9 +186,10 @@ export function useEntryActions(): EntryActions {
     save: ({ entityId, changes }) =>
       run({
         action: () =>
-          busy.track(BUSY_KEY.save(entityId), () =>
-            entriesStore.updateEntry({ entityId, changes }),
-          ),
+          busy.track(BUSY_KEY.save(entityId), async () => {
+            await entriesStore.updateEntry({ entityId, changes });
+            if (changes.name) entryDrafts.followName({ entityId, name: changes.name });
+          }),
         successText: t("toast.saved"),
       }),
     duplicate: async ({ entry, place = "title" }) => {

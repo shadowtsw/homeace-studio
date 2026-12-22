@@ -3,7 +3,14 @@ import { computed, ref } from "vue";
 
 import { NEW_GROUP_ID, type GroupKind, type GroupSettings } from "@/constants/groupHelpers";
 import type { GroupView } from "@/services/groupHelpersService";
-import { dropFrom, sendDraft, type Draft, type SentDraft } from "@/utils/drafts";
+import {
+  dropFrom,
+  moveIn,
+  sendDraft,
+  type Draft,
+  type EntityIdMove,
+  type SentDraft,
+} from "@/utils/drafts";
 import { sameGroupSettings, type GroupMisfit } from "@/utils/groupHelpers";
 import {
   addNewGroupMember,
@@ -122,6 +129,13 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
     edits.value = dropFrom(edits.value, entityId);
   }
 
+  /** The group has a new entity ID ("Entity-ID ändern"): its edits go along (Fund 106). */
+  function moveEdit(move: EntityIdMove): void {
+    edits.value = moveIn(edits.value, move);
+    views.value = moveIn(views.value, move);
+    copyNotes.value = moveIn(copyNotes.value, move);
+  }
+
   /**
    * The edits go to HA, with the members it shows `again`: what is edited until it answers stays
    * (`sendDraft`).
@@ -174,6 +188,7 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
     removeNewMember,
     keepEdit,
     dropEdit,
+    moveEdit,
     sendEdit,
     noteView,
     noteCopy,

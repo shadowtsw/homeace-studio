@@ -5,6 +5,7 @@ import { HaCommandError } from "../ha/ha-command.error";
 import { EMPTY_OVERLAY, type Overlay } from "../overlay/overlay.model";
 import { EntriesService } from "./entries.service";
 import type { Entry } from "./entry.model";
+import type { NameInFileService } from "./names/name-in-file.service";
 import type { EntryRepository, UpdateEntryOptions } from "./repositories/entry.repository";
 import type { FlowRunsService } from "./runs/flow-runs.service";
 
@@ -59,9 +60,22 @@ function setup(entries: Entry[], overlayData: Overlay = structuredClone(EMPTY_OV
   const categories = { assign } as unknown as CategoriesService;
   const start = jest.fn().mockResolvedValue(undefined);
   const flowRuns = { start } as unknown as FlowRunsService;
-  const service = new EntriesService(repository, overlay, categories, flowRuns);
+  const write = jest.fn().mockResolvedValue("written");
+  const names = { write } as unknown as NameInFileService;
+  const service = new EntriesService(repository, overlay, categories, flowRuns, names);
 
-  return { service, assign, update, callService, start, overlay, findAll, findOne, findDetails };
+  return {
+    service,
+    assign,
+    update,
+    callService,
+    start,
+    overlay,
+    findAll,
+    findOne,
+    findDetails,
+    write,
+  };
 }
 
 describe("EntriesService", () => {
@@ -115,6 +129,41 @@ describe("EntriesService", () => {
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(assign).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();
+  });
+
+  describe("a new name goes into the config too (Fund 104)", () => {
+    it("writes the name into the entry's config before HA's display name", async () => {
+      const { service, update, write } = setup([entry({})]);
+
+      await service.update({ entityId: "script.example", changes: { name: " Eingang aus " } });
+
+      expect(write).toHaveBeenCalledWith({
+        entry: expect.objectContaining({ entityId: "script.example" }) as Entry,
+        name: "Eingang aus",
+      });
+      expect(write.mock.invocationCallOrder[0]).toBeLessThan(
+        update.mock.invocationCallOrder[0] ?? 0,
+      );
+    });
+
+    it("leaves the config as it is when the name goes back to HA's default or is not changed", async () => {
+      const { service, write } = setup([entry({})]);
+
+      await service.update({ entityId: "script.example", changes: { name: " " } });
+      await service.update({ entityId: "script.example", changes: { icon: "mdi:lamp" } });
+
+      expect(write).not.toHaveBeenCalled();
+    });
+
+    it("changes nothing in HA when the config refuses the name", async () => {
+      const { service, update, write } = setup([entry({})]);
+      write.mockRejectedValue(new Error("refused"));
+
+      await expect(
+        service.update({ entityId: "script.example", changes: { name: "Neu" } }),
+      ).rejects.toThrow("refused");
+      expect(update).not.toHaveBeenCalled();
+    });
   });
 
   it("sends a blank name and icon as null, so HA goes back to its defaults", async () => {

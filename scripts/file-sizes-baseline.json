@@ -101,7 +101,6 @@
     "frontend/src/components/versions/VersionCompareRows.vue#style": 166,
     "frontend/src/components/versions/VersionRow.vue#style": 172,
     "frontend/src/composables/actions/useEntityActions.ts": 339,
-    "frontend/src/composables/actions/useEntryActions.ts": 322,
     "frontend/src/composables/blueprints/useRecipePlaces.ts": 394,
     "frontend/src/composables/contextMenu/useStudioContextMenu.ts": 576,
     "frontend/src/composables/dragDrop/useDragSession.ts": 443,

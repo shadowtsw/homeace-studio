@@ -47,6 +47,25 @@ export function dropFrom<D>(drafts: Record<string, D>, entityId: string): Record
   return rest;
 }
 
+/** An entry's old and new entity ID ("Entity-ID ändern"). */
+export type EntityIdMove = { from: string; to: string };
+
+/**
+ * The drafts with this entry's draft under its new entity ID (Fund 106). Returns the same object
+ * when the entry has none, so a store that assigns it notices nothing.
+ *
+ * @example moveIn({ "a.x": draft }, { from: "a.x", to: "a.y" }) // { "a.y": draft }
+ */
+export function moveIn<D>(
+  drafts: Record<string, D>,
+  { from, to }: EntityIdMove,
+): Record<string, D> {
+  const draft = drafts[from];
+  if (draft === undefined || from === to) return drafts;
+
+  return { ...dropFrom(drafts, from), [to]: draft };
+}
+
 /**
  * The drafts with this entry's edits kept. Edited back to what HA has, nothing is kept, except
  * while the draft is being saved: then HA is about to have something else. The first `base` stays

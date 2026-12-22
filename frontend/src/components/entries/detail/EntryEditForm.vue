@@ -3,7 +3,7 @@
        the area is in the card "Ort" below. -->
   <form class="entry-edit" @submit.prevent="save">
     <FormSection :title="t('detail.identity')">
-      <FormField v-slot="{ field }" :label="t('detail.name')">
+      <FormField v-slot="{ field }" :label="t('detail.name')" :hint="nameHint">
         <input
           v-bind="field"
           v-model="name"
@@ -88,6 +88,7 @@ import LabelChip from "@/components/labels/LabelChip.vue";
 import LabelPicker from "@/components/labels/LabelPicker.vue";
 import { useLabelActions } from "@/composables/actions/useLabelActions";
 import { useEntryForm } from "@/composables/useEntryForm";
+import { useEditorStore } from "@/stores/editorStore";
 import type { Entry, EntryChanges, Label } from "@/types/entry";
 import { toggleItem } from "@/utils/list";
 
@@ -110,6 +111,21 @@ const { t } = useI18n();
 const { name, icon, labelIds, isDirty, reset, save } = useEntryForm({
   entry: toRef(props, "entry"),
   onSave: (changes) => emit("save", changes),
+});
+
+/**
+ * Renaming writes the name into the flow's file too (Fund 104); outside automations.yaml / scripts.yaml
+ * HA does not let HomeAce, nor does a number HomeAce could only save rounded; the field says so
+ * before saving. Known once the flow was read.
+ */
+const editorStore = useEditorStore();
+const nameHint = computed(() => {
+  const flow = editorStore.flow;
+  if (flow?.entityId !== props.entry.entityId || flow.isEditable || flow.blueprint)
+    return undefined;
+  const alias = typeof flow.config.alias === "string" ? flow.config.alias : props.entry.name;
+  if (flow.hasUnsafeNumber) return t("detail.nameStaysInFileNumber", { alias });
+  return t("detail.nameStaysInFile", { alias });
 });
 
 // ---- labels: given ones as chips, the picker for the rest ----------------------------------

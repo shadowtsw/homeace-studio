@@ -21,6 +21,7 @@ import {
   type EntryChanges,
   type EntryDetails,
 } from "./entry.model";
+import { NameInFileService } from "./names/name-in-file.service";
 import { hasChanges, normalizeChanges, refused, withoutAreaRule } from "./registry-changes";
 import type { EntryRepository } from "./repositories/entry.repository";
 import { FlowRunsService } from "./runs/flow-runs.service";
@@ -55,6 +56,7 @@ export class EntriesService {
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
     private readonly categories: CategoriesService,
     private readonly flowRuns: FlowRunsService,
+    private readonly names: NameInFileService,
   ) {}
 
   /** All automations, scripts, scenes and helpers with the user's extras, sorted by name. */
@@ -100,20 +102,24 @@ export class EntriesService {
   }
 
   /**
-   * Changes name, icon, area, labels, aliases, hidden or disabled in HA.
+   * Changes name, icon, area, labels, aliases, hidden or disabled in HA. A new name goes into the
+   * entry's own config too (`alias`, Fund 104; see {@link NameInFileService}); a name taken away
+   * (null: HA's default) leaves the config as it is.
    * @returns The entry as HA now has it.
    * @throws NotFoundException `AREA_NOT_FOUND`; older HA versions would keep an area that is gone.
    * @throws BadRequestException `ENTRY_AREA_NEEDS_NAME` (`…_REST_SAVED` when the other changes went
    *   through) for an area of its own without a name of its own; `ENTRY_UPDATE_REFUSED` with HA's reason.
    */
   async update({ entityId, changes }: UpdateOptions): Promise<Entry> {
-    await this.requireRegistered(entityId);
+    const entry = await this.requireRegistered(entityId);
     const wanted = normalizeChanges(changes);
 
     if (wanted.areaId && !(await this.entries.hasArea(wanted.areaId))) {
       throw new NotFoundException(apiError({ message: MESSAGE_ID.areaNotFound }));
     }
 
+    // The config first: refused there, nothing has changed yet
+    if (typeof wanted.name === "string") await this.names.write({ entry, name: wanted.name });
     await this.save({ entityId, changes: wanted });
 
     return this.requireEntry(entityId);

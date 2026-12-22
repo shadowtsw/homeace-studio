@@ -23,6 +23,9 @@ import { stateSourceOf } from "./stateTexts";
 import { canHaveSeveralTargets, entityChip, missingTarget, targetChips } from "./targetChips";
 
 /** Classic kinds that cannot do without an entity; a missing one shows as a chip asking for it. */
+/** How a direct script call starts ("script.gute_nacht"); its rest is the script's key. */
+const SCRIPT_CALL_PREFIX = "script.";
+
 const ENTITY_KINDS: Record<BlockSection, Set<string>> = {
   trigger: new Set(["state", "numeric_state", "zone", "calendar"]),
   condition: new Set(["state", "numeric_state", "zone"]),
@@ -116,10 +119,12 @@ export function genericBlock({
 
   if (!entry && !key.includes(KEY_SEPARATOR)) return unknownBlock({ section, raw, id, context });
 
-  // Title: each script is its own action ("script.gute_nacht") without a translation; its name
-  // is known.
+  // Title: each script is its own action ("script.gute_nacht"). HA names it by its alias, which is
+  // not the name a script renamed in HomeAce has (Fund 104): the script's name now wins.
+  const scriptName = key.startsWith(SCRIPT_CALL_PREFIX) ? context.names[key] : undefined;
   const hasOwnName = entry !== undefined && entry.name !== key;
-  const title = hasOwnName ? entry.name : (context.names[key] ?? entry?.name ?? key);
+  const title =
+    scriptName ?? (hasOwnName ? entry.name : (context.names[key] ?? entry?.name ?? key));
   const block = baseBlock({ section, icon: iconForKey({ key, section }), title, id, raw });
   // Chips: the target, then the set fields; missing ones ask for a value
   const path = parsePath(id);

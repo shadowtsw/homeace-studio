@@ -124,6 +124,22 @@ export const useEditorStore = defineStore("editor", () => {
     isFlowGone.value = false;
   }
 
+  /**
+   * An automation or script was renamed; HomeAce wrote the name as its alias where HA lets it
+   * (Fund 104). Its edits go on from it, and the open flow reads HA again, quietly.
+   */
+  function renamed({ entityId, name }: { entityId: string; name: string }): void {
+    const open = flow.value?.entityId === entityId ? flow.value : null;
+    // A flow outside automations.yaml / scripts.yaml keeps its alias; it has no edits either
+    if (open && !open.isEditable && !open.blueprint) return;
+
+    drafts.renamed({ entityId, name });
+    if (open) {
+      flow.value = { ...open, config: { ...open.config, alias: name } };
+      void refreshFlow();
+    }
+  }
+
   /** Throws away the edits of the open flow. */
   function discard(): void {
     if (flow.value) drafts.drop(flow.value.entityId);
@@ -188,7 +204,9 @@ export const useEditorStore = defineStore("editor", () => {
     clearFlow,
     applyChange: drafts.applyChange,
     discard,
+    renamed,
     dropDraft: drafts.drop,
+    moveDraft: drafts.move,
     save,
   };
 });
