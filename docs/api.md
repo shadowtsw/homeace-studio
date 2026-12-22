@@ -11,11 +11,13 @@ HA may still have done it, so the text says to reload and look (`HaTimeoutError`
 in `common/api/api-exception.filter.ts`). When HA cannot be reached or hangs up before answering
 (HA restarts: the WebSocket closes with commands open, a REST request is refused or dropped, or the
 Supervisor's proxy answers 502/503) the answer is `503 HA_UNREACHABLE` ("Home Assistant war kurz
-nicht erreichbar. Ob es trotzdem geklappt hat, siehst du nach dem Neuladen; sonst bitte noch
-einmal.", a warning in the log; `HaUnreachableError`; 0.17.3, Fund 85 c, before `500
-INTERNAL_ERROR`). It does not say "nothing saved": a request sent before the drop may have been done,
-and a save of several steps (config, then name; a blueprint, then the automations on it) its first
-ones. When HA's answer is larger than the app reads (64 MB; 8 MB
+nicht erreichbar. Vielleicht ist schon ein Teil gespeichert. Bitte noch einmal speichern.", a warning in
+the log; `HaUnreachableError`; 0.17.3, Fund 85 c, before `500 INTERNAL_ERROR`; wording by the owner
+22.12., Session 144 Punkt 5). It does not say "nothing saved": a request sent before the drop may have
+been done, and a save of several steps (config, then name; a blueprint, then the automations on it)
+its first ones. It does not say "reload" either: unsaved edits do not live through a reload of the
+page. After it every save place keeps what the user entered (unsaved, footer and dot stay), so saving
+again sends the same. When HA's answer is larger than the app reads (64 MB; 8 MB
 for one automation, script or blueprint, [architecture.md](architecture.md#backend-modules)) it is
 `502 HA_ANSWER_TOO_LARGE` with `params.maxMb` ("Die Antwort von Home Assistant ist zu groß (über
 {maxMb} MB). HomeAce öffnet diesen Ablauf deshalb nicht; bearbeite ihn direkt in Home Assistant.", a
