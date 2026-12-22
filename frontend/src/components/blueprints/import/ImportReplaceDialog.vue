@@ -7,8 +7,9 @@
     @cancel="emit('cancel')"
     @confirm="emit('confirm')"
   >
-    <!-- What HA says of each automation on it (Fund 82); one row each from the start, so the
-         dialog keeps its height when the answer comes -->
+    <!-- What HA says of each automation on it (Fund 82). The dialog keeps its size when the answer
+         comes (0.17.3, Fund 6 of the counter-review): the rows scroll in an area of one height,
+         however many sentences a row gets, and the note below has its room from the start -->
     <ul v-if="rows.length > 0" class="import-replace__rows" data-import-replace-rows>
       <li v-for="row in rows" :key="row.entityId" :data-import-replace-row="row.entityId">
         <b>{{ row.name }}</b>
@@ -26,7 +27,7 @@
       {{ errorText }}
     </p>
     <p
-      v-else-if="rows.length > 0"
+      v-else
       class="import-replace__note"
       :class="{ 'is-hidden': !hasStill }"
       data-import-replace-goes-on
@@ -115,7 +116,8 @@ const rows = computed(() => {
 .import-replace__rows {
   display: grid;
   gap: 6px;
-  max-height: 200px;
+  align-content: start;
+  height: min(200px, 30vh);
   margin: 12px 0 0;
   padding: 0;
   overflow-y: auto;
@@ -142,9 +144,12 @@ const rows = computed(() => {
 }
 
 .import-replace__note {
+  /* Room for two lines, taken or not: an error or the sentence above never moves the buttons */
+  min-height: 2.8em;
   margin: 8px 0 0;
   color: var(--muted);
   font-size: 13px;
+  line-height: 1.4;
 }
 
 .import-replace__note.is-hidden {

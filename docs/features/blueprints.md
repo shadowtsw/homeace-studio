@@ -217,7 +217,10 @@ blueprint without looking at them, so one that lacks a value of the new text or 
 loads stood still without a word. Opening the dialog asks `POST /api/blueprints/import/plan`
 (`ImportReplaceService`, the same `judgeUsers` as before an own blueprint's next version is saved);
 the dialog (`import/ImportReplaceDialog.vue`, origin block in `ImportOrigin.vue`) has one row per
-automation from the start ("Wird geprüft …", so it keeps its height), then "Passt", "Steht danach
+automation from the start ("Wird geprüft …"; the rows scroll in an area of one height,
+`min(200px, 30vh)`, and the note below them has room for two lines from the start, so the dialog
+keeps its size when the answer comes, however many sentences a row gets: 0.17.3, Fund 6 of the
+counter-review, click case 159 compares the height before and after), then "Passt", "Steht danach
 still, bis du dort „Mehr“ einträgst" or "Steht danach still: …" with HA's reason or HomeAce's own
 words (`useWhyText`). "Ersetzen" waits for that answer; replacing stays possible, since a blueprint
 from outside has no version to stay on ("Ersetzen geht trotzdem; die Durchsicht nennt sie
