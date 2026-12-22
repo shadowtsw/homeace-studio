@@ -415,7 +415,10 @@ eingestellt". A key a formula reads is never a word Jinja keeps: a thing named "
 (review 16.12., finding 14). A thing HomeAce still cannot make an ingredient (a formula quotes it
 outside `{{ }}`, e.g. in a `{# #}` comment: `formulaNotReplaced`) stays fixed everywhere; the page
 names it before anything is clicked (`OwnSkippedNote`, "Bleibt fest: … ", in the look of the import
-preview's notes; `FreshDraft.skipped`). A helper in place of a value is a thing too (R36-7, 0.17.0, `core/blueprints/form/entityValues.ts`):
+preview's notes; `FreshDraft.skipped`). It works for a flow disabled in HA like for an active one since
+0.17.3 (Fund 109: the flow is read from its file; before, a real HA answered `FLOW_GONE`). When HA really
+no longer finds the flow, the toast says the flow tab's own sentence (`flow.gone`), never the backend's
+with the bare entity ID (Fund 113, `utils/blueprints/makeFailedText.ts`). A helper in place of a value is a thing too (R36-7, 0.17.0, `core/blueprints/form/entityValues.ts`):
 `at` / `after` / `before` at an entity (`input_datetime.weckzeit`), `above` / `below` at an entity
 (`input_number.lux_schwelle`), and `state` of a state condition at an input helper (HA compares with that
 helper's state; other entity IDs there stay text). A list of a time and a helper stays fixed (it is no
