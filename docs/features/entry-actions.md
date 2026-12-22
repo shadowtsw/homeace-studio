@@ -129,7 +129,14 @@ ends a run of another flow. Every way that enables goes through one of two route
   say the old ID). A flow that names itself is listed too and gets the new ID in its own config, saved
   and in its own unsaved edits (0.17.3, Session 149: `RenameService.references` no longer leaves the own
   flow out, `renameIdIn` in `utils/drafts.ts` no longer the own draft; both replace by the one rule in
-  `core/entityIdRefs.ts`). Flows disabled in HA are listed and rewritten like the others (0.17.3, Fund 111; how a
+  `core/entityIdRefs.ts`). **What the rule hits:** the whole ID in every text value (fields, lists,
+  targets, templates, also a message), never part of a longer name (`light.terrace_paths`,
+  `xlight.terrace`) and never a service name (`action:` / `service:`). Since 0.17.3 (Session 154, H4)
+  also a key that is the whole ID (`scene.apply` with `entities: { light.terrace: … }`; the order of
+  keys stays, and a key stays on the old ID when the object has the new one already) and
+  `states.light.terrace` in a template when a dot or no part of a name follows
+  (`states.light.terrace_2` and `my.states.light.terrace` stay). Both were left on the old ID without a
+  word before; they count like every other place. Flows disabled in HA are listed and rewritten like the others (0.17.3, Fund 111; how a
   flow is written: [api.md](../api.md#entity-id-get-apientriesentityidreferences--post-apientriesentityidrename)). Unsaved edits of the entry (flow, settings, scene, group, blueprint
   values) go along to the new ID and stay unsaved; nothing is saved in HA (0.17.3, Fund 106, see
   [flow-editor.md](flow-editor.md#drafts-and-saving)). With "Verweise" the new ID also goes into other
