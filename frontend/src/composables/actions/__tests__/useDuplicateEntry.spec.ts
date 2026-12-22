@@ -44,7 +44,7 @@ const copyInHa: Flow = {
   entityId: COPY,
   config: { ...original.config, id: "200", alias: "Flur aus (Kopie)" },
 };
-const automation = { entityId: ORIGINAL, name: "Flur aus", kind: "automation", labels: [] };
+const automation = { entityId: ORIGINAL, name: "Flur aus", kind: "automation", labels: [] } as unknown as Entry;
 
 function setUp() {
   let actions!: ReturnType<typeof useEntryActions>;
@@ -80,7 +80,7 @@ describe("useEntryActions: duplicating an entry with unsaved edits (Frage 1, own
   it("without unsaved edits it copies at once, as before", async () => {
     const actions = setUp();
 
-    await actions.duplicate({ entry: automation as Entry });
+    await actions.duplicate({ entry: automation });
 
     expect(actions.duplicating.value).toBeNull();
     expect(duplicateEntry).toHaveBeenCalledOnce();
@@ -91,7 +91,7 @@ describe("useEntryActions: duplicating an entry with unsaved edits (Frage 1, own
     editOriginal();
     const actions = setUp();
 
-    await actions.duplicate({ entry: automation as Entry, place: "list" });
+    await actions.duplicate({ entry: automation, place: "list" });
 
     expect(actions.duplicating.value).toEqual({ entry: automation, place: "list" });
     expect(duplicateEntry).not.toHaveBeenCalled();
@@ -101,7 +101,7 @@ describe("useEntryActions: duplicating an entry with unsaved edits (Frage 1, own
     const editor = editOriginal();
     const actions = setUp();
 
-    await actions.duplicate({ entry: automation as Entry });
+    await actions.duplicate({ entry: automation });
     actions.cancelDuplicate();
 
     expect(actions.duplicating.value).toBeNull();
@@ -113,7 +113,7 @@ describe("useEntryActions: duplicating an entry with unsaved edits (Frage 1, own
     const editor = editOriginal();
     const actions = setUp();
 
-    await actions.duplicate({ entry: automation as Entry });
+    await actions.duplicate({ entry: automation });
     await actions.confirmDuplicate({ withEdits: false });
 
     expect(duplicateEntry).toHaveBeenCalledOnce();
@@ -125,7 +125,7 @@ describe("useEntryActions: duplicating an entry with unsaved edits (Frage 1, own
     const editor = editOriginal();
     const actions = setUp();
 
-    await actions.duplicate({ entry: automation as Entry });
+    await actions.duplicate({ entry: automation });
     await actions.confirmDuplicate({ withEdits: true });
 
     expect(saveFlow).not.toHaveBeenCalled();
@@ -149,7 +149,7 @@ describe("useEntryActions: duplicating an entry with unsaved edits (Frage 1, own
     const editor = editOriginal();
     const actions = setUp();
 
-    await actions.duplicate({ entry: automation as Entry });
+    await actions.duplicate({ entry: automation });
     await actions.confirmDuplicate({ withEdits: true });
     editor.flow = original;
 
@@ -163,7 +163,7 @@ describe("useEntryActions: duplicating an entry with unsaved edits (Frage 1, own
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const actions = setUp();
 
-    await actions.duplicate({ entry: automation as Entry });
+    await actions.duplicate({ entry: automation });
     await actions.confirmDuplicate({ withEdits: true });
 
     expect(useStudioStore().selectedEntityId).toBe(COPY);
