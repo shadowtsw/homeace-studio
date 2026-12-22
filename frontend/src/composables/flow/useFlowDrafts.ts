@@ -139,15 +139,15 @@ export function useFlowDrafts({ flow }: { flow: Readonly<Ref<Flow | null>> }) {
   }
 
   /**
-   * Another entry got a new entity ID with "Verweise" (Frage 3): every other flow's edits name the
-   * new one, like the backend rewrote what HA has saved; they stay unsaved (`renameIdIn`).
+   * An entry got a new entity ID with "Verweise" (Frage 3): every flow's edits name the new one,
+   * its own too when it names itself (Punkt 9), like the backend rewrote what HA has saved; they stay
+   * unsaved (`renameIdIn`).
    */
   function renameId(move: EntityIdMove): void {
     drafts.value = renameIdIn(drafts.value, move);
     for (const kept of [inHa, asSent]) {
       for (const [entityId, config] of kept) {
-        if (entityId !== move.from)
-          kept.set(entityId, replaceEntityId({ value: config, ...move }) as Config);
+        kept.set(entityId, replaceEntityId({ value: config, ...move }) as Config);
       }
     }
   }

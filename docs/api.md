@@ -170,7 +170,11 @@ aliases that stands for the entity's own name: it is never shown and is kept whe
 member. Groups are old ones (`group.…`), group helpers and groups from YAML
 ([features/dependencies.md](features/dependencies.md#groups)); group helpers are `isEditable: true`
 (HomeAce Studio writes them, [features/helpers.md](features/helpers.md#group-helpers)), scenes and the
-other groups `false`:
+other groups `false`. An automation or script that names itself (a script that switches itself on
+again with `script.turn_on`, an automation that switches itself off) is in the list too, by its own
+ID (0.17.3, Session 149): HA follows no entity ID inside a config, so the old one would stay there.
+`rename` writes it like any other flow, after the registry has the new ID, and names it by the new ID
+in `updated` / `skipped`. A call by the script's key (`action: script.<key>`) is no entity ID and stays:
 
 ```json
 [{ "entityId": "script.terrace_evening_mood", "name": "Terrace evening mood", "kind": "script",

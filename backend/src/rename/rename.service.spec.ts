@@ -207,6 +207,95 @@ describe("RenameService", () => {
     });
   });
 
+  describe("with a flow that names itself (0.17.3, Session 149 Punkt 9)", () => {
+    const SELF = "script.terrace_evening_mood";
+    const KEY = "terrace_evening_mood";
+    const NEW = "script.terrace_evening";
+
+    /** The script switches itself on again: `script.turn_on` with itself as the target. */
+    async function selfCalling() {
+      const made = setup();
+      const file = () => made.editor.loadStoredConfig({ kind: "script", key: KEY });
+      const stored = (await file()) ?? {};
+      const again = { action: "script.turn_on", target: { entity_id: SELF } };
+      const sequence = [...(stored.sequence as unknown[]), again];
+      await made.editor.saveConfig({ kind: "script", key: KEY, config: { ...stored, sequence } });
+      return { ...made, file };
+    }
+
+    it("lists itself among the references", async () => {
+      const { service } = await selfCalling();
+
+      expect(await service.references(SELF)).toEqual([
+        expect.objectContaining({ entityId: SELF, count: 1, isEditable: true }),
+      ]);
+    });
+
+    it("writes the new ID into its own flow, which has the new ID by then", async () => {
+      const { service, file } = await selfCalling();
+
+      const result = await service.rename({
+        entityId: SELF,
+        newEntityId: NEW,
+        withReferences: true,
+      });
+
+      expect(result.updated).toEqual([expect.objectContaining({ entityId: NEW, count: 1 })]);
+      expect(result.skipped).toEqual([]);
+      const text = JSON.stringify(await file());
+      expect(text).toContain(`"entity_id":"${NEW}"`);
+      expect(text).not.toContain(SELF);
+    });
+
+    it("leaves its own flow alone when the references stay, and names it by the new ID", async () => {
+      const { service, file } = await selfCalling();
+
+      const result = await service.rename({
+        entityId: SELF,
+        newEntityId: NEW,
+        withReferences: false,
+      });
+
+      expect(result.updated).toEqual([]);
+      expect(result.skipped).toEqual([expect.objectContaining({ entityId: NEW, count: 1 })]);
+      expect(JSON.stringify(await file())).toContain(`"entity_id":"${SELF}"`);
+    });
+
+    it("does the same for one that is disabled in HA", async () => {
+      const { service, file, ha } = await selfCalling();
+      await ha.call({
+        type: HA_COMMAND.entityRegistryUpdate,
+        payload: { entity_id: SELF, disabled_by: "user" },
+      });
+
+      const result = await service.rename({
+        entityId: SELF,
+        newEntityId: NEW,
+        withReferences: true,
+      });
+
+      expect(result.updated).toEqual([expect.objectContaining({ entityId: NEW, count: 1 })]);
+      expect(JSON.stringify(await file())).toContain(`"entity_id":"${NEW}"`);
+    });
+
+    it("replaces nothing twice: a service call by the script's key stays", async () => {
+      const { service, file, editor } = await selfCalling();
+      const stored = (await file()) ?? {};
+      const byKey = { action: `script.${KEY}` };
+      const sequence = [...(stored.sequence as unknown[]), byKey];
+      await editor.saveConfig({ kind: "script", key: KEY, config: { ...stored, sequence } });
+
+      await service.rename({ entityId: SELF, newEntityId: NEW, withReferences: true });
+
+      const saved = (await file()) as { sequence: unknown[] };
+      expect(saved.sequence.at(-1)).toEqual(byKey);
+      expect(saved.sequence.at(-2)).toEqual({
+        action: "script.turn_on",
+        target: { entity_id: NEW },
+      });
+    });
+  });
+
   it("names a flow whose file it could not write as skipped, never silent, and takes no version", async () => {
     const recordSaved = jest.fn(() => Promise.resolve());
     const { service, editor } = setup({ ...noVersions, recordSaved } as unknown as VersionsService);

@@ -74,7 +74,9 @@ export class RenameService {
   /**
    * Where the entity ID appears: flows (with their count) and the members of scenes and groups.
    * Flows disabled in HA count too (0.17.3, Fund 111): HA does not set them up, but their files
-   * still name the ID and they run with it again once they are enabled.
+   * still name the ID and they run with it again once they are enabled. A flow that names itself
+   * counts too (Session 149, Punkt 9: a script that switches itself on again, an automation that
+   * switches itself off): HA does not follow an entity ID inside a config, so the old one would stay.
    */
   async references(entityId: string): Promise<EntityReference[]> {
     const snapshot = await this.snapshots.get();
@@ -82,7 +84,6 @@ export class RenameService {
     const references: EntityReference[] = [];
 
     for (const [flowId, config] of withDisabled(snapshot)) {
-      if (flowId === entityId) continue;
       const count = countEntityId({ value: config, entityId });
       if (count === 0) continue;
 
@@ -195,7 +196,9 @@ export class RenameService {
     const updated: EntityReference[] = [];
     const skipped: EntityReference[] = [];
 
-    for (const reference of references) {
+    for (const found of references) {
+      // The entry's own flow, when it names itself, has the new ID by now
+      const reference = found.entityId === entityId ? { ...found, entityId: newEntityId } : found;
       if (!withReferences || !reference.isEditable) {
         skipped.push(reference);
         continue;

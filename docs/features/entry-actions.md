@@ -93,7 +93,10 @@ ends a run of another flow. Every way that enables goes through one of two route
   to the new ID, and editable flows are rewritten when "Verweise" is ticked. Matching is on whole IDs only
   (`light.terrace` never hits `light.terrace_paths`), and service names are left out. Places that cannot
   be rewritten are reported back, also a flow whose write did not work (the toast names how many still
-  say the old ID). Flows disabled in HA are listed and rewritten like the others (0.17.3, Fund 111; how a
+  say the old ID). A flow that names itself is listed too and gets the new ID in its own config, saved
+  and in its own unsaved edits (0.17.3, Session 149: `RenameService.references` no longer leaves the own
+  flow out, `renameIdIn` in `utils/drafts.ts` no longer the own draft; both replace by the one rule in
+  `core/entityIdRefs.ts`). Flows disabled in HA are listed and rewritten like the others (0.17.3, Fund 111; how a
   flow is written: [api.md](../api.md#entity-id-get-apientriesentityidreferences--post-apientriesentityidrename)). Unsaved edits of the entry (flow, settings, scene, group, blueprint
   values) go along to the new ID and stay unsaved; nothing is saved in HA (0.17.3, Fund 106, see
   [flow-editor.md](flow-editor.md#drafts-and-saving)). With "Verweise" the new ID also goes into other
