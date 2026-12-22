@@ -50,8 +50,9 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   [api.md](../api.md#patch-apientriesentityid)), so HA's editor, its list of actions and copies say the
   same. The entity ID stays ("Entity-ID ändern" changes it). Where HA does not let HomeAce change the
   file (a flow outside automations.yaml / scripts.yaml), the name field in "Eigenschaften" says so
-  before saving (`detail.nameStaysInFile`). Unsaved edits of the flow stay and go on from the new
-  alias (`useEntryDrafts.followName`). A block that calls a script directly (`action: script.<key>`)
+  before saving (`detail.nameStaysInFile`); a flow read-only for a large unquoted number keeps it too
+  and the field gives that reason (`detail.nameStaysInFileNumber`). Unsaved edits of the flow stay
+  and go on from the new alias (`useEntryDrafts.followName`). A block that calls a script directly (`action: script.<key>`)
   shows the script's name now, not HA's alias from the catalog (`genericBlock`; `lookups.entityNames`
   also knows a script by its key and every entry by the list's name).
 - **Entity ID:** the dialog lists every reference first (flows with a count, members of scenes and

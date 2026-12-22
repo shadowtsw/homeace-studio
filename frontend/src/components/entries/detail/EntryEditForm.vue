@@ -115,7 +115,8 @@ const { name, icon, labelIds, isDirty, reset, save } = useEntryForm({
 
 /**
  * Renaming writes the name into the flow's file too (Fund 104); outside automations.yaml / scripts.yaml
- * HA does not let HomeAce, and the field says so before saving. Known once the flow was read.
+ * HA does not let HomeAce, nor does a number HomeAce could only save rounded; the field says so
+ * before saving. Known once the flow was read.
  */
 const editorStore = useEditorStore();
 const nameHint = computed(() => {
@@ -123,6 +124,7 @@ const nameHint = computed(() => {
   if (flow?.entityId !== props.entry.entityId || flow.isEditable || flow.blueprint)
     return undefined;
   const alias = typeof flow.config.alias === "string" ? flow.config.alias : props.entry.name;
+  if (flow.hasUnsafeNumber) return t("detail.nameStaysInFileNumber", { alias });
   return t("detail.nameStaysInFile", { alias });
 });
 
