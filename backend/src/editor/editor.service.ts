@@ -10,6 +10,7 @@ import { HaCommandError } from "../ha/ha-command.error";
 import { HA_ERROR_CODE } from "../ha/ha.constants";
 import type { HaEntityRegistryEntry, HaState } from "../ha/ha.types";
 import { statePlacesOf } from "../ha/state-words";
+import { keepVersionBefore } from "../versions/version-before";
 import type { VersionUser } from "../versions/versions.model";
 import { VersionsService } from "../versions/versions.service";
 import { buildCatalog } from "./catalog.mapper";
@@ -370,7 +371,7 @@ export class EditorService {
       );
     }
 
-    await this.keepVersionBefore(entityId);
+    await keepVersionBefore({ versions: this.versions, entityId, logger: this.logger });
     const config = { ...stored, [BLUEPRINT_KEY]: { ...use, path, input } };
     const description = typeof stored.description === "string" ? stored.description : "";
     const nudged = { ...config, description: description + NUDGE };
@@ -403,7 +404,7 @@ export class EditorService {
       );
     }
 
-    await this.keepVersionBefore(entityId);
+    await keepVersionBefore({ versions: this.versions, entityId, logger: this.logger });
     const head = Object.fromEntries(
       ADOPT_KEPT_KEYS.filter((name) => stored[name] !== undefined).map((name) => [
         name,
@@ -422,16 +423,6 @@ export class EditorService {
 
     this.logger.log(`Put ${entityId} onto blueprint ${path}`);
     await this.versions.recordSaved({ entityId, user });
-  }
-
-  /** The current state as a closed version, so the next save starts a new one (never throws). */
-  private async keepVersionBefore(entityId: string): Promise<void> {
-    await this.versions.recordSaved({ entityId });
-    try {
-      await this.versions.closeOpen(entityId);
-    } catch (error) {
-      this.logger.warn(`Version of ${entityId} before the move not closed: ${String(error)}`);
-    }
   }
 
   /**

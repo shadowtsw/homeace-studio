@@ -105,9 +105,10 @@ Changes what HA keeps in its entity registry. Every field is optional; missing o
 - A blank `name` or `icon` goes back to the default of the integration (sent to HA as `null`).
 - A new `name` goes into the entry's own config too, before the registry (0.17.3, Fund 104;
   `entries/names/name-in-file.service.ts`): `alias` of an automation or script in automations.yaml /
-  scripts.yaml (with a version in its versions tab), `name` of a scene in scenes.yaml and of a stored
-  helper. HA reloads it like after any save there. Left as it is: flows and scenes from other YAML
-  files, a flow with a number HomeAce could only save rounded, config-entry helpers (group, template,
+  scripts.yaml, `name` of a scene in scenes.yaml (both: the state before stays a closed version, the
+  new name is the next one, `versions/version-before.ts`) and of a stored helper (no versions). HA
+  reloads it like after any save there. Left as it is: flows and scenes from other YAML files, a flow
+  with a number HomeAce could only save rounded, config-entry helpers (group, template,
   "Schalter als …": HA keeps no other name for them). A blank name leaves the config alone. Refused
   there, nothing is changed.
 - `aliases` (up to 20) replace the list; they are trimmed, blanks dropped, each name kept once
@@ -137,7 +138,8 @@ pattern, at most 1000 characters per name. Answers `ENTRY_NAMES_ALIGNED` with on
 `{ entityId, result }`, in order, a repeated entity once:
 
 - `written`: the entry's name (as HA has it now, never the one sent) is in its file; only the name
-  changed there (`NameInFileService`, the writing of a rename). Flows and scenes got a version.
+  changed there (`NameInFileService`, the writing of a rename). Flows and scenes: the state before was
+  kept as a closed version first (also within 10 min after a save in HomeAce), the new name is the next.
 - `same`: nothing differs any more. `kept`: HomeAce may not write that file (package, large number).
 - `changed`: nothing written, because the entry's name is not `name` any more, or its file does not say
   `alias` any more (read again right before writing), or the entry is gone.

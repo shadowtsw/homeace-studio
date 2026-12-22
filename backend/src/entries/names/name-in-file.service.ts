@@ -11,6 +11,7 @@ import { HELPER_REPOSITORY, HELPER_TYPES } from "../../helpers/helpers.constants
 import type { HelperRepository } from "../../helpers/repositories/helper.repository";
 import type { SceneRepository } from "../../scenes/repositories/scene.repository";
 import { SCENE_REPOSITORY } from "../../scenes/scenes.constants";
+import { keepVersionBefore } from "../../versions/version-before";
 import { VersionsService } from "../../versions/versions.service";
 import { ENTRY_KIND, type Entry } from "../entry.model";
 import {
@@ -115,6 +116,14 @@ export class NameInFileService {
     return "written";
   }
 
+  /**
+   * The way back from a name written into a file: the state before as a version of its own, also
+   * when HomeAce saved the entry a moment ago (Session 151 Fund 1). Helpers keep no versions.
+   */
+  private keepBefore(entityId: string): Promise<void> {
+    return keepVersionBefore({ versions: this.versions, entityId, logger: this.logger });
+  }
+
   private locate(entry: NameEntry): Promise<Located> {
     if (entry.kind === ENTRY_KIND.automation || entry.kind === ENTRY_KIND.script) {
       return this.locateFlow({ kind: entry.kind, entityId: entry.entityId });
@@ -150,8 +159,9 @@ export class NameInFileService {
     if (hasUnsafeInteger(stored)) return keptAs(alias, NAME_KEPT_REASON.number);
 
     const save = async (name: string): Promise<void> => {
+      await this.keepBefore(entityId);
       await this.editor.saveConfig({ kind: found.kind, key, config: { ...stored, alias: name } });
-      // The versions tab shows HomeAce's change, with the version before it (never throws)
+      // The versions tab shows HomeAce's change after the version before it (never throws)
       await this.versions.recordSaved({ entityId });
     };
     return { file: { isWritable: true, alias }, save };
@@ -164,6 +174,7 @@ export class NameInFileService {
     if (!id || !config) return keptAs(null, NAME_KEPT_REASON.yaml);
 
     const save = async (name: string): Promise<void> => {
+      await this.keepBefore(entityId);
       await this.scenes.saveConfig({ id, config: { ...config, name } });
       await this.versions.recordSaved({ entityId });
     };

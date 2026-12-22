@@ -56,8 +56,9 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   for a flow disabled in HA; `composables/useNameInFile.ts`). **"Angleichen"** (0.17.3, question 4): where
   the file still says an older name (renamed before 0.17.3), the field shows "In der Datei steht noch
   „…“. · Angleichen" (`NameInFileLine.vue`, the pattern of `EntityIdField`'s suggestion); a click writes
-  the entry's name into the file (`POST /api/entries/align-names`, the writing of a rename, a version
-  with it) and reads again. Nothing where HomeAce may not write the file. Unsaved edits of the flow stay
+  the entry's name into the file (`POST /api/entries/align-names`, the writing of a rename; the state
+  before stays a version of its own) and reads again. Nothing where HomeAce may not write the file.
+  Unsaved edits of the flow stay
   and go on from the new alias (`useEntryDrafts.followName`). Renamed in the title or the list (no field
   to show a hint before), the toast says it instead (0.17.3, question 5): „Umbenannt. In der YAML-Datei
   bleibt „…“." (`toast.renamedKeepsFile`, `composables/actions/useRenameToast.ts`, the same decision,
