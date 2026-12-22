@@ -78,14 +78,17 @@ export function useFillValueText({
     isRequired.value ? t("blueprints.fill.missing") : t(selectorWordKey(ingredient())),
   );
 
-  const defaultText = computed(() =>
-    valueText({
-      ingredient: ingredient(),
-      value: ingredient().default,
+  // A thing's default as the app names things: HA's `all` in its words too (Session 140)
+  const defaultText = computed(() => {
+    const own = ingredient();
+    if (own.field === FIELD_KIND.thing) return thingText(own.default);
+    return valueText({
+      ingredient: own,
+      value: own.default,
       entityNames: names(),
       texts: flowTexts.value,
-    }),
-  );
+    });
+  });
 
   return { text, fullText, placeholder, defaultText };
 }

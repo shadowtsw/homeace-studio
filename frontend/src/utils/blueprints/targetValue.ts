@@ -1,7 +1,7 @@
 import type { HomeFacts } from "@/core/blueprints/form/formModel";
 import { isEmptyTarget, TARGET_KEYS } from "@/core/blueprints/import/selectors";
 import { isEmptyValue, isRecord, type Raw } from "@/core/blueprints/import/tree";
-import { isMatchWord } from "@/utils/flow/entityMatch";
+import { isMatchWord, withMatchWords, type MatchWords } from "@/utils/flow/entityMatch";
 import type { TargetNames } from "@/utils/flow/toDisplayFlow/context";
 import { asList } from "@/utils/list";
 import { asRecord } from "@/utils/record";
@@ -109,6 +109,8 @@ export type TargetWords = {
   names: Record<string, string>;
   /** Floors and labels have names of their own: a label may have the ID of an area. */
   targetNames: TargetNames;
+  /** HA's `all` and `none` in the app's words (Session 140); else as they are. */
+  matchWords?: MatchWords;
 };
 
 /** Everything a target names, by name; an ID without one as it is. */
@@ -116,10 +118,11 @@ export function targetNameList({
   value,
   names,
   targetNames,
+  matchWords,
 }: TargetWords & { value: unknown }): string[] {
   const target = targetOf(value);
   const namesAt: Record<(typeof TARGET_KEYS)[number], Record<string, string>> = {
-    entity_id: names,
+    entity_id: withMatchWords(names, matchWords),
     device_id: names,
     area_id: names,
     floor_id: targetNames.floors,

@@ -9,6 +9,7 @@ import type {
 import { asList } from "@/utils/list";
 
 import { parsePath } from "../configPath";
+import type { MatchWords } from "../entityMatch";
 import { enabledStateOf } from "../enabledState";
 import type { FormatTexts } from "../formatValue";
 import type { AttributeText, StateText } from "../stateWords";
@@ -36,6 +37,8 @@ export type FlowTexts = FormatTexts & {
   threshold?: ThresholdTexts;
   /** The IDs of the triggers (0.17.0, G2); without them "Ausgelöst durch" names the IDs as before. */
   triggerIds?: TriggerIdTexts;
+  /** HA's `all` and `none` of an `entity_id` in the app's words (Session 140); else as they are. */
+  matchWords?: MatchWords;
 };
 
 /** What device blocks name, and HA's words for them. */

@@ -746,7 +746,8 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   `none` out (`withEntityId` in `targetValue.ts`, used by `targetWith` and `withThing`; HA accepts
   them only alone), a word put in replaces the entities. Dragged, the sign says so before letting go:
   "Loslassen: in „Light“ ersetzen", not "hinzufügen" (`holdsMatchWord` in `thingDrop`). The line names the word as the entity
-  picker does, with the same grey addition: "Im Ziel: „Alle Entitäten“ (steht nur allein, eine
+  picker does, with the same grey addition (and since Session 140, owner 22.12., every tile that names a
+  target and its default say the same word: `matchWords` in `targetNameList` from `useThingText`): "Im Ziel: „Alle Entitäten“ (steht nur allein, eine
   andere Auswahl ersetzt es)." (`blueprints.fill.list.targetWord`, `picker.matchWords`,
   `picker.alone`), before the rest sentence. Tests: `BlueprintFillListTarget.spec.ts`, `targetCandidates.spec.ts`,
   `deviceDrag.spec.ts`; click case 134. Empty keys are not written; a target is empty only when none of

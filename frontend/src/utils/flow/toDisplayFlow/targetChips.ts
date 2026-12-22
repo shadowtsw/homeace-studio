@@ -2,6 +2,7 @@ import type { BlockChip, CatalogEntry, ConfigPath } from "@/types/editor";
 import { asList } from "@/utils/list";
 import { asRecord } from "@/utils/record";
 
+import { withMatchWords } from "../entityMatch";
 import { formatEntities } from "../formatValue";
 import { domainsOf } from "../valueEditors";
 import type { Context, Raw } from "./context";
@@ -27,11 +28,13 @@ export function entityChip({
   label,
 }: EntityChipOptions): BlockChip {
   const ids = asList(value);
-  const nameOf = (id: unknown): string => formatEntities({ value: id, entityNames: context.names });
+  // HA's `all` and `none` in the picker's words, here and on the tiles (Session 140)
+  const entityNames = withMatchWords(context.names, context.texts.matchWords);
+  const nameOf = (id: unknown): string => formatEntities({ value: id, entityNames });
   return {
     kind: "entity",
     label,
-    text: formatEntities({ value, entityNames: context.names }),
+    text: formatEntities({ value, entityNames }),
     items: ids.length > 1 ? ids.map(nameOf) : undefined,
     edit: {
       path,

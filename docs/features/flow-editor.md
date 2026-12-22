@@ -549,6 +549,9 @@ typing would replace the whole list.
   (`picker.alone`), no longer "Gibt es in Home Assistant nicht mehr" like an entity that is gone (`heldRows` in
   `useEntityPicker.ts`; `EntityPickerHeld.spec.ts`). No hint after the click, no dialog. Applying `all`
   untouched sends nothing, so the text stays `all`, never `["all"]` (`ChipEditorPopover.spec.ts`).
+  The chip of an `entity_id` says the same word, also on hovering (Session 140, owner 22.12.:
+  `FlowTexts.matchWords` from `useFlowTexts`, `withMatchWords` in `entityChip`; only for `entity_id`, an
+  area may be called "all").
 
 **Copies** of the config or the catalog go through `plainCopy`, never `structuredClone`: the running app
 hands out Vue proxies, which it refuses (`DataCloneError`). Plain objects in a unit test do not show

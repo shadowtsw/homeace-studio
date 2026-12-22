@@ -26,6 +26,7 @@ export function useThingText(): (value: unknown, isFull?: boolean) => string {
         floors: Object.fromEntries(lookups.floors.map((floor) => [floor.floorId, floor.name])),
         labels: Object.fromEntries(lookups.labels.map((label) => [label.labelId, label.name])),
       },
+      matchWords: flowTexts.value.matchWords,
       more: (count) => t("blueprints.fill.more", { count }),
       except: (left) => `${flowTexts.value.labels.exclude ?? ""} ${left}`,
     });
