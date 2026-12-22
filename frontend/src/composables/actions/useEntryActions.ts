@@ -155,6 +155,8 @@ export function useEntryActions(): EntryActions {
 
   async function rename({ entry, name }: { entry: Entry; name: string }): Promise<void> {
     const previous = entry.name;
+    // Busy from the first moment: the two questions before the rename may take up to 2 s
+    isBusy.value = true;
     const toastText = await renameToast.prepare(entry);
     const isDone = await run({
       action: () => entriesStore.updateEntry({ entityId: entry.entityId, changes: { name } }),

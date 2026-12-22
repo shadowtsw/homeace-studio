@@ -29,7 +29,11 @@ function snapshotOf({
 }
 
 function setUp(read: () => Promise<NameInFileState>) {
-  const names = { read: jest.fn(read), written$: new Subject<string>() };
+  const names = {
+    read: jest.fn(read),
+    written$: new Subject<string>(),
+    checked$: new Subject<string>(),
+  };
   const service = new NamesInFilesService(names as unknown as NameInFileService);
   service.onModuleInit();
   return { service, names };
@@ -73,6 +77,19 @@ describe('NamesInFilesService (the card "Name in der Datei weicht ab", question 
     names.written$.next("script.eingang");
     await service.differing(snapshotOf({ alias: "Flur zu" }));
     expect(names.read).toHaveBeenCalledTimes(3);
+  });
+
+  it("reads a file again after an Angleichen that did not write it (Session 151, note A)", async () => {
+    // The alias was corrected by hand in the file, HA has not reloaded: HA says the same as before,
+    // but the server found the file changed. The row must not stay with the old value.
+    const { service, names } = setUp(() => Promise.resolve(differs));
+    await service.differing(snapshotOf());
+    names.read.mockResolvedValue({ status: "same", alias: "Eingang aus", reason: null });
+
+    names.checked$.next("script.eingang");
+
+    expect((await service.differing(snapshotOf())).size).toBe(0);
+    expect(names.read).toHaveBeenCalledTimes(2);
   });
 
   it("reads a flow disabled in HA every time: only its file tells", async () => {

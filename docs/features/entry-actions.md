@@ -66,7 +66,9 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   and go on from the new alias (`useEntryDrafts.followName`). Renamed in the title or the list (no field
   to show a hint before), the toast says it instead (0.17.3, question 5): „Umbenannt. In der YAML-Datei
   bleibt „…“." (`toast.renamedKeepsFile`, `composables/actions/useRenameToast.ts`, the same decision,
-  asked before the rename; only for automations and scripts, unreadable = the old toast). **Läuft
+  asked before the rename; only for automations and scripts, unreadable = the old toast; the page is
+  busy from the first moment and gives the two questions up after 2 s, `ASK_MAX_MS`, then renames with
+  the old toast, so a hanging HA never holds a rename up without a sign). **Läuft
   gerade** (0.17.3, question 6): writing the file makes HA reload the flow, which ends a run in progress.
   The name field says so before saving („Läuft gerade: Umbenennen bricht den Durchlauf ab“, or
   „… Angleichen …“ while the file differs; `useRunningNote` with `asksWhenWanted`, shown by

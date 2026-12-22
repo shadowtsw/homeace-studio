@@ -26,7 +26,8 @@ type Candidate = { entry: Entry; ownName: string | null; mark: string | null };
  * another name HomeAce can write, with that name. Only the few `nameCandidates` are read from their
  * file (`NameInFileService.read`, the one decision). A read is kept while HA says the same about the
  * entry's name (registry name, the name HA loaded, the alias HA runs; HA reloads an entry after its
- * file was saved, so these change with it) and forgotten when HomeAce writes the name itself.
+ * file was saved, so these change with it) and forgotten when HomeAce writes the name itself or an "Angleichen" did
+ * not write it (the file was changed by hand without a reload in HA: HA still says the same).
  */
 @Injectable()
 export class NamesInFilesService implements OnModuleInit {
@@ -36,6 +37,7 @@ export class NamesInFilesService implements OnModuleInit {
 
   onModuleInit(): void {
     this.names.written$.subscribe((entityId) => this.known.delete(entityId));
+    this.names.checked$.subscribe((entityId) => this.known.delete(entityId));
   }
 
   /** Entity ID → the name in its file, for the entries where it differs and HomeAce may write it. */

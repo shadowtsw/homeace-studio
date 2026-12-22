@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
 import { Subject } from "rxjs";
 
+import { logText } from "../../common/utils/log-text";
 import { hasUnsafeInteger } from "../../common/utils/unsafe-integer";
 import { EDITOR_REPOSITORY } from "../../editor/editor.constants";
 import type { FlowKind } from "../../editor/editor.model";
@@ -65,6 +66,11 @@ export class NameInFileService {
   private readonly logger = new Logger(NameInFileService.name);
   /** Each entity whose name HomeAce just wrote into its file; the check-up reads it again. */
   readonly written$ = new Subject<string>();
+  /**
+   * Each entity an "Angleichen" did not write (changed, same, kept, failed, not tried): its file may
+   * not say what the check-up remembers, so that reads it again (`AlignNamesService`).
+   */
+  readonly checked$ = new Subject<string>();
 
   constructor(
     private readonly flows: EditorService,
@@ -89,7 +95,10 @@ export class NameInFileService {
 
     await save(name);
     this.written$.next(entry.entityId);
-    this.logger.log(`Wrote the new name into ${entry.entityId}`);
+    // Both names: the way back where no version is kept (helpers), in the log of the app
+    this.logger.log(
+      `Renamed in the file of ${entry.entityId}: ${logText(file.alias)} to ${logText(name)}`,
+    );
     return "written";
   }
 
@@ -109,7 +118,9 @@ export class NameInFileService {
 
     await save(entry.ownName);
     this.written$.next(entry.entityId);
-    this.logger.log(`Aligned the name in the file of ${entry.entityId}`);
+    this.logger.log(
+      `Aligned the name in the file of ${entry.entityId}: ${logText(alias)} to ${logText(entry.ownName)}`,
+    );
     return "written";
   }
 

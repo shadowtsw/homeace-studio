@@ -8,6 +8,14 @@ import type { Entry } from "@/types/entry";
 /** Builds the toast text once the rename went through. */
 type RenameToastText = (name: string) => string;
 
+/**
+ * How long the rename waits for the two questions before it. A hanging HA must not hold the rename
+ * up without a sign (Session 151, note F): after this it goes on, with the old toast.
+ */
+const ASK_MAX_MS = 2000;
+
+type FlowRead = [file: NameInFileState | null, isRunning: boolean];
+
 /** Whether renaming to `name` writes the file: HA reloads the flow then, ending a run. */
 function writesFile(file: NameInFileState, name: string): boolean {
   return file.status !== "kept" && file.alias !== name;
@@ -24,14 +32,19 @@ export function useRenameToast() {
   const { t } = useI18n();
 
   /** Only automations and scripts: their file is the YAML file, and only they run. */
-  async function readFlow(entry: Entry): Promise<[NameInFileState | null, boolean]> {
+  async function readFlow(entry: Entry): Promise<FlowRead> {
     if (!entry.isInRegistry || !FLOW_KINDS.includes(entry.kind)) return [null, false];
-    return Promise.all([
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const givenUp = new Promise<FlowRead>((resolve) => {
+      timer = setTimeout(() => resolve([null, false]), ASK_MAX_MS);
+    });
+    const asked = Promise.all([
       fetchNameInFile(entry.entityId).catch(() => null),
       fetchRunning([entry.entityId])
         .then((running) => running.includes(entry.entityId))
         .catch(() => false),
     ]);
+    return Promise.race([asked, givenUp]).finally(() => clearTimeout(timer));
   }
 
   /** Reads what the file will do, then gives the text for the toast after the rename. */

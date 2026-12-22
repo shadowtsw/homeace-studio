@@ -115,3 +115,35 @@ describe("renaming in the title or the list while the flow runs (0.17.3, questio
     expect(texts).toEqual(["Umbenannt. In der YAML-Datei bleibt „Flur aus“."]);
   });
 });
+
+describe("renaming in the title or the list while HA hangs (0.17.3, Session 151 note F)", () => {
+  it("is busy at once, gives the two questions up after 2 s and renames with the old toast", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(fetchNameInFile).mockReturnValue(new Promise(() => undefined));
+      vi.mocked(fetchRunning).mockReturnValue(new Promise(() => undefined));
+      const update = vi.spyOn(useEntriesStore(), "updateEntry").mockResolvedValue();
+      const actions = setUp();
+
+      const renamed = actions.rename({ entry: script, name: "Eingang aus" });
+      expect(actions.isBusy.value).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(1900);
+      expect(update).not.toHaveBeenCalled();
+      expect(actions.isBusy.value).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(100);
+      await renamed;
+      expect(update).toHaveBeenCalledWith({
+        entityId: script.entityId,
+        changes: { name: "Eingang aus" },
+      });
+      expect(useToastStore().toasts.map((toast) => toast.text)).toEqual([
+        "Umbenannt in „Eingang aus“",
+      ]);
+      expect(actions.isBusy.value).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

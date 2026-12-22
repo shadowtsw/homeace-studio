@@ -8,14 +8,6 @@ import type { Entry } from "../entry.model";
 import type { EntryRepository } from "../repositories/entry.repository";
 import { NameInFileService, type AlignOutcome } from "./name-in-file.service";
 
-/**
- * Entries aligned in one request at most. HA writes the whole automations.yaml (scripts.yaml …) and
- * reloads the entry for each one, one after the other, about a second each on a slow HA: 25 keep a
- * request well under a minute, so the page shows progress between requests and an aborted request
- * leaves at most 25 open questions. The page sends more in parts of this size.
- */
-export const ALIGN_NAMES_MAX = 25;
-
 /** One row of the card as the page showed it: the entry's name and the name in its file. */
 export type AlignItem = { entityId: string; name: string; alias: string };
 
@@ -65,20 +57,27 @@ export class AlignNamesService {
     for (const item of items) {
       if (seen.has(item.entityId)) continue;
       seen.add(item.entityId);
-      if (isStopped) {
-        results.push({ entityId: item.entityId, result: "notTried" });
-        continue;
-      }
-      try {
-        const result = await this.alignOne({ entry: entries.get(item.entityId), item });
-        results.push({ entityId: item.entityId, result });
-      } catch (error) {
-        this.logger.warn(`Name of ${item.entityId} not aligned: ${String(error)}`);
-        results.push({ entityId: item.entityId, result: "failed" });
-        isStopped = !isRefusal(error);
-      }
+      const result = isStopped ? "notTried" : await this.tryOne(entries.get(item.entityId), item);
+      results.push({ entityId: item.entityId, result: result === "lost" ? "failed" : result });
+      if (result === "lost") isStopped = true;
+      // Not written: the file is not what the card showed, or nobody knows. The check-up reads it
+      // again instead of showing what it remembers (Session 151, note A)
+      if (result !== "written") this.names.checked$.next(item.entityId);
     }
     return results;
+  }
+
+  /** `failed`: HA said no to this entry; `lost`: HA is gone, the rows after it are not tried. */
+  private async tryOne(
+    entry: Entry | undefined,
+    item: AlignItem,
+  ): Promise<AlignOutcome | "failed" | "lost"> {
+    try {
+      return await this.alignOne({ entry, item });
+    } catch (error) {
+      this.logger.warn(`Name of ${item.entityId} not aligned: ${String(error)}`);
+      return isRefusal(error) ? "failed" : "lost";
+    }
   }
 
   /**
