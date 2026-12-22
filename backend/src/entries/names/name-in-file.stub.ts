@@ -8,4 +8,5 @@ export const nameInFileStub = (): NameInFileService =>
     write: () => Promise.resolve("none"),
     read: () => Promise.resolve({ status: "none", alias: null, reason: null }),
     written$: new Subject<string>(),
+    checked$: new Subject<string>(),
   }) as unknown as NameInFileService;

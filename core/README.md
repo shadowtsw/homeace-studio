@@ -26,6 +26,9 @@ Home Assistant:
 - `entityIdRefs.ts`: where an entity ID stands in a config and the config with a new one ("Entity-ID ändern"
   with "Verweise"): the backend rewrites HA's saved flows with it, the frontend unsaved edits (0.17.3).
 
+- `entries/`: how many rows "Alle angleichen" sends per request (`alignNames.ts`): the backend refuses
+  more, the page sends in parts of that size.
+
 - `helpers/`: the kinds of "Schalter als …" and which of them can be inverted (`switchAs.ts`).
 
 - `schedules/`: the schedule helper (0.17): HA's week format, times, the editor's blocks in seconds of the

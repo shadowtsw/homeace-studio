@@ -46,6 +46,9 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
 
 ## Rules
 
+- "Die letzten 20 merken" is `RunKeepMore.vue`: writing the config makes HA reload the flow, so while it
+  runs the line under the button says „Läuft gerade: Merken bricht den Durchlauf ab“ before the click
+  (0.17.3, Fund 114; a hint, never a lock).
 - **A flow disabled in HA** (0.17.3, Fund 110): the tab lists the runs HA still has of it (HA keeps them,
   seen on 2026.12.3). Without any, the empty note does not promise a next run: "Kein Durchlauf gespeichert.
   Die Automation ist deaktiviert: Home Assistant startet sie nicht, bis du sie wieder aktivierst."

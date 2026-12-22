@@ -27,11 +27,21 @@ export const useStudioStore = defineStore("studio", () => {
   const checkedIds = ref<ReadonlySet<string>>(new Set());
   /** Plain entities ticked for moving several into a folder; never together with ticked entries. */
   const checkedEntityIds = ref<ReadonlySet<string>>(new Set());
-  /** An entry being renamed in place: in its list row or in the detail title. */
-  const renaming = ref<{ entityId: string; place: "list" | "title" } | null>(null);
+  /**
+   * An entry being renamed in place: in its list row or in the detail title. `draft` is the name
+   * typed and confirmed, kept while it is saved (`isSaving`) and after a failed save, so the field
+   * stays open with it (0.17.3, Session 146 point 2).
+   */
+  const renaming = ref<RenameInPlace | null>(null);
 
-  function startRename({ entityId, place }: { entityId: string; place: "list" | "title" }): void {
+  function startRename({ entityId, place }: Pick<RenameInPlace, "entityId" | "place">): void {
     renaming.value = { entityId, place };
+  }
+
+  /** The typed name of the entry being renamed goes to HA (`isSaving`) or was refused there. */
+  function keepRename({ entityId, draft, isSaving }: Omit<RenameInPlace, "place">): void {
+    if (renaming.value?.entityId !== entityId) return;
+    renaming.value = { ...renaming.value, draft, isSaving };
   }
 
   function stopRename(): void {
@@ -125,6 +135,7 @@ export const useStudioStore = defineStore("studio", () => {
     checkedEntityIds,
     renaming,
     startRename,
+    keepRename,
     stopRename,
     selectCategory,
     selectEntry,
@@ -133,6 +144,13 @@ export const useStudioStore = defineStore("studio", () => {
     clearChecked,
   };
 });
+
+type RenameInPlace = {
+  entityId: string;
+  place: "list" | "title";
+  draft?: string;
+  isSaving?: boolean;
+};
 
 type CheckChange = { ids: ReadonlySet<string>; changed: readonly string[]; isChecked: boolean };
 

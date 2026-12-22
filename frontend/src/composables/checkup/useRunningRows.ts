@@ -1,10 +1,8 @@
 import { useIntervalFn } from "@vueuse/core";
 import { ref, watch, type Ref } from "vue";
 
+import { RUNNING_POLL_MS } from "@/composables/blueprints/useRunningNote";
 import { fetchRunning } from "@/services/blueprintsService";
-
-/** As often as the running line of the save line asks (`useRunningNote`). */
-const RUNNING_POLL_MS = 5000;
 
 /** The server's limit per question (`RunningFlowsDto`). */
 const RUNNING_MAX = 1000;

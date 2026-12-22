@@ -1,4 +1,4 @@
-import { BadRequestException } from "@nestjs/common";
+import { BadRequestException, Logger } from "@nestjs/common";
 
 import type { EditorService } from "../../editor/editor.service";
 import type { EditorRepository } from "../../editor/repositories/editor.repository";
@@ -46,7 +46,7 @@ function setUp({
       findStored: () => Promise.resolve(helper),
       update: updateHelper,
     } as unknown as HelperRepository,
-    { recordSaved } as unknown as VersionsService,
+    { recordSaved, closeOpen: () => Promise.resolve() } as unknown as VersionsService,
   );
   return { service, saveConfig, saveScene, updateHelper, recordSaved };
 }
@@ -139,7 +139,11 @@ describe("NameInFileService (Fund 104: renaming writes the name where it stands)
 });
 
 describe("NameInFileService: reading and aligning (0.17.3, questions 4 and 4b)", () => {
-  const named = (entityId: string, kind: Entry["kind"], name: string) => ({ entityId, kind, name });
+  const named = (entityId: string, kind: Entry["kind"], ownName: string | null) => ({
+    entityId,
+    kind,
+    ownName,
+  });
 
   it("reads whether the file says another name, and why HomeAce may not write it", async () => {
     const differs = setUp({ flow: { alias: "Flur aus", sequence: [] } });
@@ -186,6 +190,47 @@ describe("NameInFileService: reading and aligning (0.17.3, questions 4 and 4b)",
 
     expect(await moved.service.align({ entry, alias: "Flur aus" })).toBe("changed");
     expect(moved.saveConfig).not.toHaveBeenCalled();
+  });
+
+  it("offers and writes nothing for an entry without a name of its own in the registry", async () => {
+    // The alias was changed by hand in the file and HA has not reloaded: the entry still shows the
+    // loaded name, which must never be written over the newer one (Session 151, note B)
+    const { service, saveConfig } = setUp({ flow: { alias: "Eingang aus", sequence: [] } });
+    const entry = named("script.flur", "script", null);
+
+    expect(await service.read(entry)).toEqual({
+      status: "same",
+      alias: "Eingang aus",
+      reason: null,
+    });
+    expect(await service.align({ entry, alias: "Eingang aus" })).toBe("same");
+    expect(saveConfig).not.toHaveBeenCalled();
+  });
+
+  it("logs the old and the new name on one line: the way back for a helper, which keeps no version", async () => {
+    const log = jest.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
+    const lineBreak = String.fromCharCode(10);
+    const helper = setUp({
+      helper: { id: "gast", name: "Gast" + lineBreak + "alt", initial: true },
+    });
+
+    await helper.service.align({
+      entry: named("input_boolean.gast", "helper", "Besuch"),
+      alias: "Gast" + lineBreak + "alt",
+    });
+    await helper.service.write({ ...entryOf("input_boolean.gast", "helper"), name: "Besuch 2" });
+
+    const lines = log.mock.calls.map(([line]) => String(line));
+    log.mockRestore();
+    expect(lines).toHaveLength(2);
+    expect(lines.every((line) => !line.includes(lineBreak))).toBe(true);
+    expect(lines[0]).toContain("input_boolean.gast");
+    expect(lines[0]).toContain(
+      JSON.stringify("Gast" + lineBreak + "alt") + " to " + JSON.stringify("Besuch"),
+    );
+    expect(lines[1]).toContain(
+      JSON.stringify("Gast" + lineBreak + "alt") + " to " + JSON.stringify("Besuch 2"),
+    );
   });
 
   it("aligns nothing that is the same already, or that HomeAce may not write", async () => {

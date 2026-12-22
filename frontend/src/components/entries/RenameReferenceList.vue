@@ -18,6 +18,9 @@
         <small v-if="row.draftCount" data-rename-draft>
           {{ t("renameId.draftPlaces", { count: row.draftCount }, row.draftCount) }}
         </small>
+        <small v-if="running.has(row.entityId)" class="rename-refs__running" data-rename-running>
+          <span class="mdi mdi-play-circle-outline" />{{ t("renameId.runningRow") }}
+        </small>
       </span>
     </li>
   </ul>
@@ -27,6 +30,8 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useRunningRows } from "@/composables/checkup/useRunningRows";
+import { FLOW_KINDS } from "@/constants/entries";
 import type { EntityReference } from "@/services/renameService";
 import { useEntriesStore } from "@/stores/entriesStore";
 
@@ -38,10 +43,24 @@ const props = defineProps<{
   references: EntityReference[];
   /** How often unsaved edits name the ID, per entry (`useEntryDrafts.idCounts`). */
   draftCounts: Record<string, number>;
+  /** The places get the new ID too: the flows among them are written, which ends their runs. */
+  isRewriting?: boolean;
 }>();
 
 const { t } = useI18n();
 const entriesStore = useEntriesStore();
+
+/**
+ * The automations and scripts HomeAce rewrites that are in a run right now: their rows say so before
+ * the click (0.17.3, Fund 114). Nothing is asked while the places stay as they are.
+ */
+const running = useRunningRows(() =>
+  props.isRewriting
+    ? props.references
+        .filter((item) => item.isEditable && FLOW_KINDS.includes(item.kind))
+        .map((item) => item.entityId)
+    : [],
+);
 
 type Row = { entityId: string; name: string; reference?: EntityReference; draftCount: number };
 
@@ -89,6 +108,14 @@ const rows = computed((): Row[] => {
 }
 
 .rename-refs__manual {
+  color: var(--warn);
+}
+
+/* The running line of the check-up rows */
+.rename-refs__running {
+  display: flex;
+  gap: 6px;
+  align-items: center;
   color: var(--warn);
 }
 </style>

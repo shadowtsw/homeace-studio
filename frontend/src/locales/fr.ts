@@ -1452,6 +1452,8 @@ const fr: MessageSchema = {
     saving: "Enregistrement …",
     remoteChanged:
       "Modifié entre-temps dans Home Assistant. L'enregistrement écrase cette modification.",
+    runningNote:
+      "En cours. Enregistrer interrompt l’exécution ; ce qui devait suivre n’a plus lieu.",
     autoPending: "Enregistrement automatique dans un instant …",
     autoSaved: "Enregistré automatiquement · {time}",
     undoAll: "Tout annuler",
@@ -3810,6 +3812,7 @@ const fr: MessageSchema = {
     none: "Aucune automatisation, aucun script, aucune scène ni aucun groupe n'utilise cet ID.",
     withReferences:
       "Renommer aussi un endroit dans {where} | Renommer aussi {count} endroits dans {where}",
+    runningRow: "En cours : renommer interrompt l’exécution",
     inFlows: "un déroulement | {count} déroulements",
     inGroups: "un groupe | {count} groupes",
     inBoth: "{flows} et {groups}",
@@ -3888,6 +3891,7 @@ const fr: MessageSchema = {
     showOnFlow: "Afficher sur le déroulement",
     keepMore: "Conserver les {count} dernières",
     keepMoreHint: "Ajoute trace: stored_traces à la configuration ; rien d'autre ne change.",
+    keepRunning: "En cours : conserver interrompt l’exécution",
     kept: "Home Assistant conserve désormais les {count} dernières exécutions",
     overlay: {
       title: "Exécution {when}",
@@ -4511,6 +4515,7 @@ const fr: MessageSchema = {
       noDiffs: "Aucune différence.",
       restoreKeep:
         "L’état actuel reste comme version à part entière : vous pouvez toujours annuler la restauration.",
+      runningRestore: "En cours : restaurer interrompt l’exécution",
       cancel: "Annuler",
       restoreConfirm: "Confirmer la restauration",
       back: "Retour à « version ↔ maintenant »",

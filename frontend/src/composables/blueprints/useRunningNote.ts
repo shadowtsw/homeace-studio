@@ -3,8 +3,11 @@ import { ref, watch } from "vue";
 
 import { fetchRunning } from "@/services/blueprintsService";
 
-/** How often the save line asks whether a run is in progress, while there is something to save. */
-const RUNNING_POLL_MS = 5000;
+/**
+ * How often a hint "Läuft gerade" asks whether a run is in progress, while there is something to
+ * save: the save lines here and the rows of a card (`useRunningRows`).
+ */
+export const RUNNING_POLL_MS = 5000;
 
 export type RunningNoteOptions = {
   entityId: () => string;

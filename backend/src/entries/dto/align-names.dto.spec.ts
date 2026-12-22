@@ -1,7 +1,9 @@
+import "reflect-metadata";
+
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
 
-import { ALIGN_NAMES_MAX } from "../names/align-names.service";
+import { ALIGN_NAMES_MAX } from "../../core/entries/alignNames";
 import { AlignNamesDto } from "./align-names.dto";
 
 const row = { entityId: "script.flur", name: "Eingang aus", alias: "Flur aus" };

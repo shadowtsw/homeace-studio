@@ -1450,6 +1450,8 @@ export default {
     save: "In HA speichern",
     saving: "Speichert …",
     remoteChanged: "Inzwischen in Home Assistant geändert. Speichern überschreibt das.",
+    runningNote:
+      "Läuft gerade. Speichern bricht den Durchlauf ab; was danach noch käme, passiert nicht mehr.",
     autoPending: "Speichert gleich von selbst …",
     autoSaved: "Automatisch gespeichert · {time}",
     undoAll: "Alles rückgängig",
@@ -3785,6 +3787,7 @@ export default {
     none: "Kein Ablauf, kein Skript, keine Szene und keine Gruppe benutzt diese ID.",
     withReferences:
       "Eine Stelle in {where} mit umbenennen | {count} Stellen in {where} mit umbenennen",
+    runningRow: "Läuft gerade: Umbenennen bricht den Durchlauf ab",
     inFlows: "einem Ablauf | {count} Abläufen",
     inGroups: "einer Gruppe | {count} Gruppen",
     inBoth: "{flows} und {groups}",
@@ -3863,6 +3866,7 @@ export default {
     showOnFlow: "Im Ablauf zeigen",
     keepMore: "Die letzten {count} merken",
     keepMoreHint: "Trägt trace: stored_traces in die Konfiguration ein; sonst ändert sich nichts.",
+    keepRunning: "Läuft gerade: Merken bricht den Durchlauf ab",
     kept: "Home Assistant merkt sich jetzt die letzten {count} Durchläufe",
     overlay: {
       title: "Durchlauf {when}",
@@ -4480,6 +4484,7 @@ export default {
       noDiffs: "Keine Unterschiede.",
       restoreKeep:
         "Der jetzige Stand bleibt als eigene Version erhalten. Du kannst das Zurückholen also jederzeit wieder umkehren.",
+      runningRestore: "Läuft gerade: Zurückholen bricht den Durchlauf ab",
       cancel: "Abbrechen",
       restoreConfirm: "Zurückholen bestätigen",
       back: "Zurück zu „Version ↔ jetzt“",

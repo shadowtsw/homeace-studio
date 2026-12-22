@@ -10,8 +10,10 @@ import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
 
 export type NameInFile = {
-  /** Null until read, and for entries without a registry entry. */
+  /** Null until read (also while another entry is read), and for entries without a registry entry. */
   state: Ref<NameInFileState | null>;
+  /** The line of the entry before left its place: it stays empty until this entry is read. */
+  keepsPlace: Ref<boolean>;
   /** Why renaming leaves the name in the file, for the field's hint; undefined when it does not. */
   keptHint: ComputedRef<string | undefined>;
   /** "Läuft gerade: …" while the flow runs and saving the name or "Angleichen" would end it. */
@@ -33,15 +35,27 @@ export function useNameInFile(entry: Ref<Entry>, typed: Ref<string>): NameInFile
   const aligner = useAlignNames();
   const state = ref<NameInFileState | null>(null);
   const isAligning = ref(false);
+  const keepsPlace = ref(false);
+  let readFor: string | null = null;
+  let asked = 0;
 
   async function load(): Promise<void> {
     const { entityId, isInRegistry } = entry.value;
-    if (!isInRegistry) {
+    const turn = ++asked;
+    if (entityId !== readFor) {
+      // What was read belongs to the entry before and must never stand under this name (Session
+      // 151 Fund 2). Its line leaves an empty place until the answer, so the fields below jump once
+      // at most, not twice.
+      keepsPlace.value = isInRegistry && state.value?.status === "differs";
       state.value = null;
-      return;
+      readFor = entityId;
     }
+    if (!isInRegistry) return;
     const read = await fetchNameInFile(entityId).catch(() => null);
-    if (entry.value.entityId === entityId) state.value = read;
+    // Only the answer to the last question counts, whatever order they arrive in
+    if (turn !== asked) return;
+    state.value = read;
+    keepsPlace.value = false;
   }
 
   watch(() => [entry.value.entityId, entry.value.name], load, { immediate: true });
@@ -93,8 +107,9 @@ export function useNameInFile(entry: Ref<Entry>, typed: Ref<string>): NameInFile
           text: error ? messages.textFor({ error, fallback }) : fallback,
           tone: "error",
         });
-      } else if (result === "changed" || result === "kept") {
-        const key = result === "changed" ? "toast.nameAlignChanged" : "toast.nameAlignKept";
+      } else if (result !== "written") {
+        // `same`: the file says the name already (aligned elsewhere meanwhile), nothing was written
+        const key = result === "kept" ? "toast.nameAlignKept" : "toast.nameAlignChanged";
         toasts.show({ text: t(key), tone: "info" });
       } else {
         toasts.show({ text: t("toast.nameAligned", { name }) });
@@ -105,5 +120,5 @@ export function useNameInFile(entry: Ref<Entry>, typed: Ref<string>): NameInFile
     }
   }
 
-  return { state, keptHint, runningNote, isAligning, align };
+  return { state, keepsPlace, keptHint, runningNote, isAligning, align };
 }

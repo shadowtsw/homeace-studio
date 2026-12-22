@@ -169,7 +169,9 @@ the list:
 - **Label chips:** with "Labels in der Liste zeigen" on (per user, off by default), each row shows its
   labels as small chips without icon (`EntryListRow`, prop `isLabelsVisible`).
 - **Inline rename:** double-click on the name, the pencil, or F2. `studio.renaming = { entityId, place:
-  "list" | "title" }` says where the input is.
+  "list" | "title" }` says where the input is. The field stays while the name is saved (not editable,
+  `isSaving`) and after a failed save, with the typed name (`draft`); see
+  [entry-actions.md](../features/entry-actions.md).
 - **Quick actions:** on/off switch (`canToggle`), run (`supportsAction(run)`), duplicate (automations,
   scripts, storage helpers).
 - **Unsaved dot:** `unsavedIds` in StudioView, the entries with flow drafts (`editorStore`) plus helper

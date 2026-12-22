@@ -1421,6 +1421,8 @@ const en: MessageSchema = {
     save: "Save to HA",
     saving: "Saving …",
     remoteChanged: "Changed in Home Assistant meanwhile. Saving overwrites that.",
+    runningNote:
+      "Running right now. Saving ends the run; whatever would come next no longer happens.",
     autoPending: "Saving by itself in a moment …",
     autoSaved: "Saved automatically · {time}",
     undoAll: "Undo all",
@@ -3722,6 +3724,7 @@ const en: MessageSchema = {
     loading: "Searching …",
     none: "No automation, script, scene or group uses this ID.",
     withReferences: "Rename one place in {where} too | Rename {count} places in {where} too",
+    runningRow: "Running right now: renaming ends the run",
     inFlows: "one flow | {count} flows",
     inGroups: "one group | {count} groups",
     inBoth: "{flows} and {groups}",
@@ -3796,6 +3799,7 @@ const en: MessageSchema = {
     showOnFlow: "Show on the flow",
     keepMore: "Keep the last {count}",
     keepMoreHint: "Adds trace: stored_traces to the config; nothing else changes.",
+    keepRunning: "Running right now: keeping more ends the run",
     kept: "Home Assistant now keeps the last {count} runs",
     overlay: {
       title: "Run {when}",
@@ -4401,6 +4405,7 @@ const en: MessageSchema = {
       noDiffs: "No differences.",
       restoreKeep:
         "The current state stays as a version of its own, so bringing back can always be undone.",
+      runningRestore: "Running right now: bringing back ends the run",
       cancel: "Cancel",
       restoreConfirm: "Confirm bringing back",
       back: "Back to “version ↔ now”",

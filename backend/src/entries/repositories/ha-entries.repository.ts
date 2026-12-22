@@ -14,8 +14,14 @@ import type {
 } from "../../ha/ha.types";
 import { mapToEntries } from "../entry.mapper";
 import type { Entry, EntryDetails } from "../entry.model";
+import { hasOwnName } from "../names/name-in-file";
 import { userFlag } from "../registry-changes";
-import type { EntryRepository, UpdateEntryOptions, CallServiceOptions } from "./entry.repository";
+import type {
+  CallServiceOptions,
+  EntryNames,
+  EntryRepository,
+  UpdateEntryOptions,
+} from "./entry.repository";
 import { SWITCH_AS_INTEGRATION } from "../../helpers/switch-as/switch-as-kinds";
 import { TEMPLATE_INTEGRATION } from "../../helpers/templates/template-kinds";
 
@@ -107,22 +113,33 @@ export class HaEntriesRepository implements EntryRepository {
   }
 
   async findDetails(entityId: string): Promise<EntryDetails | null> {
-    let entry: HaEntityRegistryEntry;
+    const entry = await this.findRegistered(entityId);
+    if (!entry) return null;
+
+    return {
+      aliases: (entry.aliases ?? []).filter((alias): alias is string => typeof alias === "string"),
+    };
+  }
+
+  async findNames(entityId: string): Promise<EntryNames> {
+    const entry = await this.findRegistered(entityId);
+    return {
+      ownName: hasOwnName(entry?.name) ? entry.name : null,
+      loadedName: hasOwnName(entry?.original_name) ? entry.original_name : null,
+    };
+  }
+
+  /** One entry of HA's registry as it is now; null when HA has none for the entity. */
+  private async findRegistered(entityId: string): Promise<HaEntityRegistryEntry | null> {
     try {
-      entry = await this.ha.call<HaEntityRegistryEntry>({
+      return await this.ha.call<HaEntityRegistryEntry>({
         type: HA_COMMAND.entityRegistryGet,
-        payload: {
-          entity_id: entityId,
-        },
+        payload: { entity_id: entityId },
       });
     } catch (error) {
       if (error instanceof HaCommandError && error.code === HA_ERROR_CODE.notFound) return null;
       throw error;
     }
-
-    return {
-      aliases: (entry.aliases ?? []).filter((alias): alias is string => typeof alias === "string"),
-    };
   }
 
   /**

@@ -1438,6 +1438,7 @@ const es: MessageSchema = {
     save: "Guardar en HA",
     saving: "Guardando …",
     remoteChanged: "Se cambió mientras tanto en Home Assistant. Guardar lo sobrescribe.",
+    runningNote: "En marcha. Guardar interrumpe la ejecución; lo que vendría después ya no ocurre.",
     autoPending: "Se guardará solo en un momento …",
     autoSaved: "Guardado automáticamente · {time}",
     undoAll: "Deshacer todo",
@@ -3765,6 +3766,7 @@ const es: MessageSchema = {
     none: "Ninguna automatización, script, escena ni grupo usa este ID.",
     withReferences:
       "Renombrar también un sitio en {where} | Renombrar también {count} sitios en {where}",
+    runningRow: "En marcha: renombrar interrumpe la ejecución",
     inFlows: "un flujo | {count} flujos",
     inGroups: "un grupo | {count} grupos",
     inBoth: "{flows} y {groups}",
@@ -3840,6 +3842,7 @@ const es: MessageSchema = {
     showOnFlow: "Mostrar en el flujo",
     keepMore: "Guardar las últimas {count}",
     keepMoreHint: "Añade trace: stored_traces a la configuración; no cambia nada más.",
+    keepRunning: "En marcha: guardar interrumpe la ejecución",
     kept: "Home Assistant guarda ahora las últimas {count} ejecuciones",
     overlay: {
       title: "Ejecución {when}",
@@ -4458,6 +4461,7 @@ const es: MessageSchema = {
       noDiffs: "Sin diferencias.",
       restoreKeep:
         "El estado actual se queda como versión propia, así que siempre puedes deshacer la recuperación.",
+      runningRestore: "En marcha: recuperar interrumpe la ejecución",
       cancel: "Cancelar",
       restoreConfirm: "Confirmar recuperación",
       back: "Volver a «versión ↔ ahora»",

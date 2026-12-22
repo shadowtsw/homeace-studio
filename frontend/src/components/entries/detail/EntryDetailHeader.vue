@@ -42,10 +42,10 @@
           <span class="mdi mdi-power-plug-off-outline" />{{ t("visibility.badge") }}
         </span>
       </div>
-      <InlineNameInput
+      <EntryNameInput
         v-if="isRenaming"
         class="entry-detail-header__rename-input"
-        :value="entry.name"
+        :entry="entry"
         :label="t('detail.rename')"
         @save="(name) => emit('rename', name)"
         @cancel="emit('cancelRename')"
@@ -185,7 +185,7 @@ import { canDuplicate as canDuplicateEntry } from "@/utils/entries/entryActions"
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
-import InlineNameInput from "@/components/common/InlineNameInput.vue";
+import EntryNameInput from "@/components/entries/EntryNameInput.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import {
   CATEGORY_FILTER,

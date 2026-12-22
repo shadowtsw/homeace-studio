@@ -47,6 +47,7 @@ ends a run of another flow. Every way that enables goes through one of two route
 | Entity ID field with suggestion (`slugifyName` like HA) | `components/entries/detail/EntityIdField.vue`, `utils/entities/entityId.ts` |
 | Enabled / hidden / aliases (rows of `SettingsRow`, the same for plain entities in `EntityVisibilityForm.vue`) | `components/entries/detail/EntryVisibilityForm.vue`, `VisibilityAliases.vue` |
 | Inline name input (list row, title, folders, areas) | `components/common/InlineNameInput.vue`. Enter or blur saves, Esc cancels |
+| The name of an entry typed in its list row or the title | `components/entries/EntryNameInput.vue` (one field for both places) over `InlineNameInput`; `useEntryActions.renameInPlace`, `studio.renaming` (`draft`, `isSaving`), `studio.keepRename` |
 | Entries, update, extras, actions | `backend/src/entries/entries.service.ts`, `entries.controller.ts`, `entry-extras.ts` |
 | "Ausführen" of an automation or script: begun, refused or failed (0.17.2) | `backend/src/entries/runs/` (`flow-runs.service.ts`, `run-refusal.ts` pure) |
 | Entity ID rename | `backend/src/rename/rename.service.ts`; `core/entityIdRefs.ts` (pure: `countEntityId`, `replaceEntityId`, the one rule for HA's saved flows and for unsaved edits); dialog `RenameEntityDialog.vue` with `RenameReferenceList.vue` |
@@ -61,6 +62,12 @@ ends a run of another flow. Every way that enables goes through one of two route
   nicht gestartet. Der Grund steht im Protokoll von Home Assistant." (`ENTRY_NOT_STARTED`). The battery message's "Ausführen" goes the same way. Right after the connection to HA dropped it
   says the same at once (0.17.3; before: "antwortet nicht rechtzeitig" after 15 s). How it knows:
   [api.md](../api.md#post-apientriesentityidrun--turn-on--turn-off). Click case 119.
+- **Rename in place keeps what was typed (0.17.3, Session 146 point 2):** the field in the list row or
+  the title stays while the name is saved, with the typed name and not editable, and closes when HA took
+  it. When HA refused or was away it is still open with that name ("Flur Licht abends" typed, HA away for
+  a moment: before, the field was closed and the old name stood there again): Enter saves it again, Esc
+  discards it as always. The same in both places (`EntryNameInput`). A field opened on another entry in
+  the meantime is left alone.
 - **Rename (name):** saved in HA with "Rückgängig" in the toast (`toastStore.show(text, tone, undo)`).
   Since 0.17.3 (Fund 104, owner 21.12.: "an allen Stellen") the name goes everywhere it stands: HA's
   display name and the entry's own config (`alias`, a scene's or stored helper's `name`; see
@@ -71,14 +78,23 @@ ends a run of another flow. Every way that enables goes through one of two route
   and the field gives that reason (`detail.nameStaysInFileNumber`). Both come from one decision in the
   backend (`GET /api/entries/:id/name-in-file`, `entries/names/name-in-file.ts`, read from the file, also
   for a flow disabled in HA; `composables/useNameInFile.ts`). **"Angleichen"** (0.17.3, question 4): where
-  the file still says an older name (renamed before 0.17.3), the field shows "In der Datei steht noch
+  the file still says an older name than the one the user gave the entry in HA's registry (renamed
+  before 0.17.3; without a registry name nothing is offered, the card's condition), the field shows "In der Datei steht noch
   „…“. · Angleichen" (`NameInFileLine.vue`, the pattern of `EntityIdField`'s suggestion); a click writes
-  the entry's name into the file (`POST /api/entries/align-names`, the writing of a rename, a version
-  with it) and reads again. Nothing where HomeAce may not write the file. Unsaved edits of the flow stay
+  the entry's name into the file (`POST /api/entries/align-names`, the writing of a rename; the state
+  before stays a version of its own) and reads again. Nothing where HomeAce may not write the file.
+  The line belongs to the entry shown: on another entry `useNameInFile` forgets what it read at once
+  (the place of the line stays empty until the answer, so nothing jumps twice; only the answer to the
+  last question counts), and a click the server answers with `same` or `changed` says "Nicht
+  angeglichen: …", never "angeglichen" (Session 151 Fund 2). Unsaved edits of the flow stay
   and go on from the new alias (`useEntryDrafts.followName`). Renamed in the title or the list (no field
   to show a hint before), the toast says it instead (0.17.3, question 5): „Umbenannt. In der YAML-Datei
   bleibt „…“." (`toast.renamedKeepsFile`, `composables/actions/useRenameToast.ts`, the same decision,
-  asked before the rename; only for automations and scripts, unreadable = the old toast). **Läuft
+  asked before the rename, for every kind: a scene or helper from YAML (a package, configuration.yaml)
+  keeps its name there too, and the toast names the one HA loaded from the file, Session 147 question 3;
+  unreadable or no name known = the old toast; the page is
+  busy from the first moment and gives the two questions up after 2 s, `ASK_MAX_MS`, then renames with
+  the old toast, so a hanging HA never holds a rename up without a sign). **Läuft
   gerade** (0.17.3, question 6): writing the file makes HA reload the flow, which ends a run in progress.
   The name field says so before saving („Läuft gerade: Umbenennen bricht den Durchlauf ab“, or
   „… Angleichen …“ while the file differs; `useRunningNote` with `asksWhenWanted`, shown by
@@ -88,6 +104,10 @@ ends a run of another flow. Every way that enables goes through one of two route
   name). A block that calls a script directly (`action: script.<key>`)
   shows the script's name now, not HA's alias from the catalog (`genericBlock`; `lookups.entityNames`
   also knows a script by its key and every entry by the list's name).
+- **Entity ID while a flow runs (0.17.3, Fund 114):** a flow among the places that is rewritten and in a
+  run right now says „Läuft gerade: Umbenennen bricht den Durchlauf ab“ on its row, before the click and
+  only while "… mit umbenennen" is ticked (`RenameReferenceList`, `isRewriting`, `useRunningRows`). Flows
+  HomeAce does not rewrite, scenes and groups get no line.
 - **Entity ID:** the dialog lists every reference first (flows with a count, members of scenes and
   groups). The registry rename moves history and statistics along. Favorite, note and ignored findings move
   to the new ID, and editable flows are rewritten when "Verweise" is ticked. Matching is on whole IDs only

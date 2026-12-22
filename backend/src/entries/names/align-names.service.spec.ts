@@ -1,4 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
+import { Subject } from "rxjs";
 
 import { FlowWriteGate } from "../../editor/flow-write-gate";
 import { HaUnreachableError } from "../../ha/ha-unreachable.error";
@@ -16,7 +17,11 @@ const entryOf = (entityId: string, name: string): Entry =>
   }) as Entry;
 
 function setUp(entries: Entry[], align: NameInFileService["align"]) {
-  const names = { align: jest.fn(align) };
+  const names = { align: jest.fn(align), checked$: new Subject<string>() };
+  const checked: string[] = [];
+  names.checked$.subscribe((entityId) => checked.push(entityId));
+  /** The names in HA's registry as of now; a test changes one to rename "in another window". */
+  const ownNames = new Map(entries.map((entry) => [entry.entityId, entry.name]));
   const gate = new FlowWriteGate();
   const gated: string[] = [];
   gate.use((entityId, task) => {
@@ -24,11 +29,15 @@ function setUp(entries: Entry[], align: NameInFileService["align"]) {
     return task();
   });
   const service = new AlignNamesService(
-    { findAll: () => Promise.resolve(entries) } as unknown as EntryRepository,
+    {
+      findAll: () => Promise.resolve(entries),
+      findNames: (entityId: string) =>
+        Promise.resolve({ ownName: ownNames.get(entityId) ?? null, loadedName: null }),
+    } as unknown as EntryRepository,
     names as unknown as NameInFileService,
     gate,
   );
-  return { service, names, gated };
+  return { service, names, gated, ownNames, checked };
 }
 
 const item = (entityId: string, name: string, alias = "Alt") => ({ entityId, name, alias });
@@ -90,6 +99,34 @@ describe('AlignNamesService (0.17.3, question 4b: "Alle angleichen")', () => {
     expect(results.map((r) => r.result)).toEqual(["failed", "failed", "notTried", "notTried"]);
   });
 
+  it("tells the check-up to read every file again that was not written (note A)", async () => {
+    const outcomes: Record<string, "written" | "same" | "changed" | "kept"> = {
+      "automation.a": "written",
+      "automation.b": "same",
+      "automation.c": "changed",
+      "automation.d": "kept",
+    };
+    const { service, checked } = setUp(
+      ["a", "b", "c", "d", "e"].map((key) => entryOf("automation." + key, key)),
+      ({ entry }) => {
+        if (entry.entityId === "automation.e") throw new HaUnreachableError("gone");
+        return Promise.resolve(outcomes[entry.entityId] ?? "same");
+      },
+    );
+
+    await service.align(
+      ["a", "b", "c", "d", "e", "x"].map((key) => item("automation." + key, key)),
+    );
+
+    expect(checked).toEqual([
+      "automation.b",
+      "automation.c",
+      "automation.d",
+      "automation.e",
+      "automation.x",
+    ]);
+  });
+
   it("aligns an entry once when the page sent it twice, and passes the name in the file on", async () => {
     const { service, names } = setUp([entryOf("automation.a", "A")], () => Promise.resolve("same"));
 
@@ -100,6 +137,37 @@ describe('AlignNamesService (0.17.3, question 4b: "Alle angleichen")', () => {
 
     expect(results).toEqual([{ entityId: "automation.a", result: "same" }]);
     expect(names.align).toHaveBeenCalledTimes(1);
-    expect(names.align).toHaveBeenCalledWith({ entry: entryOf("automation.a", "A"), alias: "F" });
+    expect(names.align).toHaveBeenCalledWith({
+      entry: { ...entryOf("automation.a", "A"), ownName: "A" },
+      alias: "F",
+    });
+  });
+
+  it("reads each name right before its write: renamed while an earlier row ran, nothing is written", async () => {
+    const entries = [entryOf("automation.a", "A"), entryOf("automation.b", "B")];
+    const written: string[] = [];
+    const { service, ownNames } = setUp(entries, ({ entry }) => {
+      written.push(entry.entityId);
+      // Renamed in a second window while the first row is being written (Session 151, note C)
+      ownNames.set("automation.b", "B neu");
+      return Promise.resolve("written");
+    });
+
+    const results = await service.align([item("automation.a", "A"), item("automation.b", "B")]);
+
+    expect(results.map((r) => r.result)).toEqual(["written", "changed"]);
+    expect(written).toEqual(["automation.a"]);
+  });
+
+  it("writes nothing for an entry without a name of its own in the registry", async () => {
+    const { service, names, ownNames } = setUp([entryOf("automation.a", "A")], () =>
+      Promise.resolve("written"),
+    );
+    ownNames.delete("automation.a");
+
+    const results = await service.align([item("automation.a", "A")]);
+
+    expect(results).toEqual([{ entityId: "automation.a", result: "changed" }]);
+    expect(names.align).not.toHaveBeenCalled();
   });
 });

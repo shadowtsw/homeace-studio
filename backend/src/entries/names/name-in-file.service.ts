@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
 import { Subject } from "rxjs";
 
+import { logText } from "../../common/utils/log-text";
 import { hasUnsafeInteger } from "../../common/utils/unsafe-integer";
 import { EDITOR_REPOSITORY } from "../../editor/editor.constants";
 import type { FlowKind } from "../../editor/editor.model";
@@ -11,6 +12,7 @@ import { HELPER_REPOSITORY, HELPER_TYPES } from "../../helpers/helpers.constants
 import type { HelperRepository } from "../../helpers/repositories/helper.repository";
 import type { SceneRepository } from "../../scenes/repositories/scene.repository";
 import { SCENE_REPOSITORY } from "../../scenes/scenes.constants";
+import { keepVersionBefore } from "../../versions/version-before";
 import { VersionsService } from "../../versions/versions.service";
 import { ENTRY_KIND, type Entry } from "../entry.model";
 import {
@@ -33,6 +35,12 @@ export type NameInFile = "written" | "same" | "kept" | "none";
 export type AlignOutcome = "written" | "same" | "changed" | "kept";
 
 export type NameEntry = Pick<Entry, "entityId" | "kind" | "isIntegrationScene">;
+
+/**
+ * An entry with the name the user gave it in HA's registry (null: none, see `nameInFileState`), and
+ * where known the name HA loaded from its file last.
+ */
+export type OwnNamedEntry = NameEntry & { ownName: string | null; loadedName?: string | null };
 
 type WriteOptions = { entry: NameEntry; name: string };
 
@@ -61,6 +69,11 @@ export class NameInFileService {
   private readonly logger = new Logger(NameInFileService.name);
   /** Each entity whose name HomeAce just wrote into its file; the check-up reads it again. */
   readonly written$ = new Subject<string>();
+  /**
+   * Each entity an "Angleichen" did not write (changed, same, kept, failed, not tried): its file may
+   * not say what the check-up remembers, so that reads it again (`AlignNamesService`).
+   */
+  readonly checked$ = new Subject<string>();
 
   constructor(
     private readonly flows: EditorService,
@@ -70,10 +83,10 @@ export class NameInFileService {
     private readonly versions: VersionsService,
   ) {}
 
-  /** Whether the name in the file differs from `entry.name`, and whether HomeAce may write it. */
-  async read(entry: NameEntry & Pick<Entry, "name">): Promise<NameInFileState> {
+  /** Whether the name in the file differs from the entry's own, and whether HomeAce may write it. */
+  async read(entry: OwnNamedEntry): Promise<NameInFileState> {
     const { file } = await this.locate(entry);
-    return nameInFileState({ name: entry.name, file });
+    return nameInFileState({ ownName: entry.ownName, loadedName: entry.loadedName, file });
   }
 
   /** Writes `name` into the entry's own config; HA reloads the entry like after any save there. */
@@ -85,34 +98,41 @@ export class NameInFileService {
 
     await save(name);
     this.written$.next(entry.entityId);
-    this.logger.log(`Wrote the new name into ${entry.entityId}`);
+    // Both names: the way back where no version is kept (helpers), in the log of the app
+    this.logger.log(
+      `Renamed in the file of ${entry.entityId}: ${logText(file.alias)} to ${logText(name)}`,
+    );
     return "written";
   }
 
   /**
-   * Writes the entry's name into its file, but only while the file still says `alias`, the name the
-   * page showed: never by a list that is out of date (question 4b). The same writing as a rename.
+   * Writes the entry's own name into its file, but only while the file still says `alias`, the name
+   * the page showed: never by a list that is out of date (question 4b). The same writing as a rename.
    *
    * @returns `written`; `same` when nothing differs any more; `changed` when the file says another
    *   name now; `kept` when HomeAce may not write the file.
    */
-  async align({
-    entry,
-    alias,
-  }: {
-    entry: NameEntry & Pick<Entry, "name">;
-    alias: string;
-  }): Promise<AlignOutcome> {
+  async align({ entry, alias }: { entry: OwnNamedEntry; alias: string }): Promise<AlignOutcome> {
     const { file, save } = await this.locate(entry);
-    const state = nameInFileState({ name: entry.name, file });
-    if (state.status === "same" || state.status === "none") return "same";
+    const state = nameInFileState({ ownName: entry.ownName, file });
+    if (state.status === "same" || state.status === "none" || entry.ownName === null) return "same";
     if (state.status === "kept" || !save) return "kept";
     if (state.alias !== alias) return "changed";
 
-    await save(entry.name);
+    await save(entry.ownName);
     this.written$.next(entry.entityId);
-    this.logger.log(`Aligned the name in the file of ${entry.entityId}`);
+    this.logger.log(
+      `Aligned the name in the file of ${entry.entityId}: ${logText(alias)} to ${logText(entry.ownName)}`,
+    );
     return "written";
+  }
+
+  /**
+   * The way back from a name written into a file: the state before as a version of its own, also
+   * when HomeAce saved the entry a moment ago (Session 151 Fund 1). Helpers keep no versions.
+   */
+  private keepBefore(entityId: string): Promise<void> {
+    return keepVersionBefore({ versions: this.versions, entityId, logger: this.logger });
   }
 
   private locate(entry: NameEntry): Promise<Located> {
@@ -150,8 +170,9 @@ export class NameInFileService {
     if (hasUnsafeInteger(stored)) return keptAs(alias, NAME_KEPT_REASON.number);
 
     const save = async (name: string): Promise<void> => {
+      await this.keepBefore(entityId);
       await this.editor.saveConfig({ kind: found.kind, key, config: { ...stored, alias: name } });
-      // The versions tab shows HomeAce's change, with the version before it (never throws)
+      // The versions tab shows HomeAce's change after the version before it (never throws)
       await this.versions.recordSaved({ entityId });
     };
     return { file: { isWritable: true, alias }, save };
@@ -164,6 +185,7 @@ export class NameInFileService {
     if (!id || !config) return keptAs(null, NAME_KEPT_REASON.yaml);
 
     const save = async (name: string): Promise<void> => {
+      await this.keepBefore(entityId);
       await this.scenes.saveConfig({ id, config: { ...config, name } });
       await this.versions.recordSaved({ entityId });
     };

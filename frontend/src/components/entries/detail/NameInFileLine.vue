@@ -16,6 +16,8 @@
       </button>
     </span>
   </p>
+  <!-- Another entry is being read: the place of the line before stays, so nothing below jumps -->
+  <p v-else-if="keepsPlace" class="name-file" aria-hidden="true" data-name-place>&nbsp;</p>
   <!-- The running line of the version dialogs and "Eigene Vorlage" (question 6): a hint, no lock -->
   <p v-if="running" class="name-file name-file--running" data-name-running>
     <span class="mdi mdi-play-circle-outline" />{{ running }}
@@ -34,6 +36,8 @@ import type { NameInFileState } from "@/services/entriesService";
 defineProps<{
   state: NameInFileState | null;
   isBusy: boolean;
+  /** Keeps one empty line while the state of another entry is read. */
+  keepsPlace?: boolean;
   running?: string;
 }>();
 

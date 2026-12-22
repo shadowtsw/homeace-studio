@@ -1083,6 +1083,8 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   …/flows/running`. Removing a copy is only offered, never done by itself (E3 d). Each of these
   writes makes the home snapshot read again (`HomeSnapshotService.invalidate`): which file a flow
   runs on changes without a state change in HA, and the check-up would show it up to 20 s late.
+- **"Läuft gerade" at every place that writes a flow** (0.17.3, Fund 114): the list of places and the
+  rule stand in [layout.md → Consistency](../ui/layout.md#consistency), row "A click that ends a run".
 - **"Läuft gerade"** comes from HA's `current` attribute (a script: state `on`), asked every 5 s
   while the values page is open (`POST …/flows/running`); the live stream ignores attribute changes,
   so it is not used for this. Checked on a real HA by the HA check (08.12.). Testing it by hand:

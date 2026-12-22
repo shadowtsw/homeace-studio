@@ -10,7 +10,7 @@ import {
 } from "class-validator";
 
 import { ENTITY_ID } from "../../core/entityId";
-import { ALIGN_NAMES_MAX } from "../names/align-names.service";
+import { ALIGN_NAMES_MAX } from "../../core/entries/alignNames";
 
 /** An entity ID is short; longer is no entity ID HA would give. */
 const ENTITY_ID_MAX_LENGTH = 255;

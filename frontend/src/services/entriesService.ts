@@ -104,9 +104,6 @@ export function fetchNameInFile(entityId: string): Promise<NameInFileState> {
   return apiFetch<NameInFileState>({ path: `${entryPath(entityId)}/name-in-file` });
 }
 
-/** Rows per request of "Alle angleichen" (backend `ALIGN_NAMES_MAX`); more go in parts. */
-export const ALIGN_NAMES_MAX = 25;
-
 /** A row as the page showed it: nothing is written when HA or the file says something else now. */
 export type AlignItem = { entityId: string; name: string; alias: string };
 

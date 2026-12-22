@@ -180,3 +180,75 @@ describe('EntryEditForm: "Läuft gerade" before renaming or aligning (0.17.3, qu
     expect(runningLine(wrapper)).toBe("");
   });
 });
+
+describe("EntryEditForm: the line belongs to the entry shown (0.17.3, Session 151 Fund 2)", () => {
+  const BAD = { ...entry, entityId: "script.bad_an", name: "Bad an" } as Entry;
+
+  it("never shows the line of the entry before while the next one is read", async () => {
+    const wrapper = await mountWith(state({ status: "differs" }));
+    expect(wrapper.find("[data-name-in-file]").text()).toContain("Flur aus");
+
+    let answer: (read: NameInFileState) => void = () => undefined;
+    api.read.mockReturnValue(new Promise<NameInFileState>((resolve) => (answer = resolve)));
+    await wrapper.setProps({ entry: BAD });
+    await flushPromises();
+
+    // Not read yet: nothing of "Eingang aus" under "Bad an", but its place stays, nothing jumps
+    expect(wrapper.find("[data-name-in-file]").exists()).toBe(false);
+    expect(wrapper.find("[data-name-align]").exists()).toBe(false);
+    expect(wrapper.find("[data-name-place]").exists()).toBe(true);
+
+    answer(state({ status: "same", alias: "Bad an" }));
+    await flushPromises();
+    expect(wrapper.find("[data-name-in-file]").exists()).toBe(false);
+    expect(wrapper.find("[data-name-place]").exists()).toBe(false);
+  });
+
+  it("drops the hint of a package entry the same way", async () => {
+    const wrapper = await mountWith(state({ status: "kept", reason: "outside" }));
+    expect(wrapper.find(".form-field__hint").exists()).toBe(true);
+
+    api.read.mockReturnValue(new Promise<NameInFileState>(() => undefined));
+    await wrapper.setProps({ entry: BAD });
+    await flushPromises();
+
+    expect(wrapper.find(".form-field__hint").exists()).toBe(false);
+    expect(wrapper.find("[data-name-place]").exists()).toBe(false);
+  });
+
+  it("ignores an answer that arrives after the next entry was asked", async () => {
+    const answers: ((read: NameInFileState) => void)[] = [];
+    api.read.mockImplementation(
+      () => new Promise<NameInFileState>((resolve) => answers.push(resolve)),
+    );
+    const wrapper = mount(EntryEditForm, {
+      props: { entry, labels: [], fallbackIcon: "mdi:script-text", isBusy: false },
+      global: {
+        plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
+        stubs: { IconField: true, LabelPicker: true },
+      },
+    });
+    await wrapper.setProps({ entry: BAD });
+    await flushPromises();
+
+    answers[1]?.(state({ status: "same", alias: "Bad an" }));
+    answers[0]?.(state({ status: "differs" }));
+    await flushPromises();
+
+    expect(wrapper.find("[data-name-in-file]").exists()).toBe(false);
+  });
+
+  it('does not say "angeglichen" when the file said the name already and nothing was written', async () => {
+    const wrapper = await mountWith(state({ status: "differs" }));
+    api.align.mockResolvedValue([{ entityId: SCRIPT, result: "same" }]);
+    api.read.mockResolvedValue(state({ status: "same", alias: "Eingang aus" }));
+
+    await wrapper.find("[data-name-align]").trigger("click");
+    await flushPromises();
+
+    const { useToastStore } = await import("@/stores/toastStore");
+    expect(useToastStore().toasts.map((toast) => toast.text)).toEqual([
+      "Nicht angeglichen: Name oder Datei haben sich inzwischen geändert.",
+    ]);
+  });
+});

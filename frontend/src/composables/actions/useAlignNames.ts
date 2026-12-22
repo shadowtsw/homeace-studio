@@ -1,12 +1,8 @@
 import { ref, type Ref } from "vue";
 
 import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
-import {
-  ALIGN_NAMES_MAX,
-  alignNames,
-  type AlignItem,
-  type AlignResult,
-} from "@/services/entriesService";
+import { ALIGN_NAMES_MAX } from "@/core/entries/alignNames";
+import { alignNames, type AlignItem, type AlignResult } from "@/services/entriesService";
 import { useCheckupStore } from "@/stores/checkupStore";
 
 /** How far "Alle angleichen" is: rows answered of all rows. */

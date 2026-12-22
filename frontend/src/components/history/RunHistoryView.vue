@@ -31,16 +31,12 @@
           <span class="mdi mdi-information-outline" />
           <span>
             {{ keepText }}
-            <button
+            <RunKeepMore
               v-if="canKeepMore"
-              class="btn history__keep-btn"
-              type="button"
-              :disabled="isKeeping"
-              :title="t('history.keepMoreHint')"
-              @click="keepMore"
-            >
-              {{ t("history.keepMore", { count: KEEP_MORE_RUNS }) }}
-            </button>
+              :entity-id="entry.entityId"
+              :is-busy="isKeeping"
+              @keep="keepMore"
+            />
           </span>
         </div>
       </div>
@@ -101,11 +97,12 @@ import { useI18n } from "vue-i18n";
 
 import { useRunTexts } from "@/composables/texts/useRunTexts";
 import { useRunHistory } from "@/composables/useRunHistory";
-import { KEEP_MORE_RUNS, RUN_RESULT_HINT } from "@/constants/traces";
+import { RUN_RESULT_HINT } from "@/constants/traces";
 import type { DisplayFlow } from "@/types/editor";
 import type { Entry } from "@/types/entry";
 
 import RunHistoryItem from "./RunHistoryItem.vue";
+import RunKeepMore from "./RunKeepMore.vue";
 import RunResultDot from "./RunResultDot.vue";
 import RunStepRow from "./RunStepRow.vue";
 
@@ -198,14 +195,6 @@ const {
   color: var(--muted);
   font-size: 12.5px;
   line-height: 1.4;
-}
-
-.history__keep-btn {
-  display: flex;
-  height: 28px;
-  margin-top: 6px;
-  padding: 0 10px;
-  font-size: 12.5px;
 }
 
 .history__head,
