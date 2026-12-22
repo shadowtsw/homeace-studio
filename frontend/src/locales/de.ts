@@ -2784,6 +2784,10 @@ export default {
       save: "In HA speichern",
       saved: "„{name}“ ist gespeichert.",
       replaced: "„{name}“ ist ersetzt.",
+      /** Own steps or values whose ingredient the new text no longer has (counter-review of Session 149). */
+      replaceLostSteps:
+        "{names}: die eigenen Schritte hier gibt es in der neuen Fassung nicht mehr, sie laufen nach dem Ersetzen nicht mehr.",
+      replaceUnused: "{names}: der eigene Wert hier hat in der neuen Fassung keine Wirkung mehr",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {

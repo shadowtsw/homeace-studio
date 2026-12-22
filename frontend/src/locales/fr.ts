@@ -2805,6 +2805,9 @@ const fr: MessageSchema = {
       save: "Enregistrer dans HA",
       saved: "« {name} » est enregistré.",
       replaced: "« {name} » est remplacé.",
+      replaceLostSteps:
+        "{names} : la nouvelle version n’a plus les étapes propres ici, elles ne s’exécutent plus après le remplacement.",
+      replaceUnused: "{names} : la valeur propre ici n’a plus d’effet dans la nouvelle version",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {

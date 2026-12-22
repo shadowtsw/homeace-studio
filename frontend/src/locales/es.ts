@@ -2763,6 +2763,9 @@ const es: MessageSchema = {
       save: "Guardar en HA",
       saved: "«{name}» está guardado.",
       replaced: "«{name}» está reemplazado.",
+      replaceLostSteps:
+        "{names}: la nueva versión ya no tiene los pasos propios de aquí, así que dejan de ejecutarse tras reemplazar.",
+      replaceUnused: "{names}: el valor propio de aquí ya no tiene efecto en la nueva versión",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {

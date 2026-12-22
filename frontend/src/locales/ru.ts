@@ -2767,6 +2767,9 @@ const ru: MessageSchema = {
       save: "Сохранить в HA",
       saved: "«{name}» сохранён.",
       replaced: "«{name}» заменён.",
+      replaceLostSteps:
+        "{names}: в новой версии больше нет своих шагов отсюда, после замены они больше не выполняются.",
+      replaceUnused: "{names}: своё значение здесь в новой версии больше не действует",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {

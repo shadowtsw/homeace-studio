@@ -231,6 +231,17 @@ then says "„Danach“: die eigenen Schritte hier fragen nach „first“. In d
 Auslöser diese ID, sie laufen nach dem Ersetzen nicht mehr." in place of "Passt", or as a second
 line below "Steht danach still …". It is a hint without a lock: HA loads the automation, so the
 row is not sent as `allowStill`. Read from the stored values only, never from a state.
+**Own steps whose place is gone are named too** (0.17.3, Session 154, Fund 2 of the counter-review):
+`lostAsks` is silent on purpose when the new text no longer has the place, and unlike the version
+dialog of an own blueprint this dialog had no sentence for it, so such a row said "Passt" while the
+automation's own steps never ran again. The plan now answers `unused` (the keys `judgeUsers` already
+finds, with the name the blueprint so far gives them and whether it is a place). The row says
+"„Danach“: die eigenen Schritte hier gibt es in der neuen Fassung nicht mehr, sie laufen nach dem
+Ersetzen nicht mehr." (warning, also when the place only got another key) and, quietly like in the
+version dialog, "„Wort“: der eigene Wert hier hat in der neuen Fassung keine Wirkung mehr" for a plain
+value. Hints without a lock, never "Passt" beside them. The words are built in
+`composables/blueprints/useReplaceHints.ts`. When HomeAce cannot read the blueprint so far, it cannot
+tell a place from a value: everything is then said as a value, by its key.
 **The rows are everyone on the file** (`usersOnFile`, like the list's count): also automations that
 stand still or are disabled in HA. HA does not name those as users, so before 0.17.3 such a row was
 there while "Wird geprüft …" and gone with HA's answer, and a disabled automation that would lack

@@ -2,6 +2,8 @@ import { ConflictException, Injectable, NotFoundException } from "@nestjs/common
 
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
+import { FIELD_KIND } from "../core/blueprints/import/blueprintFormat";
+import { isEmptyValue, own, type Raw } from "../core/blueprints/import/tree";
 import type { Recipe } from "../core/blueprints/recipe/recipe";
 import { EditorService } from "../editor/editor.service";
 import type { BlueprintSummary } from "./blueprints.model";
@@ -20,6 +22,13 @@ import type { BlueprintRef } from "./repositories/blueprint.repository";
 import type { SilentRefusal } from "./silent-refusals";
 import { BlueprintStandStillService } from "./stand-still.service";
 
+/**
+ * An own value of an automation for an ingredient the new text no longer has. `name`: what the
+ * blueprint there calls it now (the key when HomeAce cannot read that file); `isPlace`: a place for
+ * own steps, so steps that never run again, not a setting without effect.
+ */
+export type UnusedValue = { key: string; name: string; isPlace: boolean };
+
 /** One automation on the blueprint a text from outside would replace, and what that does to it. */
 export type ReplaceRow = {
   entityId: string;
@@ -34,6 +43,12 @@ export type ReplaceRow = {
    * (`own-asks.ts`): HA loads it, the steps never run again. A hint, it does not stand still.
    */
   lostAsks?: PlaceAsk[];
+  /**
+   * Own values for ingredients the new text no longer has (gone or under another key): HA loads it
+   * and ignores them. For a place these are own steps that never run again (counter-review of
+   * Session 149, Fund 2). A hint, it does not stand still.
+   */
+  unused?: UnusedValue[];
 };
 
 /** Stands still after replacing: a value is missing or HA would not load it. */
@@ -48,8 +63,9 @@ export const isStillAfter = (row: ReplaceRow): boolean =>
  * on, but only for those the dialog named (`allowStill`). The automations are everyone on the file,
  * also who stands still or is disabled in HA (`usersOnFile`): HA names neither as a user, and the
  * new text counts for them the moment they are enabled. Own steps that ask for a trigger ID the new
- * text no longer has are named too (`lostAsks`), read from the stored values against the blueprint
- * as it is at `path` now.
+ * text no longer has are named too (`lostAsks`), and own values and steps whose ingredient the new
+ * text no longer has (`unused`), read from the stored values against the blueprint as it is at
+ * `path` now.
  */
 @Injectable()
 export class ImportReplaceService {
@@ -111,14 +127,16 @@ export class ImportReplaceService {
     const useOf = (entityId: string) => this.editor.getBlueprintUse(entityId);
     // `now: null`: HA is not asked whether it loads them on the text so far, there is no staying
     const judged = await judgeUsers({ users, path, next, now: null, useOf, checks: this.checks });
-    return judged.map(({ entityId, input, missing, refusal, why }) => {
+    return judged.map(({ entityId, input, missing, unused, refusal, why }) => {
       const lost = now ? lostAsks({ asks: asksOf(now, input), now, next }) : [];
+      const gone = unusedValues({ keys: unused, input, now });
       return {
         entityId,
         missing,
         refusal,
         ...(why && { why }),
         ...(lost.length > 0 && { lostAsks: lost }),
+        ...(gone.length > 0 && { unused: gone }),
       };
     });
   }
@@ -133,4 +151,30 @@ export class ImportReplaceService {
       throw error;
     }
   }
+}
+
+/**
+ * The own values behind `keys` (ingredients the new text lacks), as the blueprint so far names
+ * them. An empty one is left out: nothing is lost with it.
+ */
+function unusedValues({
+  keys,
+  input,
+  now,
+}: {
+  keys: readonly string[];
+  input: Raw;
+  /** The blueprint as it is now; null when HomeAce cannot read it. */
+  now: Recipe | null;
+}): UnusedValue[] {
+  return keys
+    .filter((key) => !isEmptyValue(own(input, key)))
+    .map((key) => {
+      const ingredient = now?.ingredients.find((item) => item.key === key);
+      return {
+        key,
+        name: ingredient?.name ?? key,
+        isPlace: ingredient?.field === FIELD_KIND.slot,
+      };
+    });
 }
