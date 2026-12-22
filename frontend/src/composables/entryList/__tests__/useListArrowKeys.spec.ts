@@ -126,6 +126,29 @@ describe("useListArrowKeys", () => {
     expect(selectedEntityId.value).toBe("input_boolean.a");
   });
 
+  // Session 144 Punkt 4 (owner 22.12.): a horizontal control walks with ← → only
+  it("walks on with ↓ ↑ from a horizontal control, e.g. a segmented control", () => {
+    const { selectedEntityId, press } = setup();
+
+    press(
+      '<div role="radiogroup" aria-orientation="horizontal"><button role="radio" data-target>x</button></div>',
+    );
+    expect(selectedEntityId.value).toBe("input_boolean.b");
+    press(
+      '<div role="radiogroup" aria-orientation="horizontal"><button data-target /></div>',
+      "ArrowUp",
+    );
+    expect(selectedEntityId.value).toBe("input_boolean.a");
+  });
+
+  it("still leaves ↓ ↑ to a field inside a horizontal control, and to vertical ones", () => {
+    const { selectedEntityId, press } = setup();
+
+    press('<div role="radiogroup" aria-orientation="horizontal"><input data-target /></div>');
+    press('<div role="radiogroup" aria-orientation="vertical"><button data-target /></div>');
+    expect(selectedEntityId.value).toBe("input_boolean.a");
+  });
+
   it("leaves the keys to an open dialog, as before", () => {
     const { selectedEntityId, press } = setup();
 

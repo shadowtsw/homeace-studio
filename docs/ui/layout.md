@@ -176,6 +176,14 @@ Choosing a tree node always sets `isNavOpen = false`, and opening an entry alway
   keys (menu, listbox, combobox, slider, grid, tree, radiogroup, spinbutton: `isArrowKeyTaken`), and when a handler
   already called `preventDefault` (the code editor closing its search with Escape keeps the dialog open). New
   page-wide keys use these two checks, not a list of tag names.
+- **A control that walks across says so** (0.17.3, Session 144 Punkt 4, owner 22.12.): `aria-orientation="horizontal"`
+  makes `isArrowKeyTaken` leave `↑`/`↓` to the page, the control takes `←`/`→` only. The segmented control
+  (`SegmentedControl`, role `radiogroup`, 21 uses) does: `←`/`→` pick the choice before or after (round, past
+  disabled ones) and the focus follows; `↓`/`↑` on it walk the list as before Fund 108. A new control with an
+  arrow-key role brings its own arrows and its orientation; one without arrows of its own and outside a dialog may
+  not take the role. Inventory 22.12.: the other radiogroups (area icons, cleanup names, helper types, "Schalter
+  als" kinds, themes) and the list pickers (`ChoiceList`) lie in dialogs or popovers, where the list keys never
+  walk; menus keep `↑`/`↓` (owner 22.12., Session 144 Frage 3); combobox and listbox fields have their own keys.
 
 ## Context menu
 
