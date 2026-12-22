@@ -40,7 +40,10 @@ const emit = defineEmits<{
   submit: [];
 }>();
 
-onKeyStroke("Escape", () => emit("close"));
+// Not when a field inside used Escape itself, e.g. the code editor closing its search (Fund 108)
+onKeyStroke("Escape", (event) => {
+  if (!event.defaultPrevented) emit("close");
+});
 // Only a press that began on the backdrop closes: marking text and letting go outside stays open
 const backdrop = useBackdropClose(() => emit("close"));
 // Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)

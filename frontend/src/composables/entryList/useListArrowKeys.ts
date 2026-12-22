@@ -2,9 +2,7 @@ import { useEventListener } from "@vueuse/core";
 import { nextTick, type Ref } from "vue";
 
 import type { Entry } from "@/types/entry";
-
-/** Fields where the arrow keys belong to the typing, not to the list. */
-const TYPING_TARGETS = ["INPUT", "TEXTAREA", "SELECT"];
+import { isArrowKeyTaken } from "@/utils/keyboard";
 
 type UseListArrowKeysOptions = {
   /** The entries of the open groups, in the order they are shown. */
@@ -14,7 +12,11 @@ type UseListArrowKeysOptions = {
   select: (entityId: string) => void;
 };
 
-/** Up and down walk through the open rows (and open the entry), like in a file manager. */
+/**
+ * Up and down walk through the open rows (and open the entry), like in a file manager. Only when
+ * the key belongs to nobody else: not in fields or the code editor, not in a menu or a list to pick
+ * from, not in a dialog, and not when a handler already used it (Fund 108).
+ */
 export function useListArrowKeys({
   entries,
   selectedEntityId,
@@ -22,8 +24,10 @@ export function useListArrowKeys({
 }: UseListArrowKeysOptions): void {
   useEventListener(window, "keydown", (event: KeyboardEvent) => {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    const target = event.target as HTMLElement | null;
-    if (TYPING_TARGETS.includes(target?.tagName ?? "") || target?.closest("[role=dialog]")) return;
+    const target = event.target;
+    if (isArrowKeyTaken(event) || (target instanceof Element && target.closest("[role=dialog]"))) {
+      return;
+    }
 
     const ids = entries.value.map((entry) => entry.entityId);
     if (ids.length === 0) return;
