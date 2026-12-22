@@ -1,3 +1,4 @@
+import { EMPTY } from "rxjs";
 import { ServiceUnavailableException } from "@nestjs/common";
 import { Logger } from "@nestjs/common";
 
@@ -25,6 +26,7 @@ function setup(overrides: Partial<EditorRepository> = {}) {
   const saveConfig = jest.fn().mockResolvedValue(undefined);
   const deleteConfig = jest.fn().mockResolvedValue(undefined);
   const repository: EditorRepository = {
+    storedWritten$: EMPTY,
     loadCatalogSources: jest.fn(),
     loadConfig: jest.fn().mockResolvedValue({ id: "17", alias: "Alt", triggers: [] }),
     fillBlueprint: jest.fn().mockResolvedValue({}),

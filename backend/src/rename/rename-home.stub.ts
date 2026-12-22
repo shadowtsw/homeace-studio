@@ -4,6 +4,7 @@ import { createDemoHome, type DemoEntity } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
 import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
+import { DisabledFlowFiles } from "../editor/disabled-flow-files";
 import { EditorService } from "../editor/editor.service";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
@@ -70,6 +71,7 @@ export function setupRename(
     () => 0,
     new LiveService(ha),
     nameInFileStub(),
+    new DisabledFlowFiles(editor, ha),
   );
   const groups = new GroupsService(ha);
   const helpers =

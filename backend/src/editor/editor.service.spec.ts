@@ -1,3 +1,4 @@
+import { EMPTY } from "rxjs";
 import { BadRequestException, Logger } from "@nestjs/common";
 
 import { HaRestError } from "../ha/ha-rest.service";
@@ -47,6 +48,7 @@ function setup(overrides: Partial<EditorRepository> = {}) {
   });
   const loadRegistryEntries = jest.fn().mockResolvedValue({ "input_button.licht": null });
   const repository: EditorRepository = {
+    storedWritten$: EMPTY,
     loadCatalogSources,
     loadConfig,
     fillBlueprint: jest.fn().mockResolvedValue({}),

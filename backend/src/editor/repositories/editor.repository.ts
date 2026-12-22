@@ -1,3 +1,5 @@
+import type { Observable } from "rxjs";
+
 import type { HaDevice, HaEntityRegistryEntry, HaState, HaTranslations } from "../../ha/ha.types";
 import type { CatalogSources } from "../catalog.mapper";
 import type { FlowKind } from "../editor.model";
@@ -17,6 +19,9 @@ export type LoadStoredConfigOptions = {
   kind: FlowKind;
   key: string;
 };
+
+/** A flow in its file: the kind and the key it is stored under. */
+export type StoredRef = LoadStoredConfigOptions;
 
 export type SaveConfigOptions = {
   kind: FlowKind;
@@ -86,6 +91,12 @@ export interface EditorRepository {
   saveConfig(options: SaveConfigOptions): Promise<void>;
   /** Removes the flow from its file; HA removes the entity. */
   deleteConfig(options: DeleteConfigOptions): Promise<void>;
+  /**
+   * Each flow this repository wrote into its file or removed from it, at once: HA's own sign (the
+   * reload it calls) may come a moment later, and who keeps what a file holds must not serve the
+   * old one meanwhile (`DisabledFlowFiles`).
+   */
+  readonly storedWritten$: Observable<StoredRef>;
   /** The entity of a flow by its storage key, or null while HA has not registered it yet. */
   findEntityId(options: FindEntityIdOptions): Promise<string | null>;
   /** The entity's category in the flow's own scope (automation / script), if any. */

@@ -26,6 +26,7 @@ import { FlowCheckService } from "../flow-check.service";
 import { BlueprintCheckerService } from "../check/blueprint-checker.service";
 import { HaBlueprintRepository } from "../repositories/ha-blueprint.repository";
 import { MemoryOwnHistoryRepository } from "../repositories/own-history.repository";
+import { DisabledFlowFiles } from "../../editor/disabled-flow-files";
 import { disabledFlowsOf } from "../disabled-flows";
 import { STAND_STILL_REASON, type DisabledFlow, type StandStill } from "../stand-still";
 import type { BlueprintStandStillService } from "../stand-still.service";
@@ -81,8 +82,9 @@ function setup(maxLength?: number) {
   /** Flows disabled in HA (Fund 85 b), read like the service does: registry and stored config. */
   const disabled = async (): Promise<DisabledFlow[]> =>
     disabledFlowsOf(
-      await ha.call<HaEntityRegistryEntry[]>({ type: HA_COMMAND.entityRegistryList }),
-      new HaEditorRepository(ha, rest),
+      await new DisabledFlowFiles(new HaEditorRepository(ha, rest), ha).storedOf(
+        await ha.call<HaEntityRegistryEntry[]>({ type: HA_COMMAND.entityRegistryList }),
+      ),
     );
   const standStill = {
     find: () => Promise.resolve(standing),

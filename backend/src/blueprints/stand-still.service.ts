@@ -36,9 +36,6 @@ const UNAVAILABLE = "unavailable";
 export class BlueprintStandStillService {
   private readonly logger = new Logger(BlueprintStandStillService.name);
   private readonly still = new PerSnapshot((snapshot) => this.read(snapshot));
-  private readonly off = new PerSnapshot((snapshot) =>
-    disabledFlowsOf(snapshot.registry, this.editor),
-  );
 
   constructor(
     private readonly snapshots: HomeSnapshotService,
@@ -53,9 +50,9 @@ export class BlueprintStandStillService {
     return this.still.of(await this.snapshots.get());
   }
 
-  /** Flows on a blueprint that are disabled in HA (`disabled-flows.ts`); read once per snapshot. */
+  /** Flows on a blueprint that are disabled in HA (`disabled-flows.ts`), from the snapshot's read. */
   async disabled(): Promise<DisabledFlow[]> {
-    return this.off.of(await this.snapshots.get());
+    return disabledFlowsOf((await this.snapshots.get()).disabledStored);
   }
 
   /** Both, for the users of a file: HA names neither of them. */

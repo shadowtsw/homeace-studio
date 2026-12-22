@@ -1397,9 +1397,10 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   `blueprint/delete`); 2026 does. `usersOn` (`own-blueprints.service.ts`) and the list add those
   standing still, so the dialog, "Benutzt von" and deleting are right on both.
 - **HA never counts a flow disabled in HA** (registry `disabled_by`; HA does not set it up, so
-  `search/related` and `blueprint/delete` leave it out; 0.17.3, Fund 85 b). `disabled-flows.ts` reads them
-  from the registry and their stored config (only the registry decides, on or off plays no part),
-  `BlueprintStandStillService.disabled()` once per snapshot (`PerSnapshot`, `snapshot/per-snapshot.ts`),
+  `search/related` and `blueprint/delete` leave it out; 0.17.3, Fund 85 b). `disabled-flows.ts` takes them
+  from the stored configs the home snapshot already read (`snapshot.disabledStored`; only the registry
+  decides, on or off plays no part; one way for both readers, see dependencies.md),
+  `BlueprintStandStillService.disabled()`,
   `uncounted()` = standing still + disabled for `usersOn` and the list (never the check-up). So the save
   dialog lists it ("deaktiviert" after the folder, `userStateKey` in `utils/blueprints/ownUsers.ts`, the
   word of the entry head's badge), it may stay or go along like any other, deleting a file it runs on is

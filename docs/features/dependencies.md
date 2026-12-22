@@ -33,6 +33,19 @@ index feeds the derived [areas](areas.md), the rename references and the disable
   purpose:** the check-up, the area view, the sorting tool, the battery list, the label usage and the
   blueprint stand-still check read `configs` only and so go without disabled flows on a real HA, as
   before. A disabled flow outside automations.yaml / scripts.yaml cannot be read and is left out.
+- **Each file is read once and kept** (`editor/disabled-flow-files.ts`, 0.17.3): HA hands a file out
+  one flow at a time and parses the whole file for each (measured on HA 2026.12.3 with 50 disabled
+  automations in a file of 310 KB: 4.5 s per snapshot instead of 0.7 s, on every change in HA). So
+  `DisabledFlowFiles.storedOf(registry)` reads each disabled flow once, one after the other per file,
+  and keeps it (also "the file does not have it") until the file may have changed: HomeAce wrote or
+  deleted it (`storedWritten$` of the editor repository, at once), HA loads its files again
+  (`automation.reload` with `id`: that one; without, or `script.reload`: the kind; seen as the event
+  `call_service`, which HA's own editor causes after every save, and which the fake HA sends too), or
+  the connection was gone / an event was dropped (everything). Each of these also makes the snapshot
+  read again (`changed$`). A file changed by hand counts from HA's next reload on, like for a flow HA
+  has set up. The snapshot has both: `disabledStored` (as in the file; the blueprint page reads which
+  blueprint a disabled flow runs on there) and `disabledConfigs` (a blueprint filled in, asked from
+  HA per snapshot, no file read).
 
 ## Where what lives
 

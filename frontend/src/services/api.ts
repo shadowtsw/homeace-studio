@@ -44,6 +44,15 @@ export class ApiError extends Error {
   }
 }
 
+const HTTP_NOT_FOUND = 404;
+
+/**
+ * HA does not find the automation or script: deleted, or for a moment while HA reloads it
+ * (`FLOW_GONE`, 404). The tabs "Ablauf" and "Verlauf" say the same sentence for it.
+ */
+export const isGone = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === HTTP_NOT_FOUND;
+
 /**
  * Someone else changed the flow, scene or helper in HA since it was loaded; nothing was saved
  * (`FLOW_CHANGED_IN_HA`, the save guard).

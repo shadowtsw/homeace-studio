@@ -4,21 +4,15 @@ import { ref, shallowRef } from "vue";
 import { useDeviceWords } from "@/composables/flow/useDeviceWords";
 import { useFlowAnswers } from "@/composables/flow/useFlowAnswers";
 import { useFlowDrafts } from "@/composables/flow/useFlowDrafts";
-import { ApiError, isChangedInHa } from "@/services/api";
+import { isChangedInHa, isGone } from "@/services/api";
 import { fetchCatalog, fetchFlow, saveFlow } from "@/services/editorService";
 import type { EditorCatalog, Flow } from "@/types/editor";
 import type { EntityIdMove } from "@/utils/drafts";
 
 import { useVersionsStore } from "./versionsStore";
 
-const HTTP_NOT_FOUND = 404;
-
 /** What makes a copy a flow of its own in HA: its id (automations) and its name. */
 const FLOW_IDENTITY = ["id", "alias"];
-
-/** HA does not find the flow: deleted, or for a moment while HA reloads its automations. */
-const isGone = (error: unknown): boolean =>
-  error instanceof ApiError && error.status === HTTP_NOT_FOUND;
 
 /**
  * The block catalog per language, the flow of the open automation or script, and unsaved edits.
