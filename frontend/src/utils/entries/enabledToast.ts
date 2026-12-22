@@ -6,13 +6,15 @@ import type { FlowSetUp } from "@/types/entry";
 
 const SCRIPT_PREFIX = "script.";
 const PENDING: FlowSetUp = "pending";
+const DONE_ALL: FlowSetUp = "doneAll";
 
 export type Toast = { text: string; tone?: "error" };
 
 /**
  * The toast after enabling an automation or script (0.17.3, Fund 112): Home Assistant sets it up
  * only when it reloads, so HomeAce asks for that and the toast says so. `pending`: it is enabled,
- * but Home Assistant has not loaded it, and the toast says what to do.
+ * but Home Assistant has not loaded it, and the toast says what to do. `doneAll`: Home Assistant
+ * refused to reload the one automation, all were reloaded, and the toast says that too.
  */
 export function enabledFlowToast({
   entityId,
@@ -23,9 +25,15 @@ export function enabledFlowToast({
 }): Toast {
   const kind = entityId.startsWith(SCRIPT_PREFIX) ? "script" : "automation";
 
-  return flowSetUp === PENDING
-    ? { text: i18n.global.t(`toast.enabledFlowPending.${kind}`), tone: "error" }
-    : { text: i18n.global.t(`toast.enabledFlow.${kind}`) };
+  if (flowSetUp === PENDING) {
+    return { text: i18n.global.t(`toast.enabledFlowPending.${kind}`), tone: "error" };
+  }
+
+  return {
+    text: i18n.global.t(
+      flowSetUp === DONE_ALL ? "toast.enabledFlow.automationAll" : `toast.enabledFlow.${kind}`,
+    ),
+  };
 }
 
 /**
@@ -40,7 +48,8 @@ export function bulkToast(results: BulkEntityResult[]): Toast {
   const isPending = setUps.includes(PENDING);
   const reloaded =
     setUps.length === 0 ? "" : t(isPending ? "toast.enabledFlowsPending" : "toast.enabledFlows");
-  const text = (parts: string[]) => [...parts, reloaded].filter(Boolean).join(" ");
+  const all = setUps.includes(DONE_ALL) ? t("toast.enabledFlowsAll") : "";
+  const text = (parts: string[]) => [...parts, reloaded, all].filter(Boolean).join(" ");
 
   if (failed.length === 0) {
     return {

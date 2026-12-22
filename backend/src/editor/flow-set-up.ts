@@ -46,9 +46,9 @@ export class FlowSetUp {
       const ref = { kind, entityId };
       if (await this.isSetUp(ref)) return null;
 
-      await this.reload({ kind, uniqueId: entry.unique_id });
+      const isWide = await this.reload({ kind, entityId, uniqueId: entry.unique_id });
       for (let attempt = 0; attempt < SET_UP_ATTEMPTS; attempt += 1) {
-        if (await this.isSetUp(ref)) return FLOW_SET_UP.done;
+        if (await this.isSetUp(ref)) return isWide ? FLOW_SET_UP.doneAll : FLOW_SET_UP.done;
         await this.pause(SET_UP_DELAY_MS);
       }
       this.logger.warn(`${entityId} was enabled, but HA has not set it up after reloading`);
@@ -59,17 +59,40 @@ export class FlowSetUp {
     return FLOW_SET_UP.pending;
   }
 
-  /** One automation by its `id`; all of them when HA refuses that, and always all scripts. */
-  private async reload({ kind, uniqueId }: { kind: FlowKind; uniqueId: string }): Promise<void> {
-    if (kind === FLOW_KIND.automation && uniqueId) {
+  /**
+   * One automation by its `id`; all of them when HA refuses that, and always all scripts.
+   *
+   * @returns Whether every automation was reloaded where one was meant (the field `id` is not in
+   *   HA's description of the service): that also takes over what was changed in the files by hand,
+   *   so the answer says it (`doneAll`) and the log gets a warning.
+   */
+  private async reload({
+    kind,
+    entityId,
+    uniqueId,
+  }: {
+    kind: FlowKind;
+    entityId: string;
+    uniqueId: string;
+  }): Promise<boolean> {
+    if (kind !== FLOW_KIND.automation) {
+      await this.editor.reloadFlows({ kind });
+      return false;
+    }
+    if (uniqueId) {
       try {
-        return await this.editor.reloadFlows({ kind, uniqueId });
+        await this.editor.reloadFlows({ kind, uniqueId });
+        return false;
       } catch (error) {
         if (!(error instanceof HaCommandError)) throw error;
+        this.logger.warn(
+          `HA did not reload ${entityId} alone (${error.message}): reloading all automations`,
+        );
       }
     }
 
     await this.editor.reloadFlows({ kind });
+    return true;
   }
 
   private async isSetUp(ref: { kind: FlowKind; entityId: string }): Promise<boolean> {

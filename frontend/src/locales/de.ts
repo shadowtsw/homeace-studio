@@ -4062,6 +4062,8 @@ export default {
     enabledFlow: {
       automation: "Aktiviert. Home Assistant hat die Automation dafür neu geladen.",
       script: "Aktiviert. Home Assistant hat dafür seine Skripte neu geladen.",
+      /** Home Assistant refused to reload the one automation, so all of them were reloaded. */
+      automationAll: "Aktiviert. Home Assistant hat dafür seine Automationen neu geladen.",
     },
     enabledFlowPending: {
       automation:
@@ -4072,6 +4074,7 @@ export default {
     enabledFlows: "Home Assistant hat die aktivierten Automationen und Skripte dafür neu geladen.",
     enabledFlowsPending:
       "Nicht alle aktivierten Automationen und Skripte sind schon geladen: Lade sie in Home Assistant neu.",
+    enabledFlowsAll: "Dabei hat Home Assistant alle Automationen neu geladen.",
     findingIgnored: "Wird nicht mehr gemeldet",
     movedMany: "Ein Eintrag nach {path} verschoben | {count} Einträge nach {path} verschoben",
     movedOutMany: "Ein Eintrag aus dem Ordner genommen | {count} Einträge aus dem Ordner genommen",

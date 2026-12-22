@@ -1,3 +1,5 @@
+import { Logger } from "@nestjs/common";
+
 import { HaCommandError } from "../ha/ha-command.error";
 import { HA_ERROR_CODE } from "../ha/ha.constants";
 import type { HaEntityRegistryEntry } from "../ha/ha.types";
@@ -55,10 +57,15 @@ describe("FlowSetUp.afterEnabled", () => {
     expect(reloadFlows.mock.calls).toEqual([[{ kind: "script" }]]);
   });
 
-  it("reloads all automations when HA refuses the id", async () => {
+  // H2 of the counter-review: the answer said "done" like for the one automation, and nothing was logged
+  it("reloads all automations when HA refuses the id, and says so: in the answer and the log", async () => {
     const { service, reloadFlows } = setup({ refusesId: true });
+    const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
 
-    await expect(service.afterEnabled(AUTOMATION)).resolves.toBe(FLOW_SET_UP.done);
+    await expect(service.afterEnabled(AUTOMATION)).resolves.toBe(FLOW_SET_UP.doneAll);
+
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("reloading all automations"));
+    warn.mockRestore();
 
     expect(reloadFlows.mock.calls).toEqual([
       [{ kind: "automation", uniqueId: "1700" }],

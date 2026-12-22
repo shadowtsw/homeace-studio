@@ -116,7 +116,9 @@ Changes what HA keeps in its entity registry. Every field is optional; missing o
   `automation/config` / `script/config` do not know it. After the registry write HomeAce calls
   `automation.reload` with the `id` of this automation (HA sets up only that one; all of them when HA
   refuses the field) or `script.reload` (scripts know no narrower way) and asks up to 5 s whether HA
-  hands out its config (`editor/flow-set-up.ts`). The answer then carries `flowSetUp`: `"done"`, or
+  hands out its config (`editor/flow-set-up.ts`). The answer then carries `flowSetUp`: `"done"`,
+  `"doneAll"` when HA refused the one automation and all automations were reloaded (that also takes
+  over what was changed in `automations.yaml` by hand, so the toast says it and the log warns), or
   `"pending"` when HA did not reload or has not set it up (the entry stays enabled, nothing is taken
   back, the toast says what to do). Nothing of this depends on on / off or any live state: it follows
   the registry (`disabled_by` before the write). Measured on HA 2026.12.3 (Session 149): no reload
@@ -432,7 +434,7 @@ of a lock or an alarm panel.
   decides); `deviceEntityCount` counts the entities of the device that follow its area.
 - `PATCH /api/entities/:entityId` with any of `{ name, icon, areaId, labelIds, aliases, isHidden,
   isDisabled, deviceClass }` (`null` goes back to HA's) → `{ properties, reloadDelay, requiresRestart,
-  flowSetUp }`, message `ENTRY_UPDATED`. `flowSetUp` is `"done"` / `"pending"` after an automation or
+  flowSetUp }`, message `ENTRY_UPDATED`. `flowSetUp` is `"done"` / `"doneAll"` / `"pending"` after an automation or
   script was enabled here (the same set-up as `PATCH /api/entries/:entityId`, `entities/entity-enabling.ts`),
   else `null`; a result of `POST /api/entities/bulk` carries it the same way. `deviceClass` only from `deviceClassChoices` (HA's groups: a door can become a
   window, not a smoke detector). A new entity ID goes through `POST /api/entries/:entityId/rename`.

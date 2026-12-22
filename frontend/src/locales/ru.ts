@@ -4059,6 +4059,7 @@ const ru: MessageSchema = {
     enabledFlow: {
       automation: "Включено. Home Assistant для этого перезагрузил автоматизацию.",
       script: "Включено. Home Assistant для этого перезагрузил свои скрипты.",
+      automationAll: "Включено. Home Assistant для этого перезагрузил свои автоматизации.",
     },
     enabledFlowPending: {
       automation:
@@ -4069,6 +4070,7 @@ const ru: MessageSchema = {
     enabledFlows: "Home Assistant для этого перезагрузил включённые автоматизации и скрипты.",
     enabledFlowsPending:
       "Не все включённые автоматизации и скрипты уже загружены: перезагрузите их в Home Assistant.",
+    enabledFlowsAll: "Home Assistant для этого перезагрузил все автоматизации.",
     findingIgnored: "Больше не будет показываться",
     movedMany:
       "{count} запись перемещена в {path} | {count} записи перемещены в {path} | {count} записей перемещено в {path}",
