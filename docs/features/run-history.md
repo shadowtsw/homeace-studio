@@ -46,6 +46,9 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
 
 ## Rules
 
+- "Die letzten 20 merken" is `RunKeepMore.vue`: writing the config makes HA reload the flow, so while it
+  runs the line under the button says „Läuft gerade: Merken bricht den Durchlauf ab“ before the click
+  (0.17.3, Fund 114; a hint, never a lock).
 - "Die letzten 20 merken" (`MORE_RUNS`) only sets `trace.stored_traces` in the flow's config file
   (backend max `MAX_STORED_TRACES`). It is offered only for editable flows **without unsaved edits**
   (saving the config would otherwise mix with the draft). Flows outside `automations.yaml` /

@@ -103,6 +103,10 @@ Rules from the owner that shaped it:
 - **Older left, "Jetzt" right**, never swapped; the picker and arrows follow the same time direction.
 - **One word:** everything kept is a "Version"; "Stand" only for what is in HA now ("der jetzige Stand").
 - **"Merken" sits at the version it is about**, not in the footer.
+- **Before "Zurückholen bestätigen"** the dialog says what the click does beyond bringing back
+  (`VersionRestoreNotes.vue`): the state of now stays a version, and while the automation or script runs
+  „Läuft gerade: Zurückholen bricht den Durchlauf ab“ (0.17.3, Fund 114; HA reloads the flow). The line
+  keeps its place for flows, so the dialog does not move when it comes; a hint, never a lock.
 - **The dialog never changes size** when switching views, naming or asking.
 
 ## Tests

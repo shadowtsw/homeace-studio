@@ -87,6 +87,10 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   name). A block that calls a script directly (`action: script.<key>`)
   shows the script's name now, not HA's alias from the catalog (`genericBlock`; `lookups.entityNames`
   also knows a script by its key and every entry by the list's name).
+- **Entity ID while a flow runs (0.17.3, Fund 114):** a flow among the places that is rewritten and in a
+  run right now says „Läuft gerade: Umbenennen bricht den Durchlauf ab“ on its row, before the click and
+  only while "… mit umbenennen" is ticked (`RenameReferenceList`, `isRewriting`, `useRunningRows`). Flows
+  HomeAce does not rewrite, scenes and groups get no line.
 - **Entity ID:** the dialog lists every reference first (flows with a count, members of scenes and
   groups). The registry rename moves history and statistics along. Favorite, note and ignored findings move
   to the new ID, and editable flows are rewritten when "Verweise" is ticked. Matching is on whole IDs only

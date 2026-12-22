@@ -136,12 +136,10 @@
 
       <!-- The save footer: the flow's here, helper settings and scenes teleport theirs in. -->
       <div id="entry-detail-footer" class="entry-detail__footer">
-        <SaveFooter
+        <FlowSaveFooter
           v-if="hasFlow && editorStore.isDirty"
-          :is-saving="editorStore.isSaving"
-          :note="editorStore.hasRemoteChange ? t('save.remoteChanged') : null"
+          :entity-id="entry.entityId"
           @save="emit('saveFlow')"
-          @discard="editorStore.discard()"
         />
         <VersionSaveNote v-if="!editorStore.isDirty" :entity-id="entry.entityId" />
       </div>
@@ -157,7 +155,6 @@ import { DETAIL_TAB, ENTRY_ACTION, type EntryAction } from "@/constants/entries"
 import CheckupBanner from "@/components/checkup/CheckupBanner.vue";
 import DependencyView from "@/components/dependencies/DependencyView.vue";
 import RunHistoryView from "@/components/history/RunHistoryView.vue";
-import SaveFooter from "@/components/common/SaveFooter.vue";
 import GroupSettingsView from "@/components/helpers/groups/GroupSettingsView.vue";
 import SwitchAsSettingsView from "@/components/helpers/switchAs/SwitchAsSettingsView.vue";
 import HelperSettingsView from "@/components/helpers/HelperSettingsView.vue";
@@ -172,6 +169,7 @@ import type { DisplayFlow, EditorCatalog } from "@/types/editor";
 import type { Area, Entry, EntryChanges, Label } from "@/types/entry";
 
 import EntryDetailHeader from "./EntryDetailHeader.vue";
+import FlowSaveFooter from "./FlowSaveFooter.vue";
 import EntryDetailTabs from "./EntryDetailTabs.vue";
 import EntryFlowTab from "./EntryFlowTab.vue";
 import EntryHaLink from "./EntryHaLink.vue";

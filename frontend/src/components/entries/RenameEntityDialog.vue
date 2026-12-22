@@ -52,7 +52,11 @@
               : t("renameId.withDrafts")
           }}
         </label>
-        <RenameReferenceList :references="references" :draft-counts="draftCounts" />
+        <RenameReferenceList
+          :references="references"
+          :draft-counts="draftCounts"
+          :is-rewriting="withReferences"
+        />
       </template>
     </section>
 
