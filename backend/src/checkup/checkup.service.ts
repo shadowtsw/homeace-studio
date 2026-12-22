@@ -10,6 +10,7 @@ import { GroupsService } from "../groups/groups.service";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import { HomeSnapshotService, type HomeSnapshot } from "../snapshot/home-snapshot.service";
+import { NamesInFilesService } from "./names-in-files.service";
 import { normalizeNotifyRecord } from "../battery/battery-notify-options";
 import {
   analyzeCheckup,
@@ -79,6 +80,7 @@ export class CheckupService {
     private readonly standStill: BlueprintStandStillService,
     private readonly marks: OwnVersionMarksService,
     private readonly blueprints: BlueprintsService,
+    private readonly namesInFiles: NamesInFilesService,
   ) {}
 
   async overview(): Promise<CheckupOverview> {
@@ -137,6 +139,7 @@ export class CheckupService {
       now: new Date(snapshot.at),
       ignored: new Set(),
       standStill,
+      namesInFiles: await this.namesInFiles.differing(snapshot).catch(() => new Map()),
       olderVersions: marks
         ? await olderVersionsOf(marks, (ref) => this.blueprints.users(ref))
         : new Map(),

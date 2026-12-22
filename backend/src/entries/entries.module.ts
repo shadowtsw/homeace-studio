@@ -37,6 +37,6 @@ import { HaFlowRunRepository } from "./runs/ha-flow-run.repository";
     FlowRunsService,
     { provide: FLOW_RUN_REPOSITORY, useClass: HaFlowRunRepository },
   ],
-  exports: [EntriesService],
+  exports: [EntriesService, NameInFileService],
 })
 export class EntriesModule {}

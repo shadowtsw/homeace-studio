@@ -23,6 +23,7 @@ import { HA_COMMAND } from "../ha/ha.constants";
 import { LiveService } from "../live/live.service";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import { CheckupService, olderVersionsOf } from "./checkup.service";
+import { NamesInFilesService } from "./names-in-files.service";
 
 /** The check-up over the demo home, through the real services; `extra` are entities added to it. */
 function setup(extra: DemoEntity[] = []) {
@@ -41,7 +42,14 @@ function setup(extra: DemoEntity[] = []) {
   );
   const editor = new HaEditorRepository(ha, new DemoHaRestService(fake));
   let time = Date.parse("2026-11-20T12:00:00Z");
-  const snapshots = new HomeSnapshotService(entries, ha, editor, () => time, new LiveService(ha));
+  const snapshots = new HomeSnapshotService(
+    entries,
+    ha,
+    editor,
+    () => time,
+    new LiveService(ha),
+    nameInFileStub(),
+  );
   const marks = new OwnVersionMarksService(new MemoryOwnHistoryRepository());
   // Only who uses a blueprint file is read here; the checker is never asked
   const blueprints = new BlueprintsService(
@@ -62,6 +70,7 @@ function setup(extra: DemoEntity[] = []) {
     standStill,
     marks,
     blueprints,
+    new NamesInFilesService(nameInFileStub()),
   );
 
   return { service, ha, advance: (ms: number) => (time += ms) };

@@ -5,6 +5,7 @@ import { FLOW_KIND, type FlowKind } from "../editor/editor.model";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import type { Entry } from "../entries/entry.model";
 import { EntriesService } from "../entries/entries.service";
+import { NameInFileService } from "../entries/names/name-in-file.service";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import type { HaArea, HaDevice, HaEntityRegistryEntry, HaState } from "../ha/ha.types";
@@ -59,6 +60,7 @@ export class HomeSnapshotService implements OnModuleInit {
     @Inject(EDITOR_REPOSITORY) private readonly editor: EditorRepository,
     @Inject(SNAPSHOT_CLOCK) private readonly clock: () => number,
     private readonly live: LiveService,
+    private readonly names: NameInFileService,
   ) {}
 
   /**
@@ -67,6 +69,8 @@ export class HomeSnapshotService implements OnModuleInit {
    */
   onModuleInit(): void {
     this.live.eachChange$.subscribe(() => this.invalidate());
+    // HA may answer before it reloaded the entry: a name HomeAce wrote counts at once (0.17.3)
+    this.names.written$.subscribe(() => this.invalidate());
   }
 
   invalidate(): void {

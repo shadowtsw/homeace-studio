@@ -1,4 +1,5 @@
 import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
+import { Subject } from "rxjs";
 
 import { hasUnsafeInteger } from "../../common/utils/unsafe-integer";
 import { EDITOR_REPOSITORY } from "../../editor/editor.constants";
@@ -58,6 +59,8 @@ const keptAs = (alias: string | null, reason: NameKeptReason): Located => ({
 @Injectable()
 export class NameInFileService {
   private readonly logger = new Logger(NameInFileService.name);
+  /** Each entity whose name HomeAce just wrote into its file; the check-up reads it again. */
+  readonly written$ = new Subject<string>();
 
   constructor(
     private readonly flows: EditorService,
@@ -81,6 +84,7 @@ export class NameInFileService {
     if (file.alias === name) return "same";
 
     await save(name);
+    this.written$.next(entry.entityId);
     this.logger.log(`Wrote the new name into ${entry.entityId}`);
     return "written";
   }
@@ -106,6 +110,7 @@ export class NameInFileService {
     if (state.alias !== alias) return "changed";
 
     await save(entry.name);
+    this.written$.next(entry.entityId);
     this.logger.log(`Aligned the name in the file of ${entry.entityId}`);
     return "written";
   }

@@ -5,6 +5,7 @@ import { HA_COMMAND } from "../ha/ha.constants";
 import type { HaArea, HaEntityRegistryEntry } from "../ha/ha.types";
 import { LiveService } from "../live/live.service";
 import type { HaTrace } from "../traces/trace-mapper";
+import { nameInFileStub } from "../entries/names/name-in-file.stub";
 import { HomeSnapshotService, type HomeSnapshot } from "./home-snapshot.service";
 
 type Deferred = { promise: Promise<HaArea[]>; resolve: (areas: HaArea[]) => void };
@@ -34,11 +35,13 @@ function setup() {
   const entries = { findAll: () => Promise.resolve([]) } as unknown as EntriesService;
   const editor = { loadStates: () => Promise.resolve([]) } as unknown as EditorRepository;
   const live = new LiveService(ha);
-  const snapshots = new HomeSnapshotService(entries, ha, editor, () => 0, live);
+  const names = nameInFileStub();
+  const snapshots = new HomeSnapshotService(entries, ha, editor, () => 0, live, names);
   snapshots.onModuleInit();
 
   return {
     snapshots,
+    names,
     live,
     reads,
     setAreas: (next: HaArea[]) => (areas = next),
@@ -88,7 +91,14 @@ function setupRuns(runs: Record<string, HaTrace[]>) {
   const entries = { findAll: () => Promise.resolve([]) } as unknown as EntriesService;
   const editor = { loadStates: () => Promise.resolve([]) } as unknown as EditorRepository;
 
-  return new HomeSnapshotService(entries, ha, editor, () => 0, new LiveService(ha));
+  return new HomeSnapshotService(
+    entries,
+    ha,
+    editor,
+    () => 0,
+    new LiveService(ha),
+    nameInFileStub(),
+  );
 }
 
 describe("HomeSnapshotService: the newest runs", () => {
@@ -142,6 +152,16 @@ describe("HomeSnapshotService", () => {
     expect(areaIds(await snapshots.get())).toEqual(["kitchen"]);
 
     live.notify();
+    expect(areaIds(await snapshots.get())).toEqual([]);
+  });
+
+  it("reads again at once after HomeAce wrote a name into a file (0.17.3, question 4b)", async () => {
+    const { snapshots, names, setAreas } = setup();
+    setAreas([area("kitchen")]);
+    await snapshots.get();
+
+    setAreas([]);
+    names.written$.next("script.flur");
     expect(areaIds(await snapshots.get())).toEqual([]);
   });
 
