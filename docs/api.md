@@ -119,6 +119,15 @@ Changes what HA keeps in its entity registry. Every field is optional; missing o
   when the other changes went through without the refused one (a new area, or the name taken away while an
   area is set). Anything else HA refuses: `400 ENTRY_UPDATE_REFUSED` with HA's `reason`.
 
+`GET /api/entries/:entityId/name-in-file` → `{ status, alias, reason }` (0.17.3, questions 4 and 5;
+`entries/names/name-in-file.ts`, the one place that decides it): `differs` when the entry's own file says
+another name (`alias`) and HomeAce may write it ("Angleichen"); `same`; `kept` when HA does not let HomeAce
+write it, `reason` `outside` (a flow outside automations.yaml / scripts.yaml, `alias` = the one HA runs),
+`number` (a flow with a number HomeAce could only save rounded) or `yaml` (a scene or helper from YAML,
+`alias` unknown); `none` when the entry keeps no name of its own (config-entry helpers, scenes of
+integrations) or none is written in its file. Read from the file, also for a flow disabled in HA; never
+from on/off. `400 ENTRY_NOT_IN_REGISTRY` for YAML-only entities.
+
 `GET /api/entries/:entityId/details` → `{ aliases }`: HA leaves aliases out of the registry list, so
 they are read for the open entry only (`config/entity_registry/get`). Newer HA versions keep a `null` in the
 aliases that stands for the entity's own name: it is never shown and is kept when the aliases are saved.

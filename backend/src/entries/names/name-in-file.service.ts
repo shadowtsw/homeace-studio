@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common"
 
 import { hasUnsafeInteger } from "../../common/utils/unsafe-integer";
 import { EDITOR_REPOSITORY } from "../../editor/editor.constants";
+import type { FlowKind } from "../../editor/editor.model";
 import { EditorService } from "../../editor/editor.service";
 import type { EditorRepository } from "../../editor/repositories/editor.repository";
 import { buildCopyPayload } from "../../helpers/helper-payload/stored-helper";
@@ -11,6 +12,13 @@ import type { SceneRepository } from "../../scenes/repositories/scene.repository
 import { SCENE_REPOSITORY } from "../../scenes/scenes.constants";
 import { VersionsService } from "../../versions/versions.service";
 import { ENTRY_KIND, type Entry } from "../entry.model";
+import {
+  NAME_KEPT_REASON,
+  nameInFileState,
+  type FileName,
+  type NameInFileState,
+  type NameKeptReason,
+} from "./name-in-file";
 
 /**
  * What became of the name in the entry's own config: `written`, `same` (it was the name already),
@@ -20,10 +28,22 @@ import { ENTRY_KIND, type Entry } from "../entry.model";
  */
 export type NameInFile = "written" | "same" | "kept" | "none";
 
-type WriteOptions = {
-  entry: Pick<Entry, "entityId" | "kind" | "isIntegrationScene">;
-  name: string;
-};
+/** What "Angleichen" did with one entry ({@link NameInFileService.align}). */
+export type AlignOutcome = "written" | "same" | "changed" | "kept";
+
+export type NameEntry = Pick<Entry, "entityId" | "kind" | "isIntegrationScene">;
+
+type WriteOptions = { entry: NameEntry; name: string };
+
+/** The name in the entry's own config, and the one way to write it there (null: HomeAce may not). */
+type Located = { file: FileName; save: ((name: string) => Promise<void>) | null };
+
+const textOrNull = (value: unknown): string | null => (typeof value === "string" ? value : null);
+
+const keptAs = (alias: string | null, reason: NameKeptReason): Located => ({
+  file: { isWritable: false, alias, reason },
+  save: null,
+});
 
 /**
  * Renaming writes the name where it stands (Fund 104, owner 21.12.: "beim Umbenennen erwarte ich als
@@ -31,6 +51,9 @@ type WriteOptions = {
  * `EntriesService.update`) and the name in the entry's own config, so HA's editor, its list of
  * actions and every copy say the same. `alias` of automations and scripts, `name` of scenes and
  * stored helpers. The entity ID stays.
+ *
+ * Reading, renaming and "Angleichen" (0.17.3, questions 4 and 4b) share one look into the file
+ * (`locate`), so they never disagree about it; only the name is ever changed there.
  */
 @Injectable()
 export class NameInFileService {
@@ -44,86 +67,119 @@ export class NameInFileService {
     private readonly versions: VersionsService,
   ) {}
 
+  /** Whether the name in the file differs from `entry.name`, and whether HomeAce may write it. */
+  async read(entry: NameEntry & Pick<Entry, "name">): Promise<NameInFileState> {
+    const { file } = await this.locate(entry);
+    return nameInFileState({ name: entry.name, file });
+  }
+
   /** Writes `name` into the entry's own config; HA reloads the entry like after any save there. */
   async write({ entry, name }: WriteOptions): Promise<NameInFile> {
+    const { file, save } = await this.locate(entry);
+    if (file === null) return "none";
+    if (!file.isWritable || !save) return "kept";
+    if (file.alias === name) return "same";
+
+    await save(name);
+    this.logger.log(`Wrote the new name into ${entry.entityId}`);
+    return "written";
+  }
+
+  /**
+   * Writes the entry's name into its file, but only while the file still says `alias`, the name the
+   * page showed: never by a list that is out of date (question 4b). The same writing as a rename.
+   *
+   * @returns `written`; `same` when nothing differs any more; `changed` when the file says another
+   *   name now; `kept` when HomeAce may not write the file.
+   */
+  async align({
+    entry,
+    alias,
+  }: {
+    entry: NameEntry & Pick<Entry, "name">;
+    alias: string;
+  }): Promise<AlignOutcome> {
+    const { file, save } = await this.locate(entry);
+    const state = nameInFileState({ name: entry.name, file });
+    if (state.status === "same" || state.status === "none") return "same";
+    if (state.status === "kept" || !save) return "kept";
+    if (state.alias !== alias) return "changed";
+
+    await save(entry.name);
+    this.logger.log(`Aligned the name in the file of ${entry.entityId}`);
+    return "written";
+  }
+
+  private locate(entry: NameEntry): Promise<Located> {
     if (entry.kind === ENTRY_KIND.automation || entry.kind === ENTRY_KIND.script) {
-      return this.writeFlow({ entityId: entry.entityId, name });
+      return this.locateFlow({ kind: entry.kind, entityId: entry.entityId });
     }
     if (entry.kind === ENTRY_KIND.scene) {
       return entry.isIntegrationScene
-        ? "none"
-        : this.writeScene({ entityId: entry.entityId, name });
+        ? Promise.resolve({ file: null, save: null })
+        : this.locateScene(entry.entityId);
     }
-    return this.writeHelper({ entityId: entry.entityId, name });
+    return this.locateHelper(entry.entityId);
   }
 
-  private async writeFlow({
+  /** An automation or script of automations.yaml / scripts.yaml, also one disabled in HA. */
+  private async locateFlow({
+    kind,
     entityId,
-    name,
   }: {
+    kind: FlowKind;
     entityId: string;
-    name: string;
-  }): Promise<NameInFile> {
+  }): Promise<Located> {
     let found: Awaited<ReturnType<EditorService["requireStoredFlow"]>>;
     try {
       found = await this.flows.requireStoredFlow(entityId);
     } catch (error) {
+      if (!(error instanceof BadRequestException)) throw error;
       // Outside automations.yaml / scripts.yaml: HA keeps the alias of the YAML file
-      if (error instanceof BadRequestException) return "kept";
-      throw error;
+      const running = await this.editor.loadConfig({ kind, entityId }).catch(() => null);
+      return keptAs(textOrNull(running?.alias), NAME_KEPT_REASON.outside);
     }
-    const { kind, key, stored } = found;
-    if (stored.alias === name) return "same";
+    const { key, stored } = found;
+    const alias = textOrNull(stored.alias);
     // Saved again, a number would come back rounded (the flow is read-only for the same reason)
-    if (hasUnsafeInteger(stored)) return "kept";
+    if (hasUnsafeInteger(stored)) return keptAs(alias, NAME_KEPT_REASON.number);
 
-    await this.editor.saveConfig({ kind, key, config: { ...stored, alias: name } });
-    this.logger.log(`Wrote the new name into ${entityId}`);
-    // The versions tab shows HomeAce's change, with the version before it (never throws)
-    await this.versions.recordSaved({ entityId });
-    return "written";
+    const save = async (name: string): Promise<void> => {
+      await this.editor.saveConfig({ kind: found.kind, key, config: { ...stored, alias: name } });
+      // The versions tab shows HomeAce's change, with the version before it (never throws)
+      await this.versions.recordSaved({ entityId });
+    };
+    return { file: { isWritable: true, alias }, save };
   }
 
   /** A scene of scenes.yaml; one from a package keeps its name there. */
-  private async writeScene({
-    entityId,
-    name,
-  }: {
-    entityId: string;
-    name: string;
-  }): Promise<NameInFile> {
+  private async locateScene(entityId: string): Promise<Located> {
     const id = await this.scenes.findStorageId(entityId);
     const config = id ? await this.scenes.loadConfig(id) : null;
-    if (!id || !config) return "kept";
-    if (config.name === name) return "same";
+    if (!id || !config) return keptAs(null, NAME_KEPT_REASON.yaml);
 
-    await this.scenes.saveConfig({ id, config: { ...config, name } });
-    this.logger.log(`Wrote the new name into ${entityId}`);
-    await this.versions.recordSaved({ entityId });
-    return "written";
+    const save = async (name: string): Promise<void> => {
+      await this.scenes.saveConfig({ id, config: { ...config, name } });
+      await this.versions.recordSaved({ entityId });
+    };
+    return { file: { isWritable: true, alias: textOrNull(config.name) }, save };
   }
 
   /** A stored helper (input_*, counter, timer, schedule); config-entry helpers have none. */
-  private async writeHelper({
-    entityId,
-    name,
-  }: {
-    entityId: string;
-    name: string;
-  }): Promise<NameInFile> {
+  private async locateHelper(entityId: string): Promise<Located> {
     const registration = await this.helpers.findRegistration(entityId);
     const type = HELPER_TYPES.find((helperType) => helperType === registration?.platform);
-    if (!registration || !type) return "none";
+    if (!registration || !type) return { file: null, save: null };
 
     const stored = await this.helpers.findStored({ type, helperId: registration.uniqueId });
     // A helper from YAML: HA keeps the name of the file
-    if (!stored) return "kept";
-    if (stored.name === name) return "same";
+    if (!stored) return keptAs(null, NAME_KEPT_REASON.yaml);
 
     // HA replaces the stored helper: everything else goes along unchanged, as for a copy
-    const payload = buildCopyPayload({ stored, name });
-    await this.helpers.update({ type, helperId: registration.uniqueId, payload });
-    this.logger.log(`Wrote the new name into ${entityId}`);
-    return "written";
+    const save = async (name: string): Promise<void> => {
+      const payload = buildCopyPayload({ stored, name });
+      await this.helpers.update({ type, helperId: registration.uniqueId, payload });
+    };
+    return { file: { isWritable: true, alias: textOrNull(stored.name) }, save };
   }
 }

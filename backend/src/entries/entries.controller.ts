@@ -7,6 +7,7 @@ import { UpdateEntryDto } from "./dto/update-entry.dto";
 import { UpdateExtrasDto } from "./dto/update-extras.dto";
 import { EntriesService } from "./entries.service";
 import { ENTRY_ACTION, type Entry, type EntryAction, type EntryDetails } from "./entry.model";
+import type { NameInFileState } from "./names/name-in-file";
 
 @Controller("entries")
 export class EntriesController {
@@ -21,6 +22,12 @@ export class EntriesController {
   @Get(":entityId/details")
   details(@Param("entityId") entityId: string): Promise<EntryDetails> {
     return this.entriesService.details(entityId);
+  }
+
+  /** Whether the name in the entry's own file differs and HomeAce may write it ("Angleichen"). */
+  @Get(":entityId/name-in-file")
+  nameInFile(@Param("entityId") entityId: string): Promise<NameInFileState> {
+    return this.entriesService.nameInFile(entityId);
   }
 
   /** Name, icon, area, labels, aliases, hidden, disabled (HA's entity registry). */
