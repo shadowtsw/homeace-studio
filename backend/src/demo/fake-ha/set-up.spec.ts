@@ -12,6 +12,15 @@ const SCRIPT_KEY = "terrace_evening_mood";
 const CONFIG = { automation: HA_COMMAND.automationConfig, script: HA_COMMAND.scriptConfig };
 
 const kindOf = (entityId: string) => (entityId.startsWith("script.") ? "script" : "automation");
+/** The code of the error HA answers the call with; null when it answers. */
+function codeOf(run: () => unknown): string | null {
+  try {
+    run();
+    return null;
+  } catch (error) {
+    return (error as { code?: string }).code ?? "no code";
+  }
+}
 const stateOf = (fake: FakeHa, entityId: string) =>
   (fake.call({ type: HA_COMMAND.getStates }) as HaState[]).find(
     (state) => state.entity_id === entityId,
@@ -47,9 +56,7 @@ describe("FakeHa: disabled and enabled automations and scripts", () => {
 
       setDisabled(fake, entityId, true);
 
-      expect(() => configOf(fake, entityId)).toThrow(
-        expect.objectContaining({ code: "not_found" }),
-      );
+      expect(codeOf(() => configOf(fake, entityId))).toBe("not_found");
       expect(stateOf(fake, entityId)).toBeUndefined();
       expect(fake.restGet(path + key)).not.toBeNull();
     },
@@ -68,9 +75,7 @@ describe("FakeHa: disabled and enabled automations and scripts", () => {
         state: "unavailable",
         attributes: { restored: true },
       });
-      expect(() => configOf(fake, entityId)).toThrow(
-        expect.objectContaining({ code: "not_found" }),
-      );
+      expect(codeOf(() => configOf(fake, entityId))).toBe("not_found");
 
       reload(fake, kindOf(entityId));
 
@@ -92,9 +97,7 @@ describe("FakeHa: disabled and enabled automations and scripts", () => {
 
     expect(stateOf(fake, AUTOMATION)?.state).not.toBe("unavailable");
     expect(stateOf(fake, OTHER)?.state).toBe("unavailable");
-    expect(() => reload(fake, "script", SCRIPT_KEY)).toThrow(
-      expect.objectContaining({ code: "invalid_format" }),
-    );
+    expect(codeOf(() => reload(fake, "script", SCRIPT_KEY))).toBe("invalid_format");
     expect(stateOf(fake, SCRIPT)?.state).toBe("unavailable");
   });
 
@@ -125,12 +128,14 @@ describe("FakeHa: disabled and enabled automations and scripts", () => {
     });
 
     expect(runs()).toBe(before);
-    expect(() =>
-      fake.call({
-        type: HA_COMMAND.callService,
-        payload: { domain: "script", service: SCRIPT_KEY },
-      }),
-    ).toThrow(expect.objectContaining({ code: "not_found" }));
+    expect(
+      codeOf(() =>
+        fake.call({
+          type: HA_COMMAND.callService,
+          payload: { domain: "script", service: SCRIPT_KEY },
+        }),
+      ),
+    ).toBe("not_found");
   });
 
   it("is set up by HomeAce right after enabling (Fund 112): done, and the state is back", async () => {
