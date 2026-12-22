@@ -2552,7 +2552,7 @@ const en: MessageSchema = {
         runningSave: "Running right now: saving ends the run",
         runningMove: "Running right now: moving ends the run",
         unknownKind:
-          "{names}: Home Assistant {version} does not know this kind | {names}: Home Assistant {version} does not know these kinds",
+          "{names}: unknown kind (as of Home Assistant {version}). Home Assistant may refuse it. | {names}: unknown kinds (as of Home Assistant {version}). Home Assistant may refuse them.",
         stillUnfinished: "Stands still because version {from} is not finished, so it goes along.",
         stillRefused:
           "Stands still because Home Assistant does not load version {from} here, so it goes along.",

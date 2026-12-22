@@ -1309,9 +1309,15 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   advanced, required (`cv.boolean`) and a selector that is a mapping of exactly one kind. Which kinds
   of selector there are and what each takes grows with HA's version, so a kind is never refused:
   `{ nope: {} }` is still saved and HA does not set the script up. Since Fund 93 (0.17.3, owner's
-  choice) the row says it, the row stays pickable: "„nope“: Home Assistant 2026.12 kennt diese Art
-  nicht" (`unknownKinds` of `/own/plan` and `/own/behind`, `unknownKindsOf` in `own/own-plan.ts`,
-  `TARGET_HINT.unknownKind`). The known kinds are a fixed list, `HA_SELECTOR_KINDS` in
+  choice) the row says it, the row stays pickable: "„nope“: unbekannte Art (Stand Home Assistant
+  2026.12). Home Assistant lehnt sie vielleicht ab." (owner's words 22.12.; until then "… Home
+  Assistant 2026.12 kennt diese Art nicht"; `unknownKinds` of `/own/plan` and `/own/behind`,
+  `unknownKindsOf` in `own/own-plan.ts`, `TARGET_HINT.unknownKind`). Two places say nothing ahead,
+  checked at a throwaway HA 2026.12.3 (Session 146): the first save of such a blueprint without users
+  (HA takes the file, `blueprint/list` shows it without an error) and filling it in: HA refuses the
+  script there ("Unknown selector type nope found at 'use_blueprint'"), and the app shows
+  `400 FLOW_INVALID` with HA's words, nothing is written. The known kinds are a fixed list,
+  `HA_SELECTOR_KINDS` in
   `core/blueprints/import/haSelectorKinds.ts` (46, read from `SELECTORS` in HA 2026.12.3's
   container), so the answer never depends on the home's state; HA has no way to ask for them. The
   version in the sentence is the one the list is from (`HA_SELECTOR_KINDS_FROM`), not the running

@@ -2596,7 +2596,7 @@ export default {
         runningSave: "Läuft gerade: Speichern bricht den Durchlauf ab",
         runningMove: "Läuft gerade: Umstellen bricht den Durchlauf ab",
         unknownKind:
-          "{names}: Home Assistant {version} kennt diese Art nicht | {names}: Home Assistant {version} kennt diese Arten nicht",
+          "{names}: unbekannte Art (Stand Home Assistant {version}). Home Assistant lehnt sie vielleicht ab. | {names}: unbekannte Arten (Stand Home Assistant {version}). Home Assistant lehnt sie vielleicht ab.",
         stillUnfinished: "Steht still, weil Version {from} unfertig ist. Geht deshalb mit.",
         stillRefused:
           "Steht still, weil Home Assistant Version {from} hier nicht lädt. Geht deshalb mit.",

@@ -2586,7 +2586,7 @@ const ru: MessageSchema = {
         runningSave: "Сейчас выполняется: сохранение прервёт запуск",
         runningMove: "Сейчас выполняется: перевод прервёт запуск",
         unknownKind:
-          "{names}: Home Assistant {version} не знает этот вид | {names}: Home Assistant {version} не знает эти виды | {names}: Home Assistant {version} не знает эти виды",
+          "{names}: неизвестный вид (по состоянию Home Assistant {version}). Home Assistant может его отклонить. | {names}: неизвестные виды (по состоянию Home Assistant {version}). Home Assistant может их отклонить. | {names}: неизвестные виды (по состоянию Home Assistant {version}). Home Assistant может их отклонить.",
         stillUnfinished: "Стоит, потому что версия {from} не закончена. Поэтому переходит тоже.",
         stillRefused:
           "Стоит, потому что Home Assistant не загружает здесь версию {from}. Поэтому переходит тоже.",

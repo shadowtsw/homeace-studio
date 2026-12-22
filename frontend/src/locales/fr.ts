@@ -2616,7 +2616,7 @@ const fr: MessageSchema = {
         runningSave: "En cours : enregistrer interrompt l’exécution",
         runningMove: "En cours : passer interrompt l’exécution",
         unknownKind:
-          "{names} : Home Assistant {version} ne connaît pas ce type | {names} : Home Assistant {version} ne connaît pas ces types",
+          "{names} : type inconnu (état de Home Assistant {version}). Home Assistant le refusera peut-être. | {names} : types inconnus (état de Home Assistant {version}). Home Assistant les refusera peut-être.",
         stillUnfinished: "À l’arrêt, car la version {from} n’est pas terminée ; passe donc aussi.",
         stillRefused:
           "À l’arrêt, car Home Assistant ne charge pas la version {from} ici ; passe donc aussi.",
