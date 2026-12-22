@@ -2,12 +2,26 @@ import { computed, watch, type ComputedRef, type Ref } from "vue";
 
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import type { BlueprintListRow, OwnVersionsView } from "@/services/blueprintsService";
-import { useBlueprintsStore } from "@/stores/blueprintsStore";
+import { useBlueprintsStore, type BlueprintRead } from "@/stores/blueprintsStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 import { plainCopy } from "@/utils/plainCopy";
 
 /** The main file as it is now, when it is not what HomeAce wrote last. */
 export type OutsideFile = { recipe: Recipe; hash: string };
+
+/**
+ * The file as read (`read`) against the hash HomeAce wrote last (`written`, the versions view):
+ * changed outside HomeAce when both are known and differ. The one rule for the version dialog and the
+ * tab "Versionen" (Fund 96).
+ */
+export function outsideFileOf(
+  read: BlueprintRead | null,
+  written: string | null,
+): OutsideFile | null {
+  if (read?.status !== "ok" || !read.view.checked.isOk) return null;
+  const hash = read.view.fileHash ?? null;
+  return hash && written && hash !== written ? { recipe: read.view.checked.recipe, hash } : null;
+}
 
 /**
  * The main file of an own blueprint against its newest version (0.17.3, Fund 96): changed outside
@@ -31,13 +45,9 @@ export function useOutsideFile({
   const blueprints = useBlueprintsStore();
   const own = useOwnBlueprintStore();
 
-  const outsideFile = computed<OutsideFile | null>(() => {
-    const read = blueprints.readOf(row.value);
-    if (read?.status !== "ok" || !read.view.checked.isOk) return null;
-    const hash = read.view.fileHash ?? null;
-    const written = view.value?.fileHash ?? null;
-    return hash && written && hash !== written ? { recipe: read.view.checked.recipe, hash } : null;
-  });
+  const outsideFile = computed(() =>
+    outsideFileOf(blueprints.readOf(row.value), view.value?.fileHash ?? null),
+  );
 
   watch(
     () => openVersion.value !== null,

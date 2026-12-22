@@ -2497,6 +2497,7 @@ const ru: MessageSchema = {
       foot: "Каждое сохранение даёт новый номер. Если автоматизация работает на более старой версии, эта версия лежит в Home Assistant отдельным файлом проекта и работает и без HomeAce.",
       restore: "Вернуть версию {number} …",
       restored: "Версия {number} возвращена",
+      changedOutside: "Файл был изменён вне HomeAce.",
       restoreOutside:
         "Файл был изменён вне HomeAce. Возврат вернёт его к версии {number}.",
       madeFrom: "сделано из твоей автоматизации «{name}»",

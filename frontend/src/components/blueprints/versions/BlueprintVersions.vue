@@ -21,6 +21,10 @@
           data-blueprint-trimmed
           >{{ t("blueprints.versions.trimmed") }}</small
         >
+        <!-- Changed outside HomeAce: the file is "jetzt", not the newest version (Fund 96) -->
+        <small v-if="isChangedOutside" class="blueprint-versions__trimmed" data-blueprint-outside>{{
+          t("blueprints.versions.changedOutside")
+        }}</small>
       </div>
 
       <!-- A frozen copy nobody runs on any more: removing it is only offered (E3 d) -->
@@ -52,7 +56,7 @@
           :when="`${t('blueprints.versions.number', { number: item.number })} · ${whenOf(item.at)}`"
           :between="null"
           :summary="item.note"
-          :is-newest="item.number === newestNumber"
+          :is-newest="item.number === newestNumber && !isChangedOutside"
           :sub="subOf(item)"
           @open="emit('open', item.number)"
         />
@@ -63,10 +67,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import VersionRow from "@/components/versions/VersionRow.vue";
+import { outsideFileOf } from "@/composables/blueprints/useOutsideFile";
 import { useVersionLines } from "@/composables/versions/useVersionLines";
 import {
   OWN_VERSION_SOURCE,
@@ -76,6 +81,7 @@ import {
 import { isVersionsBroken } from "@/services/ownHistoryService";
 import type { Version } from "@/services/versionsService";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 
 import VersionsBrokenNote from "./VersionsBrokenNote.vue";
@@ -100,6 +106,15 @@ const read = computed(() => versions.readOf(props.target));
 const list = computed(() => (read.value?.status === "ok" ? read.value.view.versions : []));
 const newestFirst = computed(() => [...list.value].reverse());
 const newestNumber = computed(() => list.value.at(-1)?.number ?? 0);
+
+// The file as HA hands it now, read again on opening the tab: HA says nothing live when a blueprint
+// file changes. Changed outside HomeAce, no version is "= jetzt" (Fund 96, as the version dialog).
+const blueprints = useBlueprintsStore();
+onMounted(() => void blueprints.read(props.target, { force: true }));
+const isChangedOutside = computed(() => {
+  const written = read.value?.status === "ok" ? (read.value.view.fileHash ?? null) : null;
+  return outsideFileOf(blueprints.readOf(props.target), written) !== null;
+});
 
 /** Frozen copies still in HA that no automation runs on. */
 const unusedCopies = computed(() =>

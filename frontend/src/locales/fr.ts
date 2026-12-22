@@ -2525,6 +2525,7 @@ const fr: MessageSchema = {
       foot: "Chaque enregistrement donne un nouveau numéro. Si une automatisation tourne sur une version plus ancienne, celle-ci reste dans Home Assistant comme fichier de blueprint à part et tourne aussi sans HomeAce.",
       restore: "Restaurer la version {number} …",
       restored: "Version {number} restaurée",
+      changedOutside: "Le fichier a été modifié en dehors de HomeAce.",
       restoreOutside:
         "Le fichier a été modifié en dehors de HomeAce. Restaurer le remet à la version {number}.",
       madeFrom: "créé à partir de ton automatisation « {name} »",
