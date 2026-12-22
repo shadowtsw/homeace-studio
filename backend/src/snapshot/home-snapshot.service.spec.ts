@@ -202,3 +202,76 @@ describe("HomeSnapshotService", () => {
     expect(areaIds(await snapshots.get())).toEqual(["new"]);
   });
 });
+
+// Fund 111, seen on HA 2026.12.3: HA does not hand out the config of a flow disabled in HA, so the
+// snapshot left it out and nobody saw what it uses. Its file still has it.
+describe("HomeSnapshotService: flows disabled in HA", () => {
+  const registry = [
+    { entity_id: "automation.on", platform: "automation", unique_id: "1", disabled_by: null },
+    { entity_id: "automation.off", platform: "automation", unique_id: "2", disabled_by: "user" },
+    { entity_id: "script.off", platform: "script", unique_id: "off", disabled_by: "user" },
+    { entity_id: "automation.lost", platform: "automation", unique_id: "3", disabled_by: null },
+  ] as HaEntityRegistryEntry[];
+  const files: Record<string, Record<string, unknown>> = {
+    "automation:2": { id: "2", alias: "Off", actions: [{ action: "light.turn_on" }] },
+    "script:off": { alias: "Off", use_blueprint: { path: "own.yaml", input: { lamp: "light.x" } } },
+  };
+
+  function setupDisabled() {
+    const ha = {
+      call: ({ type }: { type: string }) =>
+        Promise.resolve(type === HA_COMMAND.entityRegistryList ? registry : []),
+    } as unknown as HaConnectionService;
+    const entries = {
+      findAll: () =>
+        Promise.resolve(
+          registry.map((entry) => ({ entityId: entry.entity_id, kind: entry.platform })),
+        ),
+    } as unknown as EntriesService;
+    const loadConfig = jest.fn(({ entityId }: { entityId: string }) =>
+      entityId === "automation.on"
+        ? Promise.resolve({ id: "1", alias: "On" })
+        : Promise.reject(new Error("Entity not found")),
+    );
+    const editor = {
+      loadStates: () => Promise.resolve([]),
+      loadConfig,
+      loadStoredConfig: ({ kind, key }: { kind: string; key: string }) =>
+        Promise.resolve(files[`${kind}:${key}`] ?? null),
+      fillBlueprint: () => Promise.resolve({ sequence: [{ action: "light.turn_off" }] }),
+    } as unknown as EditorRepository;
+    const snapshots = new HomeSnapshotService(
+      entries,
+      ha,
+      editor,
+      () => 0,
+      new LiveService(ha),
+      nameInFileStub(),
+    );
+    return { snapshots, loadConfig };
+  }
+
+  it("reads them from their files, apart from the flows HA has set up", async () => {
+    const { snapshots, loadConfig } = setupDisabled();
+    const snapshot = await snapshots.get();
+
+    expect([...snapshot.configs.keys()]).toEqual(["automation.on"]);
+    expect(Object.fromEntries(snapshot.disabledConfigs)).toEqual({
+      "automation.off": files["automation:2"],
+      // One from a blueprint as HA would run it: filled in, its own keys on top
+      "script.off": { alias: "Off", sequence: [{ action: "light.turn_off" }] },
+    });
+    // Only the registry decides who is disabled: HA is not even asked for those
+    expect(loadConfig.mock.calls.map(([options]) => options.entityId).sort()).toEqual([
+      "automation.lost",
+      "automation.on",
+    ]);
+  });
+
+  it("leaves out a flow HA cannot hand out that is not disabled", async () => {
+    const snapshot = await setupDisabled().snapshots.get();
+
+    expect(snapshot.configs.has("automation.lost")).toBe(false);
+    expect(snapshot.disabledConfigs.has("automation.lost")).toBe(false);
+  });
+});

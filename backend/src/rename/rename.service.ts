@@ -2,9 +2,7 @@ import { BadRequestException, ConflictException, Inject, Injectable, Logger } fr
 
 import { apiError } from "../common/api/api-response";
 import { hasUnsafeInteger } from "../common/utils/unsafe-integer";
-import { EDITOR_REPOSITORY } from "../editor/editor.constants";
 import { EditorService } from "../editor/editor.service";
-import type { EditorRepository } from "../editor/repositories/editor.repository";
 import { EntriesService } from "../entries/entries.service";
 import { renameSortingEntity } from "../entity-sorting/sorting-memory";
 import { GroupsService } from "../groups/groups.service";
@@ -15,10 +13,15 @@ import { MESSAGE_ID } from "../messages/message-ids";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { Overlay } from "../overlay/overlay.model";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
-import { HomeSnapshotService, type HomeSnapshot } from "../snapshot/home-snapshot.service";
+import {
+  HomeSnapshotService,
+  withDisabled,
+  type HomeSnapshot,
+} from "../snapshot/home-snapshot.service";
 import { VersionsService } from "../versions/versions.service";
 import { ENTITY_ID } from "../core/entityId";
 import { countEntityId, replaceEntityId } from "../core/entityIdRefs";
+import { FlowReferenceWriter } from "./flow-reference-writer";
 
 /** A flow, scene or group that names the entity, and how often. */
 export type EntityReference = {
@@ -35,7 +38,10 @@ export type RenameResult = {
   entityId: string;
   /** Flows and group helpers rewritten with the new ID. */
   updated: EntityReference[];
-  /** Places that still name the old ID: not editable here, or "Verweise" was unticked. */
+  /**
+   * Places that still name the old ID: not editable here, "Verweise" was unticked, or the write
+   * did not work (HA refused the config, the flow left its file meanwhile). Never silent.
+   */
   skipped: EntityReference[];
 };
 
@@ -58,20 +64,24 @@ export class RenameService {
     private readonly entries: EntriesService,
     private readonly snapshots: HomeSnapshotService,
     private readonly flows: EditorService,
-    @Inject(EDITOR_REPOSITORY) private readonly editor: EditorRepository,
+    private readonly flowReferences: FlowReferenceWriter,
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
     private readonly versions: VersionsService,
     private readonly groups: GroupsService,
     private readonly groupHelpers: GroupHelpersService,
   ) {}
 
-  /** Where the entity ID appears: flows (with their count) and the members of scenes and groups. */
+  /**
+   * Where the entity ID appears: flows (with their count) and the members of scenes and groups.
+   * Flows disabled in HA count too (0.17.3, Fund 111): HA does not set them up, but their files
+   * still name the ID and they run with it again once they are enabled.
+   */
   async references(entityId: string): Promise<EntityReference[]> {
     const snapshot = await this.snapshots.get();
     const nameOf = namesIn(snapshot);
     const references: EntityReference[] = [];
 
-    for (const [flowId, config] of snapshot.configs) {
+    for (const [flowId, config] of withDisabled(snapshot)) {
       if (flowId === entityId) continue;
       const count = countEntityId({ value: config, entityId });
       if (count === 0) continue;
@@ -200,21 +210,12 @@ export class RenameService {
         continue;
       }
 
-      const { kind, key } = await this.flows.requireStoredFlow(reference.entityId);
-      const stored = await this.editor.loadStoredConfig({ kind, key });
-      if (!stored) {
-        skipped.push(reference);
-        continue;
-      }
-
-      const next = replaceEntityId({ value: stored, from: entityId, to: newEntityId }) as Record<
-        string,
-        unknown
-      >;
-      await this.editor.saveConfig({ kind, key, config: next });
-      // HomeAce changed the flow, not someone outside HomeAce: its version says so (never throws)
-      await this.versions.recordSaved({ entityId: reference.entityId });
-      updated.push(reference);
+      const isWritten = await this.flowReferences.rewrite({
+        flowId: reference.entityId,
+        from: entityId,
+        to: newEntityId,
+      });
+      (isWritten ? updated : skipped).push(reference);
     }
 
     this.snapshots.invalidate();

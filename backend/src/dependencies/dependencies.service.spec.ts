@@ -12,6 +12,7 @@ import { HaEntriesRepository } from "../entries/repositories/ha-entries.reposito
 import { FlowRunsService } from "../entries/runs/flow-runs.service";
 import { HaFlowRunRepository } from "../entries/runs/ha-flow-run.repository";
 import { GroupsService } from "../groups/groups.service";
+import { HaCommandError } from "../ha/ha-command.error";
 import { HA_COMMAND } from "../ha/ha.constants";
 import { LiveService } from "../live/live.service";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
@@ -51,7 +52,12 @@ function setupWith(extra: DemoEntity[] = []) {
     nameInFileStub(),
   );
 
-  return { service: new DependenciesService(snapshots, new GroupsService(ha)), snapshots, ha };
+  return {
+    service: new DependenciesService(snapshots, new GroupsService(ha)),
+    snapshots,
+    ha,
+    editor,
+  };
 }
 
 const setup = () => setupWith().service;
@@ -133,6 +139,53 @@ describe("DependenciesService", () => {
 
     expect(index.has("light.outside")).toBe(false);
     expect(index.has("scene.terrace_barbecue")).toBe(true);
+  });
+
+  // Fund 111, seen on HA 2026.12.3: a helper used by a disabled flow said "Wird benutzt von 0"
+  describe("with a flow disabled in HA", () => {
+    const SCRIPT = "script.terrace_evening_mood";
+    const HELPER = "input_number.terrace_brightness";
+
+    async function setupDisabled() {
+      const setup = setupWith();
+      await setup.ha.call({
+        type: HA_COMMAND.entityRegistryUpdate,
+        payload: { entity_id: SCRIPT, disabled_by: "user" },
+      });
+      // Like the real HA, which never sets up a disabled flow and so does not hand it out
+      const loadConfig = setup.editor.loadConfig.bind(setup.editor);
+      jest
+        .spyOn(setup.editor, "loadConfig")
+        .mockImplementation((options) =>
+          options.entityId === SCRIPT
+            ? Promise.reject(new HaCommandError("not_found", "Entity not found"))
+            : loadConfig(options),
+        );
+      return setup;
+    }
+
+    it("still names it among the users of what it uses", async () => {
+      const { service } = await setupDisabled();
+      const result = await service.forEntity(HELPER);
+
+      expect(result.usedBy.map((user) => [user.entityId, user.roles])).toContainEqual([
+        SCRIPT,
+        ["value"],
+      ]);
+    });
+
+    it("still lists what it uses itself", async () => {
+      const { service } = await setupDisabled();
+      const result = await service.forEntity(SCRIPT);
+
+      expect(result.uses.map((use) => use.entityId)).toContain(HELPER);
+    });
+
+    it("keeps it out of the index of the area view and the sorting tool, as before", async () => {
+      const { service, snapshots } = await setupDisabled();
+
+      expect(service.indexOf(await snapshots.get()).has(SCRIPT)).toBe(false);
+    });
   });
 
   it("knows which scripts call another one", async () => {

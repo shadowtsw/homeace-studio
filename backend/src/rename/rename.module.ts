@@ -8,6 +8,7 @@ import { HelpersModule } from "../helpers/helpers.module";
 import { OverlayModule } from "../overlay/overlay.module";
 import { SnapshotModule } from "../snapshot/snapshot.module";
 import { VersionsModule } from "../versions/versions.module";
+import { FlowReferenceWriter } from "./flow-reference-writer";
 import { RenameController } from "./rename.controller";
 import { RenameService } from "./rename.service";
 
@@ -24,6 +25,6 @@ import { RenameService } from "./rename.service";
     VersionsModule,
   ],
   controllers: [RenameController],
-  providers: [RenameService],
+  providers: [RenameService, FlowReferenceWriter],
 })
 export class RenameModule {}

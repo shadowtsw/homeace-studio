@@ -179,6 +179,14 @@ old ID. `400 ENTRY_ID_INVALID` (another domain, not `[a-z0-9_]`), `409 ENTRY_ID_
 - Only the whole ID is replaced: `light.terrace` does not touch `light.terrace_paths`. Templates count.
 - Values of `action` / `service` stay as they are: `action: script.x` calls a script by its key in
   scripts.yaml, which does not change with the entity ID.
+- **Flows disabled in HA count** (0.17.3, Fund 111; before, a real HA left them out without a word): HA
+  does not set them up, but their files still name the ID. They are listed like any other flow (the count
+  from what HA would run, see `snapshot.disabledConfigs`) and rewritten in their file.
+- **How a flow is rewritten** (`rename/flow-reference-writer.ts`, the one way): inside the flow's write
+  lock (`FlowWriteGate`, Fund 99) the stored config is read, the ID replaced and the whole config saved;
+  HA checks it again when it takes it; then a version of HomeAce is kept. A flow whose write did not work
+  (HA refused the config, it left its file meanwhile) goes to `skipped`, the others are still written;
+  the registry rename has happened by then. Only HA dropping away (`503 HA_UNREACHABLE`) ends the call.
 
 ## POST /api/entries/:entityId/duplicate
 
@@ -943,6 +951,9 @@ other entity, which then only has users):
 - `exists`: false when neither the states nor the entity registry know the entity (the check-up's
   `gone`); `name` is null then.
 - Reads the same shared snapshot as the check-up (20 s, dropped on every live change).
+- **Flows disabled in HA count** (0.17.3, Fund 111): what they use and whom they use comes from their
+  files (`snapshot.disabledConfigs`). Before, a real HA showed "Wird benutzt von 0" for a helper only a
+  disabled automation uses, and the disable and delete dialogs did not name it.
 
 ## Area view: GET /api/entry-areas
 

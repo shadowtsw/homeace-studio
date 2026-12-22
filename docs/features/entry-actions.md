@@ -75,7 +75,9 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   groups). The registry rename moves history and statistics along. Favorite, note and ignored findings move
   to the new ID, and editable flows are rewritten when "Verweise" is ticked. Matching is on whole IDs only
   (`light.terrace` never hits `light.terrace_paths`), and service names are left out. Places that cannot
-  be rewritten are reported back. Unsaved edits of the entry (flow, settings, scene, group, blueprint
+  be rewritten are reported back, also a flow whose write did not work (the toast names how many still
+  say the old ID). Flows disabled in HA are listed and rewritten like the others (0.17.3, Fund 111; how a
+  flow is written: [api.md](../api.md#entity-id-get-apientriesentityidreferences--post-apientriesentityidrename)). Unsaved edits of the entry (flow, settings, scene, group, blueprint
   values) go along to the new ID and stay unsaved; nothing is saved in HA (0.17.3, Fund 106, see
   [flow-editor.md](flow-editor.md#drafts-and-saving)). With "Verweise" the new ID also goes into other
   entries' unsaved edits (0.17.3, Frage 3): flows, blueprint values and group members (members to show
