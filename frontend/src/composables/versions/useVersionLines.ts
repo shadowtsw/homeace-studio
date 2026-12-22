@@ -77,6 +77,8 @@ export function useVersionLines({
       ...areaNames,
       ...lookups.entityNames,
       ...editorStore.flow?.entityNames,
+      // A renamed entry by its name now, over the names the flow brought when it opened (Fund 104)
+      ...lookups.entryNames,
       ...names,
     };
     // Devices as the open flow names them; one only an older version has shows by its ID

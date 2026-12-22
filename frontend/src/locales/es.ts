@@ -1882,6 +1882,8 @@ const es: MessageSchema = {
     yes: "Sí",
     no: "No",
     none: "–",
+    nameStaysInFile:
+      "No está en automations.yaml ni en scripts.yaml: al renombrar solo cambia el nombre en Home Assistant, el archivo YAML conserva «{alias}».",
     notInRegistry:
       "Esta entidad viene de YAML sin unique_id. No se le pueden asignar carpeta, etiquetas ni área.",
     categoryPlaceholder: "p. ej. Casa/Terraza",

@@ -10,6 +10,11 @@ type EntryDrafts = {
   drop: (entityId: string) => void;
   /** The entry has a new entity ID: every edit goes along and stays unsaved (Fund 106). */
   move: (move: EntityIdMove) => void;
+  /**
+   * The entry was renamed: a flow's edits go on from the name HomeAce wrote as its alias (Fund
+   * 104). Helper and scene edits hold no name.
+   */
+  followName: (options: { entityId: string; name: string }) => void;
 };
 
 /**
@@ -36,6 +41,10 @@ export function useEntryDrafts(): EntryDrafts {
       editorStore.moveDraft(move);
       drafts.moveEntry(move);
       groupDrafts.moveEdit(move);
+    },
+    followName: ({ entityId, name }) => {
+      // A blank name gives HA's default back and leaves the alias as it is
+      if (name.trim()) editorStore.renamed({ entityId, name: name.trim() });
     },
   };
 }

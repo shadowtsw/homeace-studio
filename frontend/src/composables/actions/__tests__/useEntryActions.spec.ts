@@ -138,3 +138,66 @@ describe("useEntryActions: a new entity ID with unsaved edits (Fund 106, owner 2
     expect(editor.editedFlow?.config.sequence).toEqual([{ delay: 2 }]);
   });
 });
+
+describe("useEntryActions: renaming with unsaved edits (Fund 104)", () => {
+  const SCRIPT = "script.flur_kopie";
+  const flow: Flow = {
+    entityId: SCRIPT,
+    kind: "script",
+    config: { alias: "Flur aus (Kopie)", sequence: [{ delay: 1 }, { delay: 2 }] },
+    entityNames: {},
+    isEditable: true,
+  };
+  const script = { entityId: SCRIPT, name: "Flur aus (Kopie)", kind: "script" } as Entry;
+
+  function openWithDraft() {
+    const editor = useEditorStore();
+    editor.flow = flow;
+    editor.applyChange({ type: "remove", listPath: ["sequence"], index: 0 });
+    vi.spyOn(editor, "refreshFlow").mockResolvedValue();
+    vi.spyOn(useEntriesStore(), "updateEntry").mockResolvedValue();
+    return editor;
+  }
+
+  it("the edits stay and go on from the new name HA has as alias now", async () => {
+    const editor = openWithDraft();
+    const actions = setUp();
+
+    await actions.rename({ entry: script, name: "Eingang aus" });
+
+    expect(editor.isDirty).toBe(true);
+    expect(editor.hasRemoteChange).toBe(false);
+    expect(editor.editedFlow?.config).toEqual({ alias: "Eingang aus", sequence: [{ delay: 2 }] });
+  });
+
+  it("the same through the name field in the properties", async () => {
+    const editor = openWithDraft();
+    const actions = setUp();
+
+    await actions.save({ entityId: SCRIPT, changes: { name: "Eingang aus" } });
+
+    expect(editor.hasRemoteChange).toBe(false);
+    expect(editor.editedFlow?.config.alias).toBe("Eingang aus");
+  });
+
+  it("an alias changed in the draft stays the user's", async () => {
+    const editor = openWithDraft();
+    editor.applyChange({ type: "set", path: ["alias"], value: "Mein Name" });
+    const actions = setUp();
+
+    await actions.rename({ entry: script, name: "Eingang aus" });
+
+    expect(editor.editedFlow?.config.alias).toBe("Mein Name");
+  });
+
+  it("a flow outside scripts.yaml keeps its alias", async () => {
+    const editor = useEditorStore();
+    editor.flow = { ...flow, isEditable: false };
+    vi.spyOn(useEntriesStore(), "updateEntry").mockResolvedValue();
+    const actions = setUp();
+
+    await actions.rename({ entry: script, name: "Eingang aus" });
+
+    expect(editor.flow?.config.alias).toBe("Flur aus (Kopie)");
+  });
+});

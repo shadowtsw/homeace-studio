@@ -29,11 +29,6 @@ export const useLookupsStore = defineStore("lookups", () => {
   /** Disabled entities of the registry (no state): only the list and their details show them. */
   const disabledEntities = ref<EntityOption[]>([]);
 
-  /** Entity ID → friendly name, so newly picked entities show their name right away. */
-  const entityNames = computed(() =>
-    Object.fromEntries(entities.value.map((entity) => [entity.entityId, entity.name])),
-  );
-
   /**
    * Entry ID → the name the list has (finding 10): wins over every other name list, also over the
    * names a flow brought from the backend when it was opened.
@@ -43,6 +38,21 @@ export const useLookupsStore = defineStore("lookups", () => {
       entriesStore.entries.flatMap(({ entityId, name }) => (name ? [[entityId, name]] : [])),
     ),
   );
+
+  /**
+   * Entity ID → friendly name, so newly picked entities show their name right away. A script with
+   * an entity ID of its own is also found by the action that calls it ("script.<key>"), and an
+   * entry's name is the one the list has, also before the entity list is loaded (Fund 104).
+   */
+  const entityNames = computed(() => ({
+    ...Object.fromEntries(entities.value.map((entity) => [entity.entityId, entity.name])),
+    ...Object.fromEntries(
+      entities.value.flatMap(({ scriptKey, name }) =>
+        scriptKey ? [[`script.${scriptKey}`, name]] : [],
+      ),
+    ),
+    ...entryNames.value,
+  }));
 
   /**
    * What newer device blocks name (the registry ID) → entity ID, and device ID → device name, for

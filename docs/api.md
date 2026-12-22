@@ -94,6 +94,13 @@ Changes what HA keeps in its entity registry. Every field is optional; missing o
 ```
 
 - A blank `name` or `icon` goes back to the default of the integration (sent to HA as `null`).
+- A new `name` goes into the entry's own config too, before the registry (0.17.3, Fund 104;
+  `entries/names/name-in-file.service.ts`): `alias` of an automation or script in automations.yaml /
+  scripts.yaml (with a version in its versions tab), `name` of a scene in scenes.yaml and of a stored
+  helper. HA reloads it like after any save there. Left as it is: flows and scenes from other YAML
+  files, a flow with a number HomeAce could only save rounded, config-entry helpers (group, template,
+  "Schalter als …": HA keeps no other name for them). A blank name leaves the config alone. Refused
+  there, nothing is changed.
 - `aliases` (up to 20) replace the list; they are trimmed, blanks dropped, each name kept once
   (ignoring case).
 - `isHidden` / `isDisabled` set `hidden_by` / `disabled_by` to `user` or back to `null`. HA does not load

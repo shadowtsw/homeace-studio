@@ -118,6 +118,23 @@ export function useFlowDrafts({ flow }: { flow: Readonly<Ref<Flow | null>> }) {
     flowUndo.drop(from);
   }
 
+  /**
+   * The flow was renamed and HA has the name as its alias now (Fund 104): the edits stay and go on
+   * from it, so the footer does not call it a change in HA and a save does not write the old name
+   * back. An alias the user changed in the draft stays theirs.
+   */
+  function renamed({ entityId, name }: { entityId: string; name: string }): void {
+    const draft = drafts.value[entityId];
+    if (!draft) return;
+
+    const isOwnAlias = draft.value.alias !== draft.base.alias;
+    const base = { ...draft.base, alias: name };
+    const value = isOwnAlias ? draft.value : { ...draft.value, alias: name };
+    drafts.value = { ...drafts.value, [entityId]: { ...draft, base, value } };
+    const saved = inHa.get(entityId);
+    if (saved) inHa.set(entityId, { ...saved, alias: name });
+  }
+
   /** The edits go to HA; saved, "Rückgängig" of what was deleted before ends. */
   function send(entityId: string): SentFlow {
     const undo = flowUndo.send(entityId);
@@ -147,6 +164,7 @@ export function useFlowDrafts({ flow }: { flow: Readonly<Ref<Flow | null>> }) {
     applyChange,
     drop,
     move,
+    renamed,
     send,
   };
 }

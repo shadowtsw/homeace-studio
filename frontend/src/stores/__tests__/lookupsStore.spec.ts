@@ -152,6 +152,24 @@ describe("lookupsStore: one source for names (finding 10)", () => {
 
     expect(lookups.entityNames["script.licht_dunkel_2"]).toBe("Licht hell");
   });
+
+  it("names an entry by the list before the entity list is loaded (Fund 104)", () => {
+    useEntriesStore().entries = [{ entityId: "script.flur_kopie", name: "Eingang aus" } as Entry];
+
+    expect(useLookupsStore().entityNames["script.flur_kopie"]).toBe("Eingang aus");
+  });
+
+  it("names a script with an entity ID of its own by the action that calls it (Fund 104)", async () => {
+    vi.mocked(fetchEntities).mockResolvedValue([
+      { ...script("Flur aus (Kopie)"), entityId: "script.eingang", scriptKey: "flur_kopie" },
+    ]);
+    useEntriesStore().entries = [{ entityId: "script.eingang", name: "Eingang aus" } as Entry];
+    const lookups = useLookupsStore();
+
+    await lookups.loadEntities();
+
+    expect(lookups.entityNames["script.flur_kopie"]).toBe("Eingang aus");
+  });
 });
 
 describe("lookupsStore.knownEntities", () => {

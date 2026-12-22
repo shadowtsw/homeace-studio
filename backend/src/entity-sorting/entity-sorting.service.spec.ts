@@ -9,6 +9,7 @@ import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
 import { DependenciesService } from "../dependencies/dependencies.service";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
+import { nameInFileStub } from "../entries/names/name-in-file.stub";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
 import { FlowRunsService } from "../entries/runs/flow-runs.service";
 import { HaFlowRunRepository } from "../entries/runs/ha-flow-run.repository";
@@ -30,6 +31,7 @@ function setup() {
     overlay,
     categories,
     new FlowRunsService(new HaFlowRunRepository(ha)),
+    nameInFileStub(),
   );
   const editor = new HaEditorRepository(ha, new DemoHaRestService(fake));
   // Each read gets a new moment, so the snapshot never comes from the cache.
