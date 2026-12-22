@@ -11,6 +11,7 @@ import { createDemoHome } from "../../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../../demo/demo-ha.services";
 import { FakeHa } from "../../demo/fake-ha";
 import { EditorService } from "../../editor/editor.service";
+import { FlowWriteGate } from "../../editor/flow-write-gate";
 import type { FlowsService } from "../../editor/flows.service";
 import { HaEditorRepository } from "../../editor/repositories/ha-editor.repository";
 import type { EntriesService } from "../../entries/entries.service";
@@ -54,7 +55,9 @@ function setup(maxLength?: number) {
     versions as unknown as VersionsService,
   );
   const histories = new MemoryOwnHistoryRepository(undefined, maxLength);
-  const locks = new OwnLocksService(histories, editor);
+  const gate = new FlowWriteGate();
+  const locks = new OwnLocksService(histories, editor, gate);
+  locks.onModuleInit();
   const flows = new BlueprintFlowsService(
     blueprints,
     new HomeFactsService(ha),
@@ -211,6 +214,8 @@ function setup(maxLength?: number) {
     standing,
     editor,
     histories,
+    gate,
+    rest,
     invalidated: () => invalidated,
   };
 }
@@ -746,6 +751,41 @@ describe("OwnBlueprintsService", () => {
 
     // It stays on version 1 with the value of the second tab; its base still holds after the move
     expect((await storedConfig("own1"))?.use_blueprint).toEqual({ path: COPY, input: changed });
+  });
+
+  it("a rename in a second tab while the next version is saved is never lost (Fund 99)", async () => {
+    const { own, versions, gate, recipe, version2, automationOn, storedConfig, rest } = setup();
+    await own.create({ recipe: await recipe() });
+    const entityId = await automationOn(MAIN);
+    // The second tab renames right after the move read the config of this automation (two-windows.mjs,
+    // race 4): EntriesService.update writes "alias" into the config through the gate (Fund 104).
+    // The move keeps the version before right after reading; that is the moment.
+    const other: { renaming?: Promise<unknown> } = {};
+    versions.recordSaved.mockImplementationOnce(async () => {
+      other.renaming = gate.run(entityId, async () => {
+        const stored = await storedConfig("own1");
+        await rest.post({
+          path: HA_REST_PATH.automationConfig + "own1",
+          body: { ...stored, alias: "Renamed" },
+        });
+      });
+      await runUntilItWaits(other.renaming);
+    });
+
+    await own.update({
+      domain: DOMAIN,
+      path: MAIN,
+      recipe: await version2(),
+      stayOn: [entityId],
+      allowDrop: [],
+      language: "de",
+    });
+    await other.renaming;
+
+    // It stays on version 1 under its new name
+    const stored = await storedConfig("own1");
+    expect(stored?.alias).toBe("Renamed");
+    expect((stored?.use_blueprint as { path: string }).path).toBe(COPY);
   });
 
   it("a double click on Rückgängig writes the copy once (finding 19)", async () => {

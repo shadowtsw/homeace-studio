@@ -3,6 +3,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from "@nes
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { CategoriesService } from "../categories/categories.service";
+import { FlowWriteGate } from "../editor/flow-write-gate";
 import { HaCommandError } from "../ha/ha-command.error";
 import { HA_ERROR_CODE } from "../ha/ha.constants";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
@@ -57,6 +58,7 @@ export class EntriesService {
     private readonly categories: CategoriesService,
     private readonly flowRuns: FlowRunsService,
     private readonly names: NameInFileService,
+    private readonly flowWrites: FlowWriteGate,
   ) {}
 
   /** All automations, scripts, scenes and helpers with the user's extras, sorted by name. */
@@ -118,9 +120,15 @@ export class EntriesService {
       throw new NotFoundException(apiError({ message: MESSAGE_ID.areaNotFound }));
     }
 
-    // The config first: refused there, nothing has changed yet
-    if (typeof wanted.name === "string") await this.names.write({ entry, name: wanted.name });
-    await this.save({ entityId, changes: wanted });
+    const write = async (): Promise<void> => {
+      // The config first: refused there, nothing has changed yet
+      if (typeof wanted.name === "string") await this.names.write({ entry, name: wanted.name });
+      await this.save({ entityId, changes: wanted });
+    };
+    // A new name of a flow on an own blueprint waits for a version being saved, which moves the flow
+    // with the config it read before (Fund 99); both steps, so nothing comes between them either
+    const isFlowName = typeof wanted.name === "string" && RUN_KINDS.has(entry.kind);
+    await (isFlowName ? this.flowWrites.run(entityId, write) : write());
 
     return this.requireEntry(entityId);
   }

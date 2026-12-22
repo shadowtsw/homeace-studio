@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 
 import type { CategoriesService } from "../categories/categories.service";
+import { FlowWriteGate } from "../editor/flow-write-gate";
 import { HaCommandError } from "../ha/ha-command.error";
 import { EMPTY_OVERLAY, type Overlay } from "../overlay/overlay.model";
 import { EntriesService } from "./entries.service";
@@ -62,7 +63,8 @@ function setup(entries: Entry[], overlayData: Overlay = structuredClone(EMPTY_OV
   const flowRuns = { start } as unknown as FlowRunsService;
   const write = jest.fn().mockResolvedValue("written");
   const names = { write } as unknown as NameInFileService;
-  const service = new EntriesService(repository, overlay, categories, flowRuns, names);
+  const gate = new FlowWriteGate();
+  const service = new EntriesService(repository, overlay, categories, flowRuns, names, gate);
 
   return {
     service,
@@ -75,6 +77,7 @@ function setup(entries: Entry[], overlayData: Overlay = structuredClone(EMPTY_OV
     findOne,
     findDetails,
     write,
+    gate,
   };
 }
 
@@ -163,6 +166,39 @@ describe("EntriesService", () => {
         service.update({ entityId: "script.example", changes: { name: "Neu" } }),
       ).rejects.toThrow("refused");
       expect(update).not.toHaveBeenCalled();
+    });
+
+    // Fund 99: saving the next version of its own blueprint must not come between them
+    it("renames a flow in one go through the gate of flow writes, both steps inside", async () => {
+      const { service, update, write, gate } = setup([entry({})]);
+      const inside: string[] = [];
+      gate.use(async (entityId, task) => {
+        inside.push(`start ${entityId}`);
+        const result = await task();
+        inside.push(`end (config ${write.mock.calls.length}, name ${update.mock.calls.length})`);
+        return result;
+      });
+
+      await service.update({ entityId: "script.example", changes: { name: "Neu" } });
+
+      expect(inside).toEqual(["start script.example", "end (config 1, name 1)"]);
+    });
+
+    it("an icon or a helper's name does not wait for it", async () => {
+      const helper = entry({
+        entityId: "input_boolean.a",
+        kind: "helper",
+        domain: "input_boolean",
+      });
+      const { service, write, gate } = setup([entry({}), helper]);
+      const run = jest.fn();
+      gate.use(run);
+
+      await service.update({ entityId: "script.example", changes: { icon: "mdi:lamp" } });
+      await service.update({ entityId: "input_boolean.a", changes: { name: "Neu" } });
+
+      expect(run).not.toHaveBeenCalled();
+      expect(write).toHaveBeenCalledTimes(1);
     });
   });
 

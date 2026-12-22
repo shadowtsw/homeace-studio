@@ -1,6 +1,7 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, type OnModuleInit } from "@nestjs/common";
 
 import { EditorService } from "../../editor/editor.service";
+import { FlowWriteGate } from "../../editor/flow-write-gate";
 import { isOwnPath } from "../blueprint-paths";
 import type { BlueprintRef } from "../repositories/blueprint.repository";
 import {
@@ -15,16 +16,22 @@ import { lockKey, OwnLock } from "./own-lock";
  * writes on one: saving a version, "Rückgängig", deleting, moving an automation forward, and
  * changing the values of an automation on it (0.17.3, Fund 81: saved in a second tab in the same
  * quarter second as the next version, the move wrote back the values it had read before, and both
- * tabs said "gespeichert").
+ * tabs said "gespeichert"), and renaming an automation on it (Fund 99, through {@link FlowWriteGate}:
+ * the same, with the name in the config).
  */
 @Injectable()
-export class OwnLocksService {
+export class OwnLocksService implements OnModuleInit {
   private readonly lock = new OwnLock();
 
   constructor(
     @Inject(OWN_HISTORY_REPOSITORY) private readonly histories: OwnHistoryRepository,
     private readonly editor: EditorService,
+    private readonly flowWrites: FlowWriteGate,
   ) {}
+
+  onModuleInit(): void {
+    this.flowWrites.use((entityId, task) => this.forFlowIfAny(entityId, task));
+  }
 
   /** Runs `task` once everything before it for this main file ended. */
   run<T>(main: BlueprintRef, task: () => Promise<T>): Promise<T> {
@@ -44,5 +51,14 @@ export class OwnLocksService {
   async forFlow<T>(entityId: string, task: () => Promise<T>): Promise<T> {
     const use = await this.editor.getBlueprintUse(entityId);
     return this.forFile({ domain: use.kind, path: use.path }, task);
+  }
+
+  /**
+   * {@link forFlow} for a write that does not need a blueprint: a flow on none, or one HomeAce cannot
+   * read, runs at once (the write says itself what is wrong).
+   */
+  async forFlowIfAny<T>(entityId: string, task: () => Promise<T>): Promise<T> {
+    const use = await this.editor.getBlueprintUse(entityId).catch(() => null);
+    return use ? this.forFile({ domain: use.kind, path: use.path }, task) : task();
   }
 }

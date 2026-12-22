@@ -1001,6 +1001,13 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   "gespeichert" (`two-windows.mjs`, Session 128). Now the values wait and land on the file the
   automation runs on afterwards; when the save changed them (going along, moved forward), the guard
   of Fund 65 refuses with "Inzwischen in Home Assistant geändert …".
+  **Renaming an automation or script on it waits too** (0.17.3, Fund 99): renaming writes `alias` into
+  the config (Fund 104), and the move wrote the config back it had read before, so a rename in the
+  same quarter second was gone while both said "gespeichert" (`two-windows.mjs`, race 4).
+  `EntriesService.update` runs both steps of a new name (config, then HA's display name) through
+  `FlowWriteGate` (`editor/flow-write-gate.ts`, in the editor module so the entries module needs no
+  import of the blueprint module); `OwnLocksService` sets it to `forFlowIfAny` on start. A flow on no
+  own blueprint, a helper, a scene, or a change without a new name does not wait.
 - **Nothing drops out unannounced** (owner 10.12.): `…/own/plan` names the versions the size limit
   would drop (`dropping`), the app says so above the save button and in the version dialog, and
   `PUT …/own` drops exactly those (`allowDrop`, `withoutVersions`), else `409
