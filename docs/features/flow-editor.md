@@ -817,14 +817,24 @@ recipe (`utils/blueprints/recipePlaces.ts`, still named by `recipeFlow.ts`).
   an ID no trigger has and never run. **Automations made from the blueprint** keep the steps they put
   into a place as they wrote them, so a new ID never reaches them (0.17.3, Session 109, gap 1): while
   automations use the blueprint and it has places for conditions or actions, the window says so before
-  the change, also for a trigger without an ID that gets one (its number goes): „Eigene Schritte in
-  „Danach“ ziehen nicht mit: Fragt eine Automation aus dieser Blueprint dort nach dieser ID, laufen sie
-  danach nicht mehr.“ (`TriggerIdUse.ownStepsElsewhere`, from `placesFilledElsewhere` in
-  `utils/blueprints/ownUsers.ts` through `useRecipeFlow`; the automations' values are not read, so it is
-  said whether one asks or not). **Deleting a trigger only a default asks for** (gap 2): the line under
-  "Löschen" and the message after it add „Die Vorgabe von „Danach“ fragt nach seiner ID: danach hat kein
-  Auslöser mehr diese ID.“ (`defaultsAskingFor` in `utils/blueprints/defaultAsks.ts`, in
-  `useRecipeFlowEdit`; only an own ID no other trigger keeps).
+  the change, also for a trigger without an ID that gets one (its number goes). **Since 0.17.3, Session
+  140 it names who asks:** `GET …/own/asks` reads the values of every automation on the main file
+  (`OwnAsksService`, `asksOf` in `backend/src/blueprints/own/own-asks.ts`, the reading in
+  `core/flow/triggerIdAsks.ts`: an "Ausgelöst durch" at any depth, a quoted text in a formula that reads
+  `trigger.id`; an ID the automation's own trigger place has is left out). The editor asks it when the
+  draft opens, when the number of automations changes and back on the tab (`useOwnAsks`, store
+  `ownAsksStore`; loaded by `useRecipeFlow`, read by `useRecipeFlowEdit`), and the window says
+  „„Heizung Bad“ fragt in „Danach“ nach „fenster_auf“. Danach laufen diese Schritte nicht mehr.“
+  (several: „„A“, „B“ und 2 weitere fragen …“, all names when pointing at the line, `noteTitle`); for a
+  formula that reads the ID without naming one „Eine Formel von „Heizung Bad“ in „Danach“ liest die
+  Auslöser-ID. Prüf dort, ob sie „fenster_auf“ braucht.“ Nobody asks: no line. Until the answer is there,
+  or when it fails, the general line of gap 1 stays: „Eigene Schritte in „Danach“ ziehen nicht mit: Fragt
+  eine Automation aus dieser Blueprint dort nach dieser ID, laufen sie danach nicht mehr.“
+  (`TriggerIdUse.ownStepsElsewhere` from `placesFilledElsewhere`, `ownAsks` once known;
+  `ownAskLines` in `utils/blueprints/ownAsks.ts`). **Deleting a trigger** whose own ID no other trigger
+  keeps (gap 2, `lostIdOf` in `utils/blueprints/defaultAsks.ts`): the line under "Löschen" and the
+  message after it add „Die Vorgabe von „Danach“ fragt nach seiner ID: danach hat kein Auslöser mehr diese
+  ID.“ (`defaultsAskingFor`) and the same names as the window (Session 140, in `useRecipeFlowEdit`).
 - **A blueprint's place for own triggers** (Session 110, finding 3): the choice of "Ausgelöst durch"
   shows it grey with „Die Auslöser in diesem Platz wählt jeder selbst, darum kann er hier keine ID
   bekommen.“ (`isPlace` in `triggerIdPicks`, by `DisplayBlock.slot`). Whoever fills the place picks its

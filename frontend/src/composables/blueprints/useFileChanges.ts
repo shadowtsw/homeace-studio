@@ -13,7 +13,7 @@ import {
   type FileChange,
 } from "@/utils/blueprints/ownChanges";
 import { ingredientLines, namedFlow, placeNamesOf } from "@/utils/blueprints/recipeVersionLines";
-import { isBehind } from "@/utils/blueprints/versionTargets";
+import { isBehind } from "@/utils/blueprints/planNotices";
 import { alignLines, type VersionLine } from "@/utils/versions/compareLines";
 
 /**

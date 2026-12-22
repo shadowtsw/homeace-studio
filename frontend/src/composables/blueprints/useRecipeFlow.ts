@@ -1,5 +1,6 @@
 import { computed, watch, type Ref } from "vue";
 
+import { useOwnAsks } from "@/composables/blueprints/useOwnAsks";
 import { useAttributeText } from "@/composables/texts/useAttributeText";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { useStateText } from "@/composables/texts/useStateText";
@@ -95,6 +96,8 @@ export function useRecipeFlow(
     domainsOf: () => (recipe.value ? deviceDomainsIn(markedFlow(recipe.value)) : []),
   });
   const lookups = useLookupsStore();
+  // Who asks for which trigger ID in its places (Session 140): asked while a draft is edited
+  const { asks } = useOwnAsks(() => draft?.(), { isLoading: Boolean(draft) });
 
   const displayFlow = computed(() => {
     if (!recipe.value) return null;
@@ -113,7 +116,8 @@ export function useRecipeFlow(
 
   /**
    * An own blueprint: the fixed values it waits for, and the places whose own steps its automations
-   * keep as they wrote them, so a renamed ID never follows there (Session 109, gap 1).
+   * keep as they wrote them, so a renamed ID never follows there (Session 109, gap 1): by name once
+   * the backend said who asks (Session 140), else in general.
    */
   function ownParts(shown: Recipe) {
     const current = draft?.();
@@ -122,6 +126,7 @@ export function useRecipeFlow(
     return {
       missingPaths: current.missing,
       ownStepsElsewhere: placesFilledElsewhere(shown, users),
+      ...(asks.value && { ownAsks: asks.value }),
     };
   }
 

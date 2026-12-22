@@ -19,10 +19,9 @@ import {
   planNotices,
   saysUnreadable,
   sameNotices,
-  targetRows,
   type PlanNotice,
-  type TargetRow,
-} from "@/utils/blueprints/versionTargets";
+} from "@/utils/blueprints/planNotices";
+import { targetRows, type TargetRow } from "@/utils/blueprints/versionTargets";
 
 /** The page's visibility when the owner comes back to the tab. */
 const VISIBLE = "visible";

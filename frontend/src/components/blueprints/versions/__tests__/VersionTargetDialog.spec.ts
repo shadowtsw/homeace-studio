@@ -7,7 +7,8 @@ import { createI18n } from "vue-i18n";
 import de from "@/locales/de";
 import { useEntriesStore } from "@/stores/entriesStore";
 import type { Entry } from "@/types/entry";
-import { TARGET_HINT, type PlanNotice, type TargetRow } from "@/utils/blueprints/versionTargets";
+import type { PlanNotice } from "@/utils/blueprints/planNotices";
+import { TARGET_HINT, type TargetRow } from "@/utils/blueprints/versionTargets";
 
 import VersionTargetDialog from "../VersionTargetDialog.vue";
 

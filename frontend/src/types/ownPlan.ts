@@ -14,6 +14,18 @@ export type PlanWhy =
 export type RunSetting =
   "mode" | "max" | "max_exceeded" | "trace" | "initial_state" | "icon" | "fields";
 
+/**
+ * A place of an automation whose own steps ask for trigger IDs, by the ingredient's key (0.17.3,
+ * Session 140). `readsAny`: a formula there reads the ID without naming one.
+ */
+export type PlaceAsk = { key: string; ids: string[]; readsAny?: boolean };
+
+/** An automation on the main file of an own blueprint whose places ask (`GET …/own/asks`). */
+export type FlowAsks = { entityId: string; places: PlaceAsk[] };
+
+/** One place of one automation that asks for trigger IDs, by names (the editor's form of it). */
+export type OwnAsk = { flow: string; place: string; ids: string[]; readsAny: boolean };
+
 /** What a new version means for one automation: required values it lacks, own ones without use. */
 export type UpdatePlanRow = {
   entityId: string;
@@ -27,6 +39,8 @@ export type UpdatePlanRow = {
   stuck?: string | null;
   /** With `refusal` when HomeAce found it itself: the browser says it in its own words. */
   why?: PlanWhy;
+  /** Places whose own steps ask for an ID no trigger of the new version has (Session 140). */
+  lostAsks?: PlaceAsk[];
 };
 
 /**

@@ -1,4 +1,5 @@
 import type { ConfigPath, FieldLock } from "./editor";
+import type { OwnAsk } from "./ownPlan";
 import type { AttributeSource, StateSource } from "./stateSources";
 
 /** The chips of a block and what clicking one edits; named in `editor.ts` as well. */
@@ -136,6 +137,8 @@ export type ChipEdit = {
   keepNote?: string;
   /** A line above the buttons: what follows the new value (the conditions of a trigger ID). */
   note?: string;
+  /** Shown when pointing at that line: every name it shortened („und 2 weitere“). */
+  noteTitle?: string;
   /** All ways to give this value, and which one it is now; `editor` and `path` are those of that one. */
   variants?: EditVariant[];
   variant?: string;
@@ -177,6 +180,11 @@ export type TriggerIdUse = {
    * the steps they put there ask for IDs by text and never follow (Session 109, gap 1).
    */
   ownStepsElsewhere?: string[];
+  /**
+   * Who asks for which ID in those places, by names, once the backend said it (0.17.3, Session 140):
+   * then those automations are named instead of the general sentence.
+   */
+  ownAsks?: OwnAsk[];
 };
 
 /** The default of a blueprint's place, by the place's name. */

@@ -6,6 +6,7 @@ import type {
   PlaceDefault,
   TriggerIdUse,
 } from "@/types/editor";
+import type { OwnAsk } from "@/types/ownPlan";
 import { asRecord } from "@/utils/record";
 
 import { templatesOf } from "../ownTriggerIds";
@@ -48,6 +49,8 @@ export type ToDisplayFlowOptions = {
   missingPaths?: readonly string[];
   /** An own blueprint in use: its places for own steps, whose steps never follow an ID. */
   ownStepsElsewhere?: string[];
+  /** Who asks for which ID there, when known (Session 140): then said by name instead. */
+  ownAsks?: OwnAsk[];
   /** A recipe's marker of an ingredient (`recipeDisplayFlow`); nothing is one elsewhere. */
   isPlace?: (value: unknown) => boolean;
 };
@@ -70,6 +73,7 @@ export function toDisplayFlow({
   placeDefaults = [],
   missingPaths = [],
   ownStepsElsewhere = [],
+  ownAsks,
   isPlace = () => false,
 }: ToDisplayFlowOptions): DisplayFlow {
   const config = flow.config;
@@ -127,6 +131,7 @@ export function toDisplayFlow({
           formulas: templatesOf([config, placeDefaults.map((item) => item.value)]),
           defaults: placeDefaults,
           ownStepsElsewhere,
+          ...(ownAsks && { ownAsks }),
         };
   const parts = use ? withTriggerIds({ parts: blocks, texts, use }) : blocks;
 

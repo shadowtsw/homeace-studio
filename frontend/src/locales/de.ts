@@ -531,6 +531,12 @@ export default {
         "Die Vorgabe von {names} fragt nach dieser ID. | Die Vorgaben von {names} fragen nach dieser ID.",
       ownStepsElsewhere:
         "Eigene Schritte in {names} ziehen nicht mit: Fragt eine Automation aus dieser Blueprint dort nach dieser ID, laufen sie danach nicht mehr.",
+      /** Own steps of automations in places of an own blueprint, by name (Session 140). */
+      ownAsks:
+        "{names} fragt in {places} nach „{id}“. Danach laufen diese Schritte nicht mehr. | {names} fragen in {places} nach „{id}“. Danach laufen diese Schritte nicht mehr.",
+      ownReads:
+        "Eine Formel von {names} in {places} liest die Auslöser-ID. Prüf dort, ob sie „{id}“ braucht. | Formeln von {names} in {places} lesen die Auslöser-ID. Prüf dort, ob sie „{id}“ brauchen.",
+      andMore: "{names} und 1 weitere | {names} und {count} weitere",
       taken:
         "Diese ID hat schon {names}. Bedingungen gelten dann für beide. | Diese ID haben schon {names}. Bedingungen gelten dann für alle.",
     },
@@ -2568,6 +2574,8 @@ export default {
           "{names}: die eigenen Schritte hier laufen in Version {number} nicht mehr mit. Ohne Haken bleibt sie auf ihrer Version.",
         lostStepsMove:
           "{names}: die eigenen Schritte hier gibt es in Version {number} nicht mehr, sie fallen beim Umstellen weg. Der Stand davor bleibt in den Versionen der Automation.",
+        lostAsksSave:
+          "{names}: die eigenen Schritte hier fragen nach {ids}. In Version {number} hat kein Auslöser diese ID, sie laufen dann nicht mehr. Ohne Haken bleibt sie auf ihrer Version.",
         emptiedStepsSave:
           "{names}: in Version {number} ein leerer Platz, wo jetzt feste Schritte stehen. Sie laufen dort nicht mehr. Ohne Haken bleibt sie auf ihrer Version.",
         emptiedStepsMove:
@@ -4347,8 +4355,7 @@ export default {
       daysLeft: "noch 1 Tag | noch {count} Tage",
       restore: "Wiederherstellen",
       restored: "„{name}“ ist wieder da, in Home Assistant neu angelegt.",
-      restoredNewId:
-        "Home Assistant hat eine neue ID vergeben: {entityId} (vorher {before}).",
+      restoredNewId: "Home Assistant hat eine neue ID vergeben: {entityId} (vorher {before}).",
       restoredFixedOnly:
         "Zurückgeholt. „{name}“ startet erst, wenn du für „{detail}“ einen festen Wert einträgst.",
     },

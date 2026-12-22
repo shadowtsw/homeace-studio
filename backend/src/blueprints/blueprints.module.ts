@@ -18,6 +18,7 @@ import { BlueprintsService } from "./blueprints.service";
 import { BlueprintCheckerService, RUN_BLUEPRINT_CHECK } from "./check/blueprint-checker.service";
 import { runCheckInWorker } from "./check/run-in-worker";
 import { SnapshotModule } from "../snapshot/snapshot.module";
+import { OwnAsksService } from "./own/own-asks.service";
 import { OwnBlueprintsController } from "./own/own-blueprints.controller";
 import { OwnBlueprintsService } from "./own/own-blueprints.service";
 import { OwnCopiesService } from "./own/own-copies.service";
@@ -49,6 +50,7 @@ import { BlueprintStandStillService } from "./stand-still.service";
   providers: [
     BlueprintsService,
     BlueprintFlowsService,
+    OwnAsksService,
     OwnBlueprintsService,
     OwnCopiesService,
     OwnHistoryRestartService,

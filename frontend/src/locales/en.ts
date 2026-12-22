@@ -516,6 +516,12 @@ const en: MessageSchema = {
         "The default of {names} asks for this ID. | The defaults of {names} ask for this ID.",
       ownStepsElsewhere:
         "Own steps in {names} do not follow: where an automation from this blueprint asks for this ID there, they no longer run.",
+      /** Own steps of automations in places of an own blueprint, by name (Session 140). */
+      ownAsks:
+        "{names} asks for “{id}” in {places}. After that these steps no longer run. | {names} ask for “{id}” in {places}. After that these steps no longer run.",
+      ownReads:
+        "A formula of {names} in {places} reads the trigger ID. Check there whether it needs “{id}”. | Formulas of {names} in {places} read the trigger ID. Check there whether they need “{id}”.",
+      andMore: "{names} and 1 more | {names} and {count} more",
       taken:
         "{names} already has this ID. Conditions then apply to both. | {names} already have this ID. Conditions then apply to all of them.",
     },
@@ -2526,6 +2532,8 @@ const en: MessageSchema = {
           "{names}: the own steps here no longer run in version {number}. Unticked, it stays on its version.",
         lostStepsMove:
           "{names}: version {number} no longer has the own steps here, moving drops them. The state before stays in the automation's versions.",
+        lostAsksSave:
+          "{names}: the own steps here ask for {ids}. In version {number} no trigger has this ID, so they no longer run. Unticked, it stays on its version.",
         emptiedStepsSave:
           "{names}: version {number} has an empty place where fixed steps are now. They no longer run there. Unticked, it stays on its version.",
         emptiedStepsMove:
@@ -4273,8 +4281,7 @@ const en: MessageSchema = {
       daysLeft: "1 day left | {count} days left",
       restore: "Restore",
       restored: "“{name}” is back, created in Home Assistant again.",
-      restoredNewId:
-        "Home Assistant gave it a new ID: {entityId} (was {before}).",
+      restoredNewId: "Home Assistant gave it a new ID: {entityId} (was {before}).",
       restoredFixedOnly:
         "Brought back. “{name}” only starts once you enter a fixed value for “{detail}”.",
     },

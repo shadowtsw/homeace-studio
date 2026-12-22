@@ -14,6 +14,7 @@ const user: JudgedUser = {
   refusal: null,
   why: null,
   stuck: null,
+  lostAsks: [],
 };
 
 /** One automation that stays, on an HA that refuses to delete the copy `busy` times. */

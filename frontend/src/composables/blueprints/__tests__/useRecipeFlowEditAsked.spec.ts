@@ -12,13 +12,29 @@ import {
   type Recipe,
 } from "@/core/blueprints/recipe/recipe";
 import { i18n } from "@/i18n";
+import { useEntriesStore } from "@/stores/entriesStore";
+import { useOwnAsksStore } from "@/stores/ownAsksStore";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { useToastStore } from "@/stores/toastStore";
 
 import { useRecipeFlowEdit } from "../useRecipeFlowEdit";
 
+/** Automations on the own blueprint, as the list of blueprints has them. */
+const users = vi.hoisted(() => ({ list: [] as string[] }));
 vi.mock("@/stores/blueprintsStore", () => ({
-  useBlueprintsStore: () => ({ load: () => Promise.resolve(), read: () => Promise.resolve() }),
+  useBlueprintsStore: () => ({
+    load: () => Promise.resolve(),
+    read: () => Promise.resolve(),
+    get allRows() {
+      return [{ domain: "automation", path: "homeace/flur.yaml", users: users.list }];
+    },
+  }),
+}));
+vi.mock("@/services/ownAsksService", () => ({
+  fetchOwnAsks: () =>
+    Promise.resolve([
+      { entityId: "automation.heizung_bad", places: [{ key: "after", ids: ["flur"] }] },
+    ]),
 }));
 
 /**
@@ -76,7 +92,10 @@ function setup(recipe: Recipe) {
 const SAID = i18n.global.t("blueprints.own.removeAsked", { names: "„Danach“" }, 1);
 
 describe("deleting a trigger only a place's default asks for (Session 109, gap 2)", () => {
-  beforeEach(() => setActivePinia(createPinia()));
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    users.list = [];
+  });
 
   it("says so under „Löschen“ and in the message after it", () => {
     const edit = setup(recipeWith([hall, door]));
@@ -91,5 +110,44 @@ describe("deleting a trigger only a place's default asks for (Session 109, gap 2
 
     expect(edit.removeNote({ id: "triggers.0" })).toBeNull();
     expect(edit.removeNote({ id: "triggers.1" })).toBeNull();
+  });
+});
+
+describe("deleting a trigger only own steps of an automation ask for (Session 140)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    users.list = ["automation.heizung_bad"];
+  });
+
+  const plain: Recipe = { ...recipeWith([hall, door]), ingredients: [{ ...after, default: [] }] };
+  const NAMED = i18n.global.t(
+    "flow.triggerId.ownAsks",
+    { names: "„Heizung Bad“", places: "„Danach“", id: "flur" },
+    1,
+  );
+
+  it("names the automation under „Löschen“ and in the message after it", async () => {
+    const entries = useEntriesStore();
+    entries.entries = [{ entityId: "automation.heizung_bad", name: "Heizung Bad" }] as never;
+    await useOwnAsksStore().load({ domain: "automation", path: "homeace/flur.yaml" });
+    const edit = setup(plain);
+
+    expect(edit.removeNote({ id: "triggers.0" })).toBe(NAMED);
+    edit.onFlowChange({ type: "remove", listPath: ["triggers"], index: 0 });
+    expect(useToastStore().toasts.at(-1)?.text).toContain(NAMED);
+  });
+
+  it("says nothing for a trigger whose ID nobody asks for", async () => {
+    await useOwnAsksStore().load({ domain: "automation", path: "homeace/flur.yaml" });
+
+    expect(setup(plain).removeNote({ id: "triggers.1" })).toBeNull();
+  });
+
+  it("says nothing when another trigger keeps the ID", async () => {
+    await useOwnAsksStore().load({ domain: "automation", path: "homeace/flur.yaml" });
+    const triggers = [hall, { ...door, id: "flur" }];
+    const kept: Recipe = { ...plain, flow: { ...plain.flow, triggers } };
+
+    expect(setup(kept).removeNote({ id: "triggers.0" })).toBeNull();
   });
 });

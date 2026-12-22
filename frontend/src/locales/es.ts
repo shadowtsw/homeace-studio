@@ -528,6 +528,12 @@ const es: MessageSchema = {
         "El valor predeterminado de {names} pregunta por este ID. | Los valores predeterminados de {names} preguntan por este ID.",
       ownStepsElsewhere:
         "Los pasos propios en {names} no se actualizan: si una automatización de este blueprint pregunta allí por este ID, dejan de ejecutarse.",
+      /** Own steps of automations in places of an own blueprint, by name (Session 140). */
+      ownAsks:
+        "{names} pregunta por «{id}» en {places}. Después, estos pasos dejan de ejecutarse. | {names} preguntan por «{id}» en {places}. Después, estos pasos dejan de ejecutarse.",
+      ownReads:
+        "Una fórmula de {names} en {places} lee el ID del desencadenante. Comprueba allí si necesita «{id}». | Fórmulas de {names} en {places} leen el ID del desencadenante. Comprueba allí si necesitan «{id}».",
+      andMore: "{names} y 1 más | {names} y {count} más",
       taken:
         "{names} ya tiene este ID. Las condiciones valen entonces para ambos. | {names} ya tienen este ID. Las condiciones valen entonces para todos.",
     },
@@ -2555,6 +2561,8 @@ const es: MessageSchema = {
           "{names}: los pasos propios de aquí ya no se ejecutan en la versión {number}. Sin marcar, se queda en su versión.",
         lostStepsMove:
           "{names}: la versión {number} ya no tiene los pasos propios de aquí; al cambiar se pierden. El estado anterior queda en las versiones de la automatización.",
+        lostAsksSave:
+          "{names}: los pasos propios aquí preguntan por {ids}. En la versión {number} ningún desencadenante tiene este ID, así que dejan de ejecutarse. Sin marcar, se queda en su versión.",
         emptiedStepsSave:
           "{names}: la versión {number} tiene un hueco vacío donde ahora hay pasos fijos. Ya no se ejecutan ahí. Sin marcar, se queda en su versión.",
         emptiedStepsMove:
@@ -4330,8 +4338,7 @@ const es: MessageSchema = {
       daysLeft: "queda 1 día | quedan {count} días",
       restore: "Restaurar",
       restored: "«{name}» ha vuelto, creado de nuevo en Home Assistant.",
-      restoredNewId:
-        "Home Assistant le dio un ID nuevo: {entityId} (antes {before}).",
+      restoredNewId: "Home Assistant le dio un ID nuevo: {entityId} (antes {before}).",
       restoredFixedOnly:
         "Recuperado. «{name}» solo arranca cuando introduzcas un valor fijo para «{detail}».",
     },

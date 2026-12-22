@@ -1,3 +1,4 @@
+import { readsId } from "@/core/flow/triggerIdAsks";
 import type { EntityOption } from "@/types/editor";
 import { isRecord } from "@/utils/record";
 
@@ -15,30 +16,8 @@ const SEPARATOR = " · ";
 /** The number {@link freeTriggerId} puts after a taken ID: 2 and up. */
 const COUNTER = / (?:[2-9]|[1-9]\d+)$/;
 
-/** The word `trigger` in a formula, wherever it stands (`wait.trigger` too). */
-const TRIGGER_WORD = /\btrigger\b/g;
-
-/**
- * Right after `trigger`: one field of it, by name (`.to_state`, `['to_state']`,
- * `.get('to_state'`). Anything else (`{{ trigger }}`, `| attr('id')`, `.items()`, `[key]`) may
- * pass the ID on, so it counts as reading it.
- */
-const ONE_FIELD =
-  /^\s*(?:\.\s*(?!get\b)([A-Za-z_]\w*)\b(?!\s*\()|\[\s*(["'])(\w*)\2\s*\]|\.\s*get\s*\(\s*(["'])(\w*)\4)/;
-
-/**
- * Does a formula read the trigger's ID (review K1)? Every `trigger` counts, unless one field
- * other than `id` follows it: `{% set t = trigger %}{{ t.id }}` reads it, `trigger.to_state`
- * does not. In doubt it reads: then nothing is renamed.
- */
-export function readsId(text: string): boolean {
-  return [...text.matchAll(TRIGGER_WORD)].some(({ index }) => {
-    const field = ONE_FIELD.exec(text.slice(index + "trigger".length));
-    const name = field?.[1] ?? field?.[3] ?? field?.[5];
-
-    return name === undefined || name === "id";
-  });
-}
+/** Does a formula read the trigger's ID (review K1)? One reading with the backend (core). */
+export { readsId };
 
 /** The ID HomeAce gives a trigger of this kind: "Living room dimmer · press_release". */
 export const ownTriggerId = ({ name, eventType }: { name: string; eventType: string }): string =>

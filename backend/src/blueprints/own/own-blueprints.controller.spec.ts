@@ -1,5 +1,6 @@
 import { OwnBlueprintsController } from "./own-blueprints.controller";
 import { DEFAULT_COPY_LANGUAGE } from "./frozen-copy";
+import type { OwnAsksService } from "./own-asks.service";
 import type { OwnBlueprintsService } from "./own-blueprints.service";
 import type { OwnHistoryRestartService } from "./own-history-restart.service";
 import type { OwnNamesService } from "./own-names.service";
@@ -20,18 +21,28 @@ function setup() {
   };
   const restarts = { restart: jest.fn().mockResolvedValue({ keptAs: null }) };
   const names = { names: jest.fn().mockResolvedValue({ unknownName: null, nameHints: [] }) };
+  const asks = { asks: jest.fn().mockResolvedValue([]) };
   const controller = new OwnBlueprintsController(
     service as unknown as OwnBlueprintsService,
     restarts as unknown as OwnHistoryRestartService,
     names as unknown as OwnNamesService,
+    asks as unknown as OwnAsksService,
   );
-  return { service, controller, restarts, names };
+  return { service, controller, restarts, names, asks };
 }
 
 const recipe = { name: "Mine" };
 const ref = { domain: "automation", path: "homeace/mine.yaml" } as const;
 
 describe("OwnBlueprintsController", () => {
+  it("answers which automations ask for trigger IDs (Session 140)", async () => {
+    const { controller, asks } = setup();
+
+    await controller.asks(ref);
+
+    expect(asks.asks).toHaveBeenCalledWith(ref);
+  });
+
   it("creates an own blueprint for the person", async () => {
     const { service, controller } = setup();
 
