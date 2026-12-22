@@ -59,8 +59,11 @@ A named version that becomes normal again drops out at once when 20 newer versio
 - Kept 30 days (`TRASH_DAYS`) with all versions, then removed by the compare (`sweepTrash`).
 - Bringing it back saves the last config with its old id, waits for HA to register it
   (`waitForEntityId`) and adds a `restore` version with `fromTrash`. HA may give it a new entity ID; the
-  toast then names old and new, because references elsewhere still use the old one (to check on a real
-  HA: whether HA keeps the old ID).
+  toast then names old and new in a second line under its sentence, also under the one of Fund 80
+  („Home Assistant hat eine neue ID vergeben: … (vorher …).“; owner 22.12.2026, C5: a new ID can
+  break references, so it is never left out). The toast's `detail` (`stores/toastStore.ts`) is that
+  line; such a toast stays 6.5 s like one with "Rückgängig" (to check on a real HA: whether HA keeps
+  the old ID).
 - Both ways back (a version, the trash) ask `VersionRestoreGuard` first (0.17.3, Fund 80): a module can
   register a check there that answers why a config would not run as it is (`RestoreRefusal`). The
   blueprints module does, for an automation whose old value a trigger of its blueprint cannot read

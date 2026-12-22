@@ -4321,7 +4321,7 @@ const es: MessageSchema = {
       restore: "Restaurar",
       restored: "«{name}» ha vuelto, creado de nuevo en Home Assistant.",
       restoredNewId:
-        "«{name}» ha vuelto. Home Assistant le dio un ID nuevo: {entityId} (antes {before}).",
+        "Home Assistant le dio un ID nuevo: {entityId} (antes {before}).",
       restoredFixedOnly:
         "Recuperado. «{name}» solo arranca cuando introduzcas un valor fijo para «{detail}».",
     },

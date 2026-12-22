@@ -74,7 +74,7 @@ async function restore(item: TrashItem): Promise<void> {
     const back = await restoreFromTrash({ kind: item.kind, key: item.key });
     // HA may give the entry a new entity ID; references elsewhere still use the old one. One that
     // would not run as it is says so at once, and the check-up names it (Fund 80)
-    toasts.show({ text: restoredText(back, item.entityId) });
+    toasts.show(restoredText(back, item.entityId));
     await entries.load();
     await (back.still ? Promise.all([checkup.loadTrash(), checkup.load()]) : checkup.loadTrash());
     emit("select", back.entityId);

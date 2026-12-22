@@ -4336,7 +4336,7 @@ export default {
       restore: "Wiederherstellen",
       restored: "„{name}“ ist wieder da, in Home Assistant neu angelegt.",
       restoredNewId:
-        "„{name}“ ist wieder da. Home Assistant hat eine neue ID vergeben: {entityId} (vorher {before}).",
+        "Home Assistant hat eine neue ID vergeben: {entityId} (vorher {before}).",
       restoredFixedOnly:
         "Zurückgeholt. „{name}“ startet erst, wenn du für „{detail}“ einen festen Wert einträgst.",
     },

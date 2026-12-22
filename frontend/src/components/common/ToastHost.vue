@@ -8,7 +8,12 @@
       :role="toast.tone === 'error' ? 'alert' : 'status'"
     >
       <span class="mdi" :class="TONE_ICON[toast.tone]" />
-      <span>{{ toast.text }}</span>
+      <div>
+        <span>{{ toast.text }}</span>
+        <small v-if="toast.detail" class="toast-host__detail" data-toast-detail>
+          {{ toast.detail }}
+        </small>
+      </div>
       <button
         v-if="toast.action"
         class="toast-host__undo"
@@ -99,6 +104,14 @@ const toastStore = useToastStore();
 
 .toast-host__toast--info .mdi:first-child {
   color: var(--warn);
+}
+
+/* The second line (a new entity ID after bringing one back): quieter than the text */
+.toast-host__detail {
+  display: block;
+  margin-top: 2px;
+  opacity: 0.75;
+  font-size: 12.5px;
 }
 
 .toast-host__close {
