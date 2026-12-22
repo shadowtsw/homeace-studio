@@ -89,6 +89,48 @@ describe("RenameService", () => {
     expect(recordSaved).toHaveBeenCalledWith({ entityId: "script.terrace_evening_mood" });
   });
 
+  // 0.17.3, Session 154 (Frage 11 of Session 149): a rename right after a save joined that save's
+  // version, so the state before the rename had no version of its own to go back to
+  it("keeps the state before as its own version before it writes a flow", async () => {
+    const steps: string[] = [];
+    const versions = {
+      ...noVersions,
+      recordSaved: jest.fn(() => Promise.resolve(void steps.push("recordSaved"))),
+      closeOpen: jest.fn(() => Promise.resolve(void steps.push("closeOpen"))),
+    } as unknown as VersionsService;
+    const { service, editor } = setup(versions);
+    const save = editor.saveConfig.bind(editor);
+    jest.spyOn(editor, "saveConfig").mockImplementation((options) => {
+      steps.push("saveConfig");
+      return save(options);
+    });
+
+    await service.rename({
+      entityId: "input_number.terrace_brightness",
+      newEntityId: "input_number.patio_brightness",
+      withReferences: true,
+    });
+
+    expect(steps).toEqual(["recordSaved", "closeOpen", "saveConfig", "recordSaved"]);
+    expect(steps.filter((step) => step === "closeOpen")).toHaveLength(1);
+  });
+
+  it("takes no version of a flow it does not write", async () => {
+    const recordSaved = jest.fn(() => Promise.resolve());
+    const closeOpen = jest.fn(() => Promise.resolve());
+    const versions = { ...noVersions, recordSaved, closeOpen } as unknown as VersionsService;
+    const { service } = setup(versions);
+
+    await service.rename({
+      entityId: "input_number.terrace_brightness",
+      newEntityId: "input_number.patio_brightness",
+      withReferences: false,
+    });
+
+    expect(recordSaved).not.toHaveBeenCalled();
+    expect(closeOpen).not.toHaveBeenCalled();
+  });
+
   // Fund 111, seen on HA 2026.12.3: renaming a helper left a disabled flow on the old ID, with
   // `updated: []`, `skipped: []` and no word about it
   describe("with a flow disabled in HA that names the entity", () => {
@@ -257,7 +299,8 @@ describe("RenameService", () => {
     expect(result.skipped).toEqual([
       expect.objectContaining({ entityId: "script.terrace_evening_mood", reason: "failed" }),
     ]);
-    expect(recordSaved).not.toHaveBeenCalled();
+    // Only the state before the try (it adds nothing when the newest version holds it already)
+    expect(recordSaved).toHaveBeenCalledTimes(1);
   });
 
   // Before 0.17.3 (Session 154, H1) the rename ended with 503 here: the registry had the new ID by

@@ -6,6 +6,7 @@ import { EditorService } from "../editor/editor.service";
 import { FlowWriteGate } from "../editor/flow-write-gate";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import { HaUnreachableError } from "../ha/ha-unreachable.error";
+import { keepVersionBefore } from "../versions/version-before";
 import { VersionsService } from "../versions/versions.service";
 
 export type RewriteOptions = {
@@ -25,7 +26,8 @@ export type RewriteOptions = {
  *   a version of its blueprint saved at the same moment is not overwritten with the config from
  *   before;
  * - HA checks the config again when it takes it (`saveConfig`);
- * - the result is kept as a version of HomeAce, so the state before stays in "Versionen";
+ * - the state before is kept as its own version first (`keepVersionBefore`, only when something
+ *   is written), and the result as a version of HomeAce, so "Versionen" has both;
  * - what could not be written is told, never silent: the caller names it as `skipped`.
  */
 @Injectable()
@@ -55,6 +57,9 @@ export class FlowReferenceWriter {
         if (!stored || countEntityId({ value: stored, entityId: from }) === 0) return false;
 
         const next = replaceEntityId({ value: stored, from, to }) as Record<string, unknown>;
+        // The state before as its own version, so "Version davor" leads back to it: a rename right
+        // after a save would else join that save's version (0.17.3, the pattern of Session 152)
+        await keepVersionBefore({ versions: this.versions, entityId: flowId, logger: this.logger });
         await this.editor.saveConfig({ kind, key, config: next });
         return true;
       });
