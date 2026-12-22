@@ -2753,6 +2753,8 @@ const es: MessageSchema = {
       replaceMissing: "Quedará parada hasta que rellenes allí {names}",
       replaceRefused: "Quedará parada: Home Assistant no carga aquí la nueva versión ({reason})",
       replaceWhy: "Quedará parada: {why}",
+      replaceLostAsks:
+        "{names}: los pasos propios aquí preguntan por {ids}. En la nueva versión ningún desencadenante tiene este ID, así que dejan de ejecutarse tras reemplazar.",
       replaceGoesOn: "Reemplazar sigue siendo posible; la revisión las nombra después.",
       replaceTextUnused: "La versión actual se sobrescribe. Ninguna entrada la usa.",
       replace: "Reemplazar",
@@ -3826,6 +3828,10 @@ const es: MessageSchema = {
         "Todavía no hay ninguna ejecución guardada. La próxima vez que se desencadene la automatización, aquí verás qué pasó.",
       script:
         "Todavía no hay ninguna ejecución guardada. La próxima vez que se inicie el script, aquí verás qué pasó.",
+      automationDisabled:
+        "No hay ninguna ejecución guardada. La automatización está desactivada: Home Assistant no la inicia hasta que la vuelvas a activar.",
+      scriptDisabled:
+        "No hay ninguna ejecución guardada. El script está desactivado: Home Assistant no lo inicia hasta que lo vuelvas a activar.",
     },
     keep: {
       automation: "Home Assistant guarda las últimas {count} ejecuciones de esta automatización.",
@@ -4012,6 +4018,20 @@ const es: MessageSchema = {
     orderSaved: "Orden guardado, solo en HomeAce Studio",
     orderReset: "Carpetas de nuevo en orden alfabético",
     disabled: "“{name}” desactivado",
+    enabledFlow: {
+      automation: "Activada. Home Assistant ha recargado la automatización para ello.",
+      script: "Activado. Home Assistant ha recargado sus scripts para ello.",
+    },
+    enabledFlowPending: {
+      automation:
+        "Activada, pero Home Assistant aún no ha cargado la automatización. Recarga las automatizaciones en Home Assistant y estará ahí.",
+      script:
+        "Activado, pero Home Assistant aún no ha cargado el script. Recarga los scripts en Home Assistant y estará ahí.",
+    },
+    enabledFlows:
+      "Home Assistant ha recargado para ello las automatizaciones y los scripts activados.",
+    enabledFlowsPending:
+      "No todas las automatizaciones y scripts activados están cargados todavía: recárgalos en Home Assistant.",
     findingIgnored: "No se volverá a informar",
     movedMany: "Una entrada movida a {path} | {count} entradas movidas a {path}",
     movedOutMany: "Una entrada sacada de su carpeta | {count} entradas sacadas de sus carpetas",

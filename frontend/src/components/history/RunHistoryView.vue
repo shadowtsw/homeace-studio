@@ -6,7 +6,7 @@
     <template v-else-if="history.runs.length === 0">
       <p class="history__empty">
         <span class="mdi mdi-history" />
-        {{ t(`history.empty.${entry.kind === "script" ? "script" : "automation"}`) }}
+        {{ emptyText }}
       </p>
       <p class="history__keep">
         <span class="mdi mdi-information-outline" />
@@ -130,6 +130,7 @@ const {
   selected,
   select,
   groups,
+  emptyText,
   keepText,
   states,
   sections,

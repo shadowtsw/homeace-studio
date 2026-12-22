@@ -2795,6 +2795,8 @@ const fr: MessageSchema = {
       replaceRefused:
         "Sera à l’arrêt ensuite : Home Assistant ne charge pas la nouvelle version ici ({reason})",
       replaceWhy: "Sera à l’arrêt ensuite : {why}",
+      replaceLostAsks:
+        "{names} : les étapes propres ici demandent {ids}. Dans la nouvelle version, aucun déclencheur n’a cet ID, elles ne s’exécutent plus après le remplacement.",
       replaceGoesOn: "Le remplacement reste possible ; la révision les indique ensuite.",
       replaceTextUnused: "La version actuelle est écrasée. Aucune entrée ne l’utilise.",
       replace: "Remplacer",
@@ -3874,6 +3876,10 @@ const fr: MessageSchema = {
         "Aucune exécution conservée pour l'instant. Au prochain déclenchement de l'automatisation, vous verrez ici ce qui s'est passé.",
       script:
         "Aucune exécution conservée pour l'instant. Au prochain lancement du script, vous verrez ici ce qui s'est passé.",
+      automationDisabled:
+        "Aucune exécution conservée. L'automatisation est désactivée : Home Assistant ne la lance pas tant que vous ne la réactivez pas.",
+      scriptDisabled:
+        "Aucune exécution conservée. Le script est désactivé : Home Assistant ne le lance pas tant que vous ne le réactivez pas.",
     },
     keep: {
       automation:
@@ -4067,6 +4073,19 @@ const fr: MessageSchema = {
     orderSaved: "Ordre enregistré, uniquement dans HomeAce Studio",
     orderReset: "Dossiers à nouveau par ordre alphabétique",
     disabled: "« {name} » désactivé",
+    enabledFlow: {
+      automation: "Activée. Home Assistant a rechargé l'automatisation pour cela.",
+      script: "Activé. Home Assistant a rechargé ses scripts pour cela.",
+    },
+    enabledFlowPending: {
+      automation:
+        "Activée, mais Home Assistant n'a pas encore chargé l'automatisation. Rechargez les automatisations dans Home Assistant, elle sera alors là.",
+      script:
+        "Activé, mais Home Assistant n'a pas encore chargé le script. Rechargez les scripts dans Home Assistant, il sera alors là.",
+    },
+    enabledFlows: "Home Assistant a rechargé pour cela les automatisations et les scripts activés.",
+    enabledFlowsPending:
+      "Les automatisations et scripts activés ne sont pas encore tous chargés : rechargez-les dans Home Assistant.",
     findingIgnored: "Ne sera plus signalé",
     movedMany: "Un élément déplacé vers {path} | {count} éléments déplacés vers {path}",
     movedOutMany: "Un élément sorti de son dossier | {count} éléments sortis de leurs dossiers",

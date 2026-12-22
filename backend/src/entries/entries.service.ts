@@ -3,6 +3,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from "@nes
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { CategoriesService } from "../categories/categories.service";
+import { FlowSetUp } from "../editor/flow-set-up";
 import { FlowWriteGate } from "../editor/flow-write-gate";
 import { HaCommandError } from "../ha/ha-command.error";
 import { HA_ERROR_CODE } from "../ha/ha.constants";
@@ -60,6 +61,7 @@ export class EntriesService {
     private readonly flowRuns: FlowRunsService,
     private readonly names: NameInFileService,
     private readonly flowWrites: FlowWriteGate,
+    private readonly flowSetUp: FlowSetUp,
   ) {}
 
   /** All automations, scripts, scenes and helpers with the user's extras, sorted by name. */
@@ -116,8 +118,9 @@ export class EntriesService {
   /**
    * Changes name, icon, area, labels, aliases, hidden or disabled in HA. A new name goes into the
    * entry's own config too (`alias`, Fund 104; see {@link NameInFileService}); a name taken away
-   * (null: HA's default) leaves the config as it is.
-   * @returns The entry as HA now has it.
+   * (null: HA's default) leaves the config as it is. An automation or script that was disabled and
+   * is enabled here is set up at once: HA reloads for it (Fund 112, {@link FlowSetUp}).
+   * @returns The entry as HA now has it; `flowSetUp` says what the reload came to.
    * @throws NotFoundException `AREA_NOT_FOUND`; older HA versions would keep an area that is gone.
    * @throws BadRequestException `ENTRY_AREA_NEEDS_NAME` (`…_REST_SAVED` when the other changes went
    *   through) for an area of its own without a name of its own; `ENTRY_UPDATE_REFUSED` with HA's reason.
@@ -140,7 +143,12 @@ export class EntriesService {
     const isFlowName = typeof wanted.name === "string" && RUN_KINDS.has(entry.kind);
     await (isFlowName ? this.flowWrites.run(entityId, write) : write());
 
-    return this.requireEntry(entityId);
+    // Whether it is disabled stands in the registry, no live state: nothing here hangs on on or off
+    const isEnabledNow = entry.isDisabled && wanted.isDisabled === false;
+    const flowSetUp = isEnabledNow ? await this.flowSetUp.afterEnabled(entityId) : null;
+    const saved = await this.requireEntry(entityId);
+
+    return flowSetUp ? { ...saved, flowSetUp } : saved;
   }
 
   /**

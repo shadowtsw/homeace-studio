@@ -81,9 +81,9 @@ export class DependenciesService {
   }
 
   /**
-   * The index with the group helpers, for what one entity is asked about. The area view and the
-   * sorting tool go without them ({@link indexOf}): a group helper there would sort entries into
-   * folders and areas by its members.
+   * The index with the group helpers and the flows disabled in HA, for what one entity is asked
+   * about. The area view and the sorting tool go without them ({@link indexOf}): a group helper
+   * there would sort entries into folders and areas by its members.
    */
   private async indexWithGroupHelpers({
     snapshot,
@@ -93,6 +93,14 @@ export class DependenciesService {
     entityId: string;
   }): Promise<DependencyIndex> {
     const index: DependencyIndex = new Map(this.indexOf(snapshot));
+
+    // Flows disabled in HA still name what they use, and use it again once enabled (0.17.3, Fund
+    // 111); the area view and the sorting tool go without them, as before
+    const ofDisabled = buildDependencyIndex({ ...snapshot, configs: snapshot.disabledConfigs });
+    for (const flowId of snapshot.disabledConfigs.keys()) {
+      const refs = ofDisabled.get(flowId);
+      if (refs) index.set(flowId, refs);
+    }
 
     for (const helper of groupHelpersOf(snapshot)) {
       index.set(helper.entityId, memberRefs(helper.memberIds));

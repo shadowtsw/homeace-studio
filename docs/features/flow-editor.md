@@ -324,7 +324,11 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   lives in the store, not in the view, so the gap of the forms (`loadOrderStore`, 0.17.1) is none here.
 - A flow HA no longer finds (`404 FLOW_GONE`: deleted, or HA is reloading its automations) is no error:
   `refreshFlow` says nothing (the list shows that it went), opening it sets `isFlowGone` and the flow tab
-  says kindly that the entry is gone (`flow.gone`).
+  says kindly that the entry is gone (`flow.gone`). **A flow disabled in HA is not gone** (0.17.3, Fund
+  109): HA does not set it up and so does not hand it out, the backend reads it from its file
+  ([api.md](../api.md#get-apieditorflowsentityid)). The tab shows and saves it like an active one; a draft
+  comes back after a reload of the page. On a real HA before 0.17.3 the tab said "gibt es in Home Assistant
+  nicht mehr" for every disabled automation and script (click case 157).
 - Saving forces the automation's `id` to the storage key (the id ties config and entity). The backend
   returns the saved config instead of reading it back, because HA reloads in the background.
 - **Numbers beyond 2^53** (a long ID without quotes) are already rounded when JavaScript reads the

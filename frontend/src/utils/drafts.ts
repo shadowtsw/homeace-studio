@@ -92,9 +92,9 @@ export function copyIn<D extends Draft<unknown>>(
 /**
  * The drafts with an entity ID replaced in what other entries' edits name ("Entity-ID ändern" with
  * "Verweise", Frage 3): the same rule the backend runs on what HA has saved (`replaceEntityId` in
- * core), in `base` too, since HA has the new ID now. The entry's own drafts are left out like the
- * backend leaves out its own config; `move` takes them along. Returns the same object when no draft
- * names the ID.
+ * core), in `base` too, since HA has the new ID now. The entry's own draft is among them, like its
+ * own config in the backend (Session 149, Punkt 9: a flow that names itself); `move` then takes it
+ * along to the new ID. Returns the same object when no draft names the ID.
  *
  * @example renameIdIn({ "script.a": draft }, { from: "light.x", to: "light.y" })
  */
@@ -104,7 +104,6 @@ export function renameIdIn<D extends Draft<unknown>>(
 ): Record<string, D> {
   let renamed = drafts;
   for (const [entityId, draft] of Object.entries(drafts)) {
-    if (entityId === from) continue;
     const next = replaceEntityId({ value: draft, from, to }) as D;
     if (!isSameData(next, draft)) renamed = { ...renamed, [entityId]: next };
   }
@@ -112,8 +111,8 @@ export function renameIdIn<D extends Draft<unknown>>(
 }
 
 /**
- * How often an entity ID stands in other entries' unsaved edits, per entry with any (for the
- * "Entity-ID ändern" dialog, which names them before the click).
+ * How often an entity ID stands in unsaved edits, per entry with any, the entry's own among them
+ * (for the "Entity-ID ändern" dialog, which names them before the click).
  */
 export function idCountsIn(
   drafts: Record<string, Draft<unknown>>,
@@ -121,7 +120,6 @@ export function idCountsIn(
 ): Record<string, number> {
   return Object.fromEntries(
     Object.entries(drafts)
-      .filter(([id]) => id !== entityId)
       .map(([id, draft]) => [id, countEntityId({ value: draft.value, entityId })] as const)
       .filter(([, count]) => count > 0),
   );

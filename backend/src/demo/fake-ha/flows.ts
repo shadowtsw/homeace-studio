@@ -8,6 +8,7 @@ import { emit, type FakeHaData } from "./data";
 import { loadError, showLoaded } from "./loading";
 import { addEntity, freeEntityId, removeEntity, requireEntity } from "./registry";
 import { requireRoom, requireSmallConfig } from "./limits";
+import { isSetUp, reloadFlows } from "./set-up";
 import { stopDemoRuns } from "./runs";
 import {
   ERROR_CODE,
@@ -79,6 +80,8 @@ export function saveFlow({
   const name = typeof config.alias === "string" && config.alias ? config.alias : key;
 
   if (existing) {
+    // Like HA after a save: this automation, or all scripts, are loaded again
+    reloadFlows({ ha, kind, ...(kind === "automation" ? { uniqueId: key } : {}) });
     const attributes = { friendly_name: name };
     showLoaded({ ha, kind, entityId: existing.entity_id, isLoaded: true, attributes });
   } else {
@@ -115,7 +118,11 @@ export function deleteFlow({ ha, path }: { ha: FakeHaData; path: string }): void
   if (entry) removeEntity({ ha, entityId: entry.entity_id });
 }
 
-/** The config HA runs for an automation or script, looked up by its entity; blueprint ones filled in. */
+/**
+ * The config HA runs for an automation or script, looked up by its entity; blueprint ones filled in.
+ *
+ * @throws HaCommandError `not_found` for one HA has not set up: disabled, or enabled and not reloaded.
+ */
 export function flowConfigOf({
   ha,
   kind,
@@ -126,6 +133,8 @@ export function flowConfigOf({
   entityId: string;
 }): Payload {
   const entry = requireEntity({ ha, entityId });
+  // Like HA: it only knows the config of what it has set up, so not of a disabled one (Fund 109)
+  if (!isSetUp({ ha, entityId })) throw new HaCommandError(ERROR_CODE.notFound, "Entity not found");
   const config = ha.flowConfigs.get(kind)?.get(entry.unique_id);
 
   if (!config) throw new HaCommandError(ERROR_CODE.notFound, "Config not found");

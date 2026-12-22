@@ -52,7 +52,7 @@ see.
 | --- | --- |
 | Analysis | `backend/src/checkup/checkup-analysis.ts` |
 | Findings per snapshot, ignore list | `backend/src/checkup/checkup.service.ts`, `checkup.controller.ts` (`GET /api/checkup`, `POST/DELETE /api/checkup/ignore`) |
-| Shared data (entries, states, registry, every flow config, newest run per flow; 20 s cache, cleared by live changes) | `backend/src/snapshot/home-snapshot.service.ts` |
+| Shared data (entries, states, registry, every flow config, newest run per flow; 20 s cache, cleared by live changes). Flows disabled in HA are apart in `disabledConfigs` (0.17.3); the check-up does not read them: disabled entries are skipped, and a helper only a disabled flow uses still counts as unused | `backend/src/snapshot/home-snapshot.service.ts` |
 | Second line of a row (why it is there) | `composables/texts/useCheckupReason.ts` |
 | Cards in the list column | `frontend/src/components/checkup/CheckupList.vue`, cards in `constants/checkup.ts`, choice in `utils/checkup/cards.ts` |
 | A card's content in the detail column (findings with "Öffnen" and ignore, restore hidden; or the trash) | `frontend/src/components/checkup/CheckupCardView.vue`, `CheckupTrash.vue`; switched in `components/layout/StudioDetail.vue` |

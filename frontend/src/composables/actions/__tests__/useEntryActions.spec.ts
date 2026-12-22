@@ -12,6 +12,7 @@ import { useEditorStore } from "@/stores/editorStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useStudioStore } from "@/stores/studioStore";
+import { useToastStore } from "@/stores/toastStore";
 import type { Flow } from "@/types/editor";
 import type { Entry } from "@/types/entry";
 
@@ -155,7 +156,7 @@ describe("useEntryActions: renaming with unsaved edits (Fund 104)", () => {
     editor.flow = flow;
     editor.applyChange({ type: "remove", listPath: ["sequence"], index: 0 });
     vi.spyOn(editor, "refreshFlow").mockResolvedValue();
-    vi.spyOn(useEntriesStore(), "updateEntry").mockResolvedValue();
+    vi.spyOn(useEntriesStore(), "updateEntry").mockResolvedValue(null);
     return editor;
   }
 
@@ -193,11 +194,33 @@ describe("useEntryActions: renaming with unsaved edits (Fund 104)", () => {
   it("a flow outside scripts.yaml keeps its alias", async () => {
     const editor = useEditorStore();
     editor.flow = { ...flow, isEditable: false };
-    vi.spyOn(useEntriesStore(), "updateEntry").mockResolvedValue();
+    vi.spyOn(useEntriesStore(), "updateEntry").mockResolvedValue(null);
     const actions = setUp();
 
     await actions.rename({ entry: script, name: "Eingang aus" });
 
     expect(editor.flow?.config.alias).toBe("Flur aus (Kopie)");
+  });
+});
+
+describe("useEntryActions: enabling an automation or script (0.17.3, Fund 112)", () => {
+  it("says in the toast that Home Assistant reloaded, in place of the plain 'saved'", async () => {
+    const actions = setUp();
+    vi.spyOn(useEntriesStore(), "updateEntry").mockResolvedValue("done");
+
+    await actions.save({ entityId: "script.flur", changes: { isDisabled: false } });
+
+    expect(useToastStore().toasts.map((toast) => toast.text)).toEqual([
+      de.toast.enabledFlow.script,
+    ]);
+  });
+
+  it("keeps the plain toast for everything else", async () => {
+    const actions = setUp();
+    vi.spyOn(useEntriesStore(), "updateEntry").mockResolvedValue(null);
+
+    await actions.save({ entityId: "scene.flur", changes: { isDisabled: false } });
+
+    expect(useToastStore().toasts.map((toast) => toast.text)).toEqual([de.toast.saved]);
   });
 });

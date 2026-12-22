@@ -2,7 +2,11 @@ import { createDemoHome } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
 import { EditorService } from "../editor/editor.service";
+import type { EditorRepository } from "../editor/repositories/editor.repository";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
+import { HaCommandError } from "../ha/ha-command.error";
+import type { HaConnectionService } from "../ha/ha-connection.service";
+import { HA_COMMAND } from "../ha/ha.constants";
 import { TracesService } from "./traces.service";
 import type { VersionsService } from "src/versions/versions.service";
 
@@ -74,6 +78,66 @@ describe("TracesService", () => {
 
     expect((await service.forEntity("input_boolean.guest_mode")).runs).toEqual([]);
     expect((await service.forEntity("automation.washing_machine_done")).runs).toEqual([]);
+  });
+
+  // Fund 110, seen on HA 2026.12.3: HA does not hand out the config of a flow disabled in HA, and
+  // the tab broke with 500. HA still has the runs it made before (checked there as well).
+  describe("of a flow HA does not hand out", () => {
+    const summary = {
+      run_id: "r1",
+      state: "stopped",
+      script_execution: "finished",
+      timestamp: { start: "2026-12-22T10:00:00+00:00", finish: "2026-12-22T10:00:01+00:00" },
+      trigger: "event 'x'",
+    };
+    const serviceWith = (disabledBy: string | null) => {
+      const editor = {
+        loadConfig: jest.fn().mockRejectedValue(new HaCommandError("not_found", "Not found")),
+        loadRegistryEntries: jest.fn().mockResolvedValue({
+          "automation.off": {
+            entity_id: "automation.off",
+            unique_id: "k1",
+            disabled_by: disabledBy,
+          },
+        }),
+        loadStorageKey: jest.fn(({ config }: { config: { id: string } }) => config.id),
+        loadStoredConfig: jest
+          .fn()
+          .mockResolvedValue({ id: "k1", alias: "Off", trace: { stored_traces: 12 } }),
+      } as unknown as EditorRepository;
+      const call = jest.fn(({ type }: { type: string }) =>
+        type === HA_COMMAND.traceList
+          ? Promise.resolve([summary])
+          : Promise.reject(new HaCommandError("not_found", "The trace could not be found")),
+      );
+      const ha = { call } as unknown as HaConnectionService;
+      const service = new TracesService(
+        ha,
+        editor,
+        new EditorService(editor, noVersions),
+        noVersions,
+      );
+      return { service, call };
+    };
+
+    it("lists the runs HA still has of one disabled in HA, with what its file says", async () => {
+      const { service, call } = serviceWith("user");
+      const history = await service.forEntity("automation.off");
+
+      expect(history).toMatchObject({ entityId: "automation.off", storedTraces: 12 });
+      expect(history.runs.map((run) => run.runId)).toEqual(["r1"]);
+      expect(call).toHaveBeenCalledWith({
+        type: HA_COMMAND.traceList,
+        payload: { domain: "automation", item_id: "k1" },
+      });
+    });
+
+    it("is gone (404, FLOW_GONE) and no server error when it is not disabled", async () => {
+      await expect(serviceWith(null).service.forEntity("automation.off")).rejects.toMatchObject({
+        status: 404,
+        response: { message: "FLOW_GONE", params: { entityId: "automation.off" } },
+      });
+    });
   });
 
   it("lets HA keep more runs by writing trace.stored_traces into the config", async () => {

@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 
 import type { CategoriesService } from "../categories/categories.service";
+import type { FlowSetUp } from "../editor/flow-set-up";
 import { FlowWriteGate } from "../editor/flow-write-gate";
 import { HaCommandError } from "../ha/ha-command.error";
 import { EMPTY_OVERLAY, type Overlay } from "../overlay/overlay.model";
@@ -67,7 +68,17 @@ function setup(entries: Entry[], overlayData: Overlay = structuredClone(EMPTY_OV
   const read = jest.fn().mockResolvedValue({ status: "same", alias: "x", reason: null });
   const names = { write, read } as unknown as NameInFileService;
   const gate = new FlowWriteGate();
-  const service = new EntriesService(repository, overlay, categories, flowRuns, names, gate);
+  const afterEnabled = jest.fn().mockResolvedValue("done");
+  const flowSetUp = { afterEnabled } as unknown as FlowSetUp;
+  const service = new EntriesService(
+    repository,
+    overlay,
+    categories,
+    flowRuns,
+    names,
+    gate,
+    flowSetUp,
+  );
 
   return {
     service,
@@ -83,6 +94,7 @@ function setup(entries: Entry[], overlayData: Overlay = structuredClone(EMPTY_OV
     write,
     read,
     gate,
+    afterEnabled,
   };
 }
 
@@ -295,6 +307,50 @@ describe("EntriesService", () => {
       service.update({ entityId: "script.example", changes: { icon: "x" } }),
     ).rejects.toMatchObject({
       response: { message: "ENTRY_UPDATE_REFUSED", params: { reason: "Not a valid icon" } },
+    });
+  });
+
+  describe("enabling an automation or script (Fund 112)", () => {
+    it("lets HA set it up after the registry has it enabled, and says what came of it", async () => {
+      const { service, update, afterEnabled } = setup([entry({ isDisabled: true })]);
+      const order: string[] = [];
+      update.mockImplementation(() => Promise.resolve(void order.push("registry")));
+      afterEnabled.mockImplementation(() => Promise.resolve(order.push("set up") && "pending"));
+
+      const saved = await service.update({
+        entityId: "script.example",
+        changes: { isDisabled: false },
+      });
+
+      expect(order).toEqual(["registry", "set up"]);
+      expect(afterEnabled).toHaveBeenCalledWith("script.example");
+      expect(saved.flowSetUp).toBe("pending");
+    });
+
+    it("reloads nothing for an entry that was not disabled, nor when it is disabled", async () => {
+      const { service, afterEnabled } = setup([entry({})]);
+
+      const saved = await service.update({
+        entityId: "script.example",
+        changes: { isDisabled: false, icon: "mdi:lamp" },
+      });
+      await service.update({ entityId: "script.example", changes: { isDisabled: true } });
+
+      expect(afterEnabled).not.toHaveBeenCalled();
+      expect(saved).not.toHaveProperty("flowSetUp");
+    });
+
+    it("leaves the answer as it was when there was nothing to set up (a helper)", async () => {
+      const helper = entry({ entityId: "input_boolean.x", kind: "helper", isDisabled: true });
+      const { service, afterEnabled } = setup([helper]);
+      afterEnabled.mockResolvedValue(null);
+
+      const saved = await service.update({
+        entityId: "input_boolean.x",
+        changes: { isDisabled: false },
+      });
+
+      expect(saved).not.toHaveProperty("flowSetUp");
     });
   });
 

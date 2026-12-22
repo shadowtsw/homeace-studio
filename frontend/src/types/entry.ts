@@ -2,6 +2,9 @@
 
 export type EntryKind = "automation" | "script" | "scene" | "helper";
 
+/** What Home Assistant's reload for an enabled automation or script came to (backend `FlowSetUp`). */
+export type FlowSetUp = "done" | "pending";
+
 export type EntryArea = {
   areaId: string;
   name: string;
@@ -30,6 +33,11 @@ export type Entry = {
   /** Where HA's words for its states are (`StateWords`), unless only its domain has some. */
   statePlaces?: string[];
   isDisabled: boolean;
+  /**
+   * Only in the answer to enabling an automation or script: whether Home Assistant reloaded and has
+   * set it up (`done`) or not (`pending`). The store hands it to the caller and does not keep it.
+   */
+  flowSetUp?: FlowSetUp;
   isHidden: boolean;
   /** False for YAML entities without unique_id: no category, labels or area possible. */
   isInRegistry: boolean;

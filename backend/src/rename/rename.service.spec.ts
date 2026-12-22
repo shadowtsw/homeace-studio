@@ -7,16 +7,21 @@ import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
 import { EditorService } from "../editor/editor.service";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
+import { flowSetUpStub } from "../editor/flow-set-up.stub";
 import { nameInFileStub } from "../entries/names/name-in-file.stub";
 import { FlowWriteGate } from "../editor/flow-write-gate";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
 import { FlowRunsService } from "../entries/runs/flow-runs.service";
 import { HaFlowRunRepository } from "../entries/runs/ha-flow-run.repository";
 import { GroupsService } from "../groups/groups.service";
+import { HaRestError } from "../ha/ha-rest.service";
+import { HA_COMMAND } from "../ha/ha.constants";
+import { HaUnreachableError } from "../ha/ha-unreachable.error";
 import { GroupHelpersService } from "../helpers/groups/group-helpers.service";
 import { HaGroupsRepository } from "../helpers/groups/ha-groups.repository";
 import { LiveService } from "../live/live.service";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
+import { FlowReferenceWriter } from "./flow-reference-writer";
 import { RenameService } from "./rename.service";
 import type { VersionsService } from "src/versions/versions.service";
 
@@ -55,8 +60,11 @@ function setup(
     new FlowRunsService(new HaFlowRunRepository(ha)),
     nameInFileStub(),
     new FlowWriteGate(),
+    flowSetUpStub(),
   );
   const editor = new HaEditorRepository(ha, new DemoHaRestService(fake));
+  const flows = new EditorService(editor, noVersions);
+  const flowWrites = new FlowWriteGate();
   const snapshots = new HomeSnapshotService(
     entries,
     ha,
@@ -69,8 +77,8 @@ function setup(
     ha,
     entries,
     snapshots,
-    new EditorService(editor, noVersions),
-    editor,
+    flows,
+    new FlowReferenceWriter(flows, editor, flowWrites, versions),
     overlay,
     versions,
     new GroupsService(ha),
@@ -84,7 +92,7 @@ function setup(
       : groupHelpers,
   );
 
-  return { service, editor, overlay };
+  return { service, editor, overlay, ha, flowWrites };
 }
 
 describe("RenameService", () => {
@@ -134,6 +142,189 @@ describe("RenameService", () => {
     });
 
     expect(recordSaved).toHaveBeenCalledWith({ entityId: "script.terrace_evening_mood" });
+  });
+
+  // Fund 111, seen on HA 2026.12.3: renaming a helper left a disabled flow on the old ID, with
+  // `updated: []`, `skipped: []` and no word about it
+  describe("with a flow disabled in HA that names the entity", () => {
+    const SCRIPT = "script.terrace_evening_mood";
+    const rename = {
+      entityId: "input_number.terrace_brightness",
+      newEntityId: "input_number.patio_brightness",
+      withReferences: true,
+    };
+
+    async function setupDisabled(versions: VersionsService = noVersions) {
+      const made = setup(versions);
+      await made.ha.call({
+        type: HA_COMMAND.entityRegistryUpdate,
+        payload: { entity_id: SCRIPT, disabled_by: "user" },
+      });
+      // The fake HA never sets up a disabled flow and so does not hand it out, like the real one
+      const file = () =>
+        made.editor.loadStoredConfig({ kind: "script", key: "terrace_evening_mood" });
+      return { ...made, file };
+    }
+
+    it("lists it among the references, editable", async () => {
+      const { service } = await setupDisabled();
+
+      expect(await service.references(rename.entityId)).toEqual([
+        expect.objectContaining({ entityId: SCRIPT, count: 1, isEditable: true }),
+      ]);
+    });
+
+    it("writes the new ID into its file, through its write lock, and keeps a version", async () => {
+      const recordSaved = jest.fn(() => Promise.resolve());
+      const { service, file, flowWrites } = await setupDisabled({
+        ...noVersions,
+        recordSaved,
+      } as unknown as VersionsService);
+      const locked: string[] = [];
+      flowWrites.use((entityId, task) => {
+        locked.push(entityId);
+        return task();
+      });
+
+      const result = await service.rename(rename);
+
+      expect(result.updated.map((item) => item.entityId)).toEqual([SCRIPT]);
+      expect(result.skipped).toEqual([]);
+      expect(JSON.stringify(await file())).toContain(rename.newEntityId);
+      expect(JSON.stringify(await file())).not.toContain(rename.entityId);
+      expect(locked).toEqual([SCRIPT]);
+      expect(recordSaved).toHaveBeenCalledWith({ entityId: SCRIPT });
+    });
+
+    it("leaves its file alone and names it as skipped when the references stay", async () => {
+      const { service, file } = await setupDisabled();
+
+      const result = await service.rename({ ...rename, withReferences: false });
+
+      expect(result.updated).toEqual([]);
+      expect(result.skipped.map((item) => item.entityId)).toEqual([SCRIPT]);
+      expect(JSON.stringify(await file())).toContain(rename.entityId);
+    });
+  });
+
+  describe("with a flow that names itself (0.17.3, Session 149 Punkt 9)", () => {
+    const SELF = "script.terrace_evening_mood";
+    const KEY = "terrace_evening_mood";
+    const NEW = "script.terrace_evening";
+
+    /** The script switches itself on again: `script.turn_on` with itself as the target. */
+    async function selfCalling() {
+      const made = setup();
+      const file = () => made.editor.loadStoredConfig({ kind: "script", key: KEY });
+      const stored = (await file()) ?? {};
+      const again = { action: "script.turn_on", target: { entity_id: SELF } };
+      const sequence = [...(stored.sequence as unknown[]), again];
+      await made.editor.saveConfig({ kind: "script", key: KEY, config: { ...stored, sequence } });
+      return { ...made, file };
+    }
+
+    it("lists itself among the references", async () => {
+      const { service } = await selfCalling();
+
+      expect(await service.references(SELF)).toEqual([
+        expect.objectContaining({ entityId: SELF, count: 1, isEditable: true }),
+      ]);
+    });
+
+    it("writes the new ID into its own flow, which has the new ID by then", async () => {
+      const { service, file } = await selfCalling();
+
+      const result = await service.rename({
+        entityId: SELF,
+        newEntityId: NEW,
+        withReferences: true,
+      });
+
+      expect(result.updated).toEqual([expect.objectContaining({ entityId: NEW, count: 1 })]);
+      expect(result.skipped).toEqual([]);
+      const text = JSON.stringify(await file());
+      expect(text).toContain(`"entity_id":"${NEW}"`);
+      expect(text).not.toContain(SELF);
+    });
+
+    it("leaves its own flow alone when the references stay, and names it by the new ID", async () => {
+      const { service, file } = await selfCalling();
+
+      const result = await service.rename({
+        entityId: SELF,
+        newEntityId: NEW,
+        withReferences: false,
+      });
+
+      expect(result.updated).toEqual([]);
+      expect(result.skipped).toEqual([expect.objectContaining({ entityId: NEW, count: 1 })]);
+      expect(JSON.stringify(await file())).toContain(`"entity_id":"${SELF}"`);
+    });
+
+    it("does the same for one that is disabled in HA", async () => {
+      const { service, file, ha } = await selfCalling();
+      await ha.call({
+        type: HA_COMMAND.entityRegistryUpdate,
+        payload: { entity_id: SELF, disabled_by: "user" },
+      });
+
+      const result = await service.rename({
+        entityId: SELF,
+        newEntityId: NEW,
+        withReferences: true,
+      });
+
+      expect(result.updated).toEqual([expect.objectContaining({ entityId: NEW, count: 1 })]);
+      expect(JSON.stringify(await file())).toContain(`"entity_id":"${NEW}"`);
+    });
+
+    it("replaces nothing twice: a service call by the script's key stays", async () => {
+      const { service, file, editor } = await selfCalling();
+      const stored = (await file()) ?? {};
+      const byKey = { action: `script.${KEY}` };
+      const sequence = [...(stored.sequence as unknown[]), byKey];
+      await editor.saveConfig({ kind: "script", key: KEY, config: { ...stored, sequence } });
+
+      await service.rename({ entityId: SELF, newEntityId: NEW, withReferences: true });
+
+      const saved = (await file()) as { sequence: unknown[] };
+      expect(saved.sequence.at(-1)).toEqual(byKey);
+      expect(saved.sequence.at(-2)).toEqual({
+        action: "script.turn_on",
+        target: { entity_id: NEW },
+      });
+    });
+  });
+
+  it("names a flow whose file it could not write as skipped, never silent, and takes no version", async () => {
+    const recordSaved = jest.fn(() => Promise.resolve());
+    const { service, editor } = setup({ ...noVersions, recordSaved } as unknown as VersionsService);
+    jest.spyOn(editor, "saveConfig").mockRejectedValue(new HaRestError(400, "Message malformed"));
+
+    const result = await service.rename({
+      entityId: "input_number.terrace_brightness",
+      newEntityId: "input_number.patio_brightness",
+      withReferences: true,
+    });
+
+    expect(result.entityId).toBe("input_number.patio_brightness");
+    expect(result.updated).toEqual([]);
+    expect(result.skipped.map((item) => item.entityId)).toEqual(["script.terrace_evening_mood"]);
+    expect(recordSaved).not.toHaveBeenCalled();
+  });
+
+  it("says that HA is gone when it drops while the references are written (Fund 85 c)", async () => {
+    const { service, editor } = setup();
+    const gone = new HaUnreachableError("Home Assistant hung up");
+    jest.spyOn(editor, "saveConfig").mockRejectedValue(gone);
+
+    await expect(
+      service.rename({
+        entityId: "input_number.terrace_brightness",
+        newEntityId: "input_number.patio_brightness",
+        withReferences: true,
+      }),
+    ).rejects.toBe(gone);
   });
 
   it("keeps the old references when asked to", async () => {

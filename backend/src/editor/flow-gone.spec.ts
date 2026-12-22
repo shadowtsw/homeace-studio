@@ -45,6 +45,8 @@ describe("a flow HA does not find", () => {
     const refused = new HaCommandError("unknown_error", "Something else");
     const editor = {
       loadConfig: jest.fn().mockRejectedValue(refused),
+      // The editor asks whether the flow is disabled in HA before it gives up (Fund 109)
+      loadRegistryEntries: jest.fn().mockResolvedValue({ "automation.x": null }),
     } as unknown as EditorRepository;
     const service = new EditorService(editor, noVersions);
 
@@ -92,6 +94,94 @@ describe("a flow HA does not find", () => {
     it("stays gone when the registry does not say disabled", async () => {
       await expect(serviceWith(null).requireStoredFlow("automation.off")).rejects.toMatchObject({
         response: { message: "FLOW_GONE" },
+      });
+      await expect(serviceWith(null).getFlow("automation.off")).rejects.toMatchObject({
+        response: { message: "FLOW_GONE" },
+      });
+    });
+  });
+
+  // Fund 109, seen on HA 2026.12.3: the flow tab of a flow disabled in HA said "gibt es in Home
+  // Assistant nicht mehr" (404 FLOW_GONE), while every write already read it from its file.
+  describe("opened in the editor while it is disabled in HA", () => {
+    const own = {
+      id: "k1",
+      alias: "Off",
+      triggers: [{ trigger: "event", event_type: "x" }],
+      actions: [{ action: "light.turn_on", target: { entity_id: "light.hall" } }],
+    };
+    const fromBlueprint = {
+      id: "k1",
+      alias: "Off",
+      mode: "restart",
+      use_blueprint: { path: "homeace/own.yaml", input: { lamp: "light.hall" } },
+    };
+    const filled = {
+      mode: "single",
+      triggers: [{ trigger: "event", event_type: "x" }],
+      actions: [{ action: "light.turn_on", target: { entity_id: "light.hall" } }],
+    };
+    const serviceWith = (
+      stored: Record<string, unknown>,
+      fill: () => Promise<Record<string, unknown>> = () => Promise.resolve(filled),
+    ) => {
+      const fillBlueprint = jest.fn(fill);
+      const editor = {
+        loadConfig: jest.fn().mockRejectedValue(new HaCommandError("not_found", "Not found")),
+        loadRegistryEntries: jest.fn().mockResolvedValue({
+          "automation.off": { entity_id: "automation.off", unique_id: "k1", disabled_by: "user" },
+        }),
+        loadStorageKey: jest.fn(({ config }: { config: { id: string } }) => config.id),
+        loadStoredConfig: jest.fn().mockResolvedValue(stored),
+        loadStates: jest
+          .fn()
+          .mockResolvedValue([
+            { entity_id: "light.hall", state: "on", attributes: { friendly_name: "Hall" } },
+          ]),
+        fillBlueprint,
+      } as unknown as EditorRepository;
+      return { service: new EditorService(editor, noVersions), fillBlueprint };
+    };
+
+    it("shows the flow of its file, editable like an active one", async () => {
+      const { service, fillBlueprint } = serviceWith(own);
+
+      await expect(service.getFlow("automation.off")).resolves.toMatchObject({
+        entityId: "automation.off",
+        config: own,
+        isEditable: true,
+        blueprint: null,
+        entityNames: { "light.hall": "Hall" },
+      });
+      expect(fillBlueprint).not.toHaveBeenCalled();
+    });
+
+    it("shows one from a blueprint filled in, as HA hands out an active one", async () => {
+      const { service, fillBlueprint } = serviceWith(fromBlueprint);
+      const flow = await service.getFlow("automation.off");
+
+      // The flow's own keys win over the blueprint's and `use_blueprint` is gone, like in HA
+      expect(flow.config).toEqual({ ...filled, id: "k1", alias: "Off", mode: "restart" });
+      expect(flow).toMatchObject({
+        isEditable: false,
+        blueprint: "homeace/own.yaml",
+        ownMode: "restart",
+      });
+      expect(fillBlueprint).toHaveBeenCalledWith({
+        kind: "automation",
+        path: "homeace/own.yaml",
+        input: { lamp: "light.hall" },
+      });
+    });
+
+    it("shows what the file says when HA cannot fill the blueprint (file gone, value missing)", async () => {
+      const refused = () => Promise.reject(new HaCommandError("unknown_error", "Missing input"));
+      const { service } = serviceWith(fromBlueprint, refused);
+
+      await expect(service.getFlow("automation.off")).resolves.toMatchObject({
+        config: fromBlueprint,
+        isEditable: false,
+        blueprint: "homeace/own.yaml",
       });
     });
   });

@@ -48,7 +48,7 @@ function setUp() {
 async function renameAndRead(state: NameInFileState | null, entry: Entry = script) {
   if (state) vi.mocked(fetchNameInFile).mockResolvedValue(state);
   else vi.mocked(fetchNameInFile).mockRejectedValue(new Error("gone"));
-  vi.spyOn(useEntriesStore(), "updateEntry").mockResolvedValue();
+  vi.spyOn(useEntriesStore(), "updateEntry").mockResolvedValue(null);
   await setUp().rename({ entry, name: "Eingang aus" });
   return useToastStore().toasts.map((toast) => toast.text);
 }

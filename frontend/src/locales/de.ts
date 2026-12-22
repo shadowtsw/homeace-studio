@@ -2774,6 +2774,8 @@ export default {
       replaceRefused:
         "Steht danach still: Home Assistant lädt die neue Fassung hier nicht ({reason})",
       replaceWhy: "Steht danach still: {why}",
+      replaceLostAsks:
+        "{names}: die eigenen Schritte hier fragen nach {ids}. In der neuen Fassung hat kein Auslöser diese ID, sie laufen nach dem Ersetzen nicht mehr.",
       replaceGoesOn: "Ersetzen geht trotzdem; die Durchsicht nennt sie danach.",
       replaceTextUnused: "Die bisherige Fassung wird überschrieben. Kein Eintrag nutzt sie.",
       replace: "Ersetzen",
@@ -3850,6 +3852,10 @@ export default {
         "Noch kein Durchlauf gespeichert. Sobald die Automation das nächste Mal auslöst, steht hier, was passiert ist.",
       script:
         "Noch kein Durchlauf gespeichert. Sobald das Skript das nächste Mal startet, steht hier, was passiert ist.",
+      automationDisabled:
+        "Kein Durchlauf gespeichert. Die Automation ist deaktiviert: Home Assistant startet sie nicht, bis du sie wieder aktivierst.",
+      scriptDisabled:
+        "Kein Durchlauf gespeichert. Das Skript ist deaktiviert: Home Assistant startet es nicht, bis du es wieder aktivierst.",
     },
     keep: {
       automation: "Home Assistant merkt sich die letzten {count} Durchläufe dieser Automation.",
@@ -4037,6 +4043,20 @@ export default {
     orderSaved: "Reihenfolge gespeichert, nur in HomeAce Studio",
     orderReset: "Ordner wieder alphabetisch",
     disabled: "„{name}“ deaktiviert",
+    /** Enabling an automation or script: HA reloads for it (Fund 112); `pending` when it did not. */
+    enabledFlow: {
+      automation: "Aktiviert. Home Assistant hat die Automation dafür neu geladen.",
+      script: "Aktiviert. Home Assistant hat dafür seine Skripte neu geladen.",
+    },
+    enabledFlowPending: {
+      automation:
+        "Aktiviert, aber Home Assistant hat die Automation noch nicht geladen. Lade in Home Assistant die Automationen neu, dann ist sie da.",
+      script:
+        "Aktiviert, aber Home Assistant hat das Skript noch nicht geladen. Lade in Home Assistant die Skripte neu, dann ist es da.",
+    },
+    enabledFlows: "Home Assistant hat die aktivierten Automationen und Skripte dafür neu geladen.",
+    enabledFlowsPending:
+      "Nicht alle aktivierten Automationen und Skripte sind schon geladen: Lade sie in Home Assistant neu.",
     findingIgnored: "Wird nicht mehr gemeldet",
     movedMany: "Ein Eintrag nach {path} verschoben | {count} Einträge nach {path} verschoben",
     movedOutMany: "Ein Eintrag aus dem Ordner genommen | {count} Einträge aus dem Ordner genommen",

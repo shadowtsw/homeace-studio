@@ -12,6 +12,7 @@ import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry, EntryChanges, RenameTarget } from "@/types/entry";
 import { notifyHits } from "@/utils/battery/batteryNotify";
+import { enabledFlowToast } from "@/utils/entries/enabledToast";
 import { goesToTrash } from "@/utils/entries/entryActions";
 
 import { useDuplicateEntry, type DuplicateEntry } from "./useDuplicateEntry";
@@ -105,7 +106,7 @@ export function useEntryActions(): EntryActions {
     successText,
   }: {
     /** May answer false: it did not run (e.g. ignored while another action waits), no toast. */
-    action: () => Promise<void | boolean>;
+    action: () => Promise<unknown>;
     successText?: string;
   }): Promise<boolean> {
     isBusy.value = true;
@@ -205,8 +206,11 @@ export function useEntryActions(): EntryActions {
       run({
         action: () =>
           busy.track(BUSY_KEY.save(entityId), async () => {
-            await entriesStore.updateEntry({ entityId, changes });
+            const flowSetUp = await entriesStore.updateEntry({ entityId, changes });
             if (changes.name) entryDrafts.followName({ entityId, name: changes.name });
+            // An automation or script was enabled: its own toast says that HA reloaded (Fund 112)
+            if (flowSetUp) toasts.show(enabledFlowToast({ entityId, flowSetUp }));
+            return flowSetUp === null;
           }),
         successText: t("toast.saved"),
       }),
