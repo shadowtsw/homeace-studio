@@ -1143,7 +1143,11 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   `/own/plan`); `checked` is `{ isOk: true, recipe,
   text, actions, looks }` or `{ isOk: false, problems }` (the gate's codes, core `GATE_PROBLEM`). Read through
   `blueprint/substitute` with markers. `404 BLUEPRINT_NOT_FOUND` when HA does not list it.
-- `GET /api/blueprints/users?domain&path` → entity IDs of the automations or scripts made from it.
+- `GET /api/blueprints/users?domain&path` → entity IDs of the automations or scripts made from it, as HA
+  answers (`search/related`): **without flows disabled in HA** (HA never sets them up) and without those
+  standing still. Not for a place the user sees: the list (`users` of `GET /api/blueprints`), "Benutzt von",
+  the save dialog and the delete guard count them (`usersOn`; 0.17.3, Fund 85 b; kept so on purpose, owner
+  22.12., Session 144 Punkt 6 b). The app itself does not call it.
 - `POST /api/blueprints/check` `{ text }` (at most 1 MB) checks a text from a file, a link the browser
   fetched, or pasted; nothing is saved. → `{ isOk: true, recipe, text, actions, looks,
   suggestedPath, exists }` or `{ isOk: false, problems: [{ code, path, params? }] }` (200 both: refusing is an

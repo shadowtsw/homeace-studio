@@ -1369,7 +1369,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   dialog lists it ("deaktiviert" after the folder, `userStateKey` in `utils/blueprints/ownUsers.ts`, the
   word of the entry head's badge), it may stay or go along like any other, deleting a file it runs on is
   refused, and "Datei entfernen" is not offered for its copy. A disabled flow on a missing file gets no
-  row of its own. `GET /api/blueprints/users` stays HA's answer. The fake HA leaves them out like HA.
+  row of its own. `GET /api/blueprints/users` stays HA's answer **without** them (owner 22.12., Session 144
+  Punkt 6 b: kept so); never take it for a place the user sees, take `usersOn` / the list's `users`. The fake
+  HA leaves them out like HA.
   HA's `automation/config` / `script/config` do not find a disabled flow either (seen on 2026.12.3: the
   plan answered `FLOW_GONE`); `EditorService.requireStoredFlow` (and with it `getBlueprintUse`, moving,
   values, renaming, deleting) then reads it from its file by the registry's unique ID
