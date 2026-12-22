@@ -466,6 +466,13 @@ export default {
     default: "Standardfarbe",
     inherit: "Wie Oberordner",
   },
+  /** "Duplizieren" of an entry with unsaved edits asks first (owner 22.12.). */
+  duplicate: {
+    title: "„{name}“ duplizieren",
+    text: "Der Eintrag hat ungespeicherte Änderungen. Sollen sie in die Kopie mitkommen?",
+    without: "Ohne Änderungen",
+    with: "Mit Änderungen",
+  },
   delete: {
     title: {
       helper: "Helfer löschen?",
@@ -779,7 +786,7 @@ export default {
         "{lead}: Home Assistant nimmt diese Option immer. Was danach kommt, läuft nie.",
       alwaysIf: "{lead}: „Dann“ läuft immer.",
       alwaysIfElse: "{lead}: „Dann“ läuft immer, „Sonst“ nie.",
-      alwaysWhile: "{lead}: Home Assistant wiederholt bis zu 10.000-mal.",
+      alwaysWhile: "{lead}: Home Assistant wiederholt 10.000-mal und bricht den Durchlauf dann ab.",
       emptyGroupNever: "{lead}: so nie erfüllt.",
       emptyGroupMet: "{lead}: zählt als erfüllt.",
     },
@@ -2327,7 +2334,8 @@ export default {
       fixedAgain: "Wieder fester Wert",
       fromHelper: "aus „{name}“",
       helperNow: "aus dem Helfer, gerade {state}",
-      endlessLoop: "Ohne Bedingung: Home Assistant hört nach 10.000 Runden auf.",
+      /** Lead of flow.branch.alwaysWhile on the tile of a place "Wiederholen, solange" takes its condition from. */
+      endlessLoopLead: "Ohne Bedingung",
       clear: "{name} leeren",
       more: "+ {count}",
       missing: "fehlt noch",
@@ -2588,7 +2596,7 @@ export default {
         runningSave: "Läuft gerade: Speichern bricht den Durchlauf ab",
         runningMove: "Läuft gerade: Umstellen bricht den Durchlauf ab",
         unknownKind:
-          "{names}: Home Assistant {version} kennt diese Art nicht | {names}: Home Assistant {version} kennt diese Arten nicht",
+          "{names}: unbekannte Art (Stand Home Assistant {version}). Home Assistant lehnt sie vielleicht ab. | {names}: unbekannte Arten (Stand Home Assistant {version}). Home Assistant lehnt sie vielleicht ab.",
         stillUnfinished: "Steht still, weil Version {from} unfertig ist. Geht deshalb mit.",
         stillRefused:
           "Steht still, weil Home Assistant Version {from} hier nicht lädt. Geht deshalb mit.",
@@ -3754,6 +3762,10 @@ export default {
     inGroups: "einer Gruppe | {count} Gruppen",
     inBoth: "{flows} und {groups}",
     places: "eine Stelle | {count} Stellen",
+    /** Unsaved edits that name the ID get the new one too (Frage 3). */
+    draftPlaces:
+      "eine Stelle in ungespeicherten Änderungen | {count} Stellen in ungespeicherten Änderungen",
+    withDrafts: "In ungespeicherten Änderungen mit umbenennen",
     manual: "bitte selbst anpassen (liegt nicht in automations.yaml / scripts.yaml)",
     manualScene: "Szene oder Gruppe: bitte selbst anpassen",
     otherTitle: "Was sonst passiert",
@@ -3983,6 +3995,9 @@ export default {
       "Kopie angelegt, mit Einstellungen, Ordner, Labels und Bereich. Der Wert startet neu.",
     duplicatedOff:
       "Kopie angelegt, mit Ordner, Labels und Bereich. Sie ist ausgeschaltet, damit nichts doppelt läuft.",
+    duplicatedWithEdits: "Die Änderungen liegen ungespeichert in der Kopie.",
+    duplicatedEditsFailed:
+      "Kopie angelegt, aber ohne die ungespeicherten Änderungen: Sie ließen sich nicht übernehmen.",
     renamedFolder: "„{from}“ heißt jetzt „{to}“",
     orderSaved: "Reihenfolge gespeichert, nur in HomeAce Studio",
     orderReset: "Ordner wieder alphabetisch",

@@ -137,7 +137,9 @@ const shownNote = computed<TileNote | null>(() => {
   const recipe = places?.recipe?.();
   const value = slots?.valueOf(props.ingredient.key);
   if (!recipe || !isEndlessLoopPlace({ recipe, ingredient: props.ingredient, value })) return null;
-  return { text: t("blueprints.fill.endlessLoop"), isWarning: true };
+  // The flow editor's sentence, one source (Session 144 Punkt 8): HA ends the whole run
+  const lead = t("blueprints.fill.endlessLoopLead");
+  return { text: t("flow.branch.alwaysWhile", { lead }), isWarning: true };
 });
 </script>
 

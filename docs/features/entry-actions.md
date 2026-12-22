@@ -32,7 +32,7 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
 | Inline name input (list row, title, folders, areas) | `components/common/InlineNameInput.vue`. Enter or blur saves, Esc cancels |
 | Entries, update, extras, actions | `backend/src/entries/entries.service.ts`, `entries.controller.ts`, `entry-extras.ts` |
 | "Ausführen" of an automation or script: begun, refused or failed (0.17.2) | `backend/src/entries/runs/` (`flow-runs.service.ts`, `run-refusal.ts` pure) |
-| Entity ID rename | `backend/src/rename/rename.service.ts`, `entity-id.ts` (pure: `countEntityId`, `replaceEntityId`) |
+| Entity ID rename | `backend/src/rename/rename.service.ts`; `core/entityIdRefs.ts` (pure: `countEntityId`, `replaceEntityId`, the one rule for HA's saved flows and for unsaved edits); dialog `RenameEntityDialog.vue` with `RenameReferenceList.vue` |
 | Duplicate | `backend/src/duplicate/duplicate.service.ts` |
 
 ## Behavior
@@ -61,14 +61,23 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   (`light.terrace` never hits `light.terrace_paths`), and service names are left out. Places that cannot
   be rewritten are reported back. Unsaved edits of the entry (flow, settings, scene, group, blueprint
   values) go along to the new ID and stay unsaved; nothing is saved in HA (0.17.3, Fund 106, see
-  [flow-editor.md](flow-editor.md#drafts-and-saving)).
+  [flow-editor.md](flow-editor.md#drafts-and-saving)). With "Verweise" the new ID also goes into other
+  entries' unsaved edits (0.17.3, Frage 3): flows, blueprint values and group members (members to show
+  again too), by the same rule as the backend (`core/entityIdRefs.ts`), in `base` as well, so HA's
+  rewritten flow is no "change in HA" and a save writes the new ID. Scenes, helper and template settings
+  stay, as the backend leaves them in HA; the entry's own config is left out like on the backend. The
+  dialog names those edits per entry before the click ("2 Stellen in ungespeicherten Änderungen",
+  `useEntryDrafts.idCounts`); when only unsaved edits name the ID, the box reads "In ungespeicherten
+  Änderungen mit umbenennen". Without "Verweise" they stay as they are.
 - **Duplicate:** flows: `FlowsService.create` with the original as template, then folder, labels and area.
   An automation copy is **switched off**. Scenes: `SceneCreateService.create` with the original's config
   (a fresh object: only `icon`, `entities`, `metadata`, new id and name), then folder, labels and area; a
   scene switches only when activated, so nothing is switched off. Helpers: `HelpersService.copy`. Every
   copy then gets the original's labels and area and **no name of its own** (`placeLikeOriginal`), so it
   is named by its config, "… (Kopie)" (Fund 38, see Pitfalls). The copy opens with its name in inline
-  rename.
+  rename. With unsaved edits it asks first (0.17.3): „Abbrechen · Ohne Änderungen · Mit Änderungen“; with
+  them they lie on the copy as unsaved work, never saved with it (see
+  [flow-editor.md](flow-editor.md#drafts-and-saving)). Frontend: `useDuplicateEntry.ts`, `DuplicateDialog.vue`.
 - **Disable:** asks first and lists who still uses the entry (dependencies).
 - **Delete:** removes the flow from its file or the helper from HA, then its extras and its category if
   that became empty and HomeAce owns it. The details close (the switch of a "Schalter als …" opens), see

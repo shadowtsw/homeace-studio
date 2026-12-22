@@ -6,10 +6,13 @@ import type { TemplateSettings } from "@/constants/templateHelpers";
 import type { Raw } from "@/core/blueprints/import/tree";
 import type { SceneDevice } from "@/services/scenesService";
 import {
+  copyIn,
   dropFrom,
+  idCountsIn,
   isSameData,
   keepIn,
   moveIn,
+  renameIdIn,
   sendDraft,
   type Draft,
   type EntityIdMove,
@@ -165,6 +168,27 @@ export const useDraftsStore = defineStore("drafts", () => {
     useFlowUndoStore().drop(move.from);
   }
 
+  /**
+   * The entry was duplicated with its edits (owner 22.12.): the copy gets them as its own unsaved
+   * edits, the original keeps them. The copy has the same settings, devices and values in HA, and
+   * none of these edits holds a name.
+   */
+  function copyEntry(copy: EntityIdMove): void {
+    helpers.value = copyIn(helpers.value, copy);
+    scenes.value = copyIn(scenes.value, copy);
+    templates.value = copyIn(templates.value, copy);
+    blueprintValues.value = copyIn(blueprintValues.value, copy);
+  }
+
+  /**
+   * Another entry got a new entity ID with "Verweise" (Frage 3): blueprint values name the new one,
+   * like the backend rewrote the flows HA has saved. Scenes, helper and template settings stay: the
+   * backend does not rewrite them in HA either.
+   */
+  function renameIdInValues(move: EntityIdMove): void {
+    blueprintValues.value = renameIdIn(blueprintValues.value, move);
+  }
+
   /** Another entry was opened: "Alles rückgängig" starts over there. */
   function forgetUndo(entityId?: string): void {
     if (!entityId || sceneUndo.value?.entityId !== entityId) sceneUndo.value = null;
@@ -191,6 +215,9 @@ export const useDraftsStore = defineStore("drafts", () => {
     sendScene,
     dropEntry,
     moveEntry,
+    copyEntry,
+    renameIdInValues,
+    valueIdCounts: (entityId: string) => idCountsIn(blueprintValues.value, entityId),
     noteAutoSave,
     forgetUndo,
   };

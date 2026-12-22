@@ -36,35 +36,23 @@
     <section class="rename__box">
       <h3><span class="mdi mdi-swap-horizontal" />{{ t("renameId.references") }}</h3>
       <p v-if="references === null" class="rename__muted">{{ t("renameId.loading") }}</p>
-      <p v-else-if="references.length === 0" class="rename__muted">{{ t("renameId.none") }}</p>
+      <p v-else-if="references.length === 0 && !hasDrafts" class="rename__muted">
+        {{ t("renameId.none") }}
+      </p>
       <template v-else>
-        <label v-if="editableCount > 0" class="rename__check">
+        <label v-if="editableCount > 0 || hasDrafts" class="rename__check">
           <input v-model="withReferences" type="checkbox" :disabled="isBusy" />
           {{
-            t(
-              "renameId.withReferences",
-              { count: editablePlaces, where: editableWhere },
-              editablePlaces,
-            )
+            editableCount > 0
+              ? t(
+                  "renameId.withReferences",
+                  { count: editablePlaces, where: editableWhere },
+                  editablePlaces,
+                )
+              : t("renameId.withDrafts")
           }}
         </label>
-        <ul class="rename__list">
-          <li v-for="reference in references" :key="reference.entityId">
-            <span>{{ reference.name }}</span>
-            <small v-if="!reference.isEditable" class="rename__manual">
-              {{
-                t(
-                  reference.kind === "scene" || reference.kind === "group"
-                    ? "renameId.manualScene"
-                    : "renameId.manual",
-                )
-              }}
-            </small>
-            <small v-else>{{
-              t("renameId.places", { count: reference.count }, reference.count)
-            }}</small>
-          </li>
-        </ul>
+        <RenameReferenceList :references="references" :draft-counts="draftCounts" />
       </template>
     </section>
 
@@ -103,9 +91,12 @@ import DialogFrame from "@/components/common/DialogFrame.vue";
 import FormField from "@/components/common/FormField.vue";
 import MissingNote from "@/components/common/MissingNote.vue";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
+import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
 import { fetchReferences, type EntityReference } from "@/services/renameService";
 import type { RenameTarget } from "@/types/entry";
 import { domainOf, OBJECT_ID_PATTERN, objectIdOf } from "@/utils/entities/entityId";
+
+import RenameReferenceList from "./RenameReferenceList.vue";
 
 /** "Entity-ID ändern": the new ID, and which flows and group helpers are rewritten with it. */
 const props = defineProps<{
@@ -132,6 +123,9 @@ const domain = domainOf(props.entry.entityId);
 const objectId = ref(objectIdOf(props.preset ?? props.entry.entityId));
 const withReferences = ref(true);
 const references = ref<EntityReference[] | null>(null);
+/** Unsaved edits that name the ID get the new one too (Frage 3); named in the list before the click. */
+const draftCounts = useEntryDrafts().idCounts(props.entry.entityId);
+const hasDrafts = Object.keys(draftCounts).length > 0;
 
 onMounted(async () => {
   input.value?.focus();
@@ -238,29 +232,6 @@ function submit(): void {
   align-items: center;
   gap: 8px;
   font-weight: 600;
-}
-
-.rename__list {
-  display: grid;
-  gap: 4px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.rename__list li {
-  display: flex;
-  gap: 8px;
-  font-size: 13px;
-}
-
-.rename__list small {
-  margin-left: auto;
-  color: var(--muted);
-}
-
-.rename__list .rename__manual {
-  color: var(--warn);
 }
 
 .rename__notes {

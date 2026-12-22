@@ -469,6 +469,12 @@ const es: MessageSchema = {
     default: "Color predeterminado",
     inherit: "Como la carpeta superior",
   },
+  duplicate: {
+    title: "Duplicar “{name}”",
+    text: "Esta entrada tiene cambios sin guardar. ¿Deben ir a la copia?",
+    without: "Sin los cambios",
+    with: "Con los cambios",
+  },
   delete: {
     title: {
       helper: "¿Eliminar el ayudante?",
@@ -772,7 +778,7 @@ const es: MessageSchema = {
         "{lead}: Home Assistant siempre toma esta opción. Lo que viene después nunca se ejecuta.",
       alwaysIf: "{lead}: «Entonces» siempre se ejecuta.",
       alwaysIfElse: "{lead}: «Entonces» siempre se ejecuta, «Si no» nunca.",
-      alwaysWhile: "{lead}: Home Assistant repite hasta 10.000 veces.",
+      alwaysWhile: "{lead}: Home Assistant repite 10.000 veces y luego interrumpe la ejecución.",
       emptyGroupNever: "{lead}: nunca se cumple.",
       emptyGroupMet: "{lead}: cuenta como cumplido.",
     },
@@ -2318,7 +2324,7 @@ const es: MessageSchema = {
       fixedAgain: "De nuevo un valor fijo",
       fromHelper: "de «{name}»",
       helperNow: "del ayudante, ahora {state}",
-      endlessLoop: "Sin condición: Home Assistant se detiene tras 10.000 vueltas.",
+      endlessLoopLead: "Sin condición",
       clear: "Vaciar {name}",
       more: "+ {count}",
       missing: "todavía falta",
@@ -2575,7 +2581,7 @@ const es: MessageSchema = {
         runningSave: "En marcha: guardar interrumpe la ejecución",
         runningMove: "En marcha: pasar interrumpe la ejecución",
         unknownKind:
-          "{names}: Home Assistant {version} no conoce este tipo | {names}: Home Assistant {version} no conoce estos tipos",
+          "{names}: tipo desconocido (según Home Assistant {version}). Puede que Home Assistant lo rechace. | {names}: tipos desconocidos (según Home Assistant {version}). Puede que Home Assistant los rechace.",
         stillUnfinished: "Parada porque la versión {from} está sin terminar; por eso pasa también.",
         stillRefused:
           "Parada porque Home Assistant no carga aquí la versión {from}; por eso pasa también.",
@@ -3736,6 +3742,8 @@ const es: MessageSchema = {
     inGroups: "un grupo | {count} grupos",
     inBoth: "{flows} y {groups}",
     places: "un sitio | {count} sitios",
+    draftPlaces: "un sitio en cambios sin guardar | {count} sitios en cambios sin guardar",
+    withDrafts: "Cambiar también en los cambios sin guardar",
     manual: "cámbialo tú mismo (no está en automations.yaml / scripts.yaml)",
     manualScene: "Escena o grupo: cámbialo tú mismo",
     otherTitle: "Qué más ocurre",
@@ -3964,6 +3972,9 @@ const es: MessageSchema = {
       "Copia creada, con ajustes, carpeta, etiquetas y área. Su valor empieza de nuevo.",
     duplicatedOff:
       "Copia creada, con carpeta, etiquetas y área. Está apagada para que nada se ejecute dos veces.",
+    duplicatedWithEdits: "Los cambios están en la copia, aún sin guardar.",
+    duplicatedEditsFailed:
+      "Copia creada, pero sin los cambios sin guardar: no se pudieron pasar.",
     renamedFolder: "“{from}” ahora es “{to}”",
     orderSaved: "Orden guardado, solo en HomeAce Studio",
     orderReset: "Carpetas de nuevo en orden alfabético",

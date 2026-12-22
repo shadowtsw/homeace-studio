@@ -1,5 +1,6 @@
 import type { Ref } from "vue";
 
+import { countEntityId, replaceEntityId } from "@/core/entityIdRefs";
 import { plainCopy } from "@/utils/plainCopy";
 
 /**
@@ -64,6 +65,66 @@ export function moveIn<D>(
   if (draft === undefined || from === to) return drafts;
 
   return { ...dropFrom(drafts, from), [to]: draft };
+}
+
+/**
+ * The drafts with a copy of this entry's draft under the copy's entity ID ("Duplizieren" with its
+ * edits, owner 22.12.): the original keeps its own. The copy is not on its way to HA, whatever the
+ * original is. `adjust` fits it to the copy (e.g. its own id and name). Returns the same object when
+ * the entry has none.
+ *
+ * @example copyIn({ "a.x": draft }, { from: "a.x", to: "a.y" }) // { "a.x": draft, "a.y": draft }
+ */
+export function copyIn<D extends Draft<unknown>>(
+  drafts: Record<string, D>,
+  { from, to }: EntityIdMove,
+  adjust: (draft: D) => D = (draft) => draft,
+): Record<string, D> {
+  const draft = drafts[from];
+  if (draft === undefined || from === to) return drafts;
+
+  const copy = plainCopy(adjust(draft));
+  delete copy.isSending;
+
+  return { ...drafts, [to]: copy };
+}
+
+/**
+ * The drafts with an entity ID replaced in what other entries' edits name ("Entity-ID ändern" with
+ * "Verweise", Frage 3): the same rule the backend runs on what HA has saved (`replaceEntityId` in
+ * core), in `base` too, since HA has the new ID now. The entry's own drafts are left out like the
+ * backend leaves out its own config; `move` takes them along. Returns the same object when no draft
+ * names the ID.
+ *
+ * @example renameIdIn({ "script.a": draft }, { from: "light.x", to: "light.y" })
+ */
+export function renameIdIn<D extends Draft<unknown>>(
+  drafts: Record<string, D>,
+  { from, to }: EntityIdMove,
+): Record<string, D> {
+  let renamed = drafts;
+  for (const [entityId, draft] of Object.entries(drafts)) {
+    if (entityId === from) continue;
+    const next = replaceEntityId({ value: draft, from, to }) as D;
+    if (!isSameData(next, draft)) renamed = { ...renamed, [entityId]: next };
+  }
+  return renamed;
+}
+
+/**
+ * How often an entity ID stands in other entries' unsaved edits, per entry with any (for the
+ * "Entity-ID ändern" dialog, which names them before the click).
+ */
+export function idCountsIn(
+  drafts: Record<string, Draft<unknown>>,
+  entityId: string,
+): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(drafts)
+      .filter(([id]) => id !== entityId)
+      .map(([id, draft]) => [id, countEntityId({ value: draft.value, entityId })] as const)
+      .filter(([, count]) => count > 0),
+  );
 }
 
 /**

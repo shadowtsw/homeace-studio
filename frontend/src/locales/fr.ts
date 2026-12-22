@@ -474,6 +474,12 @@ const fr: MessageSchema = {
     default: "Couleur par défaut",
     inherit: "Comme le dossier parent",
   },
+  duplicate: {
+    title: "Dupliquer « {name} »",
+    text: "Cette entrée a des modifications non enregistrées. Doivent-elles aller dans la copie ?",
+    without: "Sans les modifications",
+    with: "Avec les modifications",
+  },
   delete: {
     title: {
       helper: "Supprimer l'entrée ?",
@@ -779,7 +785,7 @@ const fr: MessageSchema = {
         "{lead} : Home Assistant prend toujours cette option. Ce qui suit ne s’exécute jamais.",
       alwaysIf: "{lead} : « Alors » s’exécute toujours.",
       alwaysIfElse: "{lead} : « Alors » s’exécute toujours, « Sinon » jamais.",
-      alwaysWhile: "{lead} : Home Assistant répète jusqu’à 10 000 fois.",
+      alwaysWhile: "{lead} : Home Assistant répète 10 000 fois puis interrompt l’exécution.",
       emptyGroupNever: "{lead} : jamais remplie.",
       emptyGroupMet: "{lead} : compte comme remplie.",
     },
@@ -2350,7 +2356,7 @@ const fr: MessageSchema = {
       fixedAgain: "De nouveau une valeur fixe",
       fromHelper: "de « {name} »",
       helperNow: "de l’entrée, actuellement {state}",
-      endlessLoop: "Sans condition : Home Assistant s’arrête après 10 000 tours.",
+      endlessLoopLead: "Sans condition",
       clear: "Vider {name}",
       more: "+ {count}",
       missing: "manque encore",
@@ -2610,7 +2616,7 @@ const fr: MessageSchema = {
         runningSave: "En cours : enregistrer interrompt l’exécution",
         runningMove: "En cours : passer interrompt l’exécution",
         unknownKind:
-          "{names} : Home Assistant {version} ne connaît pas ce type | {names} : Home Assistant {version} ne connaît pas ces types",
+          "{names} : type inconnu (état de Home Assistant {version}). Home Assistant le refusera peut-être. | {names} : types inconnus (état de Home Assistant {version}). Home Assistant les refusera peut-être.",
         stillUnfinished: "À l’arrêt, car la version {from} n’est pas terminée ; passe donc aussi.",
         stillRefused:
           "À l’arrêt, car Home Assistant ne charge pas la version {from} ici ; passe donc aussi.",
@@ -3781,6 +3787,9 @@ const fr: MessageSchema = {
     inGroups: "un groupe | {count} groupes",
     inBoth: "{flows} et {groups}",
     places: "un endroit | {count} endroits",
+    draftPlaces:
+      "un endroit dans des modifications non enregistrées | {count} endroits dans des modifications non enregistrées",
+    withDrafts: "Renommer aussi dans les modifications non enregistrées",
     manual: "veuillez le modifier vous-même (pas dans automations.yaml / scripts.yaml)",
     manualScene: "Scène ou groupe : veuillez le modifier vous-même",
     otherTitle: "Ce qui se passe aussi",
@@ -4016,6 +4025,9 @@ const fr: MessageSchema = {
       "Copie créée, avec réglages, dossier, étiquettes et pièce. Sa valeur repart de zéro.",
     duplicatedOff:
       "Copie créée, avec dossier, étiquettes et pièce. Elle est désactivée pour que rien ne s'exécute deux fois.",
+    duplicatedWithEdits: "Les modifications sont dans la copie, pas encore enregistrées.",
+    duplicatedEditsFailed:
+      "Copie créée, mais sans les modifications non enregistrées : elles n'ont pas pu être reprises.",
     renamedFolder: "« {from} » s'appelle maintenant « {to} »",
     orderSaved: "Ordre enregistré, uniquement dans HomeAce Studio",
     orderReset: "Dossiers à nouveau par ordre alphabétique",

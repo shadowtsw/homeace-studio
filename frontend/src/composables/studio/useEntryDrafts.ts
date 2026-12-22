@@ -11,6 +11,20 @@ type EntryDrafts = {
   /** The entry has a new entity ID: every edit goes along and stays unsaved (Fund 106). */
   move: (move: EntityIdMove) => void;
   /**
+   * The entry was duplicated "Mit Änderungen" (owner 22.12.): the copy (`to`) gets every edit as
+   * its own unsaved work, the original keeps them. Nothing is saved in HA.
+   *
+   * @throws ApiError when the copy of a flow cannot be read; its other edits are copied already.
+   */
+  copy: (copy: EntityIdMove) => Promise<void>;
+  /**
+   * Another entry got a new entity ID with "Verweise" (Frage 3): the edits of flows, groups and
+   * blueprint values name the new one, as the backend rewrote what HA has saved; they stay unsaved.
+   */
+  renameId: (move: EntityIdMove) => void;
+  /** How often other entries' unsaved edits name this entity ID, per entry (for the dialog). */
+  idCounts: (entityId: string) => Record<string, number>;
+  /**
    * The entry was renamed: a flow's edits go on from the name HomeAce wrote as its alias (Fund
    * 104). Helper and scene edits hold no name.
    */
@@ -19,8 +33,8 @@ type EntryDrafts = {
 
 /**
  * The unsaved edits of one entry over all the stores that keep them (flow editor, helper and scene
- * settings, template helpers, blueprint values, groups), so a way that drops or moves them cannot
- * forget one.
+ * settings, template helpers, blueprint values, groups), so a way that drops, moves or copies them
+ * cannot forget one.
  */
 export function useEntryDrafts(): EntryDrafts {
   const editorStore = useEditorStore();
@@ -41,6 +55,27 @@ export function useEntryDrafts(): EntryDrafts {
       editorStore.moveDraft(move);
       drafts.moveEntry(move);
       groupDrafts.moveEdit(move);
+    },
+    copy: async (copy) => {
+      drafts.copyEntry(copy);
+      groupDrafts.copyEdit(copy);
+      await editorStore.copyDraft(copy);
+    },
+    renameId: (move) => {
+      editorStore.renameIdInDrafts(move);
+      drafts.renameIdInValues(move);
+      groupDrafts.renameIdInEdits(move);
+    },
+    idCounts: (entityId) => {
+      const counts: Record<string, number> = {};
+      for (const kept of [
+        editorStore.draftIdCounts(entityId),
+        drafts.valueIdCounts(entityId),
+        groupDrafts.editIdCounts(entityId),
+      ]) {
+        for (const [id, count] of Object.entries(kept)) counts[id] = (counts[id] ?? 0) + count;
+      }
+      return counts;
     },
     followName: ({ entityId, name }) => {
       // A blank name gives HA's default back and leaves the alias as it is

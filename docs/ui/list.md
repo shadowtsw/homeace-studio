@@ -219,7 +219,8 @@ kind, with ignore and restore. It reloads on mount. See [../features/checkup.md]
   `studio.toggleListScope`. Don't keep a copy in the component.
 - Arrow-key navigation is a `window` listener in `useListArrowKeys` (EntryList). It skips dialogs and every key that
   already belongs to someone (`isArrowKeyTaken` in `utils/keyboard.ts`: fields, the code editor, menus and lists to pick
-  from, a key a handler already used; Fund 108). New keyboard-driven UI has to do the same
+  from, a key a handler already used; Fund 108; a horizontal control like the segmented control leaves it `↑`/`↓`,
+  0.17.3). New keyboard-driven UI has to do the same
   ([layout → Keyboard](layout.md#keyboard)).
 - Drag sources show the closed hand through a class set on `pointerdown` and cleared on
   `pointerup`, `dragstart` and `dragend` (see `EntityListRow`), never through `:active`: Chromium

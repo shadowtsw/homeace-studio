@@ -4,8 +4,11 @@ import { computed, ref } from "vue";
 import { NEW_GROUP_ID, type GroupKind, type GroupSettings } from "@/constants/groupHelpers";
 import type { GroupView } from "@/services/groupHelpersService";
 import {
+  copyIn,
   dropFrom,
+  idCountsIn,
   moveIn,
+  renameIdIn,
   sendDraft,
   type Draft,
   type EntityIdMove,
@@ -137,6 +140,33 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
   }
 
   /**
+   * The group was duplicated with its edits (owner 22.12.). The copy leaves out members HA does not
+   * have (`GroupHelpersService.copy`), so its edits do too. Members to show again stay with the
+   * original: they are still in it, and it hides them.
+   */
+  function copyEdit(copy: EntityIdMove): void {
+    const missing = views.value[copy.from]?.missing ?? [];
+    const kept = (settings: GroupSettings): GroupSettings => ({
+      ...settings,
+      members: settings.members.filter((member) => !missing.includes(member)),
+    });
+    edits.value = copyIn(edits.value, copy, (edit) => ({
+      ...edit,
+      base: kept(edit.base),
+      value: kept(edit.value),
+      showAgain: [],
+    }));
+  }
+
+  /**
+   * A member got a new entity ID with "Verweise" (Frage 3): the edits name the new one, like the
+   * backend rewrote the group helpers in HA, members to show again too.
+   */
+  function renameIdInEdits(move: EntityIdMove): void {
+    edits.value = renameIdIn(edits.value, move);
+  }
+
+  /**
    * The edits go to HA, with the members it shows `again`: what is edited until it answers stays
    * (`sendDraft`).
    */
@@ -189,6 +219,9 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
     keepEdit,
     dropEdit,
     moveEdit,
+    copyEdit,
+    renameIdInEdits,
+    editIdCounts: (entityId: string) => idCountsIn(edits.value, entityId),
     sendEdit,
     noteView,
     noteCopy,

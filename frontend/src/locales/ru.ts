@@ -467,6 +467,12 @@ const ru: MessageSchema = {
     default: "Цвет по умолчанию",
     inherit: "Как у родительской папки",
   },
+  duplicate: {
+    title: "Дублировать «{name}»",
+    text: "У записи есть несохранённые изменения. Перенести их в копию?",
+    without: "Без изменений",
+    with: "С изменениями",
+  },
   delete: {
     title: {
       helper: "Удалить вспомогательный элемент?",
@@ -770,7 +776,7 @@ const ru: MessageSchema = {
         "{lead}: Home Assistant всегда берёт этот вариант. Всё, что после него, никогда не выполняется.",
       alwaysIf: "{lead}: «То» выполняется всегда.",
       alwaysIfElse: "{lead}: «То» выполняется всегда, «Иначе» никогда.",
-      alwaysWhile: "{lead}: Home Assistant повторяет до 10 000 раз.",
+      alwaysWhile: "{lead}: Home Assistant повторяет 10 000 раз и затем прерывает запуск.",
       emptyGroupNever: "{lead}: никогда не выполняется.",
       emptyGroupMet: "{lead}: считается выполненным.",
     },
@@ -2326,7 +2332,7 @@ const ru: MessageSchema = {
       fixedAgain: "Снова постоянное значение",
       fromHelper: "из «{name}»",
       helperNow: "из вспомогательного элемента, сейчас {state}",
-      endlessLoop: "Без условия: Home Assistant остановится после 10 000 повторов.",
+      endlessLoopLead: "Без условия",
       clear: "Очистить {name}",
       more: "+ {count}",
       missing: "ещё не заполнено",
@@ -2580,7 +2586,7 @@ const ru: MessageSchema = {
         runningSave: "Сейчас выполняется: сохранение прервёт запуск",
         runningMove: "Сейчас выполняется: перевод прервёт запуск",
         unknownKind:
-          "{names}: Home Assistant {version} не знает этот вид | {names}: Home Assistant {version} не знает эти виды | {names}: Home Assistant {version} не знает эти виды",
+          "{names}: неизвестный вид (по состоянию Home Assistant {version}). Home Assistant может его отклонить. | {names}: неизвестные виды (по состоянию Home Assistant {version}). Home Assistant может их отклонить. | {names}: неизвестные виды (по состоянию Home Assistant {version}). Home Assistant может их отклонить.",
         stillUnfinished: "Стоит, потому что версия {from} не закончена. Поэтому переходит тоже.",
         stillRefused:
           "Стоит, потому что Home Assistant не загружает здесь версию {from}. Поэтому переходит тоже.",
@@ -3753,6 +3759,9 @@ const ru: MessageSchema = {
     inGroups: "групп: {count} | групп: {count} | групп: {count}",
     inBoth: "{flows}, {groups}",
     places: "{count} место | {count} места | {count} мест",
+    draftPlaces:
+      "{count} место в несохранённых изменениях | {count} места в несохранённых изменениях | {count} мест в несохранённых изменениях",
+    withDrafts: "Переименовать и в несохранённых изменениях",
     manual: "исправьте сами (не в automations.yaml / scripts.yaml)",
     manualScene: "Сцена или группа: исправьте сами",
     otherTitle: "Что ещё произойдёт",
@@ -3987,6 +3996,9 @@ const ru: MessageSchema = {
       "Копия создана: с настройками, папкой, метками и пространством. Её значение начинается заново.",
     duplicatedOff:
       "Копия создана, с папкой, метками и пространством. Она выключена, чтобы ничего не срабатывало дважды.",
+    duplicatedWithEdits: "Изменения перенесены в копию, но ещё не сохранены.",
+    duplicatedEditsFailed:
+      "Копия создана, но без несохранённых изменений: их не удалось перенести.",
     renamedFolder: "«{from}» теперь называется «{to}»",
     orderSaved: "Порядок сохранён, только в HomeAce Studio",
     orderReset: "Папки снова по алфавиту",

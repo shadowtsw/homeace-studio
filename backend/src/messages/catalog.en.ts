@@ -12,7 +12,7 @@ export const CATALOG_EN: Catalog = {
   INTERNAL_ERROR: "An unexpected error occurred.",
   HA_TIMEOUT: "Home Assistant did not answer in time. Reload to see whether it worked anyway.",
   HA_UNREACHABLE:
-    "Home Assistant was briefly unreachable. Reload to see whether it worked anyway; if not, please try again.",
+    "Home Assistant was briefly unreachable. Part of it may already be saved. Please save again.",
   HA_ANSWER_TOO_LARGE:
     "Home Assistant's answer is too large (over {maxMb} MB), so HomeAce does not open this flow. Edit it directly in Home Assistant.",
   HA_ANSWER_TOO_LARGE_GENERAL:

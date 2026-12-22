@@ -461,6 +461,12 @@ const en: MessageSchema = {
     default: "Default color",
     inherit: "Like parent folder",
   },
+  duplicate: {
+    title: "Duplicate “{name}”",
+    text: "This entry has unsaved changes. Should they go into the copy?",
+    without: "Without changes",
+    with: "With changes",
+  },
   delete: {
     title: {
       helper: "Delete helper?",
@@ -756,7 +762,7 @@ const en: MessageSchema = {
         "{lead}: Home Assistant always takes this option. What comes after it never runs.",
       alwaysIf: "{lead}: “Then” always runs.",
       alwaysIfElse: "{lead}: “Then” always runs, “Else” never.",
-      alwaysWhile: "{lead}: Home Assistant repeats up to 10,000 times.",
+      alwaysWhile: "{lead}: Home Assistant repeats 10,000 times and then ends the run.",
       emptyGroupNever: "{lead}: never met.",
       emptyGroupMet: "{lead}: counts as met.",
     },
@@ -2293,7 +2299,7 @@ const en: MessageSchema = {
       fixedAgain: "Fixed value again",
       fromHelper: "from “{name}”",
       helperNow: "from the helper, now {state}",
-      endlessLoop: "Without a condition: Home Assistant stops after 10,000 rounds.",
+      endlessLoopLead: "Without a condition",
       clear: "Clear {name}",
       more: "+ {count}",
       missing: "still missing",
@@ -2546,7 +2552,7 @@ const en: MessageSchema = {
         runningSave: "Running right now: saving ends the run",
         runningMove: "Running right now: moving ends the run",
         unknownKind:
-          "{names}: Home Assistant {version} does not know this kind | {names}: Home Assistant {version} does not know these kinds",
+          "{names}: unknown kind (as of Home Assistant {version}). Home Assistant may refuse it. | {names}: unknown kinds (as of Home Assistant {version}). Home Assistant may refuse them.",
         stillUnfinished: "Stands still because version {from} is not finished, so it goes along.",
         stillRefused:
           "Stands still because Home Assistant does not load version {from} here, so it goes along.",
@@ -3693,6 +3699,8 @@ const en: MessageSchema = {
     inGroups: "one group | {count} groups",
     inBoth: "{flows} and {groups}",
     places: "one place | {count} places",
+    draftPlaces: "one place in unsaved changes | {count} places in unsaved changes",
+    withDrafts: "Rename in unsaved changes too",
     manual: "please change it yourself (not in automations.yaml / scripts.yaml)",
     manualScene: "Scene or group: please change it yourself",
     otherTitle: "What else happens",
@@ -3918,6 +3926,9 @@ const en: MessageSchema = {
       "Copy created, with settings, folder, labels and area. Its value starts fresh.",
     duplicatedOff:
       "Copy created, with folder, labels and area. It is switched off so nothing runs twice.",
+    duplicatedWithEdits: "The changes are in the copy, not saved yet.",
+    duplicatedEditsFailed:
+      "Copy created, but without the unsaved changes: they could not be carried over.",
     renamedFolder: "“{from}” is now “{to}”",
     orderSaved: "Order saved, only in HomeAce Studio",
     orderReset: "Folders alphabetical again",

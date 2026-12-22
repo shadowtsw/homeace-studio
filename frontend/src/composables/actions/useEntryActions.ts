@@ -1,4 +1,4 @@
-import { ref, type Ref, nextTick } from "vue";
+import { ref, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
@@ -7,8 +7,6 @@ import { useBatteryStore } from "@/stores/batteryStore";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useFoldersStore } from "@/stores/foldersStore";
-import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
-import { duplicateEntry } from "@/services/entriesService";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
@@ -16,9 +14,10 @@ import type { Entry, EntryChanges, RenameTarget } from "@/types/entry";
 import { notifyHits } from "@/utils/battery/batteryNotify";
 import { goesToTrash } from "@/utils/entries/entryActions";
 
+import { useDuplicateEntry, type DuplicateEntry } from "./useDuplicateEntry";
 import { useRenameId } from "./useRenameId";
 
-type EntryActions = {
+type EntryActions = DuplicateEntry & {
   isBusy: Ref<boolean>;
   /** The helper waiting for "really delete?"; null when no confirmation is open. */
   deletingEntry: Ref<Entry | null>;
@@ -27,8 +26,6 @@ type EntryActions = {
   rename: (options: { entry: Entry; name: string }) => Promise<void>;
   /** The inline name field (list row or title) was confirmed: closes it and renames that entry. */
   renameInPlace: (options: { entityId: string; name: string }) => void;
-  /** Copies an automation, script, scene or helper, opens the copy and lets the user name it. */
-  duplicate: (options: { entry: Entry; place?: "list" | "title" }) => Promise<void>;
   act: (options: { entry: Entry; action: EntryAction }) => Promise<void>;
   /**
    * "Ausführen" on HomeAce's battery notification waits here: run by hand it reports every device
@@ -65,9 +62,9 @@ export function useEntryActions(): EntryActions {
   const foldersStore = useFoldersStore();
   const messages = useMessagesStore();
   const toasts = useToastStore();
-  const groupDrafts = useGroupDraftsStore();
   const entryDrafts = useEntryDrafts();
   const { renameId } = useRenameId();
+  const duplication = useDuplicateEntry({ run });
 
   const isBusy = ref(false);
   const deletingEntry = ref<Entry | null>(null);
@@ -192,37 +189,7 @@ export function useEntryActions(): EntryActions {
           }),
         successText: t("toast.saved"),
       }),
-    duplicate: async ({ entry, place = "title" }) => {
-      await run({
-        action: () =>
-          busy.track(BUSY_KEY.duplicate(entry.entityId), async () => {
-            const { entityId, leftOutMembers = 0 } = await duplicateEntry({
-              entityId: entry.entityId,
-              name: t("detail.copyName", { name: entry.name }),
-            });
-            // The copy's settings say which members were left out, until another entry is opened.
-            groupDrafts.noteCopy({ entityId, leftOut: leftOutMembers });
-            await entriesStore.load();
-            studio.selectEntry(entityId);
-            // The name opens where the user started: in the list when the copy's row is shown there.
-            await nextTick();
-            const row = document.querySelector(`[data-entity-id="${CSS.escape(entityId)}"]`);
-            studio.startRename({ entityId, place: place === "list" && row ? "list" : "title" });
-            // An automation copy starts switched off; a helper copy starts with a fresh value.
-            if (entry.kind === "automation") toasts.show({ text: t("toast.duplicatedOff") });
-            else if (entry.isGroupHelper)
-              toasts.show({
-                text: leftOutMembers
-                  ? t("group.copiedLeftOut", { count: leftOutMembers }, leftOutMembers)
-                  : t("toast.duplicated"),
-              });
-            // A template helper computes its state, so the copy has the same one
-            else if (entry.isTemplateHelper) toasts.show({ text: t("toast.duplicated") });
-            else if (entry.kind === "helper") toasts.show({ text: t("toast.duplicatedHelper") });
-            else toasts.show({ text: t("toast.duplicated") });
-          }),
-      });
-    },
+    ...duplication,
     rename,
     renameInPlace: ({ entityId, name }) => {
       studio.stopRename();

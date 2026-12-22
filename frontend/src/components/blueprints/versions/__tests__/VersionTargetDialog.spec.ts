@@ -275,10 +275,13 @@ describe("VersionTargetDialog (Für welche Automationen soll Version N gelten?)"
     });
 
     const row = wrapper.find('[data-version-row="script.a"]');
-    expect(row.text()).toContain("„nope“: Home Assistant 2026.12 kennt diese Art nicht");
+    // Owner 22.12. (Session 144 Punkt 9): the list's HA version, not the running one; maybe refused
+    expect(row.text()).toContain(
+      "„nope“: unbekannte Art (Stand Home Assistant 2026.12). Home Assistant lehnt sie vielleicht ab.",
+    );
     expect((row.find("input").element as HTMLInputElement).disabled).toBe(false);
     expect(wrapper.find('[data-version-row="script.b"]').text()).toContain(
-      "„nope“, „nada“: Home Assistant 2026.12 kennt diese Arten nicht",
+      "„nope“, „nada“: unbekannte Arten (Stand Home Assistant 2026.12). Home Assistant lehnt sie vielleicht ab.",
     );
   });
 

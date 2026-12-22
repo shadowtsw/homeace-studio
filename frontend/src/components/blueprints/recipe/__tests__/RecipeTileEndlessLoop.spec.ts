@@ -48,7 +48,9 @@ const recipe = (extra: Partial<Ingredient> = {}): Recipe =>
     },
   }) as unknown as Recipe;
 
-const ENDLESS = "Ohne Bedingung: Home Assistant hört nach 10.000 Runden auf.";
+// Owner 22.12. (Session 144 Punkt 8): HA ends the whole run, the steps after the loop never run
+const ENDLESS =
+  "Ohne Bedingung: Home Assistant wiederholt 10.000-mal und bricht den Durchlauf dann ab.";
 
 function setup(shown: Recipe, values: Record<string, unknown>) {
   return mount(RecipeView, {

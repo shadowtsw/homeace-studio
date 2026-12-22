@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dropFrom, keepIn, moveIn, type Draft } from "../drafts";
+import { copyIn, dropFrom, keepIn, moveIn, type Draft } from "../drafts";
 
 type Settings = { state: string };
 
@@ -82,5 +82,24 @@ describe("moveIn (Fund 106)", () => {
     const drafts = { "a.z": draft };
 
     expect(moveIn(drafts, { from: "a.x", to: "a.y" })).toBe(drafts);
+  });
+});
+
+describe("copyIn (Frage 1, „Duplizieren“ with the edits)", () => {
+  const draft: Draft<number> = { base: 1, value: 2 };
+
+  it("puts a copy of the draft under the copy and keeps the original's", () => {
+    const drafts = copyIn({ "a.x": draft }, { from: "a.x", to: "a.y" }, (kept) => ({
+      ...kept,
+      value: 3,
+    }));
+
+    expect(drafts).toEqual({ "a.x": draft, "a.y": { base: 1, value: 3 } });
+  });
+
+  it("answers the same object when the entry has no draft", () => {
+    const drafts = { "a.z": draft };
+
+    expect(copyIn(drafts, { from: "a.x", to: "a.y" })).toBe(drafts);
   });
 });

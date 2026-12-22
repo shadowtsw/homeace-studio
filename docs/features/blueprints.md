@@ -1198,7 +1198,8 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   an action without data, an empty text, `at: null` and an empty `target` are fine, so is a `repeat`
   with `while` or `until` without conditions (null or `[]`; HA stops a `while` after 10 000 rounds,
   0.17.3, Fund 85; a place for own conditions that is a `while` and stays empty says so on its tile,
-  "Ohne Bedingung: Home Assistant hört nach 10.000 Runden auf.", `isEndlessLoopPlace` in
+  "Ohne Bedingung: Home Assistant wiederholt 10.000-mal und bricht den Durchlauf dann ab." (the flow
+  editor's sentence `flow.branch.alwaysWhile` with its own lead, owner 22.12., Session 144 Punkt 8), `isEndlessLoopPlace` in
   `utils/blueprints/endlessLoop.ts`, Fund 85 d; an empty `until` runs once and says nothing, like the
   flow editor; `count` and `for_each` as null HA refuses), a kind nobody lists
   says nothing, and a step switched off counts, since HA refuses it as well. Kinds HA describes itself
@@ -1308,9 +1309,15 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   advanced, required (`cv.boolean`) and a selector that is a mapping of exactly one kind. Which kinds
   of selector there are and what each takes grows with HA's version, so a kind is never refused:
   `{ nope: {} }` is still saved and HA does not set the script up. Since Fund 93 (0.17.3, owner's
-  choice) the row says it, the row stays pickable: "„nope“: Home Assistant 2026.12 kennt diese Art
-  nicht" (`unknownKinds` of `/own/plan` and `/own/behind`, `unknownKindsOf` in `own/own-plan.ts`,
-  `TARGET_HINT.unknownKind`). The known kinds are a fixed list, `HA_SELECTOR_KINDS` in
+  choice) the row says it, the row stays pickable: "„nope“: unbekannte Art (Stand Home Assistant
+  2026.12). Home Assistant lehnt sie vielleicht ab." (owner's words 22.12.; until then "… Home
+  Assistant 2026.12 kennt diese Art nicht"; `unknownKinds` of `/own/plan` and `/own/behind`,
+  `unknownKindsOf` in `own/own-plan.ts`, `TARGET_HINT.unknownKind`). Two places say nothing ahead,
+  checked at a throwaway HA 2026.12.3 (Session 146): the first save of such a blueprint without users
+  (HA takes the file, `blueprint/list` shows it without an error) and filling it in: HA refuses the
+  script there ("Unknown selector type nope found at 'use_blueprint'"), and the app shows
+  `400 FLOW_INVALID` with HA's words, nothing is written. The known kinds are a fixed list,
+  `HA_SELECTOR_KINDS` in
   `core/blueprints/import/haSelectorKinds.ts` (46, read from `SELECTORS` in HA 2026.12.3's
   container), so the answer never depends on the home's state; HA has no way to ask for them. The
   version in the sentence is the one the list is from (`HA_SELECTOR_KINDS_FROM`), not the running
@@ -1362,7 +1369,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   dialog lists it ("deaktiviert" after the folder, `userStateKey` in `utils/blueprints/ownUsers.ts`, the
   word of the entry head's badge), it may stay or go along like any other, deleting a file it runs on is
   refused, and "Datei entfernen" is not offered for its copy. A disabled flow on a missing file gets no
-  row of its own. `GET /api/blueprints/users` stays HA's answer. The fake HA leaves them out like HA.
+  row of its own. `GET /api/blueprints/users` stays HA's answer **without** them (owner 22.12., Session 144
+  Punkt 6 b: kept so); never take it for a place the user sees, take `usersOn` / the list's `users`. The fake
+  HA leaves them out like HA.
   HA's `automation/config` / `script/config` do not find a disabled flow either (seen on 2026.12.3: the
   plan answered `FLOW_GONE`); `EditorService.requireStoredFlow` (and with it `getBlueprintUse`, moving,
   values, renaming, deleting) then reads it from its file by the registry's unique ID

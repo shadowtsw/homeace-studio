@@ -13,7 +13,7 @@ export const CATALOG_FR: Catalog = {
   HA_TIMEOUT:
     "Home Assistant n'a pas répondu à temps. Rechargez pour voir si cela a quand même fonctionné.",
   HA_UNREACHABLE:
-    "Home Assistant était brièvement injoignable. Rechargez pour voir si cela a quand même fonctionné ; sinon, réessayez.",
+    "Home Assistant était brièvement injoignable. Une partie est peut-être déjà enregistrée. Enregistrez à nouveau.",
   HA_ANSWER_TOO_LARGE:
     "La réponse de Home Assistant est trop volumineuse (plus de {maxMb} Mo), HomeAce n'ouvre donc pas ce déroulement. Modifiez-le directement dans Home Assistant.",
   HA_ANSWER_TOO_LARGE_GENERAL:
