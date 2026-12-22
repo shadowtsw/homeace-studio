@@ -15,6 +15,7 @@
         <NameInFileLine
           :state="nameFile.state.value"
           :is-busy="isBusy || nameFile.isAligning.value"
+          :keeps-place="nameFile.keepsPlace.value"
           :running="nameFile.runningNote.value"
           @align="nameFile.align"
         />

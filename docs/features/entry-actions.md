@@ -59,7 +59,10 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   „…“. · Angleichen" (`NameInFileLine.vue`, the pattern of `EntityIdField`'s suggestion); a click writes
   the entry's name into the file (`POST /api/entries/align-names`, the writing of a rename; the state
   before stays a version of its own) and reads again. Nothing where HomeAce may not write the file.
-  Unsaved edits of the flow stay
+  The line belongs to the entry shown: on another entry `useNameInFile` forgets what it read at once
+  (the place of the line stays empty until the answer, so nothing jumps twice; only the answer to the
+  last question counts), and a click the server answers with `same` or `changed` says "Nicht
+  angeglichen: …", never "angeglichen" (Session 151 Fund 2). Unsaved edits of the flow stay
   and go on from the new alias (`useEntryDrafts.followName`). Renamed in the title or the list (no field
   to show a hint before), the toast says it instead (0.17.3, question 5): „Umbenannt. In der YAML-Datei
   bleibt „…“." (`toast.renamedKeepsFile`, `composables/actions/useRenameToast.ts`, the same decision,
