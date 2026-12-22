@@ -3761,6 +3761,10 @@ export default {
     inGroups: "einer Gruppe | {count} Gruppen",
     inBoth: "{flows} und {groups}",
     places: "eine Stelle | {count} Stellen",
+    /** Unsaved edits that name the ID get the new one too (Frage 3). */
+    draftPlaces:
+      "eine Stelle in ungespeicherten Änderungen | {count} Stellen in ungespeicherten Änderungen",
+    withDrafts: "In ungespeicherten Änderungen mit umbenennen",
     manual: "bitte selbst anpassen (liegt nicht in automations.yaml / scripts.yaml)",
     manualScene: "Szene oder Gruppe: bitte selbst anpassen",
     otherTitle: "Was sonst passiert",

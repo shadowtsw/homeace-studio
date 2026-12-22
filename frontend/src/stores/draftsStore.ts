@@ -8,9 +8,11 @@ import type { SceneDevice } from "@/services/scenesService";
 import {
   copyIn,
   dropFrom,
+  idCountsIn,
   isSameData,
   keepIn,
   moveIn,
+  renameIdIn,
   sendDraft,
   type Draft,
   type EntityIdMove,
@@ -178,6 +180,15 @@ export const useDraftsStore = defineStore("drafts", () => {
     blueprintValues.value = copyIn(blueprintValues.value, copy);
   }
 
+  /**
+   * Another entry got a new entity ID with "Verweise" (Frage 3): blueprint values name the new one,
+   * like the backend rewrote the flows HA has saved. Scenes, helper and template settings stay: the
+   * backend does not rewrite them in HA either.
+   */
+  function renameIdInValues(move: EntityIdMove): void {
+    blueprintValues.value = renameIdIn(blueprintValues.value, move);
+  }
+
   /** Another entry was opened: "Alles rückgängig" starts over there. */
   function forgetUndo(entityId?: string): void {
     if (!entityId || sceneUndo.value?.entityId !== entityId) sceneUndo.value = null;
@@ -205,6 +216,8 @@ export const useDraftsStore = defineStore("drafts", () => {
     dropEntry,
     moveEntry,
     copyEntry,
+    renameIdInValues,
+    valueIdCounts: (entityId: string) => idCountsIn(blueprintValues.value, entityId),
     noteAutoSave,
     forgetUndo,
   };

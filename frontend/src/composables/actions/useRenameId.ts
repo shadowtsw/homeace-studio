@@ -16,7 +16,8 @@ type RenameIdOptions = {
 
 /**
  * "Entity-ID ändern" (part of `useEntryActions`): the entry or plain entity gets its new ID, the open
- * one and every list follow it, and unsaved edits go along (Fund 106).
+ * one and every list follow it, and unsaved edits go along (Fund 106). With "Verweise" other entries'
+ * unsaved edits name the new ID too (Frage 3).
  *
  * @returns `renameId`, which throws what HA refused (the caller's toast says it).
  */
@@ -39,8 +40,11 @@ export function useRenameId() {
           newEntityId,
           withReferences,
         });
+        const move = { from: target.entityId, to: renamed.entityId };
+        // Other entries' unsaved edits name the new ID like HA's saved flows now (Frage 3)
+        if (withReferences) entryDrafts.renameId(move);
         // Unsaved edits go along and stay unsaved; nothing is saved in HA (Fund 106)
-        entryDrafts.move({ from: target.entityId, to: renamed.entityId });
+        entryDrafts.move(move);
         await entriesStore.load();
         return renamed;
       },

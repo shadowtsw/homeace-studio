@@ -18,7 +18,7 @@ import type { OverlayRepository } from "../overlay/repositories/overlay.reposito
 import { HomeSnapshotService, type HomeSnapshot } from "../snapshot/home-snapshot.service";
 import { VersionsService } from "../versions/versions.service";
 import { ENTITY_ID } from "../core/entityId";
-import { countEntityId, replaceEntityId } from "./entity-id";
+import { countEntityId, replaceEntityId } from "../core/entityIdRefs";
 
 /** A flow, scene or group that names the entity, and how often. */
 export type EntityReference = {

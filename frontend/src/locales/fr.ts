@@ -3787,6 +3787,9 @@ const fr: MessageSchema = {
     inGroups: "un groupe | {count} groupes",
     inBoth: "{flows} et {groups}",
     places: "un endroit | {count} endroits",
+    draftPlaces:
+      "un endroit dans des modifications non enregistrées | {count} endroits dans des modifications non enregistrées",
+    withDrafts: "Renommer aussi dans les modifications non enregistrées",
     manual: "veuillez le modifier vous-même (pas dans automations.yaml / scripts.yaml)",
     manualScene: "Scène ou groupe : veuillez le modifier vous-même",
     otherTitle: "Ce qui se passe aussi",

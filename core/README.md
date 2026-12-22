@@ -23,6 +23,9 @@ Home Assistant:
 - `entityId.ts`: what an entity ID looks like (one rule for the app and the backend), the rule for a service
   name, and the entities every home has (`sun.sun`, `zone.home`).
 
+- `entityIdRefs.ts`: where an entity ID stands in a config and the config with a new one ("Entity-ID ändern"
+  with "Verweise"): the backend rewrites HA's saved flows with it, the frontend unsaved edits (0.17.3).
+
 - `helpers/`: the kinds of "Schalter als …" and which of them can be inverted (`switchAs.ts`).
 
 - `schedules/`: the schedule helper (0.17): HA's week format, times, the editor's blocks in seconds of the

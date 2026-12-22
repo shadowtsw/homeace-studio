@@ -248,6 +248,8 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   new ID opened with what HA had, the edits lost from sight): `confirmRenameId` moves them to the new ID
   in every store right after HA answered (`useEntryDrafts.move`). They stay unsaved, nothing is saved in
   HA. "Rückgängig" of a deleted block ends with it (it would put the block back under the old ID).
+  With "Verweise" other flows' drafts get the new ID too, in `base` and value (Frage 3,
+  `useEntryDrafts.renameId`, `renameIdIn`; see [entry-actions.md](entry-actions.md#behavior)).
 - **Renaming keeps the drafts** (0.17.3, Fund 104): HomeAce writes the new name as the flow's `alias`;
   the draft takes it as its `base` and, unless the user changed the alias in it, as its value
   (`editorStore.renamed`), so the footer does not call it a change in HA and a save does not write

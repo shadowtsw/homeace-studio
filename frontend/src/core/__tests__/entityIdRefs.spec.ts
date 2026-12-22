@@ -1,4 +1,7 @@
-import { countEntityId, replaceEntityId } from "./entity-id";
+// Copied from core/__tests__/entityIdRefs.spec.ts by scripts/sync-core.mjs. Edit it there and run the script.
+import { describe, expect, it } from "vitest";
+
+import { countEntityId, replaceEntityId } from "../entityIdRefs";
 
 const CONFIG = {
   triggers: [{ trigger: "state", entity_id: "light.terrace", to: "on" }],

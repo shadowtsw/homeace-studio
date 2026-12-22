@@ -42,7 +42,7 @@ index feeds the derived [areas](areas.md), the rename references and the disable
 - A use that no longer exists says where to fix it, after the kind of the open entry (`goneHintKey`):
   a scene under "Zustände", a group in Home Assistant, automations and scripts in the flow.
 - Entity-ID matching is on whole IDs (`ENTITY_ID` regex). Keep it in step with
-  `checkup-analysis.ts` `collectEntityRefs` and `rename/entity-id.ts`.
+  `checkup-analysis.ts` `collectEntityRefs` and `core/entityIdRefs.ts`.
 
 ## Groups
 

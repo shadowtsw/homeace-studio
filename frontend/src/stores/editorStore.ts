@@ -228,6 +228,8 @@ export const useEditorStore = defineStore("editor", () => {
     dropDraft: drafts.drop,
     moveDraft: drafts.move,
     copyDraft,
+    renameIdInDrafts: drafts.renameId,
+    draftIdCounts: drafts.idCounts,
     save,
   };
 });

@@ -3742,6 +3742,8 @@ const es: MessageSchema = {
     inGroups: "un grupo | {count} grupos",
     inBoth: "{flows} y {groups}",
     places: "un sitio | {count} sitios",
+    draftPlaces: "un sitio en cambios sin guardar | {count} sitios en cambios sin guardar",
+    withDrafts: "Cambiar también en los cambios sin guardar",
     manual: "cámbialo tú mismo (no está en automations.yaml / scripts.yaml)",
     manualScene: "Escena o grupo: cámbialo tú mismo",
     otherTitle: "Qué más ocurre",

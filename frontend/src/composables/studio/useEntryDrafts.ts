@@ -18,6 +18,13 @@ type EntryDrafts = {
    */
   copy: (copy: EntityIdMove) => Promise<void>;
   /**
+   * Another entry got a new entity ID with "Verweise" (Frage 3): the edits of flows, groups and
+   * blueprint values name the new one, as the backend rewrote what HA has saved; they stay unsaved.
+   */
+  renameId: (move: EntityIdMove) => void;
+  /** How often other entries' unsaved edits name this entity ID, per entry (for the dialog). */
+  idCounts: (entityId: string) => Record<string, number>;
+  /**
    * The entry was renamed: a flow's edits go on from the name HomeAce wrote as its alias (Fund
    * 104). Helper and scene edits hold no name.
    */
@@ -53,6 +60,22 @@ export function useEntryDrafts(): EntryDrafts {
       drafts.copyEntry(copy);
       groupDrafts.copyEdit(copy);
       await editorStore.copyDraft(copy);
+    },
+    renameId: (move) => {
+      editorStore.renameIdInDrafts(move);
+      drafts.renameIdInValues(move);
+      groupDrafts.renameIdInEdits(move);
+    },
+    idCounts: (entityId) => {
+      const counts: Record<string, number> = {};
+      for (const kept of [
+        editorStore.draftIdCounts(entityId),
+        drafts.valueIdCounts(entityId),
+        groupDrafts.editIdCounts(entityId),
+      ]) {
+        for (const [id, count] of Object.entries(kept)) counts[id] = (counts[id] ?? 0) + count;
+      }
+      return counts;
     },
     followName: ({ entityId, name }) => {
       // A blank name gives HA's default back and leaves the alias as it is

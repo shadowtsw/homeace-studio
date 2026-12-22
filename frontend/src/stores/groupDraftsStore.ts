@@ -6,7 +6,9 @@ import type { GroupView } from "@/services/groupHelpersService";
 import {
   copyIn,
   dropFrom,
+  idCountsIn,
   moveIn,
+  renameIdIn,
   sendDraft,
   type Draft,
   type EntityIdMove,
@@ -157,6 +159,14 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
   }
 
   /**
+   * A member got a new entity ID with "Verweise" (Frage 3): the edits name the new one, like the
+   * backend rewrote the group helpers in HA, members to show again too.
+   */
+  function renameIdInEdits(move: EntityIdMove): void {
+    edits.value = renameIdIn(edits.value, move);
+  }
+
+  /**
    * The edits go to HA, with the members it shows `again`: what is edited until it answers stays
    * (`sendDraft`).
    */
@@ -210,6 +220,8 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
     dropEdit,
     moveEdit,
     copyEdit,
+    renameIdInEdits,
+    editIdCounts: (entityId: string) => idCountsIn(edits.value, entityId),
     sendEdit,
     noteView,
     noteCopy,

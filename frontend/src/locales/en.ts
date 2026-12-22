@@ -3699,6 +3699,8 @@ const en: MessageSchema = {
     inGroups: "one group | {count} groups",
     inBoth: "{flows} and {groups}",
     places: "one place | {count} places",
+    draftPlaces: "one place in unsaved changes | {count} places in unsaved changes",
+    withDrafts: "Rename in unsaved changes too",
     manual: "please change it yourself (not in automations.yaml / scripts.yaml)",
     manualScene: "Scene or group: please change it yourself",
     otherTitle: "What else happens",

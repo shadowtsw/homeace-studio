@@ -25,7 +25,7 @@ and `ws://supervisor/core/websocket`. Locally it is `HA_URL` + `HA_TOKEN` from `
 ## Backend modules
 
 Layers per module: controller → service → repository interface → HA implementation. Pure logic sits in
-its own files without Nest and is unit-tested (`*-analysis.ts`, `*.mapper.ts`, `entity-id.ts`, …).
+its own files without Nest and is unit-tested (`*-analysis.ts`, `*.mapper.ts`, `core/entityIdRefs.ts`, …).
 
 ```text
 backend/src/

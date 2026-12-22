@@ -1,13 +1,16 @@
 import { computed, ref, type Ref } from "vue";
 
+import { replaceEntityId } from "@/core/entityIdRefs";
 import { useFlowUndoStore } from "@/stores/flowUndoStore";
 import type { Flow, FlowChange } from "@/types/editor";
 import {
   copyIn,
   dropFrom,
+  idCountsIn,
   isSameData,
   keepIn,
   moveIn,
+  renameIdIn,
   sendDraft,
   type Draft,
   type EntityIdMove,
@@ -136,6 +139,20 @@ export function useFlowDrafts({ flow }: { flow: Readonly<Ref<Flow | null>> }) {
   }
 
   /**
+   * Another entry got a new entity ID with "Verweise" (Frage 3): every other flow's edits name the
+   * new one, like the backend rewrote what HA has saved; they stay unsaved (`renameIdIn`).
+   */
+  function renameId(move: EntityIdMove): void {
+    drafts.value = renameIdIn(drafts.value, move);
+    for (const kept of [inHa, asSent]) {
+      for (const [entityId, config] of kept) {
+        if (entityId !== move.from)
+          kept.set(entityId, replaceEntityId({ value: config, ...move }) as Config);
+      }
+    }
+  }
+
+  /**
    * The flow was renamed and HA has the name as its alias now (Fund 104): the edits stay and go on
    * from it, so the footer does not call it a change in HA and a save does not write the old name
    * back. An alias the user changed in the draft stays theirs.
@@ -182,6 +199,8 @@ export function useFlowDrafts({ flow }: { flow: Readonly<Ref<Flow | null>> }) {
     drop,
     move,
     copy,
+    renameId,
+    idCounts: (entityId: string) => idCountsIn(drafts.value, entityId),
     renamed,
     send,
   };

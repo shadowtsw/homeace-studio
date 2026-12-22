@@ -3759,6 +3759,9 @@ const ru: MessageSchema = {
     inGroups: "групп: {count} | групп: {count} | групп: {count}",
     inBoth: "{flows}, {groups}",
     places: "{count} место | {count} места | {count} мест",
+    draftPlaces:
+      "{count} место в несохранённых изменениях | {count} места в несохранённых изменениях | {count} мест в несохранённых изменениях",
+    withDrafts: "Переименовать и в несохранённых изменениях",
     manual: "исправьте сами (не в automations.yaml / scripts.yaml)",
     manualScene: "Сцена или группа: исправьте сами",
     otherTitle: "Что ещё произойдёт",
