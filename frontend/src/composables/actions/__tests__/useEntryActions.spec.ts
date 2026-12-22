@@ -156,7 +156,7 @@ describe("useEntryActions: renaming with unsaved edits (Fund 104)", () => {
     editor.flow = flow;
     editor.applyChange({ type: "remove", listPath: ["sequence"], index: 0 });
     vi.spyOn(editor, "refreshFlow").mockResolvedValue();
-    vi.spyOn(useEntriesStore(), "updateEntry").mockResolvedValue();
+    vi.spyOn(useEntriesStore(), "updateEntry").mockResolvedValue(null);
     return editor;
   }
 
@@ -194,7 +194,7 @@ describe("useEntryActions: renaming with unsaved edits (Fund 104)", () => {
   it("a flow outside scripts.yaml keeps its alias", async () => {
     const editor = useEditorStore();
     editor.flow = { ...flow, isEditable: false };
-    vi.spyOn(useEntriesStore(), "updateEntry").mockResolvedValue();
+    vi.spyOn(useEntriesStore(), "updateEntry").mockResolvedValue(null);
     const actions = setUp();
 
     await actions.rename({ entry: script, name: "Eingang aus" });

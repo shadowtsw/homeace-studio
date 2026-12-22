@@ -8,7 +8,7 @@ import { bulkToast, enabledFlowToast } from "../enabledToast";
 
 beforeEach(() => {
   setActivePinia(createPinia());
-  i18n.global.locale.value = "de";
+  (i18n.global.locale as unknown as { value: string }).value = "de";
 });
 
 describe("the toast after enabling an automation or script (0.17.3, Fund 112)", () => {
