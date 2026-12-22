@@ -3837,9 +3837,16 @@ const fr: MessageSchema = {
     doneWith:
       "L'ID d'entité est maintenant {id}, une référence mise à jour | L'ID d'entité est maintenant {id}, {count} références mises à jour",
     skipped:
-      "Un élément mentionne encore l'ancien ID ; veuillez le modifier vous-même | {count} éléments mentionnent encore l'ancien ID ; veuillez les modifier vous-même",
+      "{names} mentionne encore l'ancien ID ; veuillez le modifier vous-même | {names} mentionnent encore l'ancien ID ; veuillez les modifier vous-même",
     manualBlueprint:
       "un endroit dans le blueprint {name} : veuillez le modifier là vous-même | {count} endroits dans le blueprint {name} : veuillez les modifier là vous-même",
+    skippedFailed:
+      "{names} mentionne encore l'ancien ID : Home Assistant a refusé la modification. Veuillez le modifier vous-même. | {names} mentionnent encore l'ancien ID : Home Assistant a refusé la modification. Veuillez les modifier vous-même.",
+    skippedUnreachable:
+      "{names} mentionne encore l'ancien ID : Home Assistant n'était plus joignable. Veuillez le modifier vous-même. | {names} mentionnent encore l'ancien ID : Home Assistant n'était plus joignable. Veuillez les modifier vous-même.",
+    skippedBlueprint:
+      "{names} mentionne encore l'ancien ID : il se trouve dans le blueprint {blueprints}. Veuillez le modifier là vous-même. | {names} mentionnent encore l'ancien ID : il se trouve dans le blueprint {blueprints}. Veuillez le modifier là vous-même.",
+    andMore: "{names} et un autre | {names} et {count} autres",
   },
   visibility: {
     title: "Visibilité et voix",

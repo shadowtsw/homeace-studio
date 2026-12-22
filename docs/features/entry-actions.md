@@ -62,6 +62,16 @@ ends a run of another flow. Every way that enables goes through one of two route
   nicht gestartet. Der Grund steht im Protokoll von Home Assistant." (`ENTRY_NOT_STARTED`). The battery message's "Ausführen" goes the same way. Right after the connection to HA dropped it
   says the same at once (0.17.3; before: "antwortet nicht rechtzeitig" after 15 s). How it knows:
   [api.md](../api.md#post-apientriesentityidrun--turn-on--turn-off). Click case 119.
+- **Entity ID: who still names the old ID is said by name (0.17.3, Session 154):** after "Entity-ID
+  ändern" the toast says the new ID and the places really rewritten; every entry that still names the
+  old ID follows in an error toast by name (three at most, then "und 2 weitere"), one sentence per
+  reason (`utils/entries/renameToasts.ts`, the backend's `skipped[].reason`): Home Assistant refused
+  the change there, Home Assistant was gone on the way, the ID stands in a blueprint file (with the
+  blueprint's name), or HomeAce does not write it / "Verweise" was unticked ("„Szene Abend“ nennt
+  noch die alte ID; bitte selbst anpassen"). Before, it was a bare count ("Ein Eintrag nennt noch die
+  alte ID"), and the old ID is in no list any more by then. The dialog says the same before the
+  click, row by row: a flow whose blueprint file names the ID reads "eine Stelle in der Blueprint
+  „Movie night“: bitte dort selbst anpassen" and is not counted among the places to rename.
 - **Rename in place keeps what was typed (0.17.3, Session 146 point 2):** the field in the list row or
   the title stays while the name is saved, with the typed name and not editable, and closes when HA took
   it. When HA refused or was away it is still open with that name ("Flur Licht abends" typed, HA away for

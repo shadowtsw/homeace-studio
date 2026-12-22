@@ -3790,9 +3790,16 @@ const es: MessageSchema = {
     doneWith:
       "El ID de entidad es ahora {id}, una referencia actualizada | El ID de entidad es ahora {id}, {count} referencias actualizadas",
     skipped:
-      "Una entrada todavía nombra el ID antiguo; cámbiala tú mismo | {count} entradas todavía nombran el ID antiguo; cámbialas tú mismo",
+      "{names} todavía nombra el ID antiguo; cámbialo tú mismo | {names} todavía nombran el ID antiguo; cámbialos tú mismo",
     manualBlueprint:
       "un sitio en el blueprint {name}: cámbialo allí tú mismo | {count} sitios en el blueprint {name}: cámbialos allí tú mismo",
+    skippedFailed:
+      "{names} todavía nombra el ID antiguo: Home Assistant rechazó el cambio allí. Cámbialo tú mismo. | {names} todavía nombran el ID antiguo: Home Assistant rechazó el cambio allí. Cámbialos tú mismo.",
+    skippedUnreachable:
+      "{names} todavía nombra el ID antiguo: ya no se podía contactar con Home Assistant. Cámbialo tú mismo. | {names} todavía nombran el ID antiguo: ya no se podía contactar con Home Assistant. Cámbialos tú mismo.",
+    skippedBlueprint:
+      "{names} todavía nombra el ID antiguo: está en el blueprint {blueprints}. Cámbialo allí tú mismo. | {names} todavía nombran el ID antiguo: está en el blueprint {blueprints}. Cámbialo allí tú mismo.",
+    andMore: "{names} y uno más | {names} y {count} más",
   },
   visibility: {
     title: "Visibilidad y voz",

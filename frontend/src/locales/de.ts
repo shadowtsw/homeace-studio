@@ -3814,10 +3814,18 @@ export default {
     doneWith:
       "Entity-ID ist jetzt {id}, ein Verweis angepasst | Entity-ID ist jetzt {id}, {count} Verweise angepasst",
     skipped:
-      "Ein Eintrag nennt noch die alte ID; bitte selbst anpassen | {count} Einträge nennen noch die alte ID; bitte selbst anpassen",
+      "{names} nennt noch die alte ID; bitte selbst anpassen | {names} nennen noch die alte ID; bitte selbst anpassen",
     /** The flow's blueprint file names the ID itself; `name` comes quoted (0.17.3, Session 154). */
     manualBlueprint:
       "eine Stelle in der Blueprint {name}: bitte dort selbst anpassen | {count} Stellen in der Blueprint {name}: bitte dort selbst anpassen",
+    /** After the rename: who still names the old ID and why, by name (`names`, `blueprints` come quoted). */
+    skippedFailed:
+      "{names} nennt noch die alte ID: Home Assistant hat die Änderung dort abgelehnt. Bitte selbst anpassen. | {names} nennen noch die alte ID: Home Assistant hat die Änderung dort abgelehnt. Bitte selbst anpassen.",
+    skippedUnreachable:
+      "{names} nennt noch die alte ID: Home Assistant war nicht mehr erreichbar. Bitte selbst anpassen. | {names} nennen noch die alte ID: Home Assistant war nicht mehr erreichbar. Bitte selbst anpassen.",
+    skippedBlueprint:
+      "{names} nennt noch die alte ID: Sie steht in der Blueprint {blueprints}. Bitte dort selbst anpassen. | {names} nennen noch die alte ID: Sie steht in der Blueprint {blueprints}. Bitte dort selbst anpassen.",
+    andMore: "{names} und ein weiterer | {names} und {count} weitere",
   },
   visibility: {
     title: "Sichtbarkeit & Sprache",
