@@ -15,6 +15,7 @@
         <NameInFileLine
           :state="nameFile.state.value"
           :is-busy="isBusy || nameFile.isAligning.value"
+          :running="nameFile.runningNote.value"
           @align="nameFile.align"
         />
       </FormField>
@@ -124,7 +125,7 @@ const { name, icon, labelIds, isDirty, reset, save } = useEntryForm({
  * Renaming writes the name into the entry's file too (Fund 104); where HA does not let HomeAce, the
  * field says so before saving; where the file still says an older name, it offers "Angleichen".
  */
-const nameFile = useNameInFile(toRef(props, "entry"));
+const nameFile = useNameInFile(toRef(props, "entry"), name);
 
 // ---- labels: given ones as chips, the picker for the rest ----------------------------------
 

@@ -13,12 +13,17 @@ import EntryEditForm from "../EntryEditForm.vue";
 const api = vi.hoisted(() => ({
   read: vi.fn<(entityId: string) => Promise<NameInFileState>>(),
   align: vi.fn<(items: AlignItem[]) => Promise<AlignResult[]>>(),
+  running: vi.fn<(entityIds: string[]) => Promise<string[]>>(),
 }));
 
 vi.mock("@/services/entriesService", async (original) => ({
   ...(await original<typeof import("@/services/entriesService")>()),
   fetchNameInFile: api.read,
   alignNames: api.align,
+}));
+vi.mock("@/services/blueprintsService", async (original) => ({
+  ...(await original<typeof import("@/services/blueprintsService")>()),
+  fetchRunning: api.running,
 }));
 vi.mock("@/services/checkupService", async (original) => ({
   ...(await original<typeof import("@/services/checkupService")>()),
@@ -70,6 +75,7 @@ beforeEach(() => {
   setActivePinia(createPinia());
   api.read.mockReset();
   api.align.mockReset();
+  api.running.mockReset().mockResolvedValue([]);
 });
 
 describe("EntryEditForm: the name field says before saving when the file keeps its name (Fund 104)", () => {
@@ -128,5 +134,49 @@ describe('EntryEditForm: "Angleichen" when the file still says an older name (0.
       { entityId: SCRIPT, name: "Eingang aus", alias: "Flur aus" },
     ]);
     expect(wrapper.find("[data-name-in-file]").exists()).toBe(false);
+  });
+});
+
+describe('EntryEditForm: "Läuft gerade" before renaming or aligning (0.17.3, question 6)', () => {
+  const runningLine = (wrapper: Awaited<ReturnType<typeof mountWith>>) =>
+    wrapper.find("[data-name-running]").exists() ? wrapper.find("[data-name-running]").text() : "";
+
+  it("says renaming ends the run once another name is typed", async () => {
+    api.running.mockResolvedValue([SCRIPT]);
+    const wrapper = await mountWith(state({ status: "same", alias: "Eingang aus" }));
+    expect(runningLine(wrapper)).toBe("");
+
+    await wrapper.find("[data-entry-name]").setValue("Bad an");
+    await flushPromises();
+
+    expect(runningLine(wrapper)).toBe("Läuft gerade: Umbenennen bricht den Durchlauf ab");
+  });
+
+  it("says aligning ends the run while the file says another name", async () => {
+    api.running.mockResolvedValue([SCRIPT]);
+    const wrapper = await mountWith(state({ status: "differs" }));
+    await flushPromises();
+
+    expect(runningLine(wrapper)).toBe("Läuft gerade: Angleichen bricht den Durchlauf ab");
+    expect(wrapper.find("[data-name-align]").attributes("disabled")).toBeUndefined();
+  });
+
+  it("says nothing while the flow does not run", async () => {
+    const wrapper = await mountWith(state({ status: "differs" }));
+    await flushPromises();
+
+    expect(api.running).toHaveBeenCalledWith([SCRIPT]);
+    expect(runningLine(wrapper)).toBe("");
+  });
+
+  it("does not ask where saving the name leaves the file alone", async () => {
+    api.running.mockResolvedValue([SCRIPT]);
+    const wrapper = await mountWith(state({ status: "kept", reason: "outside" }));
+
+    await wrapper.find("[data-entry-name]").setValue("Bad an");
+    await flushPromises();
+
+    expect(api.running).not.toHaveBeenCalled();
+    expect(runningLine(wrapper)).toBe("");
   });
 });

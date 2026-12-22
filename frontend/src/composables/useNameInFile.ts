@@ -2,6 +2,8 @@ import { computed, ref, watch, type ComputedRef, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useAlignNames } from "@/composables/actions/useAlignNames";
+import { useRunningNote } from "@/composables/blueprints/useRunningNote";
+import { FLOW_KINDS } from "@/constants/entries";
 import { fetchNameInFile, type NameInFileState } from "@/services/entriesService";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
@@ -12,6 +14,8 @@ export type NameInFile = {
   state: Ref<NameInFileState | null>;
   /** Why renaming leaves the name in the file, for the field's hint; undefined when it does not. */
   keptHint: ComputedRef<string | undefined>;
+  /** "Läuft gerade: …" while the flow runs and saving the name or "Angleichen" would end it. */
+  runningNote: ComputedRef<string | undefined>;
   isAligning: Ref<boolean>;
   /** "Angleichen": writes the entry's name into its file. */
   align: () => Promise<void>;
@@ -20,9 +24,9 @@ export type NameInFile = {
 /**
  * The name in the entry's own file for the name field under "Eigenschaften" (0.17.3, question 4),
  * read from the backend's one decision (`GET /entries/:id/name-in-file`), again after each rename.
- * "Angleichen" writes it the same way as the check-up card.
+ * "Angleichen" writes it the same way as the check-up card. `typed` is the name in the field.
  */
-export function useNameInFile(entry: Ref<Entry>): NameInFile {
+export function useNameInFile(entry: Ref<Entry>, typed: Ref<string>): NameInFile {
   const { t } = useI18n();
   const toasts = useToastStore();
   const messages = useMessagesStore();
@@ -54,6 +58,27 @@ export function useNameInFile(entry: Ref<Entry>): NameInFile {
     return read.reason === "outside" ? t("detail.nameStaysInFile", { alias }) : undefined;
   });
 
+  /** Saving the typed name writes the file: HA reloads the flow, a run in progress ends. */
+  function isRenaming(): boolean {
+    const read = state.value;
+    const name = typed.value.trim();
+    if (!read || read.status === "kept" || !name || name === entry.value.name) return false;
+    return read.alias !== name;
+  }
+  const isAlignWanted = (): boolean => state.value?.status === "differs";
+
+  // Always a hint, never a lock (question 6, rule "Prüfungen ohne Ist-Zustand")
+  const { isRunning } = useRunningNote({
+    entityId: () => entry.value.entityId,
+    isWanted: () => FLOW_KINDS.includes(entry.value.kind) && (isRenaming() || isAlignWanted()),
+    asksWhenWanted: true,
+  });
+  const runningNote = computed(() => {
+    if (!isRunning.value) return undefined;
+    if (isRenaming()) return t("detail.nameRunningRename");
+    return isAlignWanted() ? t("detail.nameRunningAlign") : undefined;
+  });
+
   async function align(): Promise<void> {
     const read = state.value;
     if (read?.status !== "differs" || read.alias === null || isAligning.value) return;
@@ -80,5 +105,5 @@ export function useNameInFile(entry: Ref<Entry>): NameInFile {
     }
   }
 
-  return { state, keptHint, isAligning, align };
+  return { state, keptHint, runningNote, isAligning, align };
 }

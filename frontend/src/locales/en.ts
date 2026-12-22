@@ -1883,6 +1883,8 @@ const en: MessageSchema = {
       "A very large number without quotes keeps HomeAce Studio out of the file: renaming changes only the name in Home Assistant, the YAML file keeps “{alias}”.",
     nameInFile: "The file still says “{alias}”.",
     nameAlign: "Align",
+    nameRunningRename: "Running right now: renaming ends the run",
+    nameRunningAlign: "Running right now: aligning ends the run",
     notInRegistry:
       "This entity comes from YAML without a unique_id. Folder, labels and area cannot be set for it.",
     categoryPlaceholder: "e.g. House/Terrace",
@@ -3945,6 +3947,7 @@ const en: MessageSchema = {
     undone: "Undone",
     renamedEntry: "Renamed to “{name}”",
     renamedKeepsFile: "Renamed. The YAML file keeps “{alias}”.",
+    renamedRunStopped: "Renamed. The run in progress was ended.",
     nameAligned: "Name in the file aligned: “{name}”",
     nameAlignChanged: "Not aligned: the name or the file changed in the meantime.",
     nameAlignKept: "Not aligned: HomeAce Studio does not write this file.",

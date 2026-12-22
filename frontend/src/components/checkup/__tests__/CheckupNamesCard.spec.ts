@@ -15,11 +15,16 @@ import CheckupCardView from "../CheckupCardView.vue";
 const api = vi.hoisted(() => ({
   align: vi.fn<(items: AlignItem[]) => Promise<AlignResult[]>>(),
   checkup: vi.fn<() => Promise<CheckupOverview>>(),
+  running: vi.fn<(entityIds: string[]) => Promise<string[]>>(),
 }));
 
 vi.mock("@/services/entriesService", async (original) => ({
   ...(await original<typeof import("@/services/entriesService")>()),
   alignNames: api.align,
+}));
+vi.mock("@/services/blueprintsService", async (original) => ({
+  ...(await original<typeof import("@/services/blueprintsService")>()),
+  fetchRunning: api.running,
 }));
 vi.mock("@/services/checkupService", async (original) => ({
   ...(await original<typeof import("@/services/checkupService")>()),
@@ -61,6 +66,7 @@ beforeEach(() => {
   setActivePinia(createPinia());
   api.align.mockReset();
   api.checkup.mockReset();
+  api.running.mockReset().mockResolvedValue([]);
   useCheckupStore().findings = rows;
 });
 
@@ -144,5 +150,27 @@ describe('CheckupCardView: "Name in der Datei weicht ab" (0.17.3, question 4b)',
       { entityId: "script.b", name: "Bad an", alias: "Bad" },
     ]);
     expect(useToastStore().toasts.at(-1)?.text).toBe("Name in der Datei angeglichen: „Bad an“");
+  });
+});
+
+describe('CheckupCardView: "Läuft gerade" on a row before the click (0.17.3, question 6)', () => {
+  it("names the rows whose flow runs, and still lets them be aligned", async () => {
+    api.running.mockResolvedValue(["script.b"]);
+    const wrapper = mountCard();
+    await flushPromises();
+
+    expect(api.running).toHaveBeenCalledWith(["script.a", "script.b", "script.c"]);
+    const lines = wrapper.findAll("[data-checkup-running]");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.text()).toBe("Läuft gerade: Angleichen bricht den Durchlauf ab");
+    expect(wrapper.findAll("[data-checkup-align]")[1]?.attributes("disabled")).toBeUndefined();
+  });
+
+  it("does not ask about scenes and helpers, which do not run", async () => {
+    useCheckupStore().findings = [{ ...finding("a", "Abend", "Abendlicht"), entryKind: "scene" }];
+    mountCard();
+    await flushPromises();
+
+    expect(api.running).not.toHaveBeenCalled();
   });
 });

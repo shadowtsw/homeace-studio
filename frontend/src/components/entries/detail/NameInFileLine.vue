@@ -16,6 +16,10 @@
       </button>
     </span>
   </p>
+  <!-- The running line of the version dialogs and "Eigene Vorlage" (question 6): a hint, no lock -->
+  <p v-if="running" class="name-file name-file--running" data-name-running>
+    <span class="mdi mdi-play-circle-outline" />{{ running }}
+  </p>
 </template>
 
 <script setup lang="ts">
@@ -23,10 +27,14 @@ import { useI18n } from "vue-i18n";
 
 import type { NameInFileState } from "@/services/entriesService";
 
-/** "In der Datei steht noch „…“. · Angleichen" under the name field, only while it differs. */
+/**
+ * "In der Datei steht noch „…“. · Angleichen" under the name field, only while it differs, and
+ * "Läuft gerade: …" while saving the name or "Angleichen" would end a run.
+ */
 defineProps<{
   state: NameInFileState | null;
   isBusy: boolean;
+  running?: string;
 }>();
 
 const emit = defineEmits<{ align: [] }>();
@@ -42,5 +50,10 @@ const { t } = useI18n();
   color: var(--muted);
   font-size: 12.5px;
   line-height: 1.45;
+}
+
+.name-file--running {
+  align-items: center;
+  color: var(--warn);
 }
 </style>

@@ -45,13 +45,10 @@
             <span class="checkup-card__main">
               <b>{{ finding.name }}</b>
               <span class="checkup-card__why">{{ reason(finding) }}</span>
-              <span
-                v-if="names.outcomeText(finding.entityId)"
-                class="checkup-card__why"
-                data-outcome
-              >
-                {{ names.outcomeText(finding.entityId) }}
-              </span>
+              <CheckupNameNotes
+                :outcome="names.outcomeText(finding.entityId)"
+                :running="names.runningText(finding.entityId)"
+              />
               <span v-if="finding.refs.length" class="checkup-card__refs">
                 <span
                   v-for="ref in finding.refs"
@@ -143,6 +140,7 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { cardTitleKey } from "@/utils/checkup/cards";
 
+import CheckupNameNotes from "./CheckupNameNotes.vue";
 import CheckupNamesBar from "./CheckupNamesBar.vue";
 import CheckupTrash from "./CheckupTrash.vue";
 
@@ -164,7 +162,6 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const reason = useCheckupReason();
-const names = useCheckupNames();
 const checkup = useCheckupStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
@@ -177,6 +174,7 @@ const hint = computed(() => {
   return props.card === CHECKUP_TRASH ? t("versions.trash.hint") : t(`checkup.hints.${props.card}`);
 });
 const findings = computed(() => checkup.findings.filter((finding) => finding.kind === props.card));
+const names = useCheckupNames(() => (props.card === "nameInFile" ? findings.value : []));
 
 /** "Auf Version N umstellen …" for this one: the same dialog as on the blueprint (E3 c). */
 function moveOn(finding: CheckupFinding): void {

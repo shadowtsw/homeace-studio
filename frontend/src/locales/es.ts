@@ -1903,6 +1903,8 @@ const es: MessageSchema = {
       "Un número muy grande sin comillas impide que HomeAce Studio escriba el archivo: al renombrar solo cambia el nombre en Home Assistant, el archivo YAML conserva «{alias}».",
     nameInFile: "El archivo todavía dice «{alias}».",
     nameAlign: "Igualar",
+    nameRunningRename: "En marcha: renombrar interrumpe la ejecución",
+    nameRunningAlign: "En marcha: igualar interrumpe la ejecución",
     notInRegistry:
       "Esta entidad viene de YAML sin unique_id. No se le pueden asignar carpeta, etiquetas ni área.",
     categoryPlaceholder: "p. ej. Casa/Terraza",
@@ -3991,6 +3993,7 @@ const es: MessageSchema = {
     undone: "Deshecho",
     renamedEntry: "Renombrado como “{name}”",
     renamedKeepsFile: "Renombrado. El archivo YAML mantiene “{alias}”.",
+    renamedRunStopped: "Renombrado. La ejecución en curso se interrumpió.",
     nameAligned: "Nombre igualado en el archivo: «{name}»",
     nameAlignChanged: "No igualado: el nombre o el archivo cambió entretanto.",
     nameAlignKept: "No igualado: HomeAce Studio no escribe este archivo.",

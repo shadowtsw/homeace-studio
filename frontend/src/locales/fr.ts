@@ -1927,6 +1927,8 @@ const fr: MessageSchema = {
       "Un très grand nombre sans guillemets empêche HomeAce Studio d'écrire le fichier : renommer ne change que le nom dans Home Assistant, le fichier YAML garde « {alias} ».",
     nameInFile: "Le fichier indique encore « {alias} ».",
     nameAlign: "Aligner",
+    nameRunningRename: "En cours : renommer interrompt l’exécution",
+    nameRunningAlign: "En cours : aligner interrompt l’exécution",
     notInRegistry:
       "Cette entité provient du YAML sans unique_id. Dossier, étiquettes et pièce ne peuvent pas être définis.",
     categoryPlaceholder: "par ex. Maison/Terrasse",
@@ -4044,6 +4046,7 @@ const fr: MessageSchema = {
     undone: "Annulé",
     renamedEntry: "Renommé en « {name} »",
     renamedKeepsFile: "Renommé. Le fichier YAML garde « {alias} ».",
+    renamedRunStopped: "Renommé. L’exécution en cours a été interrompue.",
     nameAligned: "Nom aligné dans le fichier : « {name} »",
     nameAlignChanged: "Non aligné : le nom ou le fichier a changé entre-temps.",
     nameAlignKept: "Non aligné : HomeAce Studio n’écrit pas ce fichier.",

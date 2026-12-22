@@ -61,7 +61,14 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   and go on from the new alias (`useEntryDrafts.followName`). Renamed in the title or the list (no field
   to show a hint before), the toast says it instead (0.17.3, question 5): „Umbenannt. In der YAML-Datei
   bleibt „…“." (`toast.renamedKeepsFile`, `composables/actions/useRenameToast.ts`, the same decision,
-  asked before the rename; only for automations and scripts, unreadable = the old toast). A block that calls a script directly (`action: script.<key>`)
+  asked before the rename; only for automations and scripts, unreadable = the old toast). **Läuft
+  gerade** (0.17.3, question 6): writing the file makes HA reload the flow, which ends a run in progress.
+  The name field says so before saving („Läuft gerade: Umbenennen bricht den Durchlauf ab“, or
+  „… Angleichen …“ while the file differs; `useRunningNote` with `asksWhenWanted`, shown by
+  `NameInFileLine`), the check-up card on each row, and the toast after a rename in the title or the list
+  („Umbenannt. Der laufende Durchlauf wurde abgebrochen.“, `toast.renamedRunStopped`, asked before the
+  rename). Always a hint, never a lock; nothing when the file is not written (kept, or it already says the
+  name). A block that calls a script directly (`action: script.<key>`)
   shows the script's name now, not HA's alias from the catalog (`genericBlock`; `lookups.entityNames`
   also knows a script by its key and every entry by the list's name).
 - **Entity ID:** the dialog lists every reference first (flows with a count, members of scenes and

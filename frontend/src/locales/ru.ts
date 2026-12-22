@@ -1905,6 +1905,8 @@ const ru: MessageSchema = {
       "Из-за очень большого числа без кавычек HomeAce Studio не записывает файл: переименование меняет только имя в Home Assistant, в файле YAML остаётся «{alias}».",
     nameInFile: "В файле всё ещё «{alias}».",
     nameAlign: "Выровнять",
+    nameRunningRename: "Сейчас выполняется: переименование прервёт запуск",
+    nameRunningAlign: "Сейчас выполняется: выравнивание прервёт запуск",
     notInRegistry:
       "Этот объект задан в YAML без unique_id. Папку, метки и пространство для него задать нельзя.",
     categoryPlaceholder: "например, Дом/Терраса",
@@ -4015,6 +4017,7 @@ const ru: MessageSchema = {
     undone: "Отменено",
     renamedEntry: "Переименовано в «{name}»",
     renamedKeepsFile: "Переименовано. В файле YAML остаётся «{alias}».",
+    renamedRunStopped: "Переименовано. Текущий запуск прерван.",
     nameAligned: "Имя в файле выровнено: «{name}»",
     nameAlignChanged: "Не выровнено: имя или файл тем временем изменились.",
     nameAlignKept: "Не выровнено: HomeAce Studio не записывает этот файл.",
