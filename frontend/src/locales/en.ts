@@ -1086,7 +1086,7 @@ const en: MessageSchema = {
       maximum: "Maximum (optional)",
       restore: "Restart",
       restoreHint: "Restore the value after a restart",
-      duration: "Duration (hh:mm:ss)",
+      duration: "Duration",
       timerRestore: "Restart",
       timerRestoreHint: "Restore a running timer",
     },
@@ -1397,7 +1397,7 @@ const en: MessageSchema = {
       optionsTwice: "Each option may appear only once.",
       dateOrTime: "Date, time or both: at least one must be on.",
       minimumMaximum: "The minimum must not be greater than the maximum.",
-      duration: "Please enter the duration as hh:mm:ss, e.g. 00:05:00.",
+      duration: "Please enter the duration in whole hours, minutes and seconds, at most 99 hours.",
     },
   },
   save: {
@@ -2271,8 +2271,6 @@ const en: MessageSchema = {
       steps: "1 step | {count} steps",
       on: "on",
       off: "off",
-      durationHint: "Hours:minutes:seconds, for example 0:05:00",
-      durationUnit: "h:mm:ss",
       fixedAgain: "Fixed value again",
       fromHelper: "from “{name}”",
       helperNow: "from the helper, now {state}",
@@ -2364,6 +2362,7 @@ const en: MessageSchema = {
         unused: "“{name}” is not used in the flow.",
         device: "Device",
         area: "Area",
+        targetWord: "In the target: {word} ({alone}).",
         targetRest:
           'Also in the target, without a row here: {names}. It stays in until you clear the target with "×" on the tile.',
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
@@ -3488,6 +3487,8 @@ const en: MessageSchema = {
     allInArea: "All {kinds} · {area}",
     allInAreaHint: "Also those added later",
     gone: "No longer exists in Home Assistant",
+    matchWords: { all: "All entities", none: "No entity" },
+    alone: "stands only alone, another choice replaces it",
     states: { unavailable: "unavailable", unknown: "unknown" },
     kinds: {
       light: "Light",

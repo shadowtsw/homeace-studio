@@ -1110,7 +1110,7 @@ const fr: MessageSchema = {
       maximum: "Maximum (facultatif)",
       restore: "Redémarrage",
       restoreHint: "Restaurer la valeur après un redémarrage",
-      duration: "Durée (hh:mm:ss)",
+      duration: "Durée",
       timerRestore: "Redémarrage",
       timerRestoreHint: "Restaurer un minuteur en cours",
     },
@@ -1426,7 +1426,8 @@ const fr: MessageSchema = {
       optionsTwice: "Chaque option ne doit apparaître qu'une fois.",
       dateOrTime: "Date, heure ou les deux : au moins l'une doit être activée.",
       minimumMaximum: "Le minimum ne doit pas dépasser le maximum.",
-      duration: "Veuillez saisir la durée au format hh:mm:ss, par ex. 00:05:00.",
+      duration:
+        "Veuillez saisir la durée en heures, minutes et secondes entières, 99 heures au plus.",
     },
   },
   save: {
@@ -2327,8 +2328,6 @@ const fr: MessageSchema = {
       steps: "1 étape | {count} étapes",
       on: "activé",
       off: "désactivé",
-      durationHint: "Heures:minutes:secondes, par exemple 0:05:00",
-      durationUnit: "h:mm:ss",
       fixedAgain: "De nouveau une valeur fixe",
       fromHelper: "de « {name} »",
       helperNow: "de l’entrée, actuellement {state}",
@@ -2422,6 +2421,7 @@ const fr: MessageSchema = {
         unused: "« {name} » n’est pas utilisé dans le déroulement.",
         device: "Appareil",
         area: "Pièce",
+        targetWord: "Dans la cible : {word} ({alone}).",
         targetRest:
           "Aussi dans la cible, sans ligne ici : {names}. Cela reste tant que vous ne videz pas la cible avec « × » sur la tuile.",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
@@ -3568,6 +3568,8 @@ const fr: MessageSchema = {
     allInArea: "Tous les {kinds} · {area}",
     allInAreaHint: "Y compris ceux ajoutés plus tard",
     gone: "N'existe plus dans Home Assistant",
+    matchWords: { all: "Toutes les entités", none: "Aucune entité" },
+    alone: "ne va que seule, un autre choix la remplace",
     states: { unavailable: "indisponible", unknown: "inconnu" },
     kinds: {
       light: "Lumière",

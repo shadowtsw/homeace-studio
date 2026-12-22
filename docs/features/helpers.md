@@ -18,7 +18,7 @@ als …" helpers are config-entry helpers HomeAce Studio can write too ([group h
 | What | File |
 | --- | --- |
 | "Neuer Helfer" dialog (type, name, icon, folder, settings) | `frontend/src/components/helpers/NewHelperDialog.vue` (tiles `NewHelperTypes.vue`, "Template" `templates/NewTemplatePart.vue`, required fields `composables/helpers/useNewHelperRequired.ts`) |
-| Settings fields per type, shared by the dialog and the tab | `frontend/src/components/helpers/HelperSettingsFields.vue` |
+| Settings fields per type, shared by the dialog and the tab | `frontend/src/components/helpers/HelperSettingsFields.vue`; which fields each type has in `constants/helperFields.ts` (`HELPER_FIELDS`); a timer's duration in `TimerDurationField.vue` |
 | "Einstellungen" tab (first tab of every helper), teleported save footer | `frontend/src/components/helpers/HelperSettingsView.vue` |
 | Checks while typing, never stricter than the backend | `frontend/src/utils/helperSettings.ts` (`helperSettingsProblem`, `badOptionIndexes`) |
 | Types, icons, form defaults (same as the backend's) | `frontend/src/constants/helpers.ts` |
@@ -76,7 +76,13 @@ Problems (min/max, a circle, left-out members) stay where they were, above or be
 
 - The frontend check (`helperSettings.ts`) shows problems while typing and marks the fields red. It must
   never refuse what the backend accepts. The backend is the authority.
-- Timer durations: HA stores `0:05:00`, and the form shows `00:05:00` (`helper-payload/stored-helper.ts`).
+- Timer durations: HA stores `0:05:00`, and the form gets `00:05:00` (`helper-payload/stored-helper.ts`). Since
+  0.17.3 (Fund 76) the form shows the fields of the flow, hours, minutes and seconds (`TimerDurationField`, on
+  `DurationFields`), in the tab and in "Neuer Helfer" alike; no "hh:mm:ss" to type. They write the text the
+  backend takes (`HH:MM:SS`, 90 minutes become `01:30:00`, `joinDuration`); a text of the same length stays as it
+  is, so opening never changes it. A part that is no whole number is written as typed and the check refuses it
+  (`helperSettings.problems.duration`, the fields framed red), as it does more than 99 hours, which the backend
+  (`DURATION_PATTERN`) does not take. Test: `TimerDurationField.spec.ts`; click case 145.
 - `input_text` max length is capped at HA's own limit.
 - Unsaved settings are kept per entry in `draftsStore` (`keepHelper`), so they survive switching tabs
   and entries. The tab reloads HA's settings on entity change and puts the kept draft on top; when HA's
@@ -427,7 +433,8 @@ whether the switch shows again (HA unhides it only when it hid it itself, `hidde
    `buildHelperPayload`, `helperSettingsOf` and `buildUpdatePayload`. Add tests.
 2. Frontend: add it to `HELPER_TYPES`, `HELPER_TYPE_ICON` and `DEFAULT_HELPER_SETTINGS`
    (`constants/helpers.ts`), add it to `DELETABLE_HELPER_DOMAINS` (`constants/entries.ts`), add fields in
-   `HelperSettingsFields.vue` (each with its `section`, a heading under `helperSettings.sections`) and checks
+   `constants/helperFields.ts` (each with its `section`, a heading under `helperSettings.sections`; a duration
+   is `kind: "duration"`, never a text) and checks
    in `helperSettings.ts`, and add texts under `helper.*` / `helperSettings.*` in all five locales.
 3. Backend `HELPER_DOMAINS` (`entries/entries.constants.ts`) so it lists as a helper and its state
    changes reach the live updates, and `CHECKED_HELPER_DOMAINS` (`checkup/checkup-analysis.ts`) if unused

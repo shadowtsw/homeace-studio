@@ -1098,7 +1098,7 @@ const ru: MessageSchema = {
       maximum: "Максимум (необязательно)",
       restore: "Перезапуск",
       restoreHint: "Восстанавливать значение после перезапуска",
-      duration: "Длительность (чч:мм:сс)",
+      duration: "Длительность",
       timerRestore: "Перезапуск",
       timerRestoreHint: "Восстанавливать запущенный таймер",
     },
@@ -1410,7 +1410,7 @@ const ru: MessageSchema = {
       optionsTwice: "Каждый вариант может встречаться только один раз.",
       dateOrTime: "Дата, время или и то и другое: хотя бы что-то одно должно быть включено.",
       minimumMaximum: "Минимум не может быть больше максимума.",
-      duration: "Укажите длительность в формате чч:мм:сс, например 00:05:00.",
+      duration: "Укажите длительность в целых часах, минутах и секундах, не больше 99 часов.",
     },
   },
   save: {
@@ -2304,8 +2304,6 @@ const ru: MessageSchema = {
       steps: "{count} шаг | {count} шага | {count} шагов",
       on: "вкл.",
       off: "выкл.",
-      durationHint: "Часы:минуты:секунды, например 0:05:00",
-      durationUnit: "ч:мм:сс",
       fixedAgain: "Снова постоянное значение",
       fromHelper: "из «{name}»",
       helperNow: "из вспомогательного элемента, сейчас {state}",
@@ -2395,6 +2393,7 @@ const ru: MessageSchema = {
         unused: "«{name}» не используется в ходе.",
         device: "Устройство",
         area: "Пространство",
+        targetWord: "В цели: {word} ({alone}).",
         targetRest:
           "Тоже в цели, но без своей строки здесь: {names}. Остаётся, пока ты не очистишь цель через «×» на плитке.",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
@@ -3538,6 +3537,8 @@ const ru: MessageSchema = {
     allInArea: "Все {kinds} · {area}",
     allInAreaHint: "И те, что добавятся позже",
     gone: "Больше нет в Home Assistant",
+    matchWords: { all: "Все объекты", none: "Ни одного объекта" },
+    alone: "стоит только отдельно, другой выбор заменяет его",
     states: { unavailable: "недоступно", unknown: "неизвестно" },
     kinds: {
       light: "Освещение",

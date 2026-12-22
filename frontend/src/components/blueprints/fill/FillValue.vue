@@ -80,32 +80,25 @@
       />
     </template>
 
-    <template v-else-if="ingredient.field === FIELD_KIND.duration">
-      <input
-        class="field-input fill-value__input fill-value__input--short"
-        :value="typed.shown('duration', durationText(shown))"
-        placeholder="0:05:00"
-        :aria-label="ingredient.name"
-        :title="t('blueprints.fill.durationHint')"
-        :data-fill-input="ingredient.key"
-        @input="onDuration"
-        @change="onDuration"
-        @blur="typed.leave"
-      />
-      <span class="fill-value__unit">{{ t("blueprints.fill.durationUnit") }}</span>
-    </template>
+    <!-- A duration: in words, a click opens the flow's fields (Fund 76); else as its text below -->
+    <FillDuration
+      v-else-if="durationEditor"
+      v-bind="{ ingredient, value, text, placeholder, isGiven, isRequired }"
+      :editor="durationEditor"
+      @update="(next) => emit('update', next)"
+    />
 
-    <template
-      v-else-if="ingredient.field === FIELD_KIND.text || ingredient.field === FIELD_KIND.formula"
-    >
+    <template v-else-if="isFreeText">
       <input
         class="field-input fill-value__input"
-        :class="{ 'fill-value__input--code': ingredient.field === FIELD_KIND.formula }"
+        :class="{ 'fill-value__input--code': ingredient.field !== FIELD_KIND.text }"
         :value="typeof shown === 'string' ? shown : ''"
         :aria-label="ingredient.name"
         :data-fill-input="ingredient.key"
         autocomplete="off"
         @input="onText"
+        @focus="isTyping = true"
+        @blur="isTyping = false"
       />
     </template>
 
@@ -150,21 +143,18 @@ import { useI18n } from "vue-i18n";
 
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { DOMAIN_ICON } from "@/constants/domainIcons";
+import { useFillDuration } from "@/composables/blueprints/useFillDuration";
 import { useFillValueText } from "@/composables/blueprints/useFillValueText";
-import { useTypedText } from "@/composables/forms/useTypedText";
 import { useTimeUnitWords } from "@/composables/texts/useTimeUnitWords";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe/recipe";
-import {
-  durationText,
-  numberOption,
-  parseDuration,
-  unitOf,
-} from "@/utils/blueprints/fillValues";
+import { numberOption, unitOf } from "@/utils/blueprints/fillValues";
 import { useConditionalStore } from "@/stores/conditionalStore";
 import { conditionalOf } from "@/utils/blueprints/conditionalValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyFor } from "@/core/blueprints/import/selectors";
+
+import FillDuration from "./FillDuration.vue";
 
 /** The value line of a tile while filling in (0.17 scene A3, dummy version 74). */
 const props = defineProps<{
@@ -184,7 +174,6 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const conditionalStore = useConditionalStore();
-const typed = useTypedText();
 
 const isRequired = computed(() => props.ingredient.role === INGREDIENT_ROLE.required);
 const isGiven = computed(
@@ -206,6 +195,15 @@ const conditional = computed(() => conditionalOf(props.value));
 const helperIcon = computed(
   () => DOMAIN_ICON[helperId.value?.split(".")[0] ?? ""] ?? "mdi-shape-outline",
 );
+const { durationEditor, isDurationText, isTyping } = useFillDuration({
+  ingredient: () => props.ingredient,
+  shown,
+});
+/** Typed as text: a text, a formula, a duration the fields cannot hold ("5 min", a formula). */
+const isFreeText = computed(() => {
+  const { field } = props.ingredient;
+  return field === FIELD_KIND.text || field === FIELD_KIND.formula || isDurationText.value;
+});
 
 /** Typed right in the tile; things and choices come from the list and are cleared with "×". */
 const isTyped = computed(() => {
@@ -221,14 +219,6 @@ function onNumber(event: Event): void {
 function onText(event: Event): void {
   const raw = (event.target as HTMLInputElement).value;
   emit("update", raw === "" ? undefined : raw);
-}
-
-/** With every key; one HomeAce cannot read ("0:") stays as typed once left, so the tile warns. */
-function onDuration(event: Event): void {
-  const { text: raw } = typed.type({ field: "duration", kept: durationText(shown.value), event });
-  const value = raw.trim() === "" ? undefined : (parseDuration(raw) ?? raw);
-  if (typeof value !== "string" || event.type === "change") emit("update", value);
-  if (event.type === "change") typed.leave();
 }
 </script>
 

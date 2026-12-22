@@ -1111,7 +1111,7 @@ export default {
       maximum: "Maximum (optional)",
       restore: "Neustart",
       restoreHint: "Wert nach Neustart wiederherstellen",
-      duration: "Dauer (hh:mm:ss)",
+      duration: "Dauer",
       timerRestore: "Neustart",
       timerRestoreHint: "Laufenden Timer wiederherstellen",
     },
@@ -1425,7 +1425,7 @@ export default {
       optionsTwice: "Jede Option darf nur einmal vorkommen.",
       dateOrTime: "Datum, Uhrzeit oder beides: Mindestens eins muss an sein.",
       minimumMaximum: "Das Minimum darf nicht größer sein als das Maximum.",
-      duration: "Die Dauer bitte als hh:mm:ss angeben, z. B. 00:05:00.",
+      duration: "Die Dauer bitte in ganzen Stunden, Minuten und Sekunden, höchstens 99 Stunden.",
     },
   },
   save: {
@@ -2306,8 +2306,6 @@ export default {
       steps: "1 Schritt | {count} Schritte",
       on: "an",
       off: "aus",
-      durationHint: "Stunden:Minuten:Sekunden, zum Beispiel 0:05:00",
-      durationUnit: "h:mm:ss",
       fixedAgain: "Wieder fester Wert",
       fromHelper: "aus „{name}“",
       helperNow: "aus dem Helfer, gerade {state}",
@@ -2402,6 +2400,8 @@ export default {
         device: "Gerät",
         area: "Bereich",
         /** Things a target names that have no row in the list (0.17.3, Fund 59): floors, labels, "ohne …", unknown IDs. */
+        /** `entity_id: all` or `none` in a target: the picker's word and line (Fund 102) */
+        targetWord: "Im Ziel: {word} ({alone}).",
         targetRest:
           "Steht auch im Ziel, hier ohne eigene Zeile: {names}. Es bleibt drin, bis du das Ziel mit „×“ an der Kachel leerst.",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
@@ -3543,6 +3543,9 @@ export default {
     allInArea: "Alle {kinds} · {area}",
     allInAreaHint: "Auch solche, die später dazukommen",
     gone: "Gibt es in Home Assistant nicht mehr",
+    /** HA's words for every and no entity (`entity_id: all`, `none`), Fund 64 */
+    matchWords: { all: "Alle Entitäten", none: "Keine Entität" },
+    alone: "steht nur allein, eine andere Auswahl ersetzt es",
     states: { unavailable: "nicht erreichbar", unknown: "unbekannt" },
     kinds: {
       light: "Licht",

@@ -6,6 +6,7 @@ import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { excludedNameList, targetRestOf } from "@/utils/blueprints/targetValue";
+import { isMatchWord } from "@/utils/flow/entityMatch";
 
 import { useFillNames } from "./useFillNames";
 
@@ -13,7 +14,10 @@ import { useFillNames } from "./useFillNames";
  * The line over the rows of a target that names what it holds without a row in the list (0.17.3,
  * Fund 59): floors, labels, what it leaves out, and things the home does not know. They stay in the
  * value, nothing removes them quietly: "Steht auch im Ziel, hier ohne eigene Zeile: Etage
- * „Erdgeschoss“, Label „Nacht“. …". Null when there is nothing of that kind.
+ * „Erdgeschoss“, Label „Nacht“. …". HA's words `all` and `none` have no row either; they are named
+ * as the picker names them, with what a row does to them (Fund 102, Fund 64): "Im Ziel: „Alle
+ * Entitäten“ (steht nur allein, eine andere Auswahl ersetzt es)." Null when there is nothing of
+ * that kind.
  */
 export function useTargetRest({
   ingredient,
@@ -46,12 +50,23 @@ export function useTargetRest({
       labels: Object.fromEntries(lookups.labels.map((label) => [label.labelId, label.name])),
     };
     const left = excludedNameList({ value: value.value, names: names.value, targetNames });
+    const isWord = ({ key, id }: { key: string; id: string }): boolean =>
+      key === "entity_id" && isMatchWord(id);
+    const words = rest.unknown.filter(isWord).map(({ id }) =>
+      t("blueprints.fill.list.targetWord", {
+        word: quoted(t(`picker.matchWords.${id.toLowerCase()}`)),
+        alone: t("picker.alone"),
+      }),
+    );
     const parts = [
       ...rest.floors.map((id) => named(labels.floor, floorName(id))),
       ...rest.labels.map((id) => named(labels.label, labelName(id))),
       ...left.map((name) => named(labels.exclude, name)),
-      ...rest.unknown.map(({ key, id }) => named(keyWord[key], id)),
+      ...rest.unknown.filter((item) => !isWord(item)).map(({ key, id }) => named(keyWord[key], id)),
     ];
-    return t("blueprints.fill.list.targetRest", { names: parts.join(", ") });
+    const others = parts.length
+      ? t("blueprints.fill.list.targetRest", { names: parts.join(", ") })
+      : "";
+    return [...words, others].filter(Boolean).join(" ");
   });
 }

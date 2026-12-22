@@ -4,6 +4,7 @@ import type { HomeFacts } from "@/core/blueprints/form/formModel";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 
 import { thingIds, thingText, withoutThing, withThing } from "../fillValues";
+import { withEntityId } from "../targetValue";
 import { tileDropFor } from "../tileDrop";
 
 /**
@@ -135,5 +136,62 @@ describe("the words for a target", () => {
       "Kitchen, except Lamp",
     );
     expect(text({ entity_id: [] })).toBe("");
+  });
+});
+
+/**
+ * Fund 102 (0.17.3, counter-review Session 137): HA reads `entity_id: all` (and `none`) only alone
+ * (`cv.comp_entity_ids`); a lamp taken from the fill list or dropped on the tile made
+ * `["all", "light.a"]`, which HA refuses when saving. The same rule as the picker (Fund 64).
+ */
+describe("`all` and `none` stand alone in a target (Fund 102)", () => {
+  const several = {
+    ...target,
+    key: "lamps",
+    selector: { kind: "entity", options: { multiple: true } },
+  } as Ingredient;
+
+  it.each(["all", ["all"], "none", "ALL"])(
+    "a lamp takes the place of %j, by click and by dragging, and the sign says „ersetzen“",
+    (word) => {
+      expect(click({ entity_id: word })).toEqual({ entity_id: ["light.a"] });
+      expect(drop({ entity_id: word })).toEqual({
+        kind: "replace",
+        value: { entity_id: ["light.a"] },
+      });
+    },
+  );
+
+  it("adds as before when the target names no such word", () => {
+    expect(drop({ entity_id: "light.b" })).toEqual({
+      kind: "add",
+      value: { entity_id: ["light.b", "light.a"] },
+    });
+  });
+
+  it("a word put in replaces the entities", () => {
+    expect(withEntityId(["light.a", "light.b"], "all")).toEqual(["all"]);
+    expect(withEntityId(["all"], "all")).toEqual(["all"]);
+  });
+
+  it("keeps what else the target names", () => {
+    expect(click({ entity_id: "all", area_id: "kitchen" })).toEqual({
+      entity_id: ["light.a"],
+      area_id: "kitchen",
+    });
+  });
+
+  it("an area or a device joins beside it, under its own key", () => {
+    expect(
+      withThing({ ingredient: target, value: { entity_id: "all" }, id: "kitchen", kind: "area" }),
+    ).toEqual({
+      entity_id: "all",
+      area_id: ["kitchen"],
+    });
+  });
+
+  it("also in a field of several entities", () => {
+    expect(withThing({ ingredient: several, value: "all", id: "light.a" })).toEqual(["light.a"]);
+    expect(withThing({ ingredient: several, value: ["none"], id: "light.a" })).toEqual(["light.a"]);
   });
 });

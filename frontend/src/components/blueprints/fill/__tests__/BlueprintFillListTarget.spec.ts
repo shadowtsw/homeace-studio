@@ -161,3 +161,37 @@ describe("a target in the fill list: areas and devices as rows (Fund 59)", () =>
     expect(wrapper.find("[data-fill-target-rest]").exists()).toBe(false);
   });
 });
+
+/**
+ * Fund 102 (0.17.3) with the owner's words of 21.12. (Fund 64, Nachtrag): `all` has no row in the
+ * list; the line over the rows names it as the picker does, with what a row does to it, and a lamp
+ * taken from the list takes its place (HA reads `all` only alone).
+ */
+describe("a target with `all` in the fill list (Fund 102)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const word = "Im Ziel: „Alle Entitäten“ (steht nur allein, eine andere Auswahl ersetzt es).";
+
+  it("names `all` in the app's words, never as the raw word", () => {
+    const { wrapper } = setup({ entity_id: "all" });
+
+    expect(wrapper.get("[data-fill-target-rest]").text()).toBe(word);
+  });
+
+  it("a lamp from the list takes its place, and the line goes", async () => {
+    const { wrapper, fillStore } = setup({ entity_id: "all" });
+
+    await row(wrapper, "entity", "light.kitchen").trigger("click");
+
+    expect(fillStore.fill?.values.lights).toEqual({ entity_id: ["light.kitchen"] });
+    expect(wrapper.find("[data-fill-target-rest]").exists()).toBe(false);
+  });
+
+  it("says the rest beside it as before", () => {
+    const { wrapper } = setup({ entity_id: ["all"], floor_id: "ground" });
+
+    expect(wrapper.get("[data-fill-target-rest]").text()).toBe(
+      `${word} Steht auch im Ziel, hier ohne eigene Zeile: Etage „Erdgeschoss“. Es bleibt drin, bis du das Ziel mit „×“ an der Kachel leerst.`,
+    );
+  });
+});

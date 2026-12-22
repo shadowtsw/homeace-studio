@@ -1102,7 +1102,7 @@ const es: MessageSchema = {
       maximum: "Máximo (opcional)",
       restore: "Reinicio",
       restoreHint: "Restaurar el valor tras un reinicio",
-      duration: "Duración (hh:mm:ss)",
+      duration: "Duración",
       timerRestore: "Reinicio",
       timerRestoreHint: "Restaurar un temporizador en marcha",
     },
@@ -1414,7 +1414,7 @@ const es: MessageSchema = {
       optionsTwice: "Cada opción solo puede aparecer una vez.",
       dateOrTime: "Fecha, hora o ambas: al menos una debe estar activada.",
       minimumMaximum: "El mínimo no puede ser mayor que el máximo.",
-      duration: "Indica la duración como hh:mm:ss, p. ej. 00:05:00.",
+      duration: "Indica la duración en horas, minutos y segundos enteros, como máximo 99 horas.",
     },
   },
   save: {
@@ -2297,8 +2297,6 @@ const es: MessageSchema = {
       steps: "1 paso | {count} pasos",
       on: "encendido",
       off: "apagado",
-      durationHint: "Horas:minutos:segundos, por ejemplo 0:05:00",
-      durationUnit: "h:mm:ss",
       fixedAgain: "De nuevo un valor fijo",
       fromHelper: "de «{name}»",
       helperNow: "del ayudante, ahora {state}",
@@ -2391,6 +2389,7 @@ const es: MessageSchema = {
         unused: "«{name}» no se usa en el flujo.",
         device: "Dispositivo",
         area: "Área",
+        targetWord: "En el objetivo: {word} ({alone}).",
         targetRest:
           "También en el objetivo, sin fila propia aquí: {names}. Se queda hasta que vacíes el objetivo con “×” en la tarjeta.",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
@@ -3529,6 +3528,8 @@ const es: MessageSchema = {
     allInArea: "Todos: {kinds} · {area}",
     allInAreaHint: "También los que se añadan más tarde",
     gone: "Ya no existe en Home Assistant",
+    matchWords: { all: "Todas las entidades", none: "Ninguna entidad" },
+    alone: "solo va sola, otra selección la sustituye",
     states: { unavailable: "no disponible", unknown: "desconocido" },
     kinds: {
       light: "Luz",

@@ -103,6 +103,19 @@ async function openPage() {
       field(name).dispatchEvent(new Event("blur"));
       await flushPromises();
     },
+    /** The default's duration through the flow's fields: hours, minutes, seconds, then "Übernehmen". */
+    async setDuration(parts: number[]) {
+      document.querySelector<HTMLElement>("[data-ingredient-window] [data-fill-duration]")?.click();
+      await flushPromises();
+      const inputs = document.querySelectorAll<HTMLInputElement>(".chip-editor__duration input");
+      parts.forEach((part, index) => {
+        inputs[index]!.value = String(part);
+        inputs[index]!.dispatchEvent(new Event("input"));
+      });
+      await flushPromises();
+      document.querySelector<HTMLElement>(".chip-editor .btn--primary")?.click();
+      await flushPromises();
+    },
     /** Home Assistant's answer draws the page anew: the same recipe as another object. */
     async drawAnew() {
       draft.recipe = plainCopy(draft.recipe);
@@ -128,8 +141,7 @@ describe("the window of an ingredient writes to the ingredient it shows (0.17.1)
     await page.leave("data-window-name");
     await page.type("data-window-description", "Until the light goes");
     await page.leave("data-window-description");
-    await page.type("data-fill-input", "0:10");
-    await page.leave("data-fill-input");
+    await page.setDuration([0, 0, 10]);
 
     expect(page.of("wait")).toMatchObject({
       name: "Delay",
@@ -175,20 +187,28 @@ describe("the window of an ingredient writes to the ingredient it shows (0.17.1)
     expect(page.field("data-window-name").value).toBe("Button");
   });
 
-  it("a duration still being typed keeps its text; one that is none warns once it is left", async () => {
+  it("a duration opens the fields of the flow; five minutes are five minutes (Fund 76)", async () => {
     const page = await openPage();
     await page.open("wait");
-    await page.type("data-fill-input", "1:");
-    expect(page.of("wait").default).toEqual({ hours: 0, minutes: 0, seconds: 5 });
-    await page.type("data-fill-input", "1:30");
-    expect(page.of("wait").default).toEqual({ hours: 0, minutes: 1, seconds: 30 });
-    await page.drawAnew();
-    expect(page.field("data-fill-input").value).toBe("1:30");
-    await page.leave("data-fill-input");
-    expect(page.field("data-fill-input").value).toBe("0:01:30");
+    expect(page.field("data-fill-duration").textContent?.trim()).toBe("5 s");
+    await page.setDuration([0, 5, 0]);
+    expect(page.of("wait").default).toEqual({ hours: 0, minutes: 5, seconds: 0 });
+    expect(page.field("data-fill-duration").textContent?.trim()).toBe("5 min");
+  });
 
-    await page.type("data-fill-input", "soon");
+  it("a text HA does not read stays a text field, until what is typed is left", async () => {
+    const page = await openPage();
+    page.draft.recipe.ingredients = page.draft.recipe.ingredients.map((item) =>
+      item.key === "wait" ? { ...item, default: "soon" } : item,
+    );
+    await page.open("wait");
+    expect(page.field("data-fill-input").value).toBe("soon");
+    page.field("data-fill-input").dispatchEvent(new Event("focus"));
+    await page.type("data-fill-input", "0:05:00");
+    // A duration now, but the field does not turn into a chip under the cursor
+    expect(page.of("wait").default).toBe("0:05:00");
+    expect(page.field("data-fill-input").tagName).toBe("INPUT");
     await page.leave("data-fill-input");
-    expect(page.of("wait").default).toBe("soon");
+    expect(page.field("data-fill-duration").textContent?.trim()).toBe("5 min");
   });
 });
