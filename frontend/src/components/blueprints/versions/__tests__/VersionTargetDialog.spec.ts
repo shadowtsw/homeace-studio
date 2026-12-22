@@ -254,6 +254,33 @@ describe("VersionTargetDialog (Für welche Automationen soll Version N gelten?)"
     }
   });
 
+  it("says a kind of selector HA does not know in the row, and the row can still be picked (Fund 93)", async () => {
+    const wrapper = setup("save");
+    await wrapper.setProps({
+      rows: [
+        {
+          entityId: "script.a",
+          from: 2,
+          hints: [{ kind: TARGET_HINT.unknownKind, names: ["nope"] }],
+          canPick: true,
+        },
+        {
+          entityId: "script.b",
+          from: 2,
+          hints: [{ kind: TARGET_HINT.unknownKind, names: ["nope", "nada"] }],
+          canPick: true,
+        },
+      ],
+    });
+
+    const row = wrapper.find('[data-version-row="script.a"]');
+    expect(row.text()).toContain("„nope“: Home Assistant 2026.12 kennt diese Art nicht");
+    expect((row.find("input").element as HTMLInputElement).disabled).toBe(false);
+    expect(wrapper.find('[data-version-row="script.b"]').text()).toContain(
+      "„nope“, „nada“: Home Assistant 2026.12 kennt diese Arten nicht",
+    );
+  });
+
   it("says why a value needs to be fixed instead of HA's English sentence (0.17.3, Fund 83)", async () => {
     const wrapper = setup("move");
     const reason = "Grenze: Use of 'states' is not supported in limited templates";

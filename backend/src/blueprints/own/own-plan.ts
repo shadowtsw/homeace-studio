@@ -2,10 +2,12 @@ import { BadRequestException, NotFoundException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
+import { unknownFieldKinds } from "../../core/blueprints/import/haSelectorKinds";
 import { isEmptyFor } from "../../core/blueprints/import/selectors";
 import { own, plainText, type Raw } from "../../core/blueprints/import/tree";
 import { isOwnSourceUrl } from "../../core/blueprints/recipe/identity";
 import {
+  fillRecipe,
   hiddenIngredients,
   INGREDIENT_ROLE,
   type Recipe,
@@ -60,6 +62,16 @@ export function planFor(
 }
 
 /**
+ * The kinds of selector in the script's `fields` HA does not know, once filled in with its values
+ * (0.17.3, Fund 93): said in its row, never refused; empty for none or while a required value is
+ * missing. `stored`: its stored config, whose own keys win in HA.
+ */
+export function unknownKindsOf(recipe: Recipe, values: Raw, stored: Raw = {}): string[] {
+  const { config } = fillRecipe({ recipe, values, own: ownKeysOf(stored) });
+  return config ? unknownFieldKinds(own(config, "fields")) : [];
+}
+
+/**
  * The same for moving an automation onto the newest version, with the reason it would never start
  * there: a trigger reads what it takes from a helper (0.17.2, Fund 77), `mode`, `max` or another key
  * beside the steps HA does not take (0.17.3, Fund 79 and 93). HA itself is not asked. `stored`: the automation's stored config; its own
@@ -71,7 +83,8 @@ export function movePlanFor(
   stored: Raw = {},
 ): Omit<UpdatePlanRow, "entityId"> {
   const silent = silentRefusalOf(recipe, values, ownKeysOf(stored));
-  const plan = planFor(recipe, values);
+  const unknownKinds = unknownKindsOf(recipe, values, stored);
+  const plan = { ...planFor(recipe, values), ...(unknownKinds.length > 0 && { unknownKinds }) };
   return silent
     ? { ...plan, refusal: silentReason(silent), why: silent }
     : { ...plan, refusal: null };

@@ -1288,6 +1288,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   about each one (0.17.2, Fund 74), and a row has `refusal` (HA's reason it would not load it on the new
   version, else `null`), `stuck` (HA's reason it does not load it on the version so far, else `null`:
   it stands still and goes along) and, when HomeAce found the refusal itself, `why`
+  (see below). Asked or not, a row has `unknownKinds` when the script's `fields` hold a kind of
+  selector HA 2026.12 does not know (`["nope"]`, 0.17.3, Fund 93): said in the row, never refused;
+  missing when none. `why`
   (`{ kind: "fixedOnly", name, reason }` or `{ kind: "runSetting", setting, value, name }`, 0.17.3,
   Fund 79) so the dialog says it in its words; `503 BLUEPRINT_NOT_CHECKED` when HA does not answer. `next`: the number the new version gets. `outside`: the number
   the file state gets when the main file was changed outside HomeAce since HomeAce last wrote it
@@ -1307,8 +1310,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   for each automation on an older version (a frozen copy): the version it runs on, and, against the
   newest, the same `missing` / `unused` as `/own/plan`. `refusal`: why its triggers would never be set
   up there (a trigger reads a helper's formula, 0.17.2, Fund 77) or HA would not take its `mode` /
-  `max` (0.17.3, Fund 79), with `why` as in `/own/plan`, else null; HA is not asked. Saves no
-  blueprint.
+  `max` (0.17.3, Fund 79), with `why` as in `/own/plan`, else null; HA is not asked. `unknownKinds`
+  as in `/own/plan`. Saves no blueprint.
 - **A version file that cannot be read** (empty, cut off, no gzip, no history of this blueprint
   inside): every call that needs the history (`/own/versions`, `/own/version`, `/own/behind`,
   `/own/plan`, `PUT /own`, moving, adopting, deleting, and a frozen copy of it that would get a

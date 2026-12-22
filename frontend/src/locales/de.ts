@@ -2572,6 +2572,8 @@ export default {
           "{names}: in Version {number} ein leerer Platz, wo jetzt feste Schritte stehen. Sie laufen nach dem Umstellen nicht mehr, bis du dort eigene einsetzt. Der Stand davor bleibt in den Versionen der Automation.",
         runningSave: "Läuft gerade: Speichern bricht den Durchlauf ab",
         runningMove: "Läuft gerade: Umstellen bricht den Durchlauf ab",
+        unknownKind:
+          "{names}: Home Assistant {version} kennt diese Art nicht | {names}: Home Assistant {version} kennt diese Arten nicht",
         stillUnfinished: "Steht still, weil Version {from} unfertig ist. Geht deshalb mit.",
         stillRefused:
           "Steht still, weil Home Assistant Version {from} hier nicht lädt. Geht deshalb mit.",

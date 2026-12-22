@@ -2594,6 +2594,8 @@ const fr: MessageSchema = {
           "{names} : la version {number} a un emplacement vide là où se trouvent maintenant des étapes fixes. Après le passage, elles ne s’exécutent plus tant que vous n’y mettez pas les vôtres. L’état d’avant reste dans les versions de l’automatisation.",
         runningSave: "En cours : enregistrer interrompt l’exécution",
         runningMove: "En cours : passer interrompt l’exécution",
+        unknownKind:
+          "{names} : Home Assistant {version} ne connaît pas ce type | {names} : Home Assistant {version} ne connaît pas ces types",
         stillUnfinished: "À l’arrêt, car la version {from} n’est pas terminée ; passe donc aussi.",
         stillRefused:
           "À l’arrêt, car Home Assistant ne charge pas la version {from} ici ; passe donc aussi.",

@@ -1286,8 +1286,16 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   enable, 0, false, no, off, disable; `icon` a text with ":" and no space after stripping (a list is
   left to HA); `fields` a mapping of mappings with only name, description, example (texts), default,
   advanced, required (`cv.boolean`) and a selector that is a mapping of exactly one kind. Which kinds
-  of selector there are and what each takes grows with HA's version, so that stays HA's to judge
-  (`{ nope: {} }` is still saved and not run). They go the same ways as `mode` and `max`: the row
+  of selector there are and what each takes grows with HA's version, so a kind is never refused:
+  `{ nope: {} }` is still saved and HA does not set the script up. Since Fund 93 (0.17.3, owner's
+  choice) the row says it, the row stays pickable: "„nope“: Home Assistant 2026.12 kennt diese Art
+  nicht" (`unknownKinds` of `/own/plan` and `/own/behind`, `unknownKindsOf` in `own/own-plan.ts`,
+  `TARGET_HINT.unknownKind`). The known kinds are a fixed list, `HA_SELECTOR_KINDS` in
+  `core/blueprints/import/haSelectorKinds.ts` (46, read from `SELECTORS` in HA 2026.12.3's
+  container), so the answer never depends on the home's state; HA has no way to ask for them. The
+  version in the sentence is the one the list is from (`HA_SELECTOR_KINDS_FROM`), not the running
+  HA's. `scripts/ha-check/blueprint-schema.mjs` reads the same list and names new kinds in the HA
+  release check. They go the same ways as `mode` and `max`: the row
   stays ("Bleibt auf Version 2: „Start“ ergibt als Zustand beim Start „maybe“, Home Assistant verlangt
   an oder aus (true/false, on/off, yes/no, 1/0)"), and a write gets `422
   BLUEPRINT_RUN_MAX_EXCEEDED_INVALID`, `BLUEPRINT_TRACE_INVALID`, `BLUEPRINT_INITIAL_STATE_INVALID`,

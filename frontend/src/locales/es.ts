@@ -2559,6 +2559,8 @@ const es: MessageSchema = {
           "{names}: la versión {number} tiene un hueco vacío donde ahora hay pasos fijos. Tras cambiar ya no se ejecutan hasta que pongas los tuyos ahí. El estado anterior queda en las versiones de la automatización.",
         runningSave: "En marcha: guardar interrumpe la ejecución",
         runningMove: "En marcha: pasar interrumpe la ejecución",
+        unknownKind:
+          "{names}: Home Assistant {version} no conoce este tipo | {names}: Home Assistant {version} no conoce estos tipos",
         stillUnfinished: "Parada porque la versión {from} está sin terminar; por eso pasa también.",
         stillRefused:
           "Parada porque Home Assistant no carga aquí la versión {from}; por eso pasa también.",

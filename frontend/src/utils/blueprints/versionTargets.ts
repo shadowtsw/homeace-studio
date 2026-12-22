@@ -32,6 +32,8 @@ export const TARGET_HINT = {
   emptiedSteps: "emptiedSteps",
   /** In a run right now: saving ends it. */
   running: "running",
+  /** A kind of selector in the script's fields HA does not know: it goes along (0.17.3, Fund 93). */
+  unknownKind: "unknownKind",
 } as const;
 export type TargetHint =
   | { kind: typeof TARGET_HINT.fits }
@@ -40,6 +42,7 @@ export type TargetHint =
   | { kind: typeof TARGET_HINT.lostSteps; names: string[] }
   | { kind: typeof TARGET_HINT.emptiedSteps; names: string[] }
   | { kind: typeof TARGET_HINT.running }
+  | { kind: typeof TARGET_HINT.unknownKind; names: string[] }
   | HaHint;
 
 export type TargetRow = {
@@ -120,6 +123,8 @@ export function targetRows({
     }
     if (unused.length > 0) hints.push({ kind: TARGET_HINT.unused, names: namesOf(unused, was) });
     if (running.has(row.entityId)) hints.push({ kind: TARGET_HINT.running });
+    const unknownKinds = row.unknownKinds ?? [];
+    if (unknownKinds.length > 0) hints.push({ kind: TARGET_HINT.unknownKind, names: unknownKinds });
     if (hints.length === 0) hints.push({ kind: TARGET_HINT.fits });
     const isFine = missing.length === 0 && (row.refusal ?? null) === null;
     const { entityId, number: from } = row;

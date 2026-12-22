@@ -78,6 +78,20 @@ describe("version targets", () => {
     expect([...startPicks(rows)]).toEqual(["automation.ok"]);
   });
 
+  // Fund 93: HA would not set it up, but every HA version brings new kinds: said, never held back
+  it("says a kind of selector HA does not know and still picks the row", () => {
+    const rows = targetRows({
+      plan: [{ entityId: "script.a", missing: [], unused: [], unknownKinds: ["nope"], number: 1 }],
+      next: v3,
+      before: () => v1,
+      running: new Set(),
+    });
+
+    expect(rows[0]?.hints).toEqual([{ kind: TARGET_HINT.unknownKind, names: ["nope"] }]);
+    expect(rows[0]?.canPick).toBe(true);
+    expect(startPicks(rows)).toEqual(new Set(["script.a"]));
+  });
+
   it("keeps an unknown key as it is when a recipe cannot be read", () => {
     const rows = targetRows({
       plan: [{ entityId: "automation.x", missing: ["lamp"], unused: ["gone"], number: 1 }],

@@ -10,6 +10,7 @@ const user: JudgedUser = {
   stored: {},
   missing: [],
   unused: [],
+  unknownKinds: [],
   refusal: null,
   why: null,
   stuck: null,

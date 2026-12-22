@@ -5,7 +5,7 @@ import type { FlowCheckService } from "../flow-check.service";
 import { silentReason, silentRefusalOf, type SilentRefusal } from "../silent-refusals";
 import { ownKeysOf } from "../trigger-variables";
 import type { UpdatePlanRow } from "./own-blueprints.model";
-import { planFor } from "./own-plan";
+import { planFor, unknownKindsOf } from "./own-plan";
 
 /** What the next version means for an automation on the main file, and how it stands now. */
 export type JudgedUser = {
@@ -18,6 +18,8 @@ export type JudgedUser = {
   missing: string[];
   /** Own values for ingredients the next version no longer has. */
   unused: string[];
+  /** Kinds of selector in the script's fields HA does not know (Fund 93): said, not refused. */
+  unknownKinds: string[];
   /** HA's reason it would not load it on the next version; not asked while a value is missing. */
   refusal: string | null;
   /** When `refusal` is a rule HomeAce found itself (`silentRefusalOf`): which one. */
@@ -40,9 +42,10 @@ export type JudgeOptions = {
 
 /** What the plan answers of it: HA's word only when HA was asked. */
 export function planRowOf(user: JudgedUser, { isAsked }: { isAsked: boolean }): UpdatePlanRow {
-  const { entityId, missing, unused, refusal, why, stuck } = user;
-  if (!isAsked) return { entityId, missing, unused };
-  return { entityId, missing, unused, refusal, stuck, ...(why && { why }) };
+  const { entityId, missing, unused, unknownKinds, refusal, why, stuck } = user;
+  const row = { entityId, missing, unused, ...(unknownKinds.length > 0 && { unknownKinds }) };
+  if (!isAsked) return row;
+  return { ...row, refusal, stuck, ...(why && { why }) };
 }
 
 /** How many flows HA is asked about at a time, so a blueprint used a lot never floods it. */
@@ -67,7 +70,8 @@ export async function judgeUsers({
     const { kind, input, stored, path: file } = await useOf(entityId);
     if (file !== path) return null;
     const { missing, unused } = planFor(next, input);
-    const asked = { entityId, input, stored, missing, unused };
+    const unknownKinds = unknownKindsOf(next, input, stored);
+    const asked = { entityId, input, stored, missing, unused, unknownKinds };
     if (!checks) return { ...asked, refusal: null, why: null, stuck: null };
     const flow = { domain: kind, values: input, stored };
     const [refusal, stuck] = await Promise.all([

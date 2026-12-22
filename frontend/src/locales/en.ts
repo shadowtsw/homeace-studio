@@ -2530,6 +2530,8 @@ const en: MessageSchema = {
           "{names}: version {number} has an empty place where fixed steps are now. After moving they no longer run until you put your own there. The state before stays in the automation's versions.",
         runningSave: "Running right now: saving ends the run",
         runningMove: "Running right now: moving ends the run",
+        unknownKind:
+          "{names}: Home Assistant {version} does not know this kind | {names}: Home Assistant {version} does not know these kinds",
         stillUnfinished: "Stands still because version {from} is not finished, so it goes along.",
         stillRefused:
           "Stands still because Home Assistant does not load version {from} here, so it goes along.",
