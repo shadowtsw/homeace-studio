@@ -67,6 +67,13 @@
       </div>
     </template>
   </ConfirmDialog>
+  <DuplicateDialog
+    v-if="entryActions.duplicating.value"
+    :name="entryActions.duplicating.value.entry.name"
+    :is-busy="entryActions.isBusy.value"
+    @cancel="entryActions.cancelDuplicate"
+    @choose="(withEdits) => entryActions.confirmDuplicate({ withEdits })"
+  />
   <RenameEntityDialog
     v-if="entryActions.renamingId.value"
     :entry="entryActions.renamingId.value.entry"
@@ -95,9 +102,13 @@ import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { goesToTrash } from "@/utils/entries/entryActions";
 
+import DuplicateDialog from "./DuplicateDialog.vue";
 import RenameEntityDialog from "./RenameEntityDialog.vue";
 
-/** Asking before an entry is deleted or disabled (naming who still uses it), and a new entity ID. */
+/**
+ * Asking before an entry is deleted or disabled (naming who still uses it), before one with unsaved
+ * edits is duplicated, and a new entity ID.
+ */
 const props = defineProps<{
   entryActions: ReturnType<typeof useEntryActions>;
 }>();

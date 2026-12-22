@@ -3,6 +3,7 @@ import { computed, ref, type Ref } from "vue";
 import { useFlowUndoStore } from "@/stores/flowUndoStore";
 import type { Flow, FlowChange } from "@/types/editor";
 import {
+  copyIn,
   dropFrom,
   isSameData,
   keepIn,
@@ -119,6 +120,22 @@ export function useFlowDrafts({ flow }: { flow: Readonly<Ref<Flow | null>> }) {
   }
 
   /**
+   * The flow was duplicated with its edits (owner 22.12.): the copy gets them as its own unsaved
+   * edits, the original keeps them. `identity` is what makes the copy a flow of its own in HA (its
+   * id and alias); the edits never take the original's back. "Rückgängig" stays with the original.
+   */
+  function copy({ from, to, identity }: EntityIdMove & { identity: Config }): void {
+    const own = (config: Config): Config => ({ ...config, ...identity });
+    drafts.value = copyIn(drafts.value, { from, to }, (draft) => ({
+      ...draft,
+      base: own(draft.base),
+      value: own(draft.value),
+    }));
+    const saved = inHa.get(from);
+    if (saved && drafts.value[to]) inHa.set(to, own(saved));
+  }
+
+  /**
    * The flow was renamed and HA has the name as its alias now (Fund 104): the edits stay and go on
    * from it, so the footer does not call it a change in HA and a save does not write the old name
    * back. An alias the user changed in the draft stays theirs.
@@ -164,6 +181,7 @@ export function useFlowDrafts({ flow }: { flow: Readonly<Ref<Flow | null>> }) {
     applyChange,
     drop,
     move,
+    copy,
     renamed,
     send,
   };

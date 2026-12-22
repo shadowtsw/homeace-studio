@@ -67,6 +67,28 @@ export function moveIn<D>(
 }
 
 /**
+ * The drafts with a copy of this entry's draft under the copy's entity ID ("Duplizieren" with its
+ * edits, owner 22.12.): the original keeps its own. The copy is not on its way to HA, whatever the
+ * original is. `adjust` fits it to the copy (e.g. its own id and name). Returns the same object when
+ * the entry has none.
+ *
+ * @example copyIn({ "a.x": draft }, { from: "a.x", to: "a.y" }) // { "a.x": draft, "a.y": draft }
+ */
+export function copyIn<D extends Draft<unknown>>(
+  drafts: Record<string, D>,
+  { from, to }: EntityIdMove,
+  adjust: (draft: D) => D = (draft) => draft,
+): Record<string, D> {
+  const draft = drafts[from];
+  if (draft === undefined || from === to) return drafts;
+
+  const copy = plainCopy(adjust(draft));
+  delete copy.isSending;
+
+  return { ...drafts, [to]: copy };
+}
+
+/**
  * The drafts with this entry's edits kept. Edited back to what HA has, nothing is kept, except
  * while the draft is being saved: then HA is about to have something else. The first `base` stays
  * while the user keeps editing, so a change in HA meanwhile still shows.

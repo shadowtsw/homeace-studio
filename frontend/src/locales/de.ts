@@ -466,6 +466,13 @@ export default {
     default: "Standardfarbe",
     inherit: "Wie Oberordner",
   },
+  /** "Duplizieren" of an entry with unsaved edits asks first (owner 22.12.). */
+  duplicate: {
+    title: "„{name}“ duplizieren",
+    text: "Der Eintrag hat ungespeicherte Änderungen. Sollen sie in die Kopie mitkommen?",
+    without: "Ohne Änderungen",
+    with: "Mit Änderungen",
+  },
   delete: {
     title: {
       helper: "Helfer löschen?",
@@ -3983,6 +3990,9 @@ export default {
       "Kopie angelegt, mit Einstellungen, Ordner, Labels und Bereich. Der Wert startet neu.",
     duplicatedOff:
       "Kopie angelegt, mit Ordner, Labels und Bereich. Sie ist ausgeschaltet, damit nichts doppelt läuft.",
+    duplicatedWithEdits: "Die Änderungen liegen ungespeichert in der Kopie.",
+    duplicatedEditsFailed:
+      "Kopie angelegt, aber ohne die ungespeicherten Änderungen: Sie ließen sich nicht übernehmen.",
     renamedFolder: "„{from}“ heißt jetzt „{to}“",
     orderSaved: "Reihenfolge gespeichert, nur in HomeAce Studio",
     orderReset: "Ordner wieder alphabetisch",

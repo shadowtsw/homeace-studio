@@ -461,6 +461,12 @@ const en: MessageSchema = {
     default: "Default color",
     inherit: "Like parent folder",
   },
+  duplicate: {
+    title: "Duplicate “{name}”",
+    text: "This entry has unsaved changes. Should they go into the copy?",
+    without: "Without changes",
+    with: "With changes",
+  },
   delete: {
     title: {
       helper: "Delete helper?",
@@ -3918,6 +3924,9 @@ const en: MessageSchema = {
       "Copy created, with settings, folder, labels and area. Its value starts fresh.",
     duplicatedOff:
       "Copy created, with folder, labels and area. It is switched off so nothing runs twice.",
+    duplicatedWithEdits: "The changes are in the copy, not saved yet.",
+    duplicatedEditsFailed:
+      "Copy created, but without the unsaved changes: they could not be carried over.",
     renamedFolder: "“{from}” is now “{to}”",
     orderSaved: "Order saved, only in HomeAce Studio",
     orderReset: "Folders alphabetical again",

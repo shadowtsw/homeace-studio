@@ -474,6 +474,12 @@ const fr: MessageSchema = {
     default: "Couleur par défaut",
     inherit: "Comme le dossier parent",
   },
+  duplicate: {
+    title: "Dupliquer « {name} »",
+    text: "Cette entrée a des modifications non enregistrées. Doivent-elles aller dans la copie ?",
+    without: "Sans les modifications",
+    with: "Avec les modifications",
+  },
   delete: {
     title: {
       helper: "Supprimer l'entrée ?",
@@ -4016,6 +4022,9 @@ const fr: MessageSchema = {
       "Copie créée, avec réglages, dossier, étiquettes et pièce. Sa valeur repart de zéro.",
     duplicatedOff:
       "Copie créée, avec dossier, étiquettes et pièce. Elle est désactivée pour que rien ne s'exécute deux fois.",
+    duplicatedWithEdits: "Les modifications sont dans la copie, pas encore enregistrées.",
+    duplicatedEditsFailed:
+      "Copie créée, mais sans les modifications non enregistrées : elles n'ont pas pu être reprises.",
     renamedFolder: "« {from} » s'appelle maintenant « {to} »",
     orderSaved: "Ordre enregistré, uniquement dans HomeAce Studio",
     orderReset: "Dossiers à nouveau par ordre alphabétique",

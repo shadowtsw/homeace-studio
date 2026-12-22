@@ -68,7 +68,9 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   scene switches only when activated, so nothing is switched off. Helpers: `HelpersService.copy`. Every
   copy then gets the original's labels and area and **no name of its own** (`placeLikeOriginal`), so it
   is named by its config, "… (Kopie)" (Fund 38, see Pitfalls). The copy opens with its name in inline
-  rename.
+  rename. With unsaved edits it asks first (0.17.3): „Abbrechen · Ohne Änderungen · Mit Änderungen“; with
+  them they lie on the copy as unsaved work, never saved with it (see
+  [flow-editor.md](flow-editor.md#drafts-and-saving)). Frontend: `useDuplicateEntry.ts`, `DuplicateDialog.vue`.
 - **Disable:** asks first and lists who still uses the entry (dependencies).
 - **Delete:** removes the flow from its file or the helper from HA, then its extras and its category if
   that became empty and HomeAce owns it. The details close (the switch of a "Schalter als …" opens), see

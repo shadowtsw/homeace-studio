@@ -234,7 +234,16 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 - Deleting an entry drops its drafts in every store (flow, helper, scene, group; `confirmDelete` in
   `useEntryActions`): otherwise the tab would keep asking about edits that have nowhere to go. Every way
   that drops or moves an entry's drafts goes through `composables/studio/useEntryDrafts.ts`, which knows
-  all the stores (`drop`, `move`, `hasUnsaved`).
+  all the stores (`drop`, `move`, `copy`, `hasUnsaved`).
+- **"Duplizieren" with unsaved edits asks** (0.17.3, owner 22.12., Frage 1; before, the copy came from
+  what HA has and the edits stayed behind without a word): „Abbrechen · Ohne Änderungen · Mit
+  Änderungen“ (`DuplicateDialog`, `useDuplicateEntry`). "Mit Änderungen" copies the drafts of every
+  store to the copy right after HA made it and before it opens (`useEntryDrafts.copy`, `copyIn`); the
+  original keeps its own, nothing is saved in HA. A flow's copy takes the copy's `id` and `alias` from
+  HA (read once, `editorStore.copyDraft`) into `base` and value; a group's copy leaves out the members
+  HA does not have, as its copy in HA does, and no members to show again; "Rückgängig" of a deleted
+  block stays with the original. Can the copy not be read, it opens without the edits and the toast
+  says so (`toast.duplicatedEditsFailed`).
 - **"Entity-ID ändern" moves the drafts** (0.17.3, Fund 106; before, they stayed under the old ID and the
   new ID opened with what HA had, the edits lost from sight): `confirmRenameId` moves them to the new ID
   in every store right after HA answered (`useEntryDrafts.move`). They stay unsaved, nothing is saved in

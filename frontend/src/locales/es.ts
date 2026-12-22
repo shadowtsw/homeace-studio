@@ -469,6 +469,12 @@ const es: MessageSchema = {
     default: "Color predeterminado",
     inherit: "Como la carpeta superior",
   },
+  duplicate: {
+    title: "Duplicar “{name}”",
+    text: "Esta entrada tiene cambios sin guardar. ¿Deben ir a la copia?",
+    without: "Sin los cambios",
+    with: "Con los cambios",
+  },
   delete: {
     title: {
       helper: "¿Eliminar el ayudante?",
@@ -3964,6 +3970,9 @@ const es: MessageSchema = {
       "Copia creada, con ajustes, carpeta, etiquetas y área. Su valor empieza de nuevo.",
     duplicatedOff:
       "Copia creada, con carpeta, etiquetas y área. Está apagada para que nada se ejecute dos veces.",
+    duplicatedWithEdits: "Los cambios están en la copia, aún sin guardar.",
+    duplicatedEditsFailed:
+      "Copia creada, pero sin los cambios sin guardar: no se pudieron pasar.",
     renamedFolder: "“{from}” ahora es “{to}”",
     orderSaved: "Orden guardado, solo en HomeAce Studio",
     orderReset: "Carpetas de nuevo en orden alfabético",

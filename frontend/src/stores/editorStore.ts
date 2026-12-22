@@ -7,10 +7,14 @@ import { useFlowDrafts } from "@/composables/flow/useFlowDrafts";
 import { ApiError, isChangedInHa } from "@/services/api";
 import { fetchCatalog, fetchFlow, saveFlow } from "@/services/editorService";
 import type { EditorCatalog, Flow } from "@/types/editor";
+import type { EntityIdMove } from "@/utils/drafts";
 
 import { useVersionsStore } from "./versionsStore";
 
 const HTTP_NOT_FOUND = 404;
+
+/** What makes a copy a flow of its own in HA: its id (automations) and its name. */
+const FLOW_IDENTITY = ["id", "alias"];
 
 /** HA does not find the flow: deleted, or for a moment while HA reloads its automations. */
 const isGone = (error: unknown): boolean =>
@@ -140,6 +144,22 @@ export const useEditorStore = defineStore("editor", () => {
     }
   }
 
+  /**
+   * A flow was duplicated with its edits: the copy gets them, with the id and alias HA has for the
+   * copy (read once, the frontend does not know a new automation's id).
+   *
+   * @throws ApiError when the copy cannot be read; then it has no edits.
+   */
+  async function copyDraft({ from, to }: EntityIdMove): Promise<void> {
+    if (!drafts.unsavedIds.value.has(from)) return;
+
+    const { config } = await fetchFlow(to);
+    const identity = Object.fromEntries(
+      Object.entries(config).filter(([field]) => FLOW_IDENTITY.includes(field)),
+    );
+    drafts.copy({ from, to, identity });
+  }
+
   /** Throws away the edits of the open flow. */
   function discard(): void {
     if (flow.value) drafts.drop(flow.value.entityId);
@@ -207,6 +227,7 @@ export const useEditorStore = defineStore("editor", () => {
     renamed,
     dropDraft: drafts.drop,
     moveDraft: drafts.move,
+    copyDraft,
     save,
   };
 });
