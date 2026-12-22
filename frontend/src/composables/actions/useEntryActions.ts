@@ -1,11 +1,10 @@
 import { ref, type Ref, nextTick } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
 import { ENTRY_ACTION, type EntryAction } from "@/constants/entries";
 import { useBatteryStore } from "@/stores/batteryStore";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
-import { useDraftsStore } from "@/stores/draftsStore";
-import { useEditorStore } from "@/stores/editorStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useFoldersStore } from "@/stores/foldersStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
@@ -68,8 +67,7 @@ export function useEntryActions(): EntryActions {
   const messages = useMessagesStore();
   const toasts = useToastStore();
   const groupDrafts = useGroupDraftsStore();
-  const drafts = useDraftsStore();
-  const editorStore = useEditorStore();
+  const entryDrafts = useEntryDrafts();
 
   const isBusy = ref(false);
   const deletingEntry = ref<Entry | null>(null);
@@ -110,6 +108,8 @@ export function useEntryActions(): EntryActions {
               newEntityId,
               withReferences,
             });
+            // Unsaved edits go along and stay unsaved; nothing is saved in HA (Fund 106)
+            entryDrafts.move({ from: current.entry.entityId, to: renamed.entityId });
             await entriesStore.load();
             return renamed;
           },
@@ -192,9 +192,7 @@ export function useEntryActions(): EntryActions {
     deletingEntry.value = null;
     // The details close, or show the switch of a "Schalter als …" (dummy V75): `useGoneEntries`
     // Unsaved edits of a deleted entry have nowhere to go: the browser must not ask about them
-    editorStore.dropDraft(entry.entityId);
-    drafts.dropEntry(entry.entityId);
-    groupDrafts.dropEdit(entry.entityId);
+    entryDrafts.drop(entry.entityId);
   }
 
   async function rename({ entry, name }: { entry: Entry; name: string }): Promise<void> {

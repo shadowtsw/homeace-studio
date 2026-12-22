@@ -232,7 +232,13 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   switching entries. The list shows a dot for every `unsavedIds` entry, and the tab asks before closing
   (`beforeunload`).
 - Deleting an entry drops its drafts in every store (flow, helper, scene, group; `confirmDelete` in
-  `useEntryActions`): otherwise the tab would keep asking about edits that have nowhere to go.
+  `useEntryActions`): otherwise the tab would keep asking about edits that have nowhere to go. Every way
+  that drops or moves an entry's drafts goes through `composables/studio/useEntryDrafts.ts`, which knows
+  all the stores (`drop`, `move`, `hasUnsaved`).
+- **"Entity-ID ändern" moves the drafts** (0.17.3, Fund 106; before, they stayed under the old ID and the
+  new ID opened with what HA had, the edits lost from sight): `confirmRenameId` moves them to the new ID
+  in every store right after HA answered (`useEntryDrafts.move`). They stay unsaved, nothing is saved in
+  HA. "Rückgängig" of a deleted block ends with it (it would put the block back under the old ID).
 - Editing back to the original removes the draft (`keepIn`), except while it is being saved.
 - **What is edited while saving stays** (0.17.1, review finding 2; before, it was thrown away without a
   word). `sendDraft` (`utils/drafts.ts`) marks the draft at the start of every save and remembers what was

@@ -6,12 +6,20 @@ import { defineComponent } from "vue";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
+import { renameEntity, type RenameResult } from "@/services/renameService";
 import { useDraftsStore } from "@/stores/draftsStore";
+import { useEditorStore } from "@/stores/editorStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
+import { useStudioStore } from "@/stores/studioStore";
+import type { Flow } from "@/types/editor";
 import type { Entry } from "@/types/entry";
 
 import { useEntryActions } from "../useEntryActions";
+
+vi.mock("@/services/renameService", () => ({
+  renameEntity: vi.fn<() => Promise<RenameResult>>(),
+}));
 
 const GROUP = "light.group_a";
 const groupEntry = {
@@ -74,5 +82,59 @@ describe("useEntryActions: deleting an entry with unsaved edits (review R7)", ()
     await actions.confirmDelete();
 
     expect(groupDrafts.unsavedIds.has(GROUP)).toBe(true);
+  });
+});
+
+describe("useEntryActions: a new entity ID with unsaved edits (Fund 106, owner 21.12.)", () => {
+  const OLD = "script.flur_aus";
+  const NEW = "script.eingang_aus";
+  const flow: Flow = {
+    entityId: OLD,
+    kind: "script",
+    config: { alias: "Flur aus", sequence: [{ delay: 1 }, { delay: 2 }] },
+    entityNames: {},
+    isEditable: true,
+  };
+
+  async function renameWithDraft() {
+    const editor = useEditorStore();
+    editor.flow = flow;
+    editor.applyChange({ type: "remove", listPath: ["sequence"], index: 0 });
+    const groupDrafts = useGroupDraftsStore();
+    groupDrafts.keepEdit({
+      entityId: OLD,
+      saved: settings(["light.kitchen"]),
+      value: settings([]),
+      showAgain: [],
+    });
+    vi.mocked(renameEntity).mockResolvedValue({ entityId: NEW, updated: [], skipped: [] });
+    vi.spyOn(useEntriesStore(), "load").mockResolvedValue();
+    const actions = setUp();
+    useStudioStore().selectEntry(OLD);
+
+    actions.startRenameId({ entry: { ...groupEntry, entityId: OLD }, preset: null });
+    await actions.confirmRenameId({ newEntityId: NEW, withReferences: true });
+    return { editor, groupDrafts };
+  }
+
+  it("the edits go to the new ID and stay unsaved; nothing is left under the old one", async () => {
+    const { editor, groupDrafts } = await renameWithDraft();
+
+    expect(useStudioStore().selectedEntityId).toBe(NEW);
+    expect(editor.unsavedIds.has(NEW)).toBe(true);
+    expect(editor.unsavedIds.has(OLD)).toBe(false);
+    expect(groupDrafts.unsavedIds.has(NEW)).toBe(true);
+    expect(groupDrafts.unsavedIds.has(OLD)).toBe(false);
+  });
+
+  it("the new ID opens with the edited flow, not with the one HA has", async () => {
+    const { editor } = await renameWithDraft();
+
+    // HA has the same flow under the new ID: the rename changes no step
+    editor.flow = { ...flow, entityId: NEW };
+
+    expect(editor.isDirty).toBe(true);
+    expect(editor.hasRemoteChange).toBe(false);
+    expect(editor.editedFlow?.config.sequence).toEqual([{ delay: 2 }]);
   });
 });

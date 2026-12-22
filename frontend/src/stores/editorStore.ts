@@ -189,6 +189,7 @@ export const useEditorStore = defineStore("editor", () => {
     applyChange: drafts.applyChange,
     discard,
     dropDraft: drafts.drop,
+    moveDraft: drafts.move,
     save,
   };
 });

@@ -49,7 +49,9 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   groups). The registry rename moves history and statistics along. Favorite, note and ignored findings move
   to the new ID, and editable flows are rewritten when "Verweise" is ticked. Matching is on whole IDs only
   (`light.terrace` never hits `light.terrace_paths`), and service names are left out. Places that cannot
-  be rewritten are reported back.
+  be rewritten are reported back. Unsaved edits of the entry (flow, settings, scene, group, blueprint
+  values) go along to the new ID and stay unsaved; nothing is saved in HA (0.17.3, Fund 106, see
+  [flow-editor.md](flow-editor.md#drafts-and-saving)).
 - **Duplicate:** flows: `FlowsService.create` with the original as template, then folder, labels and area.
   An automation copy is **switched off**. Scenes: `SceneCreateService.create` with the original's config
   (a fresh object: only `icon`, `entities`, `metadata`, new id and name), then folder, labels and area; a

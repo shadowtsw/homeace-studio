@@ -9,8 +9,10 @@ import {
   dropFrom,
   isSameData,
   keepIn,
+  moveIn,
   sendDraft,
   type Draft,
+  type EntityIdMove,
   type KeepOptions,
   type SentDraft,
 } from "@/utils/drafts";
@@ -148,6 +150,21 @@ export const useDraftsStore = defineStore("drafts", () => {
     dropBlueprintValues(entityId);
   }
 
+  /**
+   * The entry has a new entity ID ("Entity-ID ändern"): its edits go along and stay unsaved (Fund
+   * 106); "Rückgängig" in places of its blueprint values ends with the old ID (`useFlowDrafts.move`).
+   */
+  function moveEntry(move: EntityIdMove): void {
+    helpers.value = moveIn(helpers.value, move);
+    scenes.value = moveIn(scenes.value, move);
+    templates.value = moveIn(templates.value, move);
+    blueprintValues.value = moveIn(blueprintValues.value, move);
+    if (sceneUndo.value?.entityId === move.from) {
+      sceneUndo.value = { ...sceneUndo.value, entityId: move.to };
+    }
+    useFlowUndoStore().drop(move.from);
+  }
+
   /** Another entry was opened: "Alles rückgängig" starts over there. */
   function forgetUndo(entityId?: string): void {
     if (!entityId || sceneUndo.value?.entityId !== entityId) sceneUndo.value = null;
@@ -173,6 +190,7 @@ export const useDraftsStore = defineStore("drafts", () => {
     dropScene,
     sendScene,
     dropEntry,
+    moveEntry,
     noteAutoSave,
     forgetUndo,
   };

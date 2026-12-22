@@ -1,15 +1,14 @@
 import { watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { useDraftsStore } from "@/stores/draftsStore";
-import { useEditorStore } from "@/stores/editorStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useEntriesStore } from "@/stores/entriesStore";
-import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
+
+import { useEntryDrafts } from "./useEntryDrafts";
 
 type UseGoneEntriesOptions = {
   /** Closes the detail layer on phones; the list stays where it was. */
@@ -33,29 +32,14 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
   const studio = useStudioStore();
   const lookups = useLookupsStore();
   const toasts = useToastStore();
-  const editorStore = useEditorStore();
-  const drafts = useDraftsStore();
-  const groupDrafts = useGroupDraftsStore();
+  const entryDrafts = useEntryDrafts();
   const entityDetail = useEntityDetailStore();
-
-  function hasUnsaved(entityId: string): boolean {
-    return (
-      editorStore.unsavedIds.has(entityId) ||
-      drafts.unsavedIds.has(entityId) ||
-      groupDrafts.unsavedIds.has(entityId)
-    );
-  }
-
-  function dropDrafts(entityId: string): void {
-    editorStore.dropDraft(entityId);
-    drafts.dropEntry(entityId);
-    groupDrafts.dropEdit(entityId);
-  }
 
   function onGone(entry: Entry): void {
     const own = entriesStore.takeOwnRemoval(entry.entityId);
     const isOpen = studio.selectedEntityId === entry.entityId;
 
+    // Its edits went along to the new ID already (`useEntryActions.confirmRenameId`, Fund 106)
     if (own?.reason === "rename") return;
     if (own) {
       if (!isOpen) return;
@@ -68,8 +52,8 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
     }
 
     // Gone in HA (or renamed there): nothing silent when it was open or had edits
-    const hadEdits = hasUnsaved(entry.entityId);
-    dropDrafts(entry.entityId);
+    const hadEdits = entryDrafts.hasUnsaved(entry.entityId);
+    entryDrafts.drop(entry.entityId);
     if (isOpen) {
       studio.selectEntry(null);
       closeDetail();
