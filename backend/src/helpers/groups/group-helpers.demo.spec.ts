@@ -239,4 +239,20 @@ describe("group helpers in the demo home: saving never overwrites a change in HA
       hideMembers: shown.hideMembers,
     });
   });
+
+  // Session 146, list point 1: the first save reached HA, only its answer was lost
+  it("saves again when HA already holds exactly what is sent, with the old base", async () => {
+    const { service } = setup();
+    const shown = (await service.settings(GROUP)).settings;
+    const wanted = !shown.all;
+    await service.update({ entityId: GROUP, settings: { all: wanted } });
+
+    const again = await service.update({
+      entityId: GROUP,
+      settings: { all: wanted },
+      base: { ...shown },
+    });
+
+    expect(again.settings.all).toBe(wanted);
+  });
 });

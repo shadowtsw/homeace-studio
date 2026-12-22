@@ -296,7 +296,10 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   `409 FLOW_CHANGED_IN_HA`; the store reloads the flow, keeps the draft, `save()` returns `false` and the
   footer shows `save.remoteChanged` instead of a toast. So saving never overwrites a version the editor did
   not show: HA's own editor, a second tab, or an older version a late answer put into the editor in a way
-  the 0.16.3 numbering does not catch.
+  the 0.16.3 numbering does not catch. HA already holding exactly what is sent is no such change (0.17.3):
+  after "Home Assistant war kurz nicht erreichbar … Bitte noch einmal speichern." the save had reached HA
+  and only the answer was lost, so the second click saves instead of claiming a change by someone else
+  ([api.md](../api.md), `refuseIfChangedInHa`).
 - HA hands out the old config for a moment after a save. The backend remembers its own recent saves per
   flow (`backend/src/editor/own-saves.ts`): a differing HA config is no change by others when `base` is
   HomeAce's last save and HA shows one of its saves of the last 30 s or the config before that chain

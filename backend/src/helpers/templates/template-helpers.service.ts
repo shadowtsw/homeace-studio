@@ -240,7 +240,7 @@ export class TemplateHelpersService {
       await this.withForm(helper, async ({ flowId, form }) => {
         const { settings: current, locked } = await this.readSettings({ helper, form, kind });
         // Someone else changed the helper since the tab loaded it (HA's dialog, another tab)
-        refuseIfChangedInHa({ entityId, base, current });
+        refuseIfChangedInHa({ entityId, base, current, sent: { ...current, ...settings } });
         const wanted = this.checked(() => checkTemplateSettings({ kind, settings, current }));
         this.checked(() => checkLockedSettings({ locked, wanted, current }));
         const options = this.checked(() => buildTemplateOptions({ form, settings: wanted }));

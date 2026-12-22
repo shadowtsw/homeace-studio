@@ -377,6 +377,37 @@ describe("BlueprintFlowsService", () => {
     expect(editor.saveBlueprintInput).toHaveBeenCalledTimes(2);
   });
 
+  // Session 146, list point 1: the first save reached HA, only its answer was lost
+  it("saves values again that HA already holds, though the page started from others", async () => {
+    const { service, editor } = setup();
+    const inHa = { motion: MOTION, light: LIGHT, wait: 45 };
+    editor.getBlueprintUse.mockResolvedValue({ kind: "automation", path: PATH, input: inHa });
+    const base = { ...inHa, wait: 20 };
+
+    // A key HA does not store goes while checking: what is compared is what HA would hold
+    const values = { wait: 45, light: LIGHT, motion: MOTION };
+    await service.changeValues({ entityId: "automation.terrace", values, base });
+
+    expect(editor.saveBlueprintInput).toHaveBeenCalledTimes(1);
+  });
+
+  it("values changed in HA win over values that do not pass the check", async () => {
+    const { service, editor } = setup();
+    const inHa = { motion: MOTION, light: LIGHT, wait: 30 };
+    editor.getBlueprintUse.mockResolvedValue({ kind: "automation", path: PATH, input: inHa });
+
+    const refused = await errorOf(
+      service.changeValues({
+        entityId: "automation.terrace",
+        values: { motion: MOTION },
+        base: { ...inHa, wait: 20 },
+      }),
+    );
+
+    expect(refused).toBeInstanceOf(ConflictException);
+    expect(editor.saveBlueprintInput).not.toHaveBeenCalled();
+  });
+
   it("checks the descriptions of own steps in a place again; HA's own and the blueprint's stay (finding 11)", async () => {
     const { service, editor, flows } = setup();
     const long = "x".repeat(101);

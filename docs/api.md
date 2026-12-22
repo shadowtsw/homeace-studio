@@ -783,7 +783,15 @@ HA validates it and reloads the flow. For automations the `id` is always set to 
   current config as `base` overwrites it on purpose. **Save guard:** since 0.17.0 the same message ID
   answers a refused save of a scene or of helper, group or template settings, and since 0.17.3 of the
   values of a blueprint automation (Fund 65; its text names the entity, not the kind); there HA answers
-  a save at once, so no 30-s list is needed.
+  a save at once, so no 30-s list is needed. **Not when HA already holds exactly what is sent** (0.17.3,
+  Session 146): an earlier try got through and only its answer was lost (HA dropped away, the page said
+  "… Bitte noch einmal speichern."), so the second save is taken, whatever `base` says. It overwrites
+  nobody's work, and it compares content only, never a live state. One rule for all six save places
+  (`refuseIfChangedInHa` with `sent` in `common/api/save-guard.ts`): a flow as it would be written (with
+  the id the server sets), a scene's devices and values, helper, group and template settings with the
+  sent ones laid over HA's, blueprint values as checked. "Auf Version N umstellen" needs none: its
+  `base` is read right before each try. Tests `common/api/save-guard.spec.ts`, `editor/save-guard.spec.ts`
+  and one case per service.
 - `400 NUMBER_NOT_EXACT` when the config holds a whole number beyond 2^53. Every write of a flow or
   scene config can answer it (save, duplicate, keep more runs, bring back a version or from the trash:
   `HaRestService.post`), deleting too (`prepareDelete`). The flow's answer has `hasUnsafeNumber: true`

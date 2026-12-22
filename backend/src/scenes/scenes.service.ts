@@ -154,7 +154,7 @@ export class ScenesService {
     const found = await this.findConfig(entityId);
     if (!found) throw notEditable(entityId);
     // Someone else changed the scene since the editor loaded it (HA's editor, another tab)
-    refuseIfChangedInHa({ entityId, base, current: entitiesOf(found.config) });
+    refuseIfChangedInHa({ entityId, base, current: entitiesOf(found.config), sent: entities });
 
     const metadata = (found.config.metadata ?? {}) as Record<string, unknown>;
     const before = entitiesOf(found.config);
