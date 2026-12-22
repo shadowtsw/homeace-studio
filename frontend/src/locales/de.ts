@@ -786,7 +786,7 @@ export default {
         "{lead}: Home Assistant nimmt diese Option immer. Was danach kommt, läuft nie.",
       alwaysIf: "{lead}: „Dann“ läuft immer.",
       alwaysIfElse: "{lead}: „Dann“ läuft immer, „Sonst“ nie.",
-      alwaysWhile: "{lead}: Home Assistant wiederholt bis zu 10.000-mal.",
+      alwaysWhile: "{lead}: Home Assistant wiederholt 10.000-mal und bricht den Durchlauf dann ab.",
       emptyGroupNever: "{lead}: so nie erfüllt.",
       emptyGroupMet: "{lead}: zählt als erfüllt.",
     },
@@ -2334,7 +2334,8 @@ export default {
       fixedAgain: "Wieder fester Wert",
       fromHelper: "aus „{name}“",
       helperNow: "aus dem Helfer, gerade {state}",
-      endlessLoop: "Ohne Bedingung: Home Assistant hört nach 10.000 Runden auf.",
+      /** Lead of flow.branch.alwaysWhile on the tile of a place "Wiederholen, solange" takes its condition from. */
+      endlessLoopLead: "Ohne Bedingung",
       clear: "{name} leeren",
       more: "+ {count}",
       missing: "fehlt noch",

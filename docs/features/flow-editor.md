@@ -375,7 +375,9 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 - **Empty loops and groups (Session 101, review of Session 100):** the same kind of word in the empty
   list (`emptyListNoteOf` in `utils/flow/branchNotes.ts`), for lists HA takes in an unexpected way.
   "Wiederholen solange" without a condition: warning colour, "Keine Bedingung: Home Assistant
-  wiederholt bis zu 10.000-mal." (HA stops such a loop after 10,000 rounds; saving stays possible).
+  wiederholt 10.000-mal und bricht den Durchlauf dann ab." (HA stops such a loop after 10,000 rounds and
+  ends the whole run, the steps after the loop never run: `REPEAT_TERMINATE_ITERATIONS`, `_AbortScript` in
+  HA 2026.12.3; saving stays possible; the same sentence on a blueprint tile, 0.17.3, owner 22.12.).
   "Wiederholen bis" without one runs once and says nothing. An empty "Eines davon" is never met
   (warning colour: what depends on it never runs); an empty "Alle davon" / "Keines davon" counts as
   met (grey); the text of the empty "Eines davon" is the short "Leer: so nie erfüllt." (it is true under

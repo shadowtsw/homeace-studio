@@ -1198,7 +1198,8 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   an action without data, an empty text, `at: null` and an empty `target` are fine, so is a `repeat`
   with `while` or `until` without conditions (null or `[]`; HA stops a `while` after 10 000 rounds,
   0.17.3, Fund 85; a place for own conditions that is a `while` and stays empty says so on its tile,
-  "Ohne Bedingung: Home Assistant hört nach 10.000 Runden auf.", `isEndlessLoopPlace` in
+  "Ohne Bedingung: Home Assistant wiederholt 10.000-mal und bricht den Durchlauf dann ab." (the flow
+  editor's sentence `flow.branch.alwaysWhile` with its own lead, owner 22.12., Session 144 Punkt 8), `isEndlessLoopPlace` in
   `utils/blueprints/endlessLoop.ts`, Fund 85 d; an empty `until` runs once and says nothing, like the
   flow editor; `count` and `for_each` as null HA refuses), a kind nobody lists
   says nothing, and a step switched off counts, since HA refuses it as well. Kinds HA describes itself

@@ -308,6 +308,10 @@ describe("empty loops and groups (Session 101, review F2 and F6)", () => {
   it("warns that „Wiederholen solange“ without a condition repeats up to 10.000 times", () => {
     const { wrapper } = setup([{ repeat: { while: [], sequence: [] } }]);
     expect(notes(wrapper)).toEqual([{ text: said("alwaysWhile"), isWarning: true }]);
+    // Owner 22.12. (Session 144 Punkt 8): HA ends the whole run, the same sentence as on the tile
+    expect(said("alwaysWhile")).toBe(
+      "Keine Bedingung: Home Assistant wiederholt 10.000-mal und bricht den Durchlauf dann ab.",
+    );
   });
 
   it("says nothing for „Wiederholen bis“ without a condition, which runs once", () => {
