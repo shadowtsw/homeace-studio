@@ -2,6 +2,7 @@ import { OwnBlueprintsController } from "./own-blueprints.controller";
 import { DEFAULT_COPY_LANGUAGE } from "./frozen-copy";
 import type { OwnBlueprintsService } from "./own-blueprints.service";
 import type { OwnHistoryRestartService } from "./own-history-restart.service";
+import type { OwnNamesService } from "./own-names.service";
 
 const anna = { id: "u1", name: "anna" };
 
@@ -18,11 +19,13 @@ function setup() {
     adoptFlow: jest.fn().mockResolvedValue({}),
   };
   const restarts = { restart: jest.fn().mockResolvedValue({ keptAs: null }) };
+  const names = { names: jest.fn().mockResolvedValue({ unknownName: null, nameHints: [] }) };
   const controller = new OwnBlueprintsController(
     service as unknown as OwnBlueprintsService,
     restarts as unknown as OwnHistoryRestartService,
+    names as unknown as OwnNamesService,
   );
-  return { service, controller, restarts };
+  return { service, controller, restarts, names };
 }
 
 const recipe = { name: "Mine" };
@@ -40,6 +43,16 @@ describe("OwnBlueprintsController", () => {
       fromEntityId: "automation.a",
       user: anna,
     });
+  });
+
+  it("asks about the names of a new one's trigger formulas with the recipe alone (Fund 86)", async () => {
+    const { controller, names } = setup();
+
+    await expect(controller.nameCheck({ recipe })).resolves.toEqual({
+      unknownName: null,
+      nameHints: [],
+    });
+    expect(names.names).toHaveBeenCalledWith(recipe);
   });
 
   it("reads versions, the automations behind and one version by the query", async () => {

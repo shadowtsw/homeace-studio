@@ -1246,6 +1246,12 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   trigger's kind; `params.section`) when a trigger's formula reads a name HA does not know when it
   triggers, where it fails whatever the home's state (0.17.3, Fund 86 and 101); the same for `PUT`.
   HA silent: nothing is held back for it.
+- `POST /api/blueprints/own/names` `{ recipe }` → `{ unknownName, nameHints }` (200): what the names
+  in the trigger formulas of a new own blueprint mean before it is saved (0.17.3, Fund 86), as
+  `/own/plan` answers them for one in HA. `unknownName` (`{ name, path, kind }` or `null`) is what
+  `POST …/own` would refuse with `422 BLUEPRINT_TRIGGER_NAME_UNKNOWN`; `nameHints`
+  (`[{ name, path, kind, fails }]`) never stop saving. Same worker check and bridges as saving
+  (`422 BLUEPRINT_REFUSED`); HA silent answers nothing found. Nothing is saved.
 - `GET /api/blueprints/own/versions?domain&path` → `{ domain, path, versions: [{ number, at, note, user?,
   source?, path, users }], isTrimmedForSize, fileHash }`, oldest first. `fileHash`: the main file as HomeAce
   wrote it last, `null` when HA could not hand it back right after (0.17.1); a draft that goes on after

@@ -5,6 +5,7 @@ import { valueAt } from "@/core/blueprints/import/tree";
 import type { OwnVersionRow } from "@/services/blueprintsService";
 import type { UpdatePlan, UpdatePlanRow } from "@/types/ownPlan";
 
+import { nameNotice } from "./nameNotice";
 import { haHints, isStuck, type HaHint } from "./stuckRows";
 
 /**
@@ -179,7 +180,7 @@ export function valuesFor(
 }
 
 /** vue-i18n's `t`, as far as the notices need it (with a count for plurals). */
-type Translate = (key: string, params: Record<string, unknown>, plural?: number) => string;
+export type Translate = (key: string, params: Record<string, unknown>, plural?: number) => string;
 
 /**
  * Said before saving (owner 10.12.): the file holds something the draft is not based on (changed
@@ -222,13 +223,8 @@ export function planNotices({
       text: t("blueprints.versions.outsideUnreadable", {}),
     });
   }
-  const names = (plan.nameHints ?? []).map(({ name, fails }) =>
-    t(`blueprints.own.${fails ? "nameHintFails" : "nameHintEmpty"}`, { name }),
-  );
-  if (names.length > 0) {
-    const text = [...new Set(names)].join(" ");
-    notices.push({ kind: "names", icon: "mdi-information-outline", text });
-  }
+  const names = nameNotice({ hints: plan.nameHints ?? [], t });
+  if (names) notices.push(names);
   if (plan.dropping.length > 0) {
     const count = plan.dropping.length;
     notices.push({

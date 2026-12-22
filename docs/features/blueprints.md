@@ -1187,7 +1187,12 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   "Speichern" out with "Der Auslöser „Template“ liest „nobody_knows“. Das kennt Home Assistant beim
   Auslösen nicht, so würde die Automation nie starten." and `askSave` opens no dialog for it. The
   backend refuses it with `422 BLUEPRINT_TRIGGER_NAME_UNKNOWN` (`requireFinished`, `POST` and
-  `PUT …/own`); a new own blueprint only learns it from that answer, its page asks no plan. Other
+  `PUT …/own`). A new own blueprint, never saved yet, gets the same before the click (0.17.3, Fund
+  86 for a new one): its page (`OwnBlueprintNew`, `useOwnNewNames`) asks `POST …/own/names` a
+  moment after the last change (`OwnNamesService`: the worker check and bridges of saving, then
+  `nameCheck`), greys "Speichern" out through `useOwnBlocked` and shows the hints above the save
+  line (`OwnPlanNotices`, the same component as an own blueprint's notices); a click before the
+  answer asks once more first and saves nothing when a name stops it. Other
   trigger kinds bring names of their own (MQTT's `value_json`) and are left alone, and so is a
   trigger HA does not set up (Fund 100: `enabled` false; a formula or `!input` there is decided per
   automation, so it is not asked about either: rather miss a check than hold back what HA runs).

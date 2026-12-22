@@ -30,6 +30,7 @@
     </div>
 
     <div class="own-new__footer">
+      <OwnPlanNotices v-if="!isSaved" :notices="nameNotices" />
       <SaveFooter
         v-if="!isSaved"
         :is-saving="own.isSaving"
@@ -118,16 +119,16 @@ import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useOwnAdopt } from "@/composables/blueprints/useOwnAdopt";
 import { useOwnBlocked } from "@/composables/blueprints/useOwnBlocked";
 import { useOwnChangeWords } from "@/composables/blueprints/useOwnChangeWords";
+import { useOwnNewLeave } from "@/composables/blueprints/useOwnNewLeave";
+import { useOwnNewNames } from "@/composables/blueprints/useOwnNewNames";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
-import { CATEGORY_FILTER } from "@/constants/entries";
-import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
-import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import { ownFlowId } from "@/utils/blueprints/ownFlowId";
 
 import OwnIdentityCard from "./OwnIdentityCard.vue";
+import OwnPlanNotices from "./OwnPlanNotices.vue";
 import OwnSkippedNote from "./OwnSkippedNote.vue";
 import RecipeView from "../recipe/RecipeView.vue";
 
@@ -148,13 +149,10 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const own = useOwnBlueprintStore();
-const blueprints = useBlueprintsStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
-const studio = useStudioStore();
 const identity = useTemplateRef("identity");
 const marked = ref<string | null>(null);
-const isLeaving = ref(false);
 
 const current = computed(() => own.fresh);
 // Switching over after saving, and what the save line says about it before (G14 review, H3)
@@ -168,6 +166,12 @@ const title = computed(() => {
 const isSaved = computed(() => Boolean(current.value?.savedAs));
 /** Saved, also when changed on meanwhile: the save line is then the one of any own blueprint. */
 const isInHa = computed(() => Boolean(current.value?.target));
+const isKept = computed(() => isSaved.value || isInHa.value);
+const { isLeaving, leave, drop, done, openBlueprint } = useOwnNewLeave({
+  draft: current,
+  isKept,
+  back: (entityId) => emit("back", entityId),
+});
 const { noteText, changesNote, changesLabel } = useOwnChangeWords(current);
 
 const required = useRequiredFields(() => [
@@ -179,7 +183,9 @@ const required = useRequiredFields(() => [
   },
 ]);
 
-const blockedBy = useOwnBlocked(current);
+// A trigger formula reading a name HA does not know there: greyed out before the click (Fund 86)
+const { check: nameCheck, notices: nameNotices, allowsSave } = useOwnNewNames(current);
+const blockedBy = useOwnBlocked(current, nameCheck);
 
 // Another automation: nothing stays marked
 watch(
@@ -191,7 +197,7 @@ watch(
 
 async function save(): Promise<void> {
   const draft = current.value;
-  if (!draft || !required.check()) return;
+  if (!draft || !required.check() || !(await allowsSave())) return;
   try {
     await own.save(draft, { note: isInHa.value ? noteText.value : "" });
   } catch (error) {
@@ -200,32 +206,6 @@ async function save(): Promise<void> {
       tone: "error",
     });
   }
-}
-
-function leave(): void {
-  if (isSaved.value || isInHa.value) done();
-  else isLeaving.value = true;
-}
-
-function drop(): void {
-  isLeaving.value = false;
-  done();
-}
-
-function done(): void {
-  const entityId = current.value?.from.entityId ?? "";
-  own.dropFresh();
-  emit("back", entityId);
-}
-
-/** The new blueprint under "Blueprints → Eigene". */
-function openBlueprint(): void {
-  const target = current.value?.savedAs;
-  if (!target) return;
-  own.dropFresh();
-  blueprints.pick(target);
-  studio.selectCategory(CATEGORY_FILTER.blueprints);
-  studio.selectEntry(null);
 }
 </script>
 

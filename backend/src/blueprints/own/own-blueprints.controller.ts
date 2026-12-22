@@ -21,6 +21,7 @@ import {
   BlueprintRefQuery,
   CreateOwnBlueprintDto,
   MoveFlowDto,
+  OwnRecipeDto,
   PlanOwnVersionDto,
   OwnVersionQuery,
   RestoreCopyDto,
@@ -37,6 +38,8 @@ import type {
   UpdatePlan,
 } from "./own-blueprints.model";
 import { OwnBlueprintsService } from "./own-blueprints.service";
+import { OwnNamesService } from "./own-names.service";
+import type { NameCheck } from "../trigger-names";
 
 /** Own blueprints and their versions (docs/api.md, "Blueprints"). */
 @Controller(BLUEPRINTS_ROUTE)
@@ -44,6 +47,7 @@ export class OwnBlueprintsController {
   constructor(
     private readonly own: OwnBlueprintsService,
     private readonly restarts: OwnHistoryRestartService,
+    private readonly names: OwnNamesService,
   ) {}
 
   /** A new own blueprint from a recipe, at a free path in `homeace/`. */
@@ -100,6 +104,13 @@ export class OwnBlueprintsController {
       checkFlows: dto.checkFlows === true,
       user,
     });
+  }
+
+  /** A new own blueprint before saving: what the names in its trigger formulas mean (Fund 86). */
+  @Post("own/names")
+  @HttpCode(HttpStatus.OK)
+  nameCheck(@Body() dto: OwnRecipeDto): Promise<NameCheck> {
+    return this.names.names(dto.recipe);
   }
 
   /** Saves the next version; `stayOn` keep the version so far through its frozen copy. */

@@ -56,3 +56,6 @@ export type UpdatePlan = {
    */
   nameHints?: { name: string; path: string; kind: string; fails: boolean }[];
 };
+
+/** The names alone, for a new own blueprint before it is saved (`POST …/own/names`, Fund 86). */
+export type NameCheck = Required<Pick<UpdatePlan, "unknownName" | "nameHints">>;
