@@ -16,8 +16,9 @@ type KeepBeforeOptions = {
  * the newest version already holds this state. Never throws.
  *
  * @returns Whether the state before is kept as a closed version now. A write nobody waits for
- *   ("Angleichen", "Die letzten 20 merken") does not happen without it (Session 152, question 4);
- *   a save the user asked for goes on, there a failure only costs the version.
+ *   ("Angleichen", "Alle angleichen") does not happen without it (Session 152, question 4); what
+ *   the user asked for by name or by click (a rename, "Die letzten 20 merken", moving onto a
+ *   version) goes on, there a failure only costs the version.
  */
 export async function keepVersionBefore({
   versions,

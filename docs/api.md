@@ -1068,7 +1068,8 @@ The runs HA kept of an automation or script (`trace/list`, then `trace/get` for 
 
 `PUT /api/traces/:entityId/stored` `{ "count": 20 }` (1–50) writes `trace.stored_traces` into the flow's
 config, nothing else (`TRACES_KEPT`); `400 FLOW_NOT_EDITABLE` for flows outside automations.yaml /
-scripts.yaml.
+scripts.yaml. The state before is kept as a version of its own first, also within the ten minutes after
+a save in HomeAce (docs/features/versions.md); the write goes on when that fails.
 
 ## GET /api/messages?lang=de
 

@@ -57,7 +57,9 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
   the tab asks to open it again and the store logs no error (`tracesStore`, like `editorStore`).
 - "Die letzten 20 merken" (`MORE_RUNS`) only sets `trace.stored_traces` in the flow's config file
   (backend max `MAX_STORED_TRACES`). It is offered only for editable flows **without unsaved edits**
-  (saving the config would otherwise mix with the draft). Flows outside `automations.yaml` /
+  (saving the config would otherwise mix with the draft). The state before stays as a version of its
+  own (`keepVersionBefore`, docs/features/versions.md), so the way back is there also right after a
+  save in HomeAce. Flows outside `automations.yaml` /
   `scripts.yaml` → `FLOW_NOT_EDITABLE`.
 - New automations and scripts keep as many runs as set under Einstellungen → Bearbeiten → "Durchläufe
   merken" (`settings.storedTraces`, choices in `constants/traces.ts`). Right after creating, the same
