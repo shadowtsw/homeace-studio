@@ -3780,6 +3780,10 @@ const en: MessageSchema = {
       automation:
         "No run kept yet. The next time the automation triggers, this shows what happened.",
       script: "No run kept yet. The next time the script starts, this shows what happened.",
+      automationDisabled:
+        "No run kept. The automation is disabled: Home Assistant does not start it until you enable it again.",
+      scriptDisabled:
+        "No run kept. The script is disabled: Home Assistant does not start it until you enable it again.",
     },
     keep: {
       automation: "Home Assistant keeps the last {count} runs of this automation.",

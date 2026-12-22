@@ -992,6 +992,11 @@ The runs HA kept of an automation or script (`trace/list`, then `trace/get` for 
 - `start.by`: `trigger`, `user` (run by hand), `flow` (started by another automation or script).
 - `storedTraces`: the config's `trace.stored_traces`, HA's default 5.
 - Other kinds, and flows without an `id` / key (HA keeps no runs for them): `runs: []`.
+- A flow disabled in HA (registry `disabled_by`): HA does not hand out its config, but still has the runs
+  it made before (seen on 2026.12.3, `trace/list` and `trace/get`). They are listed, with
+  `storedTraces` from its file (0.17.3, Fund 110; before: `500`).
+- `404 FLOW_GONE` (`params.entityId`) when HA does not find the flow and it is not disabled: deleted, or
+  for a moment while HA reloads it. Never a `500` for that.
 
 `PUT /api/traces/:entityId/stored` `{ "count": 20 }` (1–50) writes `trace.stored_traces` into the flow's
 config, nothing else (`TRACES_KEPT`); `400 FLOW_NOT_EDITABLE` for flows outside automations.yaml /

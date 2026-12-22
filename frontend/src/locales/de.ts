@@ -3847,6 +3847,10 @@ export default {
         "Noch kein Durchlauf gespeichert. Sobald die Automation das nächste Mal auslöst, steht hier, was passiert ist.",
       script:
         "Noch kein Durchlauf gespeichert. Sobald das Skript das nächste Mal startet, steht hier, was passiert ist.",
+      automationDisabled:
+        "Kein Durchlauf gespeichert. Die Automation ist deaktiviert: Home Assistant startet sie nicht, bis du sie wieder aktivierst.",
+      scriptDisabled:
+        "Kein Durchlauf gespeichert. Das Skript ist deaktiviert: Home Assistant startet es nicht, bis du es wieder aktivierst.",
     },
     keep: {
       automation: "Home Assistant merkt sich die letzten {count} Durchläufe dieser Automation.",

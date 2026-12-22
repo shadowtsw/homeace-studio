@@ -3824,6 +3824,10 @@ const es: MessageSchema = {
         "Todavía no hay ninguna ejecución guardada. La próxima vez que se desencadene la automatización, aquí verás qué pasó.",
       script:
         "Todavía no hay ninguna ejecución guardada. La próxima vez que se inicie el script, aquí verás qué pasó.",
+      automationDisabled:
+        "No hay ninguna ejecución guardada. La automatización está desactivada: Home Assistant no la inicia hasta que la vuelvas a activar.",
+      scriptDisabled:
+        "No hay ninguna ejecución guardada. El script está desactivado: Home Assistant no lo inicia hasta que lo vuelvas a activar.",
     },
     keep: {
       automation: "Home Assistant guarda las últimas {count} ejecuciones de esta automatización.",

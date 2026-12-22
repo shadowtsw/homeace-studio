@@ -3871,6 +3871,10 @@ const fr: MessageSchema = {
         "Aucune exécution conservée pour l'instant. Au prochain déclenchement de l'automatisation, vous verrez ici ce qui s'est passé.",
       script:
         "Aucune exécution conservée pour l'instant. Au prochain lancement du script, vous verrez ici ce qui s'est passé.",
+      automationDisabled:
+        "Aucune exécution conservée. L'automatisation est désactivée : Home Assistant ne la lance pas tant que vous ne la réactivez pas.",
+      scriptDisabled:
+        "Aucune exécution conservée. Le script est désactivé : Home Assistant ne le lance pas tant que vous ne le réactivez pas.",
     },
     keep: {
       automation:
