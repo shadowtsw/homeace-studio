@@ -30,6 +30,15 @@ const NOT_WRITTEN_TOAST: Partial<Record<string, string>> = {
 };
 
 /**
+ * The name a file keeps that HomeAce cannot write, for the hint before and the toast after a rename;
+ * null when none is known. From YAML, HA may have loaded no name (a helper without `name`): none is
+ * claimed then.
+ */
+export function keptName(read: NameInFileState, entryName: string): string | null {
+  return read.reason === "yaml" ? read.alias : (read.alias ?? entryName);
+}
+
+/**
  * The name in the entry's own file for the name field under "Eigenschaften" (0.17.3, question 4),
  * read from the backend's one decision (`GET /entries/:id/name-in-file`), again after each rename.
  * "Angleichen" writes it the same way as the check-up card. `typed` is the name in the field.
@@ -66,15 +75,14 @@ export function useNameInFile(entry: Ref<Entry>, typed: Ref<string>): NameInFile
 
   watch(() => [entry.value.entityId, entry.value.name], load, { immediate: true });
 
-  /**
-   * Only where HA does not let HomeAce write a flow's file, as before 0.17.3; a scene or helper
-   * from YAML gets no hint here (question to the owner).
-   */
+  /** Where HomeAce cannot write the file: a flow elsewhere, and a scene or helper from YAML. */
   const keptHint = computed(() => {
     const read = state.value;
     if (read?.status !== "kept") return undefined;
-    const alias = read.alias ?? entry.value.name;
+    const alias = keptName(read, entry.value.name);
+    if (alias === null) return undefined;
     if (read.reason === "number") return t("detail.nameStaysInFileNumber", { alias });
+    if (read.reason === "yaml") return t("detail.nameStaysInYaml", { alias });
     return read.reason === "outside" ? t("detail.nameStaysInFile", { alias }) : undefined;
   });
 

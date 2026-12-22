@@ -97,6 +97,18 @@ describe("EntryEditForm: the name field says before saving when the file keeps i
     expect(text).not.toContain("Steht nicht in");
   });
 
+  it("says the same for a scene or helper from YAML, without the reason of a flow (question 6)", async () => {
+    const text = await hint(state({ status: "kept", reason: "yaml", alias: "Abend" }));
+
+    expect(text).toBe(
+      "Umbenennen ändert nur den Namen in Home Assistant, in der YAML-Datei bleibt „Abend“.",
+    );
+  });
+
+  it("claims no name where Home Assistant loaded none from YAML", async () => {
+    expect(await hint(state({ status: "kept", reason: "yaml", alias: null }))).toBe("");
+  });
+
   it("asks the backend for this entry", async () => {
     await mountWith(state({}));
 
