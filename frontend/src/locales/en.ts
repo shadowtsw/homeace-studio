@@ -3944,6 +3944,7 @@ const en: MessageSchema = {
     undo: "Undo",
     undone: "Undone",
     renamedEntry: "Renamed to “{name}”",
+    renamedKeepsFile: "Renamed. The YAML file keeps “{alias}”.",
     nameAligned: "Name in the file aligned: “{name}”",
     nameAlignChanged: "Not aligned: the name or the file changed in the meantime.",
     nameAlignKept: "Not aligned: HomeAce Studio does not write this file.",

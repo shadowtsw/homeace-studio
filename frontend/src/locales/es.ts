@@ -3990,6 +3990,7 @@ const es: MessageSchema = {
     undo: "Deshacer",
     undone: "Deshecho",
     renamedEntry: "Renombrado como “{name}”",
+    renamedKeepsFile: "Renombrado. El archivo YAML mantiene “{alias}”.",
     nameAligned: "Nombre igualado en el archivo: «{name}»",
     nameAlignChanged: "No igualado: el nombre o el archivo cambió entretanto.",
     nameAlignKept: "No igualado: HomeAce Studio no escribe este archivo.",

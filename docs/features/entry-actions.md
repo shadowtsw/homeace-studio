@@ -58,7 +58,10 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   „…“. · Angleichen" (`NameInFileLine.vue`, the pattern of `EntityIdField`'s suggestion); a click writes
   the entry's name into the file (`POST /api/entries/align-names`, the writing of a rename, a version
   with it) and reads again. Nothing where HomeAce may not write the file. Unsaved edits of the flow stay
-  and go on from the new alias (`useEntryDrafts.followName`). A block that calls a script directly (`action: script.<key>`)
+  and go on from the new alias (`useEntryDrafts.followName`). Renamed in the title or the list (no field
+  to show a hint before), the toast says it instead (0.17.3, question 5): „Umbenannt. In der YAML-Datei
+  bleibt „…“." (`toast.renamedKeepsFile`, `composables/actions/useRenameToast.ts`, the same decision,
+  asked before the rename; only for automations and scripts, unreadable = the old toast). A block that calls a script directly (`action: script.<key>`)
   shows the script's name now, not HA's alias from the catalog (`genericBlock`; `lookups.entityNames`
   also knows a script by its key and every entry by the list's name).
 - **Entity ID:** the dialog lists every reference first (flows with a count, members of scenes and

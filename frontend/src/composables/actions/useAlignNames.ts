@@ -35,6 +35,14 @@ export function useAlignNames(): AlignNames {
   const checkup = useCheckupStore();
   const progress = ref<AlignProgress | null>(null);
 
+  /** Unsaved edits of a flow whose file now says its name go on from that name. */
+  function followNames({ part, answer }: { part: AlignItem[]; answer: AlignResult[] }): void {
+    for (const { entityId, result } of answer) {
+      const name = part.find((item) => item.entityId === entityId)?.name;
+      if (result === "written" && name) entryDrafts.followName({ entityId, name });
+    }
+  }
+
   async function align(items: AlignItem[]): Promise<AlignRun> {
     const results: AlignResult[] = [];
     progress.value = { done: 0, total: items.length };
@@ -43,10 +51,7 @@ export function useAlignNames(): AlignNames {
         const part = items.slice(start, start + ALIGN_NAMES_MAX);
         const answer = await alignNames(part);
         results.push(...answer);
-        for (const { entityId, result } of answer) {
-          const name = part.find((item) => item.entityId === entityId)?.name;
-          if (result === "written" && name) entryDrafts.followName({ entityId, name });
-        }
+        followNames({ part, answer });
         progress.value = { done: results.length, total: items.length };
         // HA was lost on the way: the next parts would only fail too
         if (answer.some((row) => row.result === "notTried")) break;

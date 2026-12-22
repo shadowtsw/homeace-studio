@@ -4013,6 +4013,7 @@ export default {
     undo: "Rückgängig",
     undone: "Rückgängig gemacht",
     renamedEntry: "Umbenannt in „{name}“",
+    renamedKeepsFile: "Umbenannt. In der YAML-Datei bleibt „{alias}“.",
     nameAligned: "Name in der Datei angeglichen: „{name}“",
     nameAlignChanged: "Nicht angeglichen: Name oder Datei haben sich inzwischen geändert.",
     nameAlignKept: "Nicht angeglichen: Diese Datei schreibt HomeAce Studio nicht.",

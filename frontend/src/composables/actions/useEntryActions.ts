@@ -16,6 +16,7 @@ import { goesToTrash } from "@/utils/entries/entryActions";
 
 import { useDuplicateEntry, type DuplicateEntry } from "./useDuplicateEntry";
 import { useRenameId } from "./useRenameId";
+import { useRenameToast } from "./useRenameToast";
 
 type EntryActions = DuplicateEntry & {
   isBusy: Ref<boolean>;
@@ -64,6 +65,7 @@ export function useEntryActions(): EntryActions {
   const toasts = useToastStore();
   const entryDrafts = useEntryDrafts();
   const { renameId } = useRenameId();
+  const renameToast = useRenameToast();
   const duplication = useDuplicateEntry({ run });
 
   const isBusy = ref(false);
@@ -153,6 +155,7 @@ export function useEntryActions(): EntryActions {
 
   async function rename({ entry, name }: { entry: Entry; name: string }): Promise<void> {
     const previous = entry.name;
+    const toastText = await renameToast.prepare(entry);
     const isDone = await run({
       action: () => entriesStore.updateEntry({ entityId: entry.entityId, changes: { name } }),
     });
@@ -160,7 +163,7 @@ export function useEntryActions(): EntryActions {
     entryDrafts.followName({ entityId: entry.entityId, name });
 
     toasts.show({
-      text: t("toast.renamedEntry", { name }),
+      text: toastText(name),
       tone: "success",
       undo: () => {
         void run({

@@ -4014,6 +4014,7 @@ const ru: MessageSchema = {
     undo: "Отменить",
     undone: "Отменено",
     renamedEntry: "Переименовано в «{name}»",
+    renamedKeepsFile: "Переименовано. В файле YAML остаётся «{alias}».",
     nameAligned: "Имя в файле выровнено: «{name}»",
     nameAlignChanged: "Не выровнено: имя или файл тем временем изменились.",
     nameAlignKept: "Не выровнено: HomeAce Studio не записывает этот файл.",
