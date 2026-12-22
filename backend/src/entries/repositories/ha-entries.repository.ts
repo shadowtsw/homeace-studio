@@ -16,7 +16,12 @@ import { mapToEntries } from "../entry.mapper";
 import type { Entry, EntryDetails } from "../entry.model";
 import { hasOwnName } from "../names/name-in-file";
 import { userFlag } from "../registry-changes";
-import type { EntryRepository, UpdateEntryOptions, CallServiceOptions } from "./entry.repository";
+import type {
+  CallServiceOptions,
+  EntryNames,
+  EntryRepository,
+  UpdateEntryOptions,
+} from "./entry.repository";
 import { SWITCH_AS_INTEGRATION } from "../../helpers/switch-as/switch-as-kinds";
 import { TEMPLATE_INTEGRATION } from "../../helpers/templates/template-kinds";
 
@@ -116,9 +121,12 @@ export class HaEntriesRepository implements EntryRepository {
     };
   }
 
-  async findOwnName(entityId: string): Promise<string | null> {
-    const name = (await this.findRegistered(entityId))?.name;
-    return hasOwnName(name) ? name : null;
+  async findNames(entityId: string): Promise<EntryNames> {
+    const entry = await this.findRegistered(entityId);
+    return {
+      ownName: hasOwnName(entry?.name) ? entry.name : null,
+      loadedName: hasOwnName(entry?.original_name) ? entry.original_name : null,
+    };
   }
 
   /** One entry of HA's registry as it is now; null when HA has none for the entity. */

@@ -124,11 +124,12 @@ Changes what HA keeps in its entity registry. Every field is optional; missing o
 `entries/names/name-in-file.ts`, the one place that decides it): `differs` when the entry's own file says
 another name (`alias`) and HomeAce may write it ("Angleichen"); `same`; `kept` when HA does not let HomeAce
 write it, `reason` `outside` (a flow outside automations.yaml / scripts.yaml, `alias` = the one HA runs),
-`number` (a flow with a number HomeAce could only save rounded) or `yaml` (a scene or helper from YAML,
-`alias` unknown); `none` when the entry keeps no name of its own (config-entry helpers, scenes of
+`number` (a flow with a number HomeAce could only save rounded) or `yaml` (a scene or helper from YAML:
+nothing reads that file, so `alias` is the name HA loaded from it last, the registry's `original_name`,
+or null when HA loaded none); `none` when the entry keeps no name of its own (config-entry helpers, scenes of
 integrations) or none is written in its file. Read from the file, also for a flow disabled in HA; never
 from on/off. A file is only ever behind the name the user gave the entry in HA's registry
-(`EntryRepository.findOwnName`): without one the entry shows the name HA loaded from the file, and a
+(`EntryRepository.findNames`): without one the entry shows the name HA loaded from the file, and a
 file that says another name was changed by hand and is the newer one, so the answer is `same` and
 nothing is offered (the condition of the check-up card; Session 151, note B). `400 ENTRY_NOT_IN_REGISTRY` for YAML-only entities.
 

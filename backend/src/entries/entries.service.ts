@@ -110,7 +110,7 @@ export class EntriesService {
    */
   async nameInFile(entityId: string): Promise<NameInFileState> {
     const entry = await this.requireRegistered(entityId);
-    return this.names.read({ ...entry, ownName: await this.entries.findOwnName(entityId) });
+    return this.names.read({ ...entry, ...(await this.entries.findNames(entityId)) });
   }
 
   /**

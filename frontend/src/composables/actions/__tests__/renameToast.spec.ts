@@ -84,12 +84,46 @@ describe("renaming in the title or the list: what the file keeps (0.17.3, questi
     expect(texts).toEqual(["Umbenannt in „Eingang aus“"]);
   });
 
-  it("does not ask about helpers, whose name HA keeps in its own store", async () => {
-    const helper = { ...script, entityId: "input_boolean.flur", kind: "helper" } as Entry;
-
-    await renameAndRead({ status: "kept", alias: "Flur", reason: "yaml" }, helper);
+  it("does not ask about an entry outside HA's registry: it cannot be renamed there", async () => {
+    await renameAndRead(null, { ...script, isInRegistry: false } as Entry);
 
     expect(fetchNameInFile).not.toHaveBeenCalled();
+  });
+});
+
+describe("renaming a scene or helper from YAML (0.17.3, Session 147 question 3)", () => {
+  const scene = { ...script, entityId: "scene.abend", name: "Abend", kind: "scene" } as Entry;
+  const helper = {
+    ...script,
+    entityId: "input_boolean.flur",
+    name: "Flur",
+    kind: "helper",
+  } as Entry;
+
+  it("says the YAML file keeps the name of a scene from a package", async () => {
+    const texts = await renameAndRead({ status: "kept", alias: "Abend", reason: "yaml" }, scene);
+
+    expect(fetchNameInFile).toHaveBeenCalledWith(scene.entityId);
+    expect(texts).toEqual(["Umbenannt. In der YAML-Datei bleibt „Abend“."]);
+  });
+
+  it("the same for a helper from configuration.yaml, without asking whether it runs", async () => {
+    const texts = await renameAndRead({ status: "kept", alias: "Flur", reason: "yaml" }, helper);
+
+    expect(texts).toEqual(["Umbenannt. In der YAML-Datei bleibt „Flur“."]);
+    expect(fetchRunning).not.toHaveBeenCalled();
+  });
+
+  it("stays the old toast where HA knows no name of the file: none is claimed", async () => {
+    const texts = await renameAndRead({ status: "kept", alias: null, reason: "yaml" }, scene);
+
+    expect(texts).toEqual(["Umbenannt in „Eingang aus“"]);
+  });
+
+  it("stays the old toast for a helper in HA's own store, which takes the name", async () => {
+    const texts = await renameAndRead({ status: "same", alias: "Flur", reason: null }, helper);
+
+    expect(texts).toEqual(["Umbenannt in „Eingang aus“"]);
   });
 });
 

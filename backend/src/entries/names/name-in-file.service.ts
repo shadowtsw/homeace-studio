@@ -36,8 +36,11 @@ export type AlignOutcome = "written" | "same" | "changed" | "kept";
 
 export type NameEntry = Pick<Entry, "entityId" | "kind" | "isIntegrationScene">;
 
-/** An entry with the name the user gave it in HA's registry (null: none, see `nameInFileState`). */
-export type OwnNamedEntry = NameEntry & { ownName: string | null };
+/**
+ * An entry with the name the user gave it in HA's registry (null: none, see `nameInFileState`), and
+ * where known the name HA loaded from its file last.
+ */
+export type OwnNamedEntry = NameEntry & { ownName: string | null; loadedName?: string | null };
 
 type WriteOptions = { entry: NameEntry; name: string };
 
@@ -83,7 +86,7 @@ export class NameInFileService {
   /** Whether the name in the file differs from the entry's own, and whether HomeAce may write it. */
   async read(entry: OwnNamedEntry): Promise<NameInFileState> {
     const { file } = await this.locate(entry);
-    return nameInFileState({ ownName: entry.ownName, file });
+    return nameInFileState({ ownName: entry.ownName, loadedName: entry.loadedName, file });
   }
 
   /** Writes `name` into the entry's own config; HA reloads the entry like after any save there. */

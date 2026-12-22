@@ -31,7 +31,8 @@ function setUp(entries: Entry[], align: NameInFileService["align"]) {
   const service = new AlignNamesService(
     {
       findAll: () => Promise.resolve(entries),
-      findOwnName: (entityId: string) => Promise.resolve(ownNames.get(entityId) ?? null),
+      findNames: (entityId: string) =>
+        Promise.resolve({ ownName: ownNames.get(entityId) ?? null, loadedName: null }),
     } as unknown as EntryRepository,
     names as unknown as NameInFileService,
     gate,

@@ -40,7 +40,7 @@ function setup(entries: Entry[], overlayData: Overlay = structuredClone(EMPTY_OV
     Promise.resolve(entries.find((item) => item.entityId === entityId) ?? null),
   );
   const findDetails = jest.fn().mockResolvedValue({ aliases: ["Licht draußen"] });
-  const findOwnName = jest.fn().mockResolvedValue(null);
+  const findNames = jest.fn().mockResolvedValue({ ownName: null, loadedName: null });
   const hasArea = jest.fn((areaId: string) => Promise.resolve(areaId === "kitchen"));
   const repository: EntryRepository = {
     findAll,
@@ -48,7 +48,7 @@ function setup(entries: Entry[], overlayData: Overlay = structuredClone(EMPTY_OV
     update,
     callService,
     findDetails,
-    findOwnName,
+    findNames,
     hasArea,
   };
   const overlay = {
@@ -79,7 +79,7 @@ function setup(entries: Entry[], overlayData: Overlay = structuredClone(EMPTY_OV
     findAll,
     findOne,
     findDetails,
-    findOwnName,
+    findNames,
     write,
     read,
     gate,
@@ -390,16 +390,20 @@ describe("EntriesService", () => {
   });
 
   it("asks for the name in the file with the name the user gave the entry in the registry", async () => {
-    const { service, findOwnName, read } = setup([entry({ name: "Geladener Name" })]);
+    const { service, findNames, read } = setup([entry({ name: "Geladener Name" })]);
 
     await service.nameInFile("script.example");
-    findOwnName.mockResolvedValueOnce("Eigener Name");
+    findNames.mockResolvedValueOnce({ ownName: "Eigener Name", loadedName: "Geladener Name" });
     await service.nameInFile("script.example");
 
     expect(read.mock.calls.map(([asked]) => (asked as { ownName: unknown }).ownName)).toEqual([
       null,
       "Eigener Name",
     ]);
+    // What a scene or helper from YAML keeps in its file (Session 147 question 3)
+    expect(read).toHaveBeenLastCalledWith(
+      expect.objectContaining({ loadedName: "Geladener Name" }),
+    );
   });
 
   it("reads the details of one entry without loading every entry", async () => {

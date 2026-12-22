@@ -94,7 +94,7 @@ export class AlignNamesService {
   }): Promise<AlignOutcome> {
     if (!entry?.isInRegistry) return Promise.resolve("changed");
     const run = async (): Promise<AlignOutcome> => {
-      const ownName = await this.entries.findOwnName(entry.entityId);
+      const ownName = (await this.entries.findNames(entry.entityId)).ownName;
       if (ownName !== item.name) return "changed";
       return this.names.align({ entry: { ...entry, ownName }, alias: item.alias });
     };

@@ -49,6 +49,39 @@ describe("nameInFileState (one place decides whether the name in the file differ
       reason: null,
     });
   });
+
+  it("names what a scene or helper from YAML keeps: the name HA loaded from its file", () => {
+    const file = { isWritable: false, alias: null, reason: "yaml" } as const;
+
+    expect(nameInFileState({ ownName: "Abendlicht", loadedName: "Abend", file })).toEqual({
+      status: "kept",
+      alias: "Abend",
+      reason: "yaml",
+    });
+    // HA loaded none (a YAML helper without `name`): no name is claimed
+    expect(nameInFileState({ ownName: "Abendlicht", loadedName: null, file })).toEqual({
+      status: "kept",
+      alias: null,
+      reason: "yaml",
+    });
+  });
+
+  it("takes the loaded name only there: a file HomeAce read says its own name", () => {
+    expect(
+      nameInFileState({
+        ownName: "Eingang aus",
+        loadedName: "Geladen",
+        file: { isWritable: false, alias: "Flur aus", reason: "outside" },
+      }).alias,
+    ).toBe("Flur aus");
+    expect(
+      nameInFileState({
+        ownName: "Eingang aus",
+        loadedName: "Geladen",
+        file: { isWritable: true, alias: "Flur aus" },
+      }),
+    ).toEqual({ status: "differs", alias: "Flur aus", reason: null });
+  });
 });
 
 describe("nameCandidates (which files are worth reading)", () => {

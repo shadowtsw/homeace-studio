@@ -43,11 +43,27 @@ describe("HaEntriesRepository", () => {
 
   it("reads the name the user gave an entry; none for HA's default name or an unknown entity", async () => {
     const repository = setup();
+    const ownName = async (entityId: string) => (await repository.findNames(entityId)).ownName;
 
-    expect(await repository.findOwnName("input_boolean.guest_mode")).toBeNull();
+    expect(await ownName("input_boolean.guest_mode")).toBeNull();
     await repository.update({ entityId: "input_boolean.guest_mode", changes: { name: "Besuch" } });
-    expect(await repository.findOwnName("input_boolean.guest_mode")).toBe("Besuch");
-    expect(await repository.findOwnName("input_boolean.gibt_es_nicht")).toBeNull();
+    expect(await ownName("input_boolean.guest_mode")).toBe("Besuch");
+    expect(await ownName("input_boolean.gibt_es_nicht")).toBeNull();
+  });
+
+  it("reads beside it the name HA loaded from the entry's file, which a rename leaves", async () => {
+    const repository = setup();
+    const before = await repository.findNames("input_boolean.guest_mode");
+
+    await repository.update({ entityId: "input_boolean.guest_mode", changes: { name: "Besuch" } });
+    const after = await repository.findNames("input_boolean.guest_mode");
+
+    expect(typeof before.loadedName).toBe("string");
+    expect(after).toEqual({ ownName: "Besuch", loadedName: before.loadedName });
+    expect(await repository.findNames("input_boolean.gibt_es_nicht")).toEqual({
+      ownName: null,
+      loadedName: null,
+    });
   });
 
   it("hides and disables as the user; a disabled entity loses its state until enabled", async () => {

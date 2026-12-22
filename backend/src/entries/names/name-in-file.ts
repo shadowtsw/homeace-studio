@@ -51,18 +51,27 @@ export type NameInFileState = {
  * that says another name then was changed by hand and is the newer one, never to be overwritten
  * with the loaded name (Session 151, note B). The card and the field share this condition.
  *
+ * `loadedName` is the name HA loaded from the entry's file last (the registry's `original_name`).
+ * It stands in for the file only where nothing can read that file: a scene or helper from YAML
+ * (`yaml`), so the rename can say which name stays there (Session 147 question 3).
+ *
  * @example nameInFileState({ ownName: "Eingang aus", file: { isWritable: true, alias: "Flur aus" } })
  *   // { status: "differs", alias: "Flur aus", reason: null }
  */
 export function nameInFileState({
   ownName,
+  loadedName = null,
   file,
 }: {
   ownName: string | null;
+  loadedName?: string | null;
   file: FileName;
 }): NameInFileState {
   if (file === null) return { status: "none", alias: null, reason: null };
-  if (!file.isWritable) return { status: "kept", alias: file.alias, reason: file.reason };
+  if (!file.isWritable) {
+    const isUnread = file.alias === null && file.reason === NAME_KEPT_REASON.yaml;
+    return { status: "kept", alias: isUnread ? loadedName : file.alias, reason: file.reason };
+  }
   if (file.alias === null) return { status: "none", alias: null, reason: null };
   const isBehind = hasOwnName(ownName) && file.alias !== ownName;
   return { status: isBehind ? "differs" : "same", alias: file.alias, reason: null };
