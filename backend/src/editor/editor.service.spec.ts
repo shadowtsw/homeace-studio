@@ -50,6 +50,7 @@ function setup(overrides: Partial<EditorRepository> = {}) {
     loadCatalogSources,
     loadConfig,
     fillBlueprint: jest.fn().mockResolvedValue({}),
+    reloadFlows: jest.fn().mockResolvedValue(undefined),
     loadStates: jest
       .fn()
       .mockResolvedValue([

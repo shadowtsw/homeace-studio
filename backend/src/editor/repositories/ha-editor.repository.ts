@@ -17,6 +17,7 @@ import type {
   FindEntityIdOptions,
   LoadCategoryIdOptions,
   LoadDeviceWordsOptions,
+  ReloadFlowsOptions,
 } from "./editor.repository";
 
 const TRANSLATION_CATEGORY = {
@@ -41,6 +42,9 @@ const REST_PATH: Record<FlowKind, string> = {
   [FLOW_KIND.automation]: HA_REST_PATH.automationConfig,
   [FLOW_KIND.script]: HA_REST_PATH.scriptConfig,
 };
+
+/** `automation.reload` / `script.reload`. */
+const FLOW_RELOAD_SERVICE = "reload";
 
 @Injectable()
 export class HaEditorRepository implements EditorRepository {
@@ -99,6 +103,17 @@ export class HaEditorRepository implements EditorRepository {
     });
 
     return answer.substituted_config;
+  }
+
+  async reloadFlows({ kind, uniqueId }: ReloadFlowsOptions): Promise<void> {
+    await this.ha.call({
+      type: HA_COMMAND.callService,
+      payload: {
+        domain: kind,
+        service: FLOW_RELOAD_SERVICE,
+        ...(uniqueId ? { service_data: { id: uniqueId } } : {}),
+      },
+    });
   }
 
   loadStates(): Promise<HaState[]> {

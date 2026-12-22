@@ -47,6 +47,13 @@ export const FLOW_KIND = {
 
 export type FlowKind = (typeof FLOW_KIND)[keyof typeof FLOW_KIND];
 
+/**
+ * What enabling an automation or script came to (Fund 112): `done`, HA reloaded for it and has set
+ * it up; `pending`, HA did not (the entry is enabled, but only there once HA reloads).
+ */
+export const FLOW_SET_UP = { done: "done", pending: "pending" } as const;
+export type FlowSetUpResult = (typeof FLOW_SET_UP)[keyof typeof FLOW_SET_UP];
+
 /** The blueprint a flow is made from (`use_blueprint`), as stored. */
 export type BlueprintUse = {
   kind: FlowKind;

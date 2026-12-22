@@ -3968,6 +3968,19 @@ const en: MessageSchema = {
     orderSaved: "Order saved, only in HomeAce Studio",
     orderReset: "Folders alphabetical again",
     disabled: "“{name}” disabled",
+    enabledFlow: {
+      automation: "Enabled. Home Assistant reloaded the automation for it.",
+      script: "Enabled. Home Assistant reloaded its scripts for it.",
+    },
+    enabledFlowPending: {
+      automation:
+        "Enabled, but Home Assistant has not loaded the automation yet. Reload the automations in Home Assistant, then it is there.",
+      script:
+        "Enabled, but Home Assistant has not loaded the script yet. Reload the scripts in Home Assistant, then it is there.",
+    },
+    enabledFlows: "Home Assistant reloaded the enabled automations and scripts for it.",
+    enabledFlowsPending:
+      "Not all enabled automations and scripts are loaded yet: reload them in Home Assistant.",
     findingIgnored: "Will not be reported again",
     movedMany: "Moved one entry to {path} | Moved {count} entries to {path}",
     movedOutMany: "Took one entry out of its folder | Took {count} entries out of their folders",

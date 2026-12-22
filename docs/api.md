@@ -110,6 +110,17 @@ Changes what HA keeps in its entity registry. Every field is optional; missing o
   files, a flow with a number HomeAce could only save rounded, config-entry helpers (group, template,
   "Schalter als …": HA keeps no other name for them). A blank name leaves the config alone. Refused
   there, nothing is changed.
+- `isDisabled: false` on an automation or script that was disabled sets it up at once (0.17.3,
+  Fund 112): HA does that only when it reloads, until then the entity is "unavailable" and
+  `automation/config` / `script/config` do not know it. After the registry write HomeAce calls
+  `automation.reload` with the `id` of this automation (HA sets up only that one; all of them when HA
+  refuses the field) or `script.reload` (scripts know no narrower way) and asks up to 5 s whether HA
+  hands out its config (`editor/flow-set-up.ts`). The answer then carries `flowSetUp`: `"done"`, or
+  `"pending"` when HA did not reload or has not set it up (the entry stays enabled, nothing is taken
+  back, the toast says what to do). Nothing of this depends on on / off or any live state: it follows
+  the registry (`disabled_by` before the write). Measured on HA 2026.12.3 (Session 149): no reload
+  ends a run of another automation or script; `script.reload` also takes over what was changed in
+  scripts.yaml by hand since the last load, and a script changed that way ends its run.
 - `aliases` (up to 20) replace the list; they are trimmed, blanks dropped, each name kept once
   (ignoring case).
 - `isHidden` / `isDisabled` set `hidden_by` / `disabled_by` to `user` or back to `null`. HA does not load
@@ -389,8 +400,10 @@ of a lock or an alarm panel.
   `integration`, `device`, `config_entry`, `other` or `null`. `hasOwnName` is an estimate (HA's answer
   decides); `deviceEntityCount` counts the entities of the device that follow its area.
 - `PATCH /api/entities/:entityId` with any of `{ name, icon, areaId, labelIds, aliases, isHidden,
-  isDisabled, deviceClass }` (`null` goes back to HA's) → `{ properties, reloadDelay, requiresRestart }`,
-  message `ENTRY_UPDATED`. `deviceClass` only from `deviceClassChoices` (HA's groups: a door can become a
+  isDisabled, deviceClass }` (`null` goes back to HA's) → `{ properties, reloadDelay, requiresRestart,
+  flowSetUp }`, message `ENTRY_UPDATED`. `flowSetUp` is `"done"` / `"pending"` after an automation or
+  script was enabled here (the same set-up as `PATCH /api/entries/:entityId`, `entities/entity-enabling.ts`),
+  else `null`; a result of `POST /api/entities/bulk` carries it the same way. `deviceClass` only from `deviceClassChoices` (HA's groups: a door can become a
   window, not a smoke detector). A new entity ID goes through `POST /api/entries/:entityId/rename`.
 - `PATCH /api/entities/:entityId/display` with `{ unit, precision }`: the unit only from `unitChoices`
   (sensors and numbers with a device class, HA's `*/device_class_convertible_units`; HA 2025.8 has no

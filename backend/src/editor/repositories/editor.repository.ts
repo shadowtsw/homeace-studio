@@ -36,6 +36,12 @@ export type FillBlueprintOptions = {
   input: Record<string, unknown>;
 };
 
+export type ReloadFlowsOptions = {
+  kind: FlowKind;
+  /** Automations only: sets up just the one with this `id` and leaves every other one alone. */
+  uniqueId?: string;
+};
+
 export type FindEntityIdOptions = {
   kind: FlowKind;
   key: string;
@@ -56,6 +62,11 @@ export interface EditorRepository {
    * (`blueprint/substitute`). Only for a flow HA has not set up: `loadConfig` has it filled in.
    */
   fillBlueprint(options: FillBlueprintOptions): Promise<Record<string, unknown>>;
+  /**
+   * Lets HA load its automations or scripts from the files again (`<kind>.reload`): what was enabled
+   * in the registry or changed in a file is only set up then. Runs of unchanged flows go on.
+   */
+  reloadFlows(options: ReloadFlowsOptions): Promise<void>;
   loadStates(): Promise<HaState[]>;
   /** The registry entries of these entities, by entity ID; null for those that have none. */
   loadRegistryEntries(entityIds: string[]): Promise<Record<string, HaEntityRegistryEntry | null>>;

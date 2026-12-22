@@ -21,6 +21,23 @@ rows and the properties tab.
 Disabled entries have no state and cannot act (`supportsAction`). The header shows "deaktiviert" and an
 "Aktivieren" button instead.
 
+**Enabling an automation or script sets it up** (0.17.3, Fund 112). HA sets an enabled flow up only when
+it reloads; before, it stayed "unavailable" until the user reloaded in HA. Now the backend asks HA to
+reload right after the registry write (`backend/src/editor/flow-set-up.ts`: `automation.reload` with the
+`id` of the one automation, `script.reload` for a script) and waits until HA hands out the config. The
+toast says it, in the pattern of the entity toast "Aktiviert. Home Assistant lädt die Integration neu …":
+"Aktiviert. Home Assistant hat die Automation dafür neu geladen." / "… hat dafür seine Skripte neu
+geladen."; when HA did not load it (`flowSetUp: "pending"`), an error toast says to reload in HA
+(`utils/entries/enabledToast.ts`). No hint before the click and no "Läuft gerade": measured, no reload
+ends a run of another flow. Every way that enables goes through one of two routes, both set up:
+
+| Way | Route |
+| --- | --- |
+| "Aktivieren" in the detail header, the switch "Aktiviert" under "Eigenschaften" | `PATCH /api/entries/:id` (`EntriesService.update`) |
+| "Entitäten" view: the switch in the details, "Aktivieren" in the context menu | `PATCH /api/entities/:id` (`EntitiesService.update`) |
+| "Entitäten" view: several ticked, "Mehr …" → "Aktiviert" | `POST /api/entities/bulk` (one result each; the toast adds one sentence) |
+| "Zurückholen" from "Kürzlich gelöscht" | does not enable: a flow deleted while disabled comes back disabled |
+
 ## Where what lives
 
 | What | File |

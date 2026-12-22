@@ -6,6 +6,7 @@ import { FakeHa } from "../demo/fake-ha";
 import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
+import { flowSetUpStub } from "../editor/flow-set-up.stub";
 import { nameInFileStub } from "../entries/names/name-in-file.stub";
 import { FlowWriteGate } from "../editor/flow-write-gate";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
@@ -41,6 +42,7 @@ function setupWith(extra: DemoEntity[] = []) {
     new FlowRunsService(new HaFlowRunRepository(ha)),
     nameInFileStub(),
     new FlowWriteGate(),
+    flowSetUpStub(),
   );
   const editor = new HaEditorRepository(ha, new DemoHaRestService(fake));
   const snapshots = new HomeSnapshotService(

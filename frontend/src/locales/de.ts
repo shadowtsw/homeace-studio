@@ -4037,6 +4037,20 @@ export default {
     orderSaved: "Reihenfolge gespeichert, nur in HomeAce Studio",
     orderReset: "Ordner wieder alphabetisch",
     disabled: "„{name}“ deaktiviert",
+    /** Enabling an automation or script: HA reloads for it (Fund 112); `pending` when it did not. */
+    enabledFlow: {
+      automation: "Aktiviert. Home Assistant hat die Automation dafür neu geladen.",
+      script: "Aktiviert. Home Assistant hat dafür seine Skripte neu geladen.",
+    },
+    enabledFlowPending: {
+      automation:
+        "Aktiviert, aber Home Assistant hat die Automation noch nicht geladen. Lade in Home Assistant die Automationen neu, dann ist sie da.",
+      script:
+        "Aktiviert, aber Home Assistant hat das Skript noch nicht geladen. Lade in Home Assistant die Skripte neu, dann ist es da.",
+    },
+    enabledFlows: "Home Assistant hat die aktivierten Automationen und Skripte dafür neu geladen.",
+    enabledFlowsPending:
+      "Nicht alle aktivierten Automationen und Skripte sind schon geladen: Lade sie in Home Assistant neu.",
     findingIgnored: "Wird nicht mehr gemeldet",
     movedMany: "Ein Eintrag nach {path} verschoben | {count} Einträge nach {path} verschoben",
     movedOutMany: "Ein Eintrag aus dem Ordner genommen | {count} Einträge aus dem Ordner genommen",

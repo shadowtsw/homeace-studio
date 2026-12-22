@@ -4038,6 +4038,19 @@ const ru: MessageSchema = {
     orderSaved: "Порядок сохранён, только в HomeAce Studio",
     orderReset: "Папки снова по алфавиту",
     disabled: "Отключено: «{name}»",
+    enabledFlow: {
+      automation: "Включено. Home Assistant для этого перезагрузил автоматизацию.",
+      script: "Включено. Home Assistant для этого перезагрузил свои скрипты.",
+    },
+    enabledFlowPending: {
+      automation:
+        "Включено, но Home Assistant ещё не загрузил автоматизацию. Перезагрузите автоматизации в Home Assistant, и она появится.",
+      script:
+        "Включено, но Home Assistant ещё не загрузил скрипт. Перезагрузите скрипты в Home Assistant, и он появится.",
+    },
+    enabledFlows: "Home Assistant для этого перезагрузил включённые автоматизации и скрипты.",
+    enabledFlowsPending:
+      "Не все включённые автоматизации и скрипты уже загружены: перезагрузите их в Home Assistant.",
     findingIgnored: "Больше не будет показываться",
     movedMany:
       "{count} запись перемещена в {path} | {count} записи перемещены в {path} | {count} записей перемещено в {path}",

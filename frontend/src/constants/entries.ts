@@ -119,6 +119,12 @@ export const DELETABLE_SCENE_DOMAINS: readonly string[] = ["scene"];
 export const STATE_ON = "on";
 export const STATE_OFF = "off";
 
+/** The state a switch shows at once; "Ausführen" has none and waits for HA. */
+export const SWITCHED_STATE: Partial<Record<EntryAction, string>> = {
+  [ENTRY_ACTION.turnOn]: STATE_ON,
+  [ENTRY_ACTION.turnOff]: STATE_OFF,
+};
+
 /** What "Neu" in the list can create; a group starts as a draft in the detail column. */
 export const NEW_ENTRY_KIND = {
   automation: "automation",
