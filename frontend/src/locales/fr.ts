@@ -2603,6 +2603,8 @@ const fr: MessageSchema = {
           "{names} : la version {number} n’a plus les propres étapes ici, le passage les supprime. L’état d’avant reste dans les versions de l’automatisation.",
         lostAsksSave:
           "{names} : les étapes propres ici demandent {ids}. Dans la version {number}, aucun déclencheur n’a cet ID, elles ne s’exécutent plus. Sans coche, elle reste sur sa version.",
+        lostAsksMove:
+          "{names} : les étapes propres ici demandent {ids}. Dans la version {number}, aucun déclencheur n’a cet ID, elles ne s’exécutent plus après le passage. L’état d’avant reste dans les versions de l’automatisation.",
         emptiedStepsSave:
           "{names} : la version {number} a un emplacement vide là où se trouvent maintenant des étapes fixes. Elles ne s’y exécutent plus. Non cochée, elle reste sur sa version.",
         emptiedStepsMove:

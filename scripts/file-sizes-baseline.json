@@ -48,7 +48,7 @@
     "frontend/src/components/blueprints/conditional/ConditionalRow.vue": 283,
     "frontend/src/components/blueprints/conditional/ConditionalRow.vue#style": 161,
     "frontend/src/components/blueprints/fill/BlueprintFillList.vue": 324,
-    "frontend/src/components/blueprints/fill/BlueprintValuesView.vue": 338,
+    "frontend/src/components/blueprints/fill/BlueprintValuesView.vue": 322,
     "frontend/src/components/blueprints/fill/FillValue.vue": 224,
     "frontend/src/components/blueprints/own/OwnBlueprintNew.vue": 211,
     "frontend/src/components/blueprints/recipe/IngredientWindow.vue": 301,

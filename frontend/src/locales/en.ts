@@ -2539,6 +2539,8 @@ const en: MessageSchema = {
           "{names}: version {number} no longer has the own steps here, moving drops them. The state before stays in the automation's versions.",
         lostAsksSave:
           "{names}: the own steps here ask for {ids}. In version {number} no trigger has this ID, so they no longer run. Unticked, it stays on its version.",
+        lostAsksMove:
+          "{names}: the own steps here ask for {ids}. In version {number} no trigger has this ID, so they no longer run after moving. The state before stays in the automation's versions.",
         emptiedStepsSave:
           "{names}: version {number} has an empty place where fixed steps are now. They no longer run there. Unticked, it stays on its version.",
         emptiedStepsMove:

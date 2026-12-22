@@ -169,7 +169,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Frozen copies folded into their blueprint's row (`older`), `byUser` still per file | `foldCopies` in `utils/blueprints/blueprintList.ts`, `stores/blueprintsStore.ts` (`allRows`, `rows`) |
 | "Aus Blueprint: X · Version 2, es gibt Version 3" and "Auf Version N umstellen …" in the automation | `EntryDetailHeader.vue`; the list row's mark and tooltip in `EntryListRowName.vue` |
 | "Auf älteren Versionen" in "Benutzt von" | `BlueprintUsers.vue` |
-| An automation on an older version: its own version's tiles; "Wert eintragen …" and "Läuft gerade" | `BlueprintValuesView.vue` (`filling`), running poll every 5 s in `composables/blueprints/useRunningNote.ts` |
+| An automation on an older version: its own version's tiles; "Wert eintragen …" and "Läuft gerade" | `BlueprintValuesView.vue` (`filling`; the notes above the tiles about own steps that stop in `composables/blueprints/useFillingLoss.ts`), running poll every 5 s in `composables/blueprints/useRunningNote.ts` |
 
 `core/` is copied to the frontend and the backend (see [recipes.md](../recipes.md#shared-code-in-core)).
 
@@ -1118,7 +1118,10 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   source (`GET …/own/behind`: `movePlanFor` with the version it runs on as `was`), in either
   direction (a newest that is an older state brought back makes the move go back). A hint, not a
   lock: not picked at the start, a click picks it; HA's state plays no part, a flow disabled in HA
-  counts.
+  counts. "Wert eintragen …" says it above the tiles too, from the row's hint, next to the lost
+  places (`useFillingLoss`), with the page's ending instead of "Ohne Haken …" (there is no tick
+  there): „… sie laufen nach dem Umstellen nicht mehr. Der Stand davor bleibt in den Versionen der
+  Automation.“ (`lostAsksMove`, like `lostStepsMove`).
 - **Things are never fixed, slots neither** (`fixIngredient` refuses). From an automation, every thing
   becomes a required ingredient; `sun.sun` and `zone.home` stay fixed (same in every home; one list, `SHARED_ENTITIES` in `core/entityId.ts`). A thing is the value of `entity_id`,
   `device_id`, `area_id`, `zone` (zone trigger and condition) or `scene` (the short step `- scene:

@@ -2568,6 +2568,8 @@ const es: MessageSchema = {
           "{names}: la versión {number} ya no tiene los pasos propios de aquí; al cambiar se pierden. El estado anterior queda en las versiones de la automatización.",
         lostAsksSave:
           "{names}: los pasos propios aquí preguntan por {ids}. En la versión {number} ningún desencadenante tiene este ID, así que dejan de ejecutarse. Sin marcar, se queda en su versión.",
+        lostAsksMove:
+          "{names}: los pasos propios aquí preguntan por {ids}. En la versión {number} ningún desencadenante tiene este ID, así que tras cambiar dejan de ejecutarse. El estado anterior queda en las versiones de la automatización.",
         emptiedStepsSave:
           "{names}: la versión {number} tiene un hueco vacío donde ahora hay pasos fijos. Ya no se ejecutan ahí. Sin marcar, se queda en su versión.",
         emptiedStepsMove:
