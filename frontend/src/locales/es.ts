@@ -2487,6 +2487,8 @@ const es: MessageSchema = {
       foot: "Cada guardado da un número nuevo. Si una automatización funciona con una versión más antigua, esa versión queda en Home Assistant como archivo de blueprint propio y funciona también sin HomeAce.",
       restore: "Recuperar la versión {number} …",
       restored: "Versión {number} recuperada",
+      restoreOutside:
+        "El archivo se cambió fuera de HomeAce. Recuperar lo devuelve a la versión {number}.",
       madeFrom: "hecho a partir de tu automatización «{name}»",
       savedStay:
         "Guardado. 1 automatización se queda en la versión anterior. | Guardado. {count} automatizaciones se quedan en la versión anterior.",

@@ -165,7 +165,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" with "Rückgängig" (`restoreCopies`) | `stores/blueprintVersionsStore.ts` (its types in `types/blueprintVersions.ts`); the head's line while filling in: `components/blueprints/versions/BlueprintFillingNote.vue` |
 | "Löschen" of a blueprint (R36-12): question, reason before the click, after deleting | `stores/blueprintDeleteStore.ts`, `components/blueprints/BlueprintDeleteDialog.vue` (mounted in `StudioDialogs.vue`), button in `BlueprintDetail.vue`, `blueprintMenuOf` in `composables/contextMenu/useStudioContextMenu.ts` (`CONTEXT_KIND.blueprint` on the rows of `BlueprintList.vue`), `canDeleteBlueprint` / `blockingUsers` in `utils/blueprints/blueprintList.ts`; backend `OwnBlueprintsService.delete` / `restoreCopy` |
 | "Für welche Automationen soll Version N gelten?" (save and move): rows, hints, picks | `components/blueprints/VersionTargetDialog.vue`, `utils/blueprints/versionTargets.ts`; save in `BlueprintDetail.vue` through `composables/blueprints/useOwnSave.ts` (`askSave`), what it changes against the file now (R36-1) in `useFileChanges.ts`, move in `BlueprintMoveDialog.vue` (mounted in `StudioDialogs.vue`) |
-| Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue` (on the shared frame `versions/VersionDialogFrame.vue`), `utils/blueprints/recipeVersionLines.ts`; the restored draft in `ownBlueprintStore.restoreInto` |
+| Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue` (on the shared frame `versions/VersionDialogFrame.vue`; versions read by `useOwnVersionRecipes`), `utils/blueprints/recipeVersionLines.ts`; the restored draft in `ownBlueprintStore.restoreInto`, against a file changed outside in `useOutsideFile` (Fund 96) |
 | Frozen copies folded into their blueprint's row (`older`), `byUser` still per file | `foldCopies` in `utils/blueprints/blueprintList.ts`, `stores/blueprintsStore.ts` (`allRows`, `rows`) |
 | "Aus Blueprint: X · Version 2, es gibt Version 3" and "Auf Version N umstellen …" in the automation | `EntryDetailHeader.vue`; the list row's mark and tooltip in `EntryListRowName.vue` |
 | "Auf älteren Versionen" in "Benutzt von" | `BlueprintUsers.vue` |
@@ -579,7 +579,16 @@ automation opens with the newest version's tiles prefilled (`filling`), the firs
 marked; "Speichern und umstellen" sends the move with these values. **Bringing a version back**
 (E3 a): "Version N zurückholen …" only makes a draft (`restoreInto`); saving it goes through the
 dialog above and gives it a new number. The frontend shows `fillRecipe` / `dryRunInputForBlueprint`
-before anything is saved.
+before anything is saved. **The main file changed outside HomeAce** (File Editor …; 0.17.3, Fund 96):
+"Jetzt" in the compare dialog is the file as HA hands it back, not the newest version
+(`useOutsideFile`: the hash of `/read` differs from `own/versions`' `fileHash`; unknown hashes say
+nothing; opening a version reads the file again). The right side says "Jetzt · außerhalb von
+HomeAce"; any version that differs from the file, the newest too, can be brought back, with the grey
+line „Die Datei wurde außerhalb von HomeAce geändert. Zurückholen setzt sie auf Version {n}.“ in
+front of the button (the dialog's note style, `version-dialog__keep`). The draft then starts from
+the file (`base`, `baseHash`), so the newest version is a change to save; saving keeps the file's
+state as a version of its own first (`outside` in the plan), as after any change outside. Not done:
+the tab "Versionen" still tags the newest version „= jetzt“ while the file differs.
 
 ## Deleting a blueprint
 

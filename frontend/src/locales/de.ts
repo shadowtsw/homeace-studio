@@ -2499,6 +2499,8 @@ export default {
       foot: "Jedes Speichern gibt eine neue Nummer. Läuft eine Automation auf einer älteren Version, liegt diese als eigene Blueprint-Datei in Home Assistant und läuft auch ohne HomeAce.",
       restore: "Version {number} zurückholen …",
       restored: "Version {number} zurückgeholt",
+      restoreOutside:
+        "Die Datei wurde außerhalb von HomeAce geändert. Zurückholen setzt sie auf Version {number}.",
       madeFrom: "aus deiner Automation „{name}“ gemacht",
       savedStay:
         "Gespeichert. 1 Automation bleibt auf der vorigen Version. | Gespeichert. {count} Automationen bleiben auf der vorigen Version.",

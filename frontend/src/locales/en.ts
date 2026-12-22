@@ -2460,6 +2460,8 @@ const en: MessageSchema = {
       foot: "Every save gives a new number. When an automation runs on an older version, that version is kept as a blueprint file of its own in Home Assistant and runs without HomeAce too.",
       restore: "Restore version {number} …",
       restored: "Version {number} restored",
+      restoreOutside:
+        "The file was changed outside HomeAce. Restoring sets it back to version {number}.",
       madeFrom: "made from your automation “{name}”",
       savedStay:
         "Saved. 1 automation stays on the previous version. | Saved. {count} automations stay on the previous version.",

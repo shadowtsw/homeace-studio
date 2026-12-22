@@ -226,6 +226,7 @@
       :view="versionsView"
       :number="openVersion"
       :can-restore="ownDraft !== null"
+      :outside-recipe="outsideFile?.recipe ?? null"
       @pick="(number) => (openVersion = number)"
       @close="openVersion = null"
       @restore="restoreVersion"
@@ -244,6 +245,7 @@ import { useI18n } from "vue-i18n";
 
 import MissingNote from "@/components/common/MissingNote.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
+import { useOutsideFile } from "@/composables/blueprints/useOutsideFile";
 import { useOwnSave } from "@/composables/blueprints/useOwnSave";
 import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
@@ -383,12 +385,17 @@ const {
   askSave,
   saveDraft,
 } = useOwnSave({ ownDraft, row, currentNumber, marked });
+// The main file changed outside HomeAce: "Jetzt" in the version dialog is the file (Fund 96)
+const { outsideFile, restoreInto } = useOutsideFile({
+  row,
+  view: versionsView,
+  ownDraft,
+  openVersion,
+});
 
 /** "Version N zurückholen …": a draft with its content; saving makes it the next version. */
-function restoreVersion({ number, recipe }: { number: number; recipe: Recipe }): void {
-  const draft = ownDraft.value;
-  if (!draft) return;
-  own.restoreInto(draft, { recipe, number });
+function restoreVersion(restored: { number: number; recipe: Recipe }): void {
+  restoreInto(restored);
   openVersion.value = null;
   activeTab.value = "recipe";
 }
