@@ -62,7 +62,8 @@ export class DisabledFlowFiles implements OnModuleInit {
   constructor(
     @Inject(EDITOR_REPOSITORY)
     private readonly editor: Pick<EditorRepository, "loadStoredConfig" | "storedWritten$">,
-    private readonly ha: Pick<HaConnectionService, "subscribe" | "onRestored" | "onEventDropped">,
+    // The class itself, no Pick<>: Nest finds the provider by the type it sees here
+    private readonly ha: HaConnectionService,
   ) {}
 
   onModuleInit(): void {
