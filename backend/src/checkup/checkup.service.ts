@@ -133,6 +133,7 @@ export class CheckupService {
           .map((entry) => entry.unique_id),
       ),
       configs: snapshot.configs,
+      disabledConfigs: snapshot.disabledConfigs,
       groupMembers: new Set(groupHelpersOf(snapshot).flatMap((helper) => helper.memberIds)),
       lastRuns: snapshot.lastRuns,
       createdAt: createdTimes(snapshot.registry),

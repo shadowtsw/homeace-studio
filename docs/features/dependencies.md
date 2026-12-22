@@ -30,9 +30,10 @@ index feeds the derived [areas](areas.md), the rename references and the disable
   from `configs` (`snapshot/home-snapshot.service.ts`, `editor/disabled-stored.ts`; one from a blueprint
   filled in by HA). This tab, the disable and delete dialogs and the entity ID references count them
   (`DependenciesService.indexWithGroupHelpers`, `withDisabled`). **Who reads the snapshot decides on
-  purpose:** the check-up, the area view, the sorting tool, the battery list, the label usage and the
-  blueprint stand-still check read `configs` only and so go without disabled flows on a real HA, as
-  before. A disabled flow outside automations.yaml / scripts.yaml cannot be read and is left out.
+  purpose:** the area view, the sorting tool, the battery list, the label usage and the blueprint
+  stand-still check read `configs` only and so go without disabled flows on a real HA, as before.
+  The check-up reads `disabledConfigs` for its card "Unbenutzter Helfer" only (0.17.3, Session 154):
+  a helper a disabled flow names is used, so the card and this tab say the same. A disabled flow outside automations.yaml / scripts.yaml cannot be read and is left out.
 - **Each file is read once and kept** (`editor/disabled-flow-files.ts`, 0.17.3): HA hands a file out
   one flow at a time and parses the whole file for each (measured on HA 2026.12.3 with 50 disabled
   automations in a file of 310 KB: 4.5 s per snapshot instead of 0.7 s, on every change in HA). So

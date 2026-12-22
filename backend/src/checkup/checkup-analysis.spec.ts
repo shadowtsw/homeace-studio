@@ -139,6 +139,37 @@ describe("check-up", () => {
     expect(findings).toEqual([]);
   });
 
+  // Session 149 left it out on purpose; the owner decided: the card must not contradict the tab
+  // "Abhängigkeiten", which counts a flow disabled in HA as a user
+  it("counts a helper only a flow disabled in HA uses as used", () => {
+    const input = {
+      entries: [entry("input_boolean.urlaub"), entry("input_boolean.gast")],
+      states: [],
+      registryIds: new Set<string>(),
+      scriptKeys: new Set<string>(),
+      configs: new Map(),
+      groupMembers: new Set<string>(),
+      lastRuns: new Map(),
+      createdAt: new Map(),
+      now: NOW,
+      ignored: new Set<string>(),
+    };
+    const disabledConfigs = new Map<string, unknown>([
+      [
+        "automation.saison",
+        { triggers: [{ trigger: "state", entity_id: "input_boolean.urlaub" }], actions: [] },
+      ],
+    ]);
+
+    const without = analyzeCheckup(input).map((finding) => finding.key);
+    const withDisabled = analyzeCheckup({ ...input, disabledConfigs }).map(
+      (finding) => finding.key,
+    );
+
+    expect(without.sort()).toEqual(["unused:input_boolean.gast", "unused:input_boolean.urlaub"]);
+    expect(withDisabled).toEqual(["unused:input_boolean.gast"]);
+  });
+
   it("names a flow on an older version of an own blueprint, never one that stands still", () => {
     const older = { name: "Bad", path: "homeace/bad.yaml", number: 2, latest: 3 };
     const findings = analyzeCheckup({

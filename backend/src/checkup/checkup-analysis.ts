@@ -80,6 +80,13 @@ export type CheckupInput = {
   scriptKeys: ReadonlySet<string>;
   /** Config of every automation and script that could be read, by entity ID. */
   configs: ReadonlyMap<string, unknown>;
+  /**
+   * Config of the automations and scripts disabled in HA (registry `disabled_by`), from their files
+   * (`snapshot.disabledConfigs`, the same read the tab "Abhängigkeiten" counts): what such a flow
+   * names is used, it runs again once enabled. Nothing else is checked on them. No live state:
+   * disabled in the registry is none.
+   */
+  disabledConfigs?: ReadonlyMap<string, unknown>;
   /** Everything that is in a group helper; those in scenes and `group.…` are found in the states. */
   groupMembers: ReadonlySet<string>;
   /** Newest kept run per automation or script. */
@@ -154,12 +161,14 @@ export function analyzeCheckup(input: CheckupInput): CheckupFinding[] {
       ...extra,
     });
   };
-  // A helper counts as used when its ID appears anywhere in a flow (templates included), or as a
-  // member of a scene or group (HA lists those in their entity_id attribute; group helpers apart).
+  // A helper counts as used when its ID appears anywhere in a flow (templates included; also in a
+  // flow disabled in HA, 0.17.3: the card contradicted the tab "Abhängigkeiten"), or as a member
+  // of a scene or group (HA lists those in their entity_id attribute; group helpers apart).
   const members = input.states
     .filter((item) => /^(scene|group)\./.test(item.entity_id))
     .map((item) => item.attributes.entity_id ?? []);
-  const allConfigText = [...input.configs.values(), ...members]
+  const disabled = input.disabledConfigs?.values() ?? [];
+  const allConfigText = [...input.configs.values(), ...disabled, ...members]
     .map((config) => JSON.stringify(config))
     .join("\n");
   const isUsed = (id: string): boolean => allConfigText.includes(id) || input.groupMembers.has(id);

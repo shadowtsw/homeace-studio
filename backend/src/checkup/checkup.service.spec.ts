@@ -81,6 +81,42 @@ function setup(extra: DemoEntity[] = []) {
 }
 
 describe("CheckupService", () => {
+  // 0.17.3, Session 154: the card said "unbenutzt" while the tab "Abhängigkeiten" named the user
+  it("does not call a helper unused that an automation disabled in HA uses", async () => {
+    const helper = (entityId: string): DemoEntity => ({
+      entityId,
+      name: entityId,
+      state: "off",
+      platform: "input_boolean",
+    });
+    const { service } = setup([
+      helper("input_boolean.s154_season"),
+      helper("input_boolean.s154_nobody"),
+      {
+        entityId: "automation.s154_season",
+        name: "Season",
+        state: "unavailable",
+        platform: "automation",
+        uniqueId: "1765000000154",
+        isDisabled: true,
+        config: {
+          id: "1765000000154",
+          alias: "Season",
+          triggers: [{ trigger: "state", entity_id: "input_boolean.s154_season" }],
+          actions: [],
+        },
+      },
+    ]);
+
+    const { findings } = await service.overview();
+    const unused = findings
+      .filter((finding) => finding.kind === "unused")
+      .map((finding) => finding.entityId);
+
+    expect(unused).toContain("input_boolean.s154_nobody");
+    expect(unused).not.toContain("input_boolean.s154_season");
+  });
+
   it("names a blueprint flow that stands still, and why", async () => {
     const { service } = setup([
       {
