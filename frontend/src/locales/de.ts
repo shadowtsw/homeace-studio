@@ -925,6 +925,9 @@ export default {
       hint: "Home Assistant rechnet nach einer kurzen Tipp-Pause, nur lesend. Es wird nichts geschaltet, und nur du siehst das Ergebnis.",
       fixedOnly:
         "Ein Auslöser liest {names}: Dafür geht dann nur ein fester Wert, kein Helfer und keine Formel. | Ein Auslöser liest {names}: Dafür gehen dann nur feste Werte, keine Helfer und keine Formeln.",
+      /** A thing of this home in a blueprint's formula (0.17.3, Fund 95). */
+      fixedThing:
+        "{names} steht fest in der Formel: Jede Automation aus dieser Blueprint liest genau dieses Gerät. Für ein Gerät je Automation nimm eine Zutat. | {names} stehen fest in der Formel: Jede Automation aus dieser Blueprint liest genau diese Geräte. Für ein Gerät je Automation nimm Zutaten.",
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     /** The ways HA has to give a value, e.g. a limit: a number or the value of an entity. */

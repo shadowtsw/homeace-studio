@@ -45,15 +45,25 @@
     />
 
     <p class="formula-editor__hint">{{ t("flow.formula.hint") }}</p>
-    <!-- A trigger reads it: only a fixed value then (0.17.3, Fund 84); its line kept while typing -->
-    <p
-      v-if="variables?.isEarly"
-      class="formula-editor__hint"
-      :class="{ 'is-hidden': fixedOnly.length === 0 }"
-      data-formula-fixed-only
+    <!-- A blueprint's notes, in one room kept while typing, so the window never grows: a trigger
+         reads it, only a fixed value then (0.17.3, Fund 84); a thing of this home stands fixed in
+         it, every automation reads exactly that one (Fund 95). Both fit, longer ones scroll -->
+    <div
+      v-if="variables"
+      class="formula-editor__notes"
+      :class="{ 'formula-editor__notes--early': variables.isEarly }"
+      data-formula-notes
     >
-      {{ fixedOnlyText }}
-    </p>
+      <p
+        v-if="variables.isEarly"
+        class="formula-editor__hint"
+        :class="{ 'is-hidden': fixedOnly.length === 0 }"
+        data-formula-fixed-only
+      >
+        {{ fixedOnlyText }}
+      </p>
+      <p class="formula-editor__hint" data-formula-fixed-thing>{{ fixedThingText }}</p>
+    </div>
   </div>
 </template>
 
@@ -64,11 +74,17 @@ import { useI18n } from "vue-i18n";
 import CodeEditor from "@/components/common/CodeEditor.vue";
 import EntityPickButton from "@/components/common/EntityPickButton.vue";
 import { CODE_LANGUAGE } from "@/components/common/codeEditor/codeLanguage";
+import { SHARED_ENTITIES } from "@/core/entityId";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityOption } from "@/types/editor";
 import type { FormulaVariables } from "@/types/flowChips";
 import { ingredientsRead } from "@/utils/blueprints/formulaInputs";
-import { replaceEntityId, snippetFor, snippetKindOf } from "@/utils/templates/formulaPatterns";
+import {
+  entityIdsIn,
+  replaceEntityId,
+  snippetFor,
+  snippetKindOf,
+} from "@/utils/templates/formulaPatterns";
 
 import FormulaResult from "./FormulaResult.vue";
 
@@ -113,6 +129,21 @@ const fixedOnly = computed(() => (props.variables?.isEarly ? inputs.value : []))
 const fixedOnlyText = computed(() => {
   const names = fixedOnly.value.map((name) => t("blueprints.own.quoted", { name })).join(", ");
   return t("flow.formula.fixedOnly", { names }, Math.max(fixedOnly.value.length, 1));
+});
+
+/**
+ * Entities of this home the formula names, in a blueprint: every automation from it reads exactly
+ * those, and where it is shared they do not exist (Fund 95). `sun.sun` and `zone.home` every home has.
+ */
+const fixedThingText = computed(() => {
+  if (!props.variables) return "";
+  const names = new Map(lookups.entities.map((entity) => [entity.entityId, entity.name]));
+  const fixed = entityIdsIn(props.modelValue).filter(
+    (id) => names.has(id) && !SHARED_ENTITIES.has(id),
+  );
+  if (fixed.length === 0) return "";
+  const quoted = fixed.map((id) => t("blueprints.own.quoted", { name: names.get(id) ?? id }));
+  return t("flow.formula.fixedThing", { names: quoted.join(", ") }, fixed.length);
 });
 
 function choose(entityId: string): void {
@@ -165,7 +196,25 @@ void lookups.loadEntities();
   font-size: 12px;
 }
 
-.formula-editor__hint.is-hidden {
-  visibility: hidden;
+/* Three lines from the start (five where a trigger reads it: both sentences), longer ones scroll:
+   the window keeps its size while typing */
+.formula-editor__notes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: calc(3 * 1.4em);
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.formula-editor__notes--early {
+  height: calc(5 * 1.4em);
+}
+
+/* The room is kept by the notes: an empty line takes none of it */
+.formula-editor__notes .is-hidden,
+.formula-editor__notes .formula-editor__hint:empty {
+  display: none;
 }
 </style>

@@ -902,6 +902,9 @@ const en: MessageSchema = {
       hint: "Home Assistant computes it after a short pause in typing, read only. Nothing is switched, and only you see the result.",
       fixedOnly:
         "A trigger reads {names}: only a fixed value works for it then, no helper and no formula. | A trigger reads {names}: only fixed values work for them then, no helpers and no formulas.",
+      /** A thing of this home in a blueprint's formula (0.17.3, Fund 95). */
+      fixedThing:
+        "{names} is fixed in the formula: every automation from this blueprint reads exactly this device. For a device per automation, use an ingredient. | {names} are fixed in the formula: every automation from this blueprint reads exactly these devices. For a device per automation, use ingredients.",
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     variants: {

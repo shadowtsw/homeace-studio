@@ -918,6 +918,9 @@ const es: MessageSchema = {
       hint: "Home Assistant lo calcula tras una breve pausa al escribir, solo lectura. No se conmuta nada y solo tú ves el resultado.",
       fixedOnly:
         "Un desencadenante lee {names}: entonces solo sirve un valor fijo, ningún ayudante ni fórmula. | Un desencadenante lee {names}: entonces solo sirven valores fijos, ningún ayudante ni fórmula.",
+      /** A thing of this home in a blueprint's formula (0.17.3, Fund 95). */
+      fixedThing:
+        "{names} está fijo en la fórmula: cada automatización de este blueprint lee exactamente este dispositivo. Para un dispositivo por automatización, usa un ingrediente. | {names} están fijos en la fórmula: cada automatización de este blueprint lee exactamente estos dispositivos. Para un dispositivo por automatización, usa ingredientes.",
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     variants: {

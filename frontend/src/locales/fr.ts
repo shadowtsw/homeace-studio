@@ -925,6 +925,9 @@ const fr: MessageSchema = {
       hint: "Home Assistant calcule après une courte pause de frappe, en lecture seule. Rien n'est commuté, et vous seul voyez le résultat.",
       fixedOnly:
         "Un déclencheur lit {names} : seule une valeur fixe convient alors, ni entrée ni formule. | Un déclencheur lit {names} : seules des valeurs fixes conviennent alors, ni entrées ni formules.",
+      /** A thing of this home in a blueprint's formula (0.17.3, Fund 95). */
+      fixedThing:
+        "{names} est fixé dans la formule : chaque automatisation de ce blueprint lit exactement cet appareil. Pour un appareil par automatisation, utilise un ingrédient. | {names} sont fixés dans la formule : chaque automatisation de ce blueprint lit exactement ces appareils. Pour un appareil par automatisation, utilise des ingrédients.",
     },
     units: { days: "j", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     variants: {

@@ -51,8 +51,19 @@ click      ── ChipEditorPopover → FormulaEditor (v-model = the text "Über
   `triggerBridges.ts`) gets one grey line more under the hint, before "Übernehmen" (0.17.3, Fund 84;
   owner: a hint, no modal): "Ein Auslöser liest „Grenze“: Dafür geht dann nur ein fester Wert, kein
   Helfer und keine Formel." Saving moves the bridge to `trigger_variables`, where HA computes no helper
-  (Fund 77), so the ingredient takes none any more. The line keeps its room while the formula reads no
-  ingredient, so the window does not jump while typing.
+  (Fund 77), so the ingredient takes none any more. The line stands in the blueprint's notes room
+  (below, since Session 140), so the window does not jump while the formula reads no ingredient.
+- **A thing of this home in a blueprint's formula** (0.17.3, Fund 95, owner 21.12.): "In Formel
+  einfügen" (or typing) puts a fixed entity ID into the formula; every automation from the blueprint then
+  reads exactly that one, and where the blueprint is shared it does not exist. The window of a formula in
+  a blueprint's flow (`ChipEdit.variables` is set for every formula chip of a recipe, also without
+  ingredients to read) says so under the hint: „„Wohnzimmer Temperatur“ steht fest in der Formel: Jede
+  Automation aus dieser Blueprint liest genau dieses Gerät. Für ein Gerät je Automation nimm eine
+  Zutat.“ (several: „… stehen fest …“). Counted are the IDs `entityIdsIn` reads that the home has, not
+  `sun.sun` and `zone.home` (`SHARED_ENTITIES`). It shares one room with Fund 84's line
+  (`data-formula-notes`): three lines from the start in every formula window of a blueprint, five in a
+  trigger's (`isEarly`, room for both sentences), longer ones scroll, an empty line takes none of it, so the window never grows while typing, also with both
+  sentences. Not in plain automations and helpers (no `variables` there).
 - **Red (owner 09.12.):** a formula is red when it names an entity HA does not have, decided from the
   entity list the app already has (`lookups.knownEntities`: enabled and disabled entities and the
   entries), **never** by asking HA in the background. Only IDs in quotes or after `states.` count, and

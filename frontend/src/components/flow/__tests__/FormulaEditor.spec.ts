@@ -184,3 +184,39 @@ describe("FormulaEditor: an ingredient a trigger reads (0.17.3, Fund 84)", () =>
     expect(hint(wrapper).exists()).toBe(false);
   });
 });
+
+describe("FormulaEditor: a thing of this home in a blueprint's formula (0.17.3, Fund 95)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(renderTemplate).mockResolvedValue({ result: 1, entities: [], watchesAll: false });
+  });
+  afterEach(() => vi.mocked(renderTemplate).mockReset());
+
+  const line = (wrapper: ReturnType<typeof setup>["wrapper"]) =>
+    wrapper.find("[data-formula-fixed-thing]");
+
+  it("says that every automation from the blueprint reads exactly that device", async () => {
+    const variables = { names: new Map<string, string>(), isEarly: true };
+    const { wrapper } = setup("{{ states('sensor.buero') | float > 20 }}", variables);
+
+    expect(line(wrapper).text()).toBe(
+      "„Büro Temperatur“ steht fest in der Formel: Jede Automation aus dieser Blueprint liest genau dieses Gerät. Für ein Gerät je Automation nimm eine Zutat.",
+    );
+    // Beside Fund 84's line, both in one room that keeps its size
+    const notes = wrapper.get("[data-formula-notes]");
+    expect(notes.find("[data-formula-fixed-only]").exists()).toBe(true);
+    expect(notes.find("[data-formula-fixed-thing]").exists()).toBe(true);
+    // A trigger's room holds both sentences (Session 140: both in full at 1600 px)
+    expect(notes.classes()).toContain("formula-editor__notes--early");
+
+    await wrapper.setProps({ modelValue: "{{ is_state('sun.sun', 'above_horizon') }}" });
+    expect(line(wrapper).exists()).toBe(true);
+    expect(line(wrapper).text()).toBe("");
+  });
+
+  it("says nothing in a plain automation", () => {
+    const { wrapper } = setup("{{ states('sensor.buero') }}");
+
+    expect(line(wrapper).exists()).toBe(false);
+  });
+});
