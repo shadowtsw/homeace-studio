@@ -662,9 +662,9 @@ export class OwnBlueprintsService {
     };
   }
 
-  /** Everyone on a file, also who stands still on it and on one that is gone (own-in-use.ts). */
+  /** Everyone on a file, also who stands still or is disabled, on one that is gone too (own-in-use). */
   private async usersOn(ref: BlueprintRef): Promise<string[]> {
-    const standing = await this.standStill.find();
+    const standing = await this.standStill.uncounted();
     const users = await this.blueprints.users(ref).catch((error: unknown) => {
       if (error instanceof NotFoundException) return [];
       throw error;

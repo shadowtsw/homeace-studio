@@ -106,7 +106,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Backend: move a flow onto another blueprint file (three saves) | `EditorService.moveToBlueprint` |
 | Backend: switch a plain flow onto an own blueprint (check, three saves) | `OwnBlueprintsService.adoptFlow`, `EditorService.adoptBlueprint` |
 | Backend: home facts for `buildForm`, device list | `backend/src/lookups/home-facts.ts`, `home-facts.service.ts`, `devices.controller.ts` |
-| Backend: flows that stand still because of their blueprint (missing, broken, unfinished, asks more, refused; on but never starting, `fixedOnly`, 0.17.3) | `backend/src/blueprints/stand-still.ts`, `stand-still-why.ts` (which of them when the file is fine), `stand-still.service.ts`; used by `GET /api/blueprints` (`stand-still-rows.ts`) and the check-up |
+| Backend: flows that stand still because of their blueprint (missing, broken, unfinished, asks more, refused; on but never starting, `fixedOnly`, 0.17.3); flows disabled in HA, which HA does not name as users (Fund 85 b) | `backend/src/blueprints/stand-still.ts`, `stand-still-why.ts` (which of them when the file is fine), `stand-still.service.ts`, `disabled-flows.ts`; used by `GET /api/blueprints` (`stand-still-rows.ts`), `usersOn` and the check-up (standing still only) |
 | Backend: whether HA would load a flow, and why not (0.17.2) | `flow-check.service.ts`, what HA does not check `trigger-variables.ts`; for everyone on an own blueprint `own/own-users.ts`; moving those that stay, all or none `own/own-switch.ts`; the frozen copies `own/own-copies.service.ts` |
 | Demo: blueprint files and HA's `blueprint/*` answers | `backend/src/demo/demo-blueprints.ts`, `demo/fake-ha/blueprints.ts` (also: a blueprint flow is refused without a required value and handed out filled in, like HA) |
 
@@ -1323,6 +1323,15 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **HA 2025.8 does not count a flow it could not load as a user** of its blueprint (`search/related`,
   `blueprint/delete`); 2026 does. `usersOn` (`own-blueprints.service.ts`) and the list add those
   standing still, so the dialog, "Benutzt von" and deleting are right on both.
+- **HA never counts a flow disabled in HA** (registry `disabled_by`; HA does not set it up, so
+  `search/related` and `blueprint/delete` leave it out; 0.17.3, Fund 85 b). `disabled-flows.ts` reads them
+  from the registry and their stored config (only the registry decides, on or off plays no part),
+  `BlueprintStandStillService.disabled()` once per snapshot (`PerSnapshot`, `snapshot/per-snapshot.ts`),
+  `uncounted()` = standing still + disabled for `usersOn` and the list (never the check-up). So the save
+  dialog lists it ("deaktiviert" after the folder, `userStateKey` in `utils/blueprints/ownUsers.ts`, the
+  word of the entry head's badge), it may stay or go along like any other, deleting a file it runs on is
+  refused, and "Datei entfernen" is not offered for its copy. A disabled flow on a missing file gets no
+  row of its own. `GET /api/blueprints/users` stays HA's answer. The fake HA leaves them out like HA.
 - **Formulas and bridged values stay open** (`fixPlace` → `formulaNotReplaced`): a template reads
   them by name, fixing would leave the template reading nothing. Things and slots stay open too
   (`fixLockOf`); the switch names why.

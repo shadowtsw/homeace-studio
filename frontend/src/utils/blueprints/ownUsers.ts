@@ -1,6 +1,7 @@
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import type { BlueprintListRow, BlueprintRef } from "@/services/blueprintsService";
+import type { Entry } from "@/types/entry";
 
 /** How many automations run on the saved blueprint itself (not on a frozen copy); 0 for a new one. */
 export function ownUserCount(
@@ -25,4 +26,20 @@ export function placesFilledElsewhere(recipe: Recipe, users: number): string[] {
   return recipe.ingredients
     .filter((item) => item.field === FIELD_KIND.slot && ASKING_KINDS.has(item.selector.kind))
     .map((item) => item.name);
+}
+
+/** HA marks an automation or script it cannot set up as unavailable. */
+const UNAVAILABLE = "unavailable";
+
+/**
+ * The word after a user of a blueprint ("Benutzt von", the version dialog), as a text key: disabled
+ * in HA (the app's word for it, Fund 85 b), standing still, or switched off; null when it runs.
+ */
+export function userStateKey(
+  entry: Pick<Entry, "isDisabled" | "state"> | undefined,
+): string | null {
+  if (entry?.isDisabled) return "visibility.badge";
+  if (entry?.state === UNAVAILABLE) return "blueprints.users.still";
+  if (entry?.state === "off") return "blueprints.users.off";
+  return null;
 }

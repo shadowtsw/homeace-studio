@@ -156,9 +156,13 @@ function usersOf({
       return isRecord(use) && own(use, "path") === path;
     })
     .map(([key]) => key);
-  return [...ha.registry.values()]
-    .filter((entry) => entry.platform === kind && keys.includes(entry.unique_id))
-    .map((entry) => entry.entity_id);
+  return (
+    [...ha.registry.values()]
+      .filter((entry) => entry.platform === kind && keys.includes(entry.unique_id))
+      // HA never sets up a disabled flow, so it is no user to it (0.17.3, Fund 85 b)
+      .filter((entry) => !entry.disabled_by)
+      .map((entry) => entry.entity_id)
+  );
 }
 
 const USE_BLUEPRINT = "use_blueprint";

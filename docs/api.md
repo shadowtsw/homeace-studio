@@ -1119,7 +1119,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 
 - `GET /api/blueprints` → `[{ domain, path, name, description, author, sourceUrl, inputCount, isOwn,
   error, users }]` for both domains, sorted by name; `users` are the entity IDs made from it (as
-  `/users`, plus those standing still on it, which HA 2025.8 does not count), so the list needs no
+  `/users`, plus those standing still on it, which HA 2025.8 does not count, and those disabled in HA,
+  which HA never counts; 0.17.3, Fund 85 b), so the list needs no
   request per row. Texts are plain text (tags and invisible characters
   removed), `sourceUrl` only http(s) and cut like below, `isOwn` for `homeace/…`, `error` is HA's reason when it cannot
   load the file. A file that is gone but still named by unavailable flows gets a row of its own after

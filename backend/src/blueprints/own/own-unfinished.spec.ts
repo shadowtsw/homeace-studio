@@ -78,7 +78,10 @@ function setup() {
     editor,
     histories,
     { invalidate: jest.fn() } as unknown as HomeSnapshotService,
-    { find: () => Promise.resolve(standing) } as unknown as BlueprintStandStillService,
+    {
+      find: () => Promise.resolve(standing),
+      uncounted: () => Promise.resolve(standing),
+    } as unknown as BlueprintStandStillService,
     new FlowCheckService(repository),
     new OwnCopiesService(blueprints, checker, histories),
     locks,

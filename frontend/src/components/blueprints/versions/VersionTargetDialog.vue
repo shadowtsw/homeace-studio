@@ -122,10 +122,8 @@ import { useTargetHintText, type HintText } from "@/composables/blueprints/useTa
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import { useEntriesStore } from "@/stores/entriesStore";
 import type { EntryKind } from "@/types/entry";
+import { userStateKey } from "@/utils/blueprints/ownUsers";
 import { startPicks, type PlanNotice, type TargetRow } from "@/utils/blueprints/versionTargets";
-
-/** HA marks an automation or script it cannot set up as unavailable. */
-const UNAVAILABLE = "unavailable";
 
 /**
  * "Für welche Automationen soll Version N gelten?" (0.17 package 6, dummy versions 70, 72, 73).
@@ -201,8 +199,8 @@ const shown = computed<ShownRow[]>(() => {
       if (mode === "move") {
         parts.push(t("blueprints.versions.target.now", { number: row.from }));
       }
-      if (entry?.state === "off") parts.push(t("blueprints.users.off"));
-      if (entry?.state === UNAVAILABLE) parts.push(t("blueprints.users.still"));
+      const state = userStateKey(entry);
+      if (state) parts.push(t(state));
       return {
         ...row,
         name: entry?.name ?? row.entityId,

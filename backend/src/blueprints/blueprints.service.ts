@@ -22,7 +22,7 @@ import { freePathFor, importPathFor, isWritablePath, reservedFolderOf } from "./
 import { createMarkers, inputKeysOf, summaryOf, toChecked } from "./blueprint-read";
 import { blueprintPathInvalid, blueprintRefused } from "./blueprint-errors";
 import { markerRounds, mergeRounds } from "./marker-rounds";
-import type { StandStill } from "./stand-still";
+import type { UncountedFlow } from "./stand-still";
 import { withStandStill } from "./stand-still-rows";
 import {
   BLUEPRINT_DOMAINS,
@@ -75,7 +75,7 @@ export class BlueprintsService {
    * Every automation and script blueprint, sorted by name, with who uses it (scene A1: "benutzt von
    * 3" on every row without a request per row).
    */
-  async list(standStill: readonly StandStill[] = []): Promise<BlueprintListRow[]> {
+  async list(standStill: readonly UncountedFlow[] = []): Promise<BlueprintListRow[]> {
     const lists = await Promise.all(
       BLUEPRINT_DOMAINS.map(async (domain) => {
         const entries = await this.blueprints.list(domain);

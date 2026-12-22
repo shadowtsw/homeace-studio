@@ -26,7 +26,8 @@ import { FlowCheckService } from "../flow-check.service";
 import { BlueprintCheckerService } from "../check/blueprint-checker.service";
 import { HaBlueprintRepository } from "../repositories/ha-blueprint.repository";
 import { MemoryOwnHistoryRepository } from "../repositories/own-history.repository";
-import { STAND_STILL_REASON, type StandStill } from "../stand-still";
+import { disabledFlowsOf } from "../disabled-flows";
+import { STAND_STILL_REASON, type DisabledFlow, type StandStill } from "../stand-still";
 import type { BlueprintStandStillService } from "../stand-still.service";
 import { OwnHistoryBrokenError } from "./own-history-broken.error";
 import { OwnBlueprintsService } from "./own-blueprints.service";
@@ -76,8 +77,15 @@ function setup(maxLength?: number) {
   } as unknown as HomeSnapshotService;
   /** Flows standing still (the check-up's list); none unless a test says so. */
   const standing: StandStill[] = [];
+  /** Flows disabled in HA (Fund 85 b), read like the service does: registry and stored config. */
+  const disabled = async (): Promise<DisabledFlow[]> =>
+    disabledFlowsOf(
+      await ha.call<HaEntityRegistryEntry[]>({ type: HA_COMMAND.entityRegistryList }),
+      new HaEditorRepository(ha, rest),
+    );
   const standStill = {
     find: () => Promise.resolve(standing),
+    uncounted: async () => [...standing, ...(await disabled())],
   } as unknown as BlueprintStandStillService;
   const own = new OwnBlueprintsService(
     blueprints,
@@ -212,6 +220,11 @@ function setup(maxLength?: number) {
     breakOutside,
     removeAutomation,
     standing,
+    disable: (entityId: string) =>
+      ha.call({
+        type: HA_COMMAND.entityRegistryUpdate,
+        payload: { entity_id: entityId, disabled_by: "user" },
+      }),
     editor,
     histories,
     gate,
@@ -615,6 +628,27 @@ describe("OwnBlueprintsService", () => {
 
     await expect(own.delete({ domain: DOMAIN, path: MAIN })).rejects.toMatchObject({
       response: { params: { count: 2 } },
+    });
+  });
+
+  // Fund 85 b: HA never sets up a disabled automation and does not name it as a user of the file
+  it("an automation disabled in HA is in the save dialog, may stay, and keeps its file in use", async () => {
+    const { own, blueprints, recipe, version2, automationOn, storedPath, disable } = setup();
+    await own.create({ recipe: await recipe() });
+    const on = await automationOn(MAIN, "own1");
+    const off = await automationOn(MAIN, "own2");
+    await disable(off);
+    expect(await blueprints.users({ domain: DOMAIN, path: MAIN })).toEqual([on]);
+
+    const plan = await own.plan({ domain: DOMAIN, path: MAIN, recipe: await version2() });
+    expect(plan.rows.map((row) => row.entityId).sort()).toEqual([on, off].sort());
+
+    // It may stay on version 1 like any other (both stay: version 2 needs a value they lack)
+    const update = { domain: DOMAIN, path: MAIN, language: "en" as const, allowDrop: [] };
+    await own.update({ ...update, recipe: await version2(), stayOn: [on, off] });
+    expect(await storedPath("own2")).toBe(COPY);
+    await expect(own.delete({ domain: DOMAIN, path: COPY })).rejects.toMatchObject({
+      response: { message: "BLUEPRINT_IN_USE", params: { path: COPY, count: 2 } },
     });
   });
 
