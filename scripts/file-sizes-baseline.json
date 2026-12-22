@@ -55,7 +55,7 @@
     "frontend/src/components/blueprints/recipe/RecipeCard.vue": 310,
     "frontend/src/components/blueprints/recipe/RecipeView.vue": 378,
     "frontend/src/components/blueprints/versions/BlueprintVersionDialog.vue": 252,
-    "frontend/src/components/blueprints/versions/VersionTargetDialog.vue": 249,
+    "frontend/src/components/blueprints/versions/VersionTargetDialog.vue": 226,
     "frontend/src/components/checkup/CheckupCardView.vue": 212,
     "frontend/src/components/checkup/CheckupCardView.vue#style": 164,
     "frontend/src/components/checkup/CheckupList.vue#style": 172,

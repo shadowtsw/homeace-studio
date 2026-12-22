@@ -332,3 +332,54 @@ describe("VersionTargetDialog (Für welche Automationen soll Version N gelten?)"
     expect(bad).not.toContain("limited templates");
   });
 });
+
+describe("VersionTargetDialog: rows read again in the open dialog (Session 146, point 3)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  const isTicked = (wrapper: ReturnType<typeof setup>, id: string) =>
+    (wrapper.find(`[data-version-row="${id}"] input`).element as HTMLInputElement).checked;
+
+  it("keeps the ticks the user set; a row that is new starts ticked like at the start", async () => {
+    const wrapper = setup("save");
+    await wrapper.find('[data-version-row="automation.oben"] input').trigger("change");
+    expect(isTicked(wrapper, "automation.oben")).toBe(false);
+
+    const added: TargetRow = {
+      entityId: "automation.bad",
+      from: 1,
+      hints: [{ kind: TARGET_HINT.fits }],
+      canPick: true,
+    };
+    await wrapper.setProps({ rows: [...rows.map((row) => ({ ...row })), added] });
+
+    expect(isTicked(wrapper, "automation.oben")).toBe(false);
+    expect(isTicked(wrapper, "automation.keller")).toBe(true);
+    expect(isTicked(wrapper, "automation.bad")).toBe(true);
+  });
+
+  it("never keeps a tick on a row that cannot be picked any more, always on one that goes along", async () => {
+    const wrapper = setup("save");
+    await wrapper.find('[data-version-row="automation.oben"] input').trigger("change");
+
+    const [oben, unten, keller] = rows as [TargetRow, TargetRow, TargetRow];
+    await wrapper.setProps({
+      rows: [{ ...oben, canPick: false, goesAlong: true }, unten, { ...keller, canPick: false }],
+    });
+
+    expect(isTicked(wrapper, "automation.oben")).toBe(true);
+    expect(isTicked(wrapper, "automation.keller")).toBe(false);
+  });
+
+  it("starts fresh when the rows arrive after loading", async () => {
+    const wrapper = setup("save");
+    await wrapper.find('[data-version-row="automation.oben"] input').trigger("change");
+
+    await wrapper.setProps({ rows: null });
+    await wrapper.setProps({ rows: rows.map((row) => ({ ...row })) });
+
+    expect(isTicked(wrapper, "automation.oben")).toBe(true);
+  });
+});
