@@ -13,26 +13,37 @@ const registered = (
 describe("nameInFileState (one place decides whether the name in the file differs)", () => {
   it("differs only when HomeAce may write the file and it says another name", () => {
     expect(
-      nameInFileState({ name: "Eingang aus", file: { isWritable: true, alias: "Flur aus" } }),
+      nameInFileState({ ownName: "Eingang aus", file: { isWritable: true, alias: "Flur aus" } }),
     ).toEqual({ status: "differs", alias: "Flur aus", reason: null });
     expect(
-      nameInFileState({ name: "Flur aus", file: { isWritable: true, alias: "Flur aus" } }),
+      nameInFileState({ ownName: "Flur aus", file: { isWritable: true, alias: "Flur aus" } }),
     ).toEqual({ status: "same", alias: "Flur aus", reason: null });
+  });
+
+  it("differs only where the entry has a name of its own in the registry (the card's condition)", () => {
+    // Without one the entry shows the name HA loaded last: an alias changed by hand in the file is
+    // the newer name, not an older one to overwrite (Session 151, note B)
+    expect(
+      nameInFileState({ ownName: null, file: { isWritable: true, alias: "Eingang aus" } }),
+    ).toEqual({ status: "same", alias: "Eingang aus", reason: null });
+    expect(
+      nameInFileState({ ownName: "", file: { isWritable: true, alias: "Eingang aus" } }),
+    ).toEqual({ status: "same", alias: "Eingang aus", reason: null });
   });
 
   it("keeps the reason where HomeAce may not write, and has nothing where no name is written", () => {
     expect(
       nameInFileState({
-        name: "Eingang aus",
+        ownName: "Eingang aus",
         file: { isWritable: false, alias: "Flur aus", reason: "outside" },
       }),
     ).toEqual({ status: "kept", alias: "Flur aus", reason: "outside" });
-    expect(nameInFileState({ name: "X", file: null })).toEqual({
+    expect(nameInFileState({ ownName: "X", file: null })).toEqual({
       status: "none",
       alias: null,
       reason: null,
     });
-    expect(nameInFileState({ name: "X", file: { isWritable: true, alias: null } })).toEqual({
+    expect(nameInFileState({ ownName: "X", file: { isWritable: true, alias: null } })).toEqual({
       status: "none",
       alias: null,
       reason: null,

@@ -35,6 +35,9 @@ export type AlignOutcome = "written" | "same" | "changed" | "kept";
 
 export type NameEntry = Pick<Entry, "entityId" | "kind" | "isIntegrationScene">;
 
+/** An entry with the name the user gave it in HA's registry (null: none, see `nameInFileState`). */
+export type OwnNamedEntry = NameEntry & { ownName: string | null };
+
 type WriteOptions = { entry: NameEntry; name: string };
 
 /** The name in the entry's own config, and the one way to write it there (null: HomeAce may not). */
@@ -71,10 +74,10 @@ export class NameInFileService {
     private readonly versions: VersionsService,
   ) {}
 
-  /** Whether the name in the file differs from `entry.name`, and whether HomeAce may write it. */
-  async read(entry: NameEntry & Pick<Entry, "name">): Promise<NameInFileState> {
+  /** Whether the name in the file differs from the entry's own, and whether HomeAce may write it. */
+  async read(entry: OwnNamedEntry): Promise<NameInFileState> {
     const { file } = await this.locate(entry);
-    return nameInFileState({ name: entry.name, file });
+    return nameInFileState({ ownName: entry.ownName, file });
   }
 
   /** Writes `name` into the entry's own config; HA reloads the entry like after any save there. */
@@ -91,26 +94,20 @@ export class NameInFileService {
   }
 
   /**
-   * Writes the entry's name into its file, but only while the file still says `alias`, the name the
-   * page showed: never by a list that is out of date (question 4b). The same writing as a rename.
+   * Writes the entry's own name into its file, but only while the file still says `alias`, the name
+   * the page showed: never by a list that is out of date (question 4b). The same writing as a rename.
    *
    * @returns `written`; `same` when nothing differs any more; `changed` when the file says another
    *   name now; `kept` when HomeAce may not write the file.
    */
-  async align({
-    entry,
-    alias,
-  }: {
-    entry: NameEntry & Pick<Entry, "name">;
-    alias: string;
-  }): Promise<AlignOutcome> {
+  async align({ entry, alias }: { entry: OwnNamedEntry; alias: string }): Promise<AlignOutcome> {
     const { file, save } = await this.locate(entry);
-    const state = nameInFileState({ name: entry.name, file });
-    if (state.status === "same" || state.status === "none") return "same";
+    const state = nameInFileState({ ownName: entry.ownName, file });
+    if (state.status === "same" || state.status === "none" || entry.ownName === null) return "same";
     if (state.status === "kept" || !save) return "kept";
     if (state.alias !== alias) return "changed";
 
-    await save(entry.name);
+    await save(entry.ownName);
     this.written$.next(entry.entityId);
     this.logger.log(`Aligned the name in the file of ${entry.entityId}`);
     return "written";

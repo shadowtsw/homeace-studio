@@ -54,7 +54,8 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   and the field gives that reason (`detail.nameStaysInFileNumber`). Both come from one decision in the
   backend (`GET /api/entries/:id/name-in-file`, `entries/names/name-in-file.ts`, read from the file, also
   for a flow disabled in HA; `composables/useNameInFile.ts`). **"Angleichen"** (0.17.3, question 4): where
-  the file still says an older name (renamed before 0.17.3), the field shows "In der Datei steht noch
+  the file still says an older name than the one the user gave the entry in HA's registry (renamed
+  before 0.17.3; without a registry name nothing is offered, the card's condition), the field shows "In der Datei steht noch
   „…“. · Angleichen" (`NameInFileLine.vue`, the pattern of `EntityIdField`'s suggestion); a click writes
   the entry's name into the file (`POST /api/entries/align-names`, the writing of a rename; the state
   before stays a version of its own) and reads again. Nothing where HomeAce may not write the file.

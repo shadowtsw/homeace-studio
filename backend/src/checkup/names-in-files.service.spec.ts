@@ -39,9 +39,13 @@ const differs: NameInFileState = { status: "differs", alias: "Flur aus", reason:
 
 describe('NamesInFilesService (the card "Name in der Datei weicht ab", question 4b)', () => {
   it("names the entry with the name its file still says", async () => {
-    const { service } = setUp(() => Promise.resolve(differs));
+    const { service, names } = setUp(() => Promise.resolve(differs));
 
     expect([...(await service.differing(snapshotOf()))]).toEqual([["script.eingang", "Flur aus"]]);
+    // The file is compared with the name the user gave the entry in the registry
+    expect(names.read).toHaveBeenCalledWith(
+      expect.objectContaining({ entityId: "script.eingang", ownName: "Eingang aus" }),
+    );
   });
 
   it("leaves out what HomeAce may not write, and what reads the same", async () => {

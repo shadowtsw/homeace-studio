@@ -40,6 +40,7 @@ function setup(entries: Entry[], overlayData: Overlay = structuredClone(EMPTY_OV
     Promise.resolve(entries.find((item) => item.entityId === entityId) ?? null),
   );
   const findDetails = jest.fn().mockResolvedValue({ aliases: ["Licht draußen"] });
+  const findOwnName = jest.fn().mockResolvedValue(null);
   const hasArea = jest.fn((areaId: string) => Promise.resolve(areaId === "kitchen"));
   const repository: EntryRepository = {
     findAll,
@@ -47,6 +48,7 @@ function setup(entries: Entry[], overlayData: Overlay = structuredClone(EMPTY_OV
     update,
     callService,
     findDetails,
+    findOwnName,
     hasArea,
   };
   const overlay = {
@@ -62,7 +64,8 @@ function setup(entries: Entry[], overlayData: Overlay = structuredClone(EMPTY_OV
   const start = jest.fn().mockResolvedValue(undefined);
   const flowRuns = { start } as unknown as FlowRunsService;
   const write = jest.fn().mockResolvedValue("written");
-  const names = { write } as unknown as NameInFileService;
+  const read = jest.fn().mockResolvedValue({ status: "same", alias: "x", reason: null });
+  const names = { write, read } as unknown as NameInFileService;
   const gate = new FlowWriteGate();
   const service = new EntriesService(repository, overlay, categories, flowRuns, names, gate);
 
@@ -76,7 +79,9 @@ function setup(entries: Entry[], overlayData: Overlay = structuredClone(EMPTY_OV
     findAll,
     findOne,
     findDetails,
+    findOwnName,
     write,
+    read,
     gate,
   };
 }
@@ -382,6 +387,19 @@ describe("EntriesService", () => {
       favorites: ["script.example"],
       notes: { "script.example": "Wichtig" },
     });
+  });
+
+  it("asks for the name in the file with the name the user gave the entry in the registry", async () => {
+    const { service, findOwnName, read } = setup([entry({ name: "Geladener Name" })]);
+
+    await service.nameInFile("script.example");
+    findOwnName.mockResolvedValueOnce("Eigener Name");
+    await service.nameInFile("script.example");
+
+    expect(read.mock.calls.map(([asked]) => (asked as { ownName: unknown }).ownName)).toEqual([
+      null,
+      "Eigener Name",
+    ]);
   });
 
   it("reads the details of one entry without loading every entry", async () => {

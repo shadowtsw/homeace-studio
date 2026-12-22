@@ -17,6 +17,8 @@ const entryOf = (entityId: string, name: string): Entry =>
 
 function setUp(entries: Entry[], align: NameInFileService["align"]) {
   const names = { align: jest.fn(align) };
+  /** The names in HA's registry as of now; a test changes one to rename "in another window". */
+  const ownNames = new Map(entries.map((entry) => [entry.entityId, entry.name]));
   const gate = new FlowWriteGate();
   const gated: string[] = [];
   gate.use((entityId, task) => {
@@ -24,11 +26,14 @@ function setUp(entries: Entry[], align: NameInFileService["align"]) {
     return task();
   });
   const service = new AlignNamesService(
-    { findAll: () => Promise.resolve(entries) } as unknown as EntryRepository,
+    {
+      findAll: () => Promise.resolve(entries),
+      findOwnName: (entityId: string) => Promise.resolve(ownNames.get(entityId) ?? null),
+    } as unknown as EntryRepository,
     names as unknown as NameInFileService,
     gate,
   );
-  return { service, names, gated };
+  return { service, names, gated, ownNames };
 }
 
 const item = (entityId: string, name: string, alias = "Alt") => ({ entityId, name, alias });
@@ -100,6 +105,37 @@ describe('AlignNamesService (0.17.3, question 4b: "Alle angleichen")', () => {
 
     expect(results).toEqual([{ entityId: "automation.a", result: "same" }]);
     expect(names.align).toHaveBeenCalledTimes(1);
-    expect(names.align).toHaveBeenCalledWith({ entry: entryOf("automation.a", "A"), alias: "F" });
+    expect(names.align).toHaveBeenCalledWith({
+      entry: { ...entryOf("automation.a", "A"), ownName: "A" },
+      alias: "F",
+    });
+  });
+
+  it("reads each name right before its write: renamed while an earlier row ran, nothing is written", async () => {
+    const entries = [entryOf("automation.a", "A"), entryOf("automation.b", "B")];
+    const written: string[] = [];
+    const { service, ownNames } = setUp(entries, ({ entry }) => {
+      written.push(entry.entityId);
+      // Renamed in a second window while the first row is being written (Session 151, note C)
+      ownNames.set("automation.b", "B neu");
+      return Promise.resolve("written");
+    });
+
+    const results = await service.align([item("automation.a", "A"), item("automation.b", "B")]);
+
+    expect(results.map((r) => r.result)).toEqual(["written", "changed"]);
+    expect(written).toEqual(["automation.a"]);
+  });
+
+  it("writes nothing for an entry without a name of its own in the registry", async () => {
+    const { service, names, ownNames } = setUp([entryOf("automation.a", "A")], () =>
+      Promise.resolve("written"),
+    );
+    ownNames.delete("automation.a");
+
+    const results = await service.align([item("automation.a", "A")]);
+
+    expect(results).toEqual([{ entityId: "automation.a", result: "changed" }]);
+    expect(names.align).not.toHaveBeenCalled();
   });
 });

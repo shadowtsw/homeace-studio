@@ -109,7 +109,8 @@ export class EntriesService {
    * (0.17.3, questions 4 and 5): "Angleichen" and the hints of the name field ask here.
    */
   async nameInFile(entityId: string): Promise<NameInFileState> {
-    return this.names.read(await this.requireRegistered(entityId));
+    const entry = await this.requireRegistered(entityId);
+    return this.names.read({ ...entry, ownName: await this.entries.findOwnName(entityId) });
   }
 
   /**

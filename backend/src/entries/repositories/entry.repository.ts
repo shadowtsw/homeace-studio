@@ -20,6 +20,11 @@ export interface EntryRepository {
   hasArea(areaId: string): Promise<boolean>;
   /** Fields only `entity_registry/get` has (aliases); null when HA has no registry entry for it. */
   findDetails(entityId: string): Promise<EntryDetails | null>;
+  /**
+   * The name the user gave the entry in HA's registry, read now; null when it has none (HA shows the
+   * name of the entry's file or integration then) or HA has no registry entry for it.
+   */
+  findOwnName(entityId: string): Promise<string | null>;
   /** Calls an HA service for one entity, e.g. `automation.turn_off`. */
   callService(options: CallServiceOptions): Promise<void>;
 }

@@ -41,6 +41,15 @@ describe("HaEntriesRepository", () => {
     expect(raw.aliases).toEqual([null, "Visitors"]);
   });
 
+  it("reads the name the user gave an entry; none for HA's default name or an unknown entity", async () => {
+    const repository = setup();
+
+    expect(await repository.findOwnName("input_boolean.guest_mode")).toBeNull();
+    await repository.update({ entityId: "input_boolean.guest_mode", changes: { name: "Besuch" } });
+    expect(await repository.findOwnName("input_boolean.guest_mode")).toBe("Besuch");
+    expect(await repository.findOwnName("input_boolean.gibt_es_nicht")).toBeNull();
+  });
+
   it("hides and disables as the user; a disabled entity loses its state until enabled", async () => {
     const repository = setup();
 

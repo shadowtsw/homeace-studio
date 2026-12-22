@@ -56,7 +56,7 @@ export class AlignNamesService {
    * could lose one. A refusal of one entry goes on with the next; a lost HA stops the rest.
    */
   async align(items: readonly AlignItem[]): Promise<AlignResult[]> {
-    // The names as HA has them when the request starts; the file is read again right before each write
+    // What kind each entry is; its name and its file are read again right before each write
     const entries = new Map((await this.entries.findAll()).map((e) => [e.entityId, e]));
     const results: AlignResult[] = [];
     const seen = new Set<string>();
@@ -81,7 +81,11 @@ export class AlignNamesService {
     return results;
   }
 
-  /** Renamed or gone since the page read it: nothing is written, the card reads again. */
+  /**
+   * Renamed or gone since the page read it: nothing is written, the card reads again. The name is the
+   * one the user gave the entry in HA's registry, read right before the write, so a rename in another
+   * window while earlier rows ran never brings the older name into the file (Session 151, note C).
+   */
   private alignOne({
     entry,
     item,
@@ -89,8 +93,12 @@ export class AlignNamesService {
     entry: Entry | undefined;
     item: AlignItem;
   }): Promise<AlignOutcome> {
-    if (!entry?.isInRegistry || entry.name !== item.name) return Promise.resolve("changed");
-    const run = () => this.names.align({ entry, alias: item.alias });
+    if (!entry?.isInRegistry) return Promise.resolve("changed");
+    const run = async (): Promise<AlignOutcome> => {
+      const ownName = await this.entries.findOwnName(entry.entityId);
+      if (ownName !== item.name) return "changed";
+      return this.names.align({ entry: { ...entry, ownName }, alias: item.alias });
+    };
     return RUN_KINDS.has(entry.kind) ? this.flowWrites.run(entry.entityId, run) : run();
   }
 }

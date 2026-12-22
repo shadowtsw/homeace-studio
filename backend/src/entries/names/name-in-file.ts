@@ -43,17 +43,34 @@ export type NameInFileState = {
 /**
  * Whether the name in the file differs from the entry's name, and whether HomeAce may write it. The
  * one place that decides it: the name field under "Eigenschaften", the check-up card and the hints
- * after a rename all ask here. Only the file and the entry's name count, never on/off or whether it
+ * after a rename all ask here. Only the file and the registry count, never on/off or whether it
  * runs (rule "Prüfungen ohne Ist-Zustand").
  *
- * @example nameInFileState({ name: "Eingang aus", file: { isWritable: true, alias: "Flur aus" } })
+ * `ownName` is the name the user gave the entry in HA's registry (null: none). Only against it can
+ * a file be behind: without one the entry shows the name HA loaded from the file last, and a file
+ * that says another name then was changed by hand and is the newer one, never to be overwritten
+ * with the loaded name (Session 151, note B). The card and the field share this condition.
+ *
+ * @example nameInFileState({ ownName: "Eingang aus", file: { isWritable: true, alias: "Flur aus" } })
  *   // { status: "differs", alias: "Flur aus", reason: null }
  */
-export function nameInFileState({ name, file }: { name: string; file: FileName }): NameInFileState {
+export function nameInFileState({
+  ownName,
+  file,
+}: {
+  ownName: string | null;
+  file: FileName;
+}): NameInFileState {
   if (file === null) return { status: "none", alias: null, reason: null };
   if (!file.isWritable) return { status: "kept", alias: file.alias, reason: file.reason };
   if (file.alias === null) return { status: "none", alias: null, reason: null };
-  return { status: file.alias === name ? "same" : "differs", alias: file.alias, reason: null };
+  const isBehind = hasOwnName(ownName) && file.alias !== ownName;
+  return { status: isBehind ? "differs" : "same", alias: file.alias, reason: null };
+}
+
+/** Whether the user gave the entry a name in HA's registry; HA keeps none as null. */
+export function hasOwnName(name: string | null | undefined): name is string {
+  return typeof name === "string" && name !== "";
 }
 
 type CandidateInput = {
@@ -79,7 +96,8 @@ export function nameCandidates({ entries, registry, configs }: CandidateInput): 
   const byId = new Map(registry.map((item) => [item.entity_id, item]));
   return entries.filter((entry) => {
     const registered = byId.get(entry.entityId);
-    if (!entry.isInRegistry || !registered?.name || entry.isIntegrationScene) return false;
+    if (!entry.isInRegistry || !hasOwnName(registered?.name) || entry.isIntegrationScene)
+      return false;
     if (entry.kind === ENTRY_KIND.automation || entry.kind === ENTRY_KIND.script) {
       if (registered.disabled_by) return true;
       const config = configs.get(entry.entityId);

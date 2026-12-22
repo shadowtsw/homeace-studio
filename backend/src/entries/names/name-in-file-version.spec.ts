@@ -80,7 +80,7 @@ describe("NameInFileService: the version before is the way back (0.17.3, Session
     await saveInHomeAce(SCRIPT, { sequence: [{ delay: 5 }] });
 
     clock.now = T0 + 5 * MINUTE;
-    const entry = { entityId: SCRIPT.entityId, kind: "script", name: "Eingang aus" } as const;
+    const entry = { entityId: SCRIPT.entityId, kind: "script", ownName: "Eingang aus" } as const;
     expect(await names.align({ entry, alias: "Flur aus" })).toBe("written");
 
     const view = await versions.list(SCRIPT.entityId);
@@ -111,7 +111,7 @@ describe("NameInFileService: the version before is the way back (0.17.3, Session
     await saveInHomeAce(SCENE, { entities: { "light.flur": "on" } });
 
     clock.now = T0 + 5 * MINUTE;
-    const entry = { entityId: SCENE.entityId, kind: "scene", name: "Kino" } as const;
+    const entry = { entityId: SCENE.entityId, kind: "scene", ownName: "Kino" } as const;
     expect(await names.align({ entry, alias: "Abend" })).toBe("written");
 
     const view = await versions.list(SCENE.entityId);
@@ -128,7 +128,7 @@ describe("NameInFileService: the version before is the way back (0.17.3, Session
     await versions.list(SCRIPT.entityId);
 
     clock.now = T0 + 30 * MINUTE;
-    const entry = { entityId: SCRIPT.entityId, kind: "script", name: "Eingang aus" } as const;
+    const entry = { entityId: SCRIPT.entityId, kind: "script", ownName: "Eingang aus" } as const;
     await names.align({ entry, alias: "Flur aus" });
 
     const view = await versions.list(SCRIPT.entityId);

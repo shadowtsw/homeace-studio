@@ -127,7 +127,10 @@ write it, `reason` `outside` (a flow outside automations.yaml / scripts.yaml, `a
 `number` (a flow with a number HomeAce could only save rounded) or `yaml` (a scene or helper from YAML,
 `alias` unknown); `none` when the entry keeps no name of its own (config-entry helpers, scenes of
 integrations) or none is written in its file. Read from the file, also for a flow disabled in HA; never
-from on/off. `400 ENTRY_NOT_IN_REGISTRY` for YAML-only entities.
+from on/off. A file is only ever behind the name the user gave the entry in HA's registry
+(`EntryRepository.findOwnName`): without one the entry shows the name HA loaded from the file, and a
+file that says another name was changed by hand and is the newer one, so the answer is `same` and
+nothing is offered (the condition of the check-up card; Session 151, note B). `400 ENTRY_NOT_IN_REGISTRY` for YAML-only entities.
 
 `POST /api/entries/align-names` (0.17.3, questions 4 and 4b; `entries/names/align-names.service.ts`):
 "Angleichen" in the name field and on the check-up card, and "Alle angleichen". Body
@@ -141,8 +144,9 @@ pattern, at most 1000 characters per name. Answers `ENTRY_NAMES_ALIGNED` with on
   changed there (`NameInFileService`, the writing of a rename). Flows and scenes: the state before was
   kept as a closed version first (also within 10 min after a save in HomeAce), the new name is the next.
 - `same`: nothing differs any more. `kept`: HomeAce may not write that file (package, large number).
-- `changed`: nothing written, because the entry's name is not `name` any more, or its file does not say
-  `alias` any more (read again right before writing), or the entry is gone.
+- `changed`: nothing written, because the entry's name in the registry is not `name` any more (or it
+  has none of its own), or its file does not say `alias` any more, or the entry is gone. Name and file
+  are both read again right before each single write, not once per request.
 - `failed`: HA refused this one (the next rows still run) or was lost; `notTried`: after a lost HA the rest
   is not tried.
 
