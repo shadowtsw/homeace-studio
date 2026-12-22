@@ -2282,6 +2282,7 @@ const en: MessageSchema = {
       fixedAgain: "Fixed value again",
       fromHelper: "from “{name}”",
       helperNow: "from the helper, now {state}",
+      endlessLoop: "Without a condition: Home Assistant stops after 10,000 rounds.",
       clear: "Clear {name}",
       more: "+ {count}",
       missing: "still missing",

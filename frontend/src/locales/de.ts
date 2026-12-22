@@ -2316,6 +2316,7 @@ export default {
       fixedAgain: "Wieder fester Wert",
       fromHelper: "aus „{name}“",
       helperNow: "aus dem Helfer, gerade {state}",
+      endlessLoop: "Ohne Bedingung: Home Assistant hört nach 10.000 Runden auf.",
       clear: "{name} leeren",
       more: "+ {count}",
       missing: "fehlt noch",

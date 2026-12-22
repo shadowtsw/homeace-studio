@@ -2339,6 +2339,7 @@ const fr: MessageSchema = {
       fixedAgain: "De nouveau une valeur fixe",
       fromHelper: "de « {name} »",
       helperNow: "de l’entrée, actuellement {state}",
+      endlessLoop: "Sans condition : Home Assistant s’arrête après 10 000 tours.",
       clear: "Vider {name}",
       more: "+ {count}",
       missing: "manque encore",

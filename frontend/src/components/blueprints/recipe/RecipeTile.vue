@@ -34,11 +34,11 @@
         </slot>
       </span>
       <span
-        v-if="note"
+        v-if="shownNote"
         class="recipe-tile__desc"
-        :class="{ 'recipe-tile__desc--warn': note.isWarning }"
-        :title="note.text"
-        >{{ note.text }}</span
+        :class="{ 'recipe-tile__desc--warn': shownNote.isWarning }"
+        :title="shownNote.text"
+        >{{ shownNote.text }}</span
       >
       <span v-else-if="ingredient.description" class="recipe-tile__desc">{{
         ingredient.description
@@ -64,6 +64,7 @@ import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe/recipe";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import { isEndlessLoopPlace } from "@/utils/blueprints/endlessLoop";
 import { selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
 import * as placeId from "@/utils/blueprints/placeId";
 
@@ -129,6 +130,15 @@ const defaultText = computed(
       texts: flowTexts.value,
     }),
 );
+
+/** A place that leaves "Wiederholen, solange" without a condition says what HA does then (Fund 85 d). */
+const shownNote = computed<TileNote | null>(() => {
+  if (props.note) return props.note;
+  const recipe = places?.recipe?.();
+  const value = slots?.valueOf(props.ingredient.key);
+  if (!recipe || !isEndlessLoopPlace({ recipe, ingredient: props.ingredient, value })) return null;
+  return { text: t("blueprints.fill.endlessLoop"), isWarning: true };
+});
 </script>
 
 <style scoped>

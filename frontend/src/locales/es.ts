@@ -2307,6 +2307,7 @@ const es: MessageSchema = {
       fixedAgain: "De nuevo un valor fijo",
       fromHelper: "de «{name}»",
       helperNow: "del ayudante, ahora {state}",
+      endlessLoop: "Sin condición: Home Assistant se detiene tras 10.000 vueltas.",
       clear: "Vaciar {name}",
       more: "+ {count}",
       missing: "todavía falta",

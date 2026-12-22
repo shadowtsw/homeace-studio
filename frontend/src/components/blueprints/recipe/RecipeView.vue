@@ -364,7 +364,7 @@ provide(RECIPE_MARKS, {
     return props.isFilling && props.values ? SlotLane : undefined;
   },
 });
-provide(TILE_PLACES, { has: hasPlace, jump: jumpToTile });
+provide(TILE_PLACES, { has: hasPlace, jump: jumpToTile, recipe: () => props.recipe });
 provide(SLOT_STEPS, {
   flowId: () => props.flowId,
   valueOf: (key) => props.values?.[key],

@@ -2315,6 +2315,7 @@ const ru: MessageSchema = {
       fixedAgain: "Снова постоянное значение",
       fromHelper: "из «{name}»",
       helperNow: "из вспомогательного элемента, сейчас {state}",
+      endlessLoop: "Без условия: Home Assistant остановится после 10 000 повторов.",
       clear: "Очистить {name}",
       more: "+ {count}",
       missing: "ещё не заполнено",
