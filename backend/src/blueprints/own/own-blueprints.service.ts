@@ -231,8 +231,8 @@ export class OwnBlueprintsService {
       const users = await this.usersOn({ domain: history.domain, path: version.copyPath });
       for (const entityId of users) {
         const { input, stored } = await this.editor.getBlueprintUse(entityId);
-        const { number } = version;
-        rows.push({ entityId, number, ...movePlanFor(latest.recipe, input, stored) });
+        const { number, recipe: was } = version;
+        rows.push({ entityId, number, ...movePlanFor(latest.recipe, input, stored, was) });
       }
     }
     return rows;

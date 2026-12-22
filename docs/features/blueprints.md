@@ -577,7 +577,7 @@ in `stayOn` moves onto it (`EditorService.moveToBlueprint`: keep its state as a 
 → main file overwritten (`allow_override`) → version N+1. **Forward** (E3 c):
 `blueprintVersions.openMove` (from the head or the check-up card "Ältere Version": only this
 automation, `isFromEntry`, and the dialog adds "Mehrere auf einmal: über „Benutzt von“ der
-Blueprint."; from "Benutzt von": every one on an older version) → `GET …/own/behind` (per automation on a copy: what the newest misses or drops)
+Blueprint."; from "Benutzt von": every one on an older version) → `GET …/own/behind` (per automation on a copy: what the newest misses or drops, and own steps asking for a trigger ID it lacks, `lostAsks`)
 + `POST …/flows/running` + the recipes of the versions involved → the same dialog in mode `move` →
 per picked automation `GET` its values → only keys the newest still has (`valuesFor`) → `POST
 …/flows/:entityId/move` → values checked against that version → `moveToBlueprint`; a copy nobody uses
@@ -1112,8 +1112,13 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   nicht mehr. Ohne Haken bleibt sie auf ihrer Version.“ (`TARGET_HINT.lostAsks`), not picked at the
   start, like `lostSteps`. Asking = an "Ausgelöst durch" at any depth (also in "Je nachdem", "Wenn"),
   or a quoted text in a formula that reads `trigger.id` (`idAsksIn` in `core/flow/triggerIdAsks.ts`,
-  in doubt it counts); an ID a trigger of the automation's own trigger place has is left out. Only
-  saving says it; moving an older automation onto the newest does not look into its steps.
+  in doubt it counts); an ID a trigger of the automation's own trigger place has is left out.
+  **Moving says the same** (0.17.3, Session 140 continued, owner 22.12.): the dialog "Auf Version N
+  umstellen" (head, "Benutzt von", check-up card) has the same row and sentence, from the same
+  source (`GET …/own/behind`: `movePlanFor` with the version it runs on as `was`), in either
+  direction (a newest that is an older state brought back makes the move go back). A hint, not a
+  lock: not picked at the start, a click picks it; HA's state plays no part, a flow disabled in HA
+  counts.
 - **Things are never fixed, slots neither** (`fixIngredient` refuses). From an automation, every thing
   becomes a required ingredient; `sun.sun` and `zone.home` stay fixed (same in every home; one list, `SHARED_ENTITIES` in `core/entityId.ts`). A thing is the value of `entity_id`,
   `device_id`, `area_id`, `zone` (zone trigger and condition) or `scene` (the short step `- scene:

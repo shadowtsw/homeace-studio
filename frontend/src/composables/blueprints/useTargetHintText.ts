@@ -49,7 +49,7 @@ export function useTargetHintText(): (hint: TargetHint, place: HintPlace) => Hin
           }),
         );
       case TARGET_HINT.lostAsks:
-        // Only saving asks it: moving an older one onto the newest does not look into its steps
+        // Saving and moving say the same: unpicked, it stays on its version either way
         return warn(
           say("lostAsksSave", { names: quoted(hint.names), ids: quoted(hint.ids), number }),
         );
