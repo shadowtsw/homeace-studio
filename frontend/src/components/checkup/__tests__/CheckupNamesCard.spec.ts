@@ -179,6 +179,31 @@ describe('CheckupCardView: "Name in der Datei weicht ab" (0.17.3, question 4b)',
     expect(outcomes.filter((text) => text.endsWith("keine Antwort bekommen"))).toHaveLength(25);
   });
 
+  // Session 152, question 4: nothing is written without the way back
+  it("says at the row that the version before could not be kept", async () => {
+    api.align.mockResolvedValue([
+      { entityId: "script.a", result: "written" },
+      { entityId: "script.b", result: "noVersion" },
+      { entityId: "script.c", result: "written" },
+    ]);
+    api.checkup.mockResolvedValue({
+      findings: [rows[1]] as CheckupFinding[],
+      ignoredCount: 0,
+      checkedAt: "",
+    });
+    const wrapper = mountCard();
+
+    await wrapper.get("[data-align-all]").trigger("click");
+    await flushPromises();
+
+    expect(wrapper.get("[data-align-notice]").text()).toBe(
+      "2 angeglichen, 1 nicht. Warum, steht bei den Zeilen.",
+    );
+    expect(wrapper.findAll("[data-outcome]").map((row) => row.text())).toEqual([
+      "Nicht angeglichen: Die Version davor ließ sich nicht sichern",
+    ]);
+  });
+
   it("aligns one row by its own button", async () => {
     api.align.mockResolvedValue([{ entityId: "script.b", result: "written" }]);
     api.checkup.mockResolvedValue({ findings: [], ignoredCount: 0, checkedAt: "" });

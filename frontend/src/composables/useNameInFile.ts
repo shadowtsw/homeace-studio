@@ -23,6 +23,12 @@ export type NameInFile = {
   align: () => Promise<void>;
 };
 
+/** Why "Angleichen" wrote nothing, for the toast; any other reason: name or file changed meanwhile. */
+const NOT_WRITTEN_TOAST: Partial<Record<string, string>> = {
+  kept: "toast.nameAlignKept",
+  noVersion: "toast.nameAlignNoVersion",
+};
+
 /**
  * The name in the entry's own file for the name field under "Eigenschaften" (0.17.3, question 4),
  * read from the backend's one decision (`GET /entries/:id/name-in-file`), again after each rename.
@@ -109,8 +115,10 @@ export function useNameInFile(entry: Ref<Entry>, typed: Ref<string>): NameInFile
         });
       } else if (result !== "written") {
         // `same`: the file says the name already (aligned elsewhere meanwhile), nothing was written
-        const key = result === "kept" ? "toast.nameAlignKept" : "toast.nameAlignChanged";
-        toasts.show({ text: t(key), tone: "info" });
+        toasts.show({
+          text: t(NOT_WRITTEN_TOAST[result] ?? "toast.nameAlignChanged"),
+          tone: "info",
+        });
       } else {
         toasts.show({ text: t("toast.nameAligned", { name }) });
       }

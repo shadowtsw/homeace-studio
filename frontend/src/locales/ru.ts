@@ -3478,6 +3478,7 @@ const ru: MessageSchema = {
         failed: "Не выровнено: Home Assistant отказал или не ответил",
         notTried: "Не выполнялось: Home Assistant стал недоступен",
         unanswered: "Не выровнено: ответ не пришёл",
+        noVersion: "Не выровнено: не удалось сохранить версию до этого",
       },
     },
     ignore: "Скрыть",
@@ -4031,6 +4032,7 @@ const ru: MessageSchema = {
     nameAligned: "Имя в файле выровнено: «{name}»",
     nameAlignChanged: "Не выровнено: имя или файл тем временем изменились.",
     nameAlignKept: "Не выровнено: HomeAce Studio не записывает этот файл.",
+    nameAlignNoVersion: "Не выровнено: не удалось сохранить версию до этого.",
     namesAligned: "Выровнено {count} имя | Выровнено {count} имени | Выровнено {count} имён",
     duplicated: "Копия создана, с папкой, метками и пространством",
     duplicatedHelper:

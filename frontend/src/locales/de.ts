@@ -3485,6 +3485,7 @@ export default {
         failed: "Nicht angeglichen: Home Assistant hat abgelehnt oder nicht geantwortet",
         notTried: "Nicht versucht: Home Assistant war nicht mehr erreichbar",
         unanswered: "Nicht angeglichen: keine Antwort bekommen",
+        noVersion: "Nicht angeglichen: Die Version davor ließ sich nicht sichern",
       },
     },
     ignore: "Ausblenden",
@@ -4030,6 +4031,7 @@ export default {
     nameAligned: "Name in der Datei angeglichen: „{name}“",
     nameAlignChanged: "Nicht angeglichen: Name oder Datei haben sich inzwischen geändert.",
     nameAlignKept: "Nicht angeglichen: Diese Datei schreibt HomeAce Studio nicht.",
+    nameAlignNoVersion: "Nicht angeglichen: Die Version davor ließ sich nicht sichern.",
     namesAligned: "Ein Name angeglichen | {count} Namen angeglichen",
     duplicated: "Kopie angelegt, mit Ordner, Labels und Bereich",
     duplicatedHelper:

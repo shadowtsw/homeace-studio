@@ -3466,6 +3466,7 @@ const es: MessageSchema = {
         failed: "No igualado: Home Assistant lo rechazó o no respondió",
         notTried: "No intentado: Home Assistant ya no estaba disponible",
         unanswered: "No igualado: no llegó respuesta",
+        noVersion: "No igualado: no se pudo guardar la versión anterior",
       },
     },
     ignore: "Ocultar",
@@ -4006,6 +4007,7 @@ const es: MessageSchema = {
     nameAligned: "Nombre igualado en el archivo: «{name}»",
     nameAlignChanged: "No igualado: el nombre o el archivo cambió entretanto.",
     nameAlignKept: "No igualado: HomeAce Studio no escribe este archivo.",
+    nameAlignNoVersion: "No igualado: no se pudo guardar la versión anterior.",
     namesAligned: "{count} nombre igualado | {count} nombres igualados",
     duplicated: "Copia creada, con carpeta, etiquetas y área",
     duplicatedHelper:

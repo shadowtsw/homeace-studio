@@ -3508,6 +3508,7 @@ const fr: MessageSchema = {
         failed: "Non aligné : Home Assistant a refusé ou n’a pas répondu",
         notTried: "Pas essayé : Home Assistant n’était plus joignable",
         unanswered: "Non aligné : aucune réponse reçue",
+        noVersion: "Non aligné : la version d’avant n’a pas pu être conservée",
       },
     },
     ignore: "Masquer",
@@ -4060,6 +4061,7 @@ const fr: MessageSchema = {
     nameAligned: "Nom aligné dans le fichier : « {name} »",
     nameAlignChanged: "Non aligné : le nom ou le fichier a changé entre-temps.",
     nameAlignKept: "Non aligné : HomeAce Studio n’écrit pas ce fichier.",
+    nameAlignNoVersion: "Non aligné : la version d’avant n’a pas pu être conservée.",
     namesAligned: "{count} nom aligné | {count} noms alignés",
     duplicated: "Copie créée, avec dossier, étiquettes et pièce",
     duplicatedHelper:

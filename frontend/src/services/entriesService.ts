@@ -107,7 +107,9 @@ export function fetchNameInFile(entityId: string): Promise<NameInFileState> {
 /** A row as the page showed it: nothing is written when HA or the file says something else now. */
 export type AlignItem = { entityId: string; name: string; alias: string };
 
-export type AlignOutcome = "written" | "same" | "changed" | "kept" | "failed" | "notTried";
+/** `noVersion`: the state before could not be kept as a version, so nothing was written. */
+export type AlignOutcome =
+  "written" | "same" | "changed" | "kept" | "noVersion" | "failed" | "notTried";
 
 export type AlignResult = { entityId: string; result: AlignOutcome };
 

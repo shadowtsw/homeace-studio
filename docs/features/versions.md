@@ -24,7 +24,12 @@ every save and deletes for good), so HomeAce Studio keeps the versions itself. T
   keeps the current state as a closed version (`keepVersionBefore`, `versions/version-before.ts`), so
   the write stands beside it instead of joining the open version: the way back is the version before,
   also right after a save in HomeAce (0.17.3, Session 151 Fund 1). Nothing is added when the newest
-  version already holds that state.
+  version already holds that state. `keepVersionBefore` answers whether the state is kept as a closed
+  version now (`recordSaved` says whether the versions hold it, a failing `closeOpen` counts as not
+  kept). **A write nobody waits for does not happen without it** (Session 152, question 4): "Angleichen"
+  and "Alle angleichen" answer `noVersion` and write nothing („Nicht angeglichen: Die Version davor ließ
+  sich nicht sichern“). A rename goes on, the user typed that name just now; there a failure only costs
+  the version (a warning in the log). Test `entries/names/name-in-file-version.spec.ts`.
 - **Bringing back** first keeps what HA has now (`keepLatest`, as `outside` when it differs from the
   newest version), so a change no compare has seen yet (within those 15 s, or a reload still settling)
   is never overwritten without a version.

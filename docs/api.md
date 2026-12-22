@@ -168,6 +168,10 @@ pattern, at most 1000 characters per name. Answers `ENTRY_NAMES_ALIGNED` with on
   changed there (`NameInFileService`, the writing of a rename). Flows and scenes: the state before was
   kept as a closed version first (also within 10 min after a save in HomeAce), the new name is the next.
 - `same`: nothing differs any more. `kept`: HomeAce may not write that file (package, large number).
+- `noVersion`: the state before could not be kept as a closed version (the version store cannot be
+  written, the stored config cannot be read for it): nothing written, the row says so. Only flows and
+  scenes; a helper keeps no versions and is written as before (its way back is the log line). Renaming
+  (`PATCH /entries/:entityId`) writes also then.
 - `changed`: nothing written, because the entry's name in the registry is not `name` any more (or it
   has none of its own), or its file does not say `alias` any more, or the entry is gone. Name and file
   are both read again right before each single write, not once per request.

@@ -251,4 +251,20 @@ describe("EntryEditForm: the line belongs to the entry shown (0.17.3, Session 15
       "Nicht angeglichen: Name oder Datei haben sich inzwischen geändert.",
     ]);
   });
+
+  // Session 152, question 4: nothing is written without the way back
+  it("says that the version before could not be kept, and that nothing was aligned", async () => {
+    const wrapper = await mountWith(state({ status: "differs" }));
+    api.align.mockResolvedValue([{ entityId: SCRIPT, result: "noVersion" }]);
+    api.read.mockResolvedValue(state({ status: "differs" }));
+
+    await wrapper.find("[data-name-align]").trigger("click");
+    await flushPromises();
+
+    const { useToastStore } = await import("@/stores/toastStore");
+    expect(useToastStore().toasts.map((toast) => toast.text)).toEqual([
+      "Nicht angeglichen: Die Version davor ließ sich nicht sichern.",
+    ]);
+    expect(wrapper.find("[data-name-align]").exists()).toBe(true);
+  });
 });

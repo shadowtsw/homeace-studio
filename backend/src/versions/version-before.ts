@@ -13,17 +13,23 @@ type KeepBeforeOptions = {
  * from it ("Version davor"). Needed wherever HomeAce writes without the user having edited the
  * entry: saves within OPEN_VERSION_MS join one version, so a write right after a save would replace
  * the state before it instead of standing beside it (0.17.3, Session 151 Fund 1). Adds nothing when
- * the newest version already holds this state. Never throws; a failure only costs the version.
+ * the newest version already holds this state. Never throws.
+ *
+ * @returns Whether the state before is kept as a closed version now. A write nobody waits for
+ *   ("Angleichen", "Die letzten 20 merken") does not happen without it (Session 152, question 4);
+ *   a save the user asked for goes on, there a failure only costs the version.
  */
 export async function keepVersionBefore({
   versions,
   entityId,
   logger,
-}: KeepBeforeOptions): Promise<void> {
-  await versions.recordSaved({ entityId });
+}: KeepBeforeOptions): Promise<boolean> {
+  const isRecorded = await versions.recordSaved({ entityId });
   try {
     await versions.closeOpen(entityId);
+    return isRecorded;
   } catch (error) {
     logger.warn(`Version of ${entityId} before the write not closed: ${String(error)}`);
+    return false;
   }
 }
