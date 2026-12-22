@@ -1,0 +1,62 @@
+import { i18n } from "@/i18n";
+import { ApiError } from "@/services/api";
+import { useMessagesStore } from "@/stores/messagesStore";
+import type { BulkEntityResult } from "@/types/entity";
+import type { FlowSetUp } from "@/types/entry";
+
+const SCRIPT_PREFIX = "script.";
+const PENDING: FlowSetUp = "pending";
+
+export type Toast = { text: string; tone?: "error" };
+
+/**
+ * The toast after enabling an automation or script (0.17.3, Fund 112): Home Assistant sets it up
+ * only when it reloads, so HomeAce asks for that and the toast says so. `pending`: it is enabled,
+ * but Home Assistant has not loaded it, and the toast says what to do.
+ */
+export function enabledFlowToast({
+  entityId,
+  flowSetUp,
+}: {
+  entityId: string;
+  flowSetUp: FlowSetUp;
+}): Toast {
+  const kind = entityId.startsWith(SCRIPT_PREFIX) ? "script" : "automation";
+
+  return flowSetUp === PENDING
+    ? { text: i18n.global.t(`toast.enabledFlowPending.${kind}`), tone: "error" }
+    : { text: i18n.global.t(`toast.enabledFlow.${kind}`) };
+}
+
+/**
+ * The toast after the same change for several entities: how many worked and why the first other
+ * one did not; with automations or scripts enabled among them, that Home Assistant reloaded.
+ */
+export function bulkToast(results: BulkEntityResult[]): Toast {
+  const { t } = i18n.global;
+  const failed = results.filter((result) => !result.isOk);
+  const total = results.length;
+  const setUps = results.flatMap((result) => result.flowSetUp ?? []);
+  const isPending = setUps.includes(PENDING);
+  const reloaded =
+    setUps.length === 0 ? "" : t(isPending ? "toast.enabledFlowsPending" : "toast.enabledFlows");
+  const text = (parts: string[]) => [...parts, reloaded].filter(Boolean).join(" ");
+
+  if (failed.length === 0) {
+    return {
+      text: text([t("entity.toast.bulkDone", { count: total }, total)]),
+      ...(isPending ? { tone: "error" as const } : {}),
+    };
+  }
+
+  const first = failed[0];
+  const reason = first?.message
+    ? useMessagesStore().textFor({
+        error: new ApiError(first.message, 400, { params: first.params }),
+        fallback: "",
+      })
+    : "";
+  const done = total - failed.length;
+
+  return { text: text([t("entity.toast.bulkPartly", { done, total }), reason]), tone: "error" };
+}

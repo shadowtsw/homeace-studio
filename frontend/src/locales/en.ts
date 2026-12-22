@@ -2724,6 +2724,8 @@ const en: MessageSchema = {
       replaceRefused:
         "Stands still afterwards: Home Assistant does not load the new version here ({reason})",
       replaceWhy: "Stands still afterwards: {why}",
+      replaceLostAsks:
+        "{names}: the own steps here ask for {ids}. In the new version no trigger has this ID, so they no longer run after replacing.",
       replaceGoesOn: "Replacing still works; the check-up names them afterwards.",
       replaceTextUnused: "The current version is overwritten. No entry uses it.",
       replace: "Replace",
@@ -3780,6 +3782,10 @@ const en: MessageSchema = {
       automation:
         "No run kept yet. The next time the automation triggers, this shows what happened.",
       script: "No run kept yet. The next time the script starts, this shows what happened.",
+      automationDisabled:
+        "No run kept. The automation is disabled: Home Assistant does not start it until you enable it again.",
+      scriptDisabled:
+        "No run kept. The script is disabled: Home Assistant does not start it until you enable it again.",
     },
     keep: {
       automation: "Home Assistant keeps the last {count} runs of this automation.",
@@ -3964,6 +3970,19 @@ const en: MessageSchema = {
     orderSaved: "Order saved, only in HomeAce Studio",
     orderReset: "Folders alphabetical again",
     disabled: "“{name}” disabled",
+    enabledFlow: {
+      automation: "Enabled. Home Assistant reloaded the automation for it.",
+      script: "Enabled. Home Assistant reloaded its scripts for it.",
+    },
+    enabledFlowPending: {
+      automation:
+        "Enabled, but Home Assistant has not loaded the automation yet. Reload the automations in Home Assistant, then it is there.",
+      script:
+        "Enabled, but Home Assistant has not loaded the script yet. Reload the scripts in Home Assistant, then it is there.",
+    },
+    enabledFlows: "Home Assistant reloaded the enabled automations and scripts for it.",
+    enabledFlowsPending:
+      "Not all enabled automations and scripts are loaded yet: reload them in Home Assistant.",
     findingIgnored: "Will not be reported again",
     movedMany: "Moved one entry to {path} | Moved {count} entries to {path}",
     movedOutMany: "Took one entry out of its folder | Took {count} entries out of their folders",

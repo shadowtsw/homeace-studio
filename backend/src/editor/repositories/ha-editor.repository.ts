@@ -13,9 +13,11 @@ import type {
   LoadStoredConfigOptions,
   SaveConfigOptions,
   DeleteConfigOptions,
+  FillBlueprintOptions,
   FindEntityIdOptions,
   LoadCategoryIdOptions,
   LoadDeviceWordsOptions,
+  ReloadFlowsOptions,
 } from "./editor.repository";
 
 const TRANSLATION_CATEGORY = {
@@ -40,6 +42,9 @@ const REST_PATH: Record<FlowKind, string> = {
   [FLOW_KIND.automation]: HA_REST_PATH.automationConfig,
   [FLOW_KIND.script]: HA_REST_PATH.scriptConfig,
 };
+
+/** `automation.reload` / `script.reload`. */
+const FLOW_RELOAD_SERVICE = "reload";
 
 @Injectable()
 export class HaEditorRepository implements EditorRepository {
@@ -84,6 +89,31 @@ export class HaEditorRepository implements EditorRepository {
     });
 
     return result.config;
+  }
+
+  async fillBlueprint({
+    kind,
+    path,
+    input,
+  }: FillBlueprintOptions): Promise<Record<string, unknown>> {
+    const answer = await this.ha.call<{ substituted_config: Record<string, unknown> }>({
+      type: HA_COMMAND.blueprintSubstitute,
+      payload: { domain: kind, path, input },
+      maxAnswerBytes: HA_FLOW_ANSWER_MAX_BYTES,
+    });
+
+    return answer.substituted_config;
+  }
+
+  async reloadFlows({ kind, uniqueId }: ReloadFlowsOptions): Promise<void> {
+    await this.ha.call({
+      type: HA_COMMAND.callService,
+      payload: {
+        domain: kind,
+        service: FLOW_RELOAD_SERVICE,
+        ...(uniqueId ? { service_data: { id: uniqueId } } : {}),
+      },
+    });
   }
 
   loadStates(): Promise<HaState[]> {

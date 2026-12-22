@@ -3,6 +3,7 @@ import type { HaContext, HaServiceAnswer } from "../../ha/ha.types";
 import { setState, type FakeHaData } from "./data";
 import { startDemoRun, stopDemoRuns } from "./runs";
 import { applyScene } from "./scenes";
+import { isSetUp, reloadFlows } from "./set-up";
 import { domainOf, ERROR_CODE, now, type Payload } from "./shared";
 import { callSwitchAs, mirrorSwitchAs } from "./switch-as";
 
@@ -18,7 +19,8 @@ const STATE_BY_SERVICE: Partial<Record<string, string>> = {
 const STATE_OFF = "off";
 
 /** The services of HA's integration "script"; any other one is the key of a script. */
-const SCRIPT_SERVICES: ReadonlySet<string> = new Set(["turn_on", "turn_off", "toggle", "reload"]);
+const RELOAD = "reload";
+const SCRIPT_SERVICES: ReadonlySet<string> = new Set(["turn_on", "turn_off", "toggle", RELOAD]);
 
 /** Who the demo is in the contexts of its calls. */
 const DEMO_USER = "demo-user";
@@ -56,6 +58,12 @@ export function callService({ ha, payload }: CallOptions): unknown {
     return startDemoRun({ ha, entityId, call: answer.context }).then(() => answer);
   }
 
+  if (service === RELOAD && (payload.domain === "automation" || payload.domain === "script")) {
+    const { id } = (payload.service_data ?? {}) as { id?: string };
+    reloadFlows({ ha, kind: payload.domain, ...(id === undefined ? {} : { uniqueId: id }) });
+    return answer;
+  }
+
   const target = (payload.target ?? {}) as { entity_id?: string | string[] };
   const entityIds = [target.entity_id ?? []].flat();
   if (service === "trigger") {
@@ -71,7 +79,10 @@ function scriptWithKey({ ha, key }: { ha: FakeHaData; key: string }): string {
   const entry = [...ha.registry.values()].find(
     (item) => item.platform === "script" && item.unique_id === key,
   );
-  if (!entry) throw new HaCommandError(ERROR_CODE.notFound, `Action script.${key} not found`);
+  // Like HA: the script's own service is there once the script is set up
+  if (!entry || !isSetUp({ ha, entityId: entry.entity_id })) {
+    throw new HaCommandError(ERROR_CODE.notFound, `Action script.${key} not found`);
+  }
 
   return entry.entity_id;
 }
@@ -88,7 +99,8 @@ function switchEntity({
   call: HaContext;
 }): void {
   const state = ha.states.get(entityId);
-  if (!state) return;
+  // Like HA: nothing happens to what is not loaded (disabled, or enabled and waiting for the reload)
+  if (!state || ha.notSetUp.has(entityId)) return;
   // A "Schalter als …" entity switches its switch, like in HA
   if (callSwitchAs({ ha, entityId, service })) return;
 

@@ -224,6 +224,17 @@ from outside has no version to stay on ("Ersetzen geht trotzdem; die Durchsicht 
 danach."). The click sends those rows as `allowStill`; the backend asks again and refuses the whole
 replace when one more would stand still (`409 BLUEPRINT_REPLACE_STILL`), so nothing slips through
 between the dialog and the click, nor from a client that never asked.
+**Own steps that lose their trigger ID are named too** (0.17.3, Session 149): the plan reads the
+blueprint as it is at the path now and answers `lostAsks` per automation, the same
+`asksOf` / `lostAsks` (`own/own-asks.ts`) as before an own blueprint's next version is saved. The row
+then says "„Danach“: die eigenen Schritte hier fragen nach „first“. In der neuen Fassung hat kein
+Auslöser diese ID, sie laufen nach dem Ersetzen nicht mehr." in place of "Passt", or as a second
+line below "Steht danach still …". It is a hint without a lock: HA loads the automation, so the
+row is not sent as `allowStill`. Read from the stored values only, never from a state.
+**The rows are everyone on the file** (`usersOnFile`, like the list's count): also automations that
+stand still or are disabled in HA. HA does not name those as users, so before 0.17.3 such a row was
+there while "Wird geprüft …" and gone with HA's answer, and a disabled automation that would lack
+a value was replaced without a word.
 An own blueprint (`homeace/`) never has the path of an import, so a text named like one (same kind,
 case and outer spaces ignored, `hasOwnNamed` on the list in the browser) shows the same block with
 "Eine eigene Blueprint heißt genauso …" and only "Speichern": it lands under "Importiert" next to
@@ -415,7 +426,10 @@ eingestellt". A key a formula reads is never a word Jinja keeps: a thing named "
 (review 16.12., finding 14). A thing HomeAce still cannot make an ingredient (a formula quotes it
 outside `{{ }}`, e.g. in a `{# #}` comment: `formulaNotReplaced`) stays fixed everywhere; the page
 names it before anything is clicked (`OwnSkippedNote`, "Bleibt fest: … ", in the look of the import
-preview's notes; `FreshDraft.skipped`). A helper in place of a value is a thing too (R36-7, 0.17.0, `core/blueprints/form/entityValues.ts`):
+preview's notes; `FreshDraft.skipped`). It works for a flow disabled in HA like for an active one since
+0.17.3 (Fund 109: the flow is read from its file; before, a real HA answered `FLOW_GONE`). When HA really
+no longer finds the flow, the toast says the flow tab's own sentence (`flow.gone`), never the backend's
+with the bare entity ID (Fund 113, `utils/blueprints/makeFailedText.ts`). A helper in place of a value is a thing too (R36-7, 0.17.0, `core/blueprints/form/entityValues.ts`):
 `at` / `after` / `before` at an entity (`input_datetime.weckzeit`), `above` / `below` at an entity
 (`input_number.lux_schwelle`), and `state` of a state condition at an input helper (HA compares with that
 helper's state; other entity IDs there stay text). A list of a time and a helper stays fixed (it is no
@@ -1383,9 +1397,12 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   HA's `automation/config` / `script/config` do not find a disabled flow either (seen on 2026.12.3: the
   plan answered `FLOW_GONE`); `EditorService.requireStoredFlow` (and with it `getBlueprintUse`, moving,
   values, renaming, deleting) then reads it from its file by the registry's unique ID
-  (`editor/disabled-stored.ts`). `getFlow` (the editor) still asks HA only. The fake HA still answers
-  `automation/config` for a disabled flow, so only the unit test (`flow-gone.spec.ts`) and the lab check
-  (`gegenpruefung-0.17.2/s144-fund85b-deaktiviert.mjs`) catch it.
+  (`editor/disabled-stored.ts`). `getFlow` (the editor) reads it there too since Fund 109, filled in by HA's
+  `blueprint/substitute` (`shownOfDisabled`). The fake HA answers like HA
+  since 0.17.3 (Session 149, `demo/fake-ha/set-up.ts`): no config and no state for a disabled flow, and an
+  enabled one stays "unavailable" until a reload. So the demo, the unit tests on the fake HA and click case
+  157 against the demo show such errors too; the lab check
+  (`gegenpruefung-0.17.2/s144-fund85b-deaktiviert.mjs`) stays the proof at the real HA.
 - **Formulas and bridged values stay open** (`fixPlace` → `formulaNotReplaced`): a template reads
   them by name, fixing would leave the template reading nothing. Things and slots stay open too
   (`fixLockOf`); the switch names why.

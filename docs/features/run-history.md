@@ -46,6 +46,12 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
 
 ## Rules
 
+- **A flow disabled in HA** (0.17.3, Fund 110): the tab lists the runs HA still has of it (HA keeps them,
+  seen on 2026.12.3). Without any, the empty note does not promise a next run: "Kein Durchlauf gespeichert.
+  Die Automation ist deaktiviert: Home Assistant startet sie nicht, bis du sie wieder aktivierst."
+  (`history.empty.automationDisabled` / `scriptDisabled`, chosen in `useRunHistory.emptyText` by
+  `entry.isDisabled`, the registry, never a state). A flow HA no longer finds answers `404 FLOW_GONE`:
+  the tab asks to open it again and the store logs no error (`tracesStore`, like `editorStore`).
 - "Die letzten 20 merken" (`MORE_RUNS`) only sets `trace.stored_traces` in the flow's config file
   (backend max `MAX_STORED_TRACES`). It is offered only for editable flows **without unsaved edits**
   (saving the config would otherwise mix with the draft). Flows outside `automations.yaml` /

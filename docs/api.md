@@ -110,6 +110,17 @@ Changes what HA keeps in its entity registry. Every field is optional; missing o
   files, a flow with a number HomeAce could only save rounded, config-entry helpers (group, template,
   "Schalter als …": HA keeps no other name for them). A blank name leaves the config alone. Refused
   there, nothing is changed.
+- `isDisabled: false` on an automation or script that was disabled sets it up at once (0.17.3,
+  Fund 112): HA does that only when it reloads, until then the entity is "unavailable" and
+  `automation/config` / `script/config` do not know it. After the registry write HomeAce calls
+  `automation.reload` with the `id` of this automation (HA sets up only that one; all of them when HA
+  refuses the field) or `script.reload` (scripts know no narrower way) and asks up to 5 s whether HA
+  hands out its config (`editor/flow-set-up.ts`). The answer then carries `flowSetUp`: `"done"`, or
+  `"pending"` when HA did not reload or has not set it up (the entry stays enabled, nothing is taken
+  back, the toast says what to do). Nothing of this depends on on / off or any live state: it follows
+  the registry (`disabled_by` before the write). Measured on HA 2026.12.3 (Session 149): no reload
+  ends a run of another automation or script; `script.reload` also takes over what was changed in
+  scripts.yaml by hand since the last load, and a script changed that way ends its run.
 - `aliases` (up to 20) replace the list; they are trimmed, blanks dropped, each name kept once
   (ignoring case).
 - `isHidden` / `isDisabled` set `hidden_by` / `disabled_by` to `user` or back to `null`. HA does not load
@@ -159,7 +170,11 @@ aliases that stands for the entity's own name: it is never shown and is kept whe
 member. Groups are old ones (`group.…`), group helpers and groups from YAML
 ([features/dependencies.md](features/dependencies.md#groups)); group helpers are `isEditable: true`
 (HomeAce Studio writes them, [features/helpers.md](features/helpers.md#group-helpers)), scenes and the
-other groups `false`:
+other groups `false`. An automation or script that names itself (a script that switches itself on
+again with `script.turn_on`, an automation that switches itself off) is in the list too, by its own
+ID (0.17.3, Session 149): HA follows no entity ID inside a config, so the old one would stay there.
+`rename` writes it like any other flow, after the registry has the new ID, and names it by the new ID
+in `updated` / `skipped`. A call by the script's key (`action: script.<key>`) is no entity ID and stays:
 
 ```json
 [{ "entityId": "script.terrace_evening_mood", "name": "Terrace evening mood", "kind": "script",
@@ -179,6 +194,14 @@ old ID. `400 ENTRY_ID_INVALID` (another domain, not `[a-z0-9_]`), `409 ENTRY_ID_
 - Only the whole ID is replaced: `light.terrace` does not touch `light.terrace_paths`. Templates count.
 - Values of `action` / `service` stay as they are: `action: script.x` calls a script by its key in
   scripts.yaml, which does not change with the entity ID.
+- **Flows disabled in HA count** (0.17.3, Fund 111; before, a real HA left them out without a word): HA
+  does not set them up, but their files still name the ID. They are listed like any other flow (the count
+  from what HA would run, see `snapshot.disabledConfigs`) and rewritten in their file.
+- **How a flow is rewritten** (`rename/flow-reference-writer.ts`, the one way): inside the flow's write
+  lock (`FlowWriteGate`, Fund 99) the stored config is read, the ID replaced and the whole config saved;
+  HA checks it again when it takes it; then a version of HomeAce is kept. A flow whose write did not work
+  (HA refused the config, it left its file meanwhile) goes to `skipped`, the others are still written;
+  the registry rename has happened by then. Only HA dropping away (`503 HA_UNREACHABLE`) ends the call.
 
 ## POST /api/entries/:entityId/duplicate
 
@@ -381,8 +404,10 @@ of a lock or an alarm panel.
   `integration`, `device`, `config_entry`, `other` or `null`. `hasOwnName` is an estimate (HA's answer
   decides); `deviceEntityCount` counts the entities of the device that follow its area.
 - `PATCH /api/entities/:entityId` with any of `{ name, icon, areaId, labelIds, aliases, isHidden,
-  isDisabled, deviceClass }` (`null` goes back to HA's) → `{ properties, reloadDelay, requiresRestart }`,
-  message `ENTRY_UPDATED`. `deviceClass` only from `deviceClassChoices` (HA's groups: a door can become a
+  isDisabled, deviceClass }` (`null` goes back to HA's) → `{ properties, reloadDelay, requiresRestart,
+  flowSetUp }`, message `ENTRY_UPDATED`. `flowSetUp` is `"done"` / `"pending"` after an automation or
+  script was enabled here (the same set-up as `PATCH /api/entries/:entityId`, `entities/entity-enabling.ts`),
+  else `null`; a result of `POST /api/entities/bulk` carries it the same way. `deviceClass` only from `deviceClassChoices` (HA's groups: a door can become a
   window, not a smoke detector). A new entity ID goes through `POST /api/entries/:entityId/rename`.
 - `PATCH /api/entities/:entityId/display` with `{ unit, precision }`: the unit only from `unitChoices`
   (sensors and numbers with a device class, HA's `*/device_class_convertible_units`; HA 2025.8 has no
@@ -697,6 +722,15 @@ entity ID is renamed). `400 FLOW_UNSUPPORTED` for other entries. `404 FLOW_GONE`
 does not find it: deleted, or for a moment while HA reloads its automations (no error in the log). Saving,
 duplicating, deleting and renaming references answer the same.
 
+**A flow disabled in HA** (registry `disabled_by`; HA never sets it up, so `automation/config` /
+`script/config` do not find it) is read from its file by the registry's unique ID instead (0.17.3, Fund
+109; `editor/disabled-stored.ts`): `config` is the stored one, for a flow from a blueprint filled with
+its values by HA (`blueprint/substitute`, the flow's own keys on top), which is what HA hands out for an
+active one; when HA cannot fill it (file gone, a required value missing) the stored config with
+`use_blueprint`, as for a flow that stands still. `isEditable`, `blueprint` and `ownMode` are as for
+an active flow, and saving works the same. Only the registry decides, never a state. A disabled flow
+outside automations.yaml / scripts.yaml cannot be read this way and stays `404 FLOW_GONE`.
+
 A flow built from a blueprint also has `blueprint` (its path, read from the stored config) and, only when
 the stored config has its own `mode` beside `use_blueprint`, `ownMode` (HA lets it win over the
 blueprint's; `config` is already filled in and cannot tell). The mode row shows it read-only with
@@ -934,6 +968,9 @@ other entity, which then only has users):
 - `exists`: false when neither the states nor the entity registry know the entity (the check-up's
   `gone`); `name` is null then.
 - Reads the same shared snapshot as the check-up (20 s, dropped on every live change).
+- **Flows disabled in HA count** (0.17.3, Fund 111): what they use and whom they use comes from their
+  files (`snapshot.disabledConfigs`). Before, a real HA showed "Wird benutzt von 0" for a helper only a
+  disabled automation uses, and the disable and delete dialogs did not name it.
 
 ## Area view: GET /api/entry-areas
 
@@ -983,6 +1020,11 @@ The runs HA kept of an automation or script (`trace/list`, then `trace/get` for 
 - `start.by`: `trigger`, `user` (run by hand), `flow` (started by another automation or script).
 - `storedTraces`: the config's `trace.stored_traces`, HA's default 5.
 - Other kinds, and flows without an `id` / key (HA keeps no runs for them): `runs: []`.
+- A flow disabled in HA (registry `disabled_by`): HA does not hand out its config, but still has the runs
+  it made before (seen on 2026.12.3, `trace/list` and `trace/get`). They are listed, with
+  `storedTraces` from its file (0.17.3, Fund 110; before: `500`).
+- `404 FLOW_GONE` (`params.entityId`) when HA does not find the flow and it is not disabled: deleted, or
+  for a moment while HA reloads it. Never a `500` for that.
 
 `PUT /api/traces/:entityId/stored` `{ "count": 20 }` (1–50) writes `trace.stored_traces` into the flow's
 config, nothing else (`TRACES_KEPT`); `400 FLOW_NOT_EDITABLE` for flows outside automations.yaml /
@@ -1215,11 +1257,15 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   HA about the automations on the file first, like `/import/plan` (0.17.3, Fund 82): one that would stand
   still and is not in `allowStill` (entity IDs, at most 1,000) refuses the whole replace with
   `409 BLUEPRINT_REPLACE_STILL` (`params.entityId`); `503 BLUEPRINT_NOT_CHECKED` when HA does not answer.
-- `POST /api/blueprints/import/plan` `{ text, path }` → `[{ entityId, missing, refusal, why? }]`: what
-  replacing the blueprint at `path` with this text does to each automation on it (0.17.3, Fund 82). `missing`:
-  required inputs of the new text it has no value for (by key); `refusal`: HA's reason it would not load it
-  (`validate_config` and HomeAce's own rules, `why` as in `/own/plan`), else `null`. `[]` when nothing is at
-  `path`. Saves nothing; `422 BLUEPRINT_REFUSED`, `503 BLUEPRINT_NOT_CHECKED`.
+- `POST /api/blueprints/import/plan` `{ text, path }` → `[{ entityId, missing, refusal, why?, lostAsks? }]`:
+  what replacing the blueprint at `path` with this text does to each automation on it (0.17.3, Fund 82).
+  `missing`: required inputs of the new text it has no value for (by key); `refusal`: HA's reason it would
+  not load it (`validate_config` and HomeAce's own rules, `why` as in `/own/plan`), else `null`. `lostAsks`
+  (`[{ key, ids }]`, as in `/own/plan`): places whose own steps ask for a trigger ID the blueprint at `path`
+  has now and the new text lacks; HA loads such an automation, so it is a hint and never needs
+  `allowStill`. The automations are everyone on the file (`usersOnFile`), also those that stand still or
+  are disabled in HA, which HA does not name as users. `[]` when nothing is at `path`. Saves nothing;
+  `422 BLUEPRINT_REFUSED`, `503 BLUEPRINT_NOT_CHECKED`.
 - `DELETE /api/blueprints?domain&path` (`BLUEPRINT_DELETED`); `409 BLUEPRINT_IN_USE` while an automation
   or script uses it, `404 BLUEPRINT_NOT_FOUND`. An own file (`homeace/…`) goes through its versions: a
   frozen copy keeps its version in the list (without a file, "Datei entfernen"); the main file takes

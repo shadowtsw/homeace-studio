@@ -1,4 +1,4 @@
-import type { EntryChanges } from "./entry";
+import type { EntryChanges, FlowSetUp } from "./entry";
 
 /**
  * Plain entities (light, sensor …) as their detail view shows them (0.16). Mirrors the backend's
@@ -73,6 +73,8 @@ export type EntityUpdateResult = {
   reloadDelay: number | null;
   /** HA must restart (or reload its YAML) before it is there. */
   requiresRestart: boolean;
+  /** An automation or script was enabled: what Home Assistant's reload for it came to. */
+  flowSetUp: FlowSetUp | null;
 };
 
 export type DeviceAreaResult = {
@@ -102,6 +104,8 @@ export type BulkEntityResult = {
   isOk: boolean;
   message?: string;
   params?: Record<string, string | number>;
+  /** An automation or script was enabled: what Home Assistant's reload for it came to. */
+  flowSetUp?: FlowSetUp;
 };
 
 export type EntityExtras = { favorites: string[]; notes: Record<string, string> };

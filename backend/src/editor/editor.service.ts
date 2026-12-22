@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
 import { changedInHa } from "src/common/api/save-guard";
@@ -6,8 +6,6 @@ import { sameConfig } from "src/common/utils/same-config";
 import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { createDeviceContext } from "../ha/device-context";
-import { HaCommandError } from "../ha/ha-command.error";
-import { HA_ERROR_CODE } from "../ha/ha.constants";
 import type { HaEntityRegistryEntry, HaState } from "../ha/ha.types";
 import { statePlacesOf } from "../ha/state-words";
 import type { VersionUser } from "../versions/versions.model";
@@ -30,10 +28,10 @@ import {
   type FlowKind,
 } from "./editor.model";
 import { requireDescriptions } from "./descriptions";
-import { storedOfDisabled } from "./disabled-stored";
+import { orShownOfDisabled, orStoredOfDisabled } from "./disabled-stored";
 import { collectEntityIds } from "./flow-entities";
 import { OwnSaves } from "./own-saves";
-import { toFlowError } from "./flow-errors";
+import { toFlowError, toGoneError } from "./flow-errors";
 import type { EditorRepository } from "./repositories/editor.repository";
 
 type CachedCatalog = { catalog: EditorCatalog; loadedAt: number };
@@ -193,11 +191,13 @@ export class EditorService {
    * HomeAce Studio can save it.
    *
    * @throws BadRequestException `FLOW_UNSUPPORTED` for anything but automations and scripts.
-   * @throws NotFoundException `FLOW_GONE` when HA does not find it (see {@link loadConfig}).
+   * @throws NotFoundException `FLOW_GONE` when HA does not find it (see {@link loadConfig}); one
+   *   disabled in HA is read from its file instead (0.17.3, Fund 109, see `shownOfDisabled`).
    */
   async getFlow(entityId: string): Promise<Flow> {
     const kind = requireFlowKind(entityId);
-    const config = await this.loadConfig({ kind, entityId });
+    const ref = { kind, entityId };
+    const config = await orShownOfDisabled(this.editor, ref, this.loadConfig(ref));
     this.ownSaves.noteShown({ entityId, shown: config, now: Date.now() });
     const found = await this.findStoredFlow({ kind, entityId, config });
     const blueprint = found ? blueprintOf(found.stored) : null;
@@ -456,11 +456,8 @@ export class EditorService {
     entityId: string,
   ): Promise<StoredFlow & { kind: FlowKind; current: Record<string, unknown> }> {
     const kind = requireFlowKind(entityId);
-    const current = await this.loadConfig({ kind, entityId }).catch(async (error: unknown) => {
-      const disabled = await storedOfDisabled(this.editor, { kind, entityId });
-      if (disabled === null) throw error;
-      return disabled;
-    });
+    const ref = { kind, entityId };
+    const current = await orStoredOfDisabled(this.editor, ref, this.loadConfig(ref));
     const found = await this.findStoredFlow({ kind, entityId, config: current });
     if (found === null) {
       throw new BadRequestException(
@@ -485,12 +482,7 @@ export class EditorService {
     try {
       return await this.editor.loadConfig({ kind, entityId });
     } catch (error) {
-      if (error instanceof HaCommandError && error.code === HA_ERROR_CODE.notFound) {
-        throw new NotFoundException(
-          apiError({ message: MESSAGE_ID.flowGone, details: { params: { entityId } } }),
-        );
-      }
-      throw error;
+      throw toGoneError(error, entityId);
     }
   }
 

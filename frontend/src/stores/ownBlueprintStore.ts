@@ -38,6 +38,7 @@ import {
 import type { UpdatePlan } from "@/types/ownPlan";
 import { FLOW_MODES, type ConfigPath, type FlowChange } from "@/types/editor";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
+import { makeFailedText } from "@/utils/blueprints/makeFailedText";
 import { modeOf } from "@/utils/blueprints/ownChanges";
 import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
 import { FLOW_OP, opOf } from "@/utils/blueprints/flowOps";
@@ -59,7 +60,6 @@ import { i18n } from "@/i18n";
 
 import { useBlueprintsStore } from "./blueprintsStore";
 import { useFlowUndoStore } from "./flowUndoStore";
-import { useMessagesStore } from "./messagesStore";
 import { useToastStore } from "./toastStore";
 import { useSettingsStore } from "./settingsStore";
 
@@ -73,7 +73,6 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
   const settings = useSettingsStore();
   const blueprints = useBlueprintsStore();
   const toasts = useToastStore();
-  const messages = useMessagesStore();
   const flowUndo = useFlowUndoStore();
 
   /** Drafts of own blueprints by `blueprintKey`; they stay while switching, like flows. */
@@ -154,10 +153,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       };
     } catch (error) {
       // The page stays where it is; the toast says why
-      toasts.show({
-        text: messages.textFor({ error, fallback: i18n.global.t("blueprints.own.makeFailed") }),
-        tone: "error",
-      });
+      toasts.show({ text: makeFailedText(error), tone: "error" });
     } finally {
       isStarting.value = false;
     }

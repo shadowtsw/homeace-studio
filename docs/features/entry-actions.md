@@ -21,6 +21,23 @@ rows and the properties tab.
 Disabled entries have no state and cannot act (`supportsAction`). The header shows "deaktiviert" and an
 "Aktivieren" button instead.
 
+**Enabling an automation or script sets it up** (0.17.3, Fund 112). HA sets an enabled flow up only when
+it reloads; before, it stayed "unavailable" until the user reloaded in HA. Now the backend asks HA to
+reload right after the registry write (`backend/src/editor/flow-set-up.ts`: `automation.reload` with the
+`id` of the one automation, `script.reload` for a script) and waits until HA hands out the config. The
+toast says it, in the pattern of the entity toast "Aktiviert. Home Assistant lädt die Integration neu …":
+"Aktiviert. Home Assistant hat die Automation dafür neu geladen." / "… hat dafür seine Skripte neu
+geladen."; when HA did not load it (`flowSetUp: "pending"`), an error toast says to reload in HA
+(`utils/entries/enabledToast.ts`). No hint before the click and no "Läuft gerade": measured, no reload
+ends a run of another flow. Every way that enables goes through one of two routes, both set up:
+
+| Way | Route |
+| --- | --- |
+| "Aktivieren" in the detail header, the switch "Aktiviert" under "Eigenschaften" | `PATCH /api/entries/:id` (`EntriesService.update`) |
+| "Entitäten" view: the switch in the details, "Aktivieren" in the context menu | `PATCH /api/entities/:id` (`EntitiesService.update`) |
+| "Entitäten" view: several ticked, "Mehr …" → "Aktiviert" | `POST /api/entities/bulk` (one result each; the toast adds one sentence) |
+| "Zurückholen" from "Kürzlich gelöscht" | does not enable: a flow deleted while disabled comes back disabled |
+
 ## Where what lives
 
 | What | File |
@@ -75,7 +92,12 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   groups). The registry rename moves history and statistics along. Favorite, note and ignored findings move
   to the new ID, and editable flows are rewritten when "Verweise" is ticked. Matching is on whole IDs only
   (`light.terrace` never hits `light.terrace_paths`), and service names are left out. Places that cannot
-  be rewritten are reported back. Unsaved edits of the entry (flow, settings, scene, group, blueprint
+  be rewritten are reported back, also a flow whose write did not work (the toast names how many still
+  say the old ID). A flow that names itself is listed too and gets the new ID in its own config, saved
+  and in its own unsaved edits (0.17.3, Session 149: `RenameService.references` no longer leaves the own
+  flow out, `renameIdIn` in `utils/drafts.ts` no longer the own draft; both replace by the one rule in
+  `core/entityIdRefs.ts`). Flows disabled in HA are listed and rewritten like the others (0.17.3, Fund 111; how a
+  flow is written: [api.md](../api.md#entity-id-get-apientriesentityidreferences--post-apientriesentityidrename)). Unsaved edits of the entry (flow, settings, scene, group, blueprint
   values) go along to the new ID and stay unsaved; nothing is saved in HA (0.17.3, Fund 106, see
   [flow-editor.md](flow-editor.md#drafts-and-saving)). With "Verweise" the new ID also goes into other
   entries' unsaved edits (0.17.3, Frage 3): flows, blueprint values and group members (members to show

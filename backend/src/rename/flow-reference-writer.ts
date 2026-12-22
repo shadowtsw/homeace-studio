@@ -1,0 +1,67 @@
+import { Inject, Injectable, Logger } from "@nestjs/common";
+
+import { replaceEntityId } from "../core/entityIdRefs";
+import { EDITOR_REPOSITORY } from "../editor/editor.constants";
+import { EditorService } from "../editor/editor.service";
+import { FlowWriteGate } from "../editor/flow-write-gate";
+import type { EditorRepository } from "../editor/repositories/editor.repository";
+import { HaUnreachableError } from "../ha/ha-unreachable.error";
+import { VersionsService } from "../versions/versions.service";
+
+export type RewriteOptions = {
+  /** The automation or script whose file is rewritten. */
+  flowId: string;
+  /** The entity ID to replace, and the new one. */
+  from: string;
+  to: string;
+};
+
+/**
+ * Writes a new entity ID into the file of one automation or script that names the old one
+ * ("Verweise anpassen"). The one way such a write goes, also for a flow disabled in HA, which HA
+ * does not set up but whose file still names the old ID (0.17.3, Fund 111):
+ *
+ * - through the flow's write lock ({@link FlowWriteGate}, Fund 99): the file is read inside it, so
+ *   a version of its blueprint saved at the same moment is not overwritten with the config from
+ *   before;
+ * - HA checks the config again when it takes it (`saveConfig`);
+ * - the result is kept as a version of HomeAce, so the state before stays in "Versionen";
+ * - what could not be written is told, never silent: the caller names it as `skipped`.
+ */
+@Injectable()
+export class FlowReferenceWriter {
+  private readonly logger = new Logger(FlowReferenceWriter.name);
+
+  constructor(
+    private readonly flows: EditorService,
+    @Inject(EDITOR_REPOSITORY) private readonly editor: EditorRepository,
+    private readonly flowWrites: FlowWriteGate,
+    private readonly versions: VersionsService,
+  ) {}
+
+  /**
+   * @returns Whether the file was written. False when the flow is not (or no longer) in
+   *   automations.yaml / scripts.yaml or HA refused the config; it still names the old ID then.
+   * @throws HaUnreachableError when HA is gone: the rename as a whole says so (Fund 85 c).
+   */
+  async rewrite({ flowId, from, to }: RewriteOptions): Promise<boolean> {
+    try {
+      const isWritten = await this.flowWrites.run(flowId, async () => {
+        const { kind, key } = await this.flows.requireStoredFlow(flowId);
+        const stored = await this.editor.loadStoredConfig({ kind, key });
+        if (!stored) return false;
+
+        const next = replaceEntityId({ value: stored, from, to }) as Record<string, unknown>;
+        await this.editor.saveConfig({ kind, key, config: next });
+        return true;
+      });
+      // HomeAce changed the flow, not someone outside HomeAce: its version says so (never throws)
+      if (isWritten) await this.versions.recordSaved({ entityId: flowId });
+      return isWritten;
+    } catch (error) {
+      if (error instanceof HaUnreachableError) throw error;
+      this.logger.warn(`${flowId} still names ${from}: ${(error as Error).message}`);
+      return false;
+    }
+  }
+}

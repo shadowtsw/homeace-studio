@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PLACE_MODE } from "@/core/blueprints/recipe/ownEdit";
 import { inputRef } from "@/core/blueprints/import/tree";
 import { adoptBlueprint, createOwnBlueprint, fetchDevices } from "@/services/blueprintsService";
+import { ApiError } from "@/services/api";
 import { fetchFlow } from "@/services/editorService";
+import { useMessagesStore } from "@/stores/messagesStore";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { useToastStore } from "@/stores/toastStore";
 import { ownChanges } from "@/utils/blueprints/ownChanges";
@@ -185,6 +187,32 @@ describe("ownBlueprintStore", () => {
 
     expect(own.fresh).toBeNull();
     expect(useToastStore().toasts.at(-1)?.tone).toBe("error");
+  });
+
+  // Fund 113: on a real HA the toast read "automation.terrace gibt es in Home Assistant nicht mehr."
+  it("says in the app's own words that the flow is gone, never by its entity ID", async () => {
+    const own = useOwnBlueprintStore();
+    useMessagesStore().catalog = { FLOW_GONE: "{entityId} gibt es in Home Assistant nicht mehr." };
+    const gone = new ApiError("FLOW_GONE", 404, { params: { entityId: "automation.terrace" } });
+    vi.mocked(fetchFlow).mockRejectedValueOnce(gone);
+
+    await own.startFromEntry("automation.terrace");
+
+    expect(own.fresh).toBeNull();
+    expect(useToastStore().toasts.at(-1)).toMatchObject({
+      text: "Diesen Eintrag gibt es in Home Assistant nicht mehr.",
+      tone: "error",
+    });
+  });
+
+  it("keeps the backend's reason for every other failure", async () => {
+    const own = useOwnBlueprintStore();
+    useMessagesStore().catalog = { HA_UNREACHABLE: "Home Assistant ist nicht erreichbar." };
+    vi.mocked(fetchFlow).mockRejectedValueOnce(new ApiError("HA_UNREACHABLE", 503));
+
+    await own.startFromEntry("automation.terrace");
+
+    expect(useToastStore().toasts.at(-1)?.text).toBe("Home Assistant ist nicht erreichbar.");
   });
 
   it("opens a fixed value as optional and brings back the same one after fixing it again", async () => {

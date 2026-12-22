@@ -23,6 +23,7 @@ import type {
   EntityDisplayChanges,
   EntityProperties,
 } from "@/types/entity";
+import { bulkToast, enabledFlowToast } from "@/utils/entries/enabledToast";
 import { chunked } from "@/utils/list";
 
 /** The backend changes at most this many entities per request (docs/api.md → Entities). */
@@ -110,7 +111,12 @@ export function useEntityActions() {
       const result = await updateEntity({ entityId, changes });
       saved = result.properties;
       detail.apply(result.properties);
-      toasts.show({ text: savedText({ changes, ...result }) });
+      const { flowSetUp } = result;
+      toasts.show(
+        flowSetUp
+          ? enabledFlowToast({ entityId, flowSetUp })
+          : { text: savedText({ changes, ...result }) },
+      );
     });
     return saved;
   }
@@ -236,25 +242,6 @@ export function useEntityActions() {
       void detail.refresh();
     });
     return results;
-  }
-
-  function bulkToast(results: BulkEntityResult[]): { text: string; tone?: "error" } {
-    const failed = results.filter((result) => !result.isOk);
-    const total = results.length;
-    if (failed.length === 0) return { text: t("entity.toast.bulkDone", { count: total }, total) };
-
-    const first = failed[0];
-    const reason = first?.message
-      ? messages.textFor({
-          error: new ApiError(first.message, 400, { params: first.params }),
-          fallback: "",
-        })
-      : "";
-    const done = total - failed.length;
-    return {
-      text: [t("entity.toast.bulkPartly", { done, total }), reason].filter(Boolean).join(" "),
-      tone: "error",
-    };
   }
 
   /**

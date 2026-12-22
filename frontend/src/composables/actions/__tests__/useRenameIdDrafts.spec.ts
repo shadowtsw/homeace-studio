@@ -171,12 +171,65 @@ describe("„Entity-ID ändern“ with „Verweise“ renames in unsaved edits t
     expect(editor.editedFlow?.config.actions).toEqual([{ action: "script.flur" }]);
   });
 
-  it("the dialog learns per entry how often unsaved edits name the ID, the entry's own left out", () => {
+  it("the dialog learns per entry how often unsaved edits name the ID", () => {
     editEvening();
     const drafts = useDraftsStore();
     drafts.keepBlueprintValues({ entityId: "automation.bp", saved: {}, value: { a: OLD, b: OLD } });
 
     expect(useEntryDrafts().idCounts(OLD)).toEqual({ "automation.abends": 1, "automation.bp": 2 });
+    // Its own edits count too once they name the entry itself (Punkt 9); these do not
     expect(useEntryDrafts().idCounts("automation.abends")).toEqual({});
+  });
+});
+
+describe("a flow that names itself gets its new ID in its own unsaved edits too (Punkt 9)", () => {
+  const SELF = "automation.abends";
+  const SELF_NEW = "automation.abend";
+  const off = (entityId: string) => ({
+    action: "automation.turn_off",
+    target: { entity_id: entityId },
+  });
+  /** "Abends" switches itself off in its first step. */
+  const offItself: Flow = {
+    ...evening,
+    config: { ...evening.config, actions: [off(SELF), { delay: 5 }] },
+  };
+
+  async function renameItself({ withReferences }: { withReferences: boolean }) {
+    const editor = useEditorStore();
+    editor.flow = offItself;
+    editor.applyChange({ type: "remove", listPath: ["actions"], index: 1 });
+    const counts = useEntryDrafts().idCounts(SELF);
+    vi.mocked(renameEntity).mockResolvedValue({ entityId: SELF_NEW, updated: [], skipped: [] });
+    const actions = setUp();
+    actions.startRenameId({
+      entry: { entityId: SELF, name: "Abends" } as RenameTarget,
+      preset: null,
+    });
+    await actions.confirmRenameId({ newEntityId: SELF_NEW, withReferences });
+    // The list reloads and the new ID opens: HA's flow under the new ID
+    const saved = withReferences ? off(SELF_NEW) : off(SELF);
+    editor.flow = {
+      ...offItself,
+      entityId: SELF_NEW,
+      config: { ...offItself.config, actions: [saved, { delay: 5 }] },
+    };
+    return { editor, counts };
+  }
+
+  it("names the new ID, stays unsaved and is no change in HA", async () => {
+    const { editor, counts } = await renameItself({ withReferences: true });
+
+    expect(counts).toEqual({ [SELF]: 1 });
+    expect(editor.isDirty).toBe(true);
+    expect(editor.editedFlow?.config.actions).toEqual([off(SELF_NEW)]);
+    expect(editor.hasRemoteChange).toBe(false);
+  });
+
+  it("keeps the old ID without „Verweise“, like HA's saved flow", async () => {
+    const { editor } = await renameItself({ withReferences: false });
+
+    expect(editor.editedFlow?.config.actions).toEqual([off(SELF)]);
+    expect(editor.hasRemoteChange).toBe(false);
   });
 });

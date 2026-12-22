@@ -25,6 +25,14 @@ index feeds the derived [areas](areas.md), the rename references and the disable
 - Scripts called by their key (`script.<key>`, which stays when the entity ID is renamed) are mapped to
   their entity ID.
 - No HA API for this: `search/related` would need one call per entry and knows no roles.
+- **Flows disabled in HA** (registry `disabled_by`, 0.17.3, Fund 111): HA does not set them up and does
+  not hand out their config, so the snapshot reads them from their files into `disabledConfigs`, apart
+  from `configs` (`snapshot/home-snapshot.service.ts`, `editor/disabled-stored.ts`; one from a blueprint
+  filled in by HA). This tab, the disable and delete dialogs and the entity ID references count them
+  (`DependenciesService.indexWithGroupHelpers`, `withDisabled`). **Who reads the snapshot decides on
+  purpose:** the check-up, the area view, the sorting tool, the battery list, the label usage and the
+  blueprint stand-still check read `configs` only and so go without disabled flows on a real HA, as
+  before. A disabled flow outside automations.yaml / scripts.yaml cannot be read and is left out.
 
 ## Where what lives
 

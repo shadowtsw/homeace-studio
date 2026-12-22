@@ -3,7 +3,9 @@ import { Inject, Injectable } from "@nestjs/common";
 import { asRecord } from "../common/utils/record";
 import { EDITOR_REPOSITORY } from "../editor/editor.constants";
 import { FLOW_KIND, type FlowKind } from "../editor/editor.model";
+import { orStoredOfDisabled } from "../editor/disabled-stored";
 import { EditorService } from "../editor/editor.service";
+import { toGoneError } from "../editor/flow-errors";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
@@ -53,14 +55,26 @@ export class TracesService {
     return { storedTraces: count };
   }
 
+  /**
+   * The runs HA kept. A flow disabled in HA is not set up, so HA does not hand out its config, but
+   * it still has the runs it made before: they are listed with what its file says (0.17.3, Fund
+   * 110).
+   *
+   * @throws NotFoundException `FLOW_GONE` when HA does not find the flow (deleted, reloading).
+   */
   async forEntity(entityId: string): Promise<RunHistory> {
     const kind = entityId.split(".")[0] ?? "";
     if (!FLOW_KINDS.includes(kind)) return { entityId, storedTraces: 0, runs: [] };
 
-    const config = await this.editor.loadConfig({ kind: kind as FlowKind, entityId });
+    const ref = { kind: kind as FlowKind, entityId };
+    const config = await orStoredOfDisabled(this.editor, ref, this.editor.loadConfig(ref)).catch(
+      (error: unknown) => {
+        throw toGoneError(error, entityId);
+      },
+    );
     const storedTraces = storedTracesOf(config);
     // HA files runs under the automation id or the script key; without one it keeps none.
-    const itemId = await this.editor.loadStorageKey({ kind: kind as FlowKind, entityId, config });
+    const itemId = await this.editor.loadStorageKey({ ...ref, config });
     if (!itemId) return { entityId, storedTraces, runs: [] };
 
     const summaries = await this.ha.call<HaTrace[]>({

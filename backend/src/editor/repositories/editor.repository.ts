@@ -29,6 +29,19 @@ export type DeleteConfigOptions = {
   key: string;
 };
 
+export type FillBlueprintOptions = {
+  kind: FlowKind;
+  /** The blueprint file below `blueprints/<domain>/`. */
+  path: string;
+  input: Record<string, unknown>;
+};
+
+export type ReloadFlowsOptions = {
+  kind: FlowKind;
+  /** Automations only: sets up just the one with this `id` and leaves every other one alone. */
+  uniqueId?: string;
+};
+
 export type FindEntityIdOptions = {
   kind: FlowKind;
   key: string;
@@ -44,6 +57,16 @@ export interface EditorRepository {
   loadCatalogSources(language: string): Promise<CatalogSources>;
   /** The config of an automation or script as HA runs it. */
   loadConfig(options: LoadConfigOptions): Promise<Record<string, unknown>>;
+  /**
+   * A blueprint's body filled with these values, as HA does it for a flow it sets up
+   * (`blueprint/substitute`). Only for a flow HA has not set up: `loadConfig` has it filled in.
+   */
+  fillBlueprint(options: FillBlueprintOptions): Promise<Record<string, unknown>>;
+  /**
+   * Lets HA load its automations or scripts from the files again (`<kind>.reload`): what was enabled
+   * in the registry or changed in a file is only set up then. Runs of unchanged flows go on.
+   */
+  reloadFlows(options: ReloadFlowsOptions): Promise<void>;
   loadStates(): Promise<HaState[]>;
   /** The registry entries of these entities, by entity ID; null for those that have none. */
   loadRegistryEntries(entityIds: string[]): Promise<Record<string, HaEntityRegistryEntry | null>>;

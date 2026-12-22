@@ -106,6 +106,12 @@ export function useRunHistory({
     return result;
   });
 
+  // A flow disabled in HA is not started: no promise of a next run (0.17.3, Fund 110)
+  const emptyText = computed(() => {
+    const kind = entry.value.kind === "script" ? "script" : "automation";
+    return t(`history.empty.${kind}${entry.value.isDisabled ? "Disabled" : ""}`);
+  });
+
   const keepText = computed(() =>
     t(`history.keep.${entry.value.kind === "script" ? "script" : "automation"}`, {
       count: history.value?.storedTraces ?? DEFAULT_STORED_TRACES,
@@ -136,6 +142,7 @@ export function useRunHistory({
     selected,
     select,
     groups,
+    emptyText,
     keepText,
     states,
     sections,
