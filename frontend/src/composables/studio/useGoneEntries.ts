@@ -1,6 +1,7 @@
 import { watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { isRenamingId } from "@/composables/actions/useRenameId";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -88,6 +89,8 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
    */
   function closeGonePlain({ entityId, name }: { entityId: string; name: string }): void {
     if (studio.selectedEntityId !== entityId || entriesStore.isRemoving(entityId)) return;
+    // The entry list showed the old ID gone already and used the mark up: the rename still runs
+    if (isRenamingId(entityId)) return;
     if (entriesStore.entries.some((entry) => entry.entityId === entityId)) return;
 
     studio.selectEntry(null);

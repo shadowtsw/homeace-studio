@@ -14,6 +14,13 @@ type RenameIdOptions = {
 };
 
 /**
+ * Old IDs HomeAce is renaming right now. In a big home the lists drop the old ID (live update)
+ * seconds before HA's answer is here; until then the open details wait for the new ID.
+ */
+const renaming = new Set<string>();
+export const isRenamingId = (entityId: string): boolean => renaming.has(entityId);
+
+/**
  * "Entity-ID ändern" (part of `useEntryActions`): the entry or plain entity gets its new ID, the open
  * one and every list follow it, and unsaved edits go along (Fund 106). With "Verweise" other entries'
  * unsaved edits name the new ID too (Frage 3).
@@ -29,7 +36,8 @@ export function useRenameId() {
 
   async function renameId({ target, newEntityId, withReferences }: RenameIdOptions): Promise<void> {
     // The old ID leaves the list: no "gibt es nicht mehr", the new ID opens instead
-    const result = await entriesStore.removing({
+    renaming.add(target.entityId);
+    const rename = entriesStore.removing({
       entityId: target.entityId,
       removal: { reason: "rename" },
       work: async () => {
@@ -47,6 +55,7 @@ export function useRenameId() {
         return renamed;
       },
     });
+    const result = await rename.finally(() => renaming.delete(target.entityId));
     // A plain entity is only in the entity list (its row, its details)
     void lookups.loadEntities(true);
     if (studio.selectedEntityId === target.entityId) studio.selectEntry(result.entityId);
