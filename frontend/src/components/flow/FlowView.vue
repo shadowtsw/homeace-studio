@@ -6,7 +6,7 @@
     <!-- Loading: a thin bar at the top (styles/busy.css) next to the text -->
     <div v-if="isLoading" class="busy-bar" aria-hidden="true" />
     <p v-if="isLoading" class="flow-view__state">{{ t("flow.loading") }}</p>
-    <p v-else-if="isGone" class="flow-view__state">{{ t("flow.gone") }}</p>
+    <p v-else-if="isGone" class="flow-view__state">{{ goneText ?? t("flow.gone") }}</p>
     <p v-else-if="hasError" class="flow-view__state flow-view__state--error">
       {{ errorText ?? t("flow.failed") }}
     </p>
@@ -94,6 +94,8 @@ const props = defineProps<{
   errorText?: string | null;
   /** HA does not have the flow any more; said kindly instead of an error. */
   isGone?: boolean;
+  /** What is said instead of "gone" when HA has it and HomeAce cannot read it (Fund 116). */
+  goneText?: string | null;
   isEditable: boolean;
   /** The blueprint's path when the flow is built from one; the read-only note says so. */
   blueprint?: string | null;

@@ -5,7 +5,7 @@ import { EDITOR_REPOSITORY } from "../editor/editor.constants";
 import { FLOW_KIND, type FlowKind } from "../editor/editor.model";
 import { orStoredOfDisabled } from "../editor/disabled-stored";
 import { EditorService } from "../editor/editor.service";
-import { toGoneError } from "../editor/flow-errors";
+import { isDisabledElsewhere, toGoneError } from "../editor/flow-errors";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
@@ -60,6 +60,9 @@ export class TracesService {
    * it still has the runs it made before: they are listed with what its file says (0.17.3, Fund
    * 110).
    *
+   * One that is disabled and in no file HomeAce can read (a package) shows its runs too, with HA's
+   * usual number of kept runs.
+   *
    * @throws NotFoundException `FLOW_GONE` when HA does not find the flow (deleted, reloading).
    */
   async forEntity(entityId: string): Promise<RunHistory> {
@@ -68,8 +71,12 @@ export class TracesService {
 
     const ref = { kind: kind as FlowKind, entityId };
     const config = await orStoredOfDisabled(this.editor, ref, this.editor.loadConfig(ref)).catch(
-      (error: unknown) => {
-        throw toGoneError(error, entityId);
+      async (error: unknown) => {
+        if (!isDisabledElsewhere(error)) throw toGoneError(error, entityId);
+        // Disabled and in no file HomeAce can read (Fund 116): HA still has the runs it made
+        // before, filed under the id the registry knows
+        const id = (await this.editor.loadRegistryEntries([entityId]))[entityId]?.unique_id;
+        return id ? { id } : {};
       },
     );
     const storedTraces = storedTracesOf(config);

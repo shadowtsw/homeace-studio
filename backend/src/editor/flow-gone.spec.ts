@@ -61,7 +61,7 @@ describe("a flow HA does not find", () => {
       alias: "Off",
       use_blueprint: { path: "homeace/own.yaml", input: { word: "b" } },
     };
-    const serviceWith = (disabledBy: string | null) => {
+    const serviceWith = (disabledBy: string | null, inFile: typeof stored | null = stored) => {
       const editor = {
         loadConfig: jest.fn().mockRejectedValue(new HaCommandError("not_found", "Not found")),
         loadRegistryEntries: jest.fn().mockResolvedValue({
@@ -72,10 +72,26 @@ describe("a flow HA does not find", () => {
           },
         }),
         loadStorageKey: jest.fn(({ config }: { config: { id: string } }) => config.id),
-        loadStoredConfig: jest.fn().mockResolvedValue(stored),
+        loadStoredConfig: jest.fn().mockResolvedValue(inFile),
       } as unknown as EditorRepository;
       return new EditorService(editor, noVersions);
     };
+
+    // Fund 116, measured on HA 2026.12.3: an automation from a package that is disabled in HA
+    // said "gibt es in Home Assistant nicht mehr" (FLOW_GONE), although it is there
+    it("is not gone when no file HA hands out has it: the answer says what is", async () => {
+      const service = serviceWith("user", null);
+
+      for (const load of [
+        () => service.getFlow("automation.off"),
+        () => service.requireStoredFlow("automation.off"),
+      ]) {
+        await expect(load()).rejects.toMatchObject({
+          status: 404,
+          response: { message: "FLOW_DISABLED_ELSEWHERE", params: { entityId: "automation.off" } },
+        });
+      }
+    });
 
     it("is read from its file for its blueprint and every write", async () => {
       const service = serviceWith("user");

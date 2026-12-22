@@ -149,6 +149,8 @@ export const CATALOG_RU: Catalog = {
   FLOW_CHANGED_IN_HA:
     "{entityId} тем временем изменили в Home Assistant. Ничего не сохранено; повторное сохранение перезапишет это.",
   FLOW_GONE: "{entityId} больше нет в Home Assistant.",
+  FLOW_DISABLED_ELSEWHERE:
+    "{entityId} отключён в Home Assistant и находится не в automations.yaml или scripts.yaml. HomeAce сможет прочитать его только после включения.",
   FLOW_NOT_EDITABLE:
     "{entityId} нельзя изменить или удалить здесь. Home Assistant хранит его не в automations.yaml или scripts.yaml (например, он из пакета или чертежа).",
   NUMBER_NOT_EXACT:

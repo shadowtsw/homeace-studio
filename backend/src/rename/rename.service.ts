@@ -166,6 +166,8 @@ export class RenameService {
     let isHaGone = false;
 
     for (const found of references) {
+      // Not read, so nothing is known of it: the dialog said so, the result names only what is known
+      if (found.isUnread) continue;
       // The entry's own flow, when it names itself, has the new ID by now
       const reference = found.entityId === entityId ? { ...found, entityId: newEntityId } : found;
       const { blueprint, ...own } = reference;

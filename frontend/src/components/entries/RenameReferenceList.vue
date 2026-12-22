@@ -3,8 +3,11 @@
     <li v-for="row in rows" :key="row.entityId">
       <span>{{ row.name }}</span>
       <span class="rename-refs__counts">
+        <small v-if="row.reference?.isUnread" class="rename-refs__manual" data-rename-unread>
+          {{ t("renameId.manualUnread") }}
+        </small>
         <small
-          v-if="row.reference && !row.reference.isEditable && !row.reference.blueprint"
+          v-else-if="row.reference && !row.reference.isEditable && !row.reference.blueprint"
           class="rename-refs__manual"
         >
           {{

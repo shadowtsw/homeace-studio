@@ -1067,6 +1067,8 @@ const es: MessageSchema = {
       whole_data: "Datos",
       whole_options: "Opciones",
     },
+    disabledElsewhere:
+      "Esta entrada está desactivada en Home Assistant y no está en automations.yaml ni en scripts.yaml (por ejemplo, en un paquete). Mientras esté desactivada, Home Assistant no la entrega, así que HomeAce no puede mostrarla. Actívala y su flujo aparecerá aquí, solo para leer.",
   },
   helper: {
     new: "Nuevo ayudante",
@@ -3800,6 +3802,7 @@ const es: MessageSchema = {
     skippedBlueprint:
       "{names} todavía nombra el ID antiguo: está en el blueprint {blueprints}. Cámbialo allí tú mismo. | {names} todavía nombran el ID antiguo: está en el blueprint {blueprints}. Cámbialo allí tú mismo.",
     andMore: "{names} y uno más | {names} y {count} más",
+    manualUnread: "desactivado y no legible para HomeAce: compruébalo tú mismo",
   },
   visibility: {
     title: "Visibilidad y voz",
@@ -3990,6 +3993,9 @@ const es: MessageSchema = {
     deleteWarning:
       "Todavía se usa. Estas entradas apuntarán entonces al vacío; los flujos aparecerán en la revisión:",
     deleteAnyway: "Eliminar de todos modos",
+    unread:
+      "No leído: {names}. Home Assistant no entrega las automatizaciones y scripts desactivados fuera de automations.yaml / scripts.yaml; comprueba tú mismo si usan esto.",
+    unreadMore: "{names} y uno más | {names} y {count} más",
   },
   toast: {
     storedTracesFailed: "Creado, pero no se pudo fijar el número de ejecuciones guardadas.",

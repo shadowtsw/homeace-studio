@@ -43,6 +43,39 @@ describe("RenameService", () => {
     expect(extras.notes).toEqual({ "input_number.patio_brightness": "Evening only" });
   });
 
+  // Fund 116, measured on HA 2026.12.3: a disabled automation from a package was missing in the
+  // dialog and in the result without a word. HomeAce cannot read it, and says that before the click
+  it("lists a disabled flow it could not read as not read, and leaves it out of the result", async () => {
+    const { service } = setup(undefined, [
+      {
+        entityId: "automation.s154_pack",
+        name: "S154 Pack",
+        state: "unavailable",
+        platform: "automation",
+        uniqueId: "s154_pack",
+        isDisabled: true,
+      },
+    ]);
+
+    const references = await service.references("input_number.terrace_brightness");
+    const result = await service.rename({
+      entityId: "input_number.terrace_brightness",
+      newEntityId: "input_number.patio_brightness",
+      withReferences: true,
+    });
+
+    expect(references.find((item) => item.entityId === "automation.s154_pack")).toEqual({
+      entityId: "automation.s154_pack",
+      name: "S154 Pack",
+      kind: "automation",
+      count: 0,
+      isEditable: false,
+      isUnread: true,
+    });
+    expect(result.updated.map((item) => item.entityId)).toEqual(["script.terrace_evening_mood"]);
+    expect(result.skipped).toEqual([]);
+  });
+
   it("keeps the rewritten flows as HomeAce versions, not as changes from outside", async () => {
     const recordSaved = jest.fn(() => Promise.resolve());
     const { service } = setup({ ...noVersions, recordSaved } as unknown as VersionsService);

@@ -1063,6 +1063,8 @@ const ru: MessageSchema = {
       whole_data: "Данные",
       whole_options: "Параметры",
     },
+    disabledElsewhere:
+      "Эта запись отключена в Home Assistant и находится не в automations.yaml или scripts.yaml (например, в пакете). Пока она отключена, Home Assistant её не выдаёт, поэтому HomeAce не может её показать. Включите её, и её ход появится здесь, только для чтения.",
   },
   helper: {
     new: "Новый вспомогательный элемент",
@@ -3819,6 +3821,7 @@ const ru: MessageSchema = {
     skippedBlueprint:
       "В записи {names} остался старый ID: он указан в проекте {blueprints}. Исправьте его там сами. | В записях {names} остался старый ID: он указан в проекте {blueprints}. Исправьте его там сами. | В записях {names} остался старый ID: он указан в проекте {blueprints}. Исправьте его там сами.",
     andMore: "{names} и ещё {count} | {names} и ещё {count} | {names} и ещё {count}",
+    manualUnread: "отключено и недоступно для чтения в HomeAce: проверьте сами",
   },
   visibility: {
     title: "Видимость и голос",
@@ -4014,6 +4017,9 @@ const ru: MessageSchema = {
     deleteWarning:
       "Ещё используется. Эти записи будут ссылаться в пустоту; автоматизации и скрипты появятся в проверке:",
     deleteAnyway: "Всё равно удалить",
+    unread:
+      "Не прочитано: {names}. Home Assistant не выдаёт отключённые автоматизации и скрипты вне automations.yaml / scripts.yaml; проверьте сами, используют ли они это.",
+    unreadMore: "{names} и ещё {count} | {names} и ещё {count} | {names} и ещё {count}",
   },
   toast: {
     storedTracesFailed: "Создано, но число хранимых запусков задать не удалось.",

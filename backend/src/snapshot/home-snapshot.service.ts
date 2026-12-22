@@ -44,6 +44,12 @@ export type HomeSnapshot = {
    * asks which blueprint a disabled flow runs on reads it here, not the file a second time.
    */
   disabledStored: ReadonlyMap<string, Record<string, unknown>>;
+  /**
+   * The automations and scripts disabled in HA that no file HA hands out has (a package, another
+   * YAML file; 0.17.3, Fund 116), by entity ID: HomeAce cannot read what they use. Who lists users
+   * says so instead of leaving them out without a word.
+   */
+  disabledUnread: readonly string[];
   /** Newest run of every automation and script HA kept runs of, by entity ID. */
   lastRuns: ReadonlyMap<string, LastRun>;
 };
@@ -191,6 +197,9 @@ export class HomeSnapshotService implements OnModuleInit {
       configs,
       disabledConfigs: disabled.shown,
       disabledStored: disabled.stored,
+      disabledUnread: flows
+        .filter((flow) => isDisabled(flow) && !disabled.stored.has(flow.entityId))
+        .map((flow) => flow.entityId),
       lastRuns: lastRunsOf({ traces, registry }),
     };
   }

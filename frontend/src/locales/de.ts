@@ -1077,6 +1077,9 @@ export default {
       whole_data: "Daten",
       whole_options: "Optionen",
     },
+    /** Disabled in HA and in no file HA hands out (a package): not gone, HomeAce just cannot read it (Fund 116). */
+    disabledElsewhere:
+      "Dieser Eintrag ist in Home Assistant deaktiviert und steht nicht in automations.yaml bzw. scripts.yaml (z. B. in einem Package). Solange er deaktiviert ist, gibt Home Assistant ihn nicht heraus, deshalb kann HomeAce ihn nicht zeigen. Aktiviere ihn, dann steht sein Ablauf hier, nur zum Lesen.",
   },
   helper: {
     new: "Neuer Helfer",
@@ -3826,6 +3829,8 @@ export default {
     skippedBlueprint:
       "{names} nennt noch die alte ID: Sie steht in der Blueprint {blueprints}. Bitte dort selbst anpassen. | {names} nennen noch die alte ID: Sie steht in der Blueprint {blueprints}. Bitte dort selbst anpassen.",
     andMore: "{names} und ein weiterer | {names} und {count} weitere",
+    /** A flow HomeAce could not read (disabled in HA, in no file HA hands out): nobody knows whether it names the ID. */
+    manualUnread: "deaktiviert und für HomeAce nicht lesbar: bitte selbst prüfen",
   },
   visibility: {
     title: "Sichtbarkeit & Sprache",
@@ -4017,6 +4022,10 @@ export default {
     deleteWarning:
       "Wird noch benutzt. Diese Einträge zeigen danach ins Leere; Abläufe erscheinen dann in der Durchsicht:",
     deleteAnyway: "Trotzdem löschen",
+    /** Under "Wird benutzt von": flows HomeAce could not read (`names` quoted, the rest counted with `unreadMore`). */
+    unread:
+      "Nicht gelesen: {names}. Deaktivierte Automationen und Skripte außerhalb von automations.yaml / scripts.yaml gibt Home Assistant nicht heraus; ob sie das hier benutzen, bitte selbst prüfen.",
+    unreadMore: "{names} und ein weiterer | {names} und {count} weitere",
   },
   toast: {
     storedTracesFailed: "Angelegt, aber die Zahl der gemerkten Durchläufe ließ sich nicht setzen.",

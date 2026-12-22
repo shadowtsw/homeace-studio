@@ -60,6 +60,10 @@
                 {{ t(`deps.emptyUsedBy.${kind ?? "entity"}`) }}
               </p>
             </div>
+            <p v-if="unreadNames" class="deps__hint" data-deps-unread>
+              <span class="mdi mdi-eye-off-outline" />
+              {{ t("deps.unread", { names: unreadNames }) }}
+            </p>
             <p class="deps__hint">
               <span class="mdi mdi-information-outline" /> {{ t("deps.dashboards") }}
             </p>
@@ -83,6 +87,7 @@ import type { EntityOption } from "@/types/editor";
 import type { Entry, EntryKind } from "@/types/entry";
 import { countUses, goneHintKey, groupUsesByRole } from "@/utils/dependencies";
 import { countByDevice, rowLabel } from "@/utils/entities/entityPicker";
+import { listedNames } from "@/utils/entries/listedNames";
 
 import DependencyUseRow from "./DependencyUseRow.vue";
 import DependencyUserRow from "./DependencyUserRow.vue";
@@ -123,6 +128,13 @@ watch(
 );
 
 const result = computed(() => (deps.current?.entityId === props.entityId ? deps.current : null));
+/** Flows HomeAce could not read (Fund 116): named, so nobody takes the list above for complete. */
+const unreadNames = computed(() =>
+  listedNames({
+    names: (result.value?.unread ?? []).map((item) => item.name),
+    moreKey: "deps.unreadMore",
+  }),
+);
 
 const goneHint = computed(() => t(props.kind ? goneHintKey(props.kind) : "deps.goneHint"));
 

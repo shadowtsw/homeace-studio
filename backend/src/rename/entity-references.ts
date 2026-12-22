@@ -40,6 +40,12 @@ export type EntityReference = {
   isEditable: boolean;
   /** Places beyond `count` that stand in the flow's blueprint file; with nothing else, not editable. */
   blueprint?: BlueprintPlaces;
+  /**
+   * HomeAce could not read this flow (disabled in HA, in no file HA hands out; Fund 116): whether
+   * it names the ID is not known (`count` 0). Listed so the dialog can say it; never written and
+   * never in a rename's result.
+   */
+  isUnread?: true;
 };
 
 const FLOW_KINDS = ["automation", "script"];
@@ -87,6 +93,13 @@ export class EntityReferences {
         kind,
         ...(await this.placesOf({ flowId, kind: kind as FlowKind, entityId, count })),
       });
+    }
+
+    for (const flowId of snapshot.disabledUnread) {
+      if (flowId === entityId) continue;
+      const kind = flowId.split(".")[0] ?? "";
+      const unread = { count: 0, isEditable: false, isUnread: true as const };
+      references.push({ entityId: flowId, name: nameOf(flowId), kind, ...unread });
     }
 
     // Scenes and groups list their members in the state; HomeAce Studio does not write them yet.

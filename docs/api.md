@@ -185,7 +185,10 @@ aliases that stands for the entity's own name: it is never shown and is kept whe
 
 `GET …/references` lists where the ID appears: automations and scripts (with how often, and
 `isEditable` when they live in automations.yaml / scripts.yaml), and scenes and groups that have it as a
-member. Groups are old ones (`group.…`), group helpers and groups from YAML
+member. Flows HomeAce could not read (disabled in HA and in no file HA hands out, Fund 116) are listed
+too, as `{ count: 0, isEditable: false, isUnread: true }`: nobody knows whether they name the ID, the
+dialog says "deaktiviert und für HomeAce nicht lesbar: bitte selbst prüfen", and a rename leaves them
+out of `updated` and `skipped`. Groups are old ones (`group.…`), group helpers and groups from YAML
 ([features/dependencies.md](features/dependencies.md#groups)); group helpers are `isEditable: true`
 (HomeAce Studio writes them, [features/helpers.md](features/helpers.md#group-helpers)), scenes and the
 other groups `false`. An automation or script that names itself (a script that switches itself on
@@ -763,7 +766,11 @@ its values by HA (`blueprint/substitute`, the flow's own keys on top), which is 
 active one; when HA cannot fill it (file gone, a required value missing) the stored config with
 `use_blueprint`, as for a flow that stands still. `isEditable`, `blueprint` and `ownMode` are as for
 an active flow, and saving works the same. Only the registry decides, never a state. A disabled flow
-outside automations.yaml / scripts.yaml cannot be read this way and stays `404 FLOW_GONE`.
+outside automations.yaml / scripts.yaml (a package, another YAML file) cannot be read at all: HA sets
+it up only once it is enabled and hands out no file but those two (measured on HA 2026.12.3, 0.17.3,
+Fund 116). It is not gone, so the answer is `404 FLOW_DISABLED_ELSEWHERE` (`params.entityId`;
+`editor/flow-errors.ts`, thrown in `disabled-stored.ts`), and the tab "Ablauf" says what is; every
+write of such a flow answers the same, nothing is ever written to such a file.
 
 A flow built from a blueprint also has `blueprint` (its path, read from the stored config) and, only when
 the stored config has its own `mode` beside `use_blueprint`, `ownMode` (HA lets it win over the
@@ -978,7 +985,10 @@ The tool computes its proposals in the browser; the backend serves the data and 
 ## Dependencies: GET /api/dependencies/:entityId
 
 What an entry uses and who uses it. Works for every entity ID (automation, script, scene, helper, or any
-other entity, which then only has users):
+other entity, which then only has users). `unread` (not in the example) names the automations and
+scripts HomeAce could not read, `{ entityId, name }` each: disabled in HA and in no file HA hands out
+(`snapshot.disabledUnread`, Fund 116). The same list for every entity; the tab says below "Wird
+benutzt von" that it cannot tell whether they use it:
 
 ```json
 {
@@ -1057,6 +1067,8 @@ The runs HA kept of an automation or script (`trace/list`, then `trace/get` for 
 - A flow disabled in HA (registry `disabled_by`): HA does not hand out its config, but still has the runs
   it made before (seen on 2026.12.3, `trace/list` and `trace/get`). They are listed, with
   `storedTraces` from its file (0.17.3, Fund 110; before: `500`).
+- One that is disabled and in no file HomeAce can read (a package; Fund 116): its runs are listed too,
+  by the `unique_id` of the registry, with HA's usual `storedTraces` (before: `404 FLOW_GONE`).
 - `404 FLOW_GONE` (`params.entityId`) when HA does not find the flow and it is not disabled: deleted, or
   for a moment while HA reloads it. Never a `500` for that.
 

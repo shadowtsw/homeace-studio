@@ -183,6 +183,25 @@ describe("DependenciesService", () => {
     });
   });
 
+  // Fund 116, measured on HA 2026.12.3: an automation from a package that is disabled in HA was
+  // missing among the users without a word; HomeAce cannot read it, and now says that
+  it("names the disabled flows it could not read, whatever entity is asked about", async () => {
+    const pack: DemoEntity = {
+      entityId: "automation.s154_pack",
+      name: "S154 Pack",
+      state: "unavailable",
+      platform: "automation",
+      uniqueId: "s154_pack",
+      isDisabled: true,
+    };
+    const { service } = setupWith([pack]);
+
+    const unread = [{ entityId: pack.entityId, name: pack.name }];
+    expect((await service.forEntity("input_number.terrace_brightness")).unread).toEqual(unread);
+    expect((await service.forEntity(pack.entityId)).unread).toEqual([]);
+    expect((await setup().forEntity("input_number.terrace_brightness")).unread).toEqual([]);
+  });
+
   it("knows which scripts call another one", async () => {
     const result = await setup().forEntity("script.all_off");
 

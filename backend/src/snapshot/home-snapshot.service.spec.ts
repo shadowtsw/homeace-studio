@@ -227,15 +227,18 @@ describe("HomeSnapshotService: flows disabled in HA", () => {
     "script:off": { alias: "Off", use_blueprint: { path: "own.yaml", input: { lamp: "light.x" } } },
   };
 
-  function setupDisabled() {
+  function setupDisabled(more: HaEntityRegistryEntry[] = []) {
     const ha = {
       call: ({ type }: { type: string }) =>
-        Promise.resolve(type === HA_COMMAND.entityRegistryList ? registry : []),
+        Promise.resolve(type === HA_COMMAND.entityRegistryList ? [...registry, ...more] : []),
     } as unknown as HaConnectionService;
     const entries = {
       findAll: () =>
         Promise.resolve(
-          registry.map((entry) => ({ entityId: entry.entity_id, kind: entry.platform })),
+          [...registry, ...more].map((entry) => ({
+            entityId: entry.entity_id,
+            kind: entry.platform,
+          })),
         ),
     } as unknown as EntriesService;
     const loadConfig = jest.fn(({ entityId }: { entityId: string }) =>
@@ -310,6 +313,18 @@ describe("HomeSnapshotService: flows disabled in HA", () => {
       "script:off",
       "script:off",
     ]);
+  });
+
+  // Fund 116: a disabled flow from a package was missing everywhere without a word
+  it("names the disabled ones no file HA hands out has, for who lists users", async () => {
+    const pack = { entity_id: "automation.pack", platform: "automation", unique_id: "9" };
+    const { snapshots } = setupDisabled([
+      { ...pack, disabled_by: "user" } as HaEntityRegistryEntry,
+    ]);
+    const snapshot = await snapshots.get();
+
+    expect(snapshot.disabledUnread).toEqual(["automation.pack"]);
+    expect(snapshot.disabledConfigs.has("automation.pack")).toBe(false);
   });
 
   it("leaves out a flow HA cannot hand out that is not disabled", async () => {

@@ -24,6 +24,27 @@ export function toGoneError(error: unknown, entityId: string): unknown {
 }
 
 /**
+ * An automation or script that is disabled in HA and in no file HA hands out (a package, another
+ * YAML file; 0.17.3, Fund 116): HA does not set it up and HomeAce cannot read it, so nobody can
+ * show its flow. It is not gone, and the answer says what is: 404 `FLOW_DISABLED_ELSEWHERE`.
+ */
+export function disabledElsewhereError(entityId: string): NotFoundException {
+  return new NotFoundException(
+    apiError({ message: MESSAGE_ID.flowDisabledElsewhere, details: { params: { entityId } } }),
+  );
+}
+
+export function isDisabledElsewhere(error: unknown): boolean {
+  const response = error instanceof NotFoundException ? error.getResponse() : null;
+  return (
+    typeof response === "object" &&
+    response !== null &&
+    "message" in response &&
+    response.message === MESSAGE_ID.flowDisabledElsewhere
+  );
+}
+
+/**
  * HA answers an invalid flow config with 400 and its own reason ("Message malformed: …"). That
  * becomes `FLOW_INVALID` with the reason; every other error stays as it is.
  */

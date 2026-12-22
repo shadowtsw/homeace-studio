@@ -14,6 +14,11 @@ export type EntityReference = {
    * write there. With nothing else to write the flow is not editable (0.17.3, Session 154).
    */
   blueprint?: { path: string; name: string; count: number };
+  /**
+   * HomeAce Studio could not read this flow (disabled in HA, in no file HA hands out): whether it
+   * names the ID is not known. Never written, never in the result of a rename.
+   */
+  isUnread?: true;
 };
 
 /** Why a place still names the old ID (backend `SKIP_REASON`). */

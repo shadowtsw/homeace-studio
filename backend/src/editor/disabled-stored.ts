@@ -1,6 +1,7 @@
 import { isRecord } from "../common/utils/record";
 import type { HaEntityRegistryEntry } from "../ha/ha.types";
 import type { FlowKind } from "./editor.model";
+import { disabledElsewhereError } from "./flow-errors";
 import type { EditorRepository } from "./repositories/editor.repository";
 
 const BLUEPRINT_KEY = "use_blueprint";
@@ -22,14 +23,24 @@ type Config = Record<string, unknown>;
  */
 export async function storedOfDisabled(
   editor: Pick<EditorRepository, "loadRegistryEntries" | "loadStoredConfig">,
-  { kind, entityId, entry }: DisabledRef,
+  ref: DisabledRef,
 ): Promise<Config | null> {
+  return (await fileOfDisabled(editor, ref)).stored;
+}
+
+/** Whether the registry has the flow as disabled, and what its file holds of it (null: nothing). */
+async function fileOfDisabled(
+  editor: Pick<EditorRepository, "loadRegistryEntries" | "loadStoredConfig">,
+  { kind, entityId, entry }: DisabledRef,
+): Promise<{ isDisabled: boolean; stored: Config | null }> {
   const found =
     entry === undefined
       ? (await editor.loadRegistryEntries([entityId]).catch(() => null))?.[entityId]
       : entry;
-  if (!found?.disabled_by || !found.unique_id) return null;
-  return editor.loadStoredConfig({ kind, key: found.unique_id }).catch(() => null);
+  if (!found?.disabled_by) return { isDisabled: false, stored: null };
+  if (!found.unique_id) return { isDisabled: true, stored: null };
+  const stored = await editor.loadStoredConfig({ kind, key: found.unique_id }).catch(() => null);
+  return { isDisabled: true, stored };
 }
 
 /**
@@ -72,17 +83,31 @@ export async function filledOf(
 
 type DisabledEditor = Parameters<typeof shownOfDisabled>[0];
 
-/** `loading`, or what `ofDisabled` reads when HA does not hand the flow out; else HA's error stays. */
-async function orOfDisabled(
-  loading: Promise<Config>,
-  ofDisabled: () => Promise<Config | null>,
-): Promise<Config> {
+/**
+ * `loading`, or what the file holds when HA does not hand the flow out because it is disabled
+ * (`shown`: as HA would run it); for any other flow HA's error stays.
+ *
+ * @throws NotFoundException `FLOW_DISABLED_ELSEWHERE` when it is disabled and no file HA hands out
+ *   has it (a package, another YAML file; Fund 116): it is not gone, HomeAce just cannot read it.
+ */
+async function orOfDisabled({
+  editor,
+  ref,
+  loading,
+  shown,
+}: {
+  editor: DisabledEditor;
+  ref: DisabledRef;
+  loading: Promise<Config>;
+  shown: boolean;
+}): Promise<Config> {
   try {
     return await loading;
   } catch (error) {
-    const disabled = await ofDisabled();
-    if (disabled === null) throw error;
-    return disabled;
+    const { isDisabled, stored } = await fileOfDisabled(editor, ref);
+    if (!isDisabled) throw error;
+    if (stored === null) throw disabledElsewhereError(ref.entityId);
+    return (shown ? await filledOf(editor, { kind: ref.kind, stored }) : null) ?? stored;
   }
 }
 
@@ -91,11 +116,11 @@ export const orStoredOfDisabled = (
   editor: DisabledEditor,
   ref: DisabledRef,
   loading: Promise<Config>,
-): Promise<Config> => orOfDisabled(loading, () => storedOfDisabled(editor, ref));
+): Promise<Config> => orOfDisabled({ editor, ref, loading, shown: false });
 
 /** HA's config of the flow (`loading`); for one disabled in HA what HA would run. */
 export const orShownOfDisabled = (
   editor: DisabledEditor,
   ref: DisabledRef,
   loading: Promise<Config>,
-): Promise<Config> => orOfDisabled(loading, () => shownOfDisabled(editor, ref));
+): Promise<Config> => orOfDisabled({ editor, ref, loading, shown: true });
