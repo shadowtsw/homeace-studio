@@ -3510,7 +3510,7 @@ const es: MessageSchema = {
       behind:
         "Funciona con una versión más antigua de tu blueprint propio. Está permitido; puedes pasarla cuando quieras.",
       nameInFile:
-        "Renombrado antes de que HomeAce Studio escribiera también el nombre en el archivo: el archivo (en los ayudantes, el almacenamiento de Home Assistant) aún dice el nombre antiguo, que Home Assistant muestra también en sus propias pantallas y en las copias. «Igualar» solo escribe el nombre; Home Assistant recarga la entrada. Las automatizaciones, scripts y escenas reciben una versión.",
+        "Renombrado antes de que HomeAce Studio escribiera también el nombre en el archivo: el archivo (en los ayudantes, el almacenamiento de Home Assistant) aún dice el nombre antiguo, que Home Assistant muestra también en sus propias pantallas y en las copias. «Igualar» solo escribe el nombre; Home Assistant recarga la entrada. Las automatizaciones, scripts y escenas reciben una versión. Home Assistant reescribe el archivo al hacerlo: los comentarios que hayas escrito en él a mano se pierden, como en cada guardado a través de Home Assistant.",
     },
     rows: {
       standStill: {

@@ -79,6 +79,15 @@ describe('CheckupCardView: "Name in der Datei weicht ab" (0.17.3, question 4b)',
     expect(wrapper.get("[data-align-all]").text()).toBe("Alle angleichen (3)");
   });
 
+  it("says before the click that comments written into the file by hand are lost", () => {
+    const wrapper = mountCard();
+
+    expect(wrapper.get(".checkup-card__head p").text()).toContain(
+      "Home Assistant schreibt die Datei dabei neu: Kommentare, die du von Hand hineingeschrieben " +
+        "hast, gehen verloren, wie bei jedem Speichern über Home Assistant.",
+    );
+  });
+
   it("sends exactly the rows it shows, with the names it shows", async () => {
     api.align.mockImplementation((items) =>
       Promise.resolve(items.map(({ entityId }) => ({ entityId, result: "written" as const }))),

@@ -3552,7 +3552,7 @@ const fr: MessageSchema = {
       behind:
         "Tourne sur une version plus ancienne de ton blueprint perso. C’est permis ; tu peux la faire passer quand tu veux.",
       nameInFile:
-        "Renommé avant que HomeAce Studio n’écrive aussi le nom dans le fichier : le fichier (pour les entrées, le stockage de Home Assistant) indique encore l’ancien nom, que Home Assistant affiche aussi dans ses propres écrans et dans les copies. « Aligner » n’y écrit que le nom ; Home Assistant recharge l’élément. Les automatisations, scripts et scènes reçoivent une version.",
+        "Renommé avant que HomeAce Studio n’écrive aussi le nom dans le fichier : le fichier (pour les entrées, le stockage de Home Assistant) indique encore l’ancien nom, que Home Assistant affiche aussi dans ses propres écrans et dans les copies. « Aligner » n’y écrit que le nom ; Home Assistant recharge l’élément. Les automatisations, scripts et scènes reçoivent une version. Home Assistant réécrit alors le fichier : les commentaires que vous y avez écrits à la main sont perdus, comme à chaque enregistrement via Home Assistant.",
     },
     rows: {
       standStill: {

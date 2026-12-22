@@ -3529,7 +3529,7 @@ export default {
       behind:
         "Läuft auf einer älteren Version deiner eigenen Blueprint. Das ist erlaubt; umstellen kannst du, wann du willst.",
       nameInFile:
-        "Umbenannt, bevor HomeAce Studio den Namen auch in die Datei schrieb: Die Datei (bei Helfern der Speicher von Home Assistant) sagt noch den alten Namen, den Home Assistant auch in seiner eigenen Oberfläche und in Kopien zeigt. „Angleichen“ schreibt nur den Namen hinein; Home Assistant lädt den Eintrag dabei neu. Automationen, Skripte und Szenen bekommen eine Version.",
+        "Umbenannt, bevor HomeAce Studio den Namen auch in die Datei schrieb: Die Datei (bei Helfern der Speicher von Home Assistant) sagt noch den alten Namen, den Home Assistant auch in seiner eigenen Oberfläche und in Kopien zeigt. „Angleichen“ schreibt nur den Namen hinein; Home Assistant lädt den Eintrag dabei neu. Automationen, Skripte und Szenen bekommen eine Version. Home Assistant schreibt die Datei dabei neu: Kommentare, die du von Hand hineingeschrieben hast, gehen verloren, wie bei jedem Speichern über Home Assistant.",
     },
     rows: {
       standStill: {

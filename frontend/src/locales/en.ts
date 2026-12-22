@@ -3471,7 +3471,7 @@ const en: MessageSchema = {
       behind:
         "Runs on an older version of your own blueprint. That is fine; move it whenever you like.",
       nameInFile:
-        "Renamed before HomeAce Studio wrote the name into the file too: the file (for helpers, Home Assistant's storage) still says the old name, which Home Assistant also shows in its own screens and in copies. “Align” writes only the name into it; Home Assistant reloads the entry. Automations, scripts and scenes get a version.",
+        "Renamed before HomeAce Studio wrote the name into the file too: the file (for helpers, Home Assistant's storage) still says the old name, which Home Assistant also shows in its own screens and in copies. “Align” writes only the name into it; Home Assistant reloads the entry. Automations, scripts and scenes get a version. Home Assistant rewrites the file while doing so: comments you wrote into it by hand are lost, as with every save through Home Assistant.",
     },
     rows: {
       standStill: {
