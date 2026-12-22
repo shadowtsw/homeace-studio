@@ -29,6 +29,13 @@ export type DeleteConfigOptions = {
   key: string;
 };
 
+export type FillBlueprintOptions = {
+  kind: FlowKind;
+  /** The blueprint file below `blueprints/<domain>/`. */
+  path: string;
+  input: Record<string, unknown>;
+};
+
 export type FindEntityIdOptions = {
   kind: FlowKind;
   key: string;
@@ -44,6 +51,11 @@ export interface EditorRepository {
   loadCatalogSources(language: string): Promise<CatalogSources>;
   /** The config of an automation or script as HA runs it. */
   loadConfig(options: LoadConfigOptions): Promise<Record<string, unknown>>;
+  /**
+   * A blueprint's body filled with these values, as HA does it for a flow it sets up
+   * (`blueprint/substitute`). Only for a flow HA has not set up: `loadConfig` has it filled in.
+   */
+  fillBlueprint(options: FillBlueprintOptions): Promise<Record<string, unknown>>;
   loadStates(): Promise<HaState[]>;
   /** The registry entries of these entities, by entity ID; null for those that have none. */
   loadRegistryEntries(entityIds: string[]): Promise<Record<string, HaEntityRegistryEntry | null>>;

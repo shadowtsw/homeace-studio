@@ -697,6 +697,15 @@ entity ID is renamed). `400 FLOW_UNSUPPORTED` for other entries. `404 FLOW_GONE`
 does not find it: deleted, or for a moment while HA reloads its automations (no error in the log). Saving,
 duplicating, deleting and renaming references answer the same.
 
+**A flow disabled in HA** (registry `disabled_by`; HA never sets it up, so `automation/config` /
+`script/config` do not find it) is read from its file by the registry's unique ID instead (0.17.3, Fund
+109; `editor/disabled-stored.ts`): `config` is the stored one, for a flow from a blueprint filled with
+its values by HA (`blueprint/substitute`, the flow's own keys on top), which is what HA hands out for an
+active one; when HA cannot fill it (file gone, a required value missing) the stored config with
+`use_blueprint`, as for a flow that stands still. `isEditable`, `blueprint` and `ownMode` are as for
+an active flow, and saving works the same. Only the registry decides, never a state. A disabled flow
+outside automations.yaml / scripts.yaml cannot be read this way and stays `404 FLOW_GONE`.
+
 A flow built from a blueprint also has `blueprint` (its path, read from the stored config) and, only when
 the stored config has its own `mode` beside `use_blueprint`, `ownMode` (HA lets it win over the
 blueprint's; `config` is already filled in and cannot tell). The mode row shows it read-only with

@@ -1383,7 +1383,8 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   HA's `automation/config` / `script/config` do not find a disabled flow either (seen on 2026.12.3: the
   plan answered `FLOW_GONE`); `EditorService.requireStoredFlow` (and with it `getBlueprintUse`, moving,
   values, renaming, deleting) then reads it from its file by the registry's unique ID
-  (`editor/disabled-stored.ts`). `getFlow` (the editor) still asks HA only. The fake HA still answers
+  (`editor/disabled-stored.ts`). `getFlow` (the editor) reads it there too since Fund 109, filled in by HA's
+  `blueprint/substitute` (`shownOfDisabled`). The fake HA still answers
   `automation/config` for a disabled flow, so only the unit test (`flow-gone.spec.ts`) and the lab check
   (`gegenpruefung-0.17.2/s144-fund85b-deaktiviert.mjs`) catch it.
 - **Formulas and bridged values stay open** (`fixPlace` → `formulaNotReplaced`): a template reads

@@ -49,6 +49,7 @@ function setup(overrides: Partial<EditorRepository> = {}) {
   const repository: EditorRepository = {
     loadCatalogSources,
     loadConfig,
+    fillBlueprint: jest.fn().mockResolvedValue({}),
     loadStates: jest
       .fn()
       .mockResolvedValue([

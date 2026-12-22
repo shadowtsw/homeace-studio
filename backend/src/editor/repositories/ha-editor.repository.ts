@@ -13,6 +13,7 @@ import type {
   LoadStoredConfigOptions,
   SaveConfigOptions,
   DeleteConfigOptions,
+  FillBlueprintOptions,
   FindEntityIdOptions,
   LoadCategoryIdOptions,
   LoadDeviceWordsOptions,
@@ -84,6 +85,20 @@ export class HaEditorRepository implements EditorRepository {
     });
 
     return result.config;
+  }
+
+  async fillBlueprint({
+    kind,
+    path,
+    input,
+  }: FillBlueprintOptions): Promise<Record<string, unknown>> {
+    const answer = await this.ha.call<{ substituted_config: Record<string, unknown> }>({
+      type: HA_COMMAND.blueprintSubstitute,
+      payload: { domain: kind, path, input },
+      maxAnswerBytes: HA_FLOW_ANSWER_MAX_BYTES,
+    });
+
+    return answer.substituted_config;
   }
 
   loadStates(): Promise<HaState[]> {

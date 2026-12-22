@@ -30,7 +30,7 @@ import {
   type FlowKind,
 } from "./editor.model";
 import { requireDescriptions } from "./descriptions";
-import { storedOfDisabled } from "./disabled-stored";
+import { orShownOfDisabled, orStoredOfDisabled } from "./disabled-stored";
 import { collectEntityIds } from "./flow-entities";
 import { OwnSaves } from "./own-saves";
 import { toFlowError } from "./flow-errors";
@@ -193,11 +193,13 @@ export class EditorService {
    * HomeAce Studio can save it.
    *
    * @throws BadRequestException `FLOW_UNSUPPORTED` for anything but automations and scripts.
-   * @throws NotFoundException `FLOW_GONE` when HA does not find it (see {@link loadConfig}).
+   * @throws NotFoundException `FLOW_GONE` when HA does not find it (see {@link loadConfig}); one
+   *   disabled in HA is read from its file instead (0.17.3, Fund 109, see `shownOfDisabled`).
    */
   async getFlow(entityId: string): Promise<Flow> {
     const kind = requireFlowKind(entityId);
-    const config = await this.loadConfig({ kind, entityId });
+    const ref = { kind, entityId };
+    const config = await orShownOfDisabled(this.editor, ref, this.loadConfig(ref));
     this.ownSaves.noteShown({ entityId, shown: config, now: Date.now() });
     const found = await this.findStoredFlow({ kind, entityId, config });
     const blueprint = found ? blueprintOf(found.stored) : null;
@@ -456,11 +458,8 @@ export class EditorService {
     entityId: string,
   ): Promise<StoredFlow & { kind: FlowKind; current: Record<string, unknown> }> {
     const kind = requireFlowKind(entityId);
-    const current = await this.loadConfig({ kind, entityId }).catch(async (error: unknown) => {
-      const disabled = await storedOfDisabled(this.editor, { kind, entityId });
-      if (disabled === null) throw error;
-      return disabled;
-    });
+    const ref = { kind, entityId };
+    const current = await orStoredOfDisabled(this.editor, ref, this.loadConfig(ref));
     const found = await this.findStoredFlow({ kind, entityId, config: current });
     if (found === null) {
       throw new BadRequestException(
