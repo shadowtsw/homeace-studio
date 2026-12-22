@@ -4,13 +4,11 @@ import { makeSlot } from "@/core/blueprints/recipe/ownEdit";
 import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "@/core/blueprints/recipe/recipe";
 import type { OwnVersionRow } from "@/services/blueprintsService";
 
+import { isBehind, planNotices, sameNotices } from "../planNotices";
 import {
   TARGET_HINT,
   changesSince,
   emptiedPlaces,
-  isBehind,
-  planNotices,
-  sameNotices,
   startPicks,
   targetRows,
   valuesFor,
@@ -142,6 +140,31 @@ describe("version targets", () => {
     ]);
     expect(rows[0]?.canPick).toBe(true);
     expect([...startPicks(rows)]).toEqual(["automation.plain"]);
+  });
+
+  it("warns when own steps ask for an ID the new version no longer has (Session 140)", () => {
+    const after = ingredient("after", "Danach");
+    const rows = targetRows({
+      plan: [
+        {
+          entityId: "automation.heizung_bad",
+          missing: [],
+          unused: [],
+          lostAsks: [{ key: "after", ids: ["fenster_auf"] }],
+          number: 1,
+        },
+      ],
+      next: recipe(after),
+      before: () => recipe(after),
+      running: new Set(),
+    });
+
+    expect(rows[0]?.hints).toEqual([
+      { kind: TARGET_HINT.lostAsks, names: ["Danach"], ids: ["fenster_auf"] },
+    ]);
+    // It can be picked, but is not at the start: left alone it keeps its steps running
+    expect(rows[0]?.canPick).toBe(true);
+    expect(startPicks(rows).size).toBe(0);
   });
 
   it("keeps only values for ingredients the new version still has", () => {

@@ -7,6 +7,7 @@ import type { BlueprintRef } from "../repositories/blueprint.repository";
 import type { SilentRefusal } from "../silent-refusals";
 import type { NameHint, UnknownName } from "../trigger-names";
 import type { CopyLanguage } from "./frozen-copy";
+import type { PlaceAsk } from "./own-asks";
 import type { OwnVersionSource } from "./own-history";
 
 /** What the service of own blueprints takes and answers (OwnBlueprintsService, docs/api.md). */
@@ -102,6 +103,11 @@ export type UpdatePlanRow = {
    * still and cannot stay, so it goes along whatever the new version makes of it.
    */
   stuck?: string | null;
+  /**
+   * Places whose own steps ask for an ID a trigger has now and none has in the new version: they
+   * run now and never after (0.17.3, Session 140). Missing when there is none.
+   */
+  lostAsks?: PlaceAsk[];
 };
 
 /** An automation on an older version: what moving it onto the newest would mean (E3 c). */

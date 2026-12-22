@@ -531,6 +531,12 @@ export default {
         "Die Vorgabe von {names} fragt nach dieser ID. | Die Vorgaben von {names} fragen nach dieser ID.",
       ownStepsElsewhere:
         "Eigene Schritte in {names} ziehen nicht mit: Fragt eine Automation aus dieser Blueprint dort nach dieser ID, laufen sie danach nicht mehr.",
+      /** Own steps of automations in places of an own blueprint, by name (Session 140). */
+      ownAsks:
+        "{names} fragt in {places} nach „{id}“. Danach laufen diese Schritte nicht mehr. | {names} fragen in {places} nach „{id}“. Danach laufen diese Schritte nicht mehr.",
+      ownReads:
+        "Eine Formel von {names} in {places} liest die Auslöser-ID. Prüf dort, ob sie „{id}“ braucht. | Formeln von {names} in {places} lesen die Auslöser-ID. Prüf dort, ob sie „{id}“ brauchen.",
+      andMore: "{names} und 1 weitere | {names} und {count} weitere",
       taken:
         "Diese ID hat schon {names}. Bedingungen gelten dann für beide. | Diese ID haben schon {names}. Bedingungen gelten dann für alle.",
     },
@@ -919,6 +925,9 @@ export default {
       hint: "Home Assistant rechnet nach einer kurzen Tipp-Pause, nur lesend. Es wird nichts geschaltet, und nur du siehst das Ergebnis.",
       fixedOnly:
         "Ein Auslöser liest {names}: Dafür geht dann nur ein fester Wert, kein Helfer und keine Formel. | Ein Auslöser liest {names}: Dafür gehen dann nur feste Werte, keine Helfer und keine Formeln.",
+      /** A thing of this home in a blueprint's formula (0.17.3, Fund 95). */
+      fixedThing:
+        "{names} steht fest in der Formel: Jede Automation aus dieser Blueprint liest genau dieses Gerät. Für ein Gerät je Automation nimm eine Zutat. | {names} stehen fest in der Formel: Jede Automation aus dieser Blueprint liest genau diese Geräte. Für ein Gerät je Automation nimm Zutaten.",
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     /** The ways HA has to give a value, e.g. a limit: a number or the value of an entity. */
@@ -2233,6 +2242,8 @@ export default {
         backDoneEmpty:
           "Platz „{name}“ entfernt. Seine Vorgabe war leer, an der Stelle steht jetzt nichts.",
         leftEmpty: "Leer gelassen: {steps}",
+        /** A step of a place with its target (0.17.3, Fund 98): „Einschalten · Wohnzimmer“. */
+        stepWithTarget: "{title} · {things}",
         andMore: "{steps} und 1 weiterer | {steps} und {count} weitere",
         name: {
           button: "Taste {number} {press}",
@@ -2568,6 +2579,8 @@ export default {
           "{names}: die eigenen Schritte hier laufen in Version {number} nicht mehr mit. Ohne Haken bleibt sie auf ihrer Version.",
         lostStepsMove:
           "{names}: die eigenen Schritte hier gibt es in Version {number} nicht mehr, sie fallen beim Umstellen weg. Der Stand davor bleibt in den Versionen der Automation.",
+        lostAsksSave:
+          "{names}: die eigenen Schritte hier fragen nach {ids}. In Version {number} hat kein Auslöser diese ID, sie laufen dann nicht mehr. Ohne Haken bleibt sie auf ihrer Version.",
         emptiedStepsSave:
           "{names}: in Version {number} ein leerer Platz, wo jetzt feste Schritte stehen. Sie laufen dort nicht mehr. Ohne Haken bleibt sie auf ihrer Version.",
         emptiedStepsMove:
@@ -4347,8 +4360,7 @@ export default {
       daysLeft: "noch 1 Tag | noch {count} Tage",
       restore: "Wiederherstellen",
       restored: "„{name}“ ist wieder da, in Home Assistant neu angelegt.",
-      restoredNewId:
-        "Home Assistant hat eine neue ID vergeben: {entityId} (vorher {before}).",
+      restoredNewId: "Home Assistant hat eine neue ID vergeben: {entityId} (vorher {before}).",
       restoredFixedOnly:
         "Zurückgeholt. „{name}“ startet erst, wenn du für „{detail}“ einen festen Wert einträgst.",
     },

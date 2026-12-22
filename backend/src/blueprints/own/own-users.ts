@@ -5,6 +5,7 @@ import type { FlowCheckService } from "../flow-check.service";
 import { silentReason, silentRefusalOf, type SilentRefusal } from "../silent-refusals";
 import { ownKeysOf } from "../trigger-variables";
 import type { UpdatePlanRow } from "./own-blueprints.model";
+import { asksOf, lostAsks, type PlaceAsk } from "./own-asks";
 import { planFor, unknownKindsOf } from "./own-plan";
 
 /** What the next version means for an automation on the main file, and how it stands now. */
@@ -26,6 +27,8 @@ export type JudgedUser = {
   why: SilentRefusal | null;
   /** HA's reason it does not load it on the version so far: it stands still, and cannot stay. */
   stuck: string | null;
+  /** IDs its own steps ask for that the next version's triggers no longer have (own-asks.ts). */
+  lostAsks: PlaceAsk[];
 };
 
 export type JudgeOptions = {
@@ -42,8 +45,14 @@ export type JudgeOptions = {
 
 /** What the plan answers of it: HA's word only when HA was asked. */
 export function planRowOf(user: JudgedUser, { isAsked }: { isAsked: boolean }): UpdatePlanRow {
-  const { entityId, missing, unused, unknownKinds, refusal, why, stuck } = user;
-  const row = { entityId, missing, unused, ...(unknownKinds.length > 0 && { unknownKinds }) };
+  const { entityId, missing, unused, unknownKinds, lostAsks: lost, refusal, why, stuck } = user;
+  const row = {
+    entityId,
+    missing,
+    unused,
+    ...(unknownKinds.length > 0 && { unknownKinds }),
+    ...(lost.length > 0 && { lostAsks: lost }),
+  };
   if (!isAsked) return row;
   return { ...row, refusal, stuck, ...(why && { why }) };
 }
@@ -71,7 +80,8 @@ export async function judgeUsers({
     if (file !== path) return null;
     const { missing, unused } = planFor(next, input);
     const unknownKinds = unknownKindsOf(next, input, stored);
-    const asked = { entityId, input, stored, missing, unused, unknownKinds };
+    const lost = now ? lostAsks({ asks: asksOf(now, input), now, next }) : [];
+    const asked = { entityId, input, stored, missing, unused, unknownKinds, lostAsks: lost };
     if (!checks) return { ...asked, refusal: null, why: null, stuck: null };
     const flow = { domain: kind, values: input, stored };
     const [refusal, stuck] = await Promise.all([

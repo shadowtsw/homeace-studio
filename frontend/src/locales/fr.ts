@@ -532,6 +532,12 @@ const fr: MessageSchema = {
         "La valeur par défaut de {names} demande cet ID. | Les valeurs par défaut de {names} demandent cet ID.",
       ownStepsElsewhere:
         "Les étapes propres dans {names} ne suivent pas : si une automatisation de ce blueprint y demande cet ID, elles ne s’exécutent plus.",
+      /** Own steps of automations in places of an own blueprint, by name (Session 140). */
+      ownAsks:
+        "{names} demande « {id} » dans {places}. Ensuite, ces étapes ne s’exécutent plus. | {names} demandent « {id} » dans {places}. Ensuite, ces étapes ne s’exécutent plus.",
+      ownReads:
+        "Une formule de {names} dans {places} lit l’ID du déclencheur. Vérifie si elle a besoin de « {id} ». | Des formules de {names} dans {places} lisent l’ID du déclencheur. Vérifie si elles ont besoin de « {id} ».",
+      andMore: "{names} et 1 autre | {names} et {count} autres",
       taken:
         "{names} a déjà cet ID. Les conditions valent alors pour les deux. | {names} ont déjà cet ID. Les conditions valent alors pour tous.",
     },
@@ -919,6 +925,9 @@ const fr: MessageSchema = {
       hint: "Home Assistant calcule après une courte pause de frappe, en lecture seule. Rien n'est commuté, et vous seul voyez le résultat.",
       fixedOnly:
         "Un déclencheur lit {names} : seule une valeur fixe convient alors, ni entrée ni formule. | Un déclencheur lit {names} : seules des valeurs fixes conviennent alors, ni entrées ni formules.",
+      /** A thing of this home in a blueprint's formula (0.17.3, Fund 95). */
+      fixedThing:
+        "{names} est fixé dans la formule : chaque automatisation de ce blueprint lit exactement cet appareil. Pour un appareil par automatisation, utilise un ingrédient. | {names} sont fixés dans la formule : chaque automatisation de ce blueprint lit exactement ces appareils. Pour un appareil par automatisation, utilise des ingrédients.",
     },
     units: { days: "j", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     variants: {
@@ -2254,6 +2263,8 @@ const fr: MessageSchema = {
         backDoneEmpty:
           "Place « {name} » retirée. Sa valeur par défaut était vide, il n’y a plus rien à cet endroit.",
         leftEmpty: "Laissée vide : {steps}",
+        /** A step of a place with its target (0.17.3, Fund 98): „Einschalten · Wohnzimmer“. */
+        stepWithTarget: "{title} · {things}",
         andMore: "{steps} et 1 autre | {steps} et {count} autres",
         name: {
           button: "Bouton {number} {press}",
@@ -2590,6 +2601,8 @@ const fr: MessageSchema = {
           "{names} : les propres étapes ici ne s’exécutent plus dans la version {number}. Non cochée, elle reste sur sa version.",
         lostStepsMove:
           "{names} : la version {number} n’a plus les propres étapes ici, le passage les supprime. L’état d’avant reste dans les versions de l’automatisation.",
+        lostAsksSave:
+          "{names} : les étapes propres ici demandent {ids}. Dans la version {number}, aucun déclencheur n’a cet ID, elles ne s’exécutent plus. Sans coche, elle reste sur sa version.",
         emptiedStepsSave:
           "{names} : la version {number} a un emplacement vide là où se trouvent maintenant des étapes fixes. Elles ne s’y exécutent plus. Non cochée, elle reste sur sa version.",
         emptiedStepsMove:
@@ -4382,8 +4395,7 @@ const fr: MessageSchema = {
       daysLeft: "encore 1 jour | encore {count} jours",
       restore: "Restaurer",
       restored: "« {name} » est de retour, recréé dans Home Assistant.",
-      restoredNewId:
-        "Home Assistant lui a donné un nouvel ID : {entityId} (avant {before}).",
+      restoredNewId: "Home Assistant lui a donné un nouvel ID : {entityId} (avant {before}).",
       restoredFixedOnly:
         "Restauré. « {name} » ne démarre que lorsque vous saisissez une valeur fixe pour « {detail} ».",
     },

@@ -2,6 +2,8 @@ import { nextTick, onScopeDispose, watch, type ComputedRef, type Ref } from "vue
 import { useI18n } from "vue-i18n";
 
 import type FlowView from "@/components/flow/FlowView.vue";
+import { useOwnAsks } from "@/composables/blueprints/useOwnAsks";
+import { useTriggerIdTexts } from "@/composables/texts/useTriggerIdTexts";
 import { onlyUsedIn } from "@/core/blueprints/recipe/ownEdit";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import { THING_SELECTORS } from "@/core/blueprints/import/selectors";
@@ -10,7 +12,8 @@ import { useFlowUndoStore } from "@/stores/flowUndoStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { ChipEdit, FlowChange } from "@/types/editor";
-import { defaultsAskingFor } from "@/utils/blueprints/defaultAsks";
+import { defaultsAskingFor, lostIdOf } from "@/utils/blueprints/defaultAsks";
+import { ownAskLines } from "@/utils/blueprints/ownAsks";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { ownPutBack, ownState } from "@/utils/blueprints/ownPutBack";
 import { plainCopy } from "@/utils/plainCopy";
@@ -86,6 +89,9 @@ export function useRecipeFlowEdit({
   const own = useOwnBlueprintStore();
   const toasts = useToastStore();
   const flowUndo = useFlowUndoStore();
+  // Who asks for which ID in own steps; asked by the flow beside it (`useRecipeFlow`)
+  const { asks: ownAsks } = useOwnAsks(draft);
+  const idWords = useTriggerIdTexts();
   const quotedList = (names: string[]): string =>
     names.map((name) => t("blueprints.own.quoted", { name })).join(", ");
 
@@ -136,11 +142,21 @@ export function useRecipeFlowEdit({
     }
   }
 
-  /** „Die Vorgabe von „Danach“ fragt nach seiner ID …“, or "" (Session 109, gap 2). */
+  /**
+   * „Die Vorgabe von „Danach“ fragt nach seiner ID …“ (Session 109, gap 2), and the automations
+   * whose own steps ask for it (Session 140), or "".
+   */
   function askedText(recipe: Recipe, blockId: string): string {
     const places = defaultsAskingFor(recipe, blockId);
-    if (places.length === 0) return "";
-    return t("blueprints.own.removeAsked", { names: quotedList(places) }, places.length);
+    const id = lostIdOf(recipe, blockId);
+    return [
+      places.length > 0
+        ? t("blueprints.own.removeAsked", { names: quotedList(places) }, places.length)
+        : "",
+      ...(id !== null && ownAsks.value ? ownAskLines(ownAsks.value, id, idWords) : []),
+    ]
+      .filter(Boolean)
+      .join(" ");
   }
 
   /** "Löschen" of a step names what leaves the recipe with it, and a default left asking for it. */

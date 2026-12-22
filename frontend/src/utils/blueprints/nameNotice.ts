@@ -1,6 +1,6 @@
 import type { UpdatePlan } from "@/types/ownPlan";
 
-import type { PlanNotice, Translate } from "./versionTargets";
+import type { PlanNotice, Translate } from "./planNotices";
 
 /**
  * Names a trigger's formula reads that HA does not know there, where they do not stop saving

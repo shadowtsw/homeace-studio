@@ -1,5 +1,6 @@
+import { askedOf, ownIdOf, TRIGGER_CONDITION } from "@/core/flow/triggerIdAsks";
 import type { BlockChip, ChipEdit, ConfigPath, DisplayBlock, TriggerIdUse } from "@/types/editor";
-import { asList } from "@/utils/list";
+import { asksFor, ownAskLines } from "@/utils/blueprints/ownAsks";
 import { isRecord } from "@/utils/record";
 
 import { parsePath } from "../configPath";
@@ -31,10 +32,16 @@ export type TriggerIdTexts = {
   inDefaults: (places: string[]) => string;
   /** Own steps automations put in these places of an own blueprint do not follow (Session 109). */
   ownStepsElsewhere: (places: string[]) => string;
+  /** „„Heizung Bad“ fragt in „Danach“ nach „x“. …“: own steps of automations, by name (Session 140). */
+  ownAsks: (flows: string[], places: string[], id: string) => string;
+  /** A formula in own steps of these automations reads the ID without naming one. */
+  ownReads: (flows: string[], places: string[], id: string) => string;
+  /** Every name, when the line shortens them („und 2 weitere“); "" when it names all. */
+  allNames: (flows: string[]) => string;
 };
 
-/** HA's condition "Ausgelöst durch". */
-export const TRIGGER_CONDITION = "trigger";
+/** HA's condition "Ausgelöst durch", a trigger's own ID and what a condition asks for (core). */
+export { askedOf, ownIdOf, TRIGGER_CONDITION };
 const ID_FIELD = "id";
 
 /** One trigger as HA counts them: those of a list of triggers one after the other. */
@@ -51,19 +58,6 @@ export type TriggerEntry = {
   /** How it reads in a line: its description, else its title with its chips. */
   sentence: string;
 };
-
-/** A trigger's own ID as HA reads it (a number is text to HA); null for none or an empty one. */
-export function ownIdOf(raw: unknown): string | null {
-  const id = isRecord(raw) ? raw.id : undefined;
-  if (typeof id === "number") return String(id);
-  return typeof id === "string" && id !== "" ? id : null;
-}
-
-/** The IDs a condition asks for, as text; an input of a blueprint is no text and stays out. */
-export const askedOf = (value: unknown): string[] =>
-  asList(value).flatMap((id) =>
-    typeof id === "string" || typeof id === "number" ? [String(id)] : [],
-  );
 
 export const isTriggerCondition = (raw: unknown): raw is Record<string, unknown> =>
   isRecord(raw) && raw.condition === TRIGGER_CONDITION;
@@ -132,7 +126,8 @@ export function withTriggerIds({
   const inDefaults = asksInDefaults(use);
   const label = texts.labels[ID_FIELD] ?? ID_FIELD;
   const elsewhere = use.ownStepsElsewhere ?? [];
-  const context = { entries, asks, inDefaults, elsewhere, formulas: use.formulas, words, label };
+  const { ownAsks, formulas } = use;
+  const context = { entries, asks, inDefaults, elsewhere, ownAsks, formulas, words, label };
   const byPath = new Map(entries.map((entry) => [entry.block.id, entry]));
 
   const trigger = (block: DisplayBlock): DisplayBlock => {
@@ -167,8 +162,9 @@ type IdContext = {
   entries: TriggerEntry[];
   asks: TriggerAsk[];
   inDefaults: { name: string; value: unknown }[];
-  /** `TriggerIdUse.ownStepsElsewhere`. */
+  /** `TriggerIdUse.ownStepsElsewhere`: said while `ownAsks` is not known. */
   elsewhere: string[];
+  ownAsks?: TriggerIdUse["ownAsks"];
   formulas: string[];
   words: TriggerIdTexts;
   label: string;
@@ -202,8 +198,10 @@ function withId({
     users > 0 ? words.follow(users) : "",
     places.length > 0 ? words.inDefaults([...new Set(places)]) : "",
     isRead ? words.formulaKeeps([id]) : "",
-    context.elsewhere.length > 0 ? words.ownStepsElsewhere(context.elsewhere) : "",
+    ...ownStepNotes(context, id),
   ].filter(Boolean);
+  const named = context.ownAsks ? asksFor(context.ownAsks, id) : null;
+  const title = named ? words.allNames([...named.asking.flows, ...named.reading.flows]) : "";
   const edit: ChipEdit = {
     path: [...entry.path, ID_FIELD],
     title: label,
@@ -212,12 +210,24 @@ function withId({
     isRemovable: true,
     triggerId: { kind: "trigger", triggerPath: entry.path, from: id },
     ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
+    ...(title ? { noteTitle: title } : {}),
     ...(users > 0 && entry.ownId !== null ? { keepNote: words.usedBy(users) } : {}),
   };
   if (entry.ownId === null) return { ...block, addable: [...block.addable, edit] };
 
   const idChip: BlockChip = { kind: "value", label, text: words.quoted(entry.ownId), edit };
   return { ...block, idChip };
+}
+
+/**
+ * Own steps automations put in the places of an own blueprint keep the ID as text: who asks for it
+ * by name once the backend said it (0.17.3, Session 140), nothing when nobody does; while unknown
+ * the general sentence (Session 109, gap 1).
+ */
+function ownStepNotes(context: IdContext, id: string): string[] {
+  const { words, ownAsks, elsewhere } = context;
+  if (!ownAsks) return elsewhere.length > 0 ? [words.ownStepsElsewhere(elsewhere)] : [];
+  return ownAskLines(ownAsks, id, words);
 }
 
 /**

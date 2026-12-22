@@ -196,5 +196,6 @@ export function useFlowTexts(): ComputedRef<FlowTexts> {
       any: t("flow.threshold.any"),
     },
     triggerIds,
+    matchWords: { all: t("picker.matchWords.all"), none: t("picker.matchWords.none") },
   }));
 }

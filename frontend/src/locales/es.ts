@@ -528,6 +528,12 @@ const es: MessageSchema = {
         "El valor predeterminado de {names} pregunta por este ID. | Los valores predeterminados de {names} preguntan por este ID.",
       ownStepsElsewhere:
         "Los pasos propios en {names} no se actualizan: si una automatización de este blueprint pregunta allí por este ID, dejan de ejecutarse.",
+      /** Own steps of automations in places of an own blueprint, by name (Session 140). */
+      ownAsks:
+        "{names} pregunta por «{id}» en {places}. Después, estos pasos dejan de ejecutarse. | {names} preguntan por «{id}» en {places}. Después, estos pasos dejan de ejecutarse.",
+      ownReads:
+        "Una fórmula de {names} en {places} lee el ID del desencadenante. Comprueba allí si necesita «{id}». | Fórmulas de {names} en {places} leen el ID del desencadenante. Comprueba allí si necesitan «{id}».",
+      andMore: "{names} y 1 más | {names} y {count} más",
       taken:
         "{names} ya tiene este ID. Las condiciones valen entonces para ambos. | {names} ya tienen este ID. Las condiciones valen entonces para todos.",
     },
@@ -912,6 +918,9 @@ const es: MessageSchema = {
       hint: "Home Assistant lo calcula tras una breve pausa al escribir, solo lectura. No se conmuta nada y solo tú ves el resultado.",
       fixedOnly:
         "Un desencadenante lee {names}: entonces solo sirve un valor fijo, ningún ayudante ni fórmula. | Un desencadenante lee {names}: entonces solo sirven valores fijos, ningún ayudante ni fórmula.",
+      /** A thing of this home in a blueprint's formula (0.17.3, Fund 95). */
+      fixedThing:
+        "{names} está fijo en la fórmula: cada automatización de este blueprint lee exactamente este dispositivo. Para un dispositivo por automatización, usa un ingrediente. | {names} están fijos en la fórmula: cada automatización de este blueprint lee exactamente estos dispositivos. Para un dispositivo por automatización, usa ingredientes.",
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     variants: {
@@ -2223,6 +2232,8 @@ const es: MessageSchema = {
         backDoneEmpty:
           "Lugar «{name}» quitado. Su valor por defecto estaba vacío, ahí ya no hay nada.",
         leftEmpty: "Si se deja vacío: {steps}",
+        /** A step of a place with its target (0.17.3, Fund 98): „Einschalten · Wohnzimmer“. */
+        stepWithTarget: "{title} · {things}",
         andMore: "{steps} y 1 más | {steps} y {count} más",
         name: {
           button: "Botón {number} {press}",
@@ -2555,6 +2566,8 @@ const es: MessageSchema = {
           "{names}: los pasos propios de aquí ya no se ejecutan en la versión {number}. Sin marcar, se queda en su versión.",
         lostStepsMove:
           "{names}: la versión {number} ya no tiene los pasos propios de aquí; al cambiar se pierden. El estado anterior queda en las versiones de la automatización.",
+        lostAsksSave:
+          "{names}: los pasos propios aquí preguntan por {ids}. En la versión {number} ningún desencadenante tiene este ID, así que dejan de ejecutarse. Sin marcar, se queda en su versión.",
         emptiedStepsSave:
           "{names}: la versión {number} tiene un hueco vacío donde ahora hay pasos fijos. Ya no se ejecutan ahí. Sin marcar, se queda en su versión.",
         emptiedStepsMove:
@@ -4330,8 +4343,7 @@ const es: MessageSchema = {
       daysLeft: "queda 1 día | quedan {count} días",
       restore: "Restaurar",
       restored: "«{name}» ha vuelto, creado de nuevo en Home Assistant.",
-      restoredNewId:
-        "Home Assistant le dio un ID nuevo: {entityId} (antes {before}).",
+      restoredNewId: "Home Assistant le dio un ID nuevo: {entityId} (antes {before}).",
       restoredFixedOnly:
         "Recuperado. «{name}» solo arranca cuando introduzcas un valor fijo para «{detail}».",
     },

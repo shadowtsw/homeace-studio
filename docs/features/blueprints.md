@@ -164,7 +164,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | "Blueprint teilen": the page, its state (open, decisions, check, jump), where a finding is changed, framed lines | `components/blueprints/BlueprintShare.vue` (button in `BlueprintDetail.vue`, shown by `StudioDetail.vue`), `stores/blueprintShareStore.ts`, `utils/blueprints/shareBits.ts`, `goTo` in `RecipeView.vue`, `utils/downloadText.ts` |
 | Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" with "Rückgängig" (`restoreCopies`) | `stores/blueprintVersionsStore.ts` (its types in `types/blueprintVersions.ts`); the head's line while filling in: `components/blueprints/versions/BlueprintFillingNote.vue` |
 | "Löschen" of a blueprint (R36-12): question, reason before the click, after deleting | `stores/blueprintDeleteStore.ts`, `components/blueprints/BlueprintDeleteDialog.vue` (mounted in `StudioDialogs.vue`), button in `BlueprintDetail.vue`, `blueprintMenuOf` in `composables/contextMenu/useStudioContextMenu.ts` (`CONTEXT_KIND.blueprint` on the rows of `BlueprintList.vue`), `canDeleteBlueprint` / `blockingUsers` in `utils/blueprints/blueprintList.ts`; backend `OwnBlueprintsService.delete` / `restoreCopy` |
-| "Für welche Automationen soll Version N gelten?" (save and move): rows, hints, picks | `components/blueprints/VersionTargetDialog.vue`, `utils/blueprints/versionTargets.ts`; save in `BlueprintDetail.vue` through `composables/blueprints/useOwnSave.ts` (`askSave`), what it changes against the file now (R36-1) in `useFileChanges.ts`, move in `BlueprintMoveDialog.vue` (mounted in `StudioDialogs.vue`) |
+| "Für welche Automationen soll Version N gelten?" (save and move): rows, hints, picks | `components/blueprints/VersionTargetDialog.vue`, `utils/blueprints/versionTargets.ts` (the notices above the save line in `planNotices.ts`); save in `BlueprintDetail.vue` through `composables/blueprints/useOwnSave.ts` (`askSave`), what it changes against the file now (R36-1) in `useFileChanges.ts`, move in `BlueprintMoveDialog.vue` (mounted in `StudioDialogs.vue`) |
 | Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue` (on the shared frame `versions/VersionDialogFrame.vue`; versions read by `useOwnVersionRecipes`), `utils/blueprints/recipeVersionLines.ts`; the restored draft in `ownBlueprintStore.restoreInto`, against a file changed outside in `useOutsideFile` (`outsideFileOf`, also for the tab; Fund 96) |
 | Frozen copies folded into their blueprint's row (`older`), `byUser` still per file | `foldCopies` in `utils/blueprints/blueprintList.ts`, `stores/blueprintsStore.ts` (`allRows`, `rows`) |
 | "Aus Blueprint: X · Version 2, es gibt Version 3" and "Auf Version N umstellen …" in the automation | `EntryDetailHeader.vue`; the list row's mark and tooltip in `EntryListRowName.vue` |
@@ -494,7 +494,12 @@ schwierig sich an alle zu erinnern“): the tile shows the title of its first st
 every step (like a thing tile's names, Fund 60); an empty place without a default keeps "eigene
 Schritte". A scene's step is named by its scene, as the chip of its row names it (Fund 90:
 „Terrassen-Abend“, not HA's title „Aktivieren“; also `scene: scene.x`; `stepTitleOf`, so also in
-"Leer gelassen: …" and "… ist wieder fest: …"). No field of its own: `useStepWords.placeText` through `SLOT_STEPS.stepsText` into
+"Leer gelassen: …" and "… ist wieder fest: …"). **An action with a target names it** (0.17.3, Fund 98):
+„Einschalten · Wohnzimmer“, several „Einschalten · Licht Keller, Licht Flur + 2“ (the app's enumeration
+of targets, `useThingText` / `thingText`), every name in the hint on hovering; `stepTargetOf` in
+`slotSteps.ts` takes `target` or the target keys beside the action (old configs), not for a scene's
+step nor for a target in a formula. HA's `all` / `none` read „Alle Entitäten“ / „Keine Entität“ there
+too (Session 140). No field of its own: `useStepWords.placeText` through `SLOT_STEPS.stepsText` into
 `useFillValueText` (filling in, the values of an automation, the tile's window); the words of device
 blocks among the steps load with the page (`stepsOfPlaces`). Outside a recipe page (the list
 "Zutaten" of the fill list) the count stays ("2 eigene Schritte").
@@ -746,7 +751,8 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   `none` out (`withEntityId` in `targetValue.ts`, used by `targetWith` and `withThing`; HA accepts
   them only alone), a word put in replaces the entities. Dragged, the sign says so before letting go:
   "Loslassen: in „Light“ ersetzen", not "hinzufügen" (`holdsMatchWord` in `thingDrop`). The line names the word as the entity
-  picker does, with the same grey addition: "Im Ziel: „Alle Entitäten“ (steht nur allein, eine
+  picker does, with the same grey addition (and since Session 140, owner 22.12., every tile that names a
+  target and its default say the same word: `matchWords` in `targetNameList` from `useThingText`): "Im Ziel: „Alle Entitäten“ (steht nur allein, eine
   andere Auswahl ersetzt es)." (`blueprints.fill.list.targetWord`, `picker.matchWords`,
   `picker.alone`), before the rest sentence. Tests: `BlueprintFillListTarget.spec.ts`, `targetCandidates.spec.ts`,
   `deviceDrag.spec.ts`; click case 134. Empty keys are not written; a target is empty only when none of
@@ -1099,6 +1105,15 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (0.17-Fund 15, B "Leer lassen"): `TARGET_HINT.emptiedSteps` ("ein leerer Platz, wo jetzt feste
   Schritte stehen"), not picked at the start (`emptiedPlaces` in `versionTargets.ts`; a place added
   next to the steps or one with the steps as its default takes nothing away and says nothing).
+  **Own steps that ask for a trigger ID the new version no longer has** (0.17.3, Session 140): the plan
+  reads each automation's values against the version so far (`lostAsks` in
+  `backend/src/blueprints/own/own-asks.ts`, in `judgeUsers`) and the row says „„Danach“: die eigenen
+  Schritte hier fragen nach „fenster_auf“. In Version 3 hat kein Auslöser diese ID, sie laufen dann
+  nicht mehr. Ohne Haken bleibt sie auf ihrer Version.“ (`TARGET_HINT.lostAsks`), not picked at the
+  start, like `lostSteps`. Asking = an "Ausgelöst durch" at any depth (also in "Je nachdem", "Wenn"),
+  or a quoted text in a formula that reads `trigger.id` (`idAsksIn` in `core/flow/triggerIdAsks.ts`,
+  in doubt it counts); an ID a trigger of the automation's own trigger place has is left out. Only
+  saving says it; moving an older automation onto the newest does not look into its steps.
 - **Things are never fixed, slots neither** (`fixIngredient` refuses). From an automation, every thing
   becomes a required ingredient; `sun.sun` and `zone.home` stay fixed (same in every home; one list, `SHARED_ENTITIES` in `core/entityId.ts`). A thing is the value of `entity_id`,
   `device_id`, `area_id`, `zone` (zone trigger and condition) or `scene` (the short step `- scene:

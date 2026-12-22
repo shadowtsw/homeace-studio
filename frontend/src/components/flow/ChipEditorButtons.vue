@@ -6,7 +6,9 @@
     </p>
     <!-- A line before the change: why a state offers no setting on a blueprint's recipe page
          (R36-6), what follows a trigger's new ID (G2) -->
-    <p v-if="noteText" class="chip-editor__keep" data-chip-note>{{ noteText }}</p>
+    <p v-if="noteText" class="chip-editor__keep" :title="noteTitle || undefined" data-chip-note>
+      {{ noteText }}
+    </p>
     <!-- Why "Entfernen" is grey, said before the click: the last limit of a numeric state, a
          trigger ID a condition asks for -->
     <p
@@ -67,6 +69,8 @@ const emit = defineEmits<{ remove: []; apply: [] }>();
 const { t } = useI18n();
 
 const noteText = computed(() => props.note || props.edit.note || "");
+/** Every name the edit's own line shortened („und 2 weitere“), when pointing at it. */
+const noteTitle = computed(() => (props.note ? "" : (props.edit.noteTitle ?? "")));
 /** Why "Entfernen" is grey: HA saves no numeric state without a limit (R36-6), or the edit's own. */
 const keepText = computed(
   () => props.edit.keepNote ?? (props.edit.keepReason ? t("flow.edit.keepLastLimit") : ""),

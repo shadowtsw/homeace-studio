@@ -188,4 +188,55 @@ describe("a place's tile names its steps (0.17.3, owner 17.12.)", () => {
       expect(tile.text()).toBe("„Aktivieren“");
     });
   });
+
+  describe("an action with a target names it, as the app names targets (Fund 98)", () => {
+    const lights: [string, string][] = [
+      ["light.keller", "Licht Keller"],
+      ["light.flur", "Licht Flur"],
+      ["light.bad", "Licht Bad"],
+      ["light.kueche", "Licht Küche"],
+    ];
+    beforeEach(() => {
+      useLookupsStore().entities = [
+        ...useLookupsStore().entities,
+        ...lights.map(([entityId, name]) => ({ entityId, name }) as unknown as EntityOption),
+      ];
+      const turnOn = { name: "Einschalten", description: null, fields: {}, target: {} };
+      useEditorStore().catalogs = {
+        [useSettingsStore().locale]: {
+          triggers: {},
+          conditions: {},
+          actions: { "light.turn_on": turnOn },
+        },
+      };
+    });
+    const turnOn = (target: unknown) => ({ action: "light.turn_on", target });
+
+    it("one: „Einschalten · Licht Keller“", async () => {
+      const tile = tileOf([turnOn({ entity_id: "light.keller" })]);
+      await flushPromises();
+      expect(tile.text()).toBe("„Einschalten · Licht Keller“");
+    });
+
+    it("several: two names and a count, every name in the hint", async () => {
+      const tile = tileOf([turnOn({ entity_id: lights.map(([entityId]) => entityId) })]);
+      await flushPromises();
+      expect(tile.text()).toBe("„Einschalten · Licht Keller, Licht Flur + 2“");
+      expect(tile.attributes("title")).toBe(
+        "„Einschalten · Licht Keller, Licht Flur, Licht Bad, Licht Küche“",
+      );
+    });
+
+    it("HA's all in the picker's words (Session 140, owner 22.12.)", async () => {
+      const tile = tileOf([turnOn({ entity_id: "all" })]);
+      await flushPromises();
+      expect(tile.text()).toBe("„Einschalten · Alle Entitäten“");
+    });
+
+    it("a target in a formula keeps the action alone", async () => {
+      const tile = tileOf([turnOn({ entity_id: "{{ states('input_text.lampe') }}" })]);
+      await flushPromises();
+      expect(tile.text()).toBe("„Einschalten“");
+    });
+  });
 });

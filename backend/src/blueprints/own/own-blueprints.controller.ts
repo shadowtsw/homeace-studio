@@ -28,6 +28,8 @@ import {
   UpdateOwnBlueprintDto,
 } from "../dto/blueprint.dto";
 import { DEFAULT_COPY_LANGUAGE } from "./frozen-copy";
+import type { FlowAsks } from "./own-asks";
+import { OwnAsksService } from "./own-asks.service";
 import { OwnHistoryRestartService } from "./own-history-restart.service";
 import type {
   AdoptedFlow,
@@ -48,6 +50,7 @@ export class OwnBlueprintsController {
     private readonly own: OwnBlueprintsService,
     private readonly restarts: OwnHistoryRestartService,
     private readonly names: OwnNamesService,
+    private readonly asksOf: OwnAsksService,
   ) {}
 
   /** A new own blueprint from a recipe, at a free path in `homeace/`. */
@@ -82,6 +85,12 @@ export class OwnBlueprintsController {
   @Get("own/behind")
   behind(@Query() ref: BlueprintRefQuery): Promise<BehindRow[]> {
     return this.own.behind(ref);
+  }
+
+  /** Automations whose own steps ask for trigger IDs, by place (0.17.3, Session 140). */
+  @Get("own/asks")
+  asks(@Query() ref: BlueprintRefQuery): Promise<FlowAsks[]> {
+    return this.asksOf.asks(ref);
   }
 
   @Get("own/version")

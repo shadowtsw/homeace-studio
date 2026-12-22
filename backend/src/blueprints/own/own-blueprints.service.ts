@@ -1,11 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Inject,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable, Logger } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
 import { refuseIfChangedInHa } from "src/common/api/save-guard";
@@ -61,7 +54,7 @@ import { acceptedOwn, requireFinished } from "./own-finished";
 import { requireStayOn } from "./own-stay-on";
 import { isRefusal, switchStaying } from "./own-switch";
 import { judgeUsers, planRowOf, type JudgedUser, type JudgeOptions } from "./own-users";
-import { requireNotInUse, withStandingStill } from "./own-in-use";
+import { requireNotInUse, usersOnFile } from "./own-in-use";
 import { BlueprintStandStillService } from "../stand-still.service";
 import {
   OWN_VERSION_SOURCE,
@@ -663,13 +656,8 @@ export class OwnBlueprintsService {
   }
 
   /** Everyone on a file, also who stands still or is disabled, on one that is gone too (own-in-use). */
-  private async usersOn(ref: BlueprintRef): Promise<string[]> {
-    const standing = await this.standStill.uncounted();
-    const users = await this.blueprints.users(ref).catch((error: unknown) => {
-      if (error instanceof NotFoundException) return [];
-      throw error;
-    });
-    return withStandingStill(users, { ...ref, standing });
+  private usersOn(ref: BlueprintRef): Promise<string[]> {
+    return usersOnFile({ blueprints: this.blueprints, standStill: this.standStill }, ref);
   }
 
   /** What the next version means for everyone on the main file (own-users.ts). */

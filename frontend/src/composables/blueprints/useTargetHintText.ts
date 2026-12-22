@@ -48,6 +48,11 @@ export function useTargetHintText(): (hint: TargetHint, place: HintPlace) => Hin
             number,
           }),
         );
+      case TARGET_HINT.lostAsks:
+        // Only saving asks it: moving an older one onto the newest does not look into its steps
+        return warn(
+          say("lostAsksSave", { names: quoted(hint.names), ids: quoted(hint.ids), number }),
+        );
       case TARGET_HINT.running:
         return warn(say(isSaving ? "runningSave" : "runningMove"));
       case TARGET_HINT.unknownKind: {

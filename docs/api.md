@@ -1305,7 +1305,19 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   formula reads a name HA does not know there where it fails whatever the home's state (0.17.3, Fund
   86 and 101; `PUT` would refuse it), else `null`; `nameHints`: `[{ name, path, kind, fails }]`, the
   other names HA does not know there (counted as empty, or failing only in some states), said, never
-  refused. Asked also while typing, only when a formula reads such a name. Saves nothing.
+  refused. Asked also while typing, only when a formula reads such a name. A row has `lostAsks`
+  (`[{ key, ids }]`, 0.17.3, Session 140) when own steps in a place ask for an ID a trigger of the
+  version so far has and no trigger of the new one (they run now and never after), read as in
+  `/own/asks`; missing when there is none. Saves nothing.
+- `GET /api/blueprints/own/asks?domain&path` → `[{ entityId, places: [{ key, ids, readsAny? }] }]` (0.17.3,
+  Session 140): the automations on the main file whose places for own conditions and actions ask for
+  trigger IDs, by the ingredient's key, read from their stored values against the newest saved version.
+  `ids`: what an "Ausgelöst durch" asks for (also in "Je nachdem" and "Wenn") and the quoted texts of a
+  formula that reads `trigger.id`; `readsAny`: a formula there reads the ID without naming one. An ID
+  a trigger in the automation's own trigger place has is left out; automations that ask for nothing,
+  and one that cannot be read, are left out. At most 50 IDs per place, 255 characters each, 20 000
+  nodes and 64 levels per value. `[]` while the blueprint has no history. `400 BLUEPRINT_PATH_INVALID`
+  outside `homeace/` or for a frozen copy. Saves nothing.
 - `GET /api/blueprints/own/behind?domain&path` → `[{ entityId, number, missing, unused, refusal, why? }]`
   for each automation on an older version (a frozen copy): the version it runs on, and, against the
   newest, the same `missing` / `unused` as `/own/plan`. `refusal`: why its triggers would never be set

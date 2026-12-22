@@ -48,7 +48,8 @@ export function formulaChip({
 }): BlockChip {
   const formula = formulaInputs({ text: chip.text, byVariable });
   const shown = formula.length > 0 ? { ...chip, formula } : chip;
-  if (chip.edit?.editor.type !== "template" || byVariable.size === 0) return shown;
+  // Also without variables: the window knows it is a blueprint's formula (Fund 95)
+  if (chip.edit?.editor.type !== "template") return shown;
 
   const named = new Map([...byVariable].map(([name, key]) => [name, names[key] ?? key]));
   const variables = { names: named, isEarly: EARLY_KEYS.has(chip.edit.path[0]) };

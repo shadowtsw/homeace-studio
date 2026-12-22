@@ -26,6 +26,11 @@ const texts = {
     formulaKeeps: (ids: string[]) => `Formel behält ${ids.join(", ")}`,
     inDefaults: (places: string[]) => `Vorgabe von ${places.join(", ")}`,
     ownStepsElsewhere: (places: string[]) => `Eigene in ${places.join(", ")} ziehen nicht mit`,
+    ownAsks: (flows: string[], places: string[], id: string) =>
+      `${flows.join(", ")} fragt in ${places.join(", ")} nach ${id}`,
+    ownReads: (flows: string[], places: string[], id: string) =>
+      `Formel von ${flows.join(", ")} in ${places.join(", ")} liest ${id}`,
+    allNames: (flows: string[]) => (flows.length > 2 ? flows.join(", ") : ""),
   },
 } as unknown as FlowTexts;
 
@@ -171,6 +176,37 @@ describe("trigger IDs in a blueprint's flow (0.17.0, G2)", () => {
     // Without automations on it, or places of that kind, nothing to say
     const alone = recipeDisplayFlow({ recipe, entityNames: {}, catalog: null, texts });
     expect(alone.triggers[1]?.addable.at(-1)?.note).toBeUndefined();
+  });
+
+  it("names the automations whose own steps ask for the ID, and nothing when none does (Session 140)", () => {
+    const ask = (flow: string, ids: string[], readsAny = false) => ({
+      flow,
+      place: "Danach",
+      ids,
+      readsAny,
+    });
+    const flowWith = (ownAsks: ReturnType<typeof ask>[]) =>
+      recipeDisplayFlow({
+        recipe,
+        entityNames: {},
+        catalog: null,
+        texts,
+        ownStepsElsewhere: ["Danach"],
+        ownAsks,
+      });
+
+    // Known that nobody asks: the general sentence goes, the flow's own condition stays
+    const nobody = flowWith([ask("Heizung Bad", ["zu"])]);
+    expect(nobody.triggers[0]?.idChip?.edit?.note).toBe("1 ziehen mit");
+    // One asks for "an", another reads some ID in a formula; the number "1" of the second trigger
+    const flow = flowWith([ask("Heizung Bad", ["an", "1"]), ask("Heizung Flur", [], true)]);
+    expect(flow.triggers[0]?.idChip?.edit?.note).toBe(
+      "1 ziehen mit Heizung Bad fragt in Danach nach an Formel von Heizung Flur in Danach liest an",
+    );
+    expect(flow.triggers[1]?.addable.at(-1)?.note).toContain("Heizung Bad fragt in Danach nach 1");
+    // More than two: every name when pointing at the line
+    const many = flowWith(["A", "B", "C"].map((name) => ask(name, ["an"])));
+    expect(many.triggers[0]?.idChip?.edit?.noteTitle).toBe("A, B, C");
   });
 
   it("shows a place for own triggers grey with the reason, and gives it no ID (Session 110, finding 3)", () => {

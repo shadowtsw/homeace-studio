@@ -14,7 +14,7 @@
 </template>
 
 <script setup lang="ts">
-import type { PlanNotice } from "@/utils/blueprints/versionTargets";
+import type { PlanNotice } from "@/utils/blueprints/planNotices";
 
 /**
  * The notices above the save line of an own blueprint (`footerNoticesOf`), and of a new one before

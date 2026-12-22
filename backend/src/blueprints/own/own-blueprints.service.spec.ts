@@ -30,6 +30,7 @@ import { disabledFlowsOf } from "../disabled-flows";
 import { STAND_STILL_REASON, type DisabledFlow, type StandStill } from "../stand-still";
 import type { BlueprintStandStillService } from "../stand-still.service";
 import { OwnHistoryBrokenError } from "./own-history-broken.error";
+import { OwnAsksService } from "./own-asks.service";
 import { OwnBlueprintsService } from "./own-blueprints.service";
 import { OwnLocksService } from "./own-locks.service";
 import { OwnCopiesService } from "./own-copies.service";
@@ -220,6 +221,7 @@ function setup(maxLength?: number) {
     breakOutside,
     removeAutomation,
     standing,
+    standStill,
     disable: (entityId: string) =>
       ha.call({
         type: HA_COMMAND.entityRegistryUpdate,
@@ -360,6 +362,34 @@ describe("OwnBlueprintsService", () => {
       nameHints: [],
     });
     expect(read.fileHash).toEqual(expect.any(String));
+  });
+
+  it("names the own steps that ask for a trigger ID the next version renames (Session 140)", async () => {
+    const { own, blueprints, recipe, automationOn, standStill, editor, histories } = setup();
+    const first = await recipe();
+    const withId = (id: string): Recipe => {
+      const [trigger, ...rest] = first.flow.triggers as Record<string, unknown>[];
+      return { ...first, flow: { ...first.flow, triggers: [{ ...trigger, id }, ...rest] } };
+    };
+    await own.create({ recipe: withId("motion_on") });
+    const asking = [{ condition: "trigger", id: "motion_on" }];
+    const entityId = await automationOn(MAIN, "own1", {
+      ...VALUES,
+      also_do: [{ if: asking, then: [{ action: "light.turn_on" }] }],
+    });
+    await automationOn(MAIN, "own2");
+    const asks = new OwnAsksService(blueprints, standStill, editor, histories);
+
+    expect(await asks.asks({ domain: DOMAIN, path: MAIN })).toEqual([
+      { entityId, places: [{ key: "also_do", ids: ["motion_on"] }] },
+    ]);
+    const plan = await own.plan({ domain: DOMAIN, path: MAIN, recipe: withId("motion") });
+    expect(plan.rows.find((row) => row.entityId === entityId)?.lostAsks).toEqual([
+      { key: "also_do", ids: ["motion_on"] },
+    ]);
+    expect(plan.rows.filter((row) => row.lostAsks)).toHaveLength(1);
+    const same = await own.plan({ domain: DOMAIN, path: MAIN, recipe: withId("motion_on") });
+    expect(same.rows.some((row) => row.lostAsks)).toBe(false);
   });
 
   it("saving answers the hash of the file as written, null when it could not be read back", async () => {

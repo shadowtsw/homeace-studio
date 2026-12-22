@@ -3,10 +3,12 @@ import { defaultSteps, placesOf } from "@/core/blueprints/recipe/ownEdit";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { valueAt } from "@/core/blueprints/import/tree";
 import type { OwnVersionRow } from "@/services/blueprintsService";
-import type { UpdatePlan, UpdatePlanRow } from "@/types/ownPlan";
+import type { UpdatePlanRow } from "@/types/ownPlan";
 
-import { nameNotice } from "./nameNotice";
 import { haHints, isStuck, type HaHint } from "./stuckRows";
+
+/** The notices the dialog shows beside its rows (planNotices.ts). */
+export type { PlanNotice } from "./planNotices";
 
 /**
  * What a new version means for one automation (dialog "Für welche Automationen soll Version N
@@ -30,6 +32,11 @@ export const TARGET_HINT = {
    * steps (0.17-Fund 15, B): they no longer run there. Said like `lostSteps`.
    */
   emptiedSteps: "emptiedSteps",
+  /**
+   * Own steps ask for a trigger ID the new version no longer has (0.17.3, Session 140): they run now
+   * and never after. Said like `lostSteps`.
+   */
+  lostAsks: "lostAsks",
   /** In a run right now: saving ends it. */
   running: "running",
   /** A kind of selector in the script's fields HA does not know: it goes along (0.17.3, Fund 93). */
@@ -41,6 +48,7 @@ export type TargetHint =
   | { kind: typeof TARGET_HINT.unused; names: string[] }
   | { kind: typeof TARGET_HINT.lostSteps; names: string[] }
   | { kind: typeof TARGET_HINT.emptiedSteps; names: string[] }
+  | { kind: typeof TARGET_HINT.lostAsks; names: string[]; ids: string[] }
   | { kind: typeof TARGET_HINT.running }
   | { kind: typeof TARGET_HINT.unknownKind; names: string[] }
   | HaHint;
@@ -121,6 +129,18 @@ export function targetRows({
     if (emptied.length > 0) {
       hints.push({ kind: TARGET_HINT.emptiedSteps, names: namesOf(emptied, next) });
     }
+    const asks = row.lostAsks ?? [];
+    if (asks.length > 0) {
+      const ids = [...new Set(asks.flatMap((item) => item.ids))];
+      hints.push({
+        kind: TARGET_HINT.lostAsks,
+        names: namesOf(
+          asks.map((item) => item.key),
+          next,
+        ),
+        ids,
+      });
+    }
     if (unused.length > 0) hints.push({ kind: TARGET_HINT.unused, names: namesOf(unused, was) });
     if (running.has(row.entityId)) hints.push({ kind: TARGET_HINT.running });
     const unknownKinds = row.unknownKinds ?? [];
@@ -145,10 +165,12 @@ export function targetRows({
  * goes along in any case.
  */
 export function startPicks(rows: readonly TargetRow[]): Set<string> {
-  const losesSteps = (row: TargetRow) =>
-    row.hints.some(
-      (hint) => hint.kind === TARGET_HINT.lostSteps || hint.kind === TARGET_HINT.emptiedSteps,
-    );
+  const stopping = new Set<string>([
+    TARGET_HINT.lostSteps,
+    TARGET_HINT.emptiedSteps,
+    TARGET_HINT.lostAsks,
+  ]);
+  const losesSteps = (row: TargetRow) => row.hints.some((hint) => stopping.has(hint.kind));
   return new Set(
     rows
       .filter((row) => row.goesAlong || (row.canPick && !losesSteps(row)))
@@ -182,104 +204,4 @@ export function valuesFor(
 ): Record<string, unknown> {
   const keys = new Set(recipe.ingredients.map((item) => item.key));
   return Object.fromEntries(Object.entries(values).filter(([key]) => keys.has(key)));
-}
-
-/** vue-i18n's `t`, as far as the notices need it (with a count for plurals). */
-export type Translate = (key: string, params: Record<string, unknown>, plural?: number) => string;
-
-/**
- * Said before saving (owner 10.12.): the file holds something the draft is not based on (changed
- * outside or saved in a second tab: saving overwrites it, R36-1/2), the main file was changed
- * outside HomeAce (that state becomes a version of its own first), versions that drop out because
- * all together grow too large.
- */
-export type PlanNotice = {
-  kind: "behind" | "outside" | "unreadable" | "names" | "dropping";
-  icon: string;
-  text: string;
-};
-
-export function planNotices({
-  plan,
-  t,
-  baseHash = null,
-}: {
-  plan: UpdatePlan | null;
-  t: Translate;
-  /** The hash of the file the draft started from (`OwnDraft.baseHash`). */
-  baseHash?: string | null;
-}): PlanNotice[] {
-  if (!plan) return [];
-  const notices: PlanNotice[] = [];
-  if (isBehind({ plan, baseHash })) {
-    notices.push({ kind: "behind", icon: "mdi-alert-outline", text: t("save.remoteChanged", {}) });
-  }
-  if (plan.outside !== null) {
-    notices.push({
-      kind: "outside",
-      icon: "mdi-file-alert-outline",
-      text: t("blueprints.versions.outsideChanged", { outside: plan.outside, next: plan.next }),
-    });
-  }
-  if (plan.isUnreadable) {
-    notices.push({
-      kind: "unreadable",
-      icon: "mdi-file-alert-outline",
-      text: t("blueprints.versions.outsideUnreadable", {}),
-    });
-  }
-  const names = nameNotice({ hints: plan.nameHints ?? [], t });
-  if (names) notices.push(names);
-  if (plan.dropping.length > 0) {
-    const count = plan.dropping.length;
-    notices.push({
-      kind: "dropping",
-      icon: "mdi-delete-clock-outline",
-      text: t("blueprints.versions.dropping", { numbers: plan.dropping.join(", "), count }, count),
-    });
-  }
-  return notices;
-}
-
-/**
- * Notices above the save line: those about the file changed or unreadable outside only when no
- * dialog asks; "changed meanwhile" is the save line's own note, as in the other editors.
- */
-export function footerNoticesOf({
-  notices,
-  hasDialog,
-}: {
-  notices: PlanNotice[];
-  hasDialog: boolean;
-}): PlanNotice[] {
-  const isAsked = (notice: PlanNotice) => notice.kind === "outside" || notice.kind === "unreadable";
-  return notices.filter((notice) => notice.kind !== "behind" && !(hasDialog && isAsked(notice)));
-}
-
-/**
- * Whether the owner was told that saving overwrites a file that cannot be read: only then may
- * saving do it (`allowUnreadable`). The dialog's notices count while it is open, never a newer
- * preview: the file may break in another tab meanwhile (counter-review G7).
- */
-export function saysUnreadable(notices: readonly PlanNotice[]): boolean {
-  return notices.some((notice) => notice.kind === "unreadable");
-}
-
-/** Whether two lists of notices say the same; saving without the dialog shows a new one first. */
-/**
- * The file holds another state than the one the draft started from: changed outside HomeAce or
- * saved in a second tab since (R36-1, R36-2). Unknown hashes say nothing.
- */
-export function isBehind({
-  plan,
-  baseHash,
-}: {
-  plan: UpdatePlan | null;
-  baseHash: string | null;
-}): boolean {
-  return Boolean(plan?.fileHash && baseHash && plan.fileHash !== baseHash);
-}
-
-export function sameNotices(a: readonly PlanNotice[], b: readonly PlanNotice[]): boolean {
-  return a.length === b.length && a.every((notice, index) => notice.text === b[index]?.text);
 }
