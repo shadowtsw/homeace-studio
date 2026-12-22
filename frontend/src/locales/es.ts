@@ -2240,6 +2240,9 @@ const es: MessageSchema = {
         "«{name}» aún no está rellenado en el valor predeterminado de «{place}».",
       blockedUnknownName:
         "El desencadenante «{step}» lee «{name}». Home Assistant no lo conoce al desencadenarse, así que la automatización nunca arrancaría.",
+      nameHintEmpty: "Home Assistant no conoce «{name}» al desencadenarse; allí cuenta como vacío.",
+      nameHintFails:
+        "Home Assistant no conoce «{name}» al desencadenarse. Si un desencadenante llega a ese punto, falla allí.",
       saved: "Blueprint guardado.",
       saveFailed: "No se pudo guardar.",
       change: {
@@ -2483,6 +2486,8 @@ const es: MessageSchema = {
       foot: "Cada guardado da un número nuevo. Si una automatización funciona con una versión más antigua, esa versión queda en Home Assistant como archivo de blueprint propio y funciona también sin HomeAce.",
       restore: "Recuperar la versión {number} …",
       restored: "Versión {number} recuperada",
+      restoreOutside:
+        "El archivo se cambió fuera de HomeAce. Recuperar lo devuelve a la versión {number}.",
       madeFrom: "hecho a partir de tu automatización «{name}»",
       savedStay:
         "Guardado. 1 automatización se queda en la versión anterior. | Guardado. {count} automatizaciones se quedan en la versión anterior.",
@@ -3485,6 +3490,8 @@ const es: MessageSchema = {
           "Home Assistant no ejecuta esto: rechaza lo que resulta del blueprint «{name}» con los valores de aquí ({detail}). Revisa aquí los valores y los pasos propios.",
         fixedOnly:
           "Home Assistant nunca inicia esto, aunque esté activado: un desencadenante del blueprint «{name}» lee «{detail}», y ahí Home Assistant no calcula ningún ayudante ni ninguna fórmula. Introduce un valor fijo para «{detail}» y guarda; entonces vuelve a funcionar.",
+        fixedOnlyOff:
+          "Está desactivado y tampoco arrancaría nunca al activarlo: un desencadenante del blueprint «{name}» lee «{detail}», y ahí Home Assistant no calcula ningún ayudante ni ninguna fórmula. Introduce un valor fijo para «{detail}» y guarda; entonces vuelve a arrancar en cuanto esté activado.",
         unknown:
           "Home Assistant no ejecuta esto: no lo ha cargado con el blueprint «{name}». El motivo está en el registro de Home Assistant.",
       },
@@ -4315,7 +4322,9 @@ const es: MessageSchema = {
       restore: "Restaurar",
       restored: "«{name}» ha vuelto, creado de nuevo en Home Assistant.",
       restoredNewId:
-        "«{name}» ha vuelto. Home Assistant le dio un ID nuevo: {entityId} (antes {before}).",
+        "Home Assistant le dio un ID nuevo: {entityId} (antes {before}).",
+      restoredFixedOnly:
+        "Recuperado. «{name}» solo arranca cuando introduzcas un valor fijo para «{detail}».",
     },
     summary: {
       fromTrash: "recuperada de la papelera",

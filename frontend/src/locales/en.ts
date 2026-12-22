@@ -2214,6 +2214,10 @@ const en: MessageSchema = {
       blockedUnfinishedPlace: "“{name}” in the default of “{place}” is not filled in yet.",
       blockedUnknownName:
         "The trigger “{step}” reads “{name}”. Home Assistant does not know it when it triggers, so the automation would never start.",
+      nameHintEmpty:
+        "Home Assistant does not know “{name}” when a trigger fires; there it counts as empty.",
+      nameHintFails:
+        "Home Assistant does not know “{name}” when a trigger fires. If a trigger gets to that place, it fails there.",
       saved: "Blueprint saved.",
       saveFailed: "Saving didn't work.",
       change: {
@@ -2455,6 +2459,8 @@ const en: MessageSchema = {
       foot: "Every save gives a new number. When an automation runs on an older version, that version is kept as a blueprint file of its own in Home Assistant and runs without HomeAce too.",
       restore: "Restore version {number} …",
       restored: "Version {number} restored",
+      restoreOutside:
+        "The file was changed outside HomeAce. Restoring sets it back to version {number}.",
       madeFrom: "made from your automation “{name}”",
       savedStay:
         "Saved. 1 automation stays on the previous version. | Saved. {count} automations stay on the previous version.",
@@ -3444,6 +3450,8 @@ const en: MessageSchema = {
           "Home Assistant does not run this: it refuses what the blueprint “{name}” makes with the values here ({detail}). Check the values and the own steps here.",
         fixedOnly:
           "Home Assistant never starts this, even though it is on: a trigger of the blueprint “{name}” reads “{detail}”, and Home Assistant computes no helper and no formula there. Enter a fixed value for “{detail}” and save, then it runs again.",
+        fixedOnlyOff:
+          "Switched off, and it would never start when switched on either: a trigger of the blueprint “{name}” reads “{detail}”, and there Home Assistant works out no helper and no formula. Enter a fixed value for “{detail}” and save; then it starts again once it is on.",
         unknown:
           "Home Assistant does not run this: it did not load it with the blueprint “{name}”. The reason is in Home Assistant's log.",
       },
@@ -4257,7 +4265,9 @@ const en: MessageSchema = {
       restore: "Restore",
       restored: "“{name}” is back, created in Home Assistant again.",
       restoredNewId:
-        "“{name}” is back. Home Assistant gave it a new ID: {entityId} (was {before}).",
+        "Home Assistant gave it a new ID: {entityId} (was {before}).",
+      restoredFixedOnly:
+        "Brought back. “{name}” only starts once you enter a fixed value for “{detail}”.",
     },
     summary: {
       fromTrash: "brought back from the trash",

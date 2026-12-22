@@ -34,7 +34,11 @@
           </template>
           <template v-else>
             <b>{{ t("versions.compare.now") }}</b> ·
-            {{ t("blueprints.versions.number", { number: newest.number }) }}
+            {{
+              outsideRecipe
+                ? t("versions.source.outside")
+                : t("blueprints.versions.number", { number: newest.number })
+            }}
             <span class="version-dialog__now">{{ t("versions.compare.nowTag") }}</span>
           </template>
         </div>
@@ -69,11 +73,18 @@
           <span class="mdi mdi-compare-horizontal" />{{ t("versions.compare.withPrevious") }}
         </button>
         <span class="version-dialog__spacer" />
+        <!-- Changed outside HomeAce: bringing a version back sets the file to it (Fund 96) -->
+        <span
+          v-if="canRestore && outsideRecipe && diffCount"
+          class="version-dialog__keep"
+          data-blueprint-version-outside
+          >{{ t("blueprints.versions.restoreOutside", { number }) }}</span
+        >
         <button
           v-if="canRestore"
           class="btn btn--primary"
           type="button"
-          :disabled="!diffCount || isNewest || !recipeOf(number)"
+          :disabled="!diffCount || (isNewest && !outsideRecipe) || !recipeOf(number)"
           data-blueprint-version-restore
           @click="restore"
         >
@@ -85,21 +96,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import VersionCompareRows from "@/components/versions/VersionCompareRows.vue";
 import VersionDialogFrame, { type CompareShow } from "@/components/versions/VersionDialogFrame.vue";
 import VersionPicker from "@/components/versions/VersionPicker.vue";
+import { useOwnVersionRecipes } from "@/composables/blueprints/useOwnVersionRecipes";
 import { useVersionLines } from "@/composables/versions/useVersionLines";
 import type { BlueprintDomain } from "@/core/blueprints/import/blueprintFormat";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
-import {
-  fetchOwnVersion,
-  type BlueprintRef,
-  type OwnVersionRow,
-  type OwnVersionsView,
-} from "@/services/blueprintsService";
+import type { BlueprintRef, OwnVersionRow, OwnVersionsView } from "@/services/blueprintsService";
 import type { Version } from "@/services/versionsService";
 import { ingredientLines, namedFlow, placeNamesOf } from "@/utils/blueprints/recipeVersionLines";
 import { alignLines, type VersionLine } from "@/utils/versions/compareLines";
@@ -118,6 +125,11 @@ const props = defineProps<{
   number: number;
   /** An own blueprint HomeAce can edit: it offers to bring a version back. */
   canRestore: boolean;
+  /**
+   * The main file now, when it was changed outside HomeAce since it wrote it last (0.17.3, Fund
+   * 96): "Jetzt" is the file, and the newest version can be brought back too. Else null.
+   */
+  outsideRecipe?: Recipe | null;
 }>();
 
 const emit = defineEmits<{
@@ -151,42 +163,25 @@ watch(
   () => (mode.value = "view"),
 );
 
-// Each version's recipe is read once while the dialog is open
-const recipes = reactive(new Map<number, Recipe | "loading" | "error">());
-function recipeOf(number: number): Recipe | null {
-  const known = recipes.get(number);
-  return known && known !== "loading" && known !== "error" ? known : null;
-}
-watch(
-  () => [props.number, previous.value?.number, newest.value.number],
-  (numbers) => {
-    for (const number of numbers) {
-      if (typeof number !== "number" || number < 1 || recipes.has(number)) continue;
-      recipes.set(number, "loading");
-      fetchOwnVersion(props.target, number).then(
-        (recipe) => recipes.set(number, recipe),
-        () => recipes.set(number, "error"),
-      );
-    }
-  },
-  { immediate: true },
-);
-
 const needed = computed(() =>
   mode.value === "prev" && previous.value
     ? [previous.value.number, props.number]
     : [props.number, newest.value.number],
 );
-const isLoading = computed(() => needed.value.some((number) => recipes.get(number) === "loading"));
-const loadError = computed(() => needed.value.some((number) => recipes.get(number) === "error"));
+const { recipeOf, isLoading, loadError } = useOwnVersionRecipes({
+  target: () => props.target,
+  wanted: () => [props.number, previous.value?.number, newest.value.number],
+  needed,
+});
 
 function valueText(value: unknown): string {
   if (value === undefined || value === null || value === "") return t("blueprints.card.nothing");
   return typeof value === "object" ? JSON.stringify(value) : String(value);
 }
 
-function linesOf(number: number): VersionLine[] {
-  const recipe = recipeOf(number);
+function linesOf(number: number, { isNow = false } = {}): VersionLine[] {
+  // "Jetzt" is the file when it was changed outside HomeAce, not the newest version (Fund 96)
+  const recipe = (isNow && props.outsideRecipe) || recipeOf(number);
   if (!recipe) return [];
   const words = {
     title: t("blueprints.versions.compare.ingredient"),
@@ -203,7 +198,8 @@ function linesOf(number: number): VersionLine[] {
 const rows = computed(() => {
   const [older, newer] = needed.value;
   if (older === undefined || newer === undefined) return [];
-  return alignLines({ older: linesOf(older), newer: linesOf(newer) });
+  const isNow = mode.value === "view";
+  return alignLines({ older: linesOf(older), newer: linesOf(newer, { isNow }) });
 });
 const diffCount = computed(() => rows.value.filter((row) => row.change !== "same").length);
 

@@ -2,20 +2,20 @@ import { Injectable } from "@nestjs/common";
 
 import type { BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
 import { HaConnectionService } from "../../ha/ha-connection.service";
-import { HaCommandError } from "../../ha/ha-command.error";
 import { HA_COMMAND, HA_FLOW_ANSWER_MAX_BYTES } from "../../ha/ha.constants";
-import { plainError, renderAnswerOf } from "../../templates/render-answer";
+import { renderAnswerOf } from "../../templates/render-answer";
 import { RENDER_TIMEOUT_S, TEMPLATES_HA_COMMAND } from "../../templates/templates.constants";
 import type {
   BlueprintRef,
   BlueprintRepository,
   HaBlueprintEntry,
   ListVerdict,
-  RenderOptions,
+  NamesOptions,
   SaveBlueprintOptions,
   SubstituteOptions,
   ValidateOptions,
 } from "./blueprint.repository";
+import { askableNames, namesQuestion, unknownOfAnswer } from "./names-question";
 
 /** `search/related` names the users of a blueprint under its domain. */
 type HaRelated = Partial<Record<BlueprintDomain, string[]>>;
@@ -82,25 +82,21 @@ export class HaBlueprintRepository implements BlueprintRepository {
     });
   }
 
-  async renderError({ template, variables }: RenderOptions): Promise<string | null> {
-    try {
-      const event = await this.ha.snapshot<unknown>({
-        type: TEMPLATES_HA_COMMAND.renderTemplate,
-        payload: {
-          template,
-          variables,
-          strict: true,
-          report_errors: true,
-          timeout: RENDER_TIMEOUT_S,
-        },
-      });
-      const answer = renderAnswerOf(event);
-      return "error" in answer ? answer.error : null;
-    } catch (error) {
-      // A formula HA cannot read is its answer; anything else is no answer
-      if (error instanceof HaCommandError) return plainError(error.message);
-      throw error;
-    }
+  /** @throws Error when HA answers something else than `namesQuestion` asks for. */
+  async unknownNames({ names, variables }: NamesOptions): Promise<string[]> {
+    const asked = askableNames(names);
+    if (asked.length === 0) return [];
+    const event = await this.ha.snapshot<unknown>({
+      type: TEMPLATES_HA_COMMAND.renderTemplate,
+      payload: {
+        template: namesQuestion(asked),
+        variables,
+        report_errors: true,
+        timeout: RENDER_TIMEOUT_S,
+      },
+    });
+    const answer = renderAnswerOf(event);
+    return unknownOfAnswer(asked, "result" in answer ? answer.result : null);
   }
 
   async haVersion(): Promise<string> {

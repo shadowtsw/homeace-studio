@@ -2249,6 +2249,9 @@ export default {
       blockedUnfinishedPlace: "In der Vorgabe von „{place}“ ist „{name}“ noch nicht ausgefüllt.",
       blockedUnknownName:
         "Der Auslöser „{step}“ liest „{name}“. Das kennt Home Assistant beim Auslösen nicht, so würde die Automation nie starten.",
+      nameHintEmpty: "„{name}“ kennt Home Assistant beim Auslösen nicht, dort zählt es als leer.",
+      nameHintFails:
+        "„{name}“ kennt Home Assistant beim Auslösen nicht. Kommt ein Auslöser an diese Stelle, scheitert er dort.",
       saved: "Blueprint gespeichert.",
       saveFailed: "Speichern hat nicht geklappt.",
       change: {
@@ -2496,6 +2499,8 @@ export default {
       foot: "Jedes Speichern gibt eine neue Nummer. Läuft eine Automation auf einer älteren Version, liegt diese als eigene Blueprint-Datei in Home Assistant und läuft auch ohne HomeAce.",
       restore: "Version {number} zurückholen …",
       restored: "Version {number} zurückgeholt",
+      restoreOutside:
+        "Die Datei wurde außerhalb von HomeAce geändert. Zurückholen setzt sie auf Version {number}.",
       madeFrom: "aus deiner Automation „{name}“ gemacht",
       savedStay:
         "Gespeichert. 1 Automation bleibt auf der vorigen Version. | Gespeichert. {count} Automationen bleiben auf der vorigen Version.",
@@ -3501,6 +3506,8 @@ export default {
           "Home Assistant führt das nicht aus: Es lehnt ab, was die Blueprint „{name}“ mit den Werten hier ergibt ({detail}). Prüf die Werte und die eigenen Schritte hier.",
         fixedOnly:
           "Home Assistant startet das nie, obwohl es an ist: Ein Auslöser der Blueprint „{name}“ liest „{detail}“, und dort rechnet Home Assistant keinen Helfer und keine Formel aus. Trag für „{detail}“ einen festen Wert ein und speichere, dann läuft es wieder.",
+        fixedOnlyOff:
+          "Ist ausgeschaltet und startet auch eingeschaltet nie: Ein Auslöser der Blueprint „{name}“ liest „{detail}“, und dort rechnet Home Assistant keinen Helfer und keine Formel aus. Trag für „{detail}“ einen festen Wert ein und speichere, dann startet es wieder, sobald es an ist.",
         unknown:
           "Home Assistant führt das nicht aus: Es hat das mit der Blueprint „{name}“ nicht geladen. Der Grund steht im Protokoll von Home Assistant.",
       },
@@ -4332,7 +4339,9 @@ export default {
       restore: "Wiederherstellen",
       restored: "„{name}“ ist wieder da, in Home Assistant neu angelegt.",
       restoredNewId:
-        "„{name}“ ist wieder da. Home Assistant hat eine neue ID vergeben: {entityId} (vorher {before}).",
+        "Home Assistant hat eine neue ID vergeben: {entityId} (vorher {before}).",
+      restoredFixedOnly:
+        "Zurückgeholt. „{name}“ startet erst, wenn du für „{detail}“ einen festen Wert einträgst.",
     },
     summary: {
       fromTrash: "aus dem Papierkorb wiederhergestellt",

@@ -12,6 +12,8 @@ export type ToastAction = {
 export type Toast = {
   id: number;
   text: string;
+  /** A second line under the text, plain text (a new entity ID after bringing one back, C5). */
+  detail?: string;
   tone: ToastTone;
   /** Shows "Rückgängig"; the toast then stays a bit longer. */
   undo?: () => void;
@@ -32,11 +34,13 @@ export const useToastStore = defineStore("toast", () => {
   /** Answers the message's ID, for `dismiss`. */
   function show({
     text,
+    detail,
     tone = "success",
     undo,
     action,
   }: {
     text: string;
+    detail?: string;
     tone?: ToastTone;
     undo?: () => void;
     action?: ToastAction;
@@ -47,8 +51,11 @@ export const useToastStore = defineStore("toast", () => {
     if (same && !undo) return same.id;
 
     const id = nextId++;
-    toasts.value = [...toasts.value, { id, text, tone, undo, action }];
-    setTimeout(() => dismiss(id), durationOf({ tone, undo, action }));
+    toasts.value = [
+      ...toasts.value,
+      { id, text, ...(detail ? { detail } : {}), tone, undo, action },
+    ];
+    setTimeout(() => dismiss(id), durationOf({ tone, detail, undo, action }));
     return id;
   }
 
@@ -61,14 +68,17 @@ export const useToastStore = defineStore("toast", () => {
 
 function durationOf({
   tone,
+  detail,
   undo,
   action,
 }: {
   tone: ToastTone;
+  detail?: string;
   undo?: () => void;
   action?: ToastAction;
 }): number {
   if (action) return ACTION_DURATION_MS;
 
-  return undo ? UNDO_DURATION_MS : TOAST_DURATION_MS[tone];
+  // A second line needs reading, like a toast with "Rückgängig"
+  return undo || detail ? UNDO_DURATION_MS : TOAST_DURATION_MS[tone];
 }

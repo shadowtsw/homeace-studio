@@ -13,11 +13,11 @@ import { stepTitle, unfinishedOf } from "@/utils/blueprints/unfinishedWords";
  * Why an own blueprint cannot be saved yet (the save line's `blockedBy`): fixed values without a
  * value, steps that are not filled in (HA would refuse to load every automation on that version,
  * Fund 73), a trigger formula reading a name HA does not know there (`plan`: the newest answer of
- * the plan, 0.17.3, Fund 86), or a source that is no link. Null when nothing stands against it.
+ * the plan, or of the names check for a new one; 0.17.3, Fund 86), or a source that is no link. Null when nothing stands against it.
  */
 export function useOwnBlocked(
   draft: ComputedRef<OwnDraft | null>,
-  plan?: ComputedRef<UpdatePlan | null>,
+  plan?: ComputedRef<Pick<UpdatePlan, "unknownName"> | null>,
 ): ComputedRef<string | null> {
   const { t } = useI18n();
   const flowTexts = useFlowTexts();

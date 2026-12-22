@@ -23,6 +23,17 @@ describe("toastStore", () => {
     expect(toasts.toasts.map((toast) => toast.text)).toEqual(["Keine Antwort", "Gespeichert"]);
   });
 
+  it("keeps a second line with the text (0.17.3, C5: a new entity ID after bringing one back)", () => {
+    const toasts = useToastStore();
+
+    toasts.show({ text: "Wieder da", detail: "Neue ID: automation.b" });
+
+    expect(toasts.toasts[0]).toMatchObject({ text: "Wieder da", detail: "Neue ID: automation.b" });
+    // It needs reading: it stays as long as one with "Rückgängig"
+    vi.advanceTimersByTime(5000);
+    expect(toasts.toasts).toHaveLength(1);
+  });
+
   it("shows the same words again when each takes back its own (0.17.1)", () => {
     const toasts = useToastStore();
     const undo = [vi.fn<() => void>(), vi.fn<() => void>()];

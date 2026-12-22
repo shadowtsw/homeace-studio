@@ -165,7 +165,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" with "Rückgängig" (`restoreCopies`) | `stores/blueprintVersionsStore.ts` (its types in `types/blueprintVersions.ts`); the head's line while filling in: `components/blueprints/versions/BlueprintFillingNote.vue` |
 | "Löschen" of a blueprint (R36-12): question, reason before the click, after deleting | `stores/blueprintDeleteStore.ts`, `components/blueprints/BlueprintDeleteDialog.vue` (mounted in `StudioDialogs.vue`), button in `BlueprintDetail.vue`, `blueprintMenuOf` in `composables/contextMenu/useStudioContextMenu.ts` (`CONTEXT_KIND.blueprint` on the rows of `BlueprintList.vue`), `canDeleteBlueprint` / `blockingUsers` in `utils/blueprints/blueprintList.ts`; backend `OwnBlueprintsService.delete` / `restoreCopy` |
 | "Für welche Automationen soll Version N gelten?" (save and move): rows, hints, picks | `components/blueprints/VersionTargetDialog.vue`, `utils/blueprints/versionTargets.ts`; save in `BlueprintDetail.vue` through `composables/blueprints/useOwnSave.ts` (`askSave`), what it changes against the file now (R36-1) in `useFileChanges.ts`, move in `BlueprintMoveDialog.vue` (mounted in `StudioDialogs.vue`) |
-| Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue` (on the shared frame `versions/VersionDialogFrame.vue`), `utils/blueprints/recipeVersionLines.ts`; the restored draft in `ownBlueprintStore.restoreInto` |
+| Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue` (on the shared frame `versions/VersionDialogFrame.vue`; versions read by `useOwnVersionRecipes`), `utils/blueprints/recipeVersionLines.ts`; the restored draft in `ownBlueprintStore.restoreInto`, against a file changed outside in `useOutsideFile` (Fund 96) |
 | Frozen copies folded into their blueprint's row (`older`), `byUser` still per file | `foldCopies` in `utils/blueprints/blueprintList.ts`, `stores/blueprintsStore.ts` (`allRows`, `rows`) |
 | "Aus Blueprint: X · Version 2, es gibt Version 3" and "Auf Version N umstellen …" in the automation | `EntryDetailHeader.vue`; the list row's mark and tooltip in `EntryListRowName.vue` |
 | "Auf älteren Versionen" in "Benutzt von" | `BlueprintUsers.vue` |
@@ -580,7 +580,16 @@ automation opens with the newest version's tiles prefilled (`filling`), the firs
 marked; "Speichern und umstellen" sends the move with these values. **Bringing a version back**
 (E3 a): "Version N zurückholen …" only makes a draft (`restoreInto`); saving it goes through the
 dialog above and gives it a new number. The frontend shows `fillRecipe` / `dryRunInputForBlueprint`
-before anything is saved.
+before anything is saved. **The main file changed outside HomeAce** (File Editor …; 0.17.3, Fund 96):
+"Jetzt" in the compare dialog is the file as HA hands it back, not the newest version
+(`useOutsideFile`: the hash of `/read` differs from `own/versions`' `fileHash`; unknown hashes say
+nothing; opening a version reads the file again). The right side says "Jetzt · außerhalb von
+HomeAce"; any version that differs from the file, the newest too, can be brought back, with the grey
+line „Die Datei wurde außerhalb von HomeAce geändert. Zurückholen setzt sie auf Version {n}.“ in
+front of the button (the dialog's note style, `version-dialog__keep`). The draft then starts from
+the file (`base`, `baseHash`), so the newest version is a change to save; saving keeps the file's
+state as a version of its own first (`outside` in the plan), as after any change outside. Not done:
+the tab "Versionen" still tags the newest version „= jetzt“ while the file differs.
 
 ## Deleting a blueprint
 
@@ -1168,22 +1177,47 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (`askedOneOf`). Unfinished steps cannot become the default of a place either: a default is not shown
   as steps, so nobody could fill it in. The backend refuses the rest with `BLUEPRINT_UNFINISHED`
   (`own/own-finished.ts`, `POST` and `PUT …/own`).
+- **Whether saving is allowed never depends on the home's state at that moment** (0.17.3, owner
+  21.12.2026, docs/decisions.md): no check that locks saving, switching over, bringing back or
+  replacing reads a live state (a switch, a sensor, the time). What only fails in some states is a
+  hint. Allowed: what follows from configs and files (HA's `validate_config`, a flow HA could not
+  set up, which HA marks `unavailable` because of its config) and HA's answer which names it knows
+  (no state). `trigger-names.spec.ts` ("never depends on the home's state now") runs the same
+  formulas with a switch off and on and expects the same answer.
 - **No version is saved whose trigger formula reads a name HA does not know there** (0.17.3, Fund
   86): HA renders a template or numeric_state trigger's `value_template` before `variables` exist,
   with the trigger variables and `this` only. A name that is none of them (a typo, a variable of
   `variables:`) makes the automation never start; HA only logs it, the formula window showed the
   error but saving went through and the dialog said "Passt". `trigger-names.ts` lists the
   candidates (`variablesIn` minus the flow's `trigger_variables`, every ingredient's variable,
-  `this`, `state`, `trigger` and Jinja tests); only then HA renders the formula strictly with the
-  known names filled in (ingredient default, else null; `FlowCheckService.unknownName`, at most ten
-  formulas). Only "x is undefined" for a candidate counts, so `{% set x %}` and HA's own functions
-  never block; HA silent blocks nothing. `/own/plan` answers `unknownName`; `useOwnBlocked` greys
+  `this`, `state`, `trigger`, Jinja tests, names the formula defines itself and places that read no
+  value: `trigger-name-uses.ts`); HA then says which of them it does not know, with one render of
+  `x is defined` per name (`repositories/names-question.ts`, at most ten formulas; it reads no state).
+  **Only what fails whatever the home's state blocks** (0.17.3, Fund 101, owner 21.12.2026: up to
+  then HA's strict render with today's states decided, so `{{ is_state(x, 'on') and not vacation }}`
+  was refused with the switch on and saved with it off). HA renders trigger formulas leniently: an
+  unknown name only raises where it is compared, computed with, read into or turned into a number
+  (`> < + - * / % .x [0]`, `| float`, `| int`; measured on 2026.12.3, `trigger-name-uses.spec.ts`),
+  elsewhere (`not x`, `x == 'on'`, `'a' ~ x`, `x | default(1)`) it counts as empty. `judgeNames`
+  blocks such a raising place only in a formula without `and`, `or`, `if` and loops, where every
+  part runs every time; every other unknown name is a hint (`nameHints`, `fails` true when the
+  place raises). The hint stands above the save line and in the dialog, in the notices' pattern
+  (`planNotices` kind `names`): „„vacation“ kennt Home Assistant beim Auslösen nicht, dort zählt es
+  als leer.“, or „… Kommt ein Auslöser an diese Stelle, scheitert er dort.“ HA silent blocks
+  nothing. `/own/plan` answers `unknownName` and `nameHints`; `useOwnBlocked` greys
   "Speichern" out with "Der Auslöser „Template“ liest „nobody_knows“. Das kennt Home Assistant beim
   Auslösen nicht, so würde die Automation nie starten." and `askSave` opens no dialog for it. The
   backend refuses it with `422 BLUEPRINT_TRIGGER_NAME_UNKNOWN` (`requireFinished`, `POST` and
-  `PUT …/own`); a new own blueprint only learns it from that answer, its page asks no plan. Other
-  trigger kinds bring names of their own (MQTT's `value_json`) and are left alone. The demo's fake
-  HA renders without variables, so there a formula that also reads a known name is not judged.
+  `PUT …/own`). A new own blueprint, never saved yet, gets the same before the click (0.17.3, Fund
+  86 for a new one): its page (`OwnBlueprintNew`, `useOwnNewNames`) asks `POST …/own/names` a
+  moment after the last change (`OwnNamesService`: the worker check and bridges of saving, then
+  `nameCheck`), greys "Speichern" out through `useOwnBlocked` and shows the hints above the save
+  line (`OwnPlanNotices`, the same component as an own blueprint's notices); a click before the
+  answer asks once more first and saves nothing when a name stops it. Other
+  trigger kinds bring names of their own (MQTT's `value_json`) and are left alone, and so is a
+  trigger HA does not set up (Fund 100: `enabled` false; a formula or `!input` there is decided per
+  automation, so it is not asked about either: rather miss a check than hold back what HA runs).
+  The demo's fake HA answers the `x is defined` question with the variables given.
 - **Home Assistant is asked first** (0.17.2, Fund 74): `blueprint/save` never looks at the steps, so
   HA takes a version it then loads nothing from, and the automations on it stand still without a
   word. Before `PUT …/own` writes anything, `judgeUsers` (`own/own-users.ts`) fills the new version
@@ -1254,8 +1288,10 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   `VersionsService` asks `VersionRestoreGuard` (`versions/restore-guard.ts`) before it writes; the
   blueprints module registers its rule there (`restore-check.service.ts`, the other way round would be a
   module circle: editor → versions). The rule is `silentRefusalOf` with the config's own keys, so the
-  answer is the one of changing values: `422 BLUEPRINT_VALUE_FIXED_ONLY` or `BLUEPRINT_RUN_*_INVALID`,
-  nothing written, the entry stays in the trash. Without the blueprint, or one HomeAce cannot read,
+  answer of "Version zurückholen" is the one of changing values: `422 BLUEPRINT_VALUE_FIXED_ONLY` or
+  `BLUEPRINT_RUN_*_INVALID`, nothing written. "Kürzlich gelöscht" brings one with a helper back anyway
+  and says why (`still`, owner 21.12.2026; a run setting stays in the trash, HA refuses to save it
+  itself; see [versions.md](versions.md)). Without the blueprint, or one HomeAce cannot read,
   HA decides, as before. One already on such a config (restored before 0.17.3, or the blueprint
   changed in HA) is named by the check-up: `STAND_STILL_REASON.fixedOnly` (`stand-still.service.ts`
   looks at automations whose filled-in `trigger_variables` in the snapshot use a function HA does not

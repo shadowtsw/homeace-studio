@@ -583,7 +583,7 @@ describe("a trigger's formula that reads a name HA does not know there (0.17.3, 
     expect((await own.plan({ domain: DOMAIN, path: MAIN, recipe: known })).unknownName).toBeNull();
 
     const next = await recipe({ triggers: [reads("nobody_knows")] });
-    jest.spyOn(repository, "renderError").mockRejectedValue(new HaTimeoutError("render_template"));
+    jest.spyOn(repository, "unknownNames").mockRejectedValue(new HaTimeoutError("render_template"));
     expect((await own.plan({ domain: DOMAIN, path: MAIN, recipe: next })).unknownName).toBeNull();
   });
 });

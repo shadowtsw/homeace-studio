@@ -46,8 +46,16 @@ export type UpdatePlan = {
   /** Changed outside HomeAce so that it cannot be read: saving overwrites it (review 16.12., 16). */
   isUnreadable: boolean;
   /**
-   * A trigger's formula reads a name HA does not know when it triggers (0.17.3, Fund 86): HA's
-   * strict render said so. `path`: "triggers.0", `kind`: "template". Saving is refused.
+   * A trigger's formula reads a name HA does not know when it triggers, where it fails every time
+   * (0.17.3, Fund 86 and 101). `path`: "triggers.0", `kind`: "template". Saving is refused.
    */
   unknownName?: { name: string; path: string; kind: string } | null;
+  /**
+   * Other names HA does not know there (Fund 101): counted as empty (`fails` false), or failing
+   * only where the formula gets to them in some states. Said before saving, never refused.
+   */
+  nameHints?: { name: string; path: string; kind: string; fails: boolean }[];
 };
+
+/** The names alone, for a new own blueprint before it is saved (`POST …/own/names`, Fund 86). */
+export type NameCheck = Required<Pick<UpdatePlan, "unknownName" | "nameHints">>;

@@ -31,6 +31,7 @@ import {
 } from "./registry";
 import { deleteScene, readScene, saveScene } from "./scenes";
 import { callService } from "./services";
+import { demoNamesAnswer } from "../../blueprints/repositories/names-question";
 import { TEMPLATES_HA_COMMAND } from "../../templates/templates.constants";
 import { DEMO_HA_VERSION } from "../demo.constants";
 import { ERROR_CODE, text, type EventHandler, type Payload } from "./shared";
@@ -206,8 +207,11 @@ export class FakeHa {
         return structuredClone(this.ha.home.conditions);
       case HA_COMMAND.subscribeEntities:
         return structuredClone(entitiesEvent({ ha: this.ha, entityIds: payload.entity_ids }));
-      case TEMPLATES_HA_COMMAND.renderTemplate:
+      case TEMPLATES_HA_COMMAND.renderTemplate: {
+        const names = demoNamesAnswer(text(payload.template), payload.variables);
+        if (names !== null) return { result: names, listeners: {} };
         return renderDemoTemplate({ template: text(payload.template), states: this.ha.states });
+      }
       default:
         throw new HaCommandError(ERROR_CODE.unknownCommand, `Unknown command ${type}`);
     }

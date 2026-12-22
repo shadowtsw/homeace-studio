@@ -1089,8 +1089,12 @@ as outside. 20 versions without a name per entry, the oldest drops out; at most 
   deleted automations, scripts and scenes, kept 30 days with their versions ("Kürzlich gelöscht").
   `where`: `homeace` · `outside`.
 - `POST /api/versions/trash/:kind/:key/restore` creates the entry in HA again with its old id and keeps a
-  `restore` version with `fromTrash` → `{ entityId, name }` (the entity ID HA gave it)
-  (`TRASH_RESTORED`, `404 TRASH_NOT_FOUND`; the same `422` as above, the entry stays in the trash).
+  `restore` version with `fromTrash` → `{ entityId, name, still }` (the entity ID HA gave it)
+  (`TRASH_RESTORED`, `404 TRASH_NOT_FOUND`). Also with a helper value a trigger reads, where "Version
+  zurückholen" gets `422 BLUEPRINT_VALUE_FIXED_ONLY` (0.17.3, Fund 80, owner 21.12.2026: after 30 days it
+  would be gone): `still` then is `{ kind: "fixedOnly", name, reason }` (the `why` of the plan
+  rows), else `null`. A run setting HA does not take gets `422 BLUEPRINT_RUN_*_INVALID` and stays in
+  the trash: HA refuses to save it anyway (400, measured on 2026.12.3).
   Both trash routes are declared before `:entityId`.
 
 More on the model, the trash and the UI: [features/versions.md](features/versions.md).
@@ -1240,7 +1244,14 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   when a step lacks what HA cannot do without (0.17.2, Fund 73; `core/blueprints/recipe/unfinished.ts`);
   the same for `PUT`. `422 BLUEPRINT_TRIGGER_NAME_UNKNOWN` (`params.name`, `params.step`: the
   trigger's kind; `params.section`) when a trigger's formula reads a name HA does not know when it
-  triggers (0.17.3, Fund 86); the same for `PUT`. HA silent: nothing is held back for it.
+  triggers, where it fails whatever the home's state (0.17.3, Fund 86 and 101); the same for `PUT`.
+  HA silent: nothing is held back for it.
+- `POST /api/blueprints/own/names` `{ recipe }` → `{ unknownName, nameHints }` (200): what the names
+  in the trigger formulas of a new own blueprint mean before it is saved (0.17.3, Fund 86), as
+  `/own/plan` answers them for one in HA. `unknownName` (`{ name, path, kind }` or `null`) is what
+  `POST …/own` would refuse with `422 BLUEPRINT_TRIGGER_NAME_UNKNOWN`; `nameHints`
+  (`[{ name, path, kind, fails }]`) never stop saving. Same worker check and bridges as saving
+  (`422 BLUEPRINT_REFUSED`); HA silent answers nothing found. Nothing is saved.
 - `GET /api/blueprints/own/versions?domain&path` → `{ domain, path, versions: [{ number, at, note, user?,
   source?, path, users }], isTrimmedForSize, fileHash }`, oldest first. `fileHash`: the main file as HomeAce
   wrote it last, `null` when HA could not hand it back right after (0.17.1); a draft that goes on after
@@ -1271,8 +1282,10 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   at another hash is based on an older state (0.17.0, R36-1/2). `isUnreadable`: the main file was
   changed outside HomeAce so that HA or the gate refuses it; it cannot be kept as a version, and saving
   overwrites it (review 16.12., finding 16). `unknownName`: `{ name, path, kind }` when a trigger's
-  formula reads a name HA does not know there (0.17.3, Fund 86; `PUT` would refuse it), else `null`;
-  asked also while typing, only when a formula reads such a name. Saves nothing.
+  formula reads a name HA does not know there where it fails whatever the home's state (0.17.3, Fund
+  86 and 101; `PUT` would refuse it), else `null`; `nameHints`: `[{ name, path, kind, fails }]`, the
+  other names HA does not know there (counted as empty, or failing only in some states), said, never
+  refused. Asked also while typing, only when a formula reads such a name. Saves nothing.
 - `GET /api/blueprints/own/behind?domain&path` → `[{ entityId, number, missing, unused, refusal, why? }]`
   for each automation on an older version (a frozen copy): the version it runs on, and, against the
   newest, the same `missing` / `unused` as `/own/plan`. `refusal`: why its triggers would never be set

@@ -59,12 +59,23 @@ A named version that becomes normal again drops out at once when 20 newer versio
 - Kept 30 days (`TRASH_DAYS`) with all versions, then removed by the compare (`sweepTrash`).
 - Bringing it back saves the last config with its old id, waits for HA to register it
   (`waitForEntityId`) and adds a `restore` version with `fromTrash`. HA may give it a new entity ID; the
-  toast then names old and new, because references elsewhere still use the old one (to check on a real
-  HA: whether HA keeps the old ID).
+  toast then names old and new in a second line under its sentence, also under the one of Fund 80
+  („Home Assistant hat eine neue ID vergeben: … (vorher …).“; owner 22.12.2026, C5: a new ID can
+  break references, so it is never left out). The toast's `detail` (`stores/toastStore.ts`) is that
+  line; such a toast stays 6.5 s like one with "Rückgängig" (to check on a real HA: whether HA keeps
+  the old ID).
 - Both ways back (a version, the trash) ask `VersionRestoreGuard` first (0.17.3, Fund 80): a module can
-  register a check there that throws to keep a config out. The blueprints module does, for an
-  automation whose old value a trigger of its blueprint cannot read
-  ([blueprints.md](blueprints.md), "Bringing an old config back"). Nothing is written then.
+  register a check there that answers why a config would not run as it is (`RestoreRefusal`). The
+  blueprints module does, for an automation whose old value a trigger of its blueprint cannot read
+  ([blueprints.md](blueprints.md), "Bringing an old config back"). "Version zurückholen" writes
+  nothing then (the automation runs on with what it has now). The trash brings one with a helper
+  value back anyway (owner 21.12.2026: otherwise nobody gets at it again, and after 30 days it is
+  gone) and answers `still`; the toast says at once what to enter ("Zurückgeholt. „Heizung Bad“
+  startet erst, wenn du für „Grenze“ einen festen Wert einträgst.", `useTrashRestoredText`), the
+  check-up and the band name it, "Wert eintragen" makes it run again. A run setting HA does not take
+  (`mode`, `max` …) stays in the trash with the 422 (`RestoreRefusal.isRefusedByHa`, `forTrash`):
+  HA refuses to save such an automation itself (400 on 2026.12.3), so bringing it back would only
+  fail with HA's English.
 - A card of its own in the check-up, "Kürzlich gelöscht" (`components/checkup/CheckupTrash.vue`, see
   [checkup.md](checkup.md#overview-of-cards)).
 

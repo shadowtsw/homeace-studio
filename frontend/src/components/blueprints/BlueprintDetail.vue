@@ -192,18 +192,7 @@
 
       <!-- An own blueprint with changes: the save line of the app (0.17 scene E) -->
       <div v-if="ownDraft && own.isDirty(ownDraft)" class="blueprint-detail__footer">
-        <!-- Said before saving (owner 10.12.): what happens to the file changed outside, what drops -->
-        <div v-if="footerNotices.length > 0" class="blueprint-detail__notices">
-          <p
-            v-for="notice in footerNotices"
-            :key="notice.kind"
-            class="blueprint-detail__note blueprint-detail__note--warn"
-            :data-own-notice="notice.kind"
-          >
-            <span class="mdi" :class="notice.icon" />
-            <span>{{ notice.text }}</span>
-          </p>
-        </div>
+        <OwnPlanNotices :notices="footerNotices" />
         <SaveFooter
           :is-saving="own.isSaving || isPlanning"
           :label="saveLabel"
@@ -237,6 +226,7 @@
       :view="versionsView"
       :number="openVersion"
       :can-restore="ownDraft !== null"
+      :outside-recipe="outsideFile?.recipe ?? null"
       @pick="(number) => (openVersion = number)"
       @close="openVersion = null"
       @restore="restoreVersion"
@@ -255,6 +245,7 @@ import { useI18n } from "vue-i18n";
 
 import MissingNote from "@/components/common/MissingNote.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
+import { useOutsideFile } from "@/composables/blueprints/useOutsideFile";
 import { useOwnSave } from "@/composables/blueprints/useOwnSave";
 import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
@@ -280,6 +271,7 @@ import BlueprintUsers from "./BlueprintUsers.vue";
 import BlueprintVersionDialog from "./versions/BlueprintVersionDialog.vue";
 import BlueprintVersions from "./versions/BlueprintVersions.vue";
 import OwnIdentityCard from "./own/OwnIdentityCard.vue";
+import OwnPlanNotices from "./own/OwnPlanNotices.vue";
 import RecipeView from "./recipe/RecipeView.vue";
 import VersionTargetDialog from "./versions/VersionTargetDialog.vue";
 
@@ -393,12 +385,17 @@ const {
   askSave,
   saveDraft,
 } = useOwnSave({ ownDraft, row, currentNumber, marked });
+// The main file changed outside HomeAce: "Jetzt" in the version dialog is the file (Fund 96)
+const { outsideFile, restoreInto } = useOutsideFile({
+  row,
+  view: versionsView,
+  ownDraft,
+  openVersion,
+});
 
 /** "Version N zurückholen …": a draft with its content; saving makes it the next version. */
-function restoreVersion({ number, recipe }: { number: number; recipe: Recipe }): void {
-  const draft = ownDraft.value;
-  if (!draft) return;
-  own.restoreInto(draft, { recipe, number });
+function restoreVersion(restored: { number: number; recipe: Recipe }): void {
+  restoreInto(restored);
   openVersion.value = null;
   activeTab.value = "recipe";
 }
@@ -632,24 +629,6 @@ const originLine = computed(() => {
   font-size: 13px;
 }
 
-.blueprint-detail__notices {
-  display: grid;
-  gap: 6px;
-  padding: 10px 28px 0;
-  border-top: 1px solid var(--line);
-  background: var(--surface);
-}
-
-.blueprint-detail__note--warn {
-  border-color: var(--warn);
-  background: var(--warn-soft);
-  color: var(--fg);
-}
-
-.blueprint-detail__note--warn > .mdi {
-  color: var(--warn);
-}
-
 .blueprint-detail__note--err {
   border-color: var(--err);
   background: var(--err-soft);
@@ -687,11 +666,6 @@ const originLine = computed(() => {
 
   .blueprint-detail__tabs {
     padding: 0 16px;
-  }
-
-  .blueprint-detail__notices {
-    padding-right: 16px;
-    padding-left: 16px;
   }
 }
 </style>

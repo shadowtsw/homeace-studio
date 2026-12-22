@@ -213,6 +213,22 @@ describe("plan notices (said before saving)", () => {
     expect(sameNotices([], [])).toBe(true);
   });
 
+  it("says names HA does not know in a trigger, without stopping the save (0.17.3, Fund 101)", () => {
+    const nameHints = [
+      { name: "vacation", path: "triggers.0", kind: "template", fails: false },
+      { name: "limit", path: "triggers.1", kind: "template", fails: true },
+      { name: "vacation", path: "triggers.1", kind: "template", fails: false },
+    ];
+    const notices = planNotices({ plan: { ...plan, nameHints }, t });
+
+    expect(notices.map((notice) => [notice.kind, notice.text])).toEqual([
+      [
+        "names",
+        `blueprints.own.nameHintEmpty {"name":"vacation"} blueprints.own.nameHintFails {"name":"limit"}`,
+      ],
+    ]);
+  });
+
   it("says first that saving overwrites what the file holds since the draft started (R36-1/2)", () => {
     const notices = planNotices({ plan: { ...plan, outside: 2 }, t, baseHash: "before" });
 

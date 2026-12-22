@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, nextTick } from "vue";
 import { createI18n } from "vue-i18n";
 
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import de from "@/locales/de";
 import { fetchRunning } from "@/services/blueprintsService";
+import { checkOwnNames } from "@/services/ownNamesService";
 import { useOwnBlueprintStore, type FreshDraft } from "@/stores/ownBlueprintStore";
 
 import OwnBlueprintNew from "../OwnBlueprintNew.vue";
@@ -21,6 +22,13 @@ vi.mock("@/services/blueprintsService", async (importOriginal) => {
   };
 });
 const runningMock = vi.mocked(fetchRunning);
+// What the names in its trigger formulas mean (Fund 86): nothing unless a test says so
+vi.mock("@/services/ownNamesService", () => ({
+  checkOwnNames: vi.fn<typeof checkOwnNames>(() =>
+    Promise.resolve({ unknownName: null, nameHints: [] }),
+  ),
+}));
+const namesMock = vi.mocked(checkOwnNames);
 
 /** The dialog as plain text: title, text and whatever it holds. */
 const DialogStub = defineComponent({
@@ -318,5 +326,72 @@ describe("OwnBlueprintNew: changed on while it was saved the first time (0.17.1)
     const footer = setUp(fresh("automation", null)).findComponent(SaveFooter);
 
     expect(footer.props("label")).toBe("Noch nicht in Home Assistant");
+  });
+});
+
+describe("OwnBlueprintNew: a name HA does not know there, before the first save (0.17.3, Fund 86)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    namesMock.mockClear();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const unknownName = { name: "nobody_knows", path: "triggers.0", kind: "template" };
+  const said =
+    "Der Auslöser „Template“ liest „nobody_knows“. Das kennt Home Assistant beim Auslösen nicht, so würde die Automation nie starten.";
+
+  it("greys „Speichern“ out with the reason before the click, and the click saves nothing", async () => {
+    namesMock.mockResolvedValue({ unknownName, nameHints: [] });
+    const wrapper = setUp(fresh("automation", null));
+    const footer = wrapper.findComponent(SaveFooter);
+    expect(footer.props("blockedBy")).toBeNull();
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(footer.props("blockedBy")).toBe(said);
+
+    const save = vi.spyOn(useOwnBlueprintStore(), "save").mockResolvedValue();
+    footer.vm.$emit("save");
+    await flushPromises();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("a click before the answer asks first and saves nothing either", async () => {
+    namesMock.mockResolvedValue({ unknownName, nameHints: [] });
+    const wrapper = setUp(fresh("automation", null));
+    const save = vi.spyOn(useOwnBlueprintStore(), "save").mockResolvedValue();
+
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+
+    expect(save).not.toHaveBeenCalled();
+    expect(wrapper.findComponent(SaveFooter).props("blockedBy")).toBe(said);
+  });
+
+  it("a name that only counts as empty is a hint above the save line; saving goes on", async () => {
+    const hint = { ...unknownName, name: "holidays", fails: false };
+    namesMock.mockResolvedValue({ unknownName: null, nameHints: [hint] });
+    const wrapper = setUp(fresh("automation", null));
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(wrapper.findComponent(SaveFooter).props("blockedBy")).toBeNull();
+    expect(wrapper.get("[data-own-notice=names]").text()).toBe(
+      "„holidays“ kennt Home Assistant beim Auslösen nicht, dort zählt es als leer.",
+    );
+    const save = vi.spyOn(useOwnBlueprintStore(), "save").mockResolvedValue();
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("no answer blocks nothing; a saved one is not asked", async () => {
+    namesMock.mockRejectedValue(new Error("offline"));
+    const wrapper = setUp(fresh("automation", null));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(wrapper.findComponent(SaveFooter).props("blockedBy")).toBeNull();
+
+    namesMock.mockClear();
+    setUp(fresh("automation"));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(namesMock).not.toHaveBeenCalled();
   });
 });

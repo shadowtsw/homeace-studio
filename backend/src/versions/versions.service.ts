@@ -496,10 +496,10 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
   }
 
   /**
-   * Brings a deleted entry back: writes its last config to HA under the same storage key (HA then
-   * gives it its entity ID again) and keeps a version "aus dem Papierkorb".
+   * Brings a deleted entry back under its storage key (HA gives it its entity ID again) and keeps a
+   * version "aus dem Papierkorb"; also when the guard says it would not run (`still`, Fund 80).
    *
-   * @throws NotFoundException `TRASH_NOT_FOUND` when it is not in the trash; the guard's answer.
+   * @throws NotFoundException `TRASH_NOT_FOUND` when it is not in the trash; `forTrash`'s answer.
    */
   async restoreFromTrash({
     kind,
@@ -509,7 +509,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     kind: VersionKind;
     key: string;
     user?: VersionUser;
-  }): Promise<{ entityId: string; name: string }> {
+  }): Promise<{ entityId: string; name: string; still: Record<string, unknown> | null }> {
     const history = await this.versions.read({ kind, key });
     const last = history?.versions.at(-1);
     if (!history?.deleted || !last) {
@@ -520,7 +520,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
 
     const ref = history.ref;
     const config = ref.kind === VERSION_KIND.script ? last.config : { ...last.config, id: ref.key };
-    await this.guard.check({ kind: ref.kind, config });
+    const refusal = await this.guard.forTrash({ kind: ref.kind, config });
     this.ownSaves.set(refId(ref), this.now() + OWN_SAVE_GRACE_MS);
     await this.target.saveStoredConfig({ ref, config });
     const entityId = (await this.target.waitForEntityId(ref)) ?? ref.entityId;
@@ -541,7 +541,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     });
     this.logger.log(`Brought ${entityId} back from the trash`);
 
-    return { entityId, name: history.deleted.name };
+    return { entityId, name: history.deleted.name, still: refusal?.why ?? null };
   }
 
   /** Entries deleted outside HomeAce Studio go into the trash; the trash forgets after TRASH_DAYS. */

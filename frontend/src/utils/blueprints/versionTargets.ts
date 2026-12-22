@@ -5,6 +5,7 @@ import { valueAt } from "@/core/blueprints/import/tree";
 import type { OwnVersionRow } from "@/services/blueprintsService";
 import type { UpdatePlan, UpdatePlanRow } from "@/types/ownPlan";
 
+import { nameNotice } from "./nameNotice";
 import { haHints, isStuck, type HaHint } from "./stuckRows";
 
 /**
@@ -179,7 +180,7 @@ export function valuesFor(
 }
 
 /** vue-i18n's `t`, as far as the notices need it (with a count for plurals). */
-type Translate = (key: string, params: Record<string, unknown>, plural?: number) => string;
+export type Translate = (key: string, params: Record<string, unknown>, plural?: number) => string;
 
 /**
  * Said before saving (owner 10.12.): the file holds something the draft is not based on (changed
@@ -188,7 +189,7 @@ type Translate = (key: string, params: Record<string, unknown>, plural?: number)
  * all together grow too large.
  */
 export type PlanNotice = {
-  kind: "behind" | "outside" | "unreadable" | "dropping";
+  kind: "behind" | "outside" | "unreadable" | "names" | "dropping";
   icon: string;
   text: string;
 };
@@ -222,6 +223,8 @@ export function planNotices({
       text: t("blueprints.versions.outsideUnreadable", {}),
     });
   }
+  const names = nameNotice({ hints: plan.nameHints ?? [], t });
+  if (names) notices.push(names);
   if (plan.dropping.length > 0) {
     const count = plan.dropping.length;
     notices.push({

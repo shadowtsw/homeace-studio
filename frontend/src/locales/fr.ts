@@ -2271,6 +2271,10 @@ const fr: MessageSchema = {
         "« {name} » n'est pas encore rempli dans la valeur par défaut de « {place} ».",
       blockedUnknownName:
         "Le déclencheur « {step} » lit « {name} ». Home Assistant ne le connaît pas au moment du déclenchement, l’automatisation ne démarrerait donc jamais.",
+      nameHintEmpty:
+        "Home Assistant ne connaît pas « {name} » au moment du déclenchement ; là, il compte comme vide.",
+      nameHintFails:
+        "Home Assistant ne connaît pas « {name} » au moment du déclenchement. Si un déclencheur arrive à cet endroit, il y échoue.",
       saved: "Blueprint enregistré.",
       saveFailed: "L'enregistrement n'a pas fonctionné.",
       change: {
@@ -2516,6 +2520,8 @@ const fr: MessageSchema = {
       foot: "Chaque enregistrement donne un nouveau numéro. Si une automatisation tourne sur une version plus ancienne, celle-ci reste dans Home Assistant comme fichier de blueprint à part et tourne aussi sans HomeAce.",
       restore: "Restaurer la version {number} …",
       restored: "Version {number} restaurée",
+      restoreOutside:
+        "Le fichier a été modifié en dehors de HomeAce. Restaurer le remet à la version {number}.",
       madeFrom: "créé à partir de ton automatisation « {name} »",
       savedStay:
         "Enregistré. 1 automatisation reste sur la version précédente. | Enregistré. {count} automatisations restent sur la version précédente.",
@@ -3525,6 +3531,8 @@ const fr: MessageSchema = {
           "Home Assistant n’exécute pas ceci : il refuse ce que donne le blueprint « {name} » avec les valeurs d’ici ({detail}). Vérifiez ici les valeurs et les étapes propres.",
         fixedOnly:
           "Home Assistant ne démarre jamais ceci, bien qu’il soit activé : un déclencheur du blueprint « {name} » lit « {detail} », et Home Assistant n’y calcule ni entrée ni formule. Saisissez une valeur fixe pour « {detail} » et enregistrez, puis cela fonctionne à nouveau.",
+        fixedOnlyOff:
+          "Désactivé, et il ne démarrerait jamais non plus une fois activé : un déclencheur du blueprint « {name} » lit « {detail} », et là Home Assistant ne calcule ni entrée ni formule. Saisissez une valeur fixe pour « {detail} » et enregistrez ; il redémarrera alors dès qu’il sera activé.",
         unknown:
           "Home Assistant n’exécute pas ceci : il ne l’a pas chargé avec le blueprint « {name} ». La raison figure dans le journal de Home Assistant.",
       },
@@ -4366,7 +4374,9 @@ const fr: MessageSchema = {
       restore: "Restaurer",
       restored: "« {name} » est de retour, recréé dans Home Assistant.",
       restoredNewId:
-        "« {name} » est de retour. Home Assistant lui a donné un nouvel ID : {entityId} (avant {before}).",
+        "Home Assistant lui a donné un nouvel ID : {entityId} (avant {before}).",
+      restoredFixedOnly:
+        "Restauré. « {name} » ne démarre que lorsque vous saisissez une valeur fixe pour « {detail} ».",
     },
     summary: {
       fromTrash: "restaurée depuis la corbeille",
