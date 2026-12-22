@@ -12,7 +12,14 @@
     <ul v-if="rows.length > 0" class="import-replace__rows" data-import-replace-rows>
       <li v-for="row in rows" :key="row.entityId" :data-import-replace-row="row.entityId">
         <b>{{ row.name }}</b>
-        <small :class="`is-${row.tone}`" :data-import-replace-hint="row.tone">{{ row.text }}</small>
+        <small
+          v-for="hint in row.hints"
+          :key="hint.text"
+          :class="`is-${hint.tone}`"
+          :data-import-replace-hint="hint.tone"
+        >
+          {{ hint.text }}
+        </small>
       </li>
     </ul>
     <p v-if="errorText" class="import-replace__note is-warn" data-import-replace-error>
@@ -49,6 +56,7 @@ import ImportOrigin from "./ImportOrigin.vue";
  * "Bisherige Blueprint ersetzen?" (A5-2): HA is asked about every automation on it before (0.17.3,
  * Fund 82), like before an own blueprint's next version is saved; each row says what replacing does
  * to it. Replacing stays possible (there is no version to stay on); the button waits for HA's word.
+ * Own steps that ask for a trigger ID the new text lacks are named too, as a hint.
  */
 defineProps<{ isBusy: boolean }>();
 const emit = defineEmits<{ cancel: []; confirm: [] }>();
@@ -86,25 +94,41 @@ const errorText = computed(() =>
 );
 const hasStill = computed(() => (importStore.replaceRows ?? []).some(isStillAfter));
 
+type Hint = { tone: string; text: string };
+const quoted = (names: string[]) =>
+  names.map((name) => t("blueprints.own.quoted", { name })).join(", ");
+
+/** Whether it stands still afterwards, in words; null when HA loads it. */
+function stillOf(row: ReplaceRow, nameOf: (key: string) => string): Hint | null {
+  const warn = (key: string, params: Record<string, unknown>): Hint => ({
+    tone: "warn",
+    text: t(`blueprints.import.${key}`, params),
+  });
+  if (row.missing.length > 0) {
+    return warn("replaceMissing", { names: quoted(row.missing.map(nameOf)) });
+  }
+  if (row.refusal === null) return null;
+  const why = whyOf(row.why);
+  return why === null
+    ? warn("replaceRefused", { reason: row.refusal })
+    : warn("replaceWhy", { why });
+}
+
 /** What a row says; "Wird geprüft …" until HA answered. */
-function hintOf(row: ReplaceRow | undefined): { tone: string; text: string } {
-  if (!row) return { tone: "muted", text: t("blueprints.versions.target.loading") };
+function hintsOf(row: ReplaceRow | undefined): Hint[] {
+  if (!row) return [{ tone: "muted", text: t("blueprints.versions.target.loading") }];
   const preview = importStore.preview;
   const ingredients = preview?.isOk ? preview.recipe.ingredients : [];
-  if (row.missing.length > 0) {
-    const names = row.missing
-      .map((key) => ingredients.find((item) => item.key === key)?.name ?? key)
-      .map((name) => t("blueprints.own.quoted", { name }))
-      .join(", ");
-    return { tone: "warn", text: t("blueprints.import.replaceMissing", { names }) };
+  const nameOf = (key: string) => ingredients.find((item) => item.key === key)?.name ?? key;
+  const still = stillOf(row, nameOf);
+  const hints = still ? [still] : [];
+  const asks = row.lostAsks ?? [];
+  if (asks.length > 0) {
+    const names = quoted(asks.map((item) => nameOf(item.key)));
+    const ids = quoted([...new Set(asks.flatMap((item) => item.ids))]);
+    hints.push({ tone: "warn", text: t("blueprints.import.replaceLostAsks", { names, ids }) });
   }
-  if (row.refusal !== null) {
-    const why = whyOf(row.why);
-    return why === null
-      ? { tone: "warn", text: t("blueprints.import.replaceRefused", { reason: row.refusal }) }
-      : { tone: "warn", text: t("blueprints.import.replaceWhy", { why }) };
-  }
-  return { tone: "ok", text: t("blueprints.versions.target.fits") };
+  return hints.length > 0 ? hints : [{ tone: "ok", text: t("blueprints.versions.target.fits") }];
 }
 
 const rows = computed(() => {
@@ -115,7 +139,7 @@ const rows = computed(() => {
     .map((entityId) => ({
       entityId,
       name: byId.get(entityId)?.name ?? entityId,
-      ...hintOf(answered.get(entityId)),
+      hints: hintsOf(answered.get(entityId)),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 });

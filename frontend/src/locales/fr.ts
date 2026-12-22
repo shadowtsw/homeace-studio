@@ -2793,6 +2793,8 @@ const fr: MessageSchema = {
       replaceRefused:
         "Sera à l’arrêt ensuite : Home Assistant ne charge pas la nouvelle version ici ({reason})",
       replaceWhy: "Sera à l’arrêt ensuite : {why}",
+      replaceLostAsks:
+        "{names} : les étapes propres ici demandent {ids}. Dans la nouvelle version, aucun déclencheur n’a cet ID, elles ne s’exécutent plus après le remplacement.",
       replaceGoesOn: "Le remplacement reste possible ; la révision les indique ensuite.",
       replaceTextUnused: "La version actuelle est écrasée. Aucune entrée ne l’utilise.",
       replace: "Remplacer",

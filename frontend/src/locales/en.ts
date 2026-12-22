@@ -2724,6 +2724,8 @@ const en: MessageSchema = {
       replaceRefused:
         "Stands still afterwards: Home Assistant does not load the new version here ({reason})",
       replaceWhy: "Stands still afterwards: {why}",
+      replaceLostAsks:
+        "{names}: the own steps here ask for {ids}. In the new version no trigger has this ID, so they no longer run after replacing.",
       replaceGoesOn: "Replacing still works; the check-up names them afterwards.",
       replaceTextUnused: "The current version is overwritten. No entry uses it.",
       replace: "Replace",

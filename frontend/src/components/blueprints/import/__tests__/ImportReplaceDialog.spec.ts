@@ -31,7 +31,10 @@ const preview: ImportPreview = {
   recipe: {
     name: "Replace me",
     domain: "automation",
-    ingredients: [{ key: "more", name: "Mehr" }],
+    ingredients: [
+      { key: "more", name: "Mehr" },
+      { key: "then", name: "Danach" },
+    ],
   } as unknown as Recipe,
   text: { name: "Replace me", description: "" } as never,
   actions: {} as never,
@@ -52,6 +55,11 @@ const ROWS: ReplaceRow[] = [
   },
   { entityId: "automation.kueche", missing: [], refusal: null },
 ];
+
+/** Own steps ask for the trigger ID "first", which the new text lacks. */
+const LOST = [{ key: "then", ids: ["first"] }];
+const LOST_TEXT =
+  "„Danach“: die eigenen Schritte hier fragen nach „first“. In der neuen Fassung hat kein Auslöser diese ID, sie laufen nach dem Ersetzen nicht mehr.";
 
 function setup(rows: ReplaceRow[] | Error) {
   vi.mocked(planReplace).mockImplementation(() =>
@@ -123,6 +131,30 @@ describe("„Bisherige ersetzen …“ asks HA about each automation first (0.17
         allowOverride: true,
         allowStill: ["automation.flur", "automation.bad"],
       }),
+    );
+  });
+
+  it("names own steps that ask for a trigger ID the new text lacks: a hint, no lock", async () => {
+    const rows = ROWS.map((row) =>
+      row.entityId === "automation.bad" ? row : { ...row, lostAsks: LOST },
+    );
+    const { store } = setup(rows);
+    await flushPromises();
+
+    // Loads fine but its steps no longer run: the sentence stands where "Passt" stood
+    expect(rowText("automation.kueche")).toContain(LOST_TEXT);
+    expect(rowText("automation.kueche")).not.toContain("Passt");
+    // Stands still and loses steps: both are said
+    expect(rowText("automation.flur")).toContain(
+      "Steht danach still, bis du dort „Mehr“ einträgst",
+    );
+    expect(rowText("automation.flur")).toContain(LOST_TEXT);
+    expect(rowText("automation.bad")).not.toContain("fragen nach");
+    expect(confirm()?.disabled).toBe(false);
+
+    await store.save("replace");
+    expect(importBlueprint).toHaveBeenCalledWith(
+      expect.objectContaining({ allowStill: ["automation.flur", "automation.bad"] }),
     );
   });
 

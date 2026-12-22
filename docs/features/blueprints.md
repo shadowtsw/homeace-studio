@@ -224,6 +224,17 @@ from outside has no version to stay on ("Ersetzen geht trotzdem; die Durchsicht 
 danach."). The click sends those rows as `allowStill`; the backend asks again and refuses the whole
 replace when one more would stand still (`409 BLUEPRINT_REPLACE_STILL`), so nothing slips through
 between the dialog and the click, nor from a client that never asked.
+**Own steps that lose their trigger ID are named too** (0.17.3, Session 149): the plan reads the
+blueprint as it is at the path now and answers `lostAsks` per automation, the same
+`asksOf` / `lostAsks` (`own/own-asks.ts`) as before an own blueprint's next version is saved. The row
+then says "„Danach“: die eigenen Schritte hier fragen nach „first“. In der neuen Fassung hat kein
+Auslöser diese ID, sie laufen nach dem Ersetzen nicht mehr." in place of "Passt", or as a second
+line below "Steht danach still …". It is a hint without a lock: HA loads the automation, so the
+row is not sent as `allowStill`. Read from the stored values only, never from a state.
+**The rows are everyone on the file** (`usersOnFile`, like the list's count): also automations that
+stand still or are disabled in HA. HA does not name those as users, so before 0.17.3 such a row was
+there while "Wird geprüft …" and gone with HA's answer, and a disabled automation that would lack
+a value was replaced without a word.
 An own blueprint (`homeace/`) never has the path of an import, so a text named like one (same kind,
 case and outer spaces ignored, `hasOwnNamed` on the list in the browser) shows the same block with
 "Eine eigene Blueprint heißt genauso …" and only "Speichern": it lands under "Importiert" next to

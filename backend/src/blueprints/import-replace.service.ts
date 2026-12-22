@@ -13,8 +13,12 @@ import {
 } from "./blueprints.service";
 import { BlueprintCheckerService } from "./check/blueprint-checker.service";
 import { FlowCheckService } from "./flow-check.service";
+import { asksOf, lostAsks, type PlaceAsk } from "./own/own-asks";
+import { usersOnFile } from "./own/own-in-use";
 import { judgeUsers } from "./own/own-users";
+import type { BlueprintRef } from "./repositories/blueprint.repository";
 import type { SilentRefusal } from "./silent-refusals";
+import { BlueprintStandStillService } from "./stand-still.service";
 
 /** One automation on the blueprint a text from outside would replace, and what that does to it. */
 export type ReplaceRow = {
@@ -25,6 +29,11 @@ export type ReplaceRow = {
   refusal: string | null;
   /** When `refusal` is a rule HomeAce found itself: which one, for the browser's words. */
   why?: SilentRefusal;
+  /**
+   * Places whose own steps ask for a trigger ID the blueprint there has and the new text lacks
+   * (`own-asks.ts`): HA loads it, the steps never run again. A hint, it does not stand still.
+   */
+  lostAsks?: PlaceAsk[];
 };
 
 /** Stands still after replacing: a value is missing or HA would not load it. */
@@ -36,12 +45,17 @@ export const isStillAfter = (row: ReplaceRow): boolean =>
  * the automations on it; one that lacks a value or that HA no longer loads stands still without a
  * word. So HA is asked first, the same way as before an own blueprint's next version is saved
  * (`judgeUsers`), and the dialog names each one. There is no version to stay on, so replacing goes
- * on, but only for those the dialog named (`allowStill`).
+ * on, but only for those the dialog named (`allowStill`). The automations are everyone on the file,
+ * also who stands still or is disabled in HA (`usersOnFile`): HA names neither as a user, and the
+ * new text counts for them the moment they are enabled. Own steps that ask for a trigger ID the new
+ * text no longer has are named too (`lostAsks`), read from the stored values against the blueprint
+ * as it is at `path` now.
  */
 @Injectable()
 export class ImportReplaceService {
   constructor(
     private readonly blueprints: BlueprintsService,
+    private readonly standStill: BlueprintStandStillService,
     private readonly checker: BlueprintCheckerService,
     private readonly editor: EditorService,
     private readonly checks: FlowCheckService,
@@ -88,17 +102,35 @@ export class ImportReplaceService {
 
   private async rowsFor(next: Recipe, path: string): Promise<ReplaceRow[]> {
     const ref = { domain: next.domain, path };
-    const users = await this.blueprints.users(ref).catch((error: unknown) => {
-      if (error instanceof NotFoundException) return [];
-      throw error;
-    });
+    const users = await usersOnFile(
+      { blueprints: this.blueprints, standStill: this.standStill },
+      ref,
+    );
+    if (users.length === 0) return [];
+    const now = await this.recipeAt(ref);
     const useOf = (entityId: string) => this.editor.getBlueprintUse(entityId);
+    // `now: null`: HA is not asked whether it loads them on the text so far, there is no staying
     const judged = await judgeUsers({ users, path, next, now: null, useOf, checks: this.checks });
-    return judged.map(({ entityId, missing, refusal, why }) => ({
-      entityId,
-      missing,
-      refusal,
-      ...(why && { why }),
-    }));
+    return judged.map(({ entityId, input, missing, refusal, why }) => {
+      const lost = now ? lostAsks({ asks: asksOf(now, input), now, next }) : [];
+      return {
+        entityId,
+        missing,
+        refusal,
+        ...(why && { why }),
+        ...(lost.length > 0 && { lostAsks: lost }),
+      };
+    });
+  }
+
+  /** The blueprint at `ref` as it is now; null when nothing is there or HomeAce cannot read it. */
+  private async recipeAt(ref: BlueprintRef): Promise<Recipe | null> {
+    try {
+      const { checked } = await this.blueprints.read(ref);
+      return checked.isOk ? checked.recipe : null;
+    } catch (error) {
+      if (error instanceof NotFoundException) return null;
+      throw error;
+    }
   }
 }

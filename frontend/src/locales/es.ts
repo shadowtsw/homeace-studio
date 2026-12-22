@@ -2752,6 +2752,8 @@ const es: MessageSchema = {
       replaceMissing: "Quedará parada hasta que rellenes allí {names}",
       replaceRefused: "Quedará parada: Home Assistant no carga aquí la nueva versión ({reason})",
       replaceWhy: "Quedará parada: {why}",
+      replaceLostAsks:
+        "{names}: los pasos propios aquí preguntan por {ids}. En la nueva versión ningún desencadenante tiene este ID, así que dejan de ejecutarse tras reemplazar.",
       replaceGoesOn: "Reemplazar sigue siendo posible; la revisión las nombra después.",
       replaceTextUnused: "La versión actual se sobrescribe. Ninguna entrada la usa.",
       replace: "Reemplazar",

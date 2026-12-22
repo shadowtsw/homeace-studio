@@ -2772,6 +2772,8 @@ export default {
       replaceRefused:
         "Steht danach still: Home Assistant lädt die neue Fassung hier nicht ({reason})",
       replaceWhy: "Steht danach still: {why}",
+      replaceLostAsks:
+        "{names}: die eigenen Schritte hier fragen nach {ids}. In der neuen Fassung hat kein Auslöser diese ID, sie laufen nach dem Ersetzen nicht mehr.",
       replaceGoesOn: "Ersetzen geht trotzdem; die Durchsicht nennt sie danach.",
       replaceTextUnused: "Die bisherige Fassung wird überschrieben. Kein Eintrag nutzt sie.",
       replace: "Ersetzen",

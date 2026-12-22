@@ -1,4 +1,4 @@
-import type { PlanWhy } from "@/types/ownPlan";
+import type { PlaceAsk, PlanWhy } from "@/types/ownPlan";
 
 import { apiPost } from "./api";
 import type { BlueprintSummary } from "./blueprintsService";
@@ -12,6 +12,11 @@ export type ReplaceRow = {
   refusal: string | null;
   /** When HomeAce found the refusal itself: the browser says it in its words. */
   why?: PlanWhy;
+  /**
+   * Places whose own steps ask for a trigger ID the new text lacks: HA loads it, the steps never run
+   * again. A hint, it does not stand still.
+   */
+  lostAsks?: PlaceAsk[];
 };
 
 /** Stands still after replacing: a value is missing or HA would not load it. */
