@@ -24,7 +24,10 @@ import { useGoneEntries } from "../useGoneEntries";
 
 vi.mock("@/services/entriesService", () => ({ fetchEntries: vi.fn<() => Promise<Entry[]>>() }));
 vi.mock("@/services/helpersService", () => ({ deleteHelper: vi.fn<() => Promise<void>>() }));
-vi.mock("@/services/renameService", () => ({ renameEntity: vi.fn<typeof renameEntity>() }));
+vi.mock("@/services/renameService", async (original) => ({
+  ...(await original<typeof import("@/services/renameService")>()),
+  renameEntity: vi.fn<typeof renameEntity>(),
+}));
 
 const HELPER = "input_boolean.gast";
 const OTHER = "automation.flur";

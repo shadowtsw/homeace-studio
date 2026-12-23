@@ -1,8 +1,12 @@
 <template>
   <p v-if="references === null" class="rename__muted">{{ t("renameId.loading") }}</p>
   <template v-else>
-    <p v-if="read.length === 0 && !hasDrafts" class="rename__muted">{{ t("renameId.none") }}</p>
-    <template v-else>
+    <!-- Not "none": nobody knows. The rename searches again and rewrites what it finds -->
+    <p v-if="hasFailed" class="rename__muted" data-rename-search-failed>
+      {{ t("renameId.searchFailed") }}
+    </p>
+    <p v-else-if="isEmpty" class="rename__muted">{{ t("renameId.none") }}</p>
+    <template v-if="!isEmpty">
       <label v-if="editable.length > 0 || hasDrafts" class="rename__check">
         <input v-model="withReferences" type="checkbox" :disabled="isBusy" />
         {{
@@ -39,10 +43,13 @@ import RenameReferenceList from "./RenameReferenceList.vue";
 /**
  * What stands under "Verweise" in "Entity-ID ändern": who names the ID (saved in HA and in unsaved
  * edits), the box to rename there too, and in one line the disabled flows HomeAce could not read.
+ * When the search failed it says that, and lists only the unsaved edits, which the page knows itself.
  */
 const props = defineProps<{
   /** Null while they are searched. */
   references: EntityReference[] | null;
+  /** The search failed (`references` is empty then): said instead of "nobody uses this ID". */
+  hasFailed?: boolean;
   /** How often unsaved edits name the ID, per entry (`useEntryDrafts.idCounts`). */
   draftCounts: Record<string, number>;
   isBusy: boolean;
@@ -63,6 +70,9 @@ const unread = computed((): UnreadFlow[] =>
     .filter((item) => item.isUnread)
     .map(({ entityId, name, isFailed }) => ({ entityId, name, ...(isFailed ? { isFailed } : {}) })),
 );
+
+/** Nothing to list: no flow that was read names the ID, and no unsaved edit does. */
+const isEmpty = computed(() => read.value.length === 0 && !hasDrafts.value);
 
 const editable = computed(() => read.value.filter((item) => item.isEditable));
 /** "2 Abläufen und 1 Gruppe": groups are rewritten like flows, counted apart. */

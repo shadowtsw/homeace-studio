@@ -248,6 +248,11 @@ blueprint file, see below), `failed` (the write did not work) or `unreachable` (
 way). `updated` counts only the places really replaced. `400 ENTRY_ID_INVALID` (another domain, not `[a-z0-9_]`), `409 ENTRY_ID_TAKEN`,
 `409 ENTRY_ID_CIRCLE` (a group gets an ID that it, or a group in it, already names as a member; params
 `name`, the group, and `entityId`), `400 ENTRY_NOT_IN_REGISTRY`.
+`ENTRY_ID_INVALID`, `ENTRY_ID_TAKEN` and `ENTRY_ID_CIRCLE` are answered **before** HA is asked to change
+anything, and the page relies on that: it takes these three, by name, as "the old ID is what it was"
+(`renameService.isRefusedBeforeRename`); after any other failure it reads its lists to see whether HA
+renamed ([ui/detail.md](ui/detail.md#when-the-open-entry-is-gone-0170)). A new refusal goes before the
+registry change, and its name into that list.
 
 - Only the whole ID is replaced: `light.terrace` does not touch `light.terrace_paths`. Templates count.
 - Values of `action` / `service` stay as they are: `action: script.x` calls a script by its key in

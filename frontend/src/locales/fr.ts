@@ -3864,8 +3864,10 @@ const fr: MessageSchema = {
     skippedBlueprintWhere: "le blueprint {names} | les blueprints {names}",
     andMore: "{names} et un autre | {names} et {count} autres",
     searching: "La recherche des références est encore en cours.",
+    searchFailed:
+      "La recherche des références a échoué. Lors de la modification, HomeAce Studio cherche à nouveau et les réécrit aussi.",
     renamedCheck:
-      "Renommé en « {id} ». Toutes les références n'ont pas pu être mises à jour, veuillez vérifier.",
+      "L'ID d'entité est maintenant « {id} ». Certaines références n'ont pas pu être mises à jour, veuillez vérifier.",
   },
   visibility: {
     title: "Visibilité et voix",

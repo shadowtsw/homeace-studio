@@ -12,9 +12,10 @@ import type { RenameTarget } from "@/types/entry";
 type Outcome = "renamed" | "open" | "gone";
 
 /**
- * An "Entity-ID ändern" whose request failed. The failure does not tell whether HA renamed: the
- * answer may have got lost, the page gave up after 60 s, or the backend failed after the registry
- * had the new ID. Only the lists tell, now or with a later reload.
+ * One try of "Entity-ID ändern" whose request failed. The failure does not tell whether HA renamed:
+ * the answer may have got lost, the page gave up after 60 s, or the backend failed after the
+ * registry had the new ID. Only the lists tell, now or with a later reload. A try the backend
+ * refused before it asked HA is not one of these (`isRefusedBeforeRename`): nothing happened.
  */
 export type FailedRename = RenameTarget & {
   newEntityId: string;
@@ -24,22 +25,43 @@ export type FailedRename = RenameTarget & {
   wasTaken: boolean;
   /** HA renamed after all: the dialog on the old ID has nothing left to change. */
   onRenamed?: () => void;
-  /** What the lists told in the end; not set while the old ID is still listed. */
+  /**
+   * What the lists told of the old ID in the end, the same for every try for it (HA may have done
+   * an earlier one); not set while the old ID is still listed.
+   */
   outcome?: Exclude<Outcome, "open">;
 };
 
-/** The failed renames nobody has an answer for yet, by their old ID. */
-const open = new Map<string, FailedRename>();
+/**
+ * The failed tries nobody has an answer for yet, by their old ID, the newest last. A try with
+ * another new ID does not make the earlier one void: HA may have done that one, and then the entry
+ * lives under its new ID (counter-review of Session 195, Fund 2).
+ */
+const open = new Map<string, FailedRename[]>();
 
 /**
- * The rename that failed last, set once the list was read again: `useGoneEntries` looks at the
- * open ones then, in sync, so the rename knows the `outcome` when it goes on.
+ * Old IDs with a rename request that has no answer yet. An earlier try is kept while a new one
+ * runs; when the lists drop the old ID meanwhile, that may be the new try working, and its answer
+ * tells. Nothing is judged for such an ID until then.
+ */
+const asking = new Set<string>();
+export const renameAsked = (entityId: string): void => void asking.add(entityId);
+export const renameAnswered = (entityId: string): void => void asking.delete(entityId);
+
+/**
+ * The try that failed last, set once the list was read again (a refused one at once: an earlier
+ * try may still be open): `useGoneEntries` looks at the open ones then, in sync, so the rename
+ * knows the `outcome` when it goes on.
  */
 export const failedRename = shallowRef<FailedRename | null>(null);
 
-/** Kept until the lists show what became of it; a new try for the same ID replaces it. */
-export const noteFailedRename = (failed: FailedRename): void =>
-  void open.set(failed.entityId, failed);
+/** Kept until the lists show what became of the old ID; a new try for the same new ID replaces it. */
+export function noteFailedRename(failed: FailedRename): void {
+  const earlier = open.get(failed.entityId) ?? [];
+  const others = earlier.filter((one) => one.newEntityId !== failed.newEntityId);
+  open.set(failed.entityId, [...others, failed]);
+}
+/** A try worked, or HomeAce removed the entry itself: no question is left. */
 export const forgetFailedRename = (entityId: string): void => void open.delete(entityId);
 export const hasFailedRename = (entityId: string): boolean => open.has(entityId);
 
@@ -59,21 +81,35 @@ export function useFailedRenames() {
   const entryDrafts = useEntryDrafts();
 
   /**
-   * Each list on its own: one read after the rename has the new ID without the old one, one read
+   * Each list on its own: one read after the rename has a new ID without the old one, one read
    * before it still has the old ID. A list is never taken for fresh because another one is.
+   *
+   * @returns The try HA did (the newest first: an earlier one is the second guess), else whether
+   *   the old ID is still listed ("open") or in no list ("gone").
    */
-  function outcomeOf({ entityId, newEntityId, wasTaken }: FailedRename): Outcome {
+  function whatBecameOf({
+    entityId,
+    tries,
+  }: {
+    entityId: string;
+    tries: FailedRename[];
+  }): FailedRename | Exclude<Outcome, "renamed"> {
     const lists = [entriesStore.entries, [...lookups.entities, ...lookups.disabledEntities]].map(
       (list) => new Set(list.map((item) => item.entityId)),
     );
 
-    const isRenamed = lists.some((ids) => ids.has(newEntityId) && !ids.has(entityId));
-    if (isRenamed && !wasTaken) return "renamed";
+    const done = [...tries]
+      .reverse()
+      .find(
+        ({ newEntityId, wasTaken }) =>
+          !wasTaken && lists.some((ids) => ids.has(newEntityId) && !ids.has(entityId)),
+      );
+    if (done) return done;
     return lists.some((ids) => ids.has(entityId)) ? "open" : "gone";
   }
 
   /** HA has the new ID: the same as after a rename that worked (`useRenameId`), and it says so. */
-  function carryOver({ entityId, newEntityId, withReferences, onRenamed }: FailedRename): void {
+  function carryOver({ entityId, newEntityId, withReferences }: FailedRename): void {
     const move = { from: entityId, to: newEntityId };
     // The old ID is in no entity any more: edits that name it would save a dead one (Frage 3)
     if (withReferences) entryDrafts.renameId(move);
@@ -88,26 +124,34 @@ export function useFailedRenames() {
       tone: "error",
       isLong: true,
     });
-    onRenamed?.();
   }
 
   /**
    * Looks at every open one again. Renamed ones are carried over to their new ID; those whose old
-   * ID is still listed stay open (nothing happened, or the list is older than the rename).
+   * ID is still listed stay open (nothing happened, or the list is older than the rename), and so
+   * do those a new try is asking for right now.
    *
-   * @returns Those in no list under either ID: gone in HA, for the caller to say.
+   * @returns Those in no list under any of their IDs: gone in HA, for the caller to say.
    */
   function settle(): FailedRename[] {
     const gone: FailedRename[] = [];
 
-    for (const failed of open.values()) {
-      const outcome = outcomeOf(failed);
-      if (outcome === "open") continue;
+    for (const [entityId, tries] of open) {
+      if (asking.has(entityId)) continue;
+      const found = whatBecameOf({ entityId, tries });
+      if (found === "open") continue;
 
-      open.delete(failed.entityId);
-      failed.outcome = outcome;
-      if (outcome === "renamed") carryOver(failed);
-      else gone.push(failed);
+      open.delete(entityId);
+      const outcome = found === "gone" ? "gone" : "renamed";
+      for (const one of tries) one.outcome = outcome;
+      if (found === "gone") {
+        // One entry is gone, however often its rename was tried
+        gone.push(...tries.slice(-1));
+        continue;
+      }
+      carryOver(found);
+      // The dialog on the old ID has nothing left to change, whichever try it was
+      for (const one of tries) one.onRenamed?.();
     }
 
     return gone;

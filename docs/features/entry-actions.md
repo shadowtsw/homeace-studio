@@ -82,7 +82,7 @@ ends a run of another flow. Every way that enables goes through one of two route
   of 1 for 21). A group helper HomeAce could not write because Home Assistant was gone stands under
   "war nicht mehr erreichbar", not under "abgelehnt" (counter-review of Session 154, Fund 4). Up to
   five toasts can still stand at once (the result and one per reason).
-- **Entity ID: three things the dialog says (0.17.3, owner 23.12.):** (1) The disabled flows HomeAce
+- **Entity ID: four things the dialog says (0.17.3, owner 23.12.):** (1) The disabled flows HomeAce
   could not read stand in **one line** below the rows ("Nicht gelesen: „A“, „B“. …", the hint of
   every list of users, `UnreadFlowsHint`; a read that failed gets its own sentence through
   `isFailed`), not as a row each; they are not counted among the places to rename, and with nothing
@@ -93,9 +93,16 @@ ends a run of another flow. Every way that enables goes through one of two route
   references are there. Nothing is renamed before the dialog could say who names the ID. (3) **The
   request fails after HA renamed** (HA renames first, the references follow): unsaved edits are not
   dropped any more. The list is read again; when it has the new ID, the edits go along, the new ID
-  opens and an error toast says "Umbenannt in „{id}“. Nicht alle Verweise ließen sich anpassen,
-  bitte prüfen." (12 s). The three outcomes and how they are told apart:
-  [../ui/detail.md](../ui/detail.md#when-the-open-entry-is-gone-0170).
+  opens and an error toast says "Entity-ID ist jetzt „{id}“. Nicht alle Verweise ließen sich
+  anpassen, bitte prüfen." (12 s). A new ID the backend refused before it asked HA is no such case
+  (nothing is kept), and a new try keeps the earlier failed ones as second guesses. The three
+  outcomes and how they are told apart:
+  [../ui/detail.md](../ui/detail.md#when-the-open-entry-is-gone-0170). (4) **The search for the
+  references fails:** the dialog says "Die Suche nach den Verweisen ist gescheitert. Beim Ändern
+  sucht HomeAce Studio noch einmal und passt sie mit an." instead of "Kein Ablauf … benutzt diese
+  ID." (nobody knows). The button is free, nothing can be ticked, and the rename is sent with the
+  references (the backend searches itself; when that fails too, nothing is renamed). Unsaved edits
+  that name the ID are still listed with their box, the page knows them itself.
 - **Rename in place keeps what was typed (0.17.3, Session 146 point 2):** the field in the list row or
   the title stays while the name is saved, with the typed name and not editable, and closes when HA took
   it. When HA refused or was away it is still open with that name ("Flur Licht abends" typed, HA away for

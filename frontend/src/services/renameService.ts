@@ -1,4 +1,4 @@
-import { apiFetch, apiPost } from "./api";
+import { ApiError, apiFetch, apiPost } from "./api";
 
 /** A flow, scene or group that names an entity, and how often. */
 export type EntityReference = {
@@ -33,6 +33,21 @@ export type RenameResult = {
   /** Still on the old ID, each with why; a blueprint flow can be in both lists. */
   skipped: (EntityReference & { reason: SkipReason })[];
 };
+
+/**
+ * The answers with which the backend refuses a new ID before it asks HA to rename (invalid, taken,
+ * a group would contain itself; `rename.service.ts`). By name, not by status: a 409 or 400 also
+ * comes from elsewhere, and any other failure may have come after HA had renamed.
+ */
+const REFUSED_BEFORE_RENAME: ReadonlySet<string> = new Set([
+  "ENTRY_ID_INVALID",
+  "ENTRY_ID_TAKEN",
+  "ENTRY_ID_CIRCLE",
+]);
+
+/** The rename was refused before anything changed in HA: the old ID is what it was. */
+export const isRefusedBeforeRename = (error: unknown): boolean =>
+  error instanceof ApiError && REFUSED_BEFORE_RENAME.has(error.messageId);
 
 const entryPath = (entityId: string): string => `/entries/${encodeURIComponent(entityId)}`;
 

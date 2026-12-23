@@ -3836,7 +3836,9 @@ const ru: MessageSchema = {
     skippedBlueprintWhere: "проекте {names} | проектах {names} | проектах {names}",
     andMore: "{names} и ещё {count} | {names} и ещё {count} | {names} и ещё {count}",
     searching: "Ссылки ещё ищутся.",
-    renamedCheck: "Переименовано в «{id}». Не все ссылки удалось исправить, проверьте их.",
+    searchFailed:
+      "Поиск ссылок не удался. При изменении ID HomeAce Studio ищет их ещё раз и тоже исправляет.",
+    renamedCheck: "ID объекта теперь «{id}». Не все ссылки удалось исправить, проверьте их.",
   },
   visibility: {
     title: "Видимость и голос",

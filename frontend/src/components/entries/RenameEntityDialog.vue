@@ -38,6 +38,7 @@
       <RenameReferences
         v-model:with-references="withReferences"
         :references="references"
+        :has-failed="hasSearchFailed"
         :draft-counts="draftCounts"
         :is-busy="isBusy"
       />
@@ -110,6 +111,8 @@ const domain = domainOf(props.entry.entityId);
 const objectId = ref(objectIdOf(props.preset ?? props.entry.entityId));
 const withReferences = ref(true);
 const references = ref<EntityReference[] | null>(null);
+/** The search failed: nobody knows who names the ID, and the dialog says so instead of "none". */
+const hasSearchFailed = ref(false);
 /** Unsaved edits that name the ID get the new one too (Frage 3); named in the list before the click. */
 const draftCounts = useEntryDrafts().idCounts(props.entry.entityId);
 
@@ -120,6 +123,7 @@ onMounted(async () => {
   } catch (error) {
     console.error("Loading the references failed", error);
     references.value = [];
+    hasSearchFailed.value = true;
   }
 });
 
