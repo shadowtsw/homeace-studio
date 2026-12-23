@@ -209,7 +209,8 @@ not fit into the window (12px margin above and below).
   `data-ctx-button`. The listeners sit once at the document (StudioView), so rows need no handlers.
 - **Opening:** right click (at the pointer); long press on touch (550 ms, 10 px slop; the click that
   follows is swallowed); "⋮" (at the button; desktop on hover or focus, touch always; in the tree it sits in
-  the node's action bar); menu key or Shift+F10 on a focused row (the first line gets the focus, Escape
+  the node's action bar; on touch it is the only button of a folder or area row); menu key or
+  Shift+F10 on a focused row (the first line gets the focus, Escape
   gives it back to the row).
 - **Browser menu stays:** in fields, on selected text, with Shift+right click, and on a second right click
   while the menu is open. Android also sends `contextmenu` on a long press: within 800 ms it counts as the

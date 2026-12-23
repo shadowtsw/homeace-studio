@@ -89,7 +89,7 @@ const { t } = useI18n();
   color: var(--fg);
 }
 
-/* The actions replace the count on hover; on touch both stay visible. */
+/* The actions replace the count on hover; on touch the row keeps the count and "⋮" only. */
 .category-tree-node__actions {
   display: none;
   gap: 1px;
@@ -122,10 +122,15 @@ const { t } = useI18n();
   .category-tree-node__actions {
     display: flex;
   }
+
+  /* Subfolder, color, rename and delete live in the "⋮" menu, so the name stays readable. */
+  .category-tree-node__actions .category-tree-node__action {
+    display: none;
+  }
 }
 
 @media (pointer: coarse) {
-  .category-tree-node__action {
+  .category-tree-node__actions .row-menu-button {
     width: 32px;
     height: 32px;
   }
