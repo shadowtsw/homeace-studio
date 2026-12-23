@@ -7,6 +7,8 @@ import {
   type ThemeTokens,
 } from "@/core/themes/themeFormat";
 
+import { hoverOf } from "./hover";
+
 /**
  * The hard floor: below this contrast a colour is moved (derived) or dropped (a fine-tuned value),
  * so every theme stays readable, the settings window included. Warnings start higher (editor).
@@ -15,7 +17,7 @@ export const MIN_CONTRAST = 2;
 
 /**
  * Pairs of foreground and background that must reach MIN_CONTRAST in the end result: text, the
- * accent, the flow sections, the kinds of entries and the state colours.
+ * accent, the flow sections, the kinds of entries, the blueprint colour and the state colours.
  */
 const FLOOR_PAIRS: readonly [ThemeToken, ThemeToken][] = [
   ["--fg", "--bg"],
@@ -37,22 +39,27 @@ const FLOOR_PAIRS: readonly [ThemeToken, ThemeToken][] = [
   ["--kind-script", "--surface"],
   ["--kind-scene", "--surface"],
   ["--kind-helper", "--surface"],
+  ["--kind-blueprint", "--surface"],
+  // Text stands on this soft ground: the chip "Aus Blueprint: …"
+  ["--kind-blueprint", "--kind-blueprint-soft"],
   ["--ok", "--surface"],
   ["--warn", "--surface"],
   ["--err", "--surface"],
 ];
 
 /**
- * Colours every derived theme takes from Standard: script and scene keep their family (purple,
- * pink), the states theirs; their soft versions are mixed onto the theme's own surface.
+ * Colours every derived theme takes from Standard: script, scene and blueprint keep their family
+ * (purple, pink, green), the states theirs; their soft versions are mixed onto the theme's own
+ * surface. None of them is among a theme's seven colours, so a copy of a theme looks like the theme.
  */
 const SHARED_COLORS: Record<
   ColorMode,
-  Record<"script" | "scene" | "ok" | "warn" | "err" | "scrim" | "shadow", string>
+  Record<"script" | "scene" | "blueprint" | "ok" | "warn" | "err" | "scrim" | "shadow", string>
 > = {
   light: {
     script: "#6b43c2",
     scene: "#b23a73",
+    blueprint: "#34691a",
     ok: "#1b7f48",
     warn: "#9f6510",
     err: "#bc3434",
@@ -62,6 +69,7 @@ const SHARED_COLORS: Record<
   dark: {
     script: "#b595f6",
     scene: "#f28dbd",
+    blueprint: "#9ccf6b",
     ok: "#4fcf88",
     warn: "#e5b04e",
     err: "#f07777",
@@ -115,54 +123,6 @@ function raisedSurface({
   return weight > 0 ? raised(weight) : surface;
 }
 
-/**
- * How far a hovered row stands out from the ground it sits on (owner, 05.12.: "der hover marker ist
- * etwas unscheinbar"). Before, dark Standard had about 1.06 : 1.
- */
-export const HOVER_CONTRAST = 1.3;
-/** The grounds clickable rows sit on: lists, details, menus, the settings window. */
-export const HOVER_GROUNDS = ["--bg", "--surface", "--surface-2", "--sunken"] as const;
-const HOVER_ALPHA_STEP = 0.01;
-
-type HoverBase = Pick<ThemeTokens, "--fg" | (typeof HOVER_GROUNDS)[number]>;
-
-/** A see-through colour laid over a ground, as the browser paints it. */
-export function laidOn({ text, alpha, ground }: { text: string; alpha: number; ground: string }) {
-  return mixColors({ color: text, other: ground, weight: alpha });
-}
-
-/** The text colour and share of a `--hover` value. */
-export function parseHover(hover: string): { text: string; alpha: number } | null {
-  const match = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(hover);
-  if (!match) return null;
-
-  const hex = match
-    .slice(1, 4)
-    .map((channel) => Number(channel).toString(16).padStart(2, "0"))
-    .join("");
-  return { text: `#${hex}`, alpha: Number(match[4]) };
-}
-
-/**
- * `--hover`: the theme's text, see-through, so one value works on every ground. Just as strong as it
- * takes to reach HOVER_CONTRAST on each ground (dark themes get lighter rows, light ones darker).
- */
-export function hoverOf(tokens: HoverBase): string {
-  const text = tokens["--fg"];
-  const grounds = HOVER_GROUNDS.map((ground) => tokens[ground]);
-  const standsOut = (alpha: number): boolean =>
-    grounds.every(
-      (ground) => contrastRatio(laidOn({ text, alpha, ground }), ground) >= HOVER_CONTRAST,
-    );
-  let alpha = HOVER_ALPHA_STEP;
-  while (alpha < 1 && !standsOut(alpha)) alpha = Math.round((alpha + HOVER_ALPHA_STEP) * 100) / 100;
-
-  const [red, green, blue] = [1, 3, 5].map((start) =>
-    Number.parseInt(text.slice(start, start + 2), 16),
-  );
-  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
-}
-
 export type DeriveTokensOptions = {
   colors: ThemeColors;
   mode: ColorMode;
@@ -171,7 +131,7 @@ export type DeriveTokensOptions = {
 };
 
 type ReadableColors = Omit<ThemeColors, "background" | "surface"> &
-  Record<"script" | "scene" | "ok" | "warn" | "err", string>;
+  Record<"script" | "scene" | "blueprint" | "ok" | "warn" | "err", string>;
 
 /** The theme's colours and the shared ones, each moved where it would fall below MIN_CONTRAST. */
 function readableColors({ colors, mode }: Omit<DeriveTokensOptions, "isStrong">): ReadableColors {
@@ -193,6 +153,7 @@ function readableColors({ colors, mode }: Omit<DeriveTokensOptions, "isStrong">)
     flowThen: onSurface(colors.flowThen),
     script: onSurface(shared.script),
     scene: onSurface(shared.scene),
+    blueprint: onSurface(shared.blueprint),
     ok: onSurface(shared.ok),
     warn: onSurface(shared.warn),
     err: onSurface(shared.err),
@@ -216,6 +177,12 @@ export function deriveTokens({ colors, mode, isStrong }: DeriveTokensOptions): T
     background: surface,
     minRatio: MIN_CONTRAST,
   });
+
+  // Text stands on the blueprint's soft ground (the chip "Aus Blueprint: …"): where the colour would
+  // not stand out from it (a mid-grey surface), the ground stays the plain surface
+  const tinted = soft(readable.blueprint);
+  const blueprintSoft =
+    contrastRatio(readable.blueprint, tinted) >= MIN_CONTRAST ? tinted : surface;
 
   const tokens: Omit<ThemeTokens, "--hover"> = {
     "--bg": background,
@@ -258,6 +225,8 @@ export function deriveTokens({ colors, mode, isStrong }: DeriveTokensOptions): T
     "--kind-scene-soft": soft(readable.scene),
     "--kind-helper": readable.flowIf,
     "--kind-helper-soft": soft(readable.flowIf),
+    "--kind-blueprint": readable.blueprint,
+    "--kind-blueprint-soft": blueprintSoft,
     "--ok": readable.ok,
     "--ok-soft": soft(readable.ok, STATE_SOFT_SHARE),
     "--warn": readable.warn,

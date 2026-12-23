@@ -20,12 +20,11 @@
         >
           <span class="mdi mdi-arrow-left" />
         </button>
-        <span
-          class="entity-detail__icon"
-          :class="{ 'entity-detail__icon--off': entity.isDisabled }"
-        >
-          <AppIcon :icon="properties?.icon ?? null" :fallback="fallbackIcon" />
-        </span>
+        <HeadSymbol
+          :icon="properties?.icon"
+          :fallback="fallbackIcon"
+          :is-pale="entity.isDisabled"
+        />
         <div class="entity-detail__title">
           <div class="entity-detail__kind">
             {{ t("entity.kind") }}
@@ -136,7 +135,7 @@
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import AppIcon from "@/components/common/AppIcon.vue";
+import HeadSymbol from "@/components/common/HeadSymbol.vue";
 import FolderLink from "@/components/common/FolderLink.vue";
 import DependencyView from "@/components/dependencies/DependencyView.vue";
 import EntryDetailTabs from "@/components/entries/detail/EntryDetailTabs.vue";
@@ -311,22 +310,6 @@ function saveDisplay(changes: EntityDisplayChanges): Promise<Properties | null> 
 .entity-detail__crumb {
   flex: 1 0 100%;
   margin-bottom: -6px;
-}
-
-.entity-detail__icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  background: var(--sunken);
-  color: var(--muted);
-  font-size: 26px;
-}
-
-.entity-detail__icon--off {
-  color: var(--faint);
 }
 
 .entity-detail__title {

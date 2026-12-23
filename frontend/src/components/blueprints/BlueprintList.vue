@@ -64,7 +64,7 @@
         >
           <span
             class="blueprint-list__icon"
-            :class="{ 'blueprint-list__icon--broken': isUnusable(row) }"
+            :class="isUnusable(row) ? 'blueprint-list__icon--broken' : 'kind-blueprint'"
           >
             <span class="mdi" :class="iconOf(row)" />
           </span>
@@ -130,7 +130,7 @@ function press(event: PointerEvent, row: BlueprintListRow): void {
   if (isUnusable(row)) return;
   pressToDrag(event, () => {
     const key = blueprintKey(row);
-    const look = { icon: null, fallback: iconOf(row), tone: "", name: row.name };
+    const look = { icon: null, fallback: iconOf(row), tone: "kind-blueprint", name: row.name };
     return { kind: DRAG_KIND.blueprint, id: key, ids: [key], look };
   });
 }
@@ -255,11 +255,10 @@ function subOf(row: BlueprintListRow): string {
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: var(--sunken);
-  color: var(--muted);
   font-size: 19px;
 }
 
+/* A usable one has the blueprint colour (class `kind-blueprint`); one HA cannot load is red */
 .blueprint-list__icon--broken {
   background: var(--err-soft);
   color: var(--err);

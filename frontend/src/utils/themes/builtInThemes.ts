@@ -10,6 +10,7 @@ import {
   type ThemeTokens,
 } from "@/core/themes/themeFormat";
 
+import { STANDARD_TOKENS } from "./standardTokens";
 import { deriveTokens, withFineTokens } from "./tokens";
 
 /**
@@ -35,95 +36,6 @@ export type ThemeDefinition = {
 };
 
 export const STANDARD_THEME_ID = "standard";
-
-/**
- * Standard is today's HomeAce, value for value, not derived: whoever picks no theme sees no change.
- * styles/tokens.css holds the same values for the first paint (a test keeps both equal).
- */
-export const STANDARD_TOKENS: Record<ColorMode, ThemeTokens> = {
-  light: {
-    "--bg": "#eef0f4",
-    "--surface": "#ffffff",
-    "--surface-2": "#f6f7fa",
-    "--surface-raised": "#ffffff",
-    "--sunken": "#e8ebf1",
-    "--hover": "rgba(22, 26, 36, 0.14)",
-    "--line": "#dde1e9",
-    "--line-strong": "#c4cad6",
-    "--fg": "#161a24",
-    "--muted": "#576074",
-    "--faint": "#8a92a3",
-    "--accent": "#3451d1",
-    "--accent-soft": "#e7ebfc",
-    "--on-accent": "#ffffff",
-    "--flow-when": "#b0620a",
-    "--flow-when-soft": "#fcefdc",
-    "--flow-if": "#0d7569",
-    "--flow-if-soft": "#dcf1ed",
-    "--flow-then": "#3451d1",
-    "--flow-then-soft": "#e7ebfc",
-    "--on-flow-when": "#ffffff",
-    "--on-flow-if": "#ffffff",
-    "--on-flow-then": "#ffffff",
-    "--kind-automation": "#b0620a",
-    "--kind-automation-soft": "#fcefdc",
-    "--kind-script": "#6b43c2",
-    "--kind-script-soft": "#efe9fb",
-    "--kind-scene": "#b23a73",
-    "--kind-scene-soft": "#fbe6ef",
-    "--kind-helper": "#0d7569",
-    "--kind-helper-soft": "#dcf1ed",
-    "--ok": "#1b7f48",
-    "--ok-soft": "#dcf1e4",
-    "--warn": "#9f6510",
-    "--warn-soft": "#fbefd8",
-    "--err": "#bc3434",
-    "--err-soft": "#fbe4e4",
-    "--scrim": "rgba(14, 18, 28, 0.38)",
-    "--shadow": "0 1px 2px rgba(18, 24, 40, 0.06), 0 12px 32px rgba(18, 24, 40, 0.12)",
-  },
-  dark: {
-    "--bg": "#0e1117",
-    "--surface": "#161a22",
-    "--surface-2": "#1b2029",
-    "--surface-raised": "#262d3a",
-    "--sunken": "#11141a",
-    "--hover": "rgba(230, 233, 240, 0.12)",
-    "--line": "#262c37",
-    "--line-strong": "#3a4250",
-    "--fg": "#e6e9f0",
-    "--muted": "#9ba3b4",
-    "--faint": "#6c7486",
-    "--accent": "#8197ff",
-    "--accent-soft": "#222b50",
-    "--on-accent": "#0e1117",
-    "--flow-when": "#f0a54a",
-    "--flow-when-soft": "#38270f",
-    "--flow-if": "#4cc4b3",
-    "--flow-if-soft": "#11322d",
-    "--flow-then": "#8197ff",
-    "--flow-then-soft": "#222b50",
-    "--on-flow-when": "#0e1117",
-    "--on-flow-if": "#0e1117",
-    "--on-flow-then": "#0e1117",
-    "--kind-automation": "#f0a54a",
-    "--kind-automation-soft": "#38270f",
-    "--kind-script": "#b595f6",
-    "--kind-script-soft": "#2b2242",
-    "--kind-scene": "#f28dbd",
-    "--kind-scene-soft": "#3a1a2a",
-    "--kind-helper": "#4cc4b3",
-    "--kind-helper-soft": "#11322d",
-    "--ok": "#4fcf88",
-    "--ok-soft": "#12301e",
-    "--warn": "#e5b04e",
-    "--warn-soft": "#352812",
-    "--err": "#f07777",
-    "--err-soft": "#3a191b",
-    "--scrim": "rgba(0, 0, 0, 0.55)",
-    "--shadow": "0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 36px rgba(0, 0, 0, 0.5)",
-  },
-};
 
 /**
  * The ready-made themes, in the order the window shows them. Own names, no copies of known
@@ -272,7 +184,8 @@ export function hasSingleMode(theme: ThemeDefinition): boolean {
 
 /**
  * Every token of a theme in one version. Standard returns its exact values; the others are derived
- * from their colours, then fine-tuned values are laid on top where they keep the floor.
+ * from their colours, then fine-tuned values are laid on top where they keep the floor. A ready-made
+ * theme, a copy of it and "Wie mein HA" go the same way: the same colours give the same tokens.
  *
  * @returns The tokens and the fine values that were dropped for falling below the floor.
  */
