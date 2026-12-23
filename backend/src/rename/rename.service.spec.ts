@@ -590,4 +590,36 @@ describe("RenameService", () => {
       }),
     ).rejects.toMatchObject({ response: { message: "ENTRY_ID_TAKEN" } });
   });
+
+  it("has asked HA to change nothing when it refuses a new ID (the page relies on these three)", async () => {
+    const { service, ha } = setup(noVersions, [
+      {
+        platform: "group",
+        state: "on",
+        entityId: "light.outside",
+        name: "Outside",
+        configEntryId: "demo_group_outside",
+        attributes: { entity_id: ["light.terrace", "light.all_outside"] },
+      },
+    ]);
+    const call = jest.spyOn(ha, "call");
+    const refused = [
+      { entityId: "script.all_off", newEntityId: "script.All Off", message: "ENTRY_ID_INVALID" },
+      { entityId: "script.all_off", newEntityId: "script.good_night", message: "ENTRY_ID_TAKEN" },
+      { entityId: "light.outside", newEntityId: "light.all_outside", message: "ENTRY_ID_CIRCLE" },
+    ];
+
+    for (const { message, ...ids } of refused) {
+      await expect(service.rename({ ...ids, withReferences: true })).rejects.toMatchObject({
+        response: { message },
+      });
+    }
+
+    // The spy sees what the service asks HA: it read the home to check the new ID
+    expect(call).toHaveBeenCalled();
+    const changes = call.mock.calls.filter(
+      ([command]) => command.type === HA_COMMAND.entityRegistryUpdate,
+    );
+    expect(changes).toEqual([]);
+  });
 });
