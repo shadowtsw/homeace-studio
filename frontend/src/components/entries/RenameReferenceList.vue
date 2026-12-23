@@ -3,11 +3,8 @@
     <li v-for="row in rows" :key="row.entityId">
       <span>{{ row.name }}</span>
       <span class="rename-refs__counts">
-        <small v-if="row.reference?.isUnread" class="rename-refs__manual" data-rename-unread>
-          {{ t("renameId.manualUnread") }}
-        </small>
         <small
-          v-else-if="row.reference && !row.reference.isEditable && !row.reference.blueprint"
+          v-if="row.reference && !row.reference.isEditable && !row.reference.blueprint"
           class="rename-refs__manual"
         >
           {{
@@ -59,6 +56,7 @@ import { useEntriesStore } from "@/stores/entriesStore";
  * (Frage 3), unsaved edits that name the ID and get the new one with "Verweise" too.
  */
 const props = defineProps<{
+  /** Who names the ID; the flows HomeAce could not read are no rows (`RenameReferences`). */
   references: EntityReference[];
   /** How often unsaved edits name the ID, per entry (`useEntryDrafts.idCounts`). */
   draftCounts: Record<string, number>;

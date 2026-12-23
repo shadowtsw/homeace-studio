@@ -3835,7 +3835,8 @@ const ru: MessageSchema = {
       "В записи {names} остался старый ID: он указан в {blueprints}. Исправьте его там сами. | В записях {names} остался старый ID: он указан в {blueprints}. Исправьте его там сами. | В записях {names} остался старый ID: он указан в {blueprints}. Исправьте его там сами.",
     skippedBlueprintWhere: "проекте {names} | проектах {names} | проектах {names}",
     andMore: "{names} и ещё {count} | {names} и ещё {count} | {names} и ещё {count}",
-    manualUnread: "отключено и недоступно для чтения в HomeAce: проверьте сами",
+    searching: "Ссылки ещё ищутся.",
+    renamedCheck: "Переименовано в «{id}». Не все ссылки удалось исправить, проверьте их.",
   },
   visibility: {
     title: "Видимость и голос",

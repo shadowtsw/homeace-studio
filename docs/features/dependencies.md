@@ -39,8 +39,9 @@ index feeds the derived [areas](areas.md), the rename references and the disable
   as `unread`, and the tab says below "Wird benutzt von": "Nicht gelesen: „A“, „B“. Deaktivierte
   Automationen und Skripte außerhalb von automations.yaml / scripts.yaml gibt Home Assistant nicht
   heraus; ob sie das hier benutzen, bitte selbst prüfen." (`deps.unread`, in the place and look of the
-  dashboards hint). "Entity-ID ändern" lists them as rows that say "deaktiviert und für HomeAce nicht
-  lesbar: bitte selbst prüfen" (`isUnread`).
+  dashboards hint). "Entity-ID ändern" gets them among its references (`isUnread`, with `isFailed`
+  for a read that failed) and says the same line below its rows, not a row each (owner 23.12.;
+  before: one row per flow, "deaktiviert und für HomeAce nicht lesbar: bitte selbst prüfen").
   **"In no file" is only HA's answer "not found"** (0.17.3, counter-review of Session 154): a read of
   the file that failed (time limit, answer too large, an error of HA) is told apart, in
   `DisabledFlowFiles.filesOf` (`failed`, not kept, logged) and in the snapshot (`disabledFailed`).
@@ -52,8 +53,10 @@ index feeds the derived [areas](areas.md), the rename references and the disable
   **One hint for every list of users** (`components/dependencies/UnreadFlowsHint.vue`, the list from
   `snapshot/unread-flows.ts` `unreadFlowsOf`): this tab, the dialogs "Deaktivieren" and "Löschen" of
   entries and "Deaktivieren" of entities (below "Wird benutzt von", for the open entry:
-  `dependenciesStore.unreadOf`), and the check-up card "Unbenutzter Helfer" (below its rows, from
-  `GET /api/checkup` `unread`). The banner "Wird nirgends benutzt" on a helper and the dialog
+  `dependenciesStore.unreadOf`), the check-up card "Unbenutzter Helfer" (below its rows, from
+  `GET /api/checkup` `unread`), and the dialog "Entity-ID ändern" (below its rows under "Verweise",
+  from the references themselves, `components/entries/RenameReferences.vue`; with nothing else to
+  list it stands below "Kein Ablauf … benutzt diese ID."). The banner "Wird nirgends benutzt" on a helper and the dialog
   "Anzeigen als …" do not say it; the tab beside them does.
 - **Each file is read once and kept** (`editor/disabled-flow-files.ts`, 0.17.3): HA hands a file out
   one flow at a time and parses the whole file for each (measured on HA 2026.12.3 with 50 disabled

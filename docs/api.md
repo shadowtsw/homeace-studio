@@ -218,9 +218,10 @@ aliases that stands for the entity's own name: it is never shown and is kept whe
 `GET …/references` lists where the ID appears: automations and scripts (with how often, and
 `isEditable` when they live in automations.yaml / scripts.yaml), and scenes and groups that have it as a
 member. Flows HomeAce could not read (disabled in HA and in no file HA hands out, Fund 116, or HA did
-not hand the file out this time) are listed too, as
+not hand the file out this time, then with `isFailed: true`) are listed too, as
 `{ count: 0, isEditable: false, isUnread: true }`: nobody knows whether they name the ID, the
-dialog says "deaktiviert und für HomeAce nicht lesbar: bitte selbst prüfen", and a rename leaves them
+dialog names them in one line below its rows ("Nicht gelesen: „A“, „B“. …", the hint of every list of
+users, [features/dependencies.md](features/dependencies.md)), and a rename leaves them
 out of `updated` and `skipped`. Groups are old ones (`group.…`), group helpers and groups from YAML
 ([features/dependencies.md](features/dependencies.md#groups)); group helpers are `isEditable: true`
 (HomeAce Studio writes them, [features/helpers.md](features/helpers.md#group-helpers)), scenes and the

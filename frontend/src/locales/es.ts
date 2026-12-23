@@ -3816,7 +3816,9 @@ const es: MessageSchema = {
       "{names} todavía nombra el ID antiguo: está en {blueprints}. Cámbialo allí tú mismo. | {names} todavía nombran el ID antiguo: está en {blueprints}. Cámbialo allí tú mismo.",
     skippedBlueprintWhere: "el blueprint {names} | los blueprints {names}",
     andMore: "{names} y uno más | {names} y {count} más",
-    manualUnread: "desactivado y no legible para HomeAce: compruébalo tú mismo",
+    searching: "Todavía se están buscando las referencias.",
+    renamedCheck:
+      "Renombrado a “{id}”. No se pudieron actualizar todas las referencias; compruébalas.",
   },
   visibility: {
     title: "Visibilidad y voz",

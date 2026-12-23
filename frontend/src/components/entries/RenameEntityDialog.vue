@@ -35,29 +35,12 @@
 
     <section class="rename__box">
       <h3><span class="mdi mdi-swap-horizontal" />{{ t("renameId.references") }}</h3>
-      <p v-if="references === null" class="rename__muted">{{ t("renameId.loading") }}</p>
-      <p v-else-if="references.length === 0 && !hasDrafts" class="rename__muted">
-        {{ t("renameId.none") }}
-      </p>
-      <template v-else>
-        <label v-if="editableCount > 0 || hasDrafts" class="rename__check">
-          <input v-model="withReferences" type="checkbox" :disabled="isBusy" />
-          {{
-            editableCount > 0
-              ? t(
-                  "renameId.withReferences",
-                  { count: editablePlaces, where: editableWhere },
-                  editablePlaces,
-                )
-              : t("renameId.withDrafts")
-          }}
-        </label>
-        <RenameReferenceList
-          :references="references"
-          :draft-counts="draftCounts"
-          :is-rewriting="withReferences"
-        />
-      </template>
+      <RenameReferences
+        v-model:with-references="withReferences"
+        :references="references"
+        :draft-counts="draftCounts"
+        :is-busy="isBusy"
+      />
     </section>
 
     <section class="rename__box">
@@ -69,7 +52,7 @@
     </section>
 
     <template #buttons>
-      <MissingNote :labels="required.openLabels.value" />
+      <MissingNote :labels="required.openLabels.value" :reason="searching.shown.value" />
       <button class="btn" type="button" :disabled="isBusy" @click="emit('cancel')">
         {{ t("common.cancel") }}
       </button>
@@ -80,6 +63,7 @@
         :disabled="isBusy"
         :aria-disabled="!canSave || undefined"
         :aria-busy="isBusy"
+        :title="searching.reason.value ?? undefined"
       >
         {{ isBusy ? t("renameId.running") : t("renameId.confirm") }}
       </button>
@@ -94,6 +78,7 @@ import { useI18n } from "vue-i18n";
 import DialogFrame from "@/components/common/DialogFrame.vue";
 import FormField from "@/components/common/FormField.vue";
 import MissingNote from "@/components/common/MissingNote.vue";
+import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import { useHeldWhileBusy } from "@/composables/forms/useHeldWhileBusy";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
@@ -101,7 +86,7 @@ import { fetchReferences, type EntityReference } from "@/services/renameService"
 import type { RenameTarget } from "@/types/entry";
 import { domainOf, OBJECT_ID_PATTERN, objectIdOf } from "@/utils/entities/entityId";
 
-import RenameReferenceList from "./RenameReferenceList.vue";
+import RenameReferences from "./RenameReferences.vue";
 
 /** "Entity-ID ändern": the new ID, and which flows and group helpers are rewritten with it. */
 const props = defineProps<{
@@ -118,9 +103,6 @@ const emit = defineEmits<{
   confirm: [newEntityId: string, withReferences: boolean];
 }>();
 
-/** A group helper among the references (the backend's kind). */
-const GROUP_KIND = "group";
-
 const { t } = useI18n();
 const input = useTemplateRef("input");
 
@@ -130,7 +112,6 @@ const withReferences = ref(true);
 const references = ref<EntityReference[] | null>(null);
 /** Unsaved edits that name the ID get the new one too (Frage 3); named in the list before the click. */
 const draftCounts = useEntryDrafts().idCounts(props.entry.entityId);
-const hasDrafts = Object.keys(draftCounts).length > 0;
 
 onMounted(async () => {
   input.value?.focus();
@@ -143,18 +124,6 @@ onMounted(async () => {
 });
 
 const newEntityId = computed(() => `${domain}.${objectId.value.trim()}`);
-const editable = computed(() => (references.value ?? []).filter((item) => item.isEditable));
-const editableCount = computed(() => editable.value.length);
-/** "2 Abläufen und 1 Gruppe": groups are rewritten like flows, counted apart. */
-const editableWhere = computed(() => {
-  const groups = editable.value.filter((item) => item.kind === GROUP_KIND).length;
-  const flows = editableCount.value - groups;
-  const inFlows = t("renameId.inFlows", { count: flows }, flows);
-  const inGroups = t("renameId.inGroups", { count: groups }, groups);
-  if (flows && groups) return t("renameId.inBoth", { flows: inFlows, groups: inGroups });
-  return groups ? inGroups : inFlows;
-});
-const editablePlaces = computed(() => editable.value.reduce((sum, item) => sum + item.count, 0));
 
 /** The new ID is required: "*", and marked on a click while empty. */
 const required = useRequiredFields(() => [
@@ -178,19 +147,26 @@ const liveProblem = computed(() => {
 });
 /** While the rename runs the verdict from the click stays: HA reports our own new ID before we close. */
 const problem = useHeldWhileBusy({ live: () => liveProblem.value, isBusy: () => props.isBusy });
+/**
+ * Nothing is renamed before the dialog could say who names the ID: until then the button says why
+ * it waits, as its tooltip and next to it on a click (`useBlockedReason`).
+ */
+const searching = useBlockedReason(() =>
+  references.value === null ? t("renameId.searching") : null,
+);
 const canSave = computed(
   () =>
     required.isComplete.value &&
     !problem.value &&
     newEntityId.value !== props.entry.entityId &&
-    references.value !== null,
+    !searching.isBlocked.value,
 );
 
 function submit(): void {
   if (props.isBusy || !required.check()) return;
   // A wrong or taken ID is already named below the field; an unchanged one needs nothing.
   if (!canSave.value) {
-    input.value?.focus();
+    searching.run(() => input.value?.focus());
     return;
   }
   emit("confirm", newEntityId.value, withReferences.value);
@@ -227,18 +203,6 @@ function submit(): void {
   gap: 6px;
   margin: 0 0 8px;
   font-size: 14px;
-}
-
-.rename__muted {
-  margin: 0;
-  color: var(--muted);
-}
-
-.rename__check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
 }
 
 .rename__notes {
