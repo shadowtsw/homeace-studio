@@ -244,7 +244,13 @@ Ersetzen nicht mehr." (warning, also when the place only got another key) and, q
 version dialog, "„Wort“: der eigene Wert hier hat in der neuen Fassung keine Wirkung mehr" for a plain
 value. Hints without a lock, never "Passt" beside them. The words are built in
 `composables/blueprints/useReplaceHints.ts`. When HomeAce cannot read the blueprint so far, it cannot
-tell a place from a value: everything is then said as a value, by its key.
+tell a place from a value, and it does not know which trigger IDs own steps ask for (`lostAsks` is
+never there then). The plan says so per row (`isOldUnread`), and the row does (0.17.3, counter-review
+of Session 154, Fund 5; before, lost own steps were a grey "keine Wirkung mehr" under their key and
+lost trigger IDs were not said at all): "HomeAce kann die bisherige Datei nicht lesen: Ob eigene
+Schritte hier nach dem Ersetzen noch laufen, bitte selbst prüfen." (warning, `replaceOldUnread`),
+and what goes is still said as a value by its key, but as a warning: it may be own steps. Such a row
+is never "Passt".
 **The rows are everyone on the file** (`usersOnFile`, like the list's count): also automations that
 stand still or are disabled in HA. HA does not name those as users, so before 0.17.3 such a row was
 there while "Wird geprüft …" and gone with HA's answer, and a disabled automation that would lack

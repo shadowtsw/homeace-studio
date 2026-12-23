@@ -2812,6 +2812,8 @@ const fr: MessageSchema = {
       replaceLostSteps:
         "{names} : la nouvelle version n’a plus les étapes propres ici, elles ne s’exécutent plus après le remplacement.",
       replaceUnused: "{names} : la valeur propre ici n’a plus d’effet dans la nouvelle version",
+      replaceOldUnread:
+        "HomeAce ne peut pas lire le fichier actuel : vérifiez vous-même si les étapes propres ici s’exécutent encore après le remplacement.",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {

@@ -2793,6 +2793,9 @@ export default {
       replaceLostSteps:
         "{names}: die eigenen Schritte hier gibt es in der neuen Fassung nicht mehr, sie laufen nach dem Ersetzen nicht mehr.",
       replaceUnused: "{names}: der eigene Wert hier hat in der neuen Fassung keine Wirkung mehr",
+      /** The blueprint so far cannot be read: places for own steps and their trigger IDs are not known. */
+      replaceOldUnread:
+        "HomeAce kann die bisherige Datei nicht lesen: Ob eigene Schritte hier nach dem Ersetzen noch laufen, bitte selbst prüfen.",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {

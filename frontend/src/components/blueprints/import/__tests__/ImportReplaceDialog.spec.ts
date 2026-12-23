@@ -197,6 +197,30 @@ describe("„Bisherige ersetzen …“ asks HA about each automation first (0.17
     );
   });
 
+  // Fund 5 of the counter-review of Session 154: lost own steps were said quietly as a value
+  // "without effect", and lost trigger IDs not at all
+  it("says when HomeAce cannot read the blueprint so far, and a value that goes is a warning then", async () => {
+    const rows: ReplaceRow[] = [
+      { ...ROWS[2]!, isOldUnread: true, unused: [{ key: "then", name: "then", isPlace: false }] },
+    ];
+    setup(rows);
+    await flushPromises();
+
+    const hints = [
+      ...document.querySelectorAll(
+        `[data-import-replace-row="automation.kueche"] [data-import-replace-hint]`,
+      ),
+    ].map((hint) => [hint.getAttribute("data-import-replace-hint"), hint.textContent?.trim()]);
+    expect(hints).toEqual([
+      [
+        "warn",
+        "HomeAce kann die bisherige Datei nicht lesen: Ob eigene Schritte hier nach dem Ersetzen noch laufen, bitte selbst prüfen.",
+      ],
+      ["warn", "„then“: der eigene Wert hier hat in der neuen Fassung keine Wirkung mehr"],
+    ]);
+    expect(confirm()?.disabled).toBe(false);
+  });
+
   it("HA silent: it says so; replacing asks HA again itself", async () => {
     setup(new Error("gone"));
     await flushPromises();

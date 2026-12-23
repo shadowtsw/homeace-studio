@@ -2770,6 +2770,8 @@ const es: MessageSchema = {
       replaceLostSteps:
         "{names}: la nueva versión ya no tiene los pasos propios de aquí, así que dejan de ejecutarse tras reemplazar.",
       replaceUnused: "{names}: el valor propio de aquí ya no tiene efecto en la nueva versión",
+      replaceOldUnread:
+        "HomeAce no puede leer el archivo actual: comprueba tú mismo si los pasos propios de aquí siguen ejecutándose tras reemplazar.",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {

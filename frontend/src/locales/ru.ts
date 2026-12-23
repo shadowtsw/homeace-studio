@@ -2774,6 +2774,8 @@ const ru: MessageSchema = {
       replaceLostSteps:
         "{names}: в новой версии больше нет своих шагов отсюда, после замены они больше не выполняются.",
       replaceUnused: "{names}: своё значение здесь в новой версии больше не действует",
+      replaceOldUnread:
+        "HomeAce не может прочитать текущий файл: проверьте сами, выполняются ли свои шаги здесь после замены.",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {

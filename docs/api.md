@@ -1344,7 +1344,7 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   still and is not in `allowStill` (entity IDs, at most 1,000) refuses the whole replace with
   `409 BLUEPRINT_REPLACE_STILL` (`params.entityId`); `503 BLUEPRINT_NOT_CHECKED` when HA does not answer.
 - `POST /api/blueprints/import/plan` `{ text, path }` →
-  `[{ entityId, missing, refusal, why?, lostAsks?, unused? }]`:
+  `[{ entityId, missing, refusal, why?, lostAsks?, unused?, isOldUnread? }]`:
   what replacing the blueprint at `path` with this text does to each automation on it (0.17.3, Fund 82).
   `missing`: required inputs of the new text it has no value for (by key); `refusal`: HA's reason it would
   not load it (`validate_config` and HomeAce's own rules, `why` as in `/own/plan`), else `null`. `lostAsks`
@@ -1353,7 +1353,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   `allowStill`. `unused` (`[{ key, name, isPlace }]`): own values for inputs the new text no longer has
   (gone or under another key), with the name the blueprint at `path` gives them now (the key when
   HomeAce cannot read that file); `isPlace` for a place for own steps, which never run again. Empty
-  values are left out; a hint like `lostAsks`. The automations are everyone on the file
+  values are left out; a hint like `lostAsks`. `isOldUnread: true` when HomeAce cannot read the
+  blueprint at `path` as it is now: `lostAsks` is never there then and `isPlace` always false, because
+  nobody knows; the dialog says that in the row and shows `unused` as a warning (0.17.3). The automations are everyone on the file
   (`usersOnFile`), also those that stand still or are disabled in HA, which HA does not name as users. `[]` when nothing is at `path`. Saves nothing;
   `422 BLUEPRINT_REFUSED`, `503 BLUEPRINT_NOT_CHECKED`.
 - `DELETE /api/blueprints?domain&path` (`BLUEPRINT_DELETED`); `409 BLUEPRINT_IN_USE` while an automation
