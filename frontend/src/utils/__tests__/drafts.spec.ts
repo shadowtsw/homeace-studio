@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { copyIn, dropFrom, keepIn, moveIn, type Draft } from "../drafts";
+import { copyIn, dropFrom, isSameConfig, keepIn, moveIn, type Draft } from "../drafts";
 
 type Settings = { state: string };
 
@@ -54,6 +54,26 @@ describe("keepIn", () => {
     value.state = "changed later";
 
     expect(drafts["sensor.a"]?.value).toEqual({ state: "new" });
+  });
+});
+
+describe("isSameConfig", () => {
+  it("does not count the order of keys, at any depth", () => {
+    const first = { alias: "A", actions: [{ delay: 1, alias: "wait" }], mode: "single" };
+    const second = { mode: "single", alias: "A", actions: [{ alias: "wait", delay: 1 }] };
+
+    expect(isSameConfig(first, second)).toBe(true);
+  });
+
+  it("counts the order of a list, a value and a key more", () => {
+    expect(isSameConfig({ actions: [1, 2] }, { actions: [2, 1] })).toBe(false);
+    expect(isSameConfig({ alias: "A" }, { alias: "B" })).toBe(false);
+    expect(isSameConfig({ alias: "A" }, { alias: "A", mode: "single" })).toBe(false);
+    expect(isSameConfig({ alias: "A" }, { alias: "A", mode: null })).toBe(false);
+  });
+
+  it("takes a key set to undefined as missing", () => {
+    expect(isSameConfig({ alias: "A", mode: undefined }, { alias: "A" })).toBe(true);
   });
 });
 

@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 
 import type { HaConnectionService, HaSubscribeOptions } from "../ha/ha-connection.service";
+import { HaUnreachableError } from "../ha/ha-unreachable.error";
 import { MemoryVersionsRepository } from "./repositories/memory-versions.repository";
 import type { VersionTargetRepository } from "./repositories/version-target.repository";
 import { MAX_NAMED_VERSIONS, RELOAD_SETTLE_MS } from "./versions.constants";
@@ -101,6 +102,21 @@ describe("VersionsService", () => {
       config: { brightness: 60 },
     });
     expect(view.openVersionId).toBe(view.versions.at(-1)?.id);
+  });
+
+  it("a lost Home Assistant only costs the version, and is passed on where the caller asks for it", async () => {
+    const { service, target } = setup();
+    const gone = new HaUnreachableError("Home Assistant is not connected");
+    jest.spyOn(target, "loadStoredConfig").mockRejectedValue(gone);
+
+    expect(await service.recordSaved({ entityId: FLUR.entityId })).toBe(false);
+    await expect(
+      service.recordSaved({ entityId: FLUR.entityId, whenHaAway: "throw" }),
+    ).rejects.toBe(gone);
+
+    // Anything else is a version that failed, also for that caller
+    jest.spyOn(target, "loadStoredConfig").mockRejectedValue(new Error("not the answer expected"));
+    expect(await service.recordSaved({ entityId: FLUR.entityId, whenHaAway: "throw" })).toBe(false);
   });
 
   it("does not call HomeAce Studio's own save a change from outside", async () => {

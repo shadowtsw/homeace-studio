@@ -2774,6 +2774,8 @@ const ru: MessageSchema = {
       replaceLostSteps:
         "{names}: в новой версии больше нет своих шагов отсюда, после замены они больше не выполняются.",
       replaceUnused: "{names}: своё значение здесь в новой версии больше не действует",
+      replaceOldUnread:
+        "HomeAce не может прочитать текущий файл: проверьте сами, выполняются ли свои шаги здесь после замены.",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {
@@ -3822,7 +3824,8 @@ const ru: MessageSchema = {
     skippedUnreachable:
       "В записи {names} остался старый ID: Home Assistant был уже недоступен. Исправьте его сами. | В записях {names} остался старый ID: Home Assistant был уже недоступен. Исправьте его сами. | В записях {names} остался старый ID: Home Assistant был уже недоступен. Исправьте его сами.",
     skippedBlueprint:
-      "В записи {names} остался старый ID: он указан в проекте {blueprints}. Исправьте его там сами. | В записях {names} остался старый ID: он указан в проекте {blueprints}. Исправьте его там сами. | В записях {names} остался старый ID: он указан в проекте {blueprints}. Исправьте его там сами.",
+      "В записи {names} остался старый ID: он указан в {blueprints}. Исправьте его там сами. | В записях {names} остался старый ID: он указан в {blueprints}. Исправьте его там сами. | В записях {names} остался старый ID: он указан в {blueprints}. Исправьте его там сами.",
+    skippedBlueprintWhere: "проекте {names} | проектах {names} | проектах {names}",
     andMore: "{names} и ещё {count} | {names} и ещё {count} | {names} и ещё {count}",
     manualUnread: "отключено и недоступно для чтения в HomeAce: проверьте сами",
   },
@@ -4023,6 +4026,8 @@ const ru: MessageSchema = {
     unread:
       "Не прочитано: {names}. Home Assistant не выдаёт отключённые автоматизации и скрипты вне automations.yaml / scripts.yaml; проверьте сами, используют ли они это.",
     unreadMore: "{names} и ещё {count} | {names} и ещё {count} | {names} и ещё {count}",
+    readFailed:
+      "Не прочитано: {names}. Home Assistant не ответил вовремя или сообщил об ошибке при чтении; проверьте сами, используют ли они это.",
   },
   toast: {
     storedTracesFailed: "Создано, но число хранимых запусков задать не удалось.",

@@ -2743,6 +2743,8 @@ const en: MessageSchema = {
       replaceLostSteps:
         "{names}: the new version no longer has the own steps here, so they no longer run after replacing.",
       replaceUnused: "{names}: the own value here has no effect any more in the new version",
+      replaceOldUnread:
+        "HomeAce cannot read the current file: please check yourself whether own steps here still run after replacing.",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {
@@ -3761,7 +3763,8 @@ const en: MessageSchema = {
     skippedUnreachable:
       "{names} still names the old ID: Home Assistant could no longer be reached. Please change it yourself. | {names} still name the old ID: Home Assistant could no longer be reached. Please change them yourself.",
     skippedBlueprint:
-      "{names} still names the old ID: it is in the blueprint {blueprints}. Please change it there yourself. | {names} still name the old ID: it is in the blueprint {blueprints}. Please change it there yourself.",
+      "{names} still names the old ID: it is in {blueprints}. Please change it there yourself. | {names} still name the old ID: it is in {blueprints}. Please change it there yourself.",
+    skippedBlueprintWhere: "the blueprint {names} | the blueprints {names}",
     andMore: "{names} and one more | {names} and {count} more",
     manualUnread: "disabled and not readable for HomeAce: please check it yourself",
   },
@@ -3956,6 +3959,8 @@ const en: MessageSchema = {
     unread:
       "Not read: {names}. Home Assistant does not hand out disabled automations and scripts outside automations.yaml / scripts.yaml; please check yourself whether they use this.",
     unreadMore: "{names} and one more | {names} and {count} more",
+    readFailed:
+      "Not read: {names}. Home Assistant did not answer in time or reported an error while reading them; please check yourself whether they use this.",
   },
   toast: {
     storedTracesFailed: "Created, but the number of kept runs could not be set.",

@@ -244,7 +244,13 @@ Ersetzen nicht mehr." (warning, also when the place only got another key) and, q
 version dialog, "„Wort“: der eigene Wert hier hat in der neuen Fassung keine Wirkung mehr" for a plain
 value. Hints without a lock, never "Passt" beside them. The words are built in
 `composables/blueprints/useReplaceHints.ts`. When HomeAce cannot read the blueprint so far, it cannot
-tell a place from a value: everything is then said as a value, by its key.
+tell a place from a value, and it does not know which trigger IDs own steps ask for (`lostAsks` is
+never there then). The plan says so per row (`isOldUnread`), and the row does (0.17.3, counter-review
+of Session 154, Fund 5; before, lost own steps were a grey "keine Wirkung mehr" under their key and
+lost trigger IDs were not said at all): "HomeAce kann die bisherige Datei nicht lesen: Ob eigene
+Schritte hier nach dem Ersetzen noch laufen, bitte selbst prüfen." (warning, `replaceOldUnread`),
+and what goes is still said as a value by its key, but as a warning: it may be own steps. Such a row
+is never "Passt".
 **The rows are everyone on the file** (`usersOnFile`, like the list's count): also automations that
 stand still or are disabled in HA. HA does not name those as users, so before 0.17.3 such a row was
 there while "Wird geprüft …" and gone with HA's answer, and a disabled automation that would lack
@@ -307,7 +313,9 @@ helper while it saves"), so an old value shown again never goes back to HA with 
 When HA's stored `input` differs (key order aside), `changeValues` writes nothing and answers `409
 FLOW_CHANGED_IN_HA`; the page loads HA's values quietly, the edits stay, and the save line says
 `save.remoteChanged` ("Inzwischen in Home Assistant geändert. Speichern überschreibt das.") instead of
-a toast. The next save sends HA's values as `base` and overwrites on purpose. The same note shows
+a toast. Values that do not pass the check answer the same way while HA's differ (the page reads HA's
+first); HA being away or too slow during that check stays what it is (`HA_UNREACHABLE…`, `HA_TIMEOUT`),
+it is no change by someone else. The next save sends HA's values as `base` and overwrites on purpose. The same note shows
 before the click when the page loaded HA's newer values onto a kept draft. "Wert eintragen …" (the
 move, `POST …/flows/:entityId/move`) sends the same `base` since the rest of Fund 65 (0.17.3):
 `moveFlow` refuses the same way before anything moves, `blueprintVersionsStore.finishFilling` throws

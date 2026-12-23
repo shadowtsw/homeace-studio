@@ -15,6 +15,8 @@ import type { EditorService } from "../editor/editor.service";
 import { FlowWriteGate } from "../editor/flow-write-gate";
 import type { FlowsService } from "../editor/flows.service";
 import type { EntriesService } from "../entries/entries.service";
+import { HaTimeoutError } from "../ha/ha-timeout.error";
+import { HaUnreachableError } from "../ha/ha-unreachable.error";
 import { HA_COMMAND, HA_REST_PATH } from "../ha/ha.constants";
 import type { HaEntityRegistryEntry } from "../ha/ha.types";
 import { HomeFactsService } from "../lookups/home-facts.service";
@@ -407,6 +409,30 @@ describe("BlueprintFlowsService", () => {
     expect(refused).toBeInstanceOf(ConflictException);
     expect(editor.saveBlueprintInput).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["away", new HaUnreachableError("Home Assistant is not connected")],
+    ["too slow", new HaTimeoutError("the home")],
+  ])(
+    "values changed in HA, and HA %s while checking: that is said, not a change",
+    async (_, gone) => {
+      const { service, editor } = setup();
+      const inHa = { motion: MOTION, light: LIGHT, wait: 30 };
+      editor.getBlueprintUse.mockResolvedValue({ kind: "automation", path: PATH, input: inHa });
+      jest.spyOn(service, "checkValues").mockRejectedValue(gone);
+
+      const failed = await errorOf(
+        service.changeValues({
+          entityId: "automation.terrace",
+          values: { ...inHa, wait: 45 },
+          base: { ...inHa, wait: 20 },
+        }),
+      );
+
+      expect(failed).toBe(gone);
+      expect(editor.saveBlueprintInput).not.toHaveBeenCalled();
+    },
+  );
 
   it("checks the descriptions of own steps in a place again; HA's own and the blueprint's stay (finding 11)", async () => {
     const { service, editor, flows } = setup();

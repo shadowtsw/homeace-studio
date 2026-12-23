@@ -21,6 +21,15 @@ export type Toast = {
   action?: ToastAction;
 };
 
+export type ToastOptions = Omit<Toast, "id" | "tone"> & {
+  tone?: ToastTone;
+  /**
+   * Stays as long as one with a button: it names things the user has to find afterwards and that
+   * stand nowhere else (the entries still on the old ID after "Entity-ID ändern").
+   */
+  isLong?: boolean;
+};
+
 /** Errors stay a bit longer, because they usually need reading. */
 const TOAST_DURATION_MS: Record<ToastTone, number> = { success: 3200, error: 6000, info: 5000 };
 const UNDO_DURATION_MS = 6500;
@@ -32,19 +41,7 @@ export const useToastStore = defineStore("toast", () => {
   let nextId = 1;
 
   /** Answers the message's ID, for `dismiss`. */
-  function show({
-    text,
-    detail,
-    tone = "success",
-    undo,
-    action,
-  }: {
-    text: string;
-    detail?: string;
-    tone?: ToastTone;
-    undo?: () => void;
-    action?: ToastAction;
-  }): number {
+  function show({ text, detail, tone = "success", undo, action, isLong }: ToastOptions): number {
     // The same words twice at once say nothing new (e.g. several requests that got no answer). With
     // "Rückgängig" they do: each takes back its own (two blocks deleted one after the other)
     const same = toasts.value.find((toast) => toast.text === text && toast.tone === tone);
@@ -55,7 +52,7 @@ export const useToastStore = defineStore("toast", () => {
       ...toasts.value,
       { id, text, ...(detail ? { detail } : {}), tone, undo, action },
     ];
-    setTimeout(() => dismiss(id), durationOf({ tone, detail, undo, action }));
+    setTimeout(() => dismiss(id), durationOf({ tone, detail, undo, action, isLong }));
     return id;
   }
 
@@ -71,13 +68,9 @@ function durationOf({
   detail,
   undo,
   action,
-}: {
-  tone: ToastTone;
-  detail?: string;
-  undo?: () => void;
-  action?: ToastAction;
-}): number {
-  if (action) return ACTION_DURATION_MS;
+  isLong,
+}: Omit<ToastOptions, "text"> & { tone: ToastTone }): number {
+  if (action || isLong) return ACTION_DURATION_MS;
 
   // A second line needs reading, like a toast with "Rückgängig"
   return undo || detail ? UNDO_DURATION_MS : TOAST_DURATION_MS[tone];

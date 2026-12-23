@@ -42,7 +42,7 @@ export class FlowSetUp {
    * then, and what HA did not do is in the answer (`pending`), for the user to read.
    *
    * @returns null when there was nothing to do: no automation or script, still disabled, or set up
-   *   already.
+   *   already. When HA fails before it said so, it is `pending`: nobody knows then.
    */
   async afterEnabled(entityId: string): Promise<FlowSetUpResult | null> {
     return (await this.afterEnabledMany([entityId])).get(entityId) ?? null;
@@ -66,9 +66,10 @@ export class FlowSetUp {
     });
     if (flows.length === 0) return results;
 
-    let open: OpenFlow[] = [];
+    let isKnown = false;
     try {
-      open = await this.notSetUp(flows);
+      const open = await this.notSetUp(flows);
+      isKnown = true;
       // Whatever goes wrong from here on: these are enabled and HA has not set them up
       for (const flow of open) results.set(flow.entityId, FLOW_SET_UP.pending);
 
@@ -78,12 +79,15 @@ export class FlowSetUp {
       await this.waitFor({ flows: reloaded, results });
     } catch (error) {
       this.logger.warn(`Enabled, but HA did not answer while setting up: ${String(error)}`);
+      // HA failed before it said which ones it has not set up: any of them may be open, and
+      // "nothing to do" would be a toast less for an entry that cannot run yet
+      if (!isKnown) for (const flow of flows) results.set(flow.entityId, FLOW_SET_UP.pending);
     }
 
-    const left = open.filter((flow) => results.get(flow.entityId) === FLOW_SET_UP.pending);
+    const left = flows.filter((flow) => results.get(flow.entityId) === FLOW_SET_UP.pending);
     if (left.length > 0) {
       const names = left.map((flow) => flow.entityId).join(", ");
-      this.logger.warn(`Enabled, but HA has not set up after reloading: ${names}`);
+      this.logger.warn(`Enabled, but HA has not set up: ${names}`);
     }
     return results;
   }

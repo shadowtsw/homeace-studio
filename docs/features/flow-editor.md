@@ -272,6 +272,9 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   `hasRemoteChange` shows a note in the save footer. Saving then overwrites the version the footer showed.
   No note when HA holds exactly what the edits would save (0.17.3): that is the own save whose answer was
   lost, read again once HA is back; the edits stay, the next save sends the old `base` and goes through.
+  Both comparisons leave the order of the keys out, like the server's (`isSameConfig` in `utils/drafts.ts`):
+  HA writes a flow's head in its own order, so a first description or first condition comes back at another
+  place than the edits have it.
 - **A popover open while HA changes the flow** (0.17.3, Fund 69): without a draft the refresh replaces the
   blocks under an open value window or menu, and its change goes to a place (a path), not to a block: a
   block put in front in HA would move another one there. So "Übernehmen", a pick in a menu (the ⋮ of a

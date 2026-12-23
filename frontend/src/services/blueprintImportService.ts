@@ -22,6 +22,11 @@ export type ReplaceRow = {
    * a place for own steps, which never run again. `name`: what the blueprint so far calls it. A hint.
    */
   unused?: { key: string; name: string; isPlace: boolean }[];
+  /**
+   * HomeAce cannot read the blueprint so far: nobody knows which own value is a place for own steps
+   * and which trigger IDs they ask for (`lostAsks` is never there then, `unused` names keys).
+   */
+  isOldUnread?: true;
 };
 
 /** Stands still after replacing: a value is missing or HA would not load it. */

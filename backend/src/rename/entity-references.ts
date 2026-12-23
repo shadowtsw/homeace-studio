@@ -95,7 +95,8 @@ export class EntityReferences {
       });
     }
 
-    for (const flowId of snapshot.disabledUnread) {
+    // Not read: in no file HA hands out, or HA did not hand the file out this time
+    for (const flowId of [...snapshot.disabledUnread, ...snapshot.disabledFailed]) {
       if (flowId === entityId) continue;
       const kind = flowId.split(".")[0] ?? "";
       const unread = { count: 0, isEditable: false, isUnread: true as const };

@@ -47,9 +47,14 @@ export type HomeSnapshot = {
   /**
    * The automations and scripts disabled in HA that no file HA hands out has (a package, another
    * YAML file; 0.17.3, Fund 116), by entity ID: HomeAce cannot read what they use. Who lists users
-   * says so instead of leaving them out without a word.
+   * says so instead of leaving them out without a word (`unreadFlowsOf`).
    */
   disabledUnread: readonly string[];
+  /**
+   * Those whose file HA did not hand out this time (time limit, answer too large, an error of HA):
+   * not read either, but not "in no file"; only HA's answer "not found" says that.
+   */
+  disabledFailed: readonly string[];
   /** Newest run of every automation and script HA kept runs of, by entity ID. */
   lastRuns: ReadonlyMap<string, LastRun>;
 };
@@ -199,6 +204,10 @@ export class HomeSnapshotService implements OnModuleInit {
       disabledStored: disabled.stored,
       disabledUnread: flows
         .filter((flow) => isDisabled(flow) && !disabled.stored.has(flow.entityId))
+        .filter((flow) => !disabled.failed.has(flow.entityId))
+        .map((flow) => flow.entityId),
+      disabledFailed: flows
+        .filter((flow) => isDisabled(flow) && disabled.failed.has(flow.entityId))
         .map((flow) => flow.entityId),
       lastRuns: lastRunsOf({ traces, registry }),
     };
@@ -208,13 +217,14 @@ export class HomeSnapshotService implements OnModuleInit {
    * The flows disabled in HA: as their files have them (kept while the files stay as they are, see
    * `DisabledFlowFiles`), and as HA would run them (a blueprint filled in with its values; where HA
    * cannot fill it, the stored one). One whose file does not have it (a package, another YAML
-   * file) is left out.
+   * file) is left out; one HA did not hand out is in `failed`.
    */
   private async readDisabled(registry: readonly HaEntityRegistryEntry[]): Promise<{
     stored: Map<string, Record<string, unknown>>;
     shown: Map<string, unknown>;
+    failed: ReadonlySet<string>;
   }> {
-    const stored = await this.disabledFiles.storedOf(registry);
+    const { stored, failed } = await this.disabledFiles.filesOf(registry);
     const shown = await Promise.all(
       [...stored].map(async ([entityId, config]) => {
         const kind = entityId.startsWith(`${FLOW_KIND.script}.`)
@@ -225,7 +235,7 @@ export class HomeSnapshotService implements OnModuleInit {
       }),
     );
 
-    return { stored, shown: new Map(shown) };
+    return { stored, shown: new Map(shown), failed: new Set(failed) };
   }
 
   /** The runs of every automation and script; HA lists them one domain at a time. */

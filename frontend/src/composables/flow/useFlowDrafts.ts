@@ -7,6 +7,7 @@ import {
   copyIn,
   dropFrom,
   idCountsIn,
+  isSameConfig,
   isSameData,
   keepIn,
   moveIn,
@@ -55,14 +56,15 @@ export function useFlowDrafts({ flow }: { flow: Readonly<Ref<Flow | null>> }) {
   /**
    * HA has another config than when the edits started, and not the one they would save: after a
    * save whose answer was lost (HA away for a moment) HA holds exactly these edits, nobody else
-   * changed anything, and the next save goes through (`refuseIfChangedInHa`, 0.17.3).
+   * changed anything, and the next save goes through (`refuseIfChangedInHa`, 0.17.3). Compared
+   * like the server does, without the order of the keys: HA writes a flow's head in its own order.
    */
   const hasRemoteChange = computed(() => {
     const draft = openDraft.value;
     if (draft === undefined || flow.value === null) return false;
 
     const inHaNow = flow.value.config;
-    return !isSameData(draft.base, inHaNow) && !isSameData(draft.value, inHaNow);
+    return !isSameConfig(draft.base, inHaNow) && !isSameConfig(draft.value, inHaNow);
   });
   /** Entries with unsaved edits, for the dot in the list. */
   const unsavedIds = computed(() => new Set(Object.keys(drafts.value)));

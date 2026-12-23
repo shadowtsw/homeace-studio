@@ -17,6 +17,7 @@ import { apiError } from "src/common/api/api-response";
 import { forEachLimited } from "src/common/utils/for-each-limited";
 import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
+import { isHaAway } from "../ha/ha-away";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { numberNotExact } from "../ha/ha-rest.service";
 import type { HaEvent } from "../ha/ha.types";
@@ -53,6 +54,7 @@ import {
   VERSION_SOURCE,
   type DeletedWhere,
   type EntityRename,
+  type RecordSavedOptions,
   type VersionKind,
   type Version,
   type VersionHistory,
@@ -151,14 +153,9 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
    * differs from what the next compare reads. Never throws; a failure only costs the version.
    *
    * @returns Whether the versions hold that state now; false for an entry that keeps none.
+   * @throws only with `whenHaAway: "throw"`: HA being away or too slow, which is no failed version.
    */
-  async recordSaved({
-    entityId,
-    user,
-  }: {
-    entityId: string;
-    user?: VersionUser;
-  }): Promise<boolean> {
+  async recordSaved({ entityId, user, whenHaAway }: RecordSavedOptions): Promise<boolean> {
     try {
       const ref = await this.target.resolveRef(entityId);
       if (!ref) return false;
@@ -181,6 +178,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
       });
       return true;
     } catch (error) {
+      if (whenHaAway === "throw" && isHaAway(error)) throw error;
       this.logger.warn(`No version for ${entityId}: ${String(error)}`);
       return false;
     }

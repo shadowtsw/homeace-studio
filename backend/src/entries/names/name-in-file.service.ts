@@ -13,6 +13,7 @@ import type { HelperRepository } from "../../helpers/repositories/helper.reposit
 import type { SceneRepository } from "../../scenes/repositories/scene.repository";
 import { SCENE_REPOSITORY } from "../../scenes/scenes.constants";
 import { keepVersionBefore } from "../../versions/version-before";
+import type { RecordSavedOptions } from "../../versions/versions.model";
 import { VersionsService } from "../../versions/versions.service";
 import { ENTRY_KIND, type Entry } from "../entry.model";
 import {
@@ -54,8 +55,10 @@ type WriteOptions = { entry: NameEntry; name: string };
 type Located = {
   file: FileName;
   save: ((name: string) => Promise<void>) | null;
-  keepBefore?: () => Promise<boolean>;
+  keepBefore?: (whenHaAway?: WhenHaAway) => Promise<boolean>;
 };
+
+type WhenHaAway = RecordSavedOptions["whenHaAway"];
 
 const textOrNull = (value: unknown): string | null => (typeof value === "string" ? value : null);
 
@@ -125,6 +128,8 @@ export class NameInFileService {
    *   name now; `kept` when HomeAce may not write the file; `noVersion` when the state before
    *   could not be kept as a version: aligning is never urgent, so nothing is written without the
    *   way back (helpers keep no versions, their way back is the log line).
+   * @throws when HA is away or too slow while the state before is read: that is no `noVersion`, and
+   *   "Alle angleichen" stops there like at any lost HA.
    */
   async align({ entry, alias }: { entry: OwnNamedEntry; alias: string }): Promise<AlignOutcome> {
     const { file, save, keepBefore } = await this.locate(entry);
@@ -132,7 +137,7 @@ export class NameInFileService {
     if (state.status === "same" || state.status === "none" || entry.ownName === null) return "same";
     if (state.status === "kept" || !save) return "kept";
     if (state.alias !== alias) return "changed";
-    if (keepBefore && !(await keepBefore())) return "noVersion";
+    if (keepBefore && !(await keepBefore("throw"))) return "noVersion";
 
     await save(entry.ownName);
     this.written$.next(entry.entityId);
@@ -146,8 +151,9 @@ export class NameInFileService {
    * The way back from a name written into a file: the state before as a version of its own, also
    * when HomeAce saved the entry a moment ago (Session 151 Fund 1). Helpers keep no versions.
    */
-  private keepBefore(entityId: string): Promise<boolean> {
-    return keepVersionBefore({ versions: this.versions, entityId, logger: this.logger });
+  private keepBefore(entityId: string, whenHaAway?: WhenHaAway): Promise<boolean> {
+    const { versions, logger } = this;
+    return keepVersionBefore({ versions, entityId, logger, whenHaAway });
   }
 
   private locate(entry: NameEntry): Promise<Located> {
@@ -189,7 +195,8 @@ export class NameInFileService {
       // The versions tab shows HomeAce's change after the version before it (never throws)
       await this.versions.recordSaved({ entityId });
     };
-    return { file: { isWritable: true, alias }, save, keepBefore: () => this.keepBefore(entityId) };
+    const keepBefore: Located["keepBefore"] = (whenHaAway) => this.keepBefore(entityId, whenHaAway);
+    return { file: { isWritable: true, alias }, save, keepBefore };
   }
 
   /** A scene of scenes.yaml; one from a package keeps its name there. */
@@ -202,7 +209,7 @@ export class NameInFileService {
       await this.scenes.saveConfig({ id, config: { ...config, name } });
       await this.versions.recordSaved({ entityId });
     };
-    const keepBefore = (): Promise<boolean> => this.keepBefore(entityId);
+    const keepBefore: Located["keepBefore"] = (whenHaAway) => this.keepBefore(entityId, whenHaAway);
     return { file: { isWritable: true, alias: textOrNull(config.name) }, save, keepBefore };
   }
 

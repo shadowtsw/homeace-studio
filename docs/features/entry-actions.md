@@ -75,6 +75,13 @@ ends a run of another flow. Every way that enables goes through one of two route
   alte ID"), and the old ID is in no list any more by then. The dialog says the same before the
   click, row by row: a flow whose blueprint file names the ID reads "eine Stelle in der Blueprint
   „Movie night“: bitte dort selbst anpassen" and is not counted among the places to rename.
+  These toasts stay 12 s, like one with a button (`toasts.show({ …, isLong })`): the names stand
+  nowhere else afterwards. Each entry is said, also two with the same name; several blueprints read
+  "Sie steht in den Blueprints „X“, „Y“" (`renameId.skippedBlueprintWhere`); the sentences show no
+  number, so their form is picked as one or several only (`oneOrSeveral`: Russian would take the form
+  of 1 for 21). A group helper HomeAce could not write because Home Assistant was gone stands under
+  "war nicht mehr erreichbar", not under "abgelehnt" (counter-review of Session 154, Fund 4). Up to
+  five toasts can still stand at once (the result and one per reason).
 - **Rename in place keeps what was typed (0.17.3, Session 146 point 2):** the field in the list row or
   the title stays while the name is saved, with the typed name and not editable, and closes when HA took
   it. When HA refused or was away it is still open with that name ("Flur Licht abends" typed, HA away for

@@ -1,6 +1,8 @@
 import type { EditorService } from "../../editor/editor.service";
 import type { EditorRepository } from "../../editor/repositories/editor.repository";
 import type { HaConnectionService } from "../../ha/ha-connection.service";
+import { HaTimeoutError } from "../../ha/ha-timeout.error";
+import { HaUnreachableError } from "../../ha/ha-unreachable.error";
 import type { HelperRepository } from "../../helpers/repositories/helper.repository";
 import type { SceneRepository } from "../../scenes/repositories/scene.repository";
 import { MemoryVersionsRepository } from "../../versions/repositories/memory-versions.repository";
@@ -160,7 +162,7 @@ describe("no name is aligned without the version before (Session 152, question 4
 
   it("writes nothing into a scene's file when the state before cannot be read for the version", async () => {
     const { names, files, target } = setUp();
-    jest.spyOn(target, "loadStoredConfig").mockRejectedValue(new Error("Home Assistant is away"));
+    jest.spyOn(target, "loadStoredConfig").mockRejectedValue(new Error("not the answer expected"));
 
     expect(await names.align({ entry: scene, alias: "Abend" })).toBe("noVersion");
 
@@ -176,6 +178,40 @@ describe("no name is aligned without the version before (Session 152, question 4
     expect(await names.align({ entry: script, alias: "Flur aus" })).toBe("noVersion");
 
     expect(files.get(SCRIPT.key)).toMatchObject({ alias: "Flur aus" });
+  });
+
+  // Session 158, Fund 5: HA dropping away between reading the file and keeping the version
+  it.each([
+    ["away", new HaUnreachableError("Home Assistant is not connected")],
+    ["too slow", new HaTimeoutError("the stored config")],
+  ])("Home Assistant %s is passed on, not called a version that failed", async (_, gone) => {
+    const { names, files, target } = setUp();
+    jest.spyOn(target, "loadStoredConfig").mockRejectedValue(gone);
+
+    await expect(names.align({ entry: script, alias: "Flur aus" })).rejects.toBe(gone);
+
+    expect(files.get(SCRIPT.key)).toEqual({ alias: "Flur aus", sequence: [{ delay: 1 }] });
+  });
+
+  it("Home Assistant away while the open version is closed is passed on as well", async () => {
+    const { names, files, versions } = setUp();
+    const gone = new HaUnreachableError("Home Assistant is not connected");
+    jest.spyOn(versions, "closeOpen").mockRejectedValue(gone);
+
+    await expect(names.align({ entry: scene, alias: "Abend" })).rejects.toBe(gone);
+
+    expect(files.get(SCENE.key)).toEqual({ id: "1700", name: "Abend", entities: {} });
+  });
+
+  it("a rename does not stop there: its own write says that Home Assistant is away", async () => {
+    const { names, files, target } = setUp();
+    const gone = new HaUnreachableError("Home Assistant is not connected");
+    jest.spyOn(target, "loadStoredConfig").mockRejectedValue(gone);
+
+    const entry = { entityId: SCRIPT.entityId, kind: "script" } as const;
+    expect(await names.write({ entry, name: "Eingang aus" })).toBe("written");
+
+    expect(files.get(SCRIPT.key)).toMatchObject({ alias: "Eingang aus" });
   });
 
   it("still writes a rename: there the user typed the name just now", async () => {
