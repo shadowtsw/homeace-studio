@@ -521,7 +521,7 @@ const en: MessageSchema = {
       inDefaults:
         "The default of {names} asks for this ID. | The defaults of {names} ask for this ID.",
       ownStepsElsewhere:
-        "Own steps in {names} do not follow: where an automation from this blueprint asks for this ID there, they no longer run.",
+        "Own steps in {names} do not follow: if an automation from this blueprint asks for this ID there, they no longer run afterwards.",
       /** Own steps of automations in places of an own blueprint, by name (Session 140). */
       ownAsks:
         "{names} asks for “{id}” in {places}. After that these steps no longer run. | {names} ask for “{id}” in {places}. After that these steps no longer run.",
@@ -2244,7 +2244,7 @@ const en: MessageSchema = {
         "1 step in the flow is not filled in yet. | {count} steps in the flow are not filled in yet.",
       blockedUnfinishedPlace: "“{name}” in the default of “{place}” is not filled in yet.",
       blockedUnknownName:
-        "The trigger “{step}” reads “{name}”. Home Assistant does not know it when it triggers, so the automation would never start.",
+        "The trigger “{step}” reads “{name}”. Home Assistant does not know it when a trigger fires, so the automation would never start.",
       nameHintEmpty:
         "Home Assistant does not know “{name}” when a trigger fires; there it counts as empty.",
       nameHintFails:
@@ -2400,7 +2400,7 @@ const en: MessageSchema = {
         area: "Area",
         targetWord: "In the target: {word} ({alone}).",
         targetRest:
-          'Also in the target, without a row here: {names}. It stays in until you clear the target with "×" on the tile.',
+          'Also in the target, without a row here: {names}. It stays in until you clear the target with “×” on the tile.',
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {
           automation: "this automation",
@@ -2586,7 +2586,7 @@ const en: MessageSchema = {
     /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79 and 93). */
     why: {
       runMax:
-        "{name} gives {value} as the most runs at once, Home Assistant needs a whole number from 2",
+        "{name} gives {value} as the maximum number of runs, Home Assistant needs a whole number from 2",
       runMode:
         "{name} gives the mode “{value}”, Home Assistant only knows single, restart, queued and parallel",
       fixedOnly:
@@ -3518,7 +3518,7 @@ const en: MessageSchema = {
         fixedOnly:
           "Home Assistant never starts this, even though it is on: a trigger of the blueprint “{name}” reads “{detail}”, and Home Assistant computes no helper and no formula there. Enter a fixed value for “{detail}” and save, then it runs again.",
         fixedOnlyOff:
-          "Switched off, and it would never start when switched on either: a trigger of the blueprint “{name}” reads “{detail}”, and there Home Assistant works out no helper and no formula. Enter a fixed value for “{detail}” and save; then it starts again once it is on.",
+          "Switched off, and it would never start when switched on either: a trigger of the blueprint “{name}” reads “{detail}”, and Home Assistant computes no helper and no formula there. Enter a fixed value for “{detail}” and save; then it starts again once it is on.",
         unknown:
           "Home Assistant does not run this: it did not load it with the blueprint “{name}”. The reason is in Home Assistant's log.",
       },
@@ -3563,7 +3563,7 @@ const en: MessageSchema = {
     allInAreaHint: "Also those added later",
     gone: "No longer exists in Home Assistant",
     matchWords: { all: "All entities", none: "No entity" },
-    alone: "stands only alone, another choice replaces it",
+    alone: "only works on its own, another choice replaces it",
     states: { unavailable: "unavailable", unknown: "unknown" },
     kinds: {
       light: "Light",
