@@ -2743,6 +2743,7 @@ const en: MessageSchema = {
       replaceLostAsks:
         "{names}: the own steps here ask for {ids}. In the new version no trigger has this ID, so they no longer run after replacing.",
       replaceGoesOn: "Replacing still works; the check-up names them afterwards.",
+      replaceRunning: "Running right now: replacing ends the run",
       replaceTextUnused: "The current version is overwritten. No entry uses it.",
       replace: "Replace",
       replaceAsk: "Replace current …",

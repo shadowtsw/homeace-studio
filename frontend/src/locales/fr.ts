@@ -2812,6 +2812,7 @@ const fr: MessageSchema = {
       replaceLostAsks:
         "{names} : les étapes propres ici demandent {ids}. Dans la nouvelle version, aucun déclencheur n’a cet ID, elles ne s’exécutent plus après le remplacement.",
       replaceGoesOn: "Le remplacement reste possible ; le bilan les indique ensuite.",
+      replaceRunning: "En cours : remplacer interrompt l’exécution",
       replaceTextUnused: "La version actuelle est écrasée. Aucune entrée ne l’utilise.",
       replace: "Remplacer",
       replaceAsk: "Remplacer l’actuel …",

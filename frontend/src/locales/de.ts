@@ -2793,6 +2793,7 @@ export default {
       replaceLostAsks:
         "{names}: die eigenen Schritte hier fragen nach {ids}. In der neuen Fassung hat kein Auslöser diese ID, sie laufen nach dem Ersetzen nicht mehr.",
       replaceGoesOn: "Ersetzen geht trotzdem; die Durchsicht nennt sie danach.",
+      replaceRunning: "Läuft gerade: Ersetzen bricht den Durchlauf ab",
       replaceTextUnused: "Die bisherige Fassung wird überschrieben. Kein Eintrag nutzt sie.",
       replace: "Ersetzen",
       replaceAsk: "Bisherige ersetzen …",

@@ -258,6 +258,12 @@ is never "Passt".
 stand still or are disabled in HA. HA does not name those as users, so before 0.17.3 such a row was
 there while "Wird geprüft …" and gone with HA's answer, and a disabled automation that would lack
 a value was replaced without a word.
+**A run in progress** (0.17.3, question 8 of Session 150): replacing reloads the automation, which ends
+a run that is going on (measured: two waiting automations were finished 2 s after replacing). A row of
+an automation that runs right now says "Läuft gerade: Ersetzen bricht den Durchlauf ab" as its first
+line (warn colour, play icon, `data-import-replace-running`, text `blueprints.import.replaceRunning`).
+Asked like the other places (`useRunningRows`, every 5 s while the dialog is open); a failed question
+counts as "nothing runs". A hint, never a lock: the button stays as it is.
 An own blueprint (`homeace/`) never has the path of an import, so a text named like one (same kind,
 case and outer spaces ignored, `hasOwnNamed` on the list in the browser) shows the same block with
 "Eine eigene Blueprint heißt genauso …" and only "Speichern": it lands under "Importiert" next to
