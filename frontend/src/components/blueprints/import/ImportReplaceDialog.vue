@@ -13,6 +13,15 @@
     <ul v-if="rows.length > 0" class="import-replace__rows" data-import-replace-rows>
       <li v-for="row in rows" :key="row.entityId" :data-import-replace-row="row.entityId">
         <b>{{ row.name }}</b>
+        <!-- Replacing reloads the automation, which ends a run in progress: said before the click,
+             never a lock (0.17.3, Frage 8 of Session 150) -->
+        <small
+          v-if="running.has(row.entityId)"
+          class="is-warn import-replace__running"
+          data-import-replace-running
+        >
+          <span class="mdi mdi-play-circle-outline" />{{ t("blueprints.import.replaceRunning") }}
+        </small>
         <small
           v-for="hint in row.hints"
           :key="hint.text"
@@ -43,6 +52,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useReplaceHints } from "@/composables/blueprints/useReplaceHints";
+import { useRunningRows } from "@/composables/checkup/useRunningRows";
 import { isStillAfter } from "@/services/blueprintImportService";
 import { useBlueprintImportStore } from "@/stores/blueprintImportStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
@@ -58,7 +68,8 @@ import ImportOrigin from "./ImportOrigin.vue";
  * Fund 82), like before an own blueprint's next version is saved; each row says what replacing does
  * to it. Replacing stays possible (there is no version to stay on); the button waits for HA's word.
  * Own steps that no longer run with the new text (their place is gone, or they ask for a trigger ID it
- * lacks) are named too, as a hint (`useReplaceHints`).
+ * lacks) are named too, as a hint (`useReplaceHints`). An automation in a run right now says so as
+ * the first line of its row (`useRunningRows`): replacing ends that run, a hint and no lock.
  */
 defineProps<{ isBusy: boolean }>();
 const emit = defineEmits<{ cancel: []; confirm: [] }>();
@@ -110,6 +121,8 @@ const rows = computed(() => {
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 });
+
+const running = useRunningRows(() => rows.value.map((row) => row.entityId));
 </script>
 
 <style scoped>
@@ -141,6 +154,12 @@ const rows = computed(() => {
 .import-replace__rows small.is-warn,
 .import-replace__note.is-warn {
   color: var(--warn);
+}
+
+.import-replace__rows small.import-replace__running {
+  display: flex;
+  gap: 6px;
+  align-items: center;
 }
 
 .import-replace__note {

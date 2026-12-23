@@ -7,7 +7,11 @@ import { createI18n } from "vue-i18n";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
 import { importBlueprint, planReplace, type ReplaceRow } from "@/services/blueprintImportService";
-import type { BlueprintListRow, ImportPreview } from "@/services/blueprintsService";
+import {
+  fetchRunning,
+  type BlueprintListRow,
+  type ImportPreview,
+} from "@/services/blueprintsService";
 import { useBlueprintImportStore } from "@/stores/blueprintImportStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -23,6 +27,12 @@ vi.mock("@/services/blueprintImportService", async (original) => {
     planReplace: vi.fn<() => Promise<ReplaceRow[]>>(),
     importBlueprint: vi.fn<() => Promise<never>>(() => Promise.resolve({ path: "x" } as never)),
   };
+});
+
+vi.mock("@/services/blueprintsService", async (original) => {
+  const actual = await original<typeof import("@/services/blueprintsService")>();
+
+  return { ...actual, fetchRunning: vi.fn<typeof fetchRunning>(() => Promise.resolve([])) };
 });
 
 const PATH = "s131/replace_me.yaml";
@@ -99,6 +109,7 @@ describe("„Bisherige ersetzen …“ asks HA about each automation first (0.17
     document.body.innerHTML = "";
     setActivePinia(createPinia());
     vi.mocked(importBlueprint).mockClear();
+    vi.mocked(fetchRunning).mockReset().mockResolvedValue([]);
   });
 
   it("one row each from the start, then what replacing does to it; the button waits", async () => {
@@ -227,5 +238,46 @@ describe("„Bisherige ersetzen …“ asks HA about each automation first (0.17
 
     expect(document.querySelector("[data-import-replace-error]")).not.toBeNull();
     expect(confirm()?.disabled).toBe(false);
+  });
+
+  // Question 8 of Session 150: replacing reloads the automation and ends a run; said before the click
+  describe("an automation in a run right now says so before the click", () => {
+    const runningRows = () =>
+      [...document.querySelectorAll("[data-import-replace-running]")].map((hint) =>
+        hint.closest("[data-import-replace-row]")?.getAttribute("data-import-replace-row"),
+      );
+
+    it("only the row of the one that runs carries the line, as the first one; nobody is locked", async () => {
+      vi.mocked(fetchRunning).mockResolvedValue(["automation.flur"]);
+      setup(ROWS);
+      await flushPromises();
+
+      expect(runningRows()).toEqual(["automation.flur"]);
+      expect(rowText("automation.flur")).toContain(
+        "Läuft gerade: Ersetzen bricht den Durchlauf ab",
+      );
+      const first = document.querySelector('[data-import-replace-row="automation.flur"] small');
+      expect(first?.hasAttribute("data-import-replace-running")).toBe(true);
+      expect(first?.className).toContain("is-warn");
+      expect(rowText("automation.kueche")).not.toContain("Läuft gerade");
+      expect(confirm()?.disabled).toBe(false);
+    });
+
+    it("nothing runs: no line", async () => {
+      setup(ROWS);
+      await flushPromises();
+
+      expect(fetchRunning).toHaveBeenCalledWith(expect.arrayContaining(["automation.flur"]));
+      expect(runningRows()).toEqual([]);
+    });
+
+    it("the question fails: no line, the button stays usable", async () => {
+      vi.mocked(fetchRunning).mockRejectedValue(new Error("gone"));
+      setup(ROWS);
+      await flushPromises();
+
+      expect(runningRows()).toEqual([]);
+      expect(confirm()?.disabled).toBe(false);
+    });
   });
 });

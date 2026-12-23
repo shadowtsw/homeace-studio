@@ -2768,6 +2768,7 @@ const es: MessageSchema = {
       replaceLostAsks:
         "{names}: los pasos propios aquí preguntan por {ids}. En la nueva versión ningún desencadenante tiene este ID, así que dejan de ejecutarse tras reemplazar.",
       replaceGoesOn: "Reemplazar sigue siendo posible; la revisión las nombra después.",
+      replaceRunning: "En marcha: reemplazar interrumpe la ejecución",
       replaceTextUnused: "La versión actual se sobrescribe. Ninguna entrada la usa.",
       replace: "Reemplazar",
       replaceAsk: "Reemplazar el actual …",
