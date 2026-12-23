@@ -3,7 +3,7 @@ import { useI18n } from "vue-i18n";
 
 import { useRunTexts } from "@/composables/texts/useRunTexts";
 import { DEFAULT_STORED_TRACES, KEEP_MORE_RUNS } from "@/constants/traces";
-import type { Run } from "@/services/tracesService";
+import { isOnTodaysFlow, type Run } from "@/services/tracesService";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
@@ -118,8 +118,9 @@ export function useRunHistory({
     }),
   );
 
+  // A run of an older flow marks no block: its paths may name blocks that never ran
   const states = computed(() =>
-    selected.value && flow.value
+    selected.value && flow.value && isOnTodaysFlow(selected.value)
       ? runStatesFor({ run: selected.value, flow: flow.value })
       : new Map(),
   );

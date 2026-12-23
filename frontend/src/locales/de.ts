@@ -3929,6 +3929,13 @@ export default {
       toHistory: "Zum Verlauf",
       hide: "Ausblenden",
     },
+    /** A run of another flow than today's marks no block (0.17.3, old runs). */
+    configAtRun: {
+      older:
+        "Seit diesem Durchlauf wurde der Ablauf geändert. Welcher Baustein dabei was getan hat, lässt sich darum nicht mehr zeigen.",
+      unknown:
+        "Home Assistant sagt nicht, wie der Ablauf bei diesem Durchlauf aussah. Welcher Baustein dabei was getan hat, lässt sich darum nicht zeigen.",
+    },
     took: "Dauer {duration}",
     runningSince: "läuft noch",
     runningShort: "läuft",

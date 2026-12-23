@@ -53,8 +53,9 @@ const when = computed(() => {
   return `${day}, ${clockTime({ iso: props.run.startedAt, locale: settings.locale })}`;
 });
 
-/** What the blocks show; where they show nothing, that and why (0.17.3, Fund 55). */
+/** What the blocks show; where they show nothing, that and why (0.17.3, Fund 55 and old runs). */
 const text = computed(() => {
+  if (props.run.configAtRun !== "current") return t(`history.configAtRun.${props.run.configAtRun}`);
   if (props.gap === "all") return t("history.overlay.noFit");
   const shows = t("history.overlay.text");
   return props.gap === "places" ? `${shows} ${t("history.overlay.placesOpen")}` : shows;

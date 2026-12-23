@@ -3,7 +3,7 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import { asRecord } from "../common/utils/record";
 import { EDITOR_REPOSITORY } from "../editor/editor.constants";
 import { FLOW_KIND, type FlowKind } from "../editor/editor.model";
-import { orStoredOfDisabled } from "../editor/disabled-stored";
+import { orShownOfDisabled } from "../editor/disabled-stored";
 import { EditorService } from "../editor/editor.service";
 import { isDisabledElsewhere, toGoneError } from "../editor/flow-errors";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
@@ -11,7 +11,8 @@ import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import { keepVersionBefore } from "../versions/version-before";
 import { VersionsService } from "../versions/versions.service";
-import { toRun, type HaTrace } from "./trace-mapper";
+import { flowPartOf } from "./run-config";
+import { toRun, type HaTrace, type TodaysFlow } from "./trace-mapper";
 import { DEFAULT_STORED_TRACES } from "./traces.constants";
 import type { Run, RunHistory } from "./traces.model";
 
@@ -76,7 +77,8 @@ export class TracesService {
     if (!FLOW_KINDS.includes(kind)) return { entityId, storedTraces: 0, runs: [] };
 
     const ref = { kind: kind as FlowKind, entityId };
-    const config = await orStoredOfDisabled(this.editor, ref, this.editor.loadConfig(ref)).catch(
+    // As the flow tab shows it: one disabled in HA filled in from its blueprint, like HA runs it
+    const config = await orShownOfDisabled(this.editor, ref, this.editor.loadConfig(ref)).catch(
       async (error: unknown) => {
         if (!isDisabledElsewhere(error)) throw toGoneError(error, entityId);
         // Disabled and in no file HomeAce can read (Fund 116): HA still has the runs it made
@@ -97,8 +99,10 @@ export class TracesService {
         item_id: itemId,
       },
     });
+    // Each run says whether it ran this flow; an older one must not mark today's blocks (0.17.3)
+    const today: TodaysFlow = { kind: ref.kind, part: flowPartOf({ kind: ref.kind, config }) };
     const runs = await Promise.all(
-      summaries.map((summary) => this.loadRun({ domain: kind, itemId, summary })),
+      summaries.map((summary) => this.loadRun({ domain: kind, itemId, summary, today })),
     );
 
     return {
@@ -108,15 +112,20 @@ export class TracesService {
     };
   }
 
-  /** The full run; when HA dropped it meanwhile, the summary has to do. */
+  /**
+   * The full run; when HA dropped it meanwhile, the summary has to do (it has no config, so the
+   * run cannot say whether it ran today's flow).
+   */
   private async loadRun({
     domain,
     itemId,
     summary,
+    today,
   }: {
     domain: string;
     itemId: string;
     summary: HaTrace;
+    today: TodaysFlow;
   }): Promise<Run> {
     try {
       const trace = await this.ha.call<HaTrace>({
@@ -127,9 +136,9 @@ export class TracesService {
           run_id: summary.run_id,
         },
       });
-      return toRun(trace);
+      return toRun(trace, today);
     } catch {
-      return toRun(summary);
+      return toRun(summary, today);
     }
   }
 }

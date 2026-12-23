@@ -16,6 +16,19 @@ export const RUN_RESULT = {
 
 export type RunResult = (typeof RUN_RESULT)[keyof typeof RUN_RESULT];
 
+/**
+ * Whether a run ran the flow as it is now (0.17.3): only then do HA's paths name today's blocks.
+ * `older`: the flow changed since (edited, a new blueprint version, another value); `unknown`: HA
+ * sent no config with the run, or HomeAce has none of today's. See run-config.ts.
+ */
+export const RUN_CONFIG = {
+  current: "current",
+  older: "older",
+  unknown: "unknown",
+} as const;
+
+export type RunConfig = (typeof RUN_CONFIG)[keyof typeof RUN_CONFIG];
+
 /** One recorded step. `path` is HA's, e.g. "action/1/then/0"; `result` is HA's, untouched. */
 export type RunStep = {
   path: string;
@@ -47,6 +60,8 @@ export type Run = {
   lastStep: string | null;
   error: string | null;
   start: RunStart;
+  /** Ran the flow as it is now; marks on today's blocks only for `current`. */
+  configAtRun: RunConfig;
   /** In the order they happened. */
   steps: RunStep[];
 };

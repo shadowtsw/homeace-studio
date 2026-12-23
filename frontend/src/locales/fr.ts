@@ -3940,6 +3940,12 @@ const fr: MessageSchema = {
       toHistory: "Vers l'historique",
       hide: "Masquer",
     },
+    configAtRun: {
+      older:
+        "Le déroulement a été modifié depuis cette exécution. On ne peut donc plus montrer ce que chaque bloc y a fait.",
+      unknown:
+        "Home Assistant n'indique pas à quoi ressemblait le déroulement lors de cette exécution. On ne peut donc pas montrer ce que chaque bloc y a fait.",
+    },
     took: "a duré {duration}",
     runningSince: "toujours en cours",
     runningShort: "en cours",

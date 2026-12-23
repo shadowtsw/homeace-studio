@@ -142,7 +142,7 @@ export function flowConfigOf({
   return structuredClone(filledIn({ ha, kind, config }));
 }
 
-/** Like HA: summaries without steps and context, of one item or of a whole domain. */
+/** Like HA: summaries without steps, context and config, of one item or of a whole domain. */
 export function listTraces({ ha, payload }: { ha: FakeHaData; payload: Payload }): unknown[] {
   // Like HA: the domain is required, the item narrows it down
   if (typeof payload.domain !== "string") {
@@ -159,6 +159,7 @@ export function listTraces({ ha, payload }: { ha: FakeHaData; payload: Payload }
       const summary: Partial<DemoTrace> = structuredClone(trace);
       delete summary.trace;
       delete summary.context;
+      delete summary.config;
       return summary;
     });
 }
@@ -172,4 +173,17 @@ export function getTrace({ ha, payload }: { ha: FakeHaData; payload: Payload }):
   );
   if (!trace) throw new HaCommandError(ERROR_CODE.notFound, "The trace could not be found");
   return structuredClone(trace);
+}
+
+/**
+ * Like HA, each run keeps the flow it ran (filled in from its blueprint): the invented runs get the
+ * flows the demo starts with. Runs started later get theirs in runs.ts.
+ */
+export function keepConfigsOfRuns(ha: FakeHaData): void {
+  for (const trace of ha.home.traces) {
+    const config = ha.flowConfigs.get(trace.domain)?.get(trace.item_id);
+    if (!trace.config && config) {
+      trace.config = structuredClone(filledIn({ ha, kind: trace.domain, config }));
+    }
+  }
 }

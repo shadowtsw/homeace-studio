@@ -72,6 +72,7 @@ const run: Run = {
     description: null,
     by: "trigger",
   },
+  configAtRun: "current",
   steps: [
     { path: "trigger/0", result: null },
     { path: "action/0", result: { choice: "then" } },
@@ -120,18 +121,25 @@ function ranFlowOf(config: Raw): DisplayFlow {
   });
 }
 
-function mountTab(config: Raw = RAN) {
+/**
+ * The tab with `shown` on the flow; `blueprint` null for an automation of its own (the tab shows
+ * HA's flow in the flow view).
+ */
+function mountTab(
+  config: Raw = RAN,
+  { shown = run, blueprint = "homeace/hall.yaml" }: { shown?: Run; blueprint?: string | null } = {},
+) {
   useEditorStore().flow = {
     entityId: entry.entityId,
     kind: "automation",
     config,
     entityNames: {},
     isEditable: false,
-    blueprint: "homeace/hall.yaml",
+    ...(blueprint ? { blueprint } : {}),
   };
   const traces = useTracesStore();
-  traces.current = { entityId: entry.entityId, storedTraces: 5, runs: [run] };
-  traces.showOnFlow(run.runId);
+  traces.current = { entityId: entry.entityId, storedTraces: 5, runs: [shown] };
+  traces.showOnFlow(shown.runId);
   useBlueprintFillStore().setEntrySession({
     recipe,
     values: {},
@@ -206,5 +214,43 @@ describe("EntryFlowTab, a run on the flow of an entry made from a blueprint (0.1
     expect(tab.findAll(".flow-block-run-note")).toHaveLength(0);
     expect(tab.find(".run-overlay__text").text()).toContain(de.history.overlay.text);
     expect(tab.find(".run-overlay__text").text()).not.toContain(de.history.overlay.placesOpen);
+  });
+});
+
+/** A run of an older flow marks no block: HA's paths may name blocks that never ran (0.17.3). */
+describe("EntryFlowTab, a run of an older flow (0.17.3, old runs)", () => {
+  /** Version 2 put a step in second place; the run is from version 1 (review F1). */
+  const older: Run = { ...run, configAtRun: "older" };
+
+  it("marks no block of the blueprint and says the flow changed since", async () => {
+    const { tab, ranFlow } = mountTab(RAN, { shown: older });
+    await tab.setProps({ displayFlow: ranFlow });
+
+    expect(tab.findAll(".flow-block-run-note")).toHaveLength(0);
+    const bar = tab.find(".run-overlay__text").text();
+    expect(bar).toContain(de.history.configAtRun.older);
+    expect(bar).not.toContain(de.history.overlay.text);
+    expect(bar).not.toContain(de.history.overlay.placesOpen);
+  });
+
+  it("marks the blocks of a flow of its own only for a run of today's flow", async () => {
+    const own: Raw = { ...RAN, actions: [when, on("light.stairs")] };
+    const current = mountTab(own, { blueprint: null });
+    await current.tab.setProps({ displayFlow: current.ranFlow });
+    expect(markOf(current.tab, "actions.1")).toBe(de.history.status.done);
+
+    const { tab, ranFlow } = mountTab(own, { shown: older, blueprint: null });
+    await tab.setProps({ displayFlow: ranFlow });
+
+    expect(tab.findAll(".flow-block-run-note")).toHaveLength(0);
+    expect(tab.find(".run-overlay__text").text()).toContain(de.history.configAtRun.older);
+  });
+
+  it("says HA did not tell, and marks nothing, when the run carries no flow", async () => {
+    const { tab, ranFlow } = mountTab(RAN, { shown: { ...run, configAtRun: "unknown" } });
+    await tab.setProps({ displayFlow: ranFlow });
+
+    expect(tab.findAll(".flow-block-run-note")).toHaveLength(0);
+    expect(tab.find(".run-overlay__text").text()).toContain(de.history.configAtRun.unknown);
   });
 });

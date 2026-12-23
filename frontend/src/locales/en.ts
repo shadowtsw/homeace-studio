@@ -505,8 +505,7 @@ const en: MessageSchema = {
       more: { button: "Check another button …", other: "Check another value …" },
       first: { button: "Check a button …", other: "Check a value …" },
       idKept: "The ID still says “{old}”. A formula reads it, so it stays.",
-      idKeptShared:
-        "The ID still says “{old}”. Another trigger has the same ID, so it stays.",
+      idKeptShared: "The ID still says “{old}”. Another trigger has the same ID, so it stays.",
     },
     triggerId: {
       quoted: "“{text}”",
@@ -2410,7 +2409,7 @@ const en: MessageSchema = {
         area: "Area",
         targetWord: "In the target: {word} ({alone}).",
         targetRest:
-          'Also in the target, without a row here: {names}. It stays in until you clear the target with “×” on the tile.',
+          "Also in the target, without a row here: {names}. It stays in until you clear the target with “×” on the tile.",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {
           automation: "this automation",
@@ -3847,6 +3846,12 @@ const en: MessageSchema = {
         "The blocks show nothing: Home Assistant runs something other than the blueprint shows here, so the run cannot be matched for sure.",
       toHistory: "To the history",
       hide: "Hide",
+    },
+    configAtRun: {
+      older:
+        "The flow has changed since this run. Which block did what in it can therefore no longer be shown.",
+      unknown:
+        "Home Assistant does not say what the flow looked like when this run ran. Which block did what in it can therefore not be shown.",
     },
     took: "took {duration}",
     runningSince: "still running",
