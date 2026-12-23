@@ -9,12 +9,10 @@
       >
         <span class="mdi mdi-arrow-left" />
       </button>
-      <span class="new-group__icon kind-helper">
-        <span
-          class="mdi"
-          :class="draft.kind ? (DOMAIN_ICON[draft.kind] ?? GROUP_ICON) : GROUP_ICON"
-        />
-      </span>
+      <HeadSymbol
+        :fallback="draft.kind ? (DOMAIN_ICON[draft.kind] ?? GROUP_ICON) : GROUP_ICON"
+        tone="kind-helper"
+      />
       <div class="new-group__title">
         <div class="new-group__kind">{{ t("group.newKicker") }}</div>
         <h1>{{ draft.name.trim() || t("group.newName") }}</h1>
@@ -119,6 +117,7 @@ import { useI18n } from "vue-i18n";
 
 import CardColumns from "@/components/common/CardColumns.vue";
 import FolderPathField from "@/components/common/FolderPathField.vue";
+import HeadSymbol from "@/components/common/HeadSymbol.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useGroupRequiredFields } from "@/composables/groups/useGroupRequiredFields";
 import { useNewGroupLeftOut } from "@/composables/groups/useNewGroupLeftOut";
@@ -264,16 +263,6 @@ onMounted(async () => {
 .new-group__back {
   display: none;
   margin-left: -8px;
-}
-
-.new-group__icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  font-size: 26px;
 }
 
 .new-group__title {

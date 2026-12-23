@@ -503,7 +503,7 @@ const originLine = computed(() => {
 
 .blueprint-detail__titles {
   flex: 1;
-  min-width: 0;
+  min-width: 180px;
 }
 
 .blueprint-detail__kicker {

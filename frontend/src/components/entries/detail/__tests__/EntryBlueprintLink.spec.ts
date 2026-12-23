@@ -69,6 +69,9 @@ describe("EntryBlueprintLink: the chip „Aus Blueprint“ in the head of an ent
     const wrapper = mountLink([rowWith(versionOf(12, 12))]);
 
     expect(wrapper.get("[data-blueprint-link-version]").text()).toBe("· Version 12");
+    expect(wrapper.get("[data-blueprint-link]").attributes("title")).toBe(
+      "Aus Blueprint: Bewegungslicht · Version 12",
+    );
     expect(wrapper.find(".entry-blueprint-link__newer").exists()).toBe(false);
     expect(wrapper.find("[data-blueprint-move-one]").exists()).toBe(false);
   });
@@ -80,6 +83,10 @@ describe("EntryBlueprintLink: the chip „Aus Blueprint“ in the head of an ent
     const wrapper = mountLink([frozenCopy]);
 
     expect(wrapper.get("[data-blueprint-link]").text()).toBe(
+      "Aus Blueprint: Bewegungslicht · Version 11, es gibt Version 12",
+    );
+    // A narrow column cuts the chip's text with "…": the tooltip says the whole line
+    expect(wrapper.get("[data-blueprint-link]").attributes("title")).toBe(
       "Aus Blueprint: Bewegungslicht · Version 11, es gibt Version 12",
     );
     const button = wrapper.get("[data-blueprint-move-one]");

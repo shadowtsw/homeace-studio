@@ -37,8 +37,6 @@ export type ThemeDefinition = {
 
 export const STANDARD_THEME_ID = "standard";
 
-type BlueprintPair = Pick<ThemeTokens, "--kind-blueprint" | "--kind-blueprint-soft">;
-
 /**
  * The ready-made themes, in the order the window shows them. Own names, no copies of known
  * palettes; "Wenn", "Und nur wenn" and "Dann" keep their families (orange, teal, blue) in every theme.
@@ -184,27 +182,10 @@ export function hasSingleMode(theme: ThemeDefinition): boolean {
   return !theme.light || !theme.dark;
 }
 
-function isReadyMade(theme: ThemeDefinition): boolean {
-  return BUILT_IN_THEMES.some((entry) => entry.id === theme.id);
-}
-
-/**
- * The blueprint green of Standard. Every ready-made theme shows it as it is; an own theme and "Wie
- * mein HA" have no colour for blueprints among their seven and derive it from "in Ordnung".
- */
-function blueprintPair(mode: ColorMode): BlueprintPair {
-  const standard = STANDARD_TOKENS[mode];
-
-  return {
-    "--kind-blueprint": standard["--kind-blueprint"],
-    "--kind-blueprint-soft": standard["--kind-blueprint-soft"],
-  };
-}
-
 /**
  * Every token of a theme in one version. Standard returns its exact values; the others are derived
- * from their colours (the ready-made ones with Standard's blueprint green), then fine-tuned values
- * are laid on top where they keep the floor.
+ * from their colours, then fine-tuned values are laid on top where they keep the floor. A ready-made
+ * theme, a copy of it and "Wie mein HA" go the same way: the same colours give the same tokens.
  *
  * @returns The tokens and the fine values that were dropped for falling below the floor.
  */
@@ -218,10 +199,9 @@ export function themeTokens({ theme, mode }: { theme: ThemeDefinition; mode: Col
   }
 
   const derived = deriveTokens({ colors, mode, isStrong: theme.isStrong });
-  const tokens = isReadyMade(theme) ? { ...derived, ...blueprintPair(mode) } : derived;
   const fineTokens = theme.fineTokens?.[mode] ?? {};
 
-  return withFineTokens({ tokens, fineTokens });
+  return withFineTokens({ tokens: derived, fineTokens });
 }
 
 /** An own theme (made or imported) as the app shows and applies it. */

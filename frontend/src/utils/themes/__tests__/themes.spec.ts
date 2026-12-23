@@ -20,7 +20,7 @@ import {
 import { HA_THEME_ID } from "@/utils/themes/haTheme";
 import { HOVER_CONTRAST, HOVER_GROUNDS, laidOn, parseHover } from "@/utils/themes/hover";
 import { STANDARD_TOKENS } from "@/utils/themes/standardTokens";
-import { deriveTokens, pairsBelowFloor } from "@/utils/themes/tokens";
+import { MIN_CONTRAST, deriveTokens, pairsBelowFloor } from "@/utils/themes/tokens";
 
 const TOKENS_CSS = readFileSync(join(__dirname, "..", "..", "..", "styles", "tokens.css"), "utf8");
 const DARK_BLOCK_START = "@media (prefers-color-scheme: dark)";
@@ -95,17 +95,16 @@ describe("ready-made themes", () => {
     expect(tokens["--kind-helper"]).toBe(tokens["--flow-if"]);
   });
 
-  it("all show blueprints in Standard's green, readable on its soft ground", () => {
+  it("all show blueprints in Standard's green, well readable on its soft ground", () => {
     for (const [theme, mode] of versions()) {
       const { tokens } = themeTokens({ theme, mode });
-      const standard = STANDARD_TOKENS[mode];
 
-      expect(tokens["--kind-blueprint"], `${theme.id} ${mode}`).toBe(standard["--kind-blueprint"]);
-      expect(tokens["--kind-blueprint-soft"], `${theme.id} ${mode}`).toBe(
-        standard["--kind-blueprint-soft"],
+      expect(tokens["--kind-blueprint"], `${theme.id} ${mode}`).toBe(
+        STANDARD_TOKENS[mode]["--kind-blueprint"],
       );
       expect(
         contrastRatio(tokens["--kind-blueprint"], tokens["--kind-blueprint-soft"]),
+        `${theme.id} ${mode}`,
       ).toBeGreaterThanOrEqual(TEXT_CONTRAST);
     }
     expect(STANDARD_TOKENS.light["--kind-blueprint"]).toBe("#34691a");
@@ -317,33 +316,78 @@ describe("fine-tuned values", () => {
   });
 });
 
-describe("blueprint colours of own themes and „Wie mein HA“ (--kind-blueprint)", () => {
+describe("blueprint colour (--kind-blueprint): the same green in every theme, like script and scene", () => {
   const fjord = BUILT_IN_THEMES.find((theme) => theme.id === "fjord");
+  const OWN_ID = "own-0123456789ab";
 
-  it("take the green of „in Ordnung“: a theme has no colour for blueprints among its seven", () => {
+  it("a copy of a ready-made theme and „Wie mein HA“ with its colours look like the theme", () => {
     if (!fjord) throw new Error("theme fjord is missing");
-    // The same colours as Fjord, but an own theme (a copy) and HA's
-    for (const id of ["own-0123456789ab", HA_THEME_ID]) {
+    for (const id of [OWN_ID, HA_THEME_ID]) {
       for (const mode of [COLOR_MODE.light, COLOR_MODE.dark]) {
         const { tokens } = themeTokens({ theme: { ...fjord, id }, mode });
 
-        expect(tokens["--kind-blueprint"], `${id} ${mode}`).toBe(tokens["--ok"]);
-        expect(tokens["--kind-blueprint"]).not.toBe(STANDARD_TOKENS[mode]["--kind-blueprint"]);
+        expect(tokens, `${id} ${mode}`).toEqual(themeTokens({ theme: fjord, mode }).tokens);
+        expect(tokens["--kind-blueprint"]).toBe(STANDARD_TOKENS[mode]["--kind-blueprint"]);
+        // Not the green of „in Ordnung“: the chip stands beside the switch "An"
+        expect(tokens["--kind-blueprint"]).not.toBe(tokens["--ok"]);
         expect(tokens["--kind-blueprint-soft"]).not.toBe(tokens["--surface"]);
-        expect(pairsBelowFloor(tokens)).toEqual([]);
+      }
+    }
+  });
+
+  it.each(OTHER_COLORS.slice(0, 2))(
+    "reads well on its soft ground with HA's own colours ($background on $mode)",
+    (colors) => {
+      const tokens = deriveTokens({
+        colors: { ...STANDARD_COLORS[colors.mode], ...colors },
+        mode: colors.mode,
+        isStrong: false,
+      });
+
+      expect(
+        contrastRatio(tokens["--kind-blueprint"], tokens["--kind-blueprint-soft"]),
+      ).toBeGreaterThanOrEqual(TEXT_CONTRAST);
+    },
+  );
+
+  it("keeps the floor on its soft ground on every grey surface, light and dark", () => {
+    const greys = Array.from({ length: 52 }, (_, step) => {
+      const channel = (step * 5).toString(16).padStart(2, "0");
+      return `#${channel}${channel}${channel}`;
+    });
+    for (const mode of [COLOR_MODE.light, COLOR_MODE.dark]) {
+      for (const surface of greys) {
+        const colors = { ...STANDARD_COLORS[mode], background: surface, surface };
+        const tokens = deriveTokens({ colors, mode, isStrong: false });
+
+        expect(pairsBelowFloor(tokens), `${surface} ${mode}`).toEqual([]);
       }
     }
   });
 
   it("can be fine-tuned by an own theme; a value below the floor is dropped", () => {
     if (!fjord) throw new Error("theme fjord is missing");
-    const own = { ...fjord, id: "own-0123456789ab" };
-    const tuned = { ...own, fineTokens: { light: { "--kind-blueprint": "#34691a" } } };
+    const own = { ...fjord, id: OWN_ID };
+    const tuned = { ...own, fineTokens: { light: { "--kind-blueprint": "#1b7f48" } } };
     const unreadable = { ...own, fineTokens: { light: { "--kind-blueprint": "#ffffff" } } };
 
-    expect(themeTokens({ theme: tuned, mode: "light" }).tokens["--kind-blueprint"]).toBe("#34691a");
+    expect(themeTokens({ theme: tuned, mode: "light" }).tokens["--kind-blueprint"]).toBe("#1b7f48");
     expect(themeTokens({ theme: unreadable, mode: "light" }).droppedTokens).toEqual([
       "--kind-blueprint",
     ]);
+  });
+
+  it("drops a fine-tuned ground the chip's text would vanish on (a file with grey on the same grey)", () => {
+    if (!fjord) throw new Error("theme fjord is missing");
+    const grey = { "--kind-blueprint": "#777777", "--kind-blueprint-soft": "#777777" };
+    const own = { ...fjord, id: OWN_ID, fineTokens: { light: grey } };
+    const { tokens, droppedTokens } = themeTokens({ theme: own, mode: "light" });
+
+    expect(droppedTokens).toEqual(["--kind-blueprint-soft"]);
+    expect(tokens["--kind-blueprint"]).toBe("#777777");
+    expect(
+      contrastRatio(tokens["--kind-blueprint"], tokens["--kind-blueprint-soft"]),
+    ).toBeGreaterThanOrEqual(MIN_CONTRAST);
+    expect(pairsBelowFloor(tokens)).toEqual([]);
   });
 });

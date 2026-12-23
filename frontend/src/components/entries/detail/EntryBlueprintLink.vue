@@ -3,7 +3,7 @@
     <button
       class="entry-blueprint-link__chip"
       type="button"
-      :title="linkText"
+      :title="wholeText"
       data-blueprint-link
       @click="openBlueprint"
     >
@@ -69,6 +69,16 @@ const isBehind = computed(
     blueprintVersion.value !== null &&
     blueprintVersion.value.number < blueprintVersion.value.latest,
 );
+/** The whole line for the tooltip: a narrow column cuts the name, then "es gibt Version n". */
+const wholeText = computed(() => {
+  const version = blueprintVersion.value;
+  if (!version) return linkText.value;
+  const number = t("blueprints.versions.number", { number: version.number });
+  const newer = isBehind.value
+    ? t("blueprints.versions.newerExists", { number: version.latest })
+    : "";
+  return `${linkText.value} · ${number}${newer}`;
+});
 const filling = computed(() => blueprintVersions.fillingFor(props.entry.entityId));
 
 /** "Auf Version N umstellen …" for this automation only (E3 c). */
@@ -122,6 +132,7 @@ function openBlueprint(): void {
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
+  overflow: hidden;
   cursor: pointer;
 }
 
@@ -130,14 +141,21 @@ function openBlueprint(): void {
   border-color: var(--kind-blueprint);
 }
 
-/* A narrow column cuts the name with "…" (the whole text is the title); the version stays */
-.entry-blueprint-link__name {
-  min-width: 0;
+/* A narrow column cuts the name with "…" first, down to a few letters, then "es gibt Version n"
+   (the whole line is the title); the version stays. So the text never leaves the chip */
+.entry-blueprint-link__name,
+.entry-blueprint-link__newer {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.entry-blueprint-link__name {
+  flex-shrink: 1000;
+  min-width: 4em;
+}
+
 .entry-blueprint-link__newer {
+  min-width: 0;
   font-weight: 500;
 }
 </style>

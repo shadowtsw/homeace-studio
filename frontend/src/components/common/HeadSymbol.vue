@@ -11,8 +11,9 @@
 import AppIcon from "@/components/common/AppIcon.vue";
 
 /**
- * The symbol tile in the head of a detail: an entry in the colour of its kind, a blueprint in the
- * blueprint colour, an entity grey. One tile for all heads, so they cannot drift apart.
+ * The symbol tile in the head of a detail: an entry in the colour of its kind (a new group as the
+ * helper it becomes), a blueprint in the blueprint colour, an entity grey. One tile for all heads,
+ * so they cannot drift apart (a test names the heads).
  */
 defineProps<{
   /** Its own HA icon ("mdi:lamp"); the fallback shows when it has none. */

@@ -17,7 +17,7 @@ export const MIN_CONTRAST = 2;
 
 /**
  * Pairs of foreground and background that must reach MIN_CONTRAST in the end result: text, the
- * accent, the flow sections, the kinds of entries and the state colours.
+ * accent, the flow sections, the kinds of entries, the blueprint colour and the state colours.
  */
 const FLOOR_PAIRS: readonly [ThemeToken, ThemeToken][] = [
   ["--fg", "--bg"],
@@ -40,22 +40,26 @@ const FLOOR_PAIRS: readonly [ThemeToken, ThemeToken][] = [
   ["--kind-scene", "--surface"],
   ["--kind-helper", "--surface"],
   ["--kind-blueprint", "--surface"],
+  // Text stands on this soft ground: the chip "Aus Blueprint: …"
+  ["--kind-blueprint", "--kind-blueprint-soft"],
   ["--ok", "--surface"],
   ["--warn", "--surface"],
   ["--err", "--surface"],
 ];
 
 /**
- * Colours every derived theme takes from Standard: script and scene keep their family (purple,
- * pink), the states theirs; their soft versions are mixed onto the theme's own surface.
+ * Colours every derived theme takes from Standard: script, scene and blueprint keep their family
+ * (purple, pink, green), the states theirs; their soft versions are mixed onto the theme's own
+ * surface. None of them is among a theme's seven colours, so a copy of a theme looks like the theme.
  */
 const SHARED_COLORS: Record<
   ColorMode,
-  Record<"script" | "scene" | "ok" | "warn" | "err" | "scrim" | "shadow", string>
+  Record<"script" | "scene" | "blueprint" | "ok" | "warn" | "err" | "scrim" | "shadow", string>
 > = {
   light: {
     script: "#6b43c2",
     scene: "#b23a73",
+    blueprint: "#34691a",
     ok: "#1b7f48",
     warn: "#9f6510",
     err: "#bc3434",
@@ -65,6 +69,7 @@ const SHARED_COLORS: Record<
   dark: {
     script: "#b595f6",
     scene: "#f28dbd",
+    blueprint: "#9ccf6b",
     ok: "#4fcf88",
     warn: "#e5b04e",
     err: "#f07777",
@@ -126,7 +131,7 @@ export type DeriveTokensOptions = {
 };
 
 type ReadableColors = Omit<ThemeColors, "background" | "surface"> &
-  Record<"script" | "scene" | "ok" | "warn" | "err", string>;
+  Record<"script" | "scene" | "blueprint" | "ok" | "warn" | "err", string>;
 
 /** The theme's colours and the shared ones, each moved where it would fall below MIN_CONTRAST. */
 function readableColors({ colors, mode }: Omit<DeriveTokensOptions, "isStrong">): ReadableColors {
@@ -148,6 +153,7 @@ function readableColors({ colors, mode }: Omit<DeriveTokensOptions, "isStrong">)
     flowThen: onSurface(colors.flowThen),
     script: onSurface(shared.script),
     scene: onSurface(shared.scene),
+    blueprint: onSurface(shared.blueprint),
     ok: onSurface(shared.ok),
     warn: onSurface(shared.warn),
     err: onSurface(shared.err),
@@ -171,6 +177,12 @@ export function deriveTokens({ colors, mode, isStrong }: DeriveTokensOptions): T
     background: surface,
     minRatio: MIN_CONTRAST,
   });
+
+  // Text stands on the blueprint's soft ground (the chip "Aus Blueprint: …"): where the colour would
+  // not stand out from it (a mid-grey surface), the ground stays the plain surface
+  const tinted = soft(readable.blueprint);
+  const blueprintSoft =
+    contrastRatio(readable.blueprint, tinted) >= MIN_CONTRAST ? tinted : surface;
 
   const tokens: Omit<ThemeTokens, "--hover"> = {
     "--bg": background,
@@ -213,9 +225,8 @@ export function deriveTokens({ colors, mode, isStrong }: DeriveTokensOptions): T
     "--kind-scene-soft": soft(readable.scene),
     "--kind-helper": readable.flowIf,
     "--kind-helper-soft": soft(readable.flowIf),
-    // No colour of its own in a theme's seven: a blueprint takes the green of "in Ordnung"
-    "--kind-blueprint": readable.ok,
-    "--kind-blueprint-soft": soft(readable.ok),
+    "--kind-blueprint": readable.blueprint,
+    "--kind-blueprint-soft": blueprintSoft,
     "--ok": readable.ok,
     "--ok-soft": soft(readable.ok, STATE_SOFT_SHARE),
     "--warn": readable.warn,
