@@ -71,7 +71,7 @@
     "frontend/src/components/entitySorting/suggestions/SortingSuggestionsStep.vue": 203,
     "frontend/src/components/entries/detail/EntryDetail.vue": 244,
     "frontend/src/components/entries/detail/EntryDetailHeader.vue": 212,
-    "frontend/src/components/entries/list/EntryList.vue": 288,
+    "frontend/src/components/entries/list/EntryList.vue": 282,
     "frontend/src/components/entries/list/EntryListHead.vue": 205,
     "frontend/src/components/entries/list/EntryListHead.vue#style": 168,
     "frontend/src/components/flow/ChipEditorPopover.vue": 307,
