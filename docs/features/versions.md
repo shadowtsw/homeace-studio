@@ -31,7 +31,9 @@ every save and deletes for good), so HomeAce Studio keeps the versions itself. T
   version now (`recordSaved` says whether the versions hold it, a failing `closeOpen` counts as not
   kept). **A write nobody waits for does not happen without it** (Session 152, question 4): "Angleichen"
   and "Alle angleichen" answer `noVersion` and write nothing („Nicht angeglichen: Die Version davor ließ
-  sich nicht sichern“). A rename goes on, the user typed that name just now, and so does "Die letzten 20 merken", a click the
+  sich nicht sichern“). HA being away or too slow at that moment is not such a failed version: with
+  `whenHaAway: "throw"` both pass it on (`isHaAway` in `ha/ha-away.ts`), so the row says that Home Assistant
+  was not reachable and "Alle angleichen" stops there instead of trying the next row. A rename goes on, the user typed that name just now, and so does "Die letzten 20 merken", a click the
   user made for exactly this; there a failure only costs the version (a warning in the log). Tests
   `entries/names/name-in-file-version.spec.ts`, `traces/traces-version-before.spec.ts`.
 - **Bringing back** first keeps what HA has now (`keepLatest`, as `outside` when it differs from the

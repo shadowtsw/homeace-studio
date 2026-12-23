@@ -179,7 +179,8 @@ pattern, at most 1000 characters per name. Answers `ENTRY_NAMES_ALIGNED` with on
 - `noVersion`: the state before could not be kept as a closed version (the version store cannot be
   written, the stored config cannot be read for it): nothing written, the row says so. Only flows and
   scenes; a helper keeps no versions and is written as before (its way back is the log line). Renaming
-  (`PATCH /entries/:entityId`) writes also then.
+  (`PATCH /entries/:entityId`) writes also then. HA being away or too slow while the state before is
+  read is no `noVersion`: that row is `failed` and the rows after it `notTried`, like at any lost HA.
 - `changed`: nothing written, because the entry's name in the registry is not `name` any more (or it
   has none of its own), or its file does not say `alias` any more, or the entry is gone. Name and file
   are both read again right before each single write, not once per request.
