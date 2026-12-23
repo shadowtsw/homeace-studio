@@ -131,8 +131,14 @@ although it never ran. **The rule: a run is put on today's blocks only when it r
 - **Unknown:** a run without its config (HA dropped it between `trace/list` and `trace/get`, the
   summary has none) or no config of today (disabled and in no file HomeAce can read; a disabled one
   whose blueprint HA cannot fill in). **Better no mark than a wrong one:** `unknown` marks nothing
-  either. HA has sent `config` with every trace since long before the oldest version HomeAce supports
-  (2025.8.0), also for runs it kept over a restart.
+  either.
+- **Measured** (lab, throwaway HA 2026.12.3 and 2025.8.0, the same in both): `trace/get` carries
+  `config`, `trace/list` does not. It is exactly what `automation/config` hands out at that time:
+  filled in from the blueprint, without `use_blueprint` (that stands in `blueprint_inputs`), keys as
+  the file has them (no `conditions` when the file has none). After a new blueprint version (file
+  replaced, automations reloaded), another value or an edited flow the old run keeps its old config:
+  `older`; a run after the change: `current`; only another name plus `trace.stored_traces`:
+  `current`. After a restart of 2026.12.3 the kept runs came back with their config.
 - **Frontend:** `isOnTodaysFlow(run)` (`services/tracesService.ts`) gates every place that puts a run
   on blocks: `EntryFlowTab` (a flow of its own), `useBlueprintRun` (the blueprint's flow), the
   "Verlauf" tab (`useRunHistory.states`; `RunHistoryView` shows the sentence instead of the blocks)
