@@ -248,7 +248,7 @@ export const CATALOG_RU: Catalog = {
   BLUEPRINT_VERSION_UNFINISHED:
     "В blueprint «{name}» ещё не заполнен один шаг ({step}). До тех пор Home Assistant ничего из него не загружает. Заполни шаг в blueprint и сохрани его.",
   BLUEPRINT_FOREIGN_UNFINISHED:
-    "В blueprint «{name}» ещё не заполнен один шаг ({step}). До тех пор Home Assistant ничего из него не загружает. Он получен извне, и в HomeAce его не изменить: возьми готовую версию там, откуда он взят, и замени ею прежнюю («Получить проект»).",
+    "В проекте «{name}» ещё не заполнен один шаг ({step}). До тех пор Home Assistant ничего из него не загружает. Он получен извне, и в HomeAce его не изменить: возьми готовую версию там, откуда он взят, и замени ею прежнюю («Получить проект»).",
   BLUEPRINT_VALUE_FIXED_ONLY:
     "Для «{name}» здесь нужно постоянное значение: его читает триггер blueprint, а там Home Assistant не вычисляет ни вспомогательные элементы, ни формулы. Ничего не сохранено.",
   BLUEPRINT_RUN_MAX_INVALID:
@@ -262,7 +262,7 @@ export const CATALOG_RU: Catalog = {
   BLUEPRINT_INITIAL_STATE_INVALID:
     "«{name}» задаёт состояние при запуске Home Assistant (initial_state) «{value}». Home Assistant требует вкл. или выкл. (true/false, on/off, yes/no, 1/0) и так это не выполняет. Ничего не сохранено.",
   BLUEPRINT_ICON_INVALID:
-    "«{name}» задаёт значок «{value}». Home Assistant требует вид префикс:имя без пробелов, например mdi:home, и так это не выполняет. Ничего не сохранено.",
+    "«{name}» задаёт значок (icon) «{value}». Home Assistant требует вид префикс:имя без пробелов, например mdi:home, и так это не выполняет. Ничего не сохранено.",
   BLUEPRINT_FIELDS_INVALID:
     "«{name}» даёт «{value}» в полях скрипта (fields). Home Assistant принимает для каждого поля только name, description, example, default, advanced, required и selector ровно одного вида и так это не выполняет. Ничего не сохранено.",
   BLUEPRINT_TRIGGER_NAME_UNKNOWN:

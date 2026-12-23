@@ -261,7 +261,7 @@ export const CATALOG_EN: Catalog = {
   BLUEPRINT_FIELDS_INVALID:
     "“{name}” gives “{value}” in the script's fields. Home Assistant only takes name, description, example, default, advanced, required and a selector of exactly one kind per field and does not run it like this. Nothing was saved.",
   BLUEPRINT_TRIGGER_NAME_UNKNOWN:
-    "A trigger reads “{name}” ({step}). Home Assistant does not know it when it triggers, so no automation from this blueprint would start. Nothing was saved.",
+    "A trigger reads “{name}” ({step}). Home Assistant does not know it when a trigger fires, so no automation from this blueprint would start. Nothing was saved.",
   BLUEPRINT_REPLACE_STILL:
     "With the new version, {entityId} would stand still, and the dialog did not say so. Nothing was replaced. Open “Replace current …” again, it will say so then.",
   BLUEPRINT_NOT_CHECKED:
