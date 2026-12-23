@@ -13,14 +13,14 @@ type UseSignZoneOptions = {
 
 /**
  * A drop place with one sign at its head (the devices of a scene, the members of a group). While
- * the pointer is over it, the chip at the pointer carries the sign's words and the sign steps
- * aside; it takes only the grabbed row, never the ticked ones.
+ * the pointer is over it (`isPointerOver`), the sign shows and the card at the pointer carries
+ * the same words in the same colour; it takes only the grabbed row, never the ticked ones.
  */
 export function useSignZone({ sign, drop }: UseSignZoneOptions) {
   const { t } = useI18n();
   /** The pointer is over it and it fits: the outline turns solid. */
   const isDropOver = ref(false);
-  /** The pointer is over it: the chip says what the sign says. */
+  /** The pointer is over it: only then the sign shows, and the card says the same. */
   const isPointerOver = ref(false);
 
   function reset(): void {
@@ -29,7 +29,8 @@ export function useSignZone({ sign, drop }: UseSignZoneOptions) {
   }
 
   const zone: DropZone = {
-    // The sign is there from the start of the drag (it reads the dragged entity), so is this
+    // The look of the place is there from the start of the drag (the sign reads the dragged entity), the
+    // sign itself only under the pointer
     ready(dragged) {
       if (refusalKeyOf(dragged.kind)) return DROP_READY.no;
       const current = sign.value;

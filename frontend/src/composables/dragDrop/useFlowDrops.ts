@@ -11,6 +11,7 @@ type EntityDropParts = {
   signFor: (section: BlockSection) => DropSign | null;
   hoverKey: { value: string | null };
   chipSection: { value: BlockSection | null };
+  chipSign: { value: DropSign | null };
   openKeys: { value: ReadonlySet<string> };
 };
 
@@ -50,6 +51,9 @@ export function useFlowDrops({
     ),
     chipSection: computed(() =>
       isMoving.value ? blockDrop.chipSection.value : entityDrop.chipSection.value,
+    ),
+    chipSign: computed(() =>
+      isMoving.value ? blockDrop.chipSign.value : entityDrop.chipSign.value,
     ),
     openKeys: computed(() =>
       isMoving.value ? blockDrop.openKeys.value : entityDrop.openKeys.value,

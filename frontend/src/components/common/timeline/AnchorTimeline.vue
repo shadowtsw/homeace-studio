@@ -277,9 +277,14 @@ defineExpose({ focusItem });
   box-shadow: var(--drop-here-shadow);
 }
 
-.timeline--refused .timeline__row--fit .timeline__track,
+.timeline--refused .timeline__row--fit .timeline__track {
+  outline-color: var(--faint);
+}
+
 .timeline--refused .timeline__row--under .timeline__track {
   outline-color: var(--faint);
+  background-color: var(--surface-2);
+  box-shadow: none;
 }
 
 .timeline__item {

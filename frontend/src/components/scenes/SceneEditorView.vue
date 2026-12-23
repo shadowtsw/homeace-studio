@@ -53,7 +53,7 @@
           'scene-editor__list--drop-over': entityDrop.isDropOver.value,
         }"
       >
-        <!-- Steps aside while the chip at the pointer says the same -->
+        <!-- Only under the pointer; the card at the pointer says the same words in the same colour -->
         <span
           v-if="entityDrop.sign.value && entityDrop.isPointerOver.value"
           class="scene-editor__drop-sign"

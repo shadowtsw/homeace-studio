@@ -85,8 +85,10 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
 
   /** The list under the pointer while dragging; the template marks it. */
   const hoverKey = ref<string | null>(null);
-  /** The section whose words the chip at the pointer shows: its own sign steps aside. */
+  /** The section under the pointer: only it shows a sign, with the card's words (`chipSign`). */
   const chipSection = ref<BlockSection | null>(null);
+  /** The words and colour of the card at the pointer: the section under the pointer shows these. */
+  const chipSign = ref<DropSign | null>(null);
 
   function fits({ entity, target }: { entity: EntityOption; target: DropTarget }): boolean {
     if (entity.entityId === selfId.value) return false;
@@ -166,13 +168,14 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
   function leave(): void {
     hoverKey.value = null;
     chipSection.value = null;
+    chipSign.value = null;
     folds?.endDwell();
   }
 
   /**
    * Plain entities and entries (helpers, scripts …) alike. Over a list that takes it the chip says
    * what happens; elsewhere in a section it says in grey why not. Over the head of a section that
-   * takes it, the section's own sign speaks.
+   * takes it, nothing is said. The section under the pointer shows the card's words and colour.
    */
   const zone: DropZone = {
     // Its sections light up from the start (FlowView, SlotLane); the place as a whole says the same
@@ -211,9 +214,11 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
       const sign = section ? signFor(section) : null;
       if (!section || !sign || (!hit && sign.isOk && !sign.isInside)) {
         chipSection.value = null;
+        chipSign.value = null;
         return null;
       }
       chipSection.value = section;
+      chipSign.value = { text: sign.text, isOk: hit !== null };
       return { text: sign.text, isOk: hit !== null, isSingle: true };
     },
     leave,
@@ -249,5 +254,15 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
     if (isEditable.value) choices.appendTo(append);
   }
 
-  return { hoverKey, chipSection, openKeys, signFor, zone, offerChoices, appendTo, targets };
+  return {
+    hoverKey,
+    chipSection,
+    chipSign,
+    openKeys,
+    signFor,
+    zone,
+    offerChoices,
+    appendTo,
+    targets,
+  };
 }

@@ -7,14 +7,14 @@
     <div class="flow-view__head">
       <span class="flow-view__keyword">{{ section.title }}</span>
       <small>{{ section.hint }}</small>
-      <!-- Only the section under the pointer shows its sign (the chip at the pointer says the same) -->
+      <!-- Only the section under the pointer shows a sign: the words and colour of the card at the pointer -->
       <span
-        v-if="dropSign && isPointerHere"
+        v-if="pointerSign"
         class="flow-view__drop-sign"
-        :class="{ 'flow-view__drop-sign--no': !dropSign.isOk }"
+        :class="{ 'flow-view__drop-sign--no': !pointerSign.isOk }"
       >
-        <span class="mdi" :class="dropSign.isOk ? 'mdi-plus-circle-outline' : 'mdi-cancel'" />{{
-          dropSign.text
+        <span class="mdi" :class="pointerSign.isOk ? 'mdi-plus-circle-outline' : 'mdi-cancel'" />{{
+          pointerSign.text
         }}
       </span>
     </div>
@@ -47,10 +47,10 @@ import { dropClass } from "./flowEditing";
 /** One section of a flow ("Wenn", "Und nur wenn", "Dann" or a script's sequence) with its blocks. */
 defineProps<{
   section: FlowSection;
-  /** The sign it shows while an entity is dragged over the flow; null otherwise. */
+  /** The look of the section while something is dragged over the flow; null otherwise. */
   dropSign: DropSign | null | undefined;
-  /** The pointer is over this section: only then it shows its sign, the others stay quiet. */
-  isPointerHere: boolean;
+  /** The card at the pointer when the pointer is over this section (its words and colour); else null. */
+  pointerSign: DropSign | null;
   /** The list a dragged entity or block would land in is this one. */
   isDropHere: boolean;
   isTechnicalDetailsVisible: boolean;

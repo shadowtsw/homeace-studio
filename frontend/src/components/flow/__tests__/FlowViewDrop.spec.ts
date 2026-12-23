@@ -184,6 +184,9 @@ describe("dropping an entity into a list of another kind (F20)", () => {
     expect(await over(branch("Dann"))).toBe(false);
     expect(session.status.value).toMatchObject({ text: de.flow.drop.sign.inside, isOk: false });
     expect(signText("then")).toBe(de.flow.drop.sign.inside);
+    // Same words, same colour: grey with the no-symbol, like the card (not "coloured = fits here")
+    const sectionSign = () => sign("then").find(".flow-view__drop-sign");
+    expect(sectionSign().classes()).toContain("flow-view__drop-sign--no");
 
     expect(await over(branch("Wenn"))).toBe(true);
     expect(branch("Wenn").classes()).toContain("flow-block__branch--drop");
@@ -191,6 +194,9 @@ describe("dropping an entity into a list of another kind (F20)", () => {
     expect(sign("then").classes()).not.toContain("flow-view__section--drop-ok");
     expect(session.status.value).toMatchObject({ isOk: true, isSingle: true });
     expect(session.status.value?.text).toContain("neue Bedingung in „Wenn“");
+    // Over the open branch the card and the section sign agree: coloured, the same words
+    expect(signText("then")).toBe(session.status.value?.text);
+    expect(sectionSign().classes()).not.toContain("flow-view__drop-sign--no");
 
     // Back over the mode bar, outside any section: no section shows a sign
     await over(wrapper.find(".flow-view__bar"));
