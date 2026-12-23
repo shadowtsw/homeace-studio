@@ -1029,13 +1029,16 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   "… Bitte noch einmal speichern." and the dialog stays open) was saved a second time by the second
   click: a twin of the newest version, and with a full list (`MAX_OWN_VERSIONS`) the oldest version
   without a copy dropped out for it, like on every save. Now `PUT …/own` adds no version when it is
-  the newest one already (`isSavedAlready` in `own/own-plan.ts`): the same checked recipe
-  (`sameConfig`), the same note as kept, the main file with the hash HomeAce read back after writing
-  it, and nobody in `stayOn`. Nothing is written then, the answer is the one of a save. All the
-  checks before it run as on every save. Only what is sure counts: a history without a hash (before
-  0.17.0), `UNKNOWN_FILE_HASH` or a file changed outside is saved as before, and so is a save with
-  someone in `stayOn` (their move onto the frozen copy is real work). `…/own/plan` does not know
-  this: asked for the same recipe again it still names the next number.
+  the newest one already (`isSavedAlready` in `own/own-plan.ts`): the same checked recipe key for
+  key, the same note as kept, the main file with the hash HomeAce read back after writing it, and
+  nobody in `stayOn`. The recipes are compared as JSON text, not with `sameConfig`: the order of a
+  mapping counts in HA (of `variables` a later one reads an earlier one, a script's `fields` are
+  shown in theirs), so a recipe that differs only there is saved as the next version. Nothing is
+  written for the same save, the answer is the one of a save. All the checks before it run as on
+  every save. Only what is sure counts: a history without a hash (before 0.17.0),
+  `UNKNOWN_FILE_HASH` or a file changed outside is saved as before, and so is a save with someone in
+  `stayOn` (their move onto the frozen copy is real work). `…/own/plan` does not know this: asked
+  for the same recipe again it still names the next number.
   Still open: the answer lost one step earlier, between HA and HomeAce (HA wrote the main file, its
   answer to `blueprint/save` never came): the history has no version for it, so the second click
   keeps the file as "außerhalb von HomeAce" and saves the same recipe as the next version.

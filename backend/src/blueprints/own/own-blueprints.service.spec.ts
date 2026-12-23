@@ -1228,6 +1228,28 @@ describe("OwnBlueprintsService", () => {
       expect(await storedPath()).toBe("homeace/hall_light_v3.yaml");
     });
 
+    it("saves a version when only the order of the variables differs (a later one reads an earlier one)", async () => {
+      const { own, blueprints, recipe } = setup();
+      const base = await recipe();
+      const withVariables = (variables: Record<string, unknown>): Recipe => ({
+        ...base,
+        flow: { ...base.flow, variables },
+      });
+      const step = 5;
+      const doubled = "{{ step * 2 }}";
+      await own.create({ recipe: withVariables({ step, doubled }), note: "First" });
+      const swapped = { ...update, recipe: withVariables({ doubled, step }), note: "First" };
+      const saving = jest.spyOn(blueprints, "save");
+
+      expect(numbersOf(await own.update(swapped))).toEqual([1, 2]);
+      expect(saving).toHaveBeenCalledTimes(1);
+      expect(saving.mock.calls[0][0].yaml).toMatch(/doubled:[^]*\n\s+step: 5/);
+
+      // That very order again is the save whose answer got lost: no twin
+      expect(numbersOf(await own.update(swapped))).toEqual([1, 2]);
+      expect(saving).toHaveBeenCalledTimes(1);
+    });
+
     it("saves as before when the file is not surely as HomeAce wrote it", async () => {
       const { own, blueprints, histories, recipe, changeOutside } = setup();
       await own.create({ recipe: await recipe(), note: "First" });

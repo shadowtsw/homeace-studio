@@ -1,7 +1,6 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
-import { sameConfig } from "src/common/utils/same-config";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { unknownFieldKinds } from "../../core/blueprints/import/haSelectorKinds";
 import { isEmptyFor } from "../../core/blueprints/import/selectors";
@@ -118,14 +117,16 @@ export function requireOwnSourceUrl(recipe: unknown): void {
 }
 
 /**
- * Whether the save asked for is the newest version already: the same recipe and note, the main file
- * still as HomeAce wrote it, nobody to move onto a frozen copy. That is a save whose answer got lost
- * on the way (HA or the network away for a moment, 0.17.3). Saved again it became a twin of the
- * newest version, and a full list (`MAX_OWN_VERSIONS`) dropped its oldest one for it.
+ * Whether the save asked for is the newest version already: the same recipe key for key, the same
+ * note, the main file still as HomeAce wrote it, nobody to move onto a frozen copy. That is a save
+ * whose answer got lost on the way (HA or the network away for a moment, 0.17.3). Saved again it
+ * became a twin of the newest version, and a full list (`MAX_OWN_VERSIONS`) dropped its oldest one
+ * for it.
  *
  * Only what is sure counts: without a hash HomeAce read back after writing (a history from before
  * 0.17.0, `UNKNOWN_FILE_HASH`) or with another hash now, the file may hold something else, and
- * skipping the save would leave that in place.
+ * skipping the save would leave that in place. Nor is a recipe with its keys in another order the
+ * same save ({@link isSameInOrder}).
  */
 export function isSavedAlready({
   history,
@@ -146,7 +147,18 @@ export function isSavedAlready({
   const isFileAsWritten = written !== null && main.hash === written;
   if (!latest || !isFileAsWritten || stayOn.length > 0) return false;
 
-  return latest.note === note && sameConfig(latest.recipe, recipe);
+  return latest.note === note && isSameInOrder(latest.recipe, recipe);
+}
+
+/**
+ * The same recipe with every key in the same place. The order of a mapping counts in HA: of
+ * `variables` a later one reads an earlier one, a script's `fields` are shown in theirs. So a
+ * recipe that differs only there is a change to save (`sameConfig` would not see it). The save
+ * that comes again after a lost answer is the same text: the check derives the same recipe from the
+ * same request, and the history file gives keys back in the order they were written.
+ */
+function isSameInOrder(first: Recipe, second: Recipe): boolean {
+  return JSON.stringify(first) === JSON.stringify(second);
 }
 
 /**
