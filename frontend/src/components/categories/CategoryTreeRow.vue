@@ -276,7 +276,8 @@ const canDelete = computed(() => canDeleteFolder(props.node));
 }
 
 @media (hover: none) {
-  .category-tree-node:hover .category-tree-node__count {
+  .category-tree-node:hover .category-tree-node__count,
+  .category-tree-node--active .category-tree-node__count {
     display: inline;
   }
 }
