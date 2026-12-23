@@ -39,6 +39,8 @@
   --kind-scene-soft: #fbe6ef;
   --kind-helper: #0d7569;
   --kind-helper-soft: #dcf1ed;
+  --kind-blueprint: #34691a;
+  --kind-blueprint-soft: #e4f1da;
   --ok: #1b7f48;
   --ok-soft: #dcf1e4;
   --warn: #9f6510;
@@ -93,6 +95,8 @@
     --kind-scene-soft: #3a1a2a;
     --kind-helper: #4cc4b3;
     --kind-helper-soft: #11322d;
+    --kind-blueprint: #9ccf6b;
+    --kind-blueprint-soft: #1f2e14;
     --ok: #4fcf88;
     --ok-soft: #12301e;
     --warn: #e5b04e;

@@ -20,12 +20,8 @@ import {
 import { useOwnThemesStore } from "@/stores/ownThemesStore";
 import { useSettingsWindowStore } from "@/stores/settingsWindowStore";
 import { useThemeStore } from "@/stores/themeStore";
-import {
-  STANDARD_THEME_ID,
-  STANDARD_TOKENS,
-  themeTokens,
-  type ThemeDefinition,
-} from "@/utils/themes/builtInThemes";
+import { STANDARD_THEME_ID, themeTokens, type ThemeDefinition } from "@/utils/themes/builtInThemes";
+import { STANDARD_TOKENS } from "@/utils/themes/standardTokens";
 import { contrastChecks, withSuggestion, type ContrastCheck } from "@/utils/themes/contrastChecks";
 import { floorFindings, type ThemeReportLine } from "@/utils/themes/floorReport";
 

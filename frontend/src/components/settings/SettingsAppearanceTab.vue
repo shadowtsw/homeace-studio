@@ -131,10 +131,10 @@ import type { SegmentedOption } from "@/types/segmented";
 import {
   BUILT_IN_THEMES,
   STANDARD_THEME,
-  STANDARD_TOKENS,
   type ThemeDefinition,
 } from "@/utils/themes/builtInThemes";
 import { HA_THEME_ID } from "@/utils/themes/haTheme";
+import { STANDARD_TOKENS } from "@/utils/themes/standardTokens";
 
 import ThemeActions from "./appearance/ThemeActions.vue";
 import ThemeCard from "./appearance/ThemeCard.vue";

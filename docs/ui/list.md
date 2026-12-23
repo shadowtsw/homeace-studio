@@ -22,7 +22,7 @@ folder, with search, scope tabs, a "Neu" menu and bulk actions. A click opens th
 | Which plain entities a view shows, groups of entries + entities | `utils/entities/entityList.ts` (`filterListEntities`, `groupListItems`) |
 | One row: checkbox, icon, name (inline rename), star, battery mark, blueprint mark (tooltip "Aus Blueprint: X · Version N"), unsaved dot, quick actions, drag source | `components/entries/list/EntryListRow.vue` (name and marks: `EntryListRowName.vue`; rename, copy, ⋮ and switch, run or state at the right end: `EntryListRowActions.vue`) |
 | Check-up instead of the list (node "Check-up") | `components/checkup/CheckupList.vue` |
-| Blueprints instead of the list (node "Blueprints") | `components/blueprints/BlueprintList.vue` |
+| Blueprints instead of the list (node "Blueprints"); the symbol of a row in the blueprint colour (0.17.3), red when HA cannot load it | `components/blueprints/BlueprintList.vue` |
 | What can go into a blueprint's marked ingredient (filling in, changing values) | `components/blueprints/BlueprintFillList.vue` |
 | Filter, search, counts, grouping, which groups start open | `utils/entries/entryFilter.ts` |
 | The filtered entries and the scope counts ("7/11" while a filter hides some) | `composables/studio/useStudioData.ts` (`visibleEntries`, `scopeCounts`, `scopeTotals`) |

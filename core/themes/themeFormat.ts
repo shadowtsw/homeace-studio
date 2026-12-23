@@ -57,6 +57,8 @@ export const THEME_TOKENS = [
   "--kind-scene-soft",
   "--kind-helper",
   "--kind-helper-soft",
+  "--kind-blueprint",
+  "--kind-blueprint-soft",
   "--ok",
   "--ok-soft",
   "--warn",

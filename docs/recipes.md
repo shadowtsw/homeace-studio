@@ -123,9 +123,12 @@ Every theme sets every token, so a new colour is added in all places at once
    bring it as a fine-tuned value).
 2. `frontend/src/utils/themes/tokens.ts` → `deriveTokens` derives it from the seven colours; if it is
    text or a mark on something, add the pair to `FLOOR_PAIRS`.
-3. Standard's exact value in `STANDARD_TOKENS` (`builtInThemes.ts`) and the same in
+3. Standard's exact value in `STANDARD_TOKENS` (`utils/themes/standardTokens.ts`) and the same in
    `frontend/src/styles/tokens.css` (light and dark; a test keeps both equal).
 4. Components use it only through `var(--…)`; no fixed colour values in components.
+5. The token list is also the allow-list of theme files from outside: add the name to the list
+   written out in `core/themes/__tests__/checkTheme.spec.ts` (a new name is a decision; the format
+   version stays as long as files without it stay valid).
 
 ## Checking the loading indicators
 

@@ -17,9 +17,11 @@
     >
       <span class="mdi mdi-arrow-left" />
     </button>
-    <span class="entry-detail-header__icon" :class="`kind-${entry.kind}`">
-      <AppIcon :icon="entry.icon" :fallback="ENTRY_KIND_ICON[entry.kind]" />
-    </span>
+    <HeadSymbol
+      :icon="entry.icon"
+      :fallback="ENTRY_KIND_ICON[entry.kind]"
+      :tone="`kind-${entry.kind}`"
+    />
     <div class="entry-detail-header__title">
       <div class="entry-detail-header__kind">
         {{ t(`kind.${entry.kind}`) }}
@@ -62,38 +64,7 @@
         </span>
       </h1>
       <FolderLink :path="entry.categoryPath" @show="emit('showFolder', entry.categoryPath)" />
-      <!-- Made from a blueprint (0.17 scene A1): the way to it, "← <this entry>" leads back -->
-      <!-- With its version for own blueprints (E3 b); an older one may stay, so no warning -->
-      <div v-if="blueprintRow" class="entry-detail-header__blueprint-row">
-        <button
-          class="entry-detail-header__blueprint"
-          type="button"
-          data-blueprint-link
-          @click="openBlueprint"
-        >
-          <span class="mdi mdi-floor-plan" />
-          <span>{{ t("blueprints.link", { name: blueprintName }) }}</span>
-          <span v-if="blueprintVersion" data-blueprint-link-version>
-            · {{ t("blueprints.versions.number", { number: blueprintVersion.number }) }}</span
-          >
-          <span v-if="isBehind" class="entry-detail-header__newer">{{
-            t("blueprints.versions.newerExists", { number: blueprintVersion?.latest })
-          }}</span>
-          <span class="mdi mdi-chevron-right" />
-        </button>
-        <button
-          v-if="isBehind && !filling"
-          class="btn btn--sm"
-          type="button"
-          data-blueprint-move-one
-          @click="moveOn"
-        >
-          <span class="mdi mdi-arrow-up-bold" />{{
-            t("blueprints.versions.moveTo", { number: blueprintVersion?.latest })
-          }}
-        </button>
-      </div>
-      <BlueprintFillingNote v-if="filling" :filling="filling" />
+      <EntryBlueprintLink :entry="entry" />
       <div v-if="isTechnicalDetailsVisible" class="entry-detail-header__entity-id mono">
         {{ entry.entityId }}
       </div>
@@ -173,18 +144,11 @@ import { useI18n } from "vue-i18n";
 
 import EntryNameInput from "@/components/entries/EntryNameInput.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
-import {
-  CATEGORY_FILTER,
-  ENTRY_ACTION,
-  ENTRY_KIND_ICON,
-  type EntryAction,
-} from "@/constants/entries";
-import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
+import { ENTRY_ACTION, ENTRY_KIND_ICON, type EntryAction } from "@/constants/entries";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { canMakeBlueprintOf } from "@/utils/blueprints/blueprintList";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
-import { useStudioStore } from "@/stores/studioStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import type { Entry } from "@/types/entry";
 import {
@@ -194,9 +158,10 @@ import {
   supportsAction,
   toggleAction,
 } from "@/utils/entries/entryActions";
-import AppIcon from "@/components/common/AppIcon.vue";
 import FolderLink from "@/components/common/FolderLink.vue";
-import BlueprintFillingNote from "@/components/blueprints/versions/BlueprintFillingNote.vue";
+import HeadSymbol from "@/components/common/HeadSymbol.vue";
+
+import EntryBlueprintLink from "./EntryBlueprintLink.vue";
 
 const props = defineProps<{
   entry: Entry;
@@ -227,55 +192,17 @@ const { t } = useI18n();
 const entriesStore = useEntriesStore();
 const busy = useBusyStore();
 const blueprints = useBlueprintsStore();
-const studio = useStudioStore();
 const own = useOwnBlueprintStore();
 
-const blueprintVersions = useBlueprintVersionsStore();
-/** The file it runs on: for an older version its frozen copy. */
-const blueprintRow = computed(() => blueprints.byUser.get(props.entry.entityId) ?? null);
-const blueprintVersion = computed(() => blueprintRow.value?.version ?? null);
-/** The blueprint itself: a frozen copy leads to its main file and name. */
-const blueprintName = computed(
-  () => blueprintVersion.value?.name ?? blueprintRow.value?.name ?? "",
-);
-const isBehind = computed(
-  () =>
-    blueprintVersion.value !== null &&
-    blueprintVersion.value.number < blueprintVersion.value.latest,
-);
-const filling = computed(() => blueprintVersions.fillingFor(props.entry.entityId));
-
-/** "Auf Version N umstellen …" for this automation only (E3 c). */
-function moveOn(): void {
-  const row = blueprintRow.value;
-  const version = blueprintVersion.value;
-  if (!row || !version) return;
-  void blueprintVersions.openMove(
-    { domain: row.domain, path: version.mainPath },
-    [props.entry.entityId],
-    { isFromEntry: true },
-  );
-}
-
 /** Automations and scripts of their own (not made from a blueprint) can become one. */
-const canMakeBlueprint = computed(() => canMakeBlueprintOf(props.entry, blueprintRow.value));
+const canMakeBlueprint = computed(() =>
+  canMakeBlueprintOf(props.entry, blueprints.byUser.get(props.entry.entityId) ?? null),
+);
 
 function makeBlueprint(): void {
   void own.startFromEntry(props.entry.entityId);
 }
 
-/** Shows the blueprint in its place (the navigation node "Blueprints"), with the way back. */
-function openBlueprint(): void {
-  const row = blueprintRow.value;
-  if (!row) return;
-  const mainPath = blueprintVersion.value?.mainPath ?? row.path;
-  blueprints.jump({
-    target: { domain: row.domain, path: mainPath },
-    from: { entityId: props.entry.entityId, name: props.entry.name, category: studio.category },
-  });
-  studio.selectCategory(CATEGORY_FILTER.blueprints);
-  studio.selectEntry(null);
-}
 /** "Ausführen" or the switch waiting for HA (stores/entriesStore.ts). */
 const pendingAction = computed(() => entriesStore.pendingActions[props.entry.entityId]);
 
@@ -308,16 +235,6 @@ const canDuplicate = computed(() => canDuplicateEntry(props.entry));
   margin-bottom: -6px;
 }
 
-.entry-detail-header__icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  font-size: 26px;
-}
-
 .entry-detail-header__title {
   flex: 1;
   min-width: 180px;
@@ -340,33 +257,6 @@ const canDuplicate = computed(() => canDuplicateEntry(props.entry));
   font: 700 26px/1.15 var(--font-display);
   letter-spacing: -0.02em;
   text-wrap: balance;
-}
-
-.entry-detail-header__blueprint {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 2px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.entry-detail-header__blueprint-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-}
-
-.entry-detail-header__newer {
-  color: var(--muted);
-  font-weight: 500;
 }
 
 .entry-detail-header__entity-id {

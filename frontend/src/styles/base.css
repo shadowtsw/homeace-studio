@@ -279,6 +279,12 @@ code,
   color: var(--kind-helper);
 }
 
+/* Blueprints are no entry kind, but their symbols and the chip "Aus Blueprint" use a pair like one */
+.kind-blueprint {
+  background: var(--kind-blueprint-soft);
+  color: var(--kind-blueprint);
+}
+
 /* The own list of a popup (OWN_SCROLL_ATTRIBUTE, usePageScrollLock): at its end a finger does not
    move the page behind it (0.17-Fund 6). The lock does the same for the wheel. */
 [data-own-scroll] {

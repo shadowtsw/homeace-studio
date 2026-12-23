@@ -18,6 +18,7 @@
       >
         <span class="mdi mdi-arrow-left" />
       </button>
+      <BlueprintHeadSymbol :row="row" />
       <div class="blueprint-detail__titles">
         <div class="blueprint-detail__kicker">{{ t(`blueprints.detail.kind.${row.domain}`) }}</div>
         <h1>{{ row.name }}</h1>
@@ -267,6 +268,7 @@ import {
   sourceHost,
 } from "@/utils/blueprints/blueprintList";
 
+import BlueprintHeadSymbol from "./BlueprintHeadSymbol.vue";
 import BlueprintUsers from "./BlueprintUsers.vue";
 import BlueprintVersionDialog from "./versions/BlueprintVersionDialog.vue";
 import BlueprintVersions from "./versions/BlueprintVersions.vue";
@@ -284,9 +286,7 @@ const LONG_DESCRIPTION = 200;
  * One blueprint in the detail column (0.17 scenes A1 and A2): where it comes from, "Verwenden",
  * the tabs "Zutaten und Ablauf" and "Benutzt von". A file HA cannot load says why instead.
  */
-defineProps<{
-  isTechnicalDetailsVisible: boolean;
-}>();
+defineProps<{ isTechnicalDetailsVisible: boolean }>();
 
 const emit = defineEmits<{
   /** Phones: back to the list. */

@@ -138,6 +138,35 @@ describe("ThemesService", () => {
     expect(await service.list(ALEX)).toEqual([]);
   });
 
+  it("reads a theme stored before the blueprint colours unchanged", async () => {
+    // Stored by 0.17.2: fine-tuned values without "--kind-blueprint"
+    const fineTokens = { light: {}, dark: { "--line": "#2a3040" } };
+    const stored = { ...THEME_FILE, id: "own-000000000004", fineTokens };
+    const service = new ThemesService(
+      new MemoryOverlayRepository({ userThemes: { [ALEX.id]: [stored as never] } }),
+    );
+
+    const themes = await service.list(ALEX);
+
+    expect(themes[0]).toMatchObject({ id: stored.id, name: "Abendrot", dark: DARK, fineTokens });
+  });
+
+  it("takes the blueprint colours as fine-tuned values, and no made-up name beside them", async () => {
+    const service = createService();
+    const dark = {
+      "--kind-blueprint": "#9ccf6b",
+      "--kind-blueprint-soft": "expression(alert(1))",
+      "--kind-blueprint-glow": "#9ccf6b",
+    };
+
+    const { themes } = await service.create({
+      user: ALEX,
+      theme: { ...THEME_FILE, fineTokens: { dark } },
+    });
+
+    expect(themes[0]?.fineTokens.dark).toEqual({ "--kind-blueprint": "#9ccf6b" });
+  });
+
   it("reads the list on when a stored colour cannot even become text", async () => {
     // Edited by hand: an object whose "toString" is no function used to break the whole list
     const odd = { ...THEME_FILE, id: "own-000000000002", dark: { ...DARK, text: { toString: 1 } } };
