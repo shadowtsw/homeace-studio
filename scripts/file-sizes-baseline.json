@@ -6,7 +6,7 @@
     "backend/src/battery/battery-notify.ts": 574,
     "backend/src/blueprints/blueprints.service.ts": 329,
     "backend/src/blueprints/check/ha-yaml.ts": 329,
-    "backend/src/blueprints/own/own-blueprints.service.ts": 675,
+    "backend/src/blueprints/own/own-blueprints.service.ts": 671,
     "backend/src/categories/categories.service.ts": 329,
     "backend/src/demo/fake-ha/groups.ts": 444,
     "backend/src/demo/fake-ha/registry.ts": 400,

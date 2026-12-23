@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { sameConfig } from "src/common/utils/same-config";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { unknownFieldKinds } from "../../core/blueprints/import/haSelectorKinds";
 import { isEmptyFor } from "../../core/blueprints/import/selectors";
@@ -16,13 +17,14 @@ import type { VersionUser } from "../../versions/versions.model";
 import { silentReason, silentRefusalOf } from "../silent-refusals";
 import { ownKeysOf } from "../trigger-variables";
 import { asksOf, lostAsks } from "./own-asks";
-import type { UpdatePlanRow } from "./own-blueprints.model";
+import type { MainNow, UpdatePlanRow } from "./own-blueprints.model";
 import {
   addOwnVersion,
   addOwnVersionWithin,
   latestVersion,
   NOTE_MAX_LENGTH,
   OWN_VERSION_SOURCE,
+  writtenHash,
   type OwnHistory,
   type OwnVersion,
 } from "./own-history";
@@ -113,6 +115,38 @@ export function requireOwnSourceUrl(recipe: unknown): void {
       details: { fields: [{ field: "recipe.sourceUrl", message: MESSAGE_ID.invalidValue }] },
     }),
   );
+}
+
+/**
+ * Whether the save asked for is the newest version already: the same recipe and note, the main file
+ * still as HomeAce wrote it, nobody to move onto a frozen copy. That is a save whose answer got lost
+ * on the way (HA or the network away for a moment, 0.17.3). Saved again it became a twin of the
+ * newest version, and a full list (`MAX_OWN_VERSIONS`) dropped its oldest one for it.
+ *
+ * Only what is sure counts: without a hash HomeAce read back after writing (a history from before
+ * 0.17.0, `UNKNOWN_FILE_HASH`) or with another hash now, the file may hold something else, and
+ * skipping the save would leave that in place.
+ */
+export function isSavedAlready({
+  history,
+  main,
+  stayOn,
+  recipe,
+  note,
+}: {
+  history: OwnHistory;
+  main: MainNow;
+  stayOn: readonly string[];
+  recipe: Recipe;
+  /** As kept ({@link cleanNote}). */
+  note: string;
+}): boolean {
+  const latest = latestVersion(history);
+  const written = writtenHash(history);
+  const isFileAsWritten = written !== null && main.hash === written;
+  if (!latest || !isFileAsWritten || stayOn.length > 0) return false;
+
+  return latest.note === note && sameConfig(latest.recipe, recipe);
 }
 
 /**

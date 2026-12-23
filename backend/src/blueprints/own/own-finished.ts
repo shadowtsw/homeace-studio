@@ -2,16 +2,18 @@ import { UnprocessableEntityException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
+import { GATE_PROBLEM, type BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
 import type { Recipe } from "../../core/blueprints/recipe/recipe";
 import { catalogNeeds } from "../../core/blueprints/recipe/stepNeeds";
 import { withTriggerBridges } from "../../core/blueprints/recipe/triggerBridges";
 import { unfinishedSteps } from "../../core/blueprints/recipe/unfinished";
 import type { EditorService } from "../../editor/editor.service";
-import { blueprintTriggerNameUnknown } from "../blueprint-errors";
+import { blueprintRefused, blueprintTriggerNameUnknown } from "../blueprint-errors";
 import { requireAccepted } from "../blueprints.service";
 import type { BlueprintCheck } from "../check/blueprint-check";
 import type { BlueprintCheckerService } from "../check/blueprint-checker.service";
 import type { FlowCheckService } from "../flow-check.service";
+import { requireOwnSourceUrl } from "./own-plan";
 
 /**
  * A recipe sent for an own blueprint as it is judged and saved: accepted by the worker, and an
@@ -31,6 +33,25 @@ export async function acceptedOwn(
   return bridged === checked.recipe
     ? checked
     : requireAccepted(await checker.check({ recipe: bridged }));
+}
+
+/**
+ * The same for the next version of an own blueprint of this domain, with the source link as sent.
+ *
+ * @throws UnprocessableEntityException `BLUEPRINT_REFUSED`, also for a recipe of the other domain;
+ *   BadRequestException `VALIDATION_FAILED` on `recipe.sourceUrl`.
+ */
+export async function acceptedOwnFor(
+  checker: Pick<BlueprintCheckerService, "check">,
+  domain: BlueprintDomain,
+  recipe: unknown,
+): Promise<Extract<BlueprintCheck, { isOk: true }>> {
+  const checked = await acceptedOwn(checker, recipe);
+  requireOwnSourceUrl(recipe);
+  if (checked.recipe.domain !== domain) {
+    throw blueprintRefused([{ code: GATE_PROBLEM.unsupportedDomain, path: "blueprint.domain" }]);
+  }
+  return checked;
 }
 
 /** Only HA's field names and targets are read from it, not its words. */

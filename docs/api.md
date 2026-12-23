@@ -1537,6 +1537,10 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   `allowUnreadable` is not true: the app sends it only after the plan's notice was shown.
   Every automation in `stayOn` is read first; one HomeAce cannot move (`400 FLOW_NOT_EDITABLE`, a YAML
   package) refuses the whole save before anything is written.
+  The same save again (0.17.3): when recipe and note are those of the newest version, the main file
+  still has the hash HomeAce read back after writing it and `stayOn` is empty, nothing is written
+  and no version is added; the answer is the same `BLUEPRINT_VERSION_SAVED` with the versions as
+  they are ([blueprints.md](features/blueprints.md), "A save that stops halfway").
 - `POST /api/blueprints/flows/:entityId/move` `{ number, values, base? }` puts an automation on an own blueprint
   onto a newer version (`BLUEPRINT_MOVED`) → `{ warnings, unusedCopy }`. Values are checked like
   `POST /api/blueprints/flows`, the descriptions of own steps in a place too (a description its stored
