@@ -69,4 +69,17 @@ describe("toastStore", () => {
     vi.advanceTimersByTime(3_000);
     expect(toasts.toasts).toHaveLength(0);
   });
+
+  // Fund 4 of the counter-review of Session 154: the names of the entries still on the old ID were
+  // gone after 6 s, and they stand nowhere else
+  it("keeps a toast that names what the user has to find as long as one with a button", () => {
+    const toasts = useToastStore();
+
+    toasts.show({ text: "„Flur“ nennt noch die alte ID", tone: "error", isLong: true });
+    vi.advanceTimersByTime(10_000);
+
+    expect(toasts.toasts).toHaveLength(1);
+    vi.advanceTimersByTime(3_000);
+    expect(toasts.toasts).toHaveLength(0);
+  });
 });

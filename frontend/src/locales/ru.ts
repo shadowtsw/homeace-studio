@@ -3822,7 +3822,8 @@ const ru: MessageSchema = {
     skippedUnreachable:
       "В записи {names} остался старый ID: Home Assistant был уже недоступен. Исправьте его сами. | В записях {names} остался старый ID: Home Assistant был уже недоступен. Исправьте его сами. | В записях {names} остался старый ID: Home Assistant был уже недоступен. Исправьте его сами.",
     skippedBlueprint:
-      "В записи {names} остался старый ID: он указан в проекте {blueprints}. Исправьте его там сами. | В записях {names} остался старый ID: он указан в проекте {blueprints}. Исправьте его там сами. | В записях {names} остался старый ID: он указан в проекте {blueprints}. Исправьте его там сами.",
+      "В записи {names} остался старый ID: он указан в {blueprints}. Исправьте его там сами. | В записях {names} остался старый ID: он указан в {blueprints}. Исправьте его там сами. | В записях {names} остался старый ID: он указан в {blueprints}. Исправьте его там сами.",
+    skippedBlueprintWhere: "проекте {names} | проектах {names} | проектах {names}",
     andMore: "{names} и ещё {count} | {names} и ещё {count} | {names} и ещё {count}",
     manualUnread: "отключено и недоступно для чтения в HomeAce: проверьте сами",
   },

@@ -3850,7 +3850,8 @@ const fr: MessageSchema = {
     skippedUnreachable:
       "{names} mentionne encore l'ancien ID : Home Assistant n'était plus joignable. Veuillez le modifier vous-même. | {names} mentionnent encore l'ancien ID : Home Assistant n'était plus joignable. Veuillez les modifier vous-même.",
     skippedBlueprint:
-      "{names} mentionne encore l'ancien ID : il se trouve dans le blueprint {blueprints}. Veuillez le modifier là vous-même. | {names} mentionnent encore l'ancien ID : il se trouve dans le blueprint {blueprints}. Veuillez le modifier là vous-même.",
+      "{names} mentionne encore l'ancien ID : il se trouve dans {blueprints}. Veuillez le modifier là vous-même. | {names} mentionnent encore l'ancien ID : il se trouve dans {blueprints}. Veuillez le modifier là vous-même.",
+    skippedBlueprintWhere: "le blueprint {names} | les blueprints {names}",
     andMore: "{names} et un autre | {names} et {count} autres",
     manualUnread: "désactivé et illisible pour HomeAce : veuillez vérifier vous-même",
   },

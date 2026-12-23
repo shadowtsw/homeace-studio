@@ -46,6 +46,8 @@ describe("the toasts after „Entity-ID ändern“", () => {
       {
         text: "„Giessen“ nennt noch die alte ID: Home Assistant hat die Änderung dort abgelehnt. Bitte selbst anpassen.",
         tone: "error",
+        // It names what the user has to find: it stays as long as a toast with a button
+        isLong: true,
       },
     ]);
   });
@@ -86,5 +88,50 @@ describe("the toasts after „Entity-ID ändern“", () => {
       "„Film“, „Beides“ nennen noch die alte ID: Sie steht in der Blueprint „Movie night“. Bitte dort selbst anpassen.",
       "„Szene“ nennt noch die alte ID; bitte selbst anpassen",
     ]);
+  });
+
+  // Fund 4 of the counter-review of Session 154, (a) to (c)
+  it("says two entries with the same name twice, so the sentence fits its names", () => {
+    const [, sentence] = texts({
+      updated: [],
+      skipped: [
+        skipped("Licht", "failed", { entityId: "automation.licht" }),
+        skipped("Licht", "failed", { entityId: "automation.licht_2" }),
+      ],
+    });
+
+    expect(sentence).toBe(
+      "„Licht“, „Licht“ nennen noch die alte ID: Home Assistant hat die Änderung dort abgelehnt. Bitte selbst anpassen.",
+    );
+  });
+
+  it("says several blueprints as several, each once", () => {
+    const inFile = (name: string) => ({
+      isEditable: false,
+      blueprint: { path: `homeace/${name}.yaml`, name, count: 1 },
+    });
+    const [, sentence] = texts({
+      updated: [],
+      skipped: [
+        skipped("Film", "blueprint", inFile("Movie night")),
+        skipped("Kino", "blueprint", inFile("Movie night")),
+        skipped("Flur", "blueprint", inFile("Motion light")),
+      ],
+    });
+
+    expect(sentence).toBe(
+      "„Film“, „Kino“, „Flur“ nennen noch die alte ID: Sie steht in den Blueprints „Movie night“, „Motion light“. Bitte dort selbst anpassen.",
+    );
+  });
+
+  it("takes the form for several in Russian for 21 entries: the sentence shows no number", () => {
+    (i18n.global.locale as unknown as { value: string }).value = "ru";
+    const many = Array.from({ length: 21 }, (_, index) => skipped(`A${index}`, "unticked"));
+
+    const [, several] = texts({ updated: [], skipped: many });
+    const [, one] = texts({ updated: [], skipped: many.slice(0, 1) });
+
+    expect(several).toMatch(/^В записях /);
+    expect(one).toMatch(/^В записи /);
   });
 });

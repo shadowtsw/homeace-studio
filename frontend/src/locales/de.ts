@@ -3824,13 +3824,18 @@ export default {
     /** The flow's blueprint file names the ID itself; `name` comes quoted (0.17.3, Session 154). */
     manualBlueprint:
       "eine Stelle in der Blueprint {name}: bitte dort selbst anpassen | {count} Stellen in der Blueprint {name}: bitte dort selbst anpassen",
-    /** After the rename: who still names the old ID and why, by name (`names`, `blueprints` come quoted). */
+    /**
+     * After the rename: who still names the old ID and why, by name (`names` come quoted). No number
+     * stands in these sentences, so the form is picked as "one" or "several" only (ru: 21 is several).
+     */
     skippedFailed:
       "{names} nennt noch die alte ID: Home Assistant hat die Änderung dort abgelehnt. Bitte selbst anpassen. | {names} nennen noch die alte ID: Home Assistant hat die Änderung dort abgelehnt. Bitte selbst anpassen.",
     skippedUnreachable:
       "{names} nennt noch die alte ID: Home Assistant war nicht mehr erreichbar. Bitte selbst anpassen. | {names} nennen noch die alte ID: Home Assistant war nicht mehr erreichbar. Bitte selbst anpassen.",
     skippedBlueprint:
-      "{names} nennt noch die alte ID: Sie steht in der Blueprint {blueprints}. Bitte dort selbst anpassen. | {names} nennen noch die alte ID: Sie steht in der Blueprint {blueprints}. Bitte dort selbst anpassen.",
+      "{names} nennt noch die alte ID: Sie steht in {blueprints}. Bitte dort selbst anpassen. | {names} nennen noch die alte ID: Sie steht in {blueprints}. Bitte dort selbst anpassen.",
+    /** `blueprints` of the sentence above: one blueprint or several (`names` come quoted). */
+    skippedBlueprintWhere: "der Blueprint {names} | den Blueprints {names}",
     andMore: "{names} und ein weiterer | {names} und {count} weitere",
     /** A flow HomeAce could not read (disabled in HA, in no file HA hands out): nobody knows whether it names the ID. */
     manualUnread: "deaktiviert und für HomeAce nicht lesbar: bitte selbst prüfen",

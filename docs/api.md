@@ -252,6 +252,7 @@ way). `updated` counts only the places really replaced. `400 ENTRY_ID_INVALID` (
 - **HA dropping away on the way** no longer ends the call with `503` (0.17.3, Session 154, H1 of the
   counter-review): the registry has the new ID by then, so the call answers what it has. The flow it
   could not reach and every one after it are in `skipped` with `unreachable`, nothing more is tried.
+  The same for a group helper (before, it stood under `failed`, as if HA had refused it).
 - **A blueprint file that names the ID itself** (0.17.3, Session 154, Fund 1 of the counter-review; a
   fixed entity, or the default of an input the flow leaves alone): a flow made from a blueprint is
   counted in what HA runs, but only its own values are written. `rename/entity-references.ts` tells
