@@ -277,6 +277,32 @@ describe("… and names own steps that ask for a trigger ID the new text lacks (
     ]);
   });
 
+  // Fund 5 of the counter-review of Session 154: with a file HomeAce cannot read, lost own steps were
+  // an own value "without effect" under its key, and lost trigger IDs were missing without a word
+  it("says that it cannot read the blueprint so far: places and trigger IDs are not known then", async () => {
+    const { service, rest, blueprints } = await setup({ first: asking("first") });
+    await fill(rest, ASKS_FIRST);
+    jest
+      .spyOn(blueprints, "read")
+      .mockResolvedValue({ checked: { isOk: false } } as Awaited<
+        ReturnType<typeof blueprints.read>
+      >);
+
+    expect(await service.plan({ text: text(), path: PATH })).toEqual([
+      {
+        entityId,
+        missing: [],
+        refusal: null,
+        unused: [{ key: "then", name: "then", isPlace: false }],
+        isOldUnread: true,
+      },
+    ]);
+    // Nothing goes with the new text: the row still says that nobody could look
+    expect(await service.plan({ text: asking("second"), path: PATH })).toEqual([
+      { entityId, missing: [], refusal: null, isOldUnread: true },
+    ]);
+  });
+
   it("an automation disabled in HA is on the file too: HA does not name it, the row is there", async () => {
     const { service, rest, fake, uncounted } = await setup({ first: asking("first") });
     await fill(rest, ASKS_FIRST);

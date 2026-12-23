@@ -222,7 +222,11 @@ export class RenameService {
     }
   }
 
-  /** The new ID in a group helper; a group that cannot be saved now is left for the user. */
+  /**
+   * The new ID in a group helper; a group that cannot be saved now is left for the user.
+   *
+   * @throws HaUnreachableError when HA is gone: that is no refusal, and the rest is not tried.
+   */
   private async renameInGroup({
     group,
     entityId,
@@ -239,6 +243,7 @@ export class RenameService {
         to: newEntityId,
       });
     } catch (error) {
+      if (error instanceof HaUnreachableError) throw error;
       this.logger.warn(`${group} still names ${entityId}: ${(error as Error).message}`);
       return false;
     }

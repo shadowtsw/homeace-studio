@@ -421,6 +421,36 @@ describe("RenameService", () => {
     expect(result.skipped.map((item) => item.entityId)).toEqual(["sensor.sum", "sensor.sum_yaml"]);
   });
 
+  // Fund 4 (d) of the counter-review of Session 154: a group helper HomeAce could not write because
+  // HA was gone stood under "Home Assistant hat die Änderung dort abgelehnt"
+  it("says HA was gone for a group helper, not that HA refused, and does not try the rest", async () => {
+    const members = ["input_number.terrace_brightness", "sensor.power"];
+    const group = { state: "7", platform: "group", attributes: { entity_id: members } };
+    const renameMember = jest.fn().mockRejectedValue(new HaUnreachableError("HA hung up"));
+    const groupHelpers = {
+      isGroupHelper: () => Promise.resolve(true),
+      renameMember,
+    } as unknown as GroupHelpersService;
+    const { service } = setup(
+      noVersions,
+      [{ ...group, entityId: "sensor.sum", name: "Sum", configEntryId: "demo_group_sum" }],
+      groupHelpers,
+    );
+
+    const result = await service.rename({
+      entityId: "input_number.terrace_brightness",
+      newEntityId: "input_number.patio_brightness",
+      withReferences: true,
+    });
+
+    expect(result.updated).toEqual([]);
+    expect(result.skipped.map(({ entityId, reason }) => ({ entityId, reason }))).toEqual([
+      { entityId: "sensor.sum", reason: "unreachable" },
+      { entityId: "script.terrace_evening_mood", reason: "unreachable" },
+    ]);
+    expect(renameMember).toHaveBeenCalledTimes(1);
+  });
+
   it("renames a light in the demo's group helper too", async () => {
     const { service } = setup(noVersions, [], "demo");
 

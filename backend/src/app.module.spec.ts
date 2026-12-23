@@ -1,0 +1,63 @@
+import { Logger, type DynamicModule } from "@nestjs/common";
+import { Test } from "@nestjs/testing";
+
+import { AppModule } from "./app.module";
+import { DEMO_ENV } from "./demo/demo.constants";
+
+/**
+ * `@nestjs/config` is an ES module, which Jest cannot load here, and the app uses only these two
+ * names of it. The stand-in reads the environment as it is and no .env file: a local one must never
+ * choose a real Home Assistant for this test.
+ */
+jest.mock("@nestjs/config", () => {
+  const { Global, Injectable, Module } =
+    jest.requireActual<typeof import("@nestjs/common")>("@nestjs/common");
+
+  @Injectable()
+  class ConfigService {
+    get(key: string): string | undefined {
+      return process.env[key];
+    }
+  }
+
+  @Global()
+  @Module({ providers: [ConfigService], exports: [ConfigService] })
+  class ConfigModule {
+    static forRoot(): DynamicModule {
+      return { module: ConfigModule };
+    }
+  }
+
+  return { ConfigModule, ConfigService };
+});
+
+/**
+ * The only test that lets Nest build the whole app. What Nest cannot inject (a constructor parameter
+ * typed with `Pick<>` and no `@Inject`, a provider a module does not import or export) is invisible
+ * to lint, the type check, every unit test and the build: only the start fails, as a test build of
+ * 0.17.3 did.
+ */
+describe("AppModule", () => {
+  const demoBefore = process.env[DEMO_ENV];
+
+  beforeAll(() => {
+    // The invented home of the demo: no Home Assistant, nothing written
+    process.env[DEMO_ENV] = "true";
+    Logger.overrideLogger(false);
+  });
+
+  afterAll(() => {
+    if (demoBefore === undefined) delete process.env[DEMO_ENV];
+    else process.env[DEMO_ENV] = demoBefore;
+  });
+
+  it("starts with the demo's home: Nest finds every provider and every module starts", async () => {
+    const built = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const app = built.createNestApplication();
+
+    // Runs every onModuleInit, like the real start (without listening on a port)
+    await expect(app.init()).resolves.toBe(app);
+
+    await app.close();
+  });
+});

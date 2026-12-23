@@ -10,6 +10,7 @@ import { GroupsService } from "../groups/groups.service";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import { HomeSnapshotService, type HomeSnapshot } from "../snapshot/home-snapshot.service";
+import { unreadFlowsOf, type UnreadFlow } from "../snapshot/unread-flows";
 import { NamesInFilesService } from "./names-in-files.service";
 import { normalizeNotifyRecord } from "../battery/battery-notify-options";
 import {
@@ -33,6 +34,11 @@ function isWatcherFinding(finding: CheckupFinding, watcher: string | undefined):
 
 export type CheckupOverview = {
   findings: CheckupFinding[];
+  /**
+   * Automations and scripts disabled in HA that HomeAce could not read (`unreadFlowsOf`): a helper
+   * the card calls unused may be used by one of them, so the card names them (0.17.3).
+   */
+  unread: UnreadFlow[];
   ignoredCount: number;
   checkedAt: string;
 };
@@ -94,6 +100,7 @@ export class CheckupService {
       findings: all.filter(
         (finding) => !ignored.has(finding.key) && !isWatcherFinding(finding, watcher),
       ),
+      unread: unreadFlowsOf(snapshot),
       ignoredCount: ignored.size,
       checkedAt: new Date(snapshot.at).toISOString(),
     };

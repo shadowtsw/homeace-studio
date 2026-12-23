@@ -1,7 +1,7 @@
 import { watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { isRenamingId } from "@/composables/actions/useRenameId";
+import { failedRename, isRenamingId } from "@/composables/actions/useRenameId";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -25,7 +25,8 @@ type UseGoneEntriesOptions = {
  * entity HA no longer has closes the same way (owner 11.12.).
  *
  * The watcher runs in sync with the list: an entity-ID rename sets the new ID only after its reload,
- * and must find the old one still marked as its own.
+ * and must find the old one still marked as its own. A rename that fails after the lists dropped the
+ * old ID is looked at once more (`failedRename`).
  */
 export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
   const { t } = useI18n();
@@ -52,16 +53,21 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
       return;
     }
 
-    // Gone in HA (or renamed there): nothing silent when it was open or had edits
-    const hadEdits = entryDrafts.hasUnsaved(entry.entityId);
-    entryDrafts.drop(entry.entityId);
+    goneInHa(entry);
+  }
+
+  /** Gone in HA (or renamed there): nothing silent when it was open or had edits. */
+  function goneInHa({ entityId, name }: Pick<Entry, "entityId" | "name">): void {
+    const isOpen = studio.selectedEntityId === entityId;
+    const hadEdits = entryDrafts.hasUnsaved(entityId);
+    entryDrafts.drop(entityId);
     if (isOpen) {
       studio.selectEntry(null);
       closeDetail();
     }
     if (isOpen || hadEdits) {
       toasts.show({
-        text: t(hadEdits ? "toast.goneInHaUnsaved" : "toast.goneInHa", { name: entry.name }),
+        text: t(hadEdits ? "toast.goneInHaUnsaved" : "toast.goneInHa", { name }),
         tone: "info",
       });
     }
@@ -106,6 +112,16 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
     if (!entityId || !before || next.some((entity) => entity.entityId === entityId)) return;
 
     closeGonePlain({ entityId, name: before.name });
+  });
+
+  // A rename that failed after HA had renamed already (0.17.3, counter-review of Session 154): the
+  // lists dropped the old ID while the marks held "gone" back, and nothing fires for it again. In
+  // no list any more, it is gone in HA like any other; still in one, nothing happened to it
+  watch(failedRename, (failed) => {
+    if (!failed) return;
+
+    const known = [...entriesStore.entries, ...knownEntities()];
+    if (!known.some((item) => item.entityId === failed.entityId)) goneInHa(failed);
   });
 
   // Otherwise its details ask HA again on live updates, and hear it is gone

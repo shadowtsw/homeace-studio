@@ -2793,6 +2793,9 @@ export default {
       replaceLostSteps:
         "{names}: die eigenen Schritte hier gibt es in der neuen Fassung nicht mehr, sie laufen nach dem Ersetzen nicht mehr.",
       replaceUnused: "{names}: der eigene Wert hier hat in der neuen Fassung keine Wirkung mehr",
+      /** The blueprint so far cannot be read: places for own steps and their trigger IDs are not known. */
+      replaceOldUnread:
+        "HomeAce kann die bisherige Datei nicht lesen: Ob eigene Schritte hier nach dem Ersetzen noch laufen, bitte selbst prüfen.",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {
@@ -3824,13 +3827,18 @@ export default {
     /** The flow's blueprint file names the ID itself; `name` comes quoted (0.17.3, Session 154). */
     manualBlueprint:
       "eine Stelle in der Blueprint {name}: bitte dort selbst anpassen | {count} Stellen in der Blueprint {name}: bitte dort selbst anpassen",
-    /** After the rename: who still names the old ID and why, by name (`names`, `blueprints` come quoted). */
+    /**
+     * After the rename: who still names the old ID and why, by name (`names` come quoted). No number
+     * stands in these sentences, so the form is picked as "one" or "several" only (ru: 21 is several).
+     */
     skippedFailed:
       "{names} nennt noch die alte ID: Home Assistant hat die Änderung dort abgelehnt. Bitte selbst anpassen. | {names} nennen noch die alte ID: Home Assistant hat die Änderung dort abgelehnt. Bitte selbst anpassen.",
     skippedUnreachable:
       "{names} nennt noch die alte ID: Home Assistant war nicht mehr erreichbar. Bitte selbst anpassen. | {names} nennen noch die alte ID: Home Assistant war nicht mehr erreichbar. Bitte selbst anpassen.",
     skippedBlueprint:
-      "{names} nennt noch die alte ID: Sie steht in der Blueprint {blueprints}. Bitte dort selbst anpassen. | {names} nennen noch die alte ID: Sie steht in der Blueprint {blueprints}. Bitte dort selbst anpassen.",
+      "{names} nennt noch die alte ID: Sie steht in {blueprints}. Bitte dort selbst anpassen. | {names} nennen noch die alte ID: Sie steht in {blueprints}. Bitte dort selbst anpassen.",
+    /** `blueprints` of the sentence above: one blueprint or several (`names` come quoted). */
+    skippedBlueprintWhere: "der Blueprint {names} | den Blueprints {names}",
     andMore: "{names} und ein weiterer | {names} und {count} weitere",
     /** A flow HomeAce could not read (disabled in HA, in no file HA hands out): nobody knows whether it names the ID. */
     manualUnread: "deaktiviert und für HomeAce nicht lesbar: bitte selbst prüfen",
@@ -4029,6 +4037,9 @@ export default {
     unread:
       "Nicht gelesen: {names}. Deaktivierte Automationen und Skripte außerhalb von automations.yaml / scripts.yaml gibt Home Assistant nicht heraus; ob sie das hier benutzen, bitte selbst prüfen.",
     unreadMore: "{names} und ein weiterer | {names} und {count} weitere",
+    /** The same place: flows Home Assistant did not hand out this time (time limit, an error). */
+    readFailed:
+      "Nicht gelesen: {names}. Home Assistant hat beim Lesen nicht rechtzeitig geantwortet oder einen Fehler gemeldet; ob sie das hier benutzen, bitte selbst prüfen.",
   },
   toast: {
     storedTracesFailed: "Angelegt, aber die Zahl der gemerkten Durchläufe ließ sich nicht setzen.",

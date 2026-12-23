@@ -3,7 +3,8 @@ import type { RenameResult, SkipReason } from "@/services/renameService";
 
 import { listedNames } from "./listedNames";
 
-export type RenameToast = { text: string; tone?: "error" };
+/** `isLong`: it names entries the user has to find afterwards, so it stays like one with a button. */
+export type RenameToast = { text: string; tone?: "error"; isLong?: true };
 
 /**
  * Which sentence says a reason. "Verweise" unticked and places HomeAce never writes read the same:
@@ -18,6 +19,13 @@ const SENTENCE: Record<SkipReason, string> = {
 };
 /** The unexpected ones first: the dialog could not say them before the click. */
 const ORDER = ["skippedFailed", "skippedUnreachable", "skippedBlueprint", "skipped"];
+const MORE_KEY = "renameId.andMore";
+
+/**
+ * The form of a sentence that shows no number: "one" or "several". The count itself would pick the
+ * form of 1 for 21, 31 … in Russian ("В записи …" for 21 entries).
+ */
+const oneOrSeveral = (count: number): number => (count === 1 ? 1 : 2);
 
 /**
  * The toasts after "Entity-ID ändern": the new ID with the places really rewritten, then one sentence
@@ -26,7 +34,6 @@ const ORDER = ["skippedFailed", "skippedUnreachable", "skippedBlueprint", "skipp
  */
 export function renameToasts(result: RenameResult): RenameToast[] {
   const { t } = i18n.global;
-  const listed = (names: string[]): string => listedNames({ names, moreKey: "renameId.andMore" });
 
   const places = result.updated.reduce((sum, item) => sum + item.count, 0);
   const toasts: RenameToast[] = [
@@ -41,15 +48,24 @@ export function renameToasts(result: RenameResult): RenameToast[] {
   for (const sentence of ORDER) {
     const group = result.skipped.filter((item) => SENTENCE[item.reason] === sentence);
     if (group.length === 0) continue;
-    const entries = new Set(group.map((item) => item.entityId)).size;
-    const blueprints = listed(group.flatMap((item) => item.blueprint?.name ?? []));
+    // Each entry once, by its ID: two with the same name are both said, so the form fits the names
+    const names = [...new Map(group.map((item) => [item.entityId, item.name])).values()];
+    const blueprints = [...new Set(group.flatMap((item) => item.blueprint?.name ?? []))];
     toasts.push({
       text: t(
         `renameId.${sentence}`,
-        { names: listed(group.map((item) => item.name)), blueprints, count: entries },
-        entries,
+        {
+          names: listedNames({ names, moreKey: MORE_KEY, areDistinct: true }),
+          blueprints: t(
+            "renameId.skippedBlueprintWhere",
+            { names: listedNames({ names: blueprints, moreKey: MORE_KEY }) },
+            oneOrSeveral(blueprints.length),
+          ),
+        },
+        oneOrSeveral(names.length),
       ),
       tone: "error",
+      isLong: true,
     });
   }
 

@@ -2770,6 +2770,8 @@ const es: MessageSchema = {
       replaceLostSteps:
         "{names}: la nueva versión ya no tiene los pasos propios de aquí, así que dejan de ejecutarse tras reemplazar.",
       replaceUnused: "{names}: el valor propio de aquí ya no tiene efecto en la nueva versión",
+      replaceOldUnread:
+        "HomeAce no puede leer el archivo actual: comprueba tú mismo si los pasos propios de aquí siguen ejecutándose tras reemplazar.",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {
@@ -3803,7 +3805,8 @@ const es: MessageSchema = {
     skippedUnreachable:
       "{names} todavía nombra el ID antiguo: ya no se podía contactar con Home Assistant. Cámbialo tú mismo. | {names} todavía nombran el ID antiguo: ya no se podía contactar con Home Assistant. Cámbialos tú mismo.",
     skippedBlueprint:
-      "{names} todavía nombra el ID antiguo: está en el blueprint {blueprints}. Cámbialo allí tú mismo. | {names} todavía nombran el ID antiguo: está en el blueprint {blueprints}. Cámbialo allí tú mismo.",
+      "{names} todavía nombra el ID antiguo: está en {blueprints}. Cámbialo allí tú mismo. | {names} todavía nombran el ID antiguo: está en {blueprints}. Cámbialo allí tú mismo.",
+    skippedBlueprintWhere: "el blueprint {names} | los blueprints {names}",
     andMore: "{names} y uno más | {names} y {count} más",
     manualUnread: "desactivado y no legible para HomeAce: compruébalo tú mismo",
   },
@@ -3999,6 +4002,8 @@ const es: MessageSchema = {
     unread:
       "No leído: {names}. Home Assistant no entrega las automatizaciones y scripts desactivados fuera de automations.yaml / scripts.yaml; comprueba tú mismo si usan esto.",
     unreadMore: "{names} y uno más | {names} y {count} más",
+    readFailed:
+      "No leído: {names}. Home Assistant no respondió a tiempo o informó de un error al leerlos; comprueba tú mismo si usan esto.",
   },
   toast: {
     storedTracesFailed: "Creado, pero no se pudo fijar el número de ejecuciones guardadas.",

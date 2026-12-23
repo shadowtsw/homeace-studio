@@ -37,6 +37,28 @@ export const isSameData = (first: unknown, second: unknown): boolean =>
   JSON.stringify(first) === JSON.stringify(second);
 
 /**
+ * The same config whatever the order of its keys, like the server's save guard (`sameConfig`): HA
+ * writes the head of a flow in its own order. A key set to `undefined` counts as missing; the order
+ * of a list counts.
+ *
+ * @example isSameConfig({ alias: "A", mode: "single" }, { mode: "single", alias: "A" }) // true
+ */
+export const isSameConfig = (first: unknown, second: unknown): boolean =>
+  isSameData(withSortedKeys(first), withSortedKeys(second));
+
+function withSortedKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withSortedKeys);
+  if (value === null || typeof value !== "object") return value;
+
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([, item]) => item !== undefined)
+      .sort(([first], [second]) => (first < second ? -1 : Number(first > second)))
+      .map(([key, item]) => [key, withSortedKeys(item)]),
+  );
+}
+
+/**
  * The drafts without this entry's draft. Returns a new object, so a store that assigns it notices.
  *
  * @example dropFrom({ "a.x": draft }, "a.x") // {}

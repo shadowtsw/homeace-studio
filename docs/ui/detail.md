@@ -173,6 +173,14 @@ entity list reloaded meanwhile closed the open details as "gone in HA" (click ca
 automations, 0.17.3, Session 154). So `useRenameId` keeps the old ID in `isRenamingId` until its request
 is done, and `closeGonePlain` leaves such an entry alone.
 
+When that request fails after HA has renamed already (the answer got lost, the page gave up after
+60 s), both marks have held "gone" back and no watcher fires for the old ID again; the details stayed
+on an ID no list has. So `useRenameId` reports the failed rename (`failedRename`) once its marks are
+gone, and `useGoneEntries` looks once more: in no list any more, the old ID is gone in HA like any
+other (details close, "„…“ gibt es in Home Assistant nicht mehr.", unsaved edits dropped with the
+sentence for that); still in a list, nothing happened to it. The caller's error toast comes as
+before, and "Entity-ID ändern" stays open (counter-review of Session 154, Fund 7).
+
 A plain entity needs both ways: once the entity list drops it, `StudioDetail` unmounts `EntityDetail`,
 which drops the answer of its own reload, so `ENTITY_NOT_FOUND` alone never arrives (lab 11.12.). The
 entity-list watcher is batched (not sync): a reload sets enabled and disabled entities one after the other,

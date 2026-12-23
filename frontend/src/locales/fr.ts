@@ -2812,6 +2812,8 @@ const fr: MessageSchema = {
       replaceLostSteps:
         "{names} : la nouvelle version n’a plus les étapes propres ici, elles ne s’exécutent plus après le remplacement.",
       replaceUnused: "{names} : la valeur propre ici n’a plus d’effet dans la nouvelle version",
+      replaceOldUnread:
+        "HomeAce ne peut pas lire le fichier actuel : vérifiez vous-même si les étapes propres ici s’exécutent encore après le remplacement.",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {
@@ -3850,7 +3852,8 @@ const fr: MessageSchema = {
     skippedUnreachable:
       "{names} mentionne encore l'ancien ID : Home Assistant n'était plus joignable. Veuillez le modifier vous-même. | {names} mentionnent encore l'ancien ID : Home Assistant n'était plus joignable. Veuillez les modifier vous-même.",
     skippedBlueprint:
-      "{names} mentionne encore l'ancien ID : il se trouve dans le blueprint {blueprints}. Veuillez le modifier là vous-même. | {names} mentionnent encore l'ancien ID : il se trouve dans le blueprint {blueprints}. Veuillez le modifier là vous-même.",
+      "{names} mentionne encore l'ancien ID : il se trouve dans {blueprints}. Veuillez le modifier là vous-même. | {names} mentionnent encore l'ancien ID : il se trouve dans {blueprints}. Veuillez le modifier là vous-même.",
+    skippedBlueprintWhere: "le blueprint {names} | les blueprints {names}",
     andMore: "{names} et un autre | {names} et {count} autres",
     manualUnread: "désactivé et illisible pour HomeAce : veuillez vérifier vous-même",
   },
@@ -4051,6 +4054,8 @@ const fr: MessageSchema = {
     unread:
       "Non lu : {names}. Home Assistant ne fournit pas les automatisations et scripts désactivés hors de automations.yaml / scripts.yaml ; vérifiez vous-même s'ils utilisent ceci.",
     unreadMore: "{names} et un autre | {names} et {count} autres",
+    readFailed:
+      "Non lu : {names}. Home Assistant n'a pas répondu à temps ou a signalé une erreur lors de la lecture ; vérifiez vous-même s'ils utilisent ceci.",
   },
   toast: {
     storedTracesFailed: "Créé, mais le nombre d'exécutions conservées n'a pas pu être défini.",

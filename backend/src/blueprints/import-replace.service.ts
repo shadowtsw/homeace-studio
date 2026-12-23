@@ -49,6 +49,12 @@ export type ReplaceRow = {
    * Session 149, Fund 2). A hint, it does not stand still.
    */
   unused?: UnusedValue[];
+  /**
+   * HomeAce cannot read the blueprint as it is at the path now: which own value is a place for own
+   * steps and which trigger IDs own steps ask for is not known, so `lostAsks` is never there and
+   * `unused` names keys. The dialog says so instead of saying nothing (0.17.3).
+   */
+  isOldUnread?: true;
 };
 
 /** Stands still after replacing: a value is missing or HA would not load it. */
@@ -137,6 +143,7 @@ export class ImportReplaceService {
         ...(why && { why }),
         ...(lost.length > 0 && { lostAsks: lost }),
         ...(gone.length > 0 && { unused: gone }),
+        ...(!now && { isOldUnread: true as const }),
       };
     });
   }

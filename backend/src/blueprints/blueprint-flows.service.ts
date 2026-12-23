@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  HttpException,
   Injectable,
   Logger,
   UnprocessableEntityException,
@@ -132,12 +133,13 @@ export class BlueprintFlowsService {
       const use = await this.editor.getBlueprintUse(entityId);
       // Someone else saved values since the page loaded them (HA, another tab): never overwrite that
       // unseen; the same guard as flows, scenes and helpers (0.17.3, Fund 65). HA stores the values
-      // as checked, so they are checked first: HA holding exactly those is no change by others
+      // as checked, so they are checked first: HA holding exactly those is no change by others.
+      // Only a refusal of the values becomes that answer, never HA being away or too slow
       const { kind: domain, path, stored } = use;
       const isBehind = isBehindHa({ base, current: use.input });
       const checked = await this.checkValues({ domain, path, values, stored }).catch(
         (error: unknown) => {
-          throw isBehind ? changedInHa(entityId) : error;
+          throw isBehind && error instanceof HttpException ? changedInHa(entityId) : error;
         },
       );
       refuseIfChangedInHa({ entityId, base, current: use.input, sent: checked.values });

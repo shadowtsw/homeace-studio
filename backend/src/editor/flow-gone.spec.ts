@@ -4,6 +4,7 @@ import { createDemoHome } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
 import { HaCommandError } from "../ha/ha-command.error";
+import { HaTimeoutError } from "../ha/ha-timeout.error";
 import { HA_REST_PATH } from "../ha/ha.constants";
 import { EditorService } from "./editor.service";
 import type { EditorRepository } from "./repositories/editor.repository";
@@ -91,6 +92,23 @@ describe("a flow HA does not find", () => {
           response: { message: "FLOW_DISABLED_ELSEWHERE", params: { entityId: "automation.off" } },
         });
       }
+    });
+
+    // Fund 2 of the counter-review of Session 154: a read of automations.yaml that failed (time
+    // limit, answer too large, an error of HA) said "not in automations.yaml (e.g. a package)"
+    it("passes a failed read of its file on: only HA's 'not found' means another file", async () => {
+      const failed = new HaTimeoutError("GET config/automation/config/k1");
+      const editor = {
+        loadConfig: jest.fn().mockRejectedValue(new HaCommandError("not_found", "Not found")),
+        loadRegistryEntries: jest.fn().mockResolvedValue({
+          "automation.off": { entity_id: "automation.off", unique_id: "k1", disabled_by: "user" },
+        }),
+        loadStoredConfig: jest.fn().mockRejectedValue(failed),
+      } as unknown as EditorRepository;
+      const service = new EditorService(editor, noVersions);
+
+      await expect(service.getFlow("automation.off")).rejects.toBe(failed);
+      await expect(service.requireStoredFlow("automation.off")).rejects.toBe(failed);
     });
 
     it("is read from its file for its blueprint and every write", async () => {

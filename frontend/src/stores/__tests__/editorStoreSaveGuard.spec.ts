@@ -94,6 +94,31 @@ describe("editorStore save guard", () => {
     expect(editor.isDirty).toBe(false);
   });
 
+  it("a lost answer and a new head field: HA wrote it in its own order, still no change named", async () => {
+    const editor = useEditorStore();
+    const start = { alias: "A", triggers: [], actions: [] };
+    vi.mocked(fetchFlow).mockResolvedValueOnce(flowWith(start));
+    await editor.loadFlow("automation.a");
+    // The first description: the edits have it last, HA writes it after the name
+    editor.applyChange({ type: "set", path: ["description"], value: "new" });
+    expect(Object.keys(editor.editedFlow?.config ?? {}).at(-1)).toBe("description");
+    vi.mocked(saveFlow).mockRejectedValueOnce(new ApiError("HA_UNREACHABLE_SAVING", 503));
+    await expect(editor.save()).rejects.toMatchObject({ messageId: "HA_UNREACHABLE_SAVING" });
+    const written = { alias: "A", description: "new", triggers: [], actions: [] };
+    vi.mocked(fetchFlow).mockResolvedValueOnce(flowWith(written));
+    await editor.refreshFlow();
+
+    expect(editor.hasRemoteChange).toBe(false);
+
+    // Another order of the blocks is a change
+    const moved = { ...written, actions: [{ delay: 2 }, { delay: 1 }] };
+    editor.applyChange({ type: "set", path: ["actions"], value: [{ delay: 1 }, { delay: 2 }] });
+    vi.mocked(fetchFlow).mockResolvedValueOnce(flowWith(moved));
+    await editor.refreshFlow();
+
+    expect(editor.hasRemoteChange).toBe(true);
+  });
+
   it("read again while someone else saved something different: the footer says so", async () => {
     const editor = await openV1();
     editor.applyChange({ type: "set", path: ["description"], value: "v2" });

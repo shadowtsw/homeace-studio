@@ -40,7 +40,13 @@ function setup({
   const pause = jest.fn(() => Promise.resolve());
   const editor = { reloadFlows, loadConfig, loadRegistryEntries } as unknown as EditorRepository;
 
-  return { service: new FlowSetUp(editor, pause), reloadFlows, loadConfig, pause };
+  return {
+    service: new FlowSetUp(editor, pause),
+    reloadFlows,
+    loadConfig,
+    loadRegistryEntries,
+    pause,
+  };
 }
 
 describe("FlowSetUp.afterEnabled", () => {
@@ -91,6 +97,23 @@ describe("FlowSetUp.afterEnabled", () => {
     reloadFlows.mockRejectedValue(new Error("socket closed"));
 
     await expect(service.afterEnabled(SCRIPT)).resolves.toBe(FLOW_SET_UP.pending);
+  });
+
+  // Fund 1 of the counter-review of Session 154: a first question HA did not answer was "nothing
+  // to do", so no toast at all for an entry that is enabled and cannot run
+  it("says pending when HA fails at the first question: nobody knows whether it is set up", async () => {
+    const registryDown = setup();
+    registryDown.loadRegistryEntries.mockRejectedValue(new Error("socket closed"));
+    const configDown = setup();
+    configDown.loadConfig.mockRejectedValue(new Error("timeout"));
+    const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+    await expect(registryDown.service.afterEnabled(AUTOMATION)).resolves.toBe(FLOW_SET_UP.pending);
+    await expect(configDown.service.afterEnabled(SCRIPT)).resolves.toBe(FLOW_SET_UP.pending);
+
+    expect(registryDown.reloadFlows).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(AUTOMATION));
+    warn.mockRestore();
   });
 
   it("reloads nothing for a flow that is set up already", async () => {
@@ -180,6 +203,19 @@ describe("FlowSetUp.afterEnabledMany", () => {
     });
     // Nobody waits for a kind HA refused to load
     expect(pause).not.toHaveBeenCalled();
+  });
+
+  it("says pending for each when HA fails at the first question, and not for other kinds", async () => {
+    const { service, loadRegistryEntries } = setup();
+    loadRegistryEntries.mockRejectedValue(new Error("socket closed"));
+    const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+    const results = await service.afterEnabledMany([...SCRIPTS, "light.a"]);
+
+    warn.mockRestore();
+    expect(Object.fromEntries(results)).toEqual(
+      Object.fromEntries(SCRIPTS.map((id) => [id, FLOW_SET_UP.pending])),
+    );
   });
 
   it("leaves out what had nothing to do, and asks the registry once", async () => {

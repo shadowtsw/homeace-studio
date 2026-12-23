@@ -10,7 +10,9 @@ export type ReplaceHint = { tone: "ok" | "warn" | "muted"; text: string };
  * What a row of "Bisherige Blueprint ersetzen?" says below an automation (0.17.3, Fund 82), loudest
  * first: it stands still afterwards; own steps whose place the new text no longer has; own steps that
  * ask for a trigger ID it no longer has; an own value without effect. "Passt" only when none of them.
- * "Wird geprüft …" until HA answered (`row` undefined).
+ * "Wird geprüft …" until HA answered (`row` undefined). When HomeAce cannot read the blueprint so far
+ * (`isOldUnread`) nobody knows the places and trigger IDs: the row says that, and a value that goes
+ * is a warning then, it may be own steps.
  *
  * @returns A function of the row and the new text's ingredients (they name what is missing and where
  *   steps ask; what is gone comes with its name from the backend).
@@ -58,8 +60,13 @@ export function useReplaceHints(): (
       hints.push(say("warn", "replaceLostAsks", { names, ids }));
     }
 
+    if (row.isOldUnread) hints.push(say("warn", "replaceOldUnread", {}));
+
     const values = gone.filter((item) => !item.isPlace).map((item) => item.name);
-    if (values.length > 0) hints.push(say("muted", "replaceUnused", { names: quoted(values) }));
+    if (values.length > 0) {
+      const tone = row.isOldUnread ? "warn" : "muted";
+      hints.push(say(tone, "replaceUnused", { names: quoted(values) }));
+    }
 
     return hints.length > 0 ? hints : [{ tone: "ok", text: t("blueprints.versions.target.fits") }];
   };
