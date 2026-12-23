@@ -337,10 +337,9 @@ describe("HomeSnapshotService: flows disabled in HA", () => {
       { ...pack, disabled_by: "user" } as HaEntityRegistryEntry,
     ]);
     const read = loadStoredConfig.getMockImplementation();
-    loadStoredConfig.mockImplementation((ref: { kind: string; key: string }) =>
-      ref.key === "2"
-        ? Promise.reject(new Error("timeout"))
-        : (read?.(ref) ?? Promise.resolve(null)),
+    if (!read) throw new Error("The stand-in reads the files");
+    loadStoredConfig.mockImplementation((ref) =>
+      ref.key === "2" ? Promise.reject(new Error("timeout")) : read(ref),
     );
     const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     const snapshot = await snapshots.get();
