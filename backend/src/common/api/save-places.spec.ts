@@ -124,6 +124,7 @@ const WRITE_ROUTES: Record<string, "save" | "retry"> = {
   "POST entity-sorting/undo": "retry",
   // Entries: the form and the name field save; "Angleichen", moving, start and on/off do not
   "POST entries/align-names": "retry",
+  // A save place only when the body has a name or an icon (`onlyWith`, see the interceptor spec)
   "PATCH entries/:entityId": "save",
   "PATCH entries/:entityId/extras": "save",
   "POST entries/:entityId/move": "retry",

@@ -49,9 +49,14 @@ export class EntriesController {
     return this.entriesService.nameInFile(entityId);
   }
 
-  /** Name, icon, area, labels, aliases, hidden, disabled (HA's entity registry). */
+  /**
+   * Name, icon, area, labels, aliases, hidden, disabled (HA's entity registry). The form under
+   * "Eigenschaften" and the name fields send a name or an icon: they are a save place. "Deaktivieren",
+   * "Bereich zuweisen" and "Label zuweisen" send only their own field: after an outage they say
+   * "versuchen", not "speichern" (0.17.3, Session 209).
+   */
   @Patch(":entityId")
-  @SavePlace()
+  @SavePlace({ onlyWith: ["name", "icon"] })
   @ResponseMessage(MESSAGE_ID.entryUpdated)
   update(@Param("entityId") entityId: string, @Body() dto: UpdateEntryDto): Promise<Entry> {
     return this.entriesService.update({ entityId, changes: dto });

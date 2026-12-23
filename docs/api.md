@@ -35,7 +35,13 @@ already but answers the commands of integrations that load late (`automation/con
 command (an old HA, an integration not set up), an answer without a `state` and a question HA does
 not answer in time keep the command's own error.
 
-`SavePlaceInterceptor` marks the error under a marked route, the filter picks the message. Every
+`SavePlaceInterceptor` marks the error under a marked route, the filter picks the message. One route
+is shared by several places: `PATCH entries/:entityId` (the form under "Eigenschaften" and the name
+fields, but also "Deaktivieren", "Bereich zuweisen", "Label zuweisen"). `@SavePlace({ onlyWith:
+["name", "icon"] })` makes it a save place only when the body names a name or an icon; a body with
+only `isDisabled`, `areaId`, `labelIds`, `isHidden` or `aliases` answers `HA_UNREACHABLE` ("… Bitte
+noch einmal versuchen."). A form that changed only area or labels says "versuchen" too: the
+content cannot tell it from the click (0.17.3, Session 209). Every
 write route is listed with its choice in `common/api/save-places.spec.ts`; a new route fails that
 test until it is put there (recipe: [recipes.md](recipes.md#new-backend-endpoint)). When HA's answer is larger than the app reads (64 MB; 8 MB
 for one automation, script or blueprint, [architecture.md](architecture.md#backend-modules)) it is
