@@ -2435,7 +2435,7 @@ export default {
         groupsMisfit: "Eine Gruppe steht hier, wenn nicht alle ihre Mitglieder passen.",
         // Under "Passt eigentlich nicht" when a group is there because nothing is left in it
         groupsEmpty:
-          "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle deaktiviert sind.",
+          "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle gelöscht oder deaktiviert sind.",
         helperHint: "Statt eines festen Werts geht ein Helfer: Dann gilt immer, was er gerade hat.",
         fixedOnly: "Hier geht nur ein fester Wert. Tipp ihn rechts in die Kachel.",
         typed: "Den Wert tippst du direkt in die Kachel.",
@@ -3258,6 +3258,8 @@ export default {
       blueprintOnlyFolder: "Eine Blueprint geht nur auf einen Ordner",
       /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */
       blockOnlyFlow: "Ein Baustein bleibt in seinem Ablauf",
+      /** A tile of an own blueprint anywhere but on its groups (0.17.3). */
+      tileOnlyGroup: "Eine Kachel geht nur in eine Gruppe ihrer Blueprint",
       tileTaken: "Ist schon in „{name}“",
       tileMisfit: "Passt nicht zu „{name}“",
       tileNoThing: "„{name}“ nimmt nichts aus der Liste",

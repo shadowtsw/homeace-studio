@@ -131,7 +131,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
     areaId: string | null;
   }): Promise<void> {
     navigationBefore.value = null;
-    await loadDevices();
+    await Promise.all([loadDevices(), lookups.catchUpGroups()]);
     const prefill = prefillForArea({ ingredients: recipe.ingredients, home: home.value, areaId });
     const folderName = categoryPath?.split("/").pop() ?? "";
     const hidden = hiddenIngredients({ recipe, values: prefill.values });

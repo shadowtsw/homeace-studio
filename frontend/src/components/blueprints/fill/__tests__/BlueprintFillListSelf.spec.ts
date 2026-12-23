@@ -189,7 +189,7 @@ describe("the two quiet sentences about groups (0.17.3)", () => {
     await showOthers(wrapper);
     expect(wrapper.find('[data-fill-candidate="binary_sensor.empty"]').exists()).toBe(true);
     expect(wrapper.get("[data-fill-others-empty-groups]").text()).toBe(
-      "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle deaktiviert sind.",
+      "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle gelöscht oder deaktiviert sind.",
     );
     // "Not all its members fit" would not be true of it
     expect(wrapper.find("[data-fill-others-groups]").exists()).toBe(false);

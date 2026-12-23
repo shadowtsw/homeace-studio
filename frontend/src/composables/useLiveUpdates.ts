@@ -92,11 +92,6 @@ export function useLiveUpdates(): {
   // else); the heartbeat comes as its own event type and does not touch `data`.
   /** When the entity list was last read again because a batch was trimmed; null before. */
   let lastStatesReload: number | null = null;
-  /**
-   * A group may count as something else in a blueprint since the entity list was read, and no
-   * blueprint values were open to read it again: the next ones opened do.
-   */
-  let hasMissedGroups = false;
 
   /**
    * New values (0.17-Fund 12): only while the entity list or an entity's details are open, written
@@ -139,7 +134,7 @@ export function useLiveUpdates(): {
     // blueprint values (a form, or a finished entry's tiles) read it again, nobody else does.
     if (type === LIVE_MESSAGE.groups) {
       if (fillStore.session) void lookups.loadEntities(true);
-      else hasMissedGroups = true;
+      else lookups.missGroups();
       return;
     }
     void entriesStore.refresh();
@@ -152,13 +147,12 @@ export function useLiveUpdates(): {
     void ai.loadPlans();
   });
 
-  // Blueprint values opened after such a signal make up for it, once
+  // Blueprint values opened after such a signal make up for it, once. A form did so before it
+  // opened, for its suggestions (`blueprintFillStore.start`); this is for a finished entry
   watch(
     () => fillStore.session !== null,
     (isOpen) => {
-      if (!isOpen || !hasMissedGroups) return;
-      hasMissedGroups = false;
-      void lookups.loadEntities(true);
+      if (isOpen) void lookups.catchUpGroups();
     },
   );
 

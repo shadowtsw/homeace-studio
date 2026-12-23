@@ -13,6 +13,8 @@ import type { Entry } from "@/types/entry";
 import { useEntryDropTarget, type UseEntryDropTargetOptions } from "../useEntryDropTarget";
 import { DRAG_KIND, DROP_READY, type Drag, type DragKind } from "../useDragSession";
 
+const onEntryDropped = vi.fn<(id: string) => void>();
+
 function setUp(options: Partial<UseEntryDropTargetOptions> = {}) {
   let target!: ReturnType<typeof useEntryDropTarget>;
   mount(
@@ -20,7 +22,7 @@ function setUp(options: Partial<UseEntryDropTargetOptions> = {}) {
       setup() {
         target = useEntryDropTarget({
           text: (count) => `Loslassen: ${count}`,
-          onEntryDropped: vi.fn<(id: string) => void>(),
+          onEntryDropped,
           ...options,
         });
         return () => null;
@@ -41,7 +43,10 @@ const drag = (kind: DragKind, ids: string[]): Drag =>
 
 const haus = { path: () => "Haus", name: () => "Haus" };
 
-beforeEach(() => setActivePinia(createPinia()));
+beforeEach(() => {
+  setActivePinia(createPinia());
+  onEntryDropped.mockClear();
+});
 
 describe("useEntryDropTarget: ready from the start of a drag (0.17.0)", () => {
   it("an entry that can go there: ready, and the same answer under the pointer", () => {
@@ -88,7 +93,53 @@ describe("useEntryDropTarget: ready from the start of a drag (0.17.0)", () => {
   });
 
   it("a folder being sorted is no business of this target", () => {
-    expect(setUp({ folder: haus }).ready(drag(DRAG_KIND.folder, ["Keller"]))).toBe(DROP_READY.none);
+    const zone = setUp({ folder: haus });
+    const dragged = drag(DRAG_KIND.folder, ["Keller"]);
+
+    expect(zone.ready(dragged)).toBe(DROP_READY.none);
+    expect(zone.over(dragged, {} as never)).toBeNull();
+  });
+});
+
+describe("useEntryDropTarget: a tile of an own blueprint (0.17.3)", () => {
+  const buero = { id: () => "buero", name: () => "Büro", ownAreaOf: () => null };
+  const places: [string, Partial<UseEntryDropTargetOptions>][] = [
+    ["a folder", { folder: haus }],
+    ['"Ohne Kategorie"', { folder: { path: () => null, name: () => "Ohne Kategorie" } }],
+    ["an area", { area: buero }],
+    ['"Ohne Bereich"', { area: { ...buero, id: () => null, name: () => "Ohne Bereich" } }],
+  ];
+
+  it.each(places)("%s steps back from the start and says in grey why", (_name, options) => {
+    const onPlainEntityDropped = vi.fn<(id: string) => void>();
+    const onDropped = vi.fn<(key: string) => void>();
+    const zone = setUp({
+      ...options,
+      onPlainEntityDropped,
+      blueprint: { text: () => "Loslassen: ausfüllen", onDropped },
+    });
+    const dragged = drag(DRAG_KIND.place, ["in:motion"]);
+
+    expect(zone.ready(dragged)).toBe(DROP_READY.no);
+    expect(zone.over(dragged, {} as never)).toEqual({
+      text: "Eine Kachel geht nur in eine Gruppe ihrer Blueprint",
+      isOk: false,
+      isSingle: true,
+    });
+    // Let go anyway: the ID of a tile never reaches a move, a folder or the filling of a blueprint
+    zone.drop(dragged, {} as never);
+    expect(onEntryDropped).not.toHaveBeenCalled();
+    expect(onPlainEntityDropped).not.toHaveBeenCalled();
+    expect(onDropped).not.toHaveBeenCalled();
+  });
+
+  it("says so also while a move runs: the tile is the reason, not the wait", () => {
+    const zone = setUp({ folder: haus });
+    useMoveProgressStore().start({ target: "Keller", ids: ["automation.x"] });
+
+    expect(zone.over(drag(DRAG_KIND.place, ["in:motion"]), {} as never)?.text).toBe(
+      de.drag.why.tileOnlyGroup,
+    );
   });
 });
 

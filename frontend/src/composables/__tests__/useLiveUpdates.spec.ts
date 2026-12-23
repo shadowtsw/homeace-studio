@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope, nextTick, ref, type EffectScope } from "vue";
 
+import { fetchEntities } from "@/services/editorService";
 import { useAiStore } from "@/stores/aiStore";
 import { useBlueprintFillStore, type FillSession } from "@/stores/blueprintFillStore";
 import { SCOPE_ENTITIES } from "@/constants/entries";
@@ -24,6 +25,13 @@ vi.mock("@vueuse/core", async (importOriginal) => {
     useEventSource: () => ({ data: stream, status: ref("OPEN") }),
     useDocumentVisibility: () => ref("visible"),
   };
+});
+
+// The entity list as HA has it: read for real where a test counts the reads
+vi.mock("@/services/editorService", async (original) => {
+  const actual = await original<typeof import("@/services/editorService")>();
+
+  return { ...actual, fetchEntities: vi.fn<typeof actual.fetchEntities>() };
 });
 
 describe("useLiveUpdates", () => {
@@ -119,7 +127,9 @@ describe("useLiveUpdates", () => {
 
   it("makes up for a group signal once when blueprint values are opened after it", async () => {
     setup();
-    const loadEntities = vi.spyOn(useLookupsStore(), "loadEntities").mockResolvedValue();
+    vi.mocked(fetchEntities).mockReset();
+    vi.mocked(fetchEntities).mockResolvedValue([]);
+    const lookups = useLookupsStore();
     const fillStore = useBlueprintFillStore();
     const session = { recipe: { ingredients: [] }, values: {}, marked: null, isEntry: true };
     const open = () => fillStore.setEntrySession(session as unknown as FillSession);
@@ -129,20 +139,38 @@ describe("useLiveUpdates", () => {
     await nextTick();
     stream.value = JSON.stringify({ type: "groups", seq: 2 });
     await nextTick();
-    expect(loadEntities).not.toHaveBeenCalled();
+    expect(fetchEntities).not.toHaveBeenCalled();
 
     // The group was changed in HA while its settings were open; now a blueprint's entry is opened
     open();
     await nextTick();
-    expect(loadEntities).toHaveBeenCalledTimes(1);
-    expect(loadEntities).toHaveBeenCalledWith(true);
+    expect(fetchEntities).toHaveBeenCalledTimes(1);
+    await lookups.loadEntities();
 
     // Opened again without a new signal: nothing to make up for
     fillStore.setEntrySession(null);
     await nextTick();
     open();
     await nextTick();
-    expect(loadEntities).toHaveBeenCalledTimes(1);
+    expect(fetchEntities).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads nothing again for values a form opened: it made up for the signal before", async () => {
+    setup();
+    vi.mocked(fetchEntities).mockReset();
+    vi.mocked(fetchEntities).mockResolvedValue([]);
+    const lookups = useLookupsStore();
+    const fillStore = useBlueprintFillStore();
+
+    stream.value = JSON.stringify({ type: "groups", seq: 1 });
+    await nextTick();
+    // What `start` does before it suggests anything, then the form is there
+    await lookups.catchUpGroups();
+    fillStore.fill = { recipe: { ingredients: [] }, values: {}, marked: null } as never;
+    await nextTick();
+
+    expect(fillStore.session).not.toBeNull();
+    expect(fetchEntities).toHaveBeenCalledTimes(1);
   });
 
   describe("values of entities (0.17-Fund 12)", () => {

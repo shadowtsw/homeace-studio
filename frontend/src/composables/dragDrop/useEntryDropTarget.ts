@@ -99,10 +99,13 @@ export function useEntryDropTarget({
     // A device ID is never an entity ID, a blueprint key never an entry: refused by name
     const refusal = refusalKeyOf(drag.kind);
     if (refusal) return no({ text: t(refusal), isOk: false, isSingle: true });
-    // Folders sort elsewhere; a blueprint place belongs to its recipe only
-    if (drag.kind === DRAG_KIND.folder || drag.kind === DRAG_KIND.place) {
-      return { ready: DROP_READY.none, status: null };
+    // A tile of an own blueprint belongs to its recipe only, and says so here (0.17.3). Not in
+    // `refusalKeyOf`: the groups of its recipe ask that first and would refuse their own tiles
+    if (drag.kind === DRAG_KIND.place) {
+      return no({ text: t("drag.why.tileOnlyGroup"), isOk: false, isSingle: true });
     }
+    // Folders sort elsewhere
+    if (drag.kind === DRAG_KIND.folder) return { ready: DROP_READY.none, status: null };
     if (drag.kind === DRAG_KIND.entity && !onPlainEntityDropped) {
       return plainRefusal
         ? no({ text: plainRefusal(), isOk: false })

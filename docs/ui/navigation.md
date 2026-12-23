@@ -94,6 +94,10 @@ really moved; then "Rückgängig gemacht" or what could not go back. The same ho
   folder opens the filling in with that folder in the card "Ort" (`blueprint` option of
   `useEntryDropTarget`, `useFillFrom`). Areas and "Ohne Kategorie" refuse it in grey; a blueprint key
   never reaches `dropEntry`.
+- **Tile of an own blueprint → node** (`DRAG_KIND.place`, 0.17.3): never taken. Folders, "Ohne
+  Kategorie", areas and "Ohne Bereich" step back from the start of the drag and say in grey "Eine
+  Kachel geht nur in eine Gruppe ihrer Blueprint" (`answer` in `useEntryDropTarget`; see
+  [blueprints.md](../features/blueprints.md), "A tile dragged over the navigation").
 
 ## Area view
 

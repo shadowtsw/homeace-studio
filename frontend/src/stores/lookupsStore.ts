@@ -114,6 +114,12 @@ export const useLookupsStore = defineStore("lookups", () => {
   let running: Promise<void> | null = null;
   /** Fresh data was asked for while a load was running: load once more after it. */
   let isOutdated = false;
+  /**
+   * A group may count as something else in a blueprint since the entity list was read (live signal
+   * "groups"), and no blueprint values were open to read it again. Any fresh read started later
+   * settles it.
+   */
+  let hasMissedGroups = false;
 
   /**
    * Loads the entity list once, when the first entity picker opens; `isFresh` reads it again, for
@@ -131,6 +137,7 @@ export const useLookupsStore = defineStore("lookups", () => {
     running = (async () => {
       do {
         isOutdated = false;
+        hasMissedGroups = false;
         try {
           const all = await fetchEntities(true);
           // An entry's name is the one the list has: one source for names (finding 10)
@@ -145,6 +152,19 @@ export const useLookupsStore = defineStore("lookups", () => {
       running = null;
     });
     return running;
+  }
+
+  /** The live signal "groups" came while nobody needed the members' classes. */
+  function missGroups(): void {
+    hasMissedGroups = true;
+  }
+
+  /**
+   * Makes up for a missed "groups" signal, once: blueprint values that open read the entity list
+   * again, and a form does so before it suggests anything (a suggestion is worked out only once).
+   */
+  async function catchUpGroups(): Promise<void> {
+    if (hasMissedGroups) await loadEntities(true);
   }
 
   // A helper or script created after the entity list was loaded must be known too, or dragging it
@@ -196,6 +216,8 @@ export const useLookupsStore = defineStore("lookups", () => {
     statePlaces,
     load,
     loadEntities,
+    missGroups,
+    catchUpGroups,
     applyStates,
   };
 });

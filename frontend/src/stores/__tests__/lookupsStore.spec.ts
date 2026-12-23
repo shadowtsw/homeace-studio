@@ -213,3 +213,68 @@ describe("lookupsStore.knownEntities", () => {
     expect(lookups.knownEntities?.ids.has("script.neu")).toBe(true);
   });
 });
+
+describe("lookupsStore: a group signal nobody read (0.17.3)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(fetchEntities).mockReset();
+    vi.mocked(fetchEntities).mockResolvedValue([option("binary_sensor.group")]);
+  });
+
+  it("is made up for once, and not at all without a signal", async () => {
+    const lookups = useLookupsStore();
+
+    await lookups.catchUpGroups();
+    expect(fetchEntities).not.toHaveBeenCalled();
+
+    lookups.missGroups();
+    lookups.missGroups();
+    await lookups.catchUpGroups();
+    await lookups.catchUpGroups();
+    expect(fetchEntities).toHaveBeenCalledTimes(1);
+    expect(idsOf(lookups.entities)).toEqual(["binary_sensor.group"]);
+  });
+
+  it("is settled by any fresh read that started after it", async () => {
+    const lookups = useLookupsStore();
+    lookups.missGroups();
+
+    // The entity list was opened meanwhile, for example
+    await lookups.loadEntities(true);
+    await lookups.catchUpGroups();
+
+    expect(fetchEntities).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays owed when it came while a read was on its way: that answer may be the old one", async () => {
+    const first = later<EntityOption[]>();
+    vi.mocked(fetchEntities).mockReturnValueOnce(first.promise);
+    const lookups = useLookupsStore();
+    const running = lookups.loadEntities(true);
+
+    lookups.missGroups();
+    first.arrive([option("binary_sensor.old")]);
+    await running;
+    expect(fetchEntities).toHaveBeenCalledTimes(1);
+
+    await lookups.catchUpGroups();
+    expect(fetchEntities).toHaveBeenCalledTimes(2);
+    expect(idsOf(lookups.entities)).toEqual(["binary_sensor.group"]);
+  });
+
+  it("waits for the read, so who asks works with the new list", async () => {
+    const answer = later<EntityOption[]>();
+    vi.mocked(fetchEntities).mockReturnValueOnce(answer.promise);
+    const lookups = useLookupsStore();
+    lookups.missGroups();
+    let isDone = false;
+
+    const caughtUp = lookups.catchUpGroups().then(() => (isDone = true));
+    await nextTick();
+    expect(isDone).toBe(false);
+    answer.arrive([option("binary_sensor.new")]);
+    await caughtUp;
+
+    expect(idsOf(lookups.entities)).toEqual(["binary_sensor.new"]);
+  });
+});

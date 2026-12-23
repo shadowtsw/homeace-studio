@@ -862,14 +862,21 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   such a signal, once (see [live-updates.md](live-updates.md)). The fill list, the tiles' hints
   and drops follow without a page reload. Only an event the browser never got (stream down, tab
   frozen) still needs one.
+  **A form makes up for such a signal before it suggests anything** (`blueprintFillStore.start`
+  awaits `lookups.catchUpGroups()` beside the devices, then `prefillForArea`): the suggestion
+  for an area is worked out once, when the form opens, so a read that starts only after the form
+  is there would come too late for it. Before, a group that got a door contact in HA while no
+  blueprint was open was still suggested, and a moment later its tile said "passt nicht zu dem,
+  was erwartet wird". `setArea` suggests again while the form is open, when the signal is read at
+  once. Test: `blueprintFillStart.spec.ts`.
   **The list says where it differs from HA** (`utils/blueprints/groupNotes.ts`, `groupNotes` of
   `useFillPick`), only when such a group is in it: over the rows, in `FillListHelp.vue`, "Gruppen
   stehen dabei, wenn alle ihre Mitglieder passen. Home Assistant selbst bietet sie hier nicht an."
   (a group with `byMembers` among what fits); under the reason of "Passt eigentlich nicht", in
   `FillOthersNote.vue`, "Eine Gruppe steht hier, wenn nicht alle ihre Mitglieder passen." (a group
   with `notAll` there) and "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle
-  deaktiviert sind." (a group with `noMembers` there: empty, or every member deleted or disabled;
-  the first sentence would not be true of it). The way out stays as it was: a group with another
+  gelöscht oder deaktiviert sind." (a group with `noMembers` there: empty, or every member deleted
+  or disabled; the first sentence would not be true of it). The way out stays as it was: a group with another
   member (two motion sensors and a presence sensor) does not fit, and the marked tile takes it "trotzdem". Tests:
   `groupClasses.spec.ts`, `groupFit.spec.ts`, `form.spec.ts`, `group-classes.spec.ts`,
   `home-facts.spec.ts`, `groupNotes.spec.ts`, `tileDrop.spec.ts`, `EntryTileDrop.spec.ts` (guard for
@@ -1554,6 +1561,17 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **A tile dragged over the flow is refused with the reason** (0.17.0, Fund 43; before, nothing
   happened and nothing said so): `flowRefusalOf` in `useFlowEntityDrop.ts`. Not in `ONLY_ELSEWHERE`,
   since the groups of the card take that kind.
+- **A tile dragged over the navigation is refused with the reason too** (0.17.3; before, nothing
+  happened and nothing said so): a folder, "Ohne Kategorie", an area and "Ohne Bereich" step back
+  from the start of the drag (`data-drop="no"`, like for a device row of the fill list) and the
+  card at the pointer says in grey "Eine Kachel geht nur in eine Gruppe ihrer Blueprint"
+  (`drag.why.tileOnlyGroup`). One place: `answer` in `composables/dragDrop/useEntryDropTarget.ts`,
+  which all four use; it answers before the wait for a running move, and `drop` calls nothing for
+  that kind. Again not in `ONLY_ELSEWHERE`: `useRecipePlaces` asks `refusalKeyOf` before its own
+  rule and would refuse a tile in the groups of its own card (guard in `useRecipePlaces.spec.ts`).
+  A dragged folder stays `none` there (it is sorted elsewhere). Scene and group (`useSignZone`)
+  stay as they are: none is open beside an own blueprint. Tests: `useEntryDropTarget.spec.ts`;
+  click case 175.
 - **A duration has the fields of the flow (0.17.3, Fund 76; owner 21.12.: „damit der user gar nicht erst rätseln
   muss“):** a tile with a duration (`FIELD_KIND.duration`), while filling in, in the values of a finished entry and as
   the default in an own blueprint's window, shows it in words like its chip in the flow ("5 min", "1 h 30 min",
