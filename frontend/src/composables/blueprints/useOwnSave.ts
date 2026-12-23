@@ -18,6 +18,7 @@ import {
   isBehind,
   isUnchanged,
   planNotices,
+  savedText,
   saysUnreadable,
   sameNotices,
   type PlanNotice,
@@ -131,6 +132,12 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     { deep: true, immediate: true },
   );
   onScopeDispose(() => clearTimeout(previewTimer));
+  // Saved already, its answer lost: the head and the tab "Versionen" read the versions (Fund 3)
+  watch(preview, (plan) => {
+    const current = row.value;
+    if (!current || !isUnchanged(plan) || plan?.unchanged === currentNumber.value) return;
+    void versions.load(current).catch(() => undefined);
+  });
 
   // Back on the tab (HA's file editor or a second tab may have saved meanwhile): ask again, so the
   // save line says it before the click. HA tells nothing live when a blueprint file changes.
@@ -263,7 +270,7 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
       const options = { stayOn, note: noteText.value, allowDrop, allowUnreadable };
       const unchanged = await own.save(draft, options);
       saving.value = null;
-      toasts.show({ text: savedText(stayOn.length, unchanged) });
+      toasts.show({ text: savedText({ t, staying: stayOn.length, unchanged }) });
       await Promise.all([versions.load(current), checkup.load()]);
     } catch (error) {
       toasts.show({
@@ -276,13 +283,6 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
         void (saving.value ? readDialog(draft) : refreshPreview()).catch(() => undefined);
       }
     }
-  }
-
-  /** After saving: who stays, or that the newest version holds it already (the same save again). */
-  function savedText(staying: number, unchanged: number | null): string {
-    if (unchanged !== null) return t("blueprints.own.savedUnchanged", { number: unchanged });
-    if (staying === 0) return t("blueprints.own.saved");
-    return t("blueprints.versions.savedStay", { count: staying }, staying);
   }
 
   return {

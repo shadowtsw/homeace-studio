@@ -1142,6 +1142,11 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   shows the sentence, the next saves (`stayOn: []`, never refused for it). `PUT …/own` answers
   `unchanged` too, and the toast says „Schon als Version 3 gespeichert.“ instead of „Blueprint
   gespeichert.“; it goes by that answer, so a dialog still open after a lost answer says it as well.
+  The file holds the draft then, so the save line does not say `save.remoteChanged` („Inzwischen in Home
+  Assistant geändert …“, `isBehind` is false for `unchanged`), and when the plan names a newer version
+  than the head shows (the page never got the answer), `useOwnSave` reads the versions again
+  (`blueprintVersions.load`, the same as after a save): head „Eigene Blueprint · Version 2“ and the tab
+  "Versionen" follow.
   Test `useOwnSaveUnchanged.spec.ts`, click case 180.
   Still open: the answer lost one step earlier, between HA and HomeAce (HA wrote the main file, its
   answer to `blueprint/save` never came): the history has no version for it, so the second click

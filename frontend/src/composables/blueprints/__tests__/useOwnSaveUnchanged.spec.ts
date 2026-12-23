@@ -72,17 +72,19 @@ const plan = (rows: UpdatePlan["rows"], unchanged: number | null = 3): UpdatePla
 const NOTICE = "Keine Änderung seit Version 3. Speichern legt keine neue Version an.";
 const ALREADY = "Schon als Version 3 gespeichert.";
 
-function setup(shown: BlueprintListRow, answer: UpdatePlan) {
+function setup(shown: BlueprintListRow, answer: UpdatePlan, shownDraft: OwnDraft = draft) {
   const own = useOwnBlueprintStore();
   vi.spyOn(own, "plan").mockResolvedValue(answer);
   const saved = vi.spyOn(own, "save").mockResolvedValue(answer.unchanged ?? null);
-  vi.spyOn(useBlueprintVersionsStore(), "load").mockResolvedValue(undefined as never);
+  const reread = vi
+    .spyOn(useBlueprintVersionsStore(), "load")
+    .mockResolvedValue(undefined as never);
   vi.spyOn(useCheckupStore(), "load").mockResolvedValue(undefined as never);
   let save!: ReturnType<typeof useOwnSave>;
   const Host = defineComponent({
     setup() {
       save = useOwnSave({
-        ownDraft: computed(() => draft),
+        ownDraft: computed(() => shownDraft),
         row: computed(() => shown),
         currentNumber: computed(() => 3),
         marked: ref(null),
@@ -93,7 +95,7 @@ function setup(shown: BlueprintListRow, answer: UpdatePlan) {
   mount(Host, {
     global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
   });
-  return { save, saved };
+  return { save, saved, reread };
 }
 
 const lastToast = () => useToastStore().toasts.at(-1)?.text;
@@ -150,6 +152,40 @@ describe("the same save again names no new version (0.17.3, Fund 3)", () => {
     await save.saveDraft(["automation.flur"], []);
     await flushPromises();
     expect(lastToast()).toBe("Schon als Version 4 gespeichert.");
+  });
+
+  it("no „Inzwischen in Home Assistant geändert“ when the file holds the draft already", async () => {
+    // The draft still stands on version 2; the answer of its save as version 3 got lost
+    const before = { ...draft, baseHash: "hash-2" } as OwnDraft;
+    const { save } = setup(unused, plan([]), before);
+
+    await save.askSave();
+    await flushPromises();
+    expect(save.hasRemoteChange.value).toBe(false);
+    expect(noticeTexts(save)).toEqual([NOTICE]);
+
+    // Another state in the file: said as before
+    setActivePinia(createPinia());
+    const other = setup(unused, plan([], null), before).save;
+    await other.askSave();
+    await flushPromises();
+    expect(other.hasRemoteChange.value).toBe(true);
+  });
+
+  it("the head reads the versions once the plan names a newer one than it shows", async () => {
+    const { save, reread } = setup(unused, { ...plan([]), unchanged: 4, next: 4, current: 4 });
+
+    await save.askSave();
+    await flushPromises();
+    expect(reread).toHaveBeenCalledWith(unused);
+  });
+
+  it("the head reads nothing when it shows that version already", async () => {
+    const { save, reread } = setup(unused, plan([]));
+
+    await save.askSave();
+    await flushPromises();
+    expect(reread).not.toHaveBeenCalled();
   });
 
   it("a real change says what it always said", async () => {

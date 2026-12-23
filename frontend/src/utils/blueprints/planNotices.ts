@@ -72,6 +72,21 @@ export function planNotices({
 export const isUnchanged = (plan: UpdatePlan | null): boolean =>
   typeof plan?.unchanged === "number";
 
+/** The toast after saving: who stays, or that the newest version holds it already (Fund 3). */
+export function savedText({
+  t,
+  staying,
+  unchanged,
+}: {
+  t: Translate;
+  staying: number;
+  unchanged: number | null;
+}): string {
+  if (unchanged !== null) return t("blueprints.own.savedUnchanged", { number: unchanged });
+  if (staying === 0) return t("blueprints.own.saved", {});
+  return t("blueprints.versions.savedStay", { count: staying }, staying);
+}
+
 /**
  * Notices above the save line: those about the file changed or unreadable outside only when no
  * dialog asks; "changed meanwhile" is the save line's own note, as in the other editors.
@@ -98,7 +113,8 @@ export function saysUnreadable(notices: readonly PlanNotice[]): boolean {
 
 /**
  * The file holds another state than the one the draft started from: changed outside HomeAce or
- * saved in a second tab since (R36-1, R36-2). Unknown hashes say nothing.
+ * saved in a second tab since (R36-1, R36-2). Unknown hashes say nothing. Nor does a file that holds
+ * the draft already (`unchanged`, a save whose answer got lost): saving overwrites nothing (Fund 3).
  */
 export function isBehind({
   plan,
@@ -107,7 +123,7 @@ export function isBehind({
   plan: UpdatePlan | null;
   baseHash: string | null;
 }): boolean {
-  return Boolean(plan?.fileHash && baseHash && plan.fileHash !== baseHash);
+  return Boolean(plan?.fileHash && baseHash && plan.fileHash !== baseHash) && !isUnchanged(plan);
 }
 
 /** Refusals because the file or its users changed since the plan: the plan is asked again. */
