@@ -52,4 +52,50 @@ describe("FillOthersNote (0.17-Fund 44)", () => {
     expect(textOf(field({ entity: { domain: "light" } }, "area"))).toBe(plain);
     expect(textOf(field({ entity: { domain: "light" } }, "target"))).toBe(plain);
   });
+
+  it("adds why a group is listed here, only when one is there because of a member (0.17.3)", () => {
+    const ingredient = field({ filter: { domain: "binary_sensor", device_class: "motion" } });
+    const mountNote = (groups?: { misfit?: boolean; empty?: boolean }) =>
+      mount(FillOthersNote, {
+        props: {
+          ingredient,
+          ...(groups ? { groups: { fit: false, misfit: false, empty: false, ...groups } } : {}),
+        },
+        global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+      });
+
+    const withGroup = mountNote({ misfit: true });
+    expect(withGroup.get("[data-fill-others-groups]").text()).toBe(
+      "Eine Gruppe steht hier, wenn nicht alle ihre Mitglieder passen.",
+    );
+    // The reason of the heading stays, the sentence comes after it
+    expect(withGroup.get("[data-fill-others-why]").text()).toContain("ein Bewegungsmelder");
+    expect(withGroup.find("[data-fill-others-empty-groups]").exists()).toBe(false);
+    expect(mountNote({}).find("[data-fill-others-groups]").exists()).toBe(false);
+    expect(mountNote().find("[data-fill-others-groups]").exists()).toBe(false);
+  });
+
+  it("an empty group gets its own sentence: 'not all members fit' is not true of it (0.17.3)", () => {
+    const ingredient = field({ filter: { domain: "binary_sensor", device_class: "motion" } });
+    const mountNote = (groups: { misfit: boolean; empty: boolean }) =>
+      mount(FillOthersNote, {
+        props: { ingredient, groups: { fit: false, ...groups } },
+        global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+      });
+    const sentence =
+      "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle deaktiviert sind.";
+
+    const onlyEmpty = mountNote({ misfit: false, empty: true });
+    expect(onlyEmpty.get("[data-fill-others-empty-groups]").text()).toBe(sentence);
+    expect(onlyEmpty.find("[data-fill-others-groups]").exists()).toBe(false);
+
+    // Both kinds of group in the list: both sentences, the one about members first
+    const both = mountNote({ misfit: true, empty: true });
+    const says = both.findAll(".fill-list__say").map((say) => say.text());
+    expect(says.slice(1)).toEqual([
+      "Eine Gruppe steht hier, wenn nicht alle ihre Mitglieder passen.",
+      sentence,
+    ]);
+    expect(mountNote({ misfit: false, empty: false }).findAll(".fill-list__say")).toHaveLength(1);
+  });
 });

@@ -142,6 +142,57 @@ describe("tileDropFor", () => {
     expect(drop(bright, device("pixel"))).toEqual({ refusal: "misfit" });
   });
 
+  describe("a group counts as what its members are (0.17.3)", () => {
+    const group = (entityId: string, memberClasses: (string | null)[] | null) => ({
+      ...sensor(entityId, null),
+      integration: "group",
+      memberClasses,
+    });
+    const withGroups: HomeFacts = {
+      ...home,
+      entities: [
+        ...home.entities,
+        group("binary_sensor.fitting_group", ["motion"]),
+        group("binary_sensor.mixed_group", ["motion", "occupancy"]),
+        group("binary_sensor.silent_group", null),
+      ],
+    };
+    const dropOf = (id: string, isMarked: boolean) =>
+      tileDropFor({
+        ingredient: motion,
+        recipe,
+        value: undefined,
+        home: withGroups,
+        dragged: entity(id),
+        isMarked,
+      });
+
+    it("a tile that is not marked takes a group whose members all fit, without „trotzdem“", () => {
+      expect(dropOf("binary_sensor.fitting_group", false)).toEqual({
+        kind: "insert",
+        value: "binary_sensor.fitting_group",
+      });
+      expect(dropOf("binary_sensor.fitting_group", true)).toEqual({
+        kind: "insert",
+        value: "binary_sensor.fitting_group",
+      });
+    });
+
+    it("a mixed group is refused there, and only the marked tile takes it anyway", () => {
+      expect(dropOf("binary_sensor.mixed_group", false)).toEqual({ refusal: "misfit" });
+      expect(dropOf("binary_sensor.mixed_group", true)).toEqual({
+        kind: "insert",
+        value: "binary_sensor.mixed_group",
+        isMisfit: true,
+      });
+    });
+
+    it("a group HA shows no members of is not offered: refused, the marked tile takes it anyway", () => {
+      expect(dropOf("binary_sensor.silent_group", false)).toEqual({ refusal: "misfit" });
+      expect(dropOf("binary_sensor.silent_group", true)).toMatchObject({ isMisfit: true });
+    });
+  });
+
   it("puts a helper into a value tile the way a click in the list does", () => {
     const helper = drop(bright, entity("input_number.level"));
     expect(helper).toMatchObject({ kind: "insert" });

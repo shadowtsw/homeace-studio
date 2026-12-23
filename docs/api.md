@@ -389,6 +389,16 @@ in the list, sorted by name:
   without a registry entry; they cannot be put into a folder.
 - `registryId`: HA's own ID of the registry entry (32 hex characters), left out without one. Newer
   device blocks name their entity by it; a recipe's flow uses it to name them like an automation does.
+- `memberClasses` (groups only, 0.17.3): the device classes of the members HA runs, for blueprint
+  filters, e.g. `["motion"]` or `["motion", null]`: without doubles, through groups inside it (one with
+  a class of its own counts with that class), `null` in the list for a member without a class, `[]` when
+  no member is left. `null` instead of a list while HA shows no members (the group is unavailable or
+  disabled, or a group inside it is unavailable; a disabled group inside is left out like any member
+  HA does not run). Left out for everything that is no group (helpers, groups from YAML and old
+  `group.…` have it; a group from YAML without a registry entry has it only while HA lists its
+  members, not while it is unavailable). A group without a `deviceClass` of its own fits a filter by
+  class when the list is not empty and every entry is one of the classes asked for
+  ([features/blueprints.md](features/blueprints.md), "Groups fit by their members").
 
 `GET /api/devices` lists every device for the device field of a blueprint form, sorted by name:
 `[{ deviceId, name, manufacturer, model, modelId, integrations, areaId, areaName }]`. `integrations`
@@ -746,6 +756,12 @@ besides its kind, by the rule of `GET /api/entities`) and `events: [{ eventType,
 since the last batch, oldest first, at most 10 (a remote sends "press" and "press_release" within a
 moment, and a batch keeps one value per entity). An entity dropping out or coming back is no event. The
 UI keeps these events whatever is shown: the flow editor's value menu shows a new one at once.
+
+`{ "type": "groups" }` (0.17.3): the members of a group or the device class of an entity may have changed
+in HA (a change of the entity registry, a state that appears or goes, another attribute `entity_id` or
+`device_class`; never a new value alone), once 500 ms after the last such event. The UI reads
+`GET /api/entities` again for `memberClasses`, only while blueprint values are open, else when the next
+ones are opened (see [features/live-updates.md](features/live-updates.md)).
 
 Relevant are: registry changes (entities, categories, labels, areas) and real state changes of
 automations, scripts, scenes and HA-managed helpers. Sensor and attribute-only changes are ignored

@@ -126,6 +126,12 @@ dialogs HA's own UI uses ("config flows", REST below `/api/config/config_entries
 | The kinds HomeAce Studio knows | `backend/src/helpers/groups/group-kinds.ts` |
 | Request shapes | `backend/src/helpers/dto/group.dto.ts` |
 | The dialogs in the demo | `backend/src/demo/fake-ha/groups.ts` |
+| The device classes of a group's members, for blueprint filters (0.17.3) | `backend/src/groups/group-classes.ts` |
+
+**A group in a blueprint (0.17.3).** While filling in a blueprint a group without a device class of its
+own counts as what all its members are: a group of motion sensors fits "Bewegungsmelder"
+([blueprints.md](blueprints.md), "Groups fit by their members"). The members are the list HA shows at
+the group (attribute `entity_id`), not HA's settings dialog, so nothing is asked of HA per group.
 
 **HA's dialogs.** Create: `POST flow {handler: "group"}` answers a menu of kinds, `POST flow/{flow_id}
 {next_step_id: kind}` the form, `POST flow/{flow_id}` with the fields `create_entry` with `result.entry_id`.
@@ -196,7 +202,7 @@ gets the group's settings tab, "Kopieren" and "Löschen" (`entryActions.ts`).
 | "Art der Gruppe" of a new group | `frontend/src/components/helpers/groups/GroupKindField.vue` |
 | "Art der Gruppe" of an open group (the kind card) | `frontend/src/components/helpers/groups/GroupKindCard.vue` |
 | The note of a group made from ticked entities ("Nicht übernommen: …") | `frontend/src/composables/groups/useNewGroupLeftOut.ts` |
-| Settings tab of a group helper, the refused circle, the copy's note | `frontend/src/components/helpers/groups/GroupSettingsView.vue` |
+| Settings tab of a group helper, the refused circle, the copy's note (a save reads the entity list again, for blueprint filters: `groupDraftsStore.sendEdit`) | `frontend/src/components/helpers/groups/GroupSettingsView.vue` |
 | The draft in the detail column, and its row in the list | `frontend/src/components/helpers/groups/NewGroupView.vue`, `GroupDraftRow.vue` |
 | Dropping an entity on the members (sign, flash) | `frontend/src/composables/groups/useGroupMemberDrop.ts` |
 | Pre-filter: the group open next to the list, pale rows that cannot join, the sign "Mitglied", left out in "Entitäten" with a switch under the tabs | `frontend/src/composables/groups/useOpenGroup.ts` (`misfitsChoice`, `setHidingMisfits`), `frontend/src/composables/studio/useStudioData.ts` (`groupMisfitCount`, `isHidingGroupMisfits`), `EntryListHead.vue`, `EntityListRow.vue` |

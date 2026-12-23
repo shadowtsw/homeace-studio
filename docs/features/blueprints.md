@@ -63,6 +63,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | `visible` of inputs and sections (HA 2026.11): schema, combining, which inputs HA hides | `core/blueprints/import/visibility.ts` |
 | Reader: tree → model (inputs flat with section, places, formulas, unused, undefined) | `core/blueprints/import/readBlueprint.ts` |
 | Selector → field kind, thing filters (new `filter:` and old fields), matching against facts | `core/blueprints/import/selectors.ts` |
+| A group counts as what all its members are (0.17.3): the device class a filter asks for (`classFits`), what the members do to a group's fit (`groupFitOf`: `byMembers`, `notAll`, `noMembers`, `open`), the check of a set value (`entityPasses`) | `core/blueprints/import/groupClasses.ts`, `core/blueprints/import/groupFit.ts`; the members' classes per group: `backend/src/groups/group-classes.ts` (`groupClassesOf`), handed out as `memberClasses` by `lookups/entity-options.ts` and `lookups/home-facts.ts`; when they are read again: `backend/src/live/live-events.ts` (`changesGroupClasses`), `composables/useLiveUpdates.ts`, `stores/groupDraftsStore.ts` (`sendEdit`); the quiet sentences of the fill list: `utils/blueprints/groupNotes.ts` |
 | Recipe: from blueprint / automation, back to a blueprint tree, fill in, make / fix ingredients, things in a flow | `core/blueprints/recipe/recipe.ts` |
 | Where HA reads an entity ID in place of a value (`at`, `above`, `state` of an input helper, …) | `core/blueprints/form/entityValues.ts` |
 | Fill in like HA's `blueprint/substitute` (values, defaults, own keys on top) | `core/blueprints/form/substitute.ts` |
@@ -139,7 +140,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | A YAML field (point 6): text in the `CodeEditor`, check through the backend, what holds saving back | `components/blueprints/FillYamlField.vue` (in `BlueprintFillList`), `yamlTexts` / `yamlOpen` in `stores/blueprintFillStore.ts`; the editor: [layout.md → Consistency](../ui/layout.md#consistency) |
 | "Je nachdem" (D1): where it is offered, start rows, demo values, the try-out row | `utils/blueprints/conditionalValues.ts` |
 | "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts`, rows, menu and what is open in `composables/blueprints/useConditionalDraft.ts`, `useConditionalPopover.ts`, `useConditionalRequired.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
-| The list column "Passt zu: …" (A3 and A4), narrowed by the navigation; for a place for own steps: what becomes a step, click = end of the place, drag into it (Fund 21); a place without a lane says so (Fund 26) | `BlueprintFillList.vue` (what it offers, what is ticked and what a click does in `composables/blueprints/useFillPick.ts`, 0.17.3; with `FillListHelp.vue`: what the field asks for and its description; `FillOthersNote.vue`: the heading "Passt eigentlich nicht" and its reason), `composables/blueprints/useSlotList.ts`, `FillListRow.vue` (`blockedWhy`), `utils/blueprints/fillCandidates.ts` (`stepCandidatesFor`), `stores/blueprintFillStore.ts` (`registerSlotEnd`, `registerTileEnd`, `appendToSlot`, `appendAtTile`, kept in `utils/blueprints/slotEnds.ts`: the lane first, the tile while the flow is folded, Fund 37), `SlotLane.vue`, `useFlowEntityDrop.ts` (`appendTo`, from `composables/dragDrop/useEntityChoices.ts`) |
+| The list column "Passt zu: …" (A3 and A4), narrowed by the navigation; for a place for own steps: what becomes a step, click = end of the place, drag into it (Fund 21); a place without a lane says so (Fund 26) | `BlueprintFillList.vue` (what it offers, what is ticked and what a click does in `composables/blueprints/useFillPick.ts`, 0.17.3; with `FillListHelp.vue`: what the field asks for, its description and that groups are listed by their members; `FillOthersNote.vue`: the heading "Passt eigentlich nicht", its reason and why a group is there), `composables/blueprints/useSlotList.ts`, `FillListRow.vue` (`blockedWhy`), `utils/blueprints/fillCandidates.ts` (`stepCandidatesFor`), `stores/blueprintFillStore.ts` (`registerSlotEnd`, `registerTileEnd`, `appendToSlot`, `appendAtTile`, kept in `utils/blueprints/slotEnds.ts`: the lane first, the tile while the flow is folded, Fund 37), `SlotLane.vue`, `useFlowEntityDrop.ts` (`appendTo`, from `composables/dragDrop/useEntityChoices.ts`) |
 | Value shapes (single, list), home facts | `utils/blueprints/fillValues.ts` |
 | The value of a target: one more or one less entity, device or area, its words (0.17.1; devices and areas 0.17.3, Fund 59) | `utils/blueprints/targetValue.ts` (`targetWith`, `targetWithout` by key; `targetRestOf`: what has no row); the rows of areas and devices, what fits and what a drop takes in `utils/blueprints/targetCandidates.ts`; the line naming the rest `composables/blueprints/useTargetRest.ts`; the words in every tile and place through `composables/blueprints/useThingText.ts`; a tile shows two names and "+ n", its hover hint (`title`, the same one as for every other tile text) names all of them, "ohne …" too, at most 20 per list then "+ n" (0.17.3, Fund 60: `thingText` with `isFull`, `FillValue`); what counts as empty: core `isEmptyFor` (`import/selectors.ts`), for all values at once `withoutEmptyValues` beside it |
 | Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue` (tile texts in `useValueTiles.ts`), `EntryFlowTab.vue`, `draftsStore.blueprintValues` (what is changed while the values are saved stays a draft: `sendBlueprintValues`) |
@@ -778,7 +779,10 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   comes first, then its devices, then the entities; an area lies in no folder ("Küche · ohne Ordner"
   in the view "Ordner") and in its own area. What fits follows HA's picker: a device fits the device
   filters and, with entity filters, has an entity that fits one; an area has a fitting entity or
-  device; without filters all. The rest stays under "Passt eigentlich nicht", on request, and the
+  device; without filters all. One point differs on purpose (0.17.3): a group without a device class
+  of its own fits a filter by class when all its members do ("Groups fit by their members" below);
+  HA's picker does not offer it. So an area whose only fitting thing is such a group fits a target
+  too. The rest stays under "Passt eigentlich nicht", on request, and the
   marked tile takes it anyway. **What has no row is named, never dropped:** floors, labels, what the
   target leaves out and IDs the home does not know stay in the value; a line over the rows says so:
   "Steht auch im Ziel, hier ohne eigene Zeile: Etage „Erdgeschoss“, Label „Nacht“. Es bleibt drin, bis
@@ -798,7 +802,7 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   own (a label may have the ID of an area), and "ohne …" for `exclude`. Tests: `targetValue.spec.ts`,
   `FillValue.spec.ts`.
   **What does not really fit (Fund 44):** a click in the list puts in a row under "Passt eigentlich
-  nicht" (a group made in HA's interface has no device class, so it does not fit "Bewegungsmelder"), so
+  nicht" (a presence sensor of the class "Anwesenheit" does not fit "Bewegungsmelder"), so
   the **marked** tile takes such a row by dragging too (`tileDropFor` with `isMarked`, result
   `isMisfit`; the sign says "Loslassen: trotzdem in „…“ einsetzen / ersetzen / hinzufügen"). Every
   other tile refuses it as before ("Passt nicht zu „…“"), as does a device on an entity field and the
@@ -808,6 +812,71 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   sind Lampen. …" for a field of several; the word is `thingWordKey`). Where only "Entität" or
   "Gerät" would be left to say (several domains, only an integration, a field for devices or areas)
   it is just "Diese hier führt Home Assistant nicht als passend, auswählen geht trotzdem."
+  **Groups fit by their members (0.17.3, Fund 105; owner 23.12.: "alles tun um es zu vermeiden aber
+  ein willentliches setzen zulassen"):** a group made in HA's interface has no device class, so until
+  0.17.2 it never fitted "Bewegungsmelder": it stood under "Passt eigentlich nicht", only the marked
+  tile took it, and once set its tile said "passt nicht zu dem, was erwartet wird". Now a group
+  without a class of its own counts as what **all** its members are. Per filter of an ingredient
+  (`{ domain: binary_sensor, device_class: motion }`):
+  1. Kind and integration are checked on the group itself, as before (`matchesEntityFilter`): a
+     light group never becomes a motion sensor, and "only integration ZHA" takes no group (its
+     integration is `group`). Only the **device class** comes from the members.
+  2. A class of its own ("Anzeigen als" in HA) decides alone: the user said what the group is.
+  3. Without one it fits when it has at least one member HA runs and **every** such member has one
+     of the classes asked for. A member without a class, or with another one: it does not fit.
+  4. A group inside with a class of its own counts with that class; without one its members count
+     (each group once, so a circle ends by itself).
+  5. Members HA does not run (deleted, disabled: no state) are left out, a disabled group inside
+     too; with none left (an empty group) it does not fit.
+  6. While HA shows no members (the whole group is unavailable or disabled, or a group inside it is
+     unavailable) nobody can tell: the group is not offered (it stands under "Passt eigentlich
+     nicht", the marked tile takes it), but one that is set already is never called wrong.
+     **Known limit:** a group from YAML without a registry entry (no `unique_id`) that is
+     unavailable is known by nothing as a group (no members at it, no `platform`), so point 6 does
+     not reach it: it counts as a plain entity without a class, and one that is set gets "passt
+     nicht" until it is back. Nothing can be done about it (`group-classes.spec.ts` pins it).
+
+  The rule is one function for both sides: core `classFits` (`import/groupClasses.ts`), called by
+  `matchesEntityFilter`, so the fill list, the counts of the navigation and "Überall zeigen (n)", a
+  drop on any tile (no "trotzdem"), the area rows of a target, the suggestion when opening with a
+  room (`prefillForArea`: a sensor and a fitting group in the room are two candidates, so nothing is
+  suggested; the group alone is suggested) and the backend's warnings all answer the same. The
+  members' classes travel as `memberClasses` on `EntityFacts` and on the entities of
+  `GET /api/entities`: a list for a group (`null` in it for a member without a class, `[]` with no
+  member left), `null` while HA shows no members, left out for everything that is no group. The
+  backend works them out once (`groups/group-classes.ts`, `groupClassesOf`, a stack and a set of
+  what was seen, never a recursion) from the list HA shows at the group (attribute `entity_id`, its
+  stored setting, whatever the members report right now) and hands the same answer to both outputs
+  (`toEntityOptions`, `toHomeFacts`). `groupFitOf` (`import/groupFit.ts`) says what the members did:
+  `byMembers` (fits, and only because of them), `notAll` (only the class is missing and not all
+  members have it), `noMembers` (only the class is missing and no member HA runs is left), `open`
+  (only the class is missing and HA shows no members), else `none`. The form checks a set value with `entityPasses` (`entityFits`, or `open`), so a group nobody can tell
+  of gets no `wrongKind`; offering, counting and dropping use `entityFits` and leave it out.
+  **Saving never depends on fitting** (rule of 21.12.): "does not fit" is the field state `wrong`,
+  the backend returns it as `warnings`, `canCreate` only asks for missing required values.
+  **The members' classes are as fresh as the entity list**, and three things read it again for
+  them: saving a group's settings in HomeAce (`groupDraftsStore.sendEdit`, once HA has them, with
+  or without blueprint values open); the live signal `groups` while blueprint values are open (a
+  form, or a finished entry's tiles: `fillStore.session`), sent when the members of a group or a
+  device class may have changed in HA, never for a value alone; and blueprint values opened after
+  such a signal, once (see [live-updates.md](live-updates.md)). The fill list, the tiles' hints
+  and drops follow without a page reload. Only an event the browser never got (stream down, tab
+  frozen) still needs one.
+  **The list says where it differs from HA** (`utils/blueprints/groupNotes.ts`, `groupNotes` of
+  `useFillPick`), only when such a group is in it: over the rows, in `FillListHelp.vue`, "Gruppen
+  stehen dabei, wenn alle ihre Mitglieder passen. Home Assistant selbst bietet sie hier nicht an."
+  (a group with `byMembers` among what fits); under the reason of "Passt eigentlich nicht", in
+  `FillOthersNote.vue`, "Eine Gruppe steht hier, wenn nicht alle ihre Mitglieder passen." (a group
+  with `notAll` there) and "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle
+  deaktiviert sind." (a group with `noMembers` there: empty, or every member deleted or disabled;
+  the first sentence would not be true of it). The way out stays as it was: a group with another
+  member (two motion sensors and a presence sensor) does not fit, and the marked tile takes it "trotzdem". Tests:
+  `groupClasses.spec.ts`, `groupFit.spec.ts`, `form.spec.ts`, `group-classes.spec.ts`,
+  `home-facts.spec.ts`, `groupNotes.spec.ts`, `tileDrop.spec.ts`, `EntryTileDrop.spec.ts` (guard for
+  Fund 105: a group helper from the normal list onto a tile that is not marked is taken or refused
+  in grey, never silent), `BlueprintFillListSelf.spec.ts`, `FillOthersNote.spec.ts`; reading the
+  classes again: `live-events.spec.ts`, `live.service.spec.ts`, `useLiveUpdates.spec.ts`,
+  `GroupSettingsView.spec.ts`; click case 165.
 - **A blueprint onto a folder (0.17-Fund 4, dummy A3 version 38).** A usable row of `BlueprintList`
   drags as `DRAG_KIND.blueprint` by its key. A folder of the navigation lights like for entries and
   says "Loslassen: in „…“ ausfüllen"; the drop opens the blueprint and fills it in like
@@ -1592,7 +1661,9 @@ by model, 1 by model ID), 119 targets, 10 areas.
 | device: integrations | `DeviceOption.integrations` | `integration` filter (50); from its entities' `platform` and their config entries' domain, not from the device's `config_entries` (removed in HA 2027.8, see [ha-compatibility.md](../ha-compatibility.md)) |
 
 The backend builds `EntityFacts` / `DeviceFacts` (`selectors.ts`) from them in `home-facts.ts` and checks
-values with them; the frontend gets the same facts from `/api/entities` and `/api/devices`.
+values with them; the frontend gets the same facts from `/api/entities` and `/api/devices`. A group
+also carries the device classes of its members (`memberClasses`, 0.17.3; see "Groups fit by their
+members" above).
 
 ## Coverage
 

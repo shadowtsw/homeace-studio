@@ -1,4 +1,5 @@
 import { FIELD_KIND, type FieldKind, type Selector } from "./blueprintFormat";
+import { classFits } from "./groupClasses";
 import { isEmptyValue, isRecord, own, type Raw } from "./tree";
 
 /**
@@ -204,6 +205,12 @@ export type EntityFacts = {
   deviceId: string | null;
   /** Its own area, else its device's; null when it belongs to none. */
   areaId?: string | null;
+  /**
+   * A group only: the device classes of the members HA runs, through groups inside it (one without
+   * a class of its own); an entry is null for a member without a class. Null: HA shows no members
+   * right now. Left out for everything that is no group.
+   */
+  memberClasses?: readonly (string | null)[] | null;
 };
 
 /** One device of the home as a filter needs it. */
@@ -229,7 +236,7 @@ const domainOf = (entityId: string): string => entityId.split(".")[0] ?? "";
 export function matchesEntityFilter(entity: EntityFacts, filter: EntityFilter): boolean {
   return (
     allows(filter.domains, domainOf(entity.entityId)) &&
-    allows(filter.deviceClasses, entity.deviceClass) &&
+    classFits(entity, filter.deviceClasses) &&
     allows(filter.integrations, entity.integration)
   );
 }

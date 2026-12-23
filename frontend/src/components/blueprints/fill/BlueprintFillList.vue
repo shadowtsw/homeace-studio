@@ -37,7 +37,7 @@
     </div>
 
     <div v-if="ingredient" class="fill-list__body">
-      <FillListHelp :key="ingredient.key" :ingredient="ingredient" />
+      <FillListHelp :key="ingredient.key" :ingredient="ingredient" :groups-fit="groupNotes.fit" />
 
       <!-- A choice: its options, the current one ticked -->
       <template v-if="ingredient.field === FIELD_KIND.select">
@@ -173,7 +173,7 @@
 
         <template v-if="candidates.others.length > 0">
           <template v-if="isOthersShown">
-            <FillOthersNote :ingredient="ingredient" />
+            <FillOthersNote :ingredient="ingredient" :groups="groupNotes" />
             <FillListRow
               v-for="row in shown(candidates.others)"
               :key="rowKeyOf(row)"
@@ -316,7 +316,7 @@ watch(
 const { scope, areaName, scopeName, filterLabel, showEverywhere } = useFillScope();
 // What fits, what is ticked, what a click does; a target also offers areas and devices (Fund 59)
 const pick = { ingredient, value, scope, search, catalog, slotSection, isSlot, helperUse };
-const { candidates, isChosen, toggle } = useFillPick({ ...pick, appendStep });
+const { candidates, groupNotes, isChosen, toggle } = useFillPick({ ...pick, appendStep });
 const targetRest = useTargetRest({ ingredient, value });
 
 const shown = (rows: FillRow[]): FillRow[] => rows.slice(0, LIMIT);

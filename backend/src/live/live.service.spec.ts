@@ -111,6 +111,49 @@ describe("LiveService", () => {
     jest.useRealTimers();
   });
 
+  it("says once after a burst that a group may count as something else, never for a value alone", () => {
+    jest.useFakeTimers();
+    let stateHandler: HaEventHandler = () => undefined;
+    const ha = {
+      subscribe: ({ eventType, handler }: HaSubscribeOptions) => {
+        if (eventType === "state_changed") stateHandler = handler;
+      },
+      onEventDropped: () => undefined,
+    } as unknown as HaConnectionService;
+    const service = new LiveService(ha);
+    service.onModuleInit();
+    const groups = jest.fn();
+    const changed = jest.fn();
+    service.groups$.subscribe(groups);
+    service.changes$.subscribe(changed);
+
+    const group = (state: string, memberIds: string[] | null) => ({
+      state,
+      attributes: memberIds ? { entity_id: memberIds } : { restored: true },
+    });
+    const send = (oldState: unknown, newState: unknown) =>
+      stateHandler({
+        event_type: "state_changed",
+        data: { entity_id: "binary_sensor.melder", old_state: oldState, new_state: newState },
+      });
+
+    // A member's motion turns the group on: no reason to read every state again
+    send(group("off", ["binary_sensor.flur"]), group("on", ["binary_sensor.flur"]));
+    jest.advanceTimersByTime(LIVE_DEBOUNCE_MS);
+    expect(groups).not.toHaveBeenCalled();
+
+    // Its members were changed in HA: HA takes the group away and brings it back with the new ones
+    send(group("on", ["binary_sensor.flur"]), group("unavailable", null));
+    jest.advanceTimersByTime(LIVE_DEBOUNCE_MS / 2);
+    send(group("unavailable", null), group("off", ["binary_sensor.flur", "binary_sensor.bad"]));
+    jest.advanceTimersByTime(LIVE_DEBOUNCE_MS);
+
+    expect(groups).toHaveBeenCalledTimes(1);
+    // A group of sensors is no shown domain: the lists do not reload for it
+    expect(changed).not.toHaveBeenCalled();
+    jest.useRealTimers();
+  });
+
   describe("values of entities (0.17-Fund 12)", () => {
     afterEach(() => jest.useRealTimers());
 

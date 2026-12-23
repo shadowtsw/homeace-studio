@@ -104,6 +104,7 @@ export function homeFactsOf({
     integration: entity.integration ?? null,
     deviceId: entity.deviceId,
     areaId: entity.areaId,
+    ...(entity.memberClasses !== undefined ? { memberClasses: entity.memberClasses } : {}),
   }));
   const byDevice = new Map<string, EntityFacts[]>();
   for (const facts of entityFacts) {
