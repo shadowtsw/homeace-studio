@@ -93,9 +93,13 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   same debounce, 500 ms). The browser reads the entity list again (`lookups.loadEntities(true)`,
   one load at a time as always) **only while blueprint values are open** (`fillStore.session`: a
   form being filled in, or a finished entry's tiles); the lists and the open flow do not reload for
-  it. Without them it only remembers the signal, and the next blueprint values opened read the
-  list once (`hasMissedGroups` in `useLiveUpdates`): a group changed in HA while its settings
-  were open is right when the blueprint's entry is opened afterwards. Saving a group in HomeAce
+  it. Without them it only remembers the signal (`lookups.missGroups()`), and the next blueprint
+  values opened read the list once (`lookups.catchUpGroups()`): a group changed in HA while its
+  settings were open is right when the blueprint's entry is opened afterwards. A finished entry
+  does so when its values open (the watcher in `useLiveUpdates`); a form does so before it opens
+  (`blueprintFillStore.start` awaits it), because it suggests values from the list right then.
+  The marker lives in `lookupsStore` beside the load; any fresh read of the list that starts
+  after the signal settles it, one that was already on its way does not (its answer may be old). Saving a group in HomeAce
   reads the list itself (`groupDraftsStore.sendEdit`); HA may still be reloading the group then,
   and the message that follows brings the final answer. With the filter "Entitäten" on and blueprint
   values open, a registry event reads the list twice in a row (once for `changed`, once for

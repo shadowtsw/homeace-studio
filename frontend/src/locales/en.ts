@@ -2396,7 +2396,7 @@ const en: MessageSchema = {
         groupsMisfit: "A group is listed here when not all of its members fit.",
         // Under "Passt eigentlich nicht" when a group is there because nothing is left in it
         groupsEmpty:
-          "A group is also listed here when it has no members or all of them are disabled.",
+          "A group is also listed here when it has no members or all of them are deleted or disabled.",
         helperHint:
           "A helper can stand in for a fixed value: then whatever it holds at the time counts.",
         fixedOnly: "Only a fixed value works here. Type it into the tile on the right.",
@@ -3205,6 +3205,8 @@ const en: MessageSchema = {
       blueprintOnlyFolder: "A blueprint only goes onto a folder",
       /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */
       blockOnlyFlow: "A block stays in its flow",
+      /** A tile of an own blueprint anywhere but on its groups (0.17.3). */
+      tileOnlyGroup: "A tile only goes into a group of its blueprint",
       tileTaken: "Already in “{name}”",
       tileMisfit: "Does not fit “{name}”",
       tileNoThing: "“{name}” takes nothing from the list",

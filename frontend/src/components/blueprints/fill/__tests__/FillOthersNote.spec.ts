@@ -83,7 +83,7 @@ describe("FillOthersNote (0.17-Fund 44)", () => {
         global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
       });
     const sentence =
-      "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle deaktiviert sind.";
+      "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle gelöscht oder deaktiviert sind.";
 
     const onlyEmpty = mountNote({ misfit: false, empty: true });
     expect(onlyEmpty.get("[data-fill-others-empty-groups]").text()).toBe(sentence);

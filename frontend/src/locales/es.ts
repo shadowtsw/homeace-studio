@@ -2421,7 +2421,7 @@ const es: MessageSchema = {
         groupsMisfit: "Un grupo aparece aquí cuando no todos sus miembros encajan.",
         // Under "Passt eigentlich nicht" when a group is there because nothing is left in it
         groupsEmpty:
-          "Un grupo también aparece aquí cuando no tiene miembros o todos están desactivados.",
+          "Un grupo también aparece aquí cuando no tiene miembros o todos están eliminados o desactivados.",
         helperHint:
           "Un ayudante puede sustituir a un valor fijo: entonces cuenta lo que tenga en ese momento.",
         fixedOnly: "Aquí solo sirve un valor fijo. Escríbelo en la tarjeta de la derecha.",
@@ -3236,6 +3236,8 @@ const es: MessageSchema = {
       blueprintOnlyFolder: "Un blueprint solo va sobre una carpeta",
       /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */
       blockOnlyFlow: "Un bloque se queda en su flujo",
+      /** A tile of an own blueprint anywhere but on its groups (0.17.3). */
+      tileOnlyGroup: "Una tarjeta solo va a un grupo de su blueprint",
       tileTaken: "Ya está en “{name}”",
       tileMisfit: "No encaja en “{name}”",
       tileNoThing: "“{name}” no admite nada de la lista",

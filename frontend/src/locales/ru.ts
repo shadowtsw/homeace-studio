@@ -2427,7 +2427,7 @@ const ru: MessageSchema = {
         groupsMisfit: "Группа стоит здесь, если подходят не все её участники.",
         // Under "Passt eigentlich nicht" when a group is there because nothing is left in it
         groupsEmpty:
-          "Группа стоит здесь и тогда, когда в ней нет участников или все они отключены.",
+          "Группа стоит здесь и тогда, когда в ней нет участников или все они удалены или отключены.",
         helperHint:
           "Вместо постоянного значения можно взять вспомогательный элемент: тогда действует то, что в нём в этот момент.",
         fixedOnly: "Здесь подходит только постоянное значение. Введи его в плитку справа.",
@@ -3247,6 +3247,8 @@ const ru: MessageSchema = {
       blueprintOnlyFolder: "Проект можно бросить только на папку",
       /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */
       blockOnlyFlow: "Блок остаётся в своём сценарии",
+      /** A tile of an own blueprint anywhere but on its groups (0.17.3). */
+      tileOnlyGroup: "Плитку можно бросить только в группу её проекта",
       tileTaken: "Уже в «{name}»",
       tileMisfit: "Не подходит к «{name}»",
       tileNoThing: "«{name}» ничего не берёт из списка",
