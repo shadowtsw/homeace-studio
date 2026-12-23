@@ -40,7 +40,16 @@ index feeds the derived [areas](areas.md), the rename references and the disable
   Automationen und Skripte außerhalb von automations.yaml / scripts.yaml gibt Home Assistant nicht
   heraus; ob sie das hier benutzen, bitte selbst prüfen." (`deps.unread`, in the place and look of the
   dashboards hint). "Entity-ID ändern" lists them as rows that say "deaktiviert und für HomeAce nicht
-  lesbar: bitte selbst prüfen" (`isUnread`); the disable and delete dialogs do not name them yet.
+  lesbar: bitte selbst prüfen" (`isUnread`).
+  **"In no file" is only HA's answer "not found"** (0.17.3, counter-review of Session 154): a read of
+  the file that failed (time limit, answer too large, an error of HA) is told apart, in
+  `DisabledFlowFiles.filesOf` (`failed`, not kept, logged) and in the snapshot (`disabledFailed`).
+  Such a flow is not read either, so it is in `unread` too, with `isFailed: true`, and gets its own
+  line: "Nicht gelesen: „A“. Home Assistant hat beim Lesen nicht rechtzeitig geantwortet oder einen
+  Fehler gemeldet; ob sie das hier benutzen, bitte selbst prüfen." (`deps.readFailed`). Opening such
+  a flow answers HA's own error ("did not answer in time", "not reachable", "too large"), never
+  `FLOW_DISABLED_ELSEWHERE`.
+  The disable and delete dialogs do not name them yet.
 - **Each file is read once and kept** (`editor/disabled-flow-files.ts`, 0.17.3): HA hands a file out
   one flow at a time and parses the whole file for each (measured on HA 2026.12.3 with 50 disabled
   automations in a file of 310 KB: 4.5 s per snapshot instead of 0.7 s, on every change in HA). So
@@ -61,6 +70,7 @@ index feeds the derived [areas](areas.md), the rename references and the disable
 | --- | --- |
 | Index, `GET /api/dependencies/:entityId` | `backend/src/dependencies/dependency-analysis.ts`, `dependencies.service.ts`, `dependencies.controller.ts` |
 | Tab: uses by role with device names and live state, "+2 weitere", used by | `frontend/src/components/dependencies/DependencyView.vue`, `DependencyUseRow.vue`, `DependencyUserRow.vue` (also in the delete dialog) |
+| "Nicht gelesen: …" under the list of users | `frontend/src/components/dependencies/UnreadFlowsHint.vue`; `backend/src/snapshot/unread-flows.ts` |
 | Store (loads with the open entry, refreshes after live changes) | `frontend/src/stores/dependenciesStore.ts`, `services/dependenciesService.ts` |
 
 ## Rules

@@ -1,3 +1,4 @@
+import { Logger } from "@nestjs/common";
 import { Subject } from "rxjs";
 
 import type { HaConnectionService } from "../ha/ha-connection.service";
@@ -102,10 +103,28 @@ describe("DisabledFlowFiles", () => {
     expect(loadStoredConfig).toHaveBeenCalledTimes(3);
   });
 
+  // Fund 2 of the counter-review of Session 154: a read that failed looked like "in no file"
+  it("tells a read HA did not answer apart from a file that does not have the flow", async () => {
+    const { files, answers } = setup();
+    const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+    expect((await files.filesOf(REGISTRY)).failed).toEqual([]);
+    files.forget();
+    answers.fails = true;
+    const { stored, failed } = await files.filesOf(REGISTRY);
+
+    expect(stored.size).toBe(0);
+    expect(failed.sort()).toEqual(["automation.a", "automation.b", "script.c"]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("automation.a"));
+    warn.mockRestore();
+  });
+
   it("does not keep a read HA did not answer", async () => {
     const { files, answers, loadStoredConfig } = setup();
+    const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     answers.fails = true;
     expect((await files.storedOf(REGISTRY)).size).toBe(0);
+    warn.mockRestore();
 
     answers.fails = false;
 

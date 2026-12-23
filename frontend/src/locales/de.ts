@@ -4029,6 +4029,9 @@ export default {
     unread:
       "Nicht gelesen: {names}. Deaktivierte Automationen und Skripte außerhalb von automations.yaml / scripts.yaml gibt Home Assistant nicht heraus; ob sie das hier benutzen, bitte selbst prüfen.",
     unreadMore: "{names} und ein weiterer | {names} und {count} weitere",
+    /** The same place: flows Home Assistant did not hand out this time (time limit, an error). */
+    readFailed:
+      "Nicht gelesen: {names}. Home Assistant hat beim Lesen nicht rechtzeitig geantwortet oder einen Fehler gemeldet; ob sie das hier benutzen, bitte selbst prüfen.",
   },
   toast: {
     storedTracesFailed: "Angelegt, aber die Zahl der gemerkten Durchläufe ließ sich nicht setzen.",

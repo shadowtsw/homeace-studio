@@ -3999,6 +3999,8 @@ const es: MessageSchema = {
     unread:
       "No leído: {names}. Home Assistant no entrega las automatizaciones y scripts desactivados fuera de automations.yaml / scripts.yaml; comprueba tú mismo si usan esto.",
     unreadMore: "{names} y uno más | {names} y {count} más",
+    readFailed:
+      "No leído: {names}. Home Assistant no respondió a tiempo o informó de un error al leerlos; comprueba tú mismo si usan esto.",
   },
   toast: {
     storedTracesFailed: "Creado, pero no se pudo fijar el número de ejecuciones guardadas.",

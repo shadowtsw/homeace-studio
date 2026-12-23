@@ -3,6 +3,7 @@ import { Injectable } from "@nestjs/common";
 import { groupHelpersOf } from "../groups/group-members";
 import { GroupsService } from "../groups/groups.service";
 import { HomeSnapshotService, type HomeSnapshot } from "../snapshot/home-snapshot.service";
+import { unreadFlowsOf, type UnreadFlow } from "../snapshot/unread-flows";
 import {
   buildDependencyIndex,
   memberRefs,
@@ -37,10 +38,11 @@ export type Dependencies = {
   usedBy: DependencyUser[];
   /**
    * Automations and scripts HomeAce could not read: disabled in HA and in no file HA hands out
-   * (`snapshot.disabledUnread`, Fund 116). Whether they use the entity, nobody here knows; the tab
-   * says so. The same list for every entity, without the entity itself.
+   * (`snapshot.disabledUnread`, Fund 116), or HA did not hand the file out this time (`isFailed`).
+   * Whether they use the entity, nobody here knows; the tab says so. The same list for every
+   * entity, without the entity itself.
    */
-  unread: Pick<DependencyUser, "entityId" | "name">[];
+  unread: UnreadFlow[];
 };
 
 /** What an entry uses, and who uses it (docs/api.md). */
@@ -83,9 +85,7 @@ export class DependenciesService {
       alsoUsedBy: usersOf({ id, except: entityId }),
     }));
 
-    const unread = snapshot.disabledUnread
-      .filter((id) => id !== entityId)
-      .map((id) => ({ entityId: id, name: nameOf(id) ?? id }));
+    const unread = unreadFlowsOf(snapshot).filter((flow) => flow.entityId !== entityId);
 
     return { entityId, uses, usedBy: usersOf({ id: entityId, except: entityId }), unread };
   }

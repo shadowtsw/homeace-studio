@@ -18,8 +18,11 @@ type Config = Record<string, unknown>;
 /**
  * The stored config of an automation or script disabled in HA (registry `disabled_by`, 0.17.3,
  * Fund 85 b). HA never sets such a flow up, so `automation/config` does not find it, while its
- * file still has it under the registry's unique ID. Null for any other flow (deleted, reloading).
- * Only the registry decides, never a state.
+ * file still has it under the registry's unique ID. Null for any other flow (deleted, reloading)
+ * and for one its file does not have. Only the registry decides, never a state.
+ *
+ * @throws What reading the file failed with (time limit, answer too large, an error of HA): that
+ *   is not "the file does not have it", which only HA's answer "not found" says (0.17.3).
  */
 export async function storedOfDisabled(
   editor: Pick<EditorRepository, "loadRegistryEntries" | "loadStoredConfig">,
@@ -28,7 +31,10 @@ export async function storedOfDisabled(
   return (await fileOfDisabled(editor, ref)).stored;
 }
 
-/** Whether the registry has the flow as disabled, and what its file holds of it (null: nothing). */
+/**
+ * Whether the registry has the flow as disabled, and what its file holds of it (null: HA answered
+ * that the file does not have it). A failed read of the file is thrown, never read as null.
+ */
 async function fileOfDisabled(
   editor: Pick<EditorRepository, "loadRegistryEntries" | "loadStoredConfig">,
   { kind, entityId, entry }: DisabledRef,
@@ -39,7 +45,7 @@ async function fileOfDisabled(
       : entry;
   if (!found?.disabled_by) return { isDisabled: false, stored: null };
   if (!found.unique_id) return { isDisabled: true, stored: null };
-  const stored = await editor.loadStoredConfig({ kind, key: found.unique_id }).catch(() => null);
+  const stored = await editor.loadStoredConfig({ kind, key: found.unique_id });
   return { isDisabled: true, stored };
 }
 
@@ -89,6 +95,8 @@ type DisabledEditor = Parameters<typeof shownOfDisabled>[0];
  *
  * @throws NotFoundException `FLOW_DISABLED_ELSEWHERE` when it is disabled and no file HA hands out
  *   has it (a package, another YAML file; Fund 116): it is not gone, HomeAce just cannot read it.
+ *   A read of the file that failed is thrown as it is ("did not answer in time", "not reachable",
+ *   "too large"), not as "elsewhere".
  */
 async function orOfDisabled({
   editor,

@@ -3956,6 +3956,8 @@ const en: MessageSchema = {
     unread:
       "Not read: {names}. Home Assistant does not hand out disabled automations and scripts outside automations.yaml / scripts.yaml; please check yourself whether they use this.",
     unreadMore: "{names} and one more | {names} and {count} more",
+    readFailed:
+      "Not read: {names}. Home Assistant did not answer in time or reported an error while reading them; please check yourself whether they use this.",
   },
   toast: {
     storedTracesFailed: "Created, but the number of kept runs could not be set.",

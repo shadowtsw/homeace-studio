@@ -4023,6 +4023,8 @@ const ru: MessageSchema = {
     unread:
       "Не прочитано: {names}. Home Assistant не выдаёт отключённые автоматизации и скрипты вне automations.yaml / scripts.yaml; проверьте сами, используют ли они это.",
     unreadMore: "{names} и ещё {count} | {names} и ещё {count} | {names} и ещё {count}",
+    readFailed:
+      "Не прочитано: {names}. Home Assistant не ответил вовремя или сообщил об ошибке при чтении; проверьте сами, используют ли они это.",
   },
   toast: {
     storedTracesFailed: "Создано, но число хранимых запусков задать не удалось.",

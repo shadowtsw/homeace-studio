@@ -1,3 +1,5 @@
+import { Logger } from "@nestjs/common";
+
 import { DisabledFlowFiles } from "../editor/disabled-flow-files";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import type { EntriesService } from "../entries/entries.service";
@@ -8,6 +10,7 @@ import { LiveService } from "../live/live.service";
 import type { HaTrace } from "../traces/trace-mapper";
 import { nameInFileStub } from "../entries/names/name-in-file.stub";
 import { HomeSnapshotService, type HomeSnapshot } from "./home-snapshot.service";
+import { unreadFlowsOf } from "./unread-flows";
 
 type Deferred = { promise: Promise<HaArea[]>; resolve: (areas: HaArea[]) => void };
 
@@ -325,6 +328,30 @@ describe("HomeSnapshotService: flows disabled in HA", () => {
 
     expect(snapshot.disabledUnread).toEqual(["automation.pack"]);
     expect(snapshot.disabledConfigs.has("automation.pack")).toBe(false);
+  });
+
+  // Fund 2 of the counter-review of Session 154: a read that failed was named "in no file" too
+  it("tells a disabled one HA did not hand out apart from one in no file", async () => {
+    const pack = { entity_id: "automation.pack", platform: "automation", unique_id: "9" };
+    const { snapshots, loadStoredConfig } = setupDisabled([
+      { ...pack, disabled_by: "user" } as HaEntityRegistryEntry,
+    ]);
+    const read = loadStoredConfig.getMockImplementation();
+    loadStoredConfig.mockImplementation((ref: { kind: string; key: string }) =>
+      ref.key === "2"
+        ? Promise.reject(new Error("timeout"))
+        : (read?.(ref) ?? Promise.resolve(null)),
+    );
+    const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    const snapshot = await snapshots.get();
+    warn.mockRestore();
+
+    expect(snapshot.disabledFailed).toEqual(["automation.off"]);
+    expect(snapshot.disabledUnread).toEqual(["automation.pack"]);
+    expect(unreadFlowsOf(snapshot)).toEqual([
+      { entityId: "automation.pack", name: "automation.pack" },
+      { entityId: "automation.off", name: "automation.off", isFailed: true },
+    ]);
   });
 
   it("leaves out a flow HA cannot hand out that is not disabled", async () => {
