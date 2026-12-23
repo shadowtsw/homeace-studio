@@ -162,6 +162,28 @@ function isSameInOrder(first: Recipe, second: Recipe): boolean {
 }
 
 /**
+ * What saving would do, said before it (`…/own/plan`). The same save again adds no version
+ * ({@link isSavedAlready}, with nobody staying: who stays is picked after the plan): then `unchanged`
+ * is the newest version, which stays `next`, and nothing drops out. Else {@link plannedHistory}.
+ */
+export function plannedSave(
+  options: Omit<Parameters<typeof plannedHistory>[0], "outside"> & { main: MainNow },
+): { next: number; outside: number | null; dropping: number[]; unchanged: number | null } {
+  const { history, main, recipe, note } = options;
+  const latest = latestVersion(history);
+  if (latest && isSavedAlready({ history, main, stayOn: [], recipe, note })) {
+    return { next: latest.number, outside: null, dropping: [], unchanged: latest.number };
+  }
+  const planned = plannedHistory({ ...options, outside: main.outside });
+  return {
+    next: planned.next,
+    outside: planned.outside,
+    dropping: planned.dropped,
+    unchanged: null,
+  };
+}
+
+/**
  * What saving would make of the history, without saving: the outside version first (when the
  * file was changed outside), then the next one within the size limit.
  */

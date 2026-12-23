@@ -36,6 +36,12 @@ export type OwnVersionsView = {
   fileHash: string | null;
 };
 
+/**
+ * The answer of saving the next version (`PUT …/own`). `unchanged`: the same save again added no
+ * version (`isSavedAlready`), the newest one already holds it; null when a version was added.
+ */
+export type OwnSaved = OwnVersionsView & { unchanged: number | null };
+
 /** A new own blueprint: its list row, and the file as written (see `OwnVersionsView`). */
 export type OwnCreated = BlueprintSummary & Pick<OwnVersionsView, "fileHash">;
 
@@ -46,8 +52,13 @@ export type OwnCreated = BlueprintSummary & Pick<OwnVersionsView, "fileHash">;
 export type UpdatePlan = {
   /** One row per automation on the main file. */
   rows: UpdatePlanRow[];
-  /** The number the change will get. */
+  /** The number the change will get; the newest one when the save adds none (`unchanged`). */
   next: number;
+  /**
+   * Saving the same recipe and note again adds no version (`isSavedAlready`, nobody staying): the
+   * newest version, which holds them already, and nothing drops out. Null for a change to save.
+   */
+  unchanged: number | null;
   /**
    * The main file was changed outside HomeAce: it is kept first as this version (`next` - 1), and
    * automations staying on the version so far keep this one. Null when it is as HomeAce wrote it.

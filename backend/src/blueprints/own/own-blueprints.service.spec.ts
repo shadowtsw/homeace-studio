@@ -357,6 +357,7 @@ describe("OwnBlueprintsService", () => {
       next: 2,
       outside: null,
       dropping: [],
+      unchanged: null,
       current: 1,
       currentRecipe: read.checked.isOk ? read.checked.recipe : null,
       fileHash: read.fileHash,
@@ -1179,12 +1180,34 @@ describe("OwnBlueprintsService", () => {
         note: "Wait is required",
       });
 
-      expect(again).toEqual(first);
+      // The answer says so: version 2 holds it already (0.17.3, Fund 3); else that of the first save
+      expect([first.unchanged, again.unchanged]).toEqual([null, 2]);
+      expect({ ...again, unchanged: null }).toEqual(first);
       expect(numbersOf(again)).toEqual([1, 2]);
       expect(saving).not.toHaveBeenCalled();
       expect(invalidated()).toBe(refreshes);
       // The plan of the next real change goes on from version 2
       expect((await own.plan({ ...ref, recipe: await recipe() })).next).toBe(3);
+    });
+
+    it("the plan says so before the click: no new number, nothing drops out (Fund 3)", async () => {
+      const { own, recipe, version2 } = setup();
+      await own.create({ recipe: await recipe() });
+      await own.update({ ...update, recipe: await version2(), note: "Wait is required" });
+
+      // The note as kept: blanks around it do not count, like on saving
+      const same = await own.plan({ ...ref, recipe: await version2(), note: " Wait is required " });
+      expect([same.unchanged, same.next, same.outside, same.dropping]).toEqual([2, 2, null, []]);
+      expect(same.current).toBe(2);
+
+      const otherNote = await own.plan({ ...ref, recipe: await version2(), note: "Other" });
+      expect([otherNote.unchanged, otherNote.next]).toEqual([null, 3]);
+      const otherRecipe = await own.plan({
+        ...ref,
+        recipe: await recipe(),
+        note: "Wait is required",
+      });
+      expect([otherRecipe.unchanged, otherRecipe.next]).toEqual([null, 3]);
     });
 
     it("a full list keeps its oldest version; a real next version still drops it", async () => {
@@ -1194,6 +1217,8 @@ describe("OwnBlueprintsService", () => {
         await own.update({ ...update, recipe: await recipe(), note: `Change ${number}` });
       }
       const last = { ...update, recipe: await recipe(), note: `Change ${MAX_OWN_VERSIONS}` };
+      const plan = await own.plan({ ...ref, recipe: last.recipe, note: last.note });
+      expect([plan.unchanged, plan.dropping]).toEqual([MAX_OWN_VERSIONS, []]);
 
       const again = await own.update(last);
 
@@ -1257,6 +1282,9 @@ describe("OwnBlueprintsService", () => {
 
       // Changed outside: its state is kept, then the version asked for is written over it
       await changeOutside();
+      expect(
+        (await own.plan({ ...ref, recipe: same.recipe, note: same.note })).unchanged,
+      ).toBeNull();
       const outside = await own.update(same);
       expect(outside.versions.map((row) => [row.number, row.source])).toEqual([
         [1, undefined],

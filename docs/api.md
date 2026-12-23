@@ -1498,7 +1498,10 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 - `GET /api/blueprints/own/version?domain&path&number` → the recipe of that version (comparing,
   bringing back as a draft). `404 VERSION_NOT_FOUND`.
 - `POST /api/blueprints/own/plan` `{ domain, path, recipe, note?, checkFlows? }` → `{ rows, next, outside, dropping,
-  current, currentRecipe, fileHash, isUnreadable }`.
+  unchanged, current, currentRecipe, fileHash, isUnreadable }`.
+  `unchanged` (0.17.3, Fund 3): the newest version's number when saving this recipe and note with nobody in
+  `stayOn` adds no version (the same rule as `PUT` below, "The same save again"); then `next` is that number,
+  `outside` null and `dropping` empty. Null for a change to save.
   `rows`: `[{ entityId, missing, unused }]` for each automation on the main file: required ingredients
   of the new version it has no value for (it would stand still), and own values the new version no
   longer has (they lose their effect). With `checkFlows: true` (the dialog, not while typing) HA is asked
@@ -1590,7 +1593,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   The same save again (0.17.3): when recipe and note are those of the newest version, the main file
   still has the hash HomeAce read back after writing it and `stayOn` is empty, nothing is written
   and no version is added; the answer is the same `BLUEPRINT_VERSION_SAVED` with the versions as
-  they are ([blueprints.md](features/blueprints.md), "A save that stops halfway").
+  they are and `unchanged` (the newest version's number; null on every save that adds one, Fund 3)
+  ([blueprints.md](features/blueprints.md), "A save that stops halfway").
 - `POST /api/blueprints/flows/:entityId/move` `{ number, values, base? }` puts an automation on an own blueprint
   onto a newer version (`BLUEPRINT_MOVED`) → `{ warnings, unusedCopy }`. Values are checked like
   `POST /api/blueprints/flows`, the descriptions of own steps in a place too (a description its stored
