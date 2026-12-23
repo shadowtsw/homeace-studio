@@ -3839,6 +3839,10 @@ const en: MessageSchema = {
     overlay: {
       title: "Run {when}",
       text: "The blocks show what happened in it.",
+      placesOpen:
+        "Where a block shows nothing, the run cannot be matched for sure: it is a place or stands after one.",
+      noFit:
+        "The blocks show nothing: Home Assistant runs something other than the blueprint shows here, so the run cannot be matched for sure.",
       toHistory: "To the history",
       hide: "Hide",
     },

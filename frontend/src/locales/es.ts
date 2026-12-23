@@ -3882,6 +3882,10 @@ const es: MessageSchema = {
     overlay: {
       title: "Ejecución {when}",
       text: "Los bloques muestran qué pasó en ella.",
+      placesOpen:
+        "Donde un bloque no muestra nada, la ejecución no se puede asignar con seguridad: es un lugar o viene después de uno.",
+      noFit:
+        "Los bloques no muestran nada: Home Assistant ejecuta algo distinto de lo que el blueprint muestra aquí. Por eso la ejecución no se puede asignar con seguridad.",
       toHistory: "Al historial",
       hide: "Ocultar",
     },
