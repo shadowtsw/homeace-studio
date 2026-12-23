@@ -1,5 +1,14 @@
 import { isRecord } from "../common/utils/record";
-import { RUN_RESULT, type Run, type RunResult, type RunStart, type RunStep } from "./traces.model";
+import type { FlowKind } from "../editor/editor.model";
+import { configAtRunOf, type FlowPart } from "./run-config";
+import {
+  RUN_CONFIG,
+  RUN_RESULT,
+  type Run,
+  type RunResult,
+  type RunStart,
+  type RunStep,
+} from "./traces.model";
 
 /**
  * A run as HA's `trace/get` answers it (only the fields we read); trace/list leaves out `trace`.
@@ -14,6 +23,8 @@ export type HaTrace = {
   error?: string;
   context?: { parent_id?: string | null; user_id?: string | null };
   trace?: Record<string, HaTraceStep[]>;
+  /** The flow as HA ran it (filled in from its blueprint); not in `trace/list`. */
+  config?: Record<string, unknown>;
 };
 
 type HaTraceStep = {
@@ -86,8 +97,14 @@ function startedBy({ trace, steps }: { trace: HaTrace; steps: HaTraceStep[] }): 
   return trace.context?.user_id ? "user" : "unknown";
 }
 
-/** HA's trace in our shape: a result word, what started it, and the steps in time order. */
-export function toRun(trace: HaTrace): Run {
+/** Today's flow, to tell whether a run ran it (`configAtRun`); `part` null when HomeAce has none. */
+export type TodaysFlow = { kind: FlowKind; part: FlowPart | null };
+
+/**
+ * HA's trace in our shape: a result word, what started it, whether it ran today's flow, and the
+ * steps in time order. Without `today` (or a config in the trace) `configAtRun` is `unknown`.
+ */
+export function toRun(trace: HaTrace, today?: TodaysFlow): Run {
   const steps = Object.values(trace.trace ?? {})
     .flat()
     .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
@@ -100,6 +117,9 @@ export function toRun(trace: HaTrace): Run {
     lastStep: trace.last_step,
     error: trace.error ?? null,
     start: startOf({ trace, steps }),
+    configAtRun: today
+      ? configAtRunOf({ kind: today.kind, ran: trace.config, current: today.part })
+      : RUN_CONFIG.unknown,
     steps: steps.map((step): RunStep => ({
       path: step.path,
       at: step.timestamp,

@@ -3893,6 +3893,12 @@ const es: MessageSchema = {
       toHistory: "Al historial",
       hide: "Ocultar",
     },
+    configAtRun: {
+      older:
+        "El flujo ha cambiado desde esta ejecución. Por eso ya no se puede mostrar qué hizo cada bloque en ella.",
+      unknown:
+        "Home Assistant no indica cómo era el flujo en esta ejecución. Por eso no se puede mostrar qué hizo cada bloque en ella.",
+    },
     took: "tardó {duration}",
     runningSince: "todavía en marcha",
     runningShort: "en marcha",

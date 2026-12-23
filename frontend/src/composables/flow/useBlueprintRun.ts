@@ -2,7 +2,7 @@ import { computed, provide } from "vue";
 
 import { FLOW_RUN_STATES } from "@/components/flow/flowEditing";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
-import type { Run } from "@/services/tracesService";
+import { isOnTodaysFlow, type Run } from "@/services/tracesService";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useEditorStore } from "@/stores/editorStore";
 import type { DisplayFlow } from "@/types/editor";
@@ -57,6 +57,8 @@ export function useBlueprintRun({ entityId, run, ranFlow }: UseBlueprintRunOptio
     const ran = ranFlow();
     const config = editorStore.flow?.config;
     if (!current || !recipe.value || !flow.value || !ran || !config) return null;
+    // A run of an older flow (another version, other values) marks nothing; the bar says why
+    if (!isOnTodaysFlow(current)) return null;
 
     if (!ranAsBlueprint({ blueprint: recipe.value.flow, ran: config })) {
       return { states: new Map<string, BlockRunState>(), isComplete: false, isFitting: false };

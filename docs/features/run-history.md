@@ -9,6 +9,7 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
 | --- | --- |
 | `GET /api/traces/:entityId`, `PUT /api/traces/:entityId/stored` (keep more runs) | `backend/src/traces/traces.controller.ts`, `traces.service.ts` |
 | HA trace → `Run` (result word, what started it, steps in time order) | `backend/src/traces/trace-mapper.ts` (pure) |
+| Whether a run ran today's flow (`configAtRun`): the part of a config that decides the blocks, compared | `backend/src/traces/run-config.ts` (`flowPartOf`, `configAtRunOf`, pure) |
 | Tab: runs by day, selected run step by step, "Die letzten 20 merken" | `frontend/src/components/history/RunHistoryView.vue`, `RunHistoryItem.vue` (one run in the list), `RunResultDot.vue` (result icon), `RunStepRow.vue`; loading, selection, day groups and "merken" in `frontend/src/composables/useRunHistory.ts`, result icons and colors in `constants/traces.ts` |
 | Bar above the flow while a run is shown on it | `frontend/src/components/history/RunOverlayBar.vue` |
 | Run → state per display block (`fired`, `passed`, `failed`, `notReached`, …) | `frontend/src/utils/runs/runStates.ts` (`tracePathOf`, `runStatesFor`) |
@@ -29,7 +30,8 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
 2. The backend reads `trace/list` (summaries), then `trace/get` for the runs it shows. If HA dropped a run
    meanwhile, the summary has to do. `trace/list` needs a `domain`; HA refuses it without one, so
    the check-up (`HomeSnapshotService`) asks once for automations and once for scripts.
-3. "Im Ablauf zeigen" → `traces.showOnFlow(runId)` and the tab switches to the flow. `EntryFlowTab` computes
+3. "Im Ablauf zeigen" → `traces.showOnFlow(runId)` and the tab switches to the flow. For a run of today's
+   flow (`configAtRun`, see [below](#a-run-of-an-older-flow-0173)) `EntryFlowTab` computes
    `runStatesFor(run, displayFlow)` and passes it to `FlowView`, which provides it (`FLOW_RUN_STATES`) to
    every `FlowBlock`. Opening another entry resets it. The folded blocks it reached open (`useRunFolds`)
    and stay open after "Ausblenden", which only takes the marks away (0.17.1, Fund 46); what the user
@@ -86,9 +88,9 @@ without a mark the bar above the flow says so.**
   folded block the run went into opens as elsewhere. `RunOverlayBar` gets `gap`: `"places"` adds
   `history.overlay.placesOpen` to the usual sentence, `"all"` replaces it with `history.overlay.noFit`,
   `null` (a blueprint without a place, or no blueprint) changes nothing.
-- **Known:** a run from before a change of the values or of the blueprint's version is put on today's
-  flow by path, as for every flow (a `Run` carries no config of its time); the guard compares with
-  the config HA has now.
+- **A run from before a change** of the values or of the blueprint's version marks nothing (0.17.3):
+  see [A run of an older flow](#a-run-of-an-older-flow-0173). The guard above compares with the config
+  HA has now; `configAtRun` compares the run with it.
 
 **Measured** (lab, throwaway HA 2026.12.3 and 2025.8.0, the same in both: paths, handed-out config and
 what HA refuses; `trace/get` after one run each):
@@ -103,6 +105,49 @@ what HA refuses; `trace/get` after one run each):
 | `- triggers: !input x` between two triggers | 2 triggers / none | the trigger after it fires as `trigger/3` / `trigger/1`: HA counts through, the config keeps the list |
 | `triggers: !input x`, `conditions: !input x` | 2 items | `trigger/0…1`, `condition/0…1` |
 | Older spelling (`trigger:`, `platform:`, `action:`, `service:`) | | the same paths; the handed-out config says `triggers` / `conditions` / `actions` and `action:` |
+
+## A run of an older flow (0.17.3)
+
+HA's paths say where a step stood when the run ran. Once the flow changed (edited, a new blueprint
+version through "Bisherige ersetzen", another value in a place), the same path can name another block:
+version 2 puts "Benachrichtigung" in second place, and yesterday's run would mark it "erledigt"
+although it never ran. **The rule: a run is put on today's blocks only when it ran today's flow.**
+
+- **Backend:** `trace/get` hands out the config the run ran (`config`, filled in from its blueprint,
+  the same `raw_config` that `automation/config` / `script/config` hand out). `TracesService` takes
+  today's config as the flow tab shows it (`orShownOfDisabled`: one disabled in HA filled in like HA
+  runs it), `flowPartOf` takes the part of both that decides the blocks, and `configAtRunOf` compares
+  them key order aside (`sameConfig`). Each `Run` carries `configAtRun`: `current`, `older` or
+  `unknown` (docs/api.md).
+- **What is compared:** triggers, conditions and actions (a script: `sequence`) with every value in
+  them. A value counts because the block shows it beside the mark (the trigger "Tür geht auf" marked
+  "Hat ausgelöst" while the run came from another door). **Left out:** the head (name, description,
+  mode, variables, HomeAce's marks) and `trace` ("Die letzten 20 merken" writes it and must not
+  make every run old), and the name (`alias`) of a step, a trigger, a condition or an option of a
+  "choose": renaming a block moves no step. A name is left out only where it names an item; under
+  `data`, `target` and other values it stays a value. HA's two spellings count the same
+  (`trigger:`/`triggers:`, `service:`/`action:`, `platform:`/`trigger:`), a missing top-level
+  list counts as an empty one, a single item and a list of one do not (written differently: a change).
+- **Unknown:** a run without its config (HA dropped it between `trace/list` and `trace/get`, the
+  summary has none) or no config of today (disabled and in no file HomeAce can read; a disabled one
+  whose blueprint HA cannot fill in). **Better no mark than a wrong one:** `unknown` marks nothing
+  either.
+- **Measured** (lab, throwaway HA 2026.12.3 and 2025.8.0, the same in both): `trace/get` carries
+  `config`, `trace/list` does not. It is exactly what `automation/config` hands out at that time:
+  filled in from the blueprint, without `use_blueprint` (that stands in `blueprint_inputs`), keys as
+  the file has them (no `conditions` when the file has none). After a new blueprint version (file
+  replaced, automations reloaded), another value or an edited flow the old run keeps its old config:
+  `older`; a run after the change: `current`; only another name plus `trace.stored_traces`:
+  `current`. After a restart of 2026.12.3 the kept runs came back with their config.
+- **Frontend:** `isOnTodaysFlow(run)` (`services/tracesService.ts`) gates every place that puts a run
+  on blocks: `EntryFlowTab` (a flow of its own), `useBlueprintRun` (the blueprint's flow), the
+  "Verlauf" tab (`useRunHistory.states`; `RunHistoryView` shows the sentence instead of the blocks)
+  and `useRunTexts.startText` (a trigger by its number only on the flow it counted in; otherwise the
+  run says "Gestartet"). `RunOverlayBar` and the tab say `history.configAtRun.older` / `.unknown`
+  instead of "Die Bausteine zeigen, was dabei passiert ist."; "Im Ablauf zeigen" stays.
+- **Not covered:** a run shown while the user edits the flow without saving is put on the edited blocks
+  (edits move them, as before). Right after a save, the flow tab can show the new flow a
+  moment before the runs are read again (`traces.refresh` follows the entries).
 
 ## Rules
 

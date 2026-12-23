@@ -129,6 +129,8 @@ describe("TracesService", () => {
 
       expect(history).toMatchObject({ entityId: "automation.off", storedTraces: 12 });
       expect(history.runs.map((run) => run.runId)).toEqual(["r1"]);
+      // Only the summary (trace/get failed): no config of the run, so it cannot say
+      expect(history.runs[0]?.configAtRun).toBe("unknown");
       expect(call).toHaveBeenCalledWith({
         type: HA_COMMAND.traceList,
         payload: { domain: "automation", item_id: "k1" },
@@ -167,5 +169,57 @@ describe("TracesService", () => {
     expect((await service.forEntity("automation.terrace_light_on_motion")).storedTraces).toBe(20);
     // HomeAce's own change: a HomeAce version, never one "from outside HomeAce"
     expect(recordSaved).toHaveBeenCalledWith({ entityId: "automation.terrace_light_on_motion" });
+  });
+  describe("whether a run ran the flow as it is now (0.17.3, old runs)", () => {
+    const entityId = "automation.terrace_light_on_motion";
+
+    /** The demo home with its repository, to change a flow the way a save does. */
+    function setupWithEditor() {
+      const fake = new FakeHa(createDemoHome(Date.parse("2026-11-21T20:00:00Z")));
+      const ha = new DemoHaConnectionService(fake);
+      const editor = new HaEditorRepository(ha, new DemoHaRestService(fake));
+      const service = new TracesService(
+        ha,
+        editor,
+        new EditorService(editor, noVersions),
+        noVersions,
+      );
+      return { service, editor };
+    }
+
+    it("says each run ran today's flow while nothing changed", async () => {
+      const history = await setup().forEntity(entityId);
+
+      expect(history.runs.map((run) => run.configAtRun)).toEqual([
+        "current",
+        "current",
+        "current",
+        "current",
+      ]);
+    });
+
+    it("says the runs are older once a step came in between", async () => {
+      const { service, editor } = setupWithEditor();
+      const config = await editor.loadConfig({ kind: "automation", entityId });
+      const actions: unknown[] = Array.isArray(config.actions) ? config.actions : [];
+      await editor.saveConfig({
+        kind: "automation",
+        key: String(config.id),
+        config: { ...config, actions: [{ action: "notify.notify" }, ...actions] },
+      });
+
+      const history = await service.forEntity(entityId);
+
+      expect(new Set(history.runs.map((run) => run.configAtRun))).toEqual(new Set(["older"]));
+    });
+
+    it('keeps them on today\'s flow after "Die letzten 20 merken": it moves no step', async () => {
+      const service = setup();
+      await service.keepRuns({ entityId, count: 20 });
+
+      const history = await service.forEntity(entityId);
+
+      expect(new Set(history.runs.map((run) => run.configAtRun))).toEqual(new Set(["current"]));
+    });
   });
 });

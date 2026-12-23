@@ -1,7 +1,7 @@
 import { useI18n } from "vue-i18n";
 
 import { useStateText } from "@/composables/texts/useStateText";
-import type { Run } from "@/services/tracesService";
+import { isOnTodaysFlow, type Run } from "@/services/tracesService";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import type { DisplayFlow } from "@/types/editor";
@@ -118,7 +118,9 @@ export function useRunTexts(): RunTexts {
       });
     }
 
-    const triggers = flatTriggers(flow?.triggers ?? []);
+    // The trigger by its number only on the flow the run ran: in an older one the number may name
+    // another trigger (0.17.3, old runs)
+    const triggers = isOnTodaysFlow(run) ? flatTriggers(flow?.triggers ?? []) : [];
     const trigger = start.triggerIndex !== null ? triggers[start.triggerIndex] : undefined;
     if (trigger) {
       return t("history.start.trigger", {

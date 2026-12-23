@@ -28,6 +28,12 @@ export type RunStart = {
   by: "trigger" | "user" | "flow" | "unknown";
 };
 
+/**
+ * Whether a run ran the flow as it is now (backend: traces.model.ts). `older`: the flow changed
+ * since (edited, a new blueprint version, another value); `unknown`: HA did not say.
+ */
+export type RunConfig = "current" | "older" | "unknown";
+
 export type Run = {
   runId: string;
   startedAt: string;
@@ -36,8 +42,15 @@ export type Run = {
   lastStep: string | null;
   error: string | null;
   start: RunStart;
+  configAtRun: RunConfig;
   steps: RunStep[];
 };
+
+/**
+ * Whether HA's paths of the run name today's blocks: only for a run of the flow as it is now. Any
+ * other run marks no block, it could mark one that never ran (0.17.3, old runs).
+ */
+export const isOnTodaysFlow = (run: Run): boolean => run.configAtRun === "current";
 
 export type RunHistory = { entityId: string; storedTraces: number; runs: Run[] };
 

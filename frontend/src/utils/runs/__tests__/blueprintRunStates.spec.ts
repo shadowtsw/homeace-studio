@@ -111,6 +111,7 @@ const runOf = (paths: (string | RunStep)[]): Run => {
       description: null,
       by: "trigger",
     },
+    configAtRun: "current",
     steps,
   };
 };

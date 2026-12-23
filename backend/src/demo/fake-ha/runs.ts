@@ -203,6 +203,8 @@ function newTrace({ flow, call }: { flow: RunningFlow; call: HaContext }): DemoT
       ? { id: `demo-live-context-${runCount}`, parent_id: call.id, user_id: null }
       : call,
     trace: isAutomation ? { trigger: [stepAt({ path: "trigger", timestamp: startedAt })] } : {},
+    // Like HA: the run keeps the flow it runs
+    config: structuredClone(flow.config),
   };
 }
 

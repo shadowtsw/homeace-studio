@@ -27,6 +27,7 @@ function run(runId: string, result: Run["result"]): Run {
       description: null,
       by: "user",
     },
+    configAtRun: "current",
     steps: [],
   };
 }

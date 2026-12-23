@@ -47,6 +47,7 @@ import RunOverlayBar from "@/components/history/RunOverlayBar.vue";
 import { useBlueprintRun } from "@/composables/flow/useBlueprintRun";
 import { useRunFolds } from "@/composables/flow/useRunFolds";
 import { ApiError } from "@/services/api";
+import { isOnTodaysFlow } from "@/services/tracesService";
 import { useEditorStore } from "@/stores/editorStore";
 import { useEventValuesStore } from "@/stores/eventValuesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -123,8 +124,9 @@ const shownRun = computed(() => {
   if (history?.entityId !== props.entry.entityId) return null;
   return history.runs.find((run) => run.runId === traces.shownRunId) ?? null;
 });
+// A run of an older flow marks nothing: its paths may name blocks that never ran (the bar says so)
 const shownRunStates = computed(() =>
-  shownRun.value && props.displayFlow
+  shownRun.value && isOnTodaysFlow(shownRun.value) && props.displayFlow
     ? runStatesFor({ run: shownRun.value, flow: props.displayFlow })
     : null,
 );

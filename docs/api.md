@@ -1128,6 +1128,7 @@ The runs HA kept of an automation or script (`trace/list`, then `trace/get` for 
     "result": "error", "lastStep": "action/0", "error": "Entity switch.wallbox is unavailable",
     "start": { "triggerIndex": 0, "entityId": "sensor.solar_surplus", "from": null, "to": "1840",
                "description": "numeric state of sensor.solar_surplus", "by": "trigger" },
+    "configAtRun": "current",
     "steps": [{ "path": "condition/0", "at": "…", "result": { "result": true }, "error": null }] }] }
 ```
 
@@ -1140,6 +1141,14 @@ The runs HA kept of an automation or script (`trace/list`, then `trace/get` for 
   `action/1/if/condition/0`.
 - `start.by`: `trigger`, `user` (run by hand), `flow` (started by another automation or script).
 - `storedTraces`: the config's `trace.stored_traces`, HA's default 5.
+- `configAtRun` (0.17.3): whether the run ran the flow as HA has it now. `current`: the triggers,
+  conditions and actions (a script: `sequence`) HA kept with the run (`trace/get` → `config`, filled in
+  from its blueprint) are the same as today's, names of steps and the head left out; only then may the UI
+  put the run on today's blocks. `older`: they differ (edited, a new blueprint version, another value).
+  `unknown`: the run came without its config (HA dropped it between `trace/list` and `trace/get`) or
+  HomeAce has none of today's (disabled and in no file it can read, or a blueprint HA cannot fill in).
+  The UI marks nothing for `older` and `unknown`. Rule and reasons in
+  [features/run-history.md](features/run-history.md#a-run-of-an-older-flow-0173).
 - Other kinds, and flows without an `id` / key (HA keeps no runs for them): `runs: []`.
 - A flow disabled in HA (registry `disabled_by`): HA does not hand out its config, but still has the runs
   it made before (seen on 2026.12.3, `trace/list` and `trace/get`). They are listed, with

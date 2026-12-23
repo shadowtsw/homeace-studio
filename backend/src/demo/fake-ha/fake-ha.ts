@@ -12,7 +12,15 @@ import {
 } from "./blueprints";
 import { categoryList, createCategory, deleteCategory, renameCategory } from "./categories";
 import { createData, type FakeHaData } from "./data";
-import { deleteFlow, flowConfigOf, getTrace, listTraces, readFlow, saveFlow } from "./flows";
+import {
+  deleteFlow,
+  flowConfigOf,
+  getTrace,
+  keepConfigsOfRuns,
+  listTraces,
+  readFlow,
+  saveFlow,
+} from "./flows";
 import { deleteConfigEntryPath, isConfigEntryPath, postConfigEntryFlow, seedGroup } from "./groups";
 import { seedTemplate } from "./template-helpers";
 import { helperCommand } from "./helpers";
@@ -82,6 +90,7 @@ export class FakeHa {
       seedGroup({ ha: this.ha, entity });
       seedTemplate({ ha: this.ha, entity });
     }
+    keepConfigsOfRuns(this.ha);
     this.ha.isSeeded = true;
   }
 
