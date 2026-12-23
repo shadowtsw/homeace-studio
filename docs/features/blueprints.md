@@ -575,7 +575,8 @@ is new and the next save writes the next version. How many steps are on their wa
 that version is named (0.17.1, counter-review finding 7: the number of steps alone cannot tell). Words of the save line, also for the page of a new
 one: `useOwnChangeWords`. While the draft has changes, `BlueprintDetail` (`useOwnSave`) asks
 `POST …/own/plan` 0.8 s after the last change (`preview`) and shows above the save line which versions would drop for the size, and, with
-no dialog to come, that the file was changed outside HomeAce (`planNotices`).
+no dialog to come, that the file was changed outside HomeAce (`planNotices`), and that saving adds no
+version because nothing changed since the newest one (kind `unchanged`, see "A save that stops halfway").
 **Changed meanwhile** (R36-1/2): the draft keeps the hash of the file it was read with
 (`OwnDraft.baseHash` from `GET …/read`; after a save, the hash the save itself answers, 0.17.1,
 counter-review finding 9: reading the file back may fail, and then nothing guarded the draft any more,
@@ -1131,8 +1132,17 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   written for the same save, the answer is the one of a save. All the checks before it run as on
   every save. Only what is sure counts: a history without a hash (before 0.17.0),
   `UNKNOWN_FILE_HASH` or a file changed outside is saved as before, and so is a save with someone in
-  `stayOn` (their move onto the frozen copy is real work). `…/own/plan` does not know this: asked
-  for the same recipe again it still names the next number.
+  `stayOn` (their move onto the frozen copy is real work).
+  **Said before and after the click** (0.17.3, Fund 3): `…/own/plan` asks the same `isSavedAlready`
+  (`plannedSave` in `own/own-plan.ts`, with nobody staying: who stays is picked after the plan) and
+  answers `unchanged` (the newest version's number, `next` is that one, nothing drops) instead of the
+  next number. The page shows above the save line „Keine Änderung seit Version 3. Speichern legt keine
+  neue Version an.“ (`planNotices`, kind `unchanged`) and opens no dialog „Für welche Automationen soll
+  Version 4 gelten?“, also with automations on it: nobody moves, so nothing is to pick; the first click
+  shows the sentence, the next saves (`stayOn: []`, never refused for it). `PUT …/own` answers
+  `unchanged` too, and the toast says „Schon als Version 3 gespeichert.“ instead of „Blueprint
+  gespeichert.“; it goes by that answer, so a dialog still open after a lost answer says it as well.
+  Test `useOwnSaveUnchanged.spec.ts`, click case 180.
   Still open: the answer lost one step earlier, between HA and HomeAce (HA wrote the main file, its
   answer to `blueprint/save` never came): the history has no version for it, so the second click
   keeps the file as "außerhalb von HomeAce" and saves the same recipe as the next version.

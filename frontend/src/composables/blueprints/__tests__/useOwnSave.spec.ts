@@ -126,7 +126,7 @@ describe("useOwnSave", () => {
   it("an ingredient marked while it is saved stays marked: its window shows its places", async () => {
     const own = useOwnBlueprintStore();
     vi.spyOn(own, "plan").mockResolvedValue(plan);
-    let answer!: () => void;
+    let answer!: (unchanged: number | null) => void;
     vi.spyOn(own, "save").mockReturnValue(new Promise((resolve) => (answer = resolve)));
     vi.spyOn(useBlueprintVersionsStore(), "load").mockResolvedValue(undefined as never);
     vi.spyOn(useCheckupStore(), "load").mockResolvedValue(undefined as never);
@@ -136,7 +136,7 @@ describe("useOwnSave", () => {
     await flushPromises();
     expect(marked.value).toBeNull();
     marked.value = "b";
-    answer();
+    answer(null);
     await saving;
 
     expect(marked.value).toBe("b");

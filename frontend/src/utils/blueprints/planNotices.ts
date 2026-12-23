@@ -10,10 +10,10 @@ export type Translate = (key: string, params: Record<string, unknown>, plural?: 
  * Said before saving (owner 10.12.): the file holds something the draft is not based on (changed
  * outside or saved in a second tab: saving overwrites it, R36-1/2), the main file was changed
  * outside HomeAce (that state becomes a version of its own first), versions that drop out because
- * all together grow too large.
+ * all together grow too large, the same save again that adds no version (0.17.3, Fund 3).
  */
 export type PlanNotice = {
-  kind: "behind" | "outside" | "unreadable" | "names" | "dropping";
+  kind: "behind" | "unchanged" | "outside" | "unreadable" | "names" | "dropping";
   icon: string;
   text: string;
 };
@@ -32,6 +32,11 @@ export function planNotices({
   const notices: PlanNotice[] = [];
   if (isBehind({ plan, baseHash })) {
     notices.push({ kind: "behind", icon: "mdi-alert-outline", text: t("save.remoteChanged", {}) });
+  }
+  if (isUnchanged(plan)) {
+    const number = plan.unchanged;
+    const text = t("blueprints.versions.unchanged", { number });
+    notices.push({ kind: "unchanged", icon: "mdi-information-outline", text });
   }
   if (plan.outside !== null) {
     notices.push({
@@ -59,6 +64,13 @@ export function planNotices({
   }
   return notices;
 }
+
+/**
+ * Saving it adds no version: the newest one holds this recipe and note already (the server's rule,
+ * `isSavedAlready`, asked by the plan). Nobody to pick in the dialog then (0.17.3, Fund 3).
+ */
+export const isUnchanged = (plan: UpdatePlan | null): boolean =>
+  typeof plan?.unchanged === "number";
 
 /**
  * Notices above the save line: those about the file changed or unreadable outside only when no

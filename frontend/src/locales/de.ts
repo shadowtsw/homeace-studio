@@ -2290,6 +2290,7 @@ export default {
       nameHintFails:
         "„{name}“ kennt Home Assistant beim Auslösen nicht. Kommt ein Auslöser an diese Stelle, scheitert er dort.",
       saved: "Blueprint gespeichert.",
+      savedUnchanged: "Schon als Version {number} gespeichert.",
       saveFailed: "Speichern hat nicht geklappt.",
       change: {
         added: "„{name}“ ist neu",
@@ -2573,6 +2574,7 @@ export default {
         "Version {numbers} wird nicht mehr benutzt; ihre Datei liegt noch in Home Assistant. | Versionen {numbers} werden nicht mehr benutzt; ihre Dateien liegen noch in Home Assistant.",
       copyRemoved:
         "Datei entfernt. Die Version bleibt im Reiter „Versionen“. | {count} Dateien entfernt. Die Versionen bleiben im Reiter „Versionen“.",
+      unchanged: "Keine Änderung seit Version {number}. Speichern legt keine neue Version an.",
       outsideChanged:
         "Die Datei wurde außerhalb von HomeAce geändert. Dieser Stand ist jetzt Version {outside}, deine Änderung wird Version {next}. Wer auf der bisherigen Version bleibt, behält Version {outside}.",
       outsideUnreadable:

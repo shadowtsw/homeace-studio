@@ -1,4 +1,5 @@
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
+import type { BlueprintRef } from "@/services/blueprintsService";
 import type { FreshDraft, OwnDraft } from "@/stores/ownBlueprintStore";
 import { isSameData } from "@/utils/drafts";
 import { plainCopy } from "@/utils/plainCopy";
@@ -11,6 +12,24 @@ import { openOps, PUT_BACK_OP, type FlowOp } from "./flowOps";
  * "Version N zurückholen"): then none of its steps was sent.
  */
 export type OwnSending = { opCount: number; takenBack: FlowOp[] };
+
+/** A draft that starts from `recipe`, read at `baseHash` (null for a new blueprint not saved yet). */
+export function newOwnDraft(
+  target: BlueprintRef | null,
+  recipe: Recipe,
+  baseHash: string | null = null,
+): OwnDraft {
+  return {
+    target,
+    baseHash,
+    base: plainCopy(recipe),
+    recipe: plainCopy(recipe),
+    was: {},
+    fallbacks: {},
+    missing: [],
+    ops: [],
+  };
+}
 
 /** Whether an own blueprint's draft differs from the version it is based on. */
 export const isOwnDirty = (draft: OwnDraft): boolean =>

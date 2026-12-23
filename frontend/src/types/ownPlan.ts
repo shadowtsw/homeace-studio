@@ -53,6 +53,12 @@ export type UpdatePlan = {
   next: number;
   outside: number | null;
   dropping: number[];
+  /**
+   * The same save again adds no version (backend `isSavedAlready`, with nobody staying): the newest
+   * version, which holds this recipe and note already; `next` is that one, nothing drops. Null or
+   * missing for a change to save (0.17.3, Fund 3).
+   */
+  unchanged?: number | null;
   /** The version the main file holds now; automations that stay keep this one. */
   current: number;
   /** The recipe the main file holds now: "Was sich ändert" compares with it when it moved on. */
@@ -72,6 +78,9 @@ export type UpdatePlan = {
    */
   nameHints?: { name: string; path: string; kind: string; fails: boolean }[];
 };
+
+/** Saving the next version (`PUT …/own`) answers this beside the versions: null when it added one. */
+export type OwnSaveAnswer = { unchanged: number | null };
 
 /** The names alone, for a new own blueprint before it is saved (`POST …/own/names`, Fund 86). */
 export type NameCheck = Required<Pick<UpdatePlan, "unknownName" | "nameHints">>;

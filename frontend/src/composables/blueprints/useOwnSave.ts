@@ -16,6 +16,7 @@ import {
   changedSincePlan,
   footerNoticesOf,
   isBehind,
+  isUnchanged,
   planNotices,
   saysUnreadable,
   sameNotices,
@@ -164,7 +165,7 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     const current = row.value;
     if (!draft?.target || !current) return;
     marked.value = null;
-    if (mainUsers.value.length === 0) {
+    if (mainUsers.value.length === 0 || isUnchanged(preview.value)) {
       const shown = noticesOf(preview.value);
       isPlanning.value = true;
       let plan: UpdatePlan | null;
@@ -184,8 +185,9 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
       answer.value = { plan, baseHash: baseHash.value };
       // A trigger reads a name HA does not know there: the save line says so (Fund 86)
       if (plan.unknownName) return;
-      // Unless one runs on it now (moved there in a second tab): then the dialog asks (review, 5)
-      if (plan.rows.length === 0) {
+      // Unless one runs on it now (moved there in a second tab): then the dialog asks (review, 5);
+      // the same save again moves nobody, so there is nothing to ask (Fund 3)
+      if (plan.rows.length === 0 || isUnchanged(plan)) {
         if (sameNotices(shown, noticesOf(plan))) await saveDraft([], plan.dropping);
         return;
       }
@@ -219,8 +221,8 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     const plan = await refreshPreview(true);
     const running = plan ? await fetchRunning(plan.rows.map((item) => item.entityId)) : [];
     if (!saving.value || !plan) return;
-    // A trigger reads a name HA does not know there: no dialog, the save line says why (Fund 86)
-    if (plan.unknownName) {
+    // No dialog, the save line says why: a name HA does not know (Fund 86), the same save (Fund 3)
+    if (plan.unknownName || isUnchanged(plan)) {
       saving.value = null;
       return;
     }
@@ -258,14 +260,10 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     try {
       // What the dialog said, never a preview read after it (counter-review G7)
       const allowUnreadable = saysUnreadable(saving.value?.notices ?? noticesOf(preview.value));
-      await own.save(draft, { stayOn, note: noteText.value, allowDrop, allowUnreadable });
+      const options = { stayOn, note: noteText.value, allowDrop, allowUnreadable };
+      const unchanged = await own.save(draft, options);
       saving.value = null;
-      toasts.show({
-        text:
-          stayOn.length > 0
-            ? t("blueprints.versions.savedStay", { count: stayOn.length }, stayOn.length)
-            : t("blueprints.own.saved"),
-      });
+      toasts.show({ text: savedText(stayOn.length, unchanged) });
       await Promise.all([versions.load(current), checkup.load()]);
     } catch (error) {
       toasts.show({
@@ -278,6 +276,13 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
         void (saving.value ? readDialog(draft) : refreshPreview()).catch(() => undefined);
       }
     }
+  }
+
+  /** After saving: who stays, or that the newest version holds it already (the same save again). */
+  function savedText(staying: number, unchanged: number | null): string {
+    if (unchanged !== null) return t("blueprints.own.savedUnchanged", { number: unchanged });
+    if (staying === 0) return t("blueprints.own.saved");
+    return t("blueprints.versions.savedStay", { count: staying }, staying);
   }
 
   return {
