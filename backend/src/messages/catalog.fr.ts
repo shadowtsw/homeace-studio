@@ -263,13 +263,13 @@ export const CATALOG_FR: Catalog = {
   BLUEPRINT_INITIAL_STATE_INVALID:
     "« {name} » fixe l’état au démarrage de Home Assistant (initial_state) à « {value} ». Home Assistant demande activé ou désactivé (true/false, on/off, yes/no, 1/0) et ne l’exécute pas ainsi. Rien n’a été enregistré.",
   BLUEPRINT_ICON_INVALID:
-    "« {name} » fixe l’icône à « {value} ». Home Assistant demande la forme préfixe:nom sans espace, comme mdi:home, et ne l’exécute pas ainsi. Rien n’a été enregistré.",
+    "« {name} » fixe l’icône (icon) à « {value} ». Home Assistant demande la forme préfixe:nom sans espace, comme mdi:home, et ne l’exécute pas ainsi. Rien n’a été enregistré.",
   BLUEPRINT_FIELDS_INVALID:
     "« {name} » donne « {value} » dans les champs du script (fields). Home Assistant n’accepte par champ que name, description, example, default, advanced, required et un selector d’un seul type, et ne l’exécute pas ainsi. Rien n’a été enregistré.",
   BLUEPRINT_TRIGGER_NAME_UNKNOWN:
     "Un déclencheur lit « {name} » ({step}). Home Assistant ne le connaît pas au moment du déclenchement, aucune automatisation de ce blueprint ne démarrerait. Rien n’a été enregistré.",
   BLUEPRINT_REPLACE_STILL:
-    "Avec la nouvelle version, {entityId} serait à l’arrêt, et la boîte de dialogue ne l’a pas indiqué. Rien n’a été remplacé. Rouvre « Remplacer l’actuel … », elle l’indiquera alors.",
+    "Avec la nouvelle version, {entityId} serait à l’arrêt, et la boîte de dialogue ne l’a pas indiqué. Rien n’a été remplacé. Rouvrez « Remplacer l’actuel … », elle l’indiquera alors.",
   BLUEPRINT_NOT_CHECKED:
     "Home Assistant n’a pas répondu ; impossible donc de vérifier si les automatisations fonctionnent avec la nouvelle version. Rien n’a été enregistré ; réessayez dans un instant.",
   BLUEPRINT_GOES_ALONG_REFUSED:

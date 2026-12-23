@@ -542,7 +542,7 @@ const fr: MessageSchema = {
       ownAsks:
         "{names} demande « {id} » dans {places}. Ensuite, ces étapes ne s’exécutent plus. | {names} demandent « {id} » dans {places}. Ensuite, ces étapes ne s’exécutent plus.",
       ownReads:
-        "Une formule de {names} dans {places} lit l’ID du déclencheur. Vérifie si elle a besoin de « {id} ». | Des formules de {names} dans {places} lisent l’ID du déclencheur. Vérifie si elles ont besoin de « {id} ».",
+        "Une formule de {names} dans {places} lit l’ID du déclencheur. Vérifiez-y si elle a besoin de « {id} ». | Des formules de {names} dans {places} lisent l’ID du déclencheur. Vérifiez-y si elles ont besoin de « {id} ».",
       andMore: "{names} et 1 autre | {names} et {count} autres",
       taken:
         "{names} a déjà cet ID. Les conditions valent alors pour les deux. | {names} ont déjà cet ID. Les conditions valent alors pour tous.",
@@ -844,7 +844,7 @@ const fr: MessageSchema = {
     edit: {
       apply: "Appliquer",
       changedInHa:
-        "Non appliqué : le déroulement a été modifié entre-temps dans Home Assistant. Rouvre cet endroit.",
+        "Non appliqué : le déroulement a été modifié entre-temps dans Home Assistant. Rouvrez cet endroit.",
       remove: "Retirer",
       search: "Rechercher …",
       nothingFound: "Aucun résultat",
@@ -933,7 +933,7 @@ const fr: MessageSchema = {
         "Un déclencheur lit {names} : seule une valeur fixe convient alors, ni entrée ni formule. | Un déclencheur lit {names} : seules des valeurs fixes conviennent alors, ni entrées ni formules.",
       /** A thing of this home in a blueprint's formula (0.17.3, Fund 95). */
       fixedThing:
-        "{names} est fixé dans la formule : chaque automatisation de ce blueprint lit exactement cet appareil. Pour un appareil par automatisation, utilise un ingrédient. | {names} sont fixés dans la formule : chaque automatisation de ce blueprint lit exactement ces appareils. Pour un appareil par automatisation, utilise des ingrédients.",
+        "{names} est fixé dans la formule : chaque automatisation de ce blueprint lit exactement cet appareil. Pour un appareil par automatisation, utilisez un ingrédient. | {names} sont fixés dans la formule : chaque automatisation de ce blueprint lit exactement ces appareils. Pour un appareil par automatisation, utilisez des ingrédients.",
     },
     units: { days: "j", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     variants: {
@@ -2563,13 +2563,13 @@ const fr: MessageSchema = {
       moveTo: "Passer à la version {number} …",
       newerExists: ", la version {number} existe",
       filling:
-        "Saisis les valeurs manquantes pour la version {number}. Seul l’enregistrement fait passer l’automatisation.",
+        "Saisissez les valeurs manquantes pour la version {number}. Seul l’enregistrement fait passer l’automatisation.",
       fillingWhy:
         "Pour la version {number} : {why}. Seul l’enregistrement fait passer l’automatisation.",
       fillingRefused:
         "Home Assistant n’accepte pas les valeurs ainsi pour la version {number} ({reason}). Seul l’enregistrement fait passer l’automatisation.",
       fillingCheck:
-        "Vérifie les valeurs pour la version {number}. Seul l’enregistrement fait passer l’automatisation.",
+        "Vérifiez les valeurs pour la version {number}. Seul l’enregistrement fait passer l’automatisation.",
       fillSave: "Enregistrer et passer",
       runningNote:
         "En cours. Enregistrer interrompt l’exécution ; ce qui devait suivre n’a plus lieu.",
@@ -2801,7 +2801,7 @@ const fr: MessageSchema = {
       replaceWhy: "Sera à l’arrêt ensuite : {why}",
       replaceLostAsks:
         "{names} : les étapes propres ici demandent {ids}. Dans la nouvelle version, aucun déclencheur n’a cet ID, elles ne s’exécutent plus après le remplacement.",
-      replaceGoesOn: "Le remplacement reste possible ; la révision les indique ensuite.",
+      replaceGoesOn: "Le remplacement reste possible ; le bilan les indique ensuite.",
       replaceTextUnused: "La version actuelle est écrasée. Aucune entrée ne l’utilise.",
       replace: "Remplacer",
       replaceAsk: "Remplacer l’actuel …",
