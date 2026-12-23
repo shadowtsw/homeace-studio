@@ -89,6 +89,9 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const input = useTemplateRef("input");
 const name = ref(lastLevel(props.folderPath));
+// The dialog checks against the folders the user saw when it opened, not against its own result:
+// while the rename runs the new path is already in `allPaths` and would flash "exists".
+const pathsAtOpen = [...props.allPaths];
 
 /** The name is required: "*", and marked on a click on the button while empty. */
 const required = useRequiredFields(() => [
@@ -105,13 +108,13 @@ const newPath = computed(() =>
   renameLastLevel({ path: props.folderPath, newName: trimmedName.value }),
 );
 const affectedPaths = computed(() =>
-  props.allPaths.filter((path) => isSameOrBelow({ path, ancestor: props.folderPath })),
+  pathsAtOpen.filter((path) => isSameOrBelow({ path, ancestor: props.folderPath })),
 );
 
 const problem = computed(() => {
   if (trimmedName.value.includes(CATEGORY_SEPARATOR)) return t("rename.slashNotAllowed");
 
-  const isTaken = newPath.value !== props.folderPath && props.allPaths.includes(newPath.value);
+  const isTaken = newPath.value !== props.folderPath && pathsAtOpen.includes(newPath.value);
 
   return isTaken ? t("rename.exists") : "";
 });

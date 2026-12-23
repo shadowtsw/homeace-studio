@@ -220,7 +220,7 @@ export function useFlowBlockDrop(options: FlowBlockDropOptions) {
       const list = point.element.closest<HTMLElement>("[data-drop-key]");
       if (list) return overList({ block, point, list });
 
-      // The head of a section: its own sign speaks, or says in grey why not
+      // The head of a section: it says in grey why not, or nothing where the block fits
       const sectionElement = point.element.closest<HTMLElement>("[data-drop-section]");
       const section = (sectionElement?.dataset.dropSection as BlockSection | undefined) ?? null;
       const sign = section ? signFor(section) : null;

@@ -94,6 +94,7 @@ import { useI18n } from "vue-i18n";
 import DialogFrame from "@/components/common/DialogFrame.vue";
 import FormField from "@/components/common/FormField.vue";
 import MissingNote from "@/components/common/MissingNote.vue";
+import { useHeldWhileBusy } from "@/composables/forms/useHeldWhileBusy";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
 import { fetchReferences, type EntityReference } from "@/services/renameService";
@@ -165,7 +166,7 @@ const required = useRequiredFields(() => [
   },
 ]);
 
-const problem = computed(() => {
+const liveProblem = computed(() => {
   const value = objectId.value.trim();
   // Empty is no problem but a required field (Noch offen).
   if (!value) return "";
@@ -175,6 +176,8 @@ const problem = computed(() => {
   }
   return "";
 });
+/** While the rename runs the verdict from the click stays: HA reports our own new ID before we close. */
+const problem = useHeldWhileBusy({ live: () => liveProblem.value, isBusy: () => props.isBusy });
 const canSave = computed(
   () =>
     required.isComplete.value &&

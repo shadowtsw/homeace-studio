@@ -237,8 +237,9 @@ Gruppe" does the same in `NewHelperDialog` with "+ Mitglied" only (a dialog cove
   members are visible again afterwards (what the user hid stays hidden).
 - "Entity-ID ändern" counts the places in flows and in groups apart; group helpers are rewritten like flows.
 
-**Dragging.** The members' area lights like a flow's drop areas (dashed, solid under the pointer, a sign
-"Loslassen: …"); an entity that cannot join greys the area and the sign says why. The drag data comes from the
+**Dragging.** The members' area lights like a flow's drop areas (dashed, solid under the pointer); the sign
+"Loslassen: …" shows only while the pointer is over it, with the card's words and colour; an entity that cannot
+join greys the area and the sign says why. The drag data comes from the
 entity and entry rows (`usePlainEntityDrag`); the list's click and menu stay as they are.
 
 **A member opens its details (owner, 05.12., 0.16.0).** Next to the list (a group's "Einstellungen" and the

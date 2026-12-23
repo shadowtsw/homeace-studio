@@ -207,6 +207,60 @@ describe("dragging a block of the flow (0.17.0, Fund 14)", () => {
   });
 });
 
+describe("the sign of the section under the pointer says what the card says (0.17.3)", () => {
+  /** The sign at the head of "Dann": words and colour, or null when there is none. */
+  const signOfThen = (wrapper: ReturnType<typeof setup>["wrapper"]) => {
+    const sign = wrapper.find(".flow-view__section--then .flow-view__drop-sign");
+    return sign.exists()
+      ? { text: sign.text(), isOk: !sign.classes().includes("flow-view__drop-sign--no") }
+      : null;
+  };
+
+  it("shows no sign at the start of the drag, only under the pointer", async () => {
+    const { wrapper, grab } = setup(SWITCH);
+    await grab("actions.0.then.0");
+
+    expect(signOfThen(wrapper)).toBeNull();
+  });
+
+  it("is grey and says the same over the block's own place (every drag begins there)", async () => {
+    const { wrapper, grab, over, block } = setup(SWITCH);
+    await grab("actions.0.then.0");
+    await over(block("actions.0.then.0"));
+
+    expect(session.status.value?.text).toBe(de.flow.move.why.same);
+    expect(signOfThen(wrapper)).toEqual({ text: de.flow.move.why.same, isOk: false });
+  });
+
+  it("is grey with the reason over a list of another kind", async () => {
+    const { wrapper, grab, over, branch } = setup(SWITCH);
+    await grab("actions.0.then.0");
+    await over(branch("actions.1", "Wenn"));
+
+    expect(signOfThen(wrapper)).toEqual({ text: de.flow.move.why.actionCondition, isOk: false });
+  });
+
+  it("is coloured with the card's words over a list that takes the block", async () => {
+    const { wrapper, grab, over, branch } = setup(SWITCH);
+    await grab("actions.0.then.0");
+    await over(branch("actions.1", "Dann"));
+
+    const text = session.status.value?.text ?? "";
+    expect(text).toContain("verschieben nach „Dann“");
+    expect(signOfThen(wrapper)).toEqual({ text, isOk: true });
+  });
+
+  it("goes away again when the pointer leaves", async () => {
+    const { wrapper, grab, over, branch } = setup(SWITCH);
+    await grab("actions.0.then.0");
+    await over(branch("actions.1", "Dann"));
+    session.overElement(document.body, 0, 0);
+    await wrapper.vm.$nextTick();
+
+    expect(signOfThen(wrapper)).toBeNull();
+  });
+});
+
 describe("„Verschieben nach …“ in the block menu (F1)", () => {
   it("lists the lists of the block's kind, its own grey, and moves it to the end", async () => {
     const { wrapper, block, changes } = setup(SWITCH);

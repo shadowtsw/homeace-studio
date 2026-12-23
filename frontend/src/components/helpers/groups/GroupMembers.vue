@@ -10,9 +10,9 @@
     }"
   >
     <span v-if="hasLabel" class="field-label">{{ t("group.members") }}</span>
-    <!-- Steps aside while the chip at the pointer says the same -->
+    <!-- Only while the pointer is over it (the chip at the pointer says the same) -->
     <span
-      v-if="canDrop && drop.sign.value && !drop.isPointerOver.value"
+      v-if="canDrop && drop.sign.value && drop.isPointerOver.value"
       class="group-members__sign"
       :class="{ 'group-members__sign--no': !drop.sign.value.isOk }"
     >
@@ -417,18 +417,18 @@ onMounted(() => void lookups.loadEntities());
 
 /* While an entity is dragged: the members light up, or step back with the reason (as scenes). */
 .group-members--drop-ok {
-  outline: 2px dashed var(--kind-helper);
+  outline: 1px dashed color-mix(in srgb, var(--kind-helper) var(--drop-fit-share), transparent);
   outline-offset: 6px;
   border-radius: 12px;
 }
 
 .group-members--drop-over {
-  outline-style: solid;
-  background: var(--kind-helper-soft);
+  outline: 2px solid var(--kind-helper);
+  background: color-mix(in srgb, var(--kind-helper) var(--drop-here-tint), transparent);
+  box-shadow: var(--drop-here-shadow);
 }
 
-.group-members--drop-no > .group-members__list,
-.group-members--drop-no > .group-members__empty {
+.group-members--drop-no > :is(.group-members__list, .group-members__empty) {
   opacity: 0.4;
 }
 

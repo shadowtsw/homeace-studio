@@ -97,7 +97,7 @@ const en: MessageSchema = {
       },
       whereStored: {
         title: "What is stored where",
-        text: "What you set on purpose follows you to every device: language, theme and own themes, technical details, labels in the list, saving scenes automatically, keeping runs, details when opening an entry.",
+        text: "What you set on purpose follows you to every device: language, theme and own themes, technical details, labels in the list, “Hide disabled”, “Hide what doesn't fit”, saving scenes automatically, keeping runs, details when opening an entry.",
         more: "The brightness stays on this device, because it depends on the device, and so does what HomeAce remembers by itself: column widths, folded details, folders or areas, chosen filters. If you open HomeAce without Home Assistant in front of it, everything applies only on this device. The battery settings apply to the whole home: threshold, rules, battery types and “Don't watch”. They are kept by HomeAce and included in Home Assistant's backups.",
       },
       filters: {

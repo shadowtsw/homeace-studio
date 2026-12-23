@@ -205,6 +205,7 @@ function startPress(event: PointerEvent): void {
   display: flex;
   align-items: center;
   gap: 10px;
+  margin-top: 2px;
   padding: 0 10px 0 8px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
@@ -291,7 +292,7 @@ function startPress(event: PointerEvent): void {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 0 9px 10px;
+  padding: 8px 0 8px 10px;
   border: 0;
   border-radius: var(--radius-md);
   background: none;
@@ -328,7 +329,7 @@ function startPress(event: PointerEvent): void {
 
 @media (pointer: coarse) {
   .entry-list-row__open {
-    padding-block: 12px;
+    padding-block: 11px;
   }
 }
 </style>

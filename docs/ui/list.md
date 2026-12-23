@@ -18,7 +18,7 @@ folder, with search, scope tabs, a "Neu" menu and bulk actions. A click opens th
 | What an empty list says (what the filters hide, "Alle zeigen") | `components/entries/list/EntryListEmpty.vue`, `emptyListReason` in `utils/entries/emptyList.ts` |
 | One plain entity (light, sensor …): click opens its details, drag source, checkbox, marks (deaktiviert, hidden, star) | `components/entries/list/EntityListRow.vue` (name and signs: `EntityListRowName.vue`) |
 | Selection bar of ticked entities (move, area, label, more, take out) and its dialogs | `components/entries/list/EntityBulkBar.vue`, `composables/actions/useEntityBulkMove.ts`, `composables/actions/useEntityActions.ts` (`applyMany`, chunks of 200), `components/entities/EntityBulkAreaDialog.vue`, `EntityBulkMoreDialog.vue`, `components/labels/EntityBulkLabelPicker.vue` |
-| Filter row under the tabs: "Suchergebnisse für „…“ · Suche löschen", "12 deaktiviert · ausblenden", with an open group "4 passen nicht in die Gruppe · ausblenden" | `EntryListHead.vue`, `studio.isHidingDisabled` (`PREFERENCES.hideDisabledEntities`, scope `device`), `useOpenGroup` (`setHidingMisfits`) |
+| Filter row under the tabs: "Suchergebnisse für „…“ · Suche löschen", "12 deaktiviert · ausblenden", with an open group "4 passen nicht in die Gruppe · ausblenden" | `EntryListHead.vue`, `studio.isHidingDisabled` (`PREFERENCES.hideDisabledEntities`, scope `user`: follows the user to other devices like `hideGroupMisfits`), `useOpenGroup` (`setHidingMisfits`) |
 | Which plain entities a view shows, groups of entries + entities | `utils/entities/entityList.ts` (`filterListEntities`, `groupListItems`) |
 | One row: checkbox, icon, name (inline rename), star, battery mark, blueprint mark (tooltip "Aus Blueprint: X · Version N"), unsaved dot, quick actions, drag source | `components/entries/list/EntryListRow.vue` (name and marks: `EntryListRowName.vue`; rename, copy, ⋮ and switch, run or state at the right end: `EntryListRowActions.vue`) |
 | Check-up instead of the list (node "Check-up") | `components/checkup/CheckupList.vue` |
@@ -142,6 +142,8 @@ the list:
   `composables/entryList/__tests__/useListGroups.spec.ts`.
 
 ## Rows and selection
+
+- **Air between rows (0.17.3):** entry and entity rows have 2 px between them (`margin-top: 2px`, 1 px less padding above and below), so ticked rows do not touch; the total height of a row stays.
 
 - **Ticking:** the checkbox ticks one row, shift-click ticks a range from the last clicked row (taking the
   clicked row's new state, so it can untick a range too). "Alle" ticks the visible rows. Only registry
