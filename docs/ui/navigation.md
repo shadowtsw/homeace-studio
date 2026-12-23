@@ -101,7 +101,7 @@ really moved; then "Rückgängig gemacht" or what could not go back. The same ho
 - `useStudioData.areaNav` lists every HA area, also empty ones (they are drop targets). Areas with entries
   in the scope come first, then the rest by name; an area with 0 shows its name grey. An entry counts in each area it belongs to: its own area,
   or derived ones, see [../features/areas.md](../features/areas.md).
-- An area node has edit, delete and "⋮" on hover (on touch only the count and "⋮"; edit and delete are in the menu); its context menu ([layout.md](layout.md#context-menu))
+- An area node has edit, delete and "⋮" on hover (on touch every area row with actions, chosen or not, shows only the count and "⋮" like a folder row; edit and delete are in the menu); its context menu ([layout.md](layout.md#context-menu))
   offers editing and deleting. "Ohne Bereich" has nothing to offer, its menu shows the placeholder.
 - The tidy-up card ("Ordnung in einem Klick") shows while entries without a folder have an area
   (`looseAreaCount`). It opens `AreaTidyDialog`.
