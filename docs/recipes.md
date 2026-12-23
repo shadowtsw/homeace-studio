@@ -20,7 +20,10 @@ Checklists for changes that touch several places. Feature-specific recipes are o
    "retry" for everything else (start, delete, on/off, a drag). It picks the text when Home Assistant
    drops away ([api.md](api.md)).
 6. **Tests**: `*.spec.ts` next to the file. Pure logic in its own file without Nest (like
-   `checkup-analysis.ts`).
+   `checkup-analysis.ts`). Whether Nest can build the app at all (every provider found: a module that
+   does not import or export one, a constructor parameter without a class type and without `@Inject`)
+   is checked by one test only, `app.module.spec.ts`, which starts the whole app on the demo's home;
+   lint, type check, the other tests and the build do not see it.
 7. **Docs**: a section in [api.md](api.md), the feature page, and the module line in
    [architecture.md](architecture.md).
 8. **Frontend**: a function in `services/<feature>Service.ts` using `apiFetch` / `apiPost` / `apiSend`
