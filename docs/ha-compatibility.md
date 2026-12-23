@@ -46,7 +46,8 @@ storage interface, changed rarely, but once already. 🟢 low: documented core A
 **Automated:** `node scripts/ha-check/run.mjs` ([setup.md](setup.md#ha-check)) runs the quick checks of
 every row on a throwaway HA, except **HA user** (needs ingress), **Supervisor** (needs HA OS) and
 **icon packs** (need HACS). For dashboard resources it only checks that HA answers without an error.
-Those three need the own HA.
+Those three need the own HA. **HA still starting** is not in it either: its row says how to check it
+by hand, on any HA.
 
 | Risk | Area | HA interface | Code | Breaks as | Quick check |
 | --- | --- | --- | --- | --- | --- |
@@ -89,6 +90,7 @@ Those three need the own HA.
 | 🟠 | Panel frame for theme import and sharing | a Web Worker, a file download and the clipboard inside the ingress frame (panel and companion app) | `utils/themes/themeGate.ts`, `themeCheck.worker.ts`, `composables/useThemeSharing.ts` | import says the isolated check cannot start (nothing taken over); export or copy does nothing | Einstellungen → Aussehen: "Text einfügen" with an exported theme → check report; "Exportieren" saves a file; "Kopieren" copies or shows the text page |
 | 🟠 | HA user | ingress headers `x-remote-user-*` | `preferences/ha-user.ts`, `preferences/preferences.service.ts` | user not recognized: settings no longer follow the user and stay in the browser | With technical details on, "Über HomeAce" shows the user; the settings footer names them |
 | 🟢 | Core | WS auth, `get_states`, `call_service`, `subscribe_events` | `ha/ha-connection.service.ts`, `entries/` | nothing loads, run and on/off fail | App loads; run a script |
+| 🟢 | HA still starting (0.17.3) | WS error code `unknown_command` for a command not registered yet; WS `get_config` → `state` (`RUNNING` once started, `NOT_RUNNING` and `STARTING` before) | `ha/ha-starting.ts` | if the error code changes or `state` is gone: while HA restarts, opening a flow says "Ein unerwarteter Fehler ist aufgetreten." instead of "… kurz nicht erreichbar …" (and the log gets an error). If HA renames `RUNNING`: the other way round, every command a started HA really does not know (an old HA, an integration not set up) says "… kurz nicht erreichbar …" (`503`) for good instead of its own error | Restart HA with a flow open in HomeAce and click another flow while HA comes back: only "… kurz nicht erreichbar …". The two values by hand (not in `scripts/ha-check/`), on a started HA in the browser console of HA's page: `c = document.querySelector("home-assistant").hass.connection`, then `(await c.sendMessagePromise({ type: "get_config" })).state` is `"RUNNING"` and `await c.sendMessagePromise({ type: "homeace/none" }).catch((e) => e.code)` is `"unknown_command"` |
 | 🟢 | Supervisor | proxy URLs, `SUPERVISOR_TOKEN`, ingress prefix, ingress address 172.30.32.2 (`ha/ingress-only.ts`; from another one HomeAce answers `403` and the app's log names it), `config.yaml` schema, app store | `ha/ha.constants.ts`, `homeace-studio/config.yaml` | app does not start, open or update | Install or update the app, open it from the sidebar |
 
 New HA command: add a row here and its quick check to `scripts/ha-check/`

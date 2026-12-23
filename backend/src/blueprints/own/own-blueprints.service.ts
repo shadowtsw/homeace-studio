@@ -9,7 +9,6 @@ import {
 } from "../blueprint-errors";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { checkAdopt } from "../../core/blueprints/recipe/adopt";
-import { GATE_PROBLEM, type BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
 import type { Recipe } from "../../core/blueprints/recipe/recipe";
 import { requireDescriptions, requirePlaceDescriptions } from "../../editor/descriptions";
 import { EditorService } from "../../editor/editor.service";
@@ -43,6 +42,7 @@ import type {
 } from "./own-blueprints.model";
 import {
   cleanNote,
+  isSavedAlready,
   movePlanFor,
   plannedHistory,
   requireOwnSourceUrl,
@@ -50,7 +50,7 @@ import {
 } from "./own-plan";
 import { historyOfFile } from "./history-of-file";
 import { OwnLocksService } from "./own-locks.service";
-import { acceptedOwn, requireFinished } from "./own-finished";
+import { acceptedOwn, acceptedOwnFor, requireFinished } from "./own-finished";
 import { requireStayOn } from "./own-stay-on";
 import { isRefusal, switchStaying } from "./own-switch";
 import { judgeUsers, planRowOf, type JudgedUser, type JudgeOptions } from "./own-users";
@@ -184,7 +184,7 @@ export class OwnBlueprintsService {
     ...ref
   }: PlanOwnOptions): Promise<UpdatePlan> {
     const history = await this.requireMainHistory(ref);
-    const next = await this.checkedFor(ref.domain, recipe);
+    const next = await acceptedOwnFor(this.checker, ref.domain, recipe);
     const { outside, hash, isUnreadable } = await this.mainNow(ref, history);
     const latest = latestVersion(history);
     const judged = await this.judge({
@@ -267,9 +267,10 @@ export class OwnBlueprintsService {
   }: UpdateOwnOptions): Promise<OwnVersionsView> {
     return this.locks.run(ref, async () => {
       let history = await this.requireMainHistory(ref);
-      const checked = await this.checkedFor(ref.domain, recipe);
+      const checked = await acceptedOwnFor(this.checker, ref.domain, recipe);
       await requireFinished({ recipe: checked.recipe, editor: this.editor, checks: this.checks });
-      const { outside, hash, isUnreadable } = await this.mainNow(ref, history);
+      const main = await this.mainNow(ref, history);
+      const { outside, hash, isUnreadable } = main;
       // Who stays must run on it, who goes along must run with the new version (review 16.12., 5;
       // Fund 74). Each one is read before anything is written: one HomeAce cannot move (a YAML
       // package, FLOW_NOT_EDITABLE) refuses the whole save, never halfway (review 16.12., finding 17)
@@ -294,6 +295,11 @@ export class OwnBlueprintsService {
       });
       const at = this.now();
       const cleanText = cleanNote(note);
+      // This very save again after its answer got lost on the way: a twin would push out the oldest
+      if (isSavedAlready({ history, main, stayOn, recipe: checked.recipe, note: cleanText })) {
+        this.logger.log(`${ref.domain}/${ref.path} is saved already: no second version`);
+        return this.view(history);
+      }
       const planned = plannedHistory({
         maxLength: this.histories.maxLength,
         history,
@@ -621,16 +627,6 @@ export class OwnBlueprintsService {
       this.snapshots.invalidate();
       return copyPath;
     });
-  }
-
-  /** A recipe for this domain, checked in the worker. */
-  private async checkedFor(domain: BlueprintDomain, recipe: unknown) {
-    const checked = await acceptedOwn(this.checker, recipe);
-    requireOwnSourceUrl(recipe);
-    if (checked.recipe.domain !== domain) {
-      throw blueprintRefused([{ code: GATE_PROBLEM.unsupportedDomain, path: "blueprint.domain" }]);
-    }
-    return checked;
   }
 
   private async view(history: OwnHistory): Promise<OwnVersionsView> {

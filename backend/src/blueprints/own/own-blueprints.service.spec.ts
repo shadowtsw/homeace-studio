@@ -30,6 +30,7 @@ import { DisabledFlowFiles } from "../../editor/disabled-flow-files";
 import { disabledFlowsOf } from "../disabled-flows";
 import { STAND_STILL_REASON, type DisabledFlow, type StandStill } from "../stand-still";
 import type { BlueprintStandStillService } from "../stand-still.service";
+import { MAX_OWN_VERSIONS } from "./own-history";
 import { OwnHistoryBrokenError } from "./own-history-broken.error";
 import { OwnAsksService } from "./own-asks.service";
 import { OwnBlueprintsService } from "./own-blueprints.service";
@@ -1153,6 +1154,138 @@ describe("OwnBlueprintsService", () => {
         row.path,
       ]),
     ).toEqual([[1, MAIN]]);
+  });
+
+  describe("the same save again after its answer got lost (0.17.3)", () => {
+    const ref = { domain: DOMAIN, path: MAIN };
+    const update = { ...ref, stayOn: [], allowDrop: [], language: "en" as const };
+    const numbersOf = (view: { versions: { number: number }[] }) =>
+      view.versions.map((row) => row.number);
+
+    it("adds no twin and writes nothing, the answer is the one of the first save", async () => {
+      const { own, blueprints, version2, recipe, invalidated } = setup();
+      await own.create({ recipe: await recipe() });
+      const first = await own.update({
+        ...update,
+        recipe: await version2(),
+        note: " Wait is required ",
+      });
+      const saving = jest.spyOn(blueprints, "save");
+      const refreshes = invalidated();
+
+      const again = await own.update({
+        ...update,
+        recipe: await version2(),
+        note: "Wait is required",
+      });
+
+      expect(again).toEqual(first);
+      expect(numbersOf(again)).toEqual([1, 2]);
+      expect(saving).not.toHaveBeenCalled();
+      expect(invalidated()).toBe(refreshes);
+      // The plan of the next real change goes on from version 2
+      expect((await own.plan({ ...ref, recipe: await recipe() })).next).toBe(3);
+    });
+
+    it("a full list keeps its oldest version; a real next version still drops it", async () => {
+      const { own, recipe } = setup();
+      await own.create({ recipe: await recipe() });
+      for (let number = 2; number <= MAX_OWN_VERSIONS; number += 1) {
+        await own.update({ ...update, recipe: await recipe(), note: `Change ${number}` });
+      }
+      const last = { ...update, recipe: await recipe(), note: `Change ${MAX_OWN_VERSIONS}` };
+
+      const again = await own.update(last);
+
+      expect(numbersOf(again)).toHaveLength(MAX_OWN_VERSIONS);
+      expect(numbersOf(again)[0]).toBe(1);
+      expect(numbersOf(again).at(-1)).toBe(MAX_OWN_VERSIONS);
+
+      const next = await own.update({ ...last, note: "Another change" });
+      expect([numbersOf(next)[0], numbersOf(next).at(-1)]).toEqual([2, MAX_OWN_VERSIONS + 1]);
+    });
+
+    it("saves a version as before when the note or the recipe differs or someone is to stay", async () => {
+      const { own, recipe, version2, automationOn, storedPath } = setup();
+      await own.create({ recipe: await recipe(), note: "First" });
+
+      const otherNote = await own.update({ ...update, recipe: await recipe(), note: "Second" });
+      expect(numbersOf(otherNote)).toEqual([1, 2]);
+
+      const otherRecipe = await own.update({ ...update, recipe: await version2(), note: "Second" });
+      expect(numbersOf(otherRecipe)).toEqual([1, 2, 3]);
+
+      // Someone to stay: the freeze is real work, so it is done as asked
+      const entityId = await automationOn(MAIN, "own1", { ...VALUES, wait: 60 });
+      const staying = { ...update, stayOn: [entityId], recipe: await version2(), note: "Second" };
+      const frozen = await own.update(staying);
+      expect(frozen.versions.map((row) => [row.number, row.path])).toEqual([
+        [1, null],
+        [2, null],
+        [3, "homeace/hall_light_v3.yaml"],
+        [4, MAIN],
+      ]);
+      expect(await storedPath()).toBe("homeace/hall_light_v3.yaml");
+    });
+
+    it("saves a version when only the order of the variables differs (a later one reads an earlier one)", async () => {
+      const { own, blueprints, recipe } = setup();
+      const base = await recipe();
+      const withVariables = (variables: Record<string, unknown>): Recipe => ({
+        ...base,
+        flow: { ...base.flow, variables },
+      });
+      const step = 5;
+      const doubled = "{{ step * 2 }}";
+      await own.create({ recipe: withVariables({ step, doubled }), note: "First" });
+      const swapped = { ...update, recipe: withVariables({ doubled, step }), note: "First" };
+      const saving = jest.spyOn(blueprints, "save");
+
+      expect(numbersOf(await own.update(swapped))).toEqual([1, 2]);
+      expect(saving).toHaveBeenCalledTimes(1);
+      expect(saving.mock.calls[0][0].yaml).toMatch(/doubled:[^]*\n\s+step: 5/);
+
+      // That very order again is the save whose answer got lost: no twin
+      expect(numbersOf(await own.update(swapped))).toEqual([1, 2]);
+      expect(saving).toHaveBeenCalledTimes(1);
+    });
+
+    it("saves as before when the file is not surely as HomeAce wrote it", async () => {
+      const { own, blueprints, histories, recipe, changeOutside } = setup();
+      await own.create({ recipe: await recipe(), note: "First" });
+      const same = { ...update, recipe: await recipe(), note: "First" };
+
+      // Changed outside: its state is kept, then the version asked for is written over it
+      await changeOutside();
+      const outside = await own.update(same);
+      expect(outside.versions.map((row) => [row.number, row.source])).toEqual([
+        [1, undefined],
+        [2, "outside"],
+        [3, undefined],
+      ]);
+
+      // The hash could not be read back after writing: nobody knows what the file holds
+      const save = blueprints.save.bind(blueprints);
+      jest.spyOn(blueprints, "save").mockImplementationOnce(async (options) => {
+        await save(options);
+        const busy = new Error("BLUEPRINT_BUSY");
+        jest.spyOn(blueprints, "readFile").mockRejectedValueOnce(busy).mockRejectedValueOnce(busy);
+      });
+      const unknown = await own.update({ ...same, note: "Fourth" });
+      expect([numbersOf(unknown), unknown.fileHash]).toEqual([[1, 2, 3, 4], null]);
+      expect(numbersOf(await own.update({ ...same, note: "Fourth" })).at(-1)).toBe(6);
+
+      // A history from before 0.17.0 has no hash at all
+      await histories.update({
+        ...ref,
+        change: (stored) => {
+          const rest = { ...stored };
+          delete rest.fileHash;
+          return rest;
+        },
+      });
+      expect(numbersOf(await own.update({ ...same, note: "Fourth" })).at(-1)).toBe(7);
+    });
   });
 
   it("drops the oldest versions only as announced when all together grow too large", async () => {

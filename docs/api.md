@@ -26,6 +26,15 @@ log; `HaUnreachableError`; 0.17.3, Fund 85 c, before `500 INTERNAL_ERROR`), chos
   bringing back, every read): "Home Assistant war kurz nicht erreichbar. Bitte noch einmal versuchen."
   (wording confirmed by the owner 22.12. 20:51, Session 146 point 4).
 
+**HA still starting** (0.17.3) counts as not reachable too. While it starts, HA takes the connection
+already but answers the commands of integrations that load late (`automation/config`,
+`script/config`, traces, blueprints) with "Unknown command"; opening a flow in those seconds was a
+`500 INTERNAL_ERROR` and an error in the app's log. For that one error code the connection asks HA's
+`get_config` once (`ha/ha-starting.ts`): a `state` other than `RUNNING` makes it
+`HaUnreachableError`, so the same `503` with the route's message. A started HA that does not know a
+command (an old HA, an integration not set up), an answer without a `state` and a question HA does
+not answer in time keep the command's own error.
+
 `SavePlaceInterceptor` marks the error under a marked route, the filter picks the message. Every
 write route is listed with its choice in `common/api/save-places.spec.ts`; a new route fails that
 test until it is put there (recipe: [recipes.md](recipes.md#new-backend-endpoint)). When HA's answer is larger than the app reads (64 MB; 8 MB
@@ -1550,6 +1559,10 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   `allowUnreadable` is not true: the app sends it only after the plan's notice was shown.
   Every automation in `stayOn` is read first; one HomeAce cannot move (`400 FLOW_NOT_EDITABLE`, a YAML
   package) refuses the whole save before anything is written.
+  The same save again (0.17.3): when recipe and note are those of the newest version, the main file
+  still has the hash HomeAce read back after writing it and `stayOn` is empty, nothing is written
+  and no version is added; the answer is the same `BLUEPRINT_VERSION_SAVED` with the versions as
+  they are ([blueprints.md](features/blueprints.md), "A save that stops halfway").
 - `POST /api/blueprints/flows/:entityId/move` `{ number, values, base? }` puts an automation on an own blueprint
   onto a newer version (`BLUEPRINT_MOVED`) → `{ warnings, unusedCopy }`. Values are checked like
   `POST /api/blueprints/flows`, the descriptions of own steps in a place too (a description its stored

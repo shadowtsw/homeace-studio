@@ -27,3 +27,25 @@ export type SnapshotWaiter = {
   deliver: (event: unknown) => void;
   fail: (error: Error) => void;
 };
+
+export type HaEventHandler = (event: HaEvent) => void;
+
+export type HaCallOptions = {
+  type: string;
+  payload?: Record<string, unknown>;
+  /**
+   * Larger answers are dropped unparsed and the call fails with HaAnswerTooLargeError
+   * (HA_ANSWER_MAX_BYTES when omitted; HA_FLOW_ANSWER_MAX_BYTES for one flow or blueprint).
+   */
+  maxAnswerBytes?: number;
+};
+
+export type HaSnapshotOptions = {
+  type: string;
+  payload?: Record<string, unknown>;
+};
+
+export type HaSubscribeOptions = {
+  eventType: string;
+  handler: HaEventHandler;
+};

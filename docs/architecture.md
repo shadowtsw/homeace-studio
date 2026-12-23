@@ -77,7 +77,11 @@ friendly name → integration name), plus state-only entities (`isInRegistry: fa
 
 **HA connection:** `HaConnectionService` connects lazily on the first `call`. Each command gets an `id`,
 and the answer with the same `id` resolves the promise. `success: false` rejects with `HaCommandError`,
-and no answer within 15 s rejects with a timeout. `subscribe(eventType, handler)` adds a listener. After
+and no answer within 15 s rejects with a timeout. "Unknown command" alone is looked at once more
+(`ha-starting.ts`, 0.17.3): HA is asked `get_config`, and while its `state` is not `RUNNING` (HA
+starts and has not loaded the integration yet) the command fails with `HaUnreachableError` instead
+([api.md](api.md)); the one extra question is also asked for a command a started HA really does not
+know (`tag/list` without tags, number units on HA 2025.8). `subscribe(eventType, handler)` adds a listener. After
 a disconnect it reconnects every 5 s while subscriptions exist and sends them again; a command that
 reconnects first sends them all before itself (0.17.3), so nothing it causes goes unheard. It uses Node's
 built-in `WebSocket` (Node 22+), with no `ws` package. HA works through our messages in order and sends
