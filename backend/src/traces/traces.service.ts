@@ -74,7 +74,8 @@ export class TracesService {
    */
   async forEntity(entityId: string): Promise<RunHistory> {
     const kind = entityId.split(".")[0] ?? "";
-    if (!FLOW_KINDS.includes(kind)) return { entityId, storedTraces: 0, todaysConfig: null, runs: [] };
+    if (!FLOW_KINDS.includes(kind))
+      return { entityId, storedTraces: 0, todaysConfig: null, runs: [] };
 
     const ref = { kind: kind as FlowKind, entityId };
     // As the flow tab shows it: one disabled in HA filled in from its blueprint, like HA runs it
