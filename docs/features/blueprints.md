@@ -313,7 +313,9 @@ helper while it saves"), so an old value shown again never goes back to HA with 
 When HA's stored `input` differs (key order aside), `changeValues` writes nothing and answers `409
 FLOW_CHANGED_IN_HA`; the page loads HA's values quietly, the edits stay, and the save line says
 `save.remoteChanged` ("Inzwischen in Home Assistant geändert. Speichern überschreibt das.") instead of
-a toast. The next save sends HA's values as `base` and overwrites on purpose. The same note shows
+a toast. Values that do not pass the check answer the same way while HA's differ (the page reads HA's
+first); HA being away or too slow during that check stays what it is (`HA_UNREACHABLE…`, `HA_TIMEOUT`),
+it is no change by someone else. The next save sends HA's values as `base` and overwrites on purpose. The same note shows
 before the click when the page loaded HA's newer values onto a kept draft. "Wert eintragen …" (the
 move, `POST …/flows/:entityId/move`) sends the same `base` since the rest of Fund 65 (0.17.3):
 `moveFlow` refuses the same way before anything moves, `blueprintVersionsStore.finishFilling` throws
