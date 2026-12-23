@@ -100,6 +100,24 @@ describe("fillValues", () => {
     expect(home.devices[0]?.entities.map((item) => item.entityId)).toEqual(["sensor.a"]);
     expect(home.entities[0]?.integration).toBe("zha");
   });
+
+  it("hands on the classes of a group's members, and leaves the field out for the rest (0.17.3)", () => {
+    const home = homeFactsOf({
+      entities: [
+        entity("binary_sensor.group", { memberClasses: ["motion", null] }),
+        entity("binary_sensor.silent", { memberClasses: null }),
+        entity("binary_sensor.plain"),
+      ],
+      devices: [],
+      areaIds: [],
+    });
+    const factOf = (entityId: string) => home.entities.find((item) => item.entityId === entityId);
+
+    expect(factOf("binary_sensor.group")?.memberClasses).toEqual(["motion", null]);
+    expect(factOf("binary_sensor.silent")?.memberClasses).toBeNull();
+    expect(factOf("binary_sensor.silent")).toHaveProperty("memberClasses");
+    expect(factOf("binary_sensor.plain")).not.toHaveProperty("memberClasses");
+  });
 });
 
 describe("fillCandidates", () => {
@@ -167,6 +185,54 @@ describe("fillCandidates", () => {
     ]);
     expect(counts.folder(null)).toBe(2);
     expect([counts.area("cellar"), counts.area("hall"), counts.area(null)]).toEqual([1, 1, 1]);
+  });
+});
+
+describe("groups in the fill list (0.17.3)", () => {
+  const motion = ingredient({
+    kind: "entity",
+    options: { filter: { domain: "binary_sensor", device_class: "motion" } },
+  });
+  const entities = [
+    entity("binary_sensor.hall", { deviceClass: "motion", areaId: "hall" }),
+    entity("binary_sensor.fitting_group", { areaId: "hall", memberClasses: ["motion"] }),
+    entity("binary_sensor.mixed_group", {
+      areaId: "hall",
+      memberClasses: ["motion", "occupancy"],
+    }),
+    entity("binary_sensor.silent_group", { areaId: "hall", memberClasses: null }),
+    entity("binary_sensor.loose_group", { memberClasses: ["motion"] }),
+  ];
+  const devices: DeviceOption[] = [];
+  const home = homeFactsOf({ entities, devices, areaIds: ["hall"] });
+
+  it("a group whose members all fit is offered with what fits, the others only on request", () => {
+    const found = candidatesFor({
+      ingredient: motion,
+      entities,
+      devices,
+      home,
+      scope: { kind: "area", areaId: "hall" },
+      search: "",
+    });
+
+    expect(found.here.map((row) => row.id)).toEqual([
+      "binary_sensor.hall",
+      "binary_sensor.fitting_group",
+    ]);
+    expect(found.loose.map((row) => row.id)).toEqual(["binary_sensor.loose_group"]);
+    expect(found.others.map((row) => row.id)).toEqual([
+      "binary_sensor.mixed_group",
+      "binary_sensor.silent_group",
+    ]);
+    expect(found.fitCount).toBe(3);
+  });
+
+  it("… and counts in the navigation", () => {
+    const counts = fitCountsFor({ ingredient: motion, entities, devices, home });
+
+    expect(counts.total).toBe(3);
+    expect([counts.area("hall"), counts.area(null)]).toEqual([2, 1]);
   });
 });
 

@@ -26,6 +26,8 @@ import {
 } from "@/utils/newGroupDraft";
 import { plainCopy } from "@/utils/plainCopy";
 
+import { useLookupsStore } from "./lookupsStore";
+
 /**
  * Unsaved edits of a group in HA. `base` is what HA had when the edits started; `showAgain` holds
  * members taken out of a group that hides them, which HA should show again.
@@ -45,6 +47,7 @@ type KeepEditOptions = {
  * closing.
  */
 export const useGroupDraftsStore = defineStore("groupDrafts", () => {
+  const lookups = useLookupsStore();
   const newGroup = ref<NewGroupDraft | null>(null);
   const edits = ref<Record<string, GroupEdit>>({});
   /** The groups as last read from HA, for the delete dialog ("Mitglieder verstecken"). */
@@ -168,7 +171,9 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
 
   /**
    * The edits go to HA, with the members it shows `again`: what is edited until it answers stays
-   * (`sendDraft`).
+   * (`sendDraft`). Once HA has them, the entity list is read again: what a group counts as in a
+   * blueprint (the device classes of its members) comes with it, and nothing else brings it while
+   * no blueprint values are open (0.17.3).
    */
   function sendEdit({
     entityId,
@@ -185,6 +190,7 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
         const isEditedOn = sending.saved(saved);
         const kept = edits.value[entityId];
         if (kept) kept.showAgain = kept.showAgain.filter((id) => !again.includes(id));
+        void lookups.loadEntities(true);
         return isEditedOn;
       },
     };

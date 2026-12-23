@@ -87,6 +87,12 @@ export type EntityOption = {
   /** HA's device class ("motion", "door" …), or null. */
   deviceClass: string | null;
   /**
+   * A group only, for blueprint filters: the device classes of the members HA runs, through groups
+   * inside it (one without a class of its own); an entry is null for a member without a class.
+   * Null: HA shows no members right now. Left out for everything that is no group.
+   */
+  memberClasses?: (string | null)[] | null;
+  /**
    * Event entities only: what the last event was ("2_short_release"); the state is when it came.
    * Left out before the first event (finding 11).
    */

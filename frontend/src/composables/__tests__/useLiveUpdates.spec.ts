@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope, nextTick, ref, type EffectScope } from "vue";
 
 import { useAiStore } from "@/stores/aiStore";
+import { useBlueprintFillStore, type FillSession } from "@/stores/blueprintFillStore";
 import { SCOPE_ENTITIES } from "@/constants/entries";
 import { useEditorStore } from "@/stores/editorStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
@@ -89,6 +90,59 @@ describe("useLiveUpdates", () => {
     // No reload of the whole app for a run
     expect(refresh).not.toHaveBeenCalled();
     expect(refreshFlow).not.toHaveBeenCalled();
+  });
+
+  it("reads the entity list again when a group may count as something else, only for open blueprint values", async () => {
+    const { refresh, refreshFlow } = setup();
+    const loadEntities = vi.spyOn(useLookupsStore(), "loadEntities").mockResolvedValue();
+    const fillStore = useBlueprintFillStore();
+
+    // A finished entry with tiles is open (a form being filled in is a session too)
+    const session = { recipe: { ingredients: [] }, values: {}, marked: null, isEntry: true };
+    fillStore.setEntrySession(session as unknown as FillSession);
+    await nextTick();
+    expect(loadEntities).not.toHaveBeenCalled();
+
+    stream.value = JSON.stringify({ type: "groups", seq: 1 });
+    await nextTick();
+    expect(loadEntities).toHaveBeenCalledTimes(1);
+    expect(loadEntities).toHaveBeenCalledWith(true);
+    // Its own narrow signal: the lists and the open flow do not reload for it
+    expect(refresh).not.toHaveBeenCalled();
+    expect(refreshFlow).not.toHaveBeenCalled();
+
+    // And an ordinary change still reads no entities while they are not shown
+    stream.value = JSON.stringify({ type: "changed", seq: 2 });
+    await nextTick();
+    expect(loadEntities).toHaveBeenCalledTimes(1);
+  });
+
+  it("makes up for a group signal once when blueprint values are opened after it", async () => {
+    setup();
+    const loadEntities = vi.spyOn(useLookupsStore(), "loadEntities").mockResolvedValue();
+    const fillStore = useBlueprintFillStore();
+    const session = { recipe: { ingredients: [] }, values: {}, marked: null, isEntry: true };
+    const open = () => fillStore.setEntrySession(session as unknown as FillSession);
+
+    // Nothing of a blueprint is open: nobody needs the members' classes now
+    stream.value = JSON.stringify({ type: "groups", seq: 1 });
+    await nextTick();
+    stream.value = JSON.stringify({ type: "groups", seq: 2 });
+    await nextTick();
+    expect(loadEntities).not.toHaveBeenCalled();
+
+    // The group was changed in HA while its settings were open; now a blueprint's entry is opened
+    open();
+    await nextTick();
+    expect(loadEntities).toHaveBeenCalledTimes(1);
+    expect(loadEntities).toHaveBeenCalledWith(true);
+
+    // Opened again without a new signal: nothing to make up for
+    fillStore.setEntrySession(null);
+    await nextTick();
+    open();
+    await nextTick();
+    expect(loadEntities).toHaveBeenCalledTimes(1);
   });
 
   describe("values of entities (0.17-Fund 12)", () => {
