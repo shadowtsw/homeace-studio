@@ -53,7 +53,7 @@ ends a run of another flow. Every way that enables goes through one of two route
 | The name of an entry typed in its list row or the title | `components/entries/EntryNameInput.vue` (one field for both places) over `InlineNameInput`; `useEntryActions.renameInPlace`, `studio.renaming` (`draft`, `isSaving`), `studio.keepRename` |
 | Entries, update, extras, actions | `backend/src/entries/entries.service.ts`, `entries.controller.ts`, `entry-extras.ts` |
 | "Ausführen" of an automation or script: begun, refused or failed (0.17.2) | `backend/src/entries/runs/` (`flow-runs.service.ts`, `run-refusal.ts` pure) |
-| Entity ID rename | `backend/src/rename/rename.service.ts` (the rename and what it writes), `rename/entity-references.ts` (where the ID stands, what of it HomeAce can write, what a blueprint file names itself), `rename/flow-reference-writer.ts` (the one way a flow is written); `core/entityIdRefs.ts` (pure: `countEntityId`, `replaceEntityId`, the one rule for HA's saved flows and for unsaved edits); dialog `RenameEntityDialog.vue` with `RenameReferenceList.vue` |
+| Entity ID rename | `backend/src/rename/rename.service.ts` (the rename and what it writes), `rename/entity-references.ts` (where the ID stands, what of it HomeAce can write, what a blueprint file names itself), `rename/flow-reference-writer.ts` (the one way a flow is written); `core/entityIdRefs.ts` (pure: `countEntityId`, `replaceEntityId`, the one rule for HA's saved flows and for unsaved edits); dialog `RenameEntityDialog.vue` with `RenameReferences.vue` (what stands under "Verweise") and `RenameReferenceList.vue` (its rows); frontend action `composables/actions/useRenameId.ts`, a rename whose request failed `useFailedRenames.ts` |
 | Duplicate | `backend/src/duplicate/duplicate.service.ts` |
 
 ## Behavior
@@ -82,6 +82,20 @@ ends a run of another flow. Every way that enables goes through one of two route
   of 1 for 21). A group helper HomeAce could not write because Home Assistant was gone stands under
   "war nicht mehr erreichbar", not under "abgelehnt" (counter-review of Session 154, Fund 4). Up to
   five toasts can still stand at once (the result and one per reason).
+- **Entity ID: three things the dialog says (0.17.3, owner 23.12.):** (1) The disabled flows HomeAce
+  could not read stand in **one line** below the rows ("Nicht gelesen: „A“, „B“. …", the hint of
+  every list of users, `UnreadFlowsHint`; a read that failed gets its own sentence through
+  `isFailed`), not as a row each; they are not counted among the places to rename, and with nothing
+  else to list the line stands below "Kein Ablauf … benutzt diese ID.". (2) **"ID ändern" while
+  "Wird gesucht …" stands there** is dimmed and says why, in the pattern of every blocked button
+  (`useBlockedReason`, [../ui/layout.md](../ui/layout.md#consistency)): "Die Verweise werden noch
+  gesucht." as its tooltip and, on a click, next to it (`MissingNote`); the reason goes when the
+  references are there. Nothing is renamed before the dialog could say who names the ID. (3) **The
+  request fails after HA renamed** (HA renames first, the references follow): unsaved edits are not
+  dropped any more. The list is read again; when it has the new ID, the edits go along, the new ID
+  opens and an error toast says "Umbenannt in „{id}“. Nicht alle Verweise ließen sich anpassen,
+  bitte prüfen." (12 s). The three outcomes and how they are told apart:
+  [../ui/detail.md](../ui/detail.md#when-the-open-entry-is-gone-0170).
 - **Rename in place keeps what was typed (0.17.3, Session 146 point 2):** the field in the list row or
   the title stays while the name is saved, with the typed name and not editable, and closes when HA took
   it. When HA refused or was away it is still open with that name ("Flur Licht abends" typed, HA away for

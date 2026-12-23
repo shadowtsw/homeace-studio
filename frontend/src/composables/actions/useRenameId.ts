@@ -1,5 +1,3 @@
-import { shallowRef } from "vue";
-
 import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
 import { renameEntity } from "@/services/renameService";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -9,10 +7,19 @@ import { useToastStore } from "@/stores/toastStore";
 import type { RenameTarget } from "@/types/entry";
 import { renameToasts } from "@/utils/entries/renameToasts";
 
+import {
+  failedRename,
+  forgetFailedRename,
+  noteFailedRename,
+  type FailedRename,
+} from "./useFailedRenames";
+
 type RenameIdOptions = {
   target: RenameTarget;
   newEntityId: string;
   withReferences: boolean;
+  /** The request failed, but a list shows that HA renamed (at once or with a later reload). */
+  onRenamed?: () => void;
 };
 
 /**
@@ -23,18 +30,17 @@ const renaming = new Set<string>();
 export const isRenamingId = (entityId: string): boolean => renaming.has(entityId);
 
 /**
- * The rename that failed last. HA may have renamed before the request failed (the answer got lost,
- * the page gave up after 60 s): the lists dropped the old ID while the marks held "gone" back, and
- * no watcher fires for it again. `useGoneEntries` looks once more when this changes.
- */
-export const failedRename = shallowRef<RenameTarget | null>(null);
-
-/**
  * "Entity-ID ändern" (part of `useEntryActions`): the entry or plain entity gets its new ID, the open
  * one and every list follow it, and unsaved edits go along (Fund 106). With "Verweise" other entries'
  * unsaved edits name the new ID too (Frage 3).
  *
- * @returns `renameId`, which throws what HA refused (the caller's toast says it).
+ * A request that fails may still have renamed in HA (the answer got lost, the page gave up after
+ * 60 s, the backend failed after the registry had the new ID). The list is read again and the
+ * rename is kept as failed (`useFailedRenames`): `useGoneEntries` carries the edits over to the new
+ * ID when a list shows it, now or with a later reload, instead of dropping them.
+ *
+ * @returns `renameId`, which throws what failed (the caller's toast says it), unless HA renamed
+ *   all the same: that is said by its own toast, and "try again" would be wrong.
  */
 export function useRenameId() {
   const entriesStore = useEntriesStore();
@@ -43,19 +49,46 @@ export function useRenameId() {
   const toasts = useToastStore();
   const entryDrafts = useEntryDrafts();
 
-  async function renameId({ target, newEntityId, withReferences }: RenameIdOptions): Promise<void> {
+  const isListed = (entityId: string): boolean =>
+    [...entriesStore.entries, ...lookups.entities, ...lookups.disabledEntities].some(
+      (item) => item.entityId === entityId,
+    );
+
+  async function renameId({
+    target,
+    newEntityId,
+    withReferences,
+    onRenamed,
+  }: RenameIdOptions): Promise<void> {
+    const { entityId, name } = target;
+    // A new try: what became of an earlier one is no question any more
+    forgetFailedRename(entityId);
+    const failed: FailedRename = {
+      entityId,
+      name,
+      newEntityId,
+      withReferences,
+      wasTaken: isListed(newEntityId),
+      onRenamed,
+    };
+    // An entry is in the list of entries, a plain entity only in the entity list
+    const isEntry = entriesStore.entries.some((entry) => entry.entityId === entityId);
+
     // The old ID leaves the list: no "gibt es nicht mehr", the new ID opens instead
-    renaming.add(target.entityId);
+    renaming.add(entityId);
     const rename = entriesStore.removing({
-      entityId: target.entityId,
+      entityId,
       removal: { reason: "rename" },
       work: async () => {
-        const renamed = await renameEntity({
-          entityId: target.entityId,
-          newEntityId,
-          withReferences,
-        });
-        const move = { from: target.entityId, to: renamed.entityId };
+        const renamed = await renameEntity({ entityId, newEntityId, withReferences }).catch(
+          async (error: unknown) => {
+            // Still under the marks: the list that knows the entity is read again, quietly
+            noteFailedRename(failed);
+            await (isEntry ? entriesStore.refresh() : lookups.loadEntities(true));
+            throw error;
+          },
+        );
+        const move = { from: entityId, to: renamed.entityId };
         // Other entries' unsaved edits name the new ID like HA's saved flows now (Frage 3)
         if (withReferences) entryDrafts.renameId(move);
         // Unsaved edits go along and stay unsaved; nothing is saved in HA (Fund 106)
@@ -65,15 +98,19 @@ export function useRenameId() {
       },
     });
     const result = await rename
-      .finally(() => renaming.delete(target.entityId))
+      .finally(() => renaming.delete(entityId))
       .catch((error: unknown) => {
         // After the marks are gone: who looks now sees the lists as they are
-        failedRename.value = { entityId: target.entityId, name: target.name };
-        throw error;
+        failedRename.value = failed;
+        if (failed.outcome !== "renamed") throw error;
+        console.error("The rename failed after Home Assistant had renamed", error);
+        return null;
       });
+    // Carried over to the new ID and said already (`useFailedRenames`)
+    if (!result) return;
     // A plain entity is only in the entity list (its row, its details)
     void lookups.loadEntities(true);
-    if (studio.selectedEntityId === target.entityId) studio.selectEntry(result.entityId);
+    if (studio.selectedEntityId === entityId) studio.selectEntry(result.entityId);
 
     // The new ID, and who still names the old one and why, by name
     for (const toast of renameToasts(result)) toasts.show(toast);

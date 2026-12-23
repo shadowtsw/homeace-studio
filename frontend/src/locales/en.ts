@@ -3766,7 +3766,8 @@ const en: MessageSchema = {
       "{names} still names the old ID: it is in {blueprints}. Please change it there yourself. | {names} still name the old ID: it is in {blueprints}. Please change it there yourself.",
     skippedBlueprintWhere: "the blueprint {names} | the blueprints {names}",
     andMore: "{names} and one more | {names} and {count} more",
-    manualUnread: "disabled and not readable for HomeAce: please check it yourself",
+    searching: "Still searching for the references.",
+    renamedCheck: 'Renamed to "{id}". Not all references could be updated, please check them.',
   },
   visibility: {
     title: "Visibility & voice",

@@ -40,8 +40,8 @@ const asLight = {
 } as Entry;
 
 /**
- * Unmounted after each test: a failed rename is module state (`failedRename`), and a component left
- * over from another test would answer it with its own stores.
+ * Unmounted after each test: a failed rename is module state (`useFailedRenames`), and a component
+ * left over from another test would answer it with its own stores.
  */
 const mounted: { unmount: () => void }[] = [];
 afterEach(() => mounted.splice(0).forEach((wrapper) => wrapper.unmount()));
@@ -215,11 +215,13 @@ describe("useGoneEntries: the open entry leaves the list (Fund 11.12., 0.17.0)",
 });
 
 // Fund 7 of the counter-review of Session 154: the marks held "gone" back while the lists dropped the
-// old ID; when the request failed after that, the details stayed on an ID no list has
+// old ID; when the request failed after that, the details stayed on an ID no list has. What became
+// of the unsaved edits then: `useGoneEntriesFailedRename.spec.ts`
 describe("useGoneEntries: a new entity ID whose request fails", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.mocked(fetchEntries).mockReset();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
 
   const rename = () =>
@@ -229,7 +231,7 @@ describe("useGoneEntries: a new entity ID whose request fails", () => {
       withReferences: true,
     });
 
-  it("after HA renamed already: the old ID is gone in HA, the details close and say so", async () => {
+  it("after HA renamed already: the details follow to the new ID, nothing says „gibt es nicht mehr“", async () => {
     const { store, studio, closeDetail } = setUp([helper, other]);
     const lookups = useLookupsStore();
     lookups.entities = [{ entityId: HELPER, name: "Gast" } as EntityOption];
@@ -242,19 +244,21 @@ describe("useGoneEntries: a new entity ID whose request fails", () => {
       await nextTick();
       throw new Error("no answer");
     });
+    // The list cannot be read again either: what the live update showed decides
+    vi.mocked(fetchEntries).mockRejectedValue(new Error("away"));
 
-    await expect(rename()).rejects.toThrow("no answer");
-    await nextTick();
+    await rename();
 
-    expect(studio.selectedEntityId).toBeNull();
-    expect(closeDetail).toHaveBeenCalledOnce();
-    expect(infoTexts()).toEqual(["„Gast“ gibt es in Home Assistant nicht mehr."]);
+    expect(studio.selectedEntityId).toBe("input_boolean.besuch");
+    expect(closeDetail).not.toHaveBeenCalled();
+    expect(infoTexts()).toEqual([]);
   });
 
   it("before HA renamed: the entry is still in the list, its details stay", async () => {
     const { studio, closeDetail } = setUp([helper, other]);
     studio.selectEntry(HELPER);
     vi.mocked(renameEntity).mockRejectedValue(new Error("refused"));
+    vi.mocked(fetchEntries).mockResolvedValue([helper, other]);
 
     await expect(rename()).rejects.toThrow("refused");
     await nextTick();

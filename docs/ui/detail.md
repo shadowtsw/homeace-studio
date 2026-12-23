@@ -156,6 +156,7 @@ details, and the list stays where it was (on phones the detail layer closes):
 | Deleted in HA (or renamed there) | close | info toast "„{name}“ gibt es in Home Assistant nicht mehr." |
 | … with unsaved edits | close, edits dropped (nowhere left to save them) | "… Deine ungespeicherten Änderungen daran sind verworfen." (owner 11.12.) |
 | New entity ID given here | the new ID opens (the rename action) | the rename toast |
+| New entity ID given here, the request failed, but HA had renamed | the new ID opens, unsaved edits go along | error toast, 12 s: "Umbenannt in „{id}“. Nicht alle Verweise ließen sich anpassen, bitte prüfen." (owner 23.12.) |
 | Open plain entity gone in HA: the entity list reloads without it (while "Entitäten" is shown, quicker than its details), or its details hear `ENTITY_NOT_FOUND` (`entityDetailStore.goneId`) | close | the same info toast (owner 11.12.) |
 
 A gone entry that was not open says something only if it had unsaved edits. After every gone entry the
@@ -173,13 +174,25 @@ entity list reloaded meanwhile closed the open details as "gone in HA" (click ca
 automations, 0.17.3, Session 154). So `useRenameId` keeps the old ID in `isRenamingId` until its request
 is done, and `closeGonePlain` leaves such an entry alone.
 
-When that request fails after HA has renamed already (the answer got lost, the page gave up after
-60 s), both marks have held "gone" back and no watcher fires for the old ID again; the details stayed
-on an ID no list has. So `useRenameId` reports the failed rename (`failedRename`) once its marks are
-gone, and `useGoneEntries` looks once more: in no list any more, the old ID is gone in HA like any
-other (details close, "„…“ gibt es in Home Assistant nicht mehr.", unsaved edits dropped with the
-sentence for that); still in a list, nothing happened to it. The caller's error toast comes as
-before, and "Entity-ID ändern" stays open (counter-review of Session 154, Fund 7).
+**A rename whose request fails** (0.17.3; counter-reviews of Session 154, Fund 7, and Session 163,
+Fund 3; owner 23.12.). The failure does not tell whether HA renamed: the answer may have got lost, the
+page gave up after 60 s, or the backend failed after the registry had the new ID. Both marks have held
+"gone" back meanwhile, and no watcher fires for the old ID again. So `useRenameId` keeps the rename as
+failed (`composables/actions/useFailedRenames.ts`: old and new ID, "Verweise" ticked or not), reads the
+list that knows the entity again (still under the marks, quietly) and then lets `useGoneEntries` look
+(`failedRename`, in sync). Only the lists decide, each on its own (`outcomeOf`):
+
+| The lists say | What happens |
+| --- | --- |
+| One has the new ID without the old one (and no list had the new ID before the request) | **Renamed.** As after a rename that worked: unsaved edits go along to the new ID and stay unsaved (`useEntryDrafts.move`), with "Verweise" other entries' unsaved edits name the new ID (the old one is in no entity any more), the new ID opens if the old one was open, the dialog closes. Error toast for 12 s: "Umbenannt in „{id}“. Nicht alle Verweise ließen sich anpassen, bitte prüfen." Which references got the new ID is not known, the answer never came. |
+| One still has the old ID | **Open.** Nothing happened, or the list is older than the rename. Nothing moves, the caller's error toast says what failed, the dialog stays. The rename stays kept: when a later reload shows the new ID without the old one, the row above happens then (the list watcher and the entity-list watcher both look); `onGone` and `closeGonePlain` leave such an ID alone until then. A new try for the same ID replaces it. |
+| Neither ID is in a list | **Gone in HA** like any other: details close, "„…“ gibt es in Home Assistant nicht mehr.", unsaved edits dropped with the sentence for that. |
+
+Before, the first row was treated like the third: the edits were dropped and the toast said "gibt es
+in Home Assistant nicht mehr", though the entry lived on under its new ID. When the lists show
+"renamed" at once, `renameId` does not throw: the caller's "Bitte noch einmal versuchen" would be
+wrong (the error goes to the console). The new ID must not have been in a list before the request
+(`wasTaken`): HA refuses such a rename, so an entry gone later is never taken for the other one.
 
 A plain entity needs both ways: once the entity list drops it, `StudioDetail` unmounts `EntityDetail`,
 which drops the answer of its own reload, so `ENTITY_NOT_FOUND` alone never arrives (lab 11.12.). The

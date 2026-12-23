@@ -19,6 +19,8 @@ export type EntityReference = {
    * names the ID is not known. Never written, never in the result of a rename.
    */
   isUnread?: true;
+  /** With `isUnread`: HA did not hand its file out this time; without it, no file HA has it in. */
+  isFailed?: true;
 };
 
 /** Why a place still names the old ID (backend `SKIP_REASON`). */

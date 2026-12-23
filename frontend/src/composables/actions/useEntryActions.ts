@@ -96,7 +96,14 @@ export function useEntryActions(): EntryActions {
     const current = renamingId.value;
     if (!current) return;
 
-    const isDone = await run({ action: () => renameId({ target: current.entry, ...options }) });
+    const { entityId } = current.entry;
+    // The request failed but HA had renamed: the dialog on the old ID has nothing left to change
+    const onRenamed = (): void => {
+      if (renamingId.value?.entry.entityId === entityId) renamingId.value = null;
+    };
+    const isDone = await run({
+      action: () => renameId({ target: current.entry, ...options, onRenamed }),
+    });
     if (isDone) renamingId.value = null;
   }
 

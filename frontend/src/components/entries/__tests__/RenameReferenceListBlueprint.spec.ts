@@ -60,17 +60,3 @@ describe("RenameReferenceList: the blueprint file names the ID itself", () => {
     expect(rows[1]).toContain("bitte selbst anpassen (liegt nicht in automations.yaml");
   });
 });
-
-// Fund 116: a disabled automation from a package was missing in the dialog without a word
-describe("RenameReferenceList: a flow HomeAce could not read", () => {
-  it("says that it is not readable and the user's to check, not a place count", () => {
-    const [row] = rowsOf([
-      flow({ name: "Paket aus", count: 0, isEditable: false, isUnread: true }),
-    ]);
-
-    expect(row).toContain("Paket aus");
-    expect(row).toContain("deaktiviert und für HomeAce nicht lesbar: bitte selbst prüfen");
-    expect(row).not.toContain("Stelle");
-    expect(row).not.toContain("bitte selbst anpassen");
-  });
-});

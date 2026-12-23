@@ -3840,8 +3840,10 @@ export default {
     /** `blueprints` of the sentence above: one blueprint or several (`names` come quoted). */
     skippedBlueprintWhere: "der Blueprint {names} | den Blueprints {names}",
     andMore: "{names} und ein weiterer | {names} und {count} weitere",
-    /** A flow HomeAce could not read (disabled in HA, in no file HA hands out): nobody knows whether it names the ID. */
-    manualUnread: "deaktiviert und für HomeAce nicht lesbar: bitte selbst prüfen",
+    /** Why "ID ändern" waits while the references are searched (tooltip, and next to it on a click). */
+    searching: "Die Verweise werden noch gesucht.",
+    /** The request failed after Home Assistant had renamed: the entry is open under the new ID. */
+    renamedCheck: "Umbenannt in „{id}“. Nicht alle Verweise ließen sich anpassen, bitte prüfen.",
   },
   visibility: {
     title: "Sichtbarkeit & Sprache",
