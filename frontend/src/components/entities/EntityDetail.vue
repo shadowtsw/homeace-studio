@@ -31,14 +31,12 @@
             {{ t("entity.kind") }}
             <span aria-hidden="true">·</span>
             {{ domainLabel }}
-            <template v-if="entity.categoryPath">
-              <span aria-hidden="true">·</span>
-              <span class="entity-detail__folder">
-                <span class="mdi mdi-folder-outline" />{{ entity.categoryPath }}
-              </span>
-            </template>
           </div>
           <h1>{{ properties?.displayName ?? entity.name }}</h1>
+          <FolderLink
+            :path="entity.categoryPath ?? null"
+            @show="emit('showFolder', entity.categoryPath ?? null)"
+          />
           <p class="entity-detail__state">
             <span v-if="entity.isDisabled" class="entity-detail__badge">
               {{ t("entityRow.disabled") }}
@@ -139,6 +137,7 @@ import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppIcon from "@/components/common/AppIcon.vue";
+import FolderLink from "@/components/common/FolderLink.vue";
 import DependencyView from "@/components/dependencies/DependencyView.vue";
 import EntryDetailTabs from "@/components/entries/detail/EntryDetailTabs.vue";
 import type { useEntityActions } from "@/composables/actions/useEntityActions";
@@ -180,6 +179,7 @@ const emit = defineEmits<{
   back: [];
   /** Open an entry that uses it (from the dependencies). */
   open: [entityId: string];
+  showFolder: [path: string | null];
 }>();
 
 const TABS: DetailTab[] = [DETAIL_TAB.properties, DETAIL_TAB.dependencies];
@@ -344,16 +344,6 @@ function saveDisplay(changes: EntityDisplayChanges): Promise<Properties | null> 
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-.entity-detail__folder {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--muted);
-  font-weight: 600;
-  letter-spacing: normal;
-  text-transform: none;
 }
 
 .entity-detail__title h1 {
