@@ -97,6 +97,18 @@ describe("EntryEditForm: the name field says before saving when the file keeps i
     expect(text).not.toContain("Steht nicht in");
   });
 
+  it("says the same for a scene or helper from YAML, without the reason of a flow (question 6)", async () => {
+    const text = await hint(state({ status: "kept", reason: "yaml", alias: "Abend" }));
+
+    expect(text).toBe(
+      "Umbenennen ändert nur den Namen in Home Assistant, in der YAML-Datei bleibt „Abend“.",
+    );
+  });
+
+  it("claims no name where Home Assistant loaded none from YAML", async () => {
+    expect(await hint(state({ status: "kept", reason: "yaml", alias: null }))).toBe("");
+  });
+
   it("asks the backend for this entry", async () => {
     await mountWith(state({}));
 
@@ -250,5 +262,21 @@ describe("EntryEditForm: the line belongs to the entry shown (0.17.3, Session 15
     expect(useToastStore().toasts.map((toast) => toast.text)).toEqual([
       "Nicht angeglichen: Name oder Datei haben sich inzwischen geändert.",
     ]);
+  });
+
+  // Session 152, question 4: nothing is written without the way back
+  it("says that the version before could not be kept, and that nothing was aligned", async () => {
+    const wrapper = await mountWith(state({ status: "differs" }));
+    api.align.mockResolvedValue([{ entityId: SCRIPT, result: "noVersion" }]);
+    api.read.mockResolvedValue(state({ status: "differs" }));
+
+    await wrapper.find("[data-name-align]").trigger("click");
+    await flushPromises();
+
+    const { useToastStore } = await import("@/stores/toastStore");
+    expect(useToastStore().toasts.map((toast) => toast.text)).toEqual([
+      "Nicht angeglichen: Die Version davor ließ sich nicht sichern.",
+    ]);
+    expect(wrapper.find("[data-name-align]").exists()).toBe(true);
   });
 });

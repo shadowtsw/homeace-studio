@@ -107,11 +107,19 @@ export function fetchNameInFile(entityId: string): Promise<NameInFileState> {
 /** A row as the page showed it: nothing is written when HA or the file says something else now. */
 export type AlignItem = { entityId: string; name: string; alias: string };
 
-export type AlignOutcome = "written" | "same" | "changed" | "kept" | "failed" | "notTried";
+/** `noVersion`: the state before could not be kept as a version, so nothing was written. */
+export type AlignOutcome =
+  "written" | "same" | "changed" | "kept" | "noVersion" | "failed" | "notTried";
 
 export type AlignResult = { entityId: string; result: AlignOutcome };
 
-/** Writes each entry's name into its file, one after the other (backend `AlignNamesService`). */
-export function alignNames(items: AlignItem[]): Promise<AlignResult[]> {
-  return apiPost<AlignResult[]>({ path: "/entries/align-names", body: { items } });
+/** A row as the server answers it; `later`: its request ran out of time, the row is sent again. */
+export type AlignAnswer = { entityId: string; result: AlignOutcome | "later" };
+
+/**
+ * Writes each entry's name into its file, one after the other (backend `AlignNamesService`). On
+ * a slow Home Assistant the server stops starting rows after about 20 s and answers the rest `later`.
+ */
+export function alignNames(items: AlignItem[]): Promise<AlignAnswer[]> {
+  return apiPost<AlignAnswer[]>({ path: "/entries/align-names", body: { items } });
 }

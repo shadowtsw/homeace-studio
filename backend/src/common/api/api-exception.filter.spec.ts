@@ -169,6 +169,18 @@ describe("ApiExceptionFilter", () => {
     logWarn.mockRestore();
   });
 
+  it("says to save again when HA dropped away under a save place (Session 146 point 4)", () => {
+    const logWarn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    const gone = new HaUnreachableError("Home Assistant disconnected");
+    gone.isWhileSaving = true;
+
+    const { status, body } = captureResponse(gone);
+
+    expect(status).toBe(503);
+    expect(body).toEqual({ message: MESSAGE_ID.haUnreachableSaving, error: true, data: null });
+    logWarn.mockRestore();
+  });
+
   it("answers a too large answer of HA with 502 HA_ANSWER_TOO_LARGE and the limit in MB", () => {
     const logError = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
     const logWarn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);

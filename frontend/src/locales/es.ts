@@ -1904,6 +1904,8 @@ const es: MessageSchema = {
       "No está en automations.yaml ni en scripts.yaml: al renombrar solo cambia el nombre en Home Assistant, el archivo YAML conserva «{alias}».",
     nameStaysInFileNumber:
       "Un número muy grande sin comillas impide que HomeAce Studio escriba el archivo: al renombrar solo cambia el nombre en Home Assistant, el archivo YAML conserva «{alias}».",
+    nameStaysInYaml:
+      "Al renombrar solo cambia el nombre en Home Assistant, el archivo YAML conserva «{alias}».",
     nameInFile: "El archivo todavía dice «{alias}».",
     nameAlign: "Igualar",
     nameRunningRename: "En marcha: renombrar interrumpe la ejecución",
@@ -3471,6 +3473,7 @@ const es: MessageSchema = {
         failed: "No igualado: Home Assistant lo rechazó o no respondió",
         notTried: "No intentado: Home Assistant ya no estaba disponible",
         unanswered: "No igualado: no llegó respuesta",
+        noVersion: "No igualado: no se pudo guardar la versión anterior",
       },
     },
     ignore: "Ocultar",
@@ -3514,7 +3517,7 @@ const es: MessageSchema = {
       behind:
         "Funciona con una versión más antigua de tu blueprint propio. Está permitido; puedes pasarla cuando quieras.",
       nameInFile:
-        "Renombrado antes de que HomeAce Studio escribiera también el nombre en el archivo: el archivo (en los ayudantes, el almacenamiento de Home Assistant) aún dice el nombre antiguo, que Home Assistant muestra también en sus propias pantallas y en las copias. «Igualar» solo escribe el nombre; Home Assistant recarga la entrada. Las automatizaciones, scripts y escenas reciben una versión.",
+        "Renombrado antes de que HomeAce Studio escribiera también el nombre en el archivo: el archivo (en los ayudantes, el almacenamiento de Home Assistant) aún dice el nombre antiguo, que Home Assistant muestra también en sus propias pantallas y en las copias. «Igualar» solo escribe el nombre; Home Assistant recarga la entrada. Las automatizaciones, scripts y escenas reciben una versión. Home Assistant reescribe el archivo al hacerlo: los comentarios que hayas escrito en él a mano se pierden, como en cada guardado a través de Home Assistant.",
     },
     rows: {
       standStill: {
@@ -4024,6 +4027,7 @@ const es: MessageSchema = {
     nameAligned: "Nombre igualado en el archivo: «{name}»",
     nameAlignChanged: "No igualado: el nombre o el archivo cambió entretanto.",
     nameAlignKept: "No igualado: HomeAce Studio no escribe este archivo.",
+    nameAlignNoVersion: "No igualado: no se pudo guardar la versión anterior.",
     namesAligned: "{count} nombre igualado | {count} nombres igualados",
     duplicated: "Copia creada, con carpeta, etiquetas y área",
     duplicatedHelper:

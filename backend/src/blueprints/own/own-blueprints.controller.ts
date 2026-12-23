@@ -11,6 +11,7 @@ import {
 } from "@nestjs/common";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
+import { SavePlace } from "src/common/api/save-place.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { Recipe } from "../../core/blueprints/recipe/recipe";
 import type { HaUser } from "../../preferences/ha-user";
@@ -55,6 +56,7 @@ export class OwnBlueprintsController {
 
   /** A new own blueprint from a recipe, at a free path in `homeace/`. */
   @Post("own")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.blueprintSaved)
   create(
     @Body() dto: CreateOwnBlueprintDto,
@@ -124,6 +126,7 @@ export class OwnBlueprintsController {
 
   /** Saves the next version; `stayOn` keep the version so far through its frozen copy. */
   @Put("own")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.blueprintVersionSaved)
   update(
     @Body() dto: UpdateOwnBlueprintDto,

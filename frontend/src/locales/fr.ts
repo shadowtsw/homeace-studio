@@ -1929,6 +1929,8 @@ const fr: MessageSchema = {
       "Ne se trouve pas dans automations.yaml ou scripts.yaml : renommer ne change que le nom dans Home Assistant, le fichier YAML garde « {alias} ».",
     nameStaysInFileNumber:
       "Un très grand nombre sans guillemets empêche HomeAce Studio d'écrire le fichier : renommer ne change que le nom dans Home Assistant, le fichier YAML garde « {alias} ».",
+    nameStaysInYaml:
+      "Renommer ne change que le nom dans Home Assistant, le fichier YAML garde « {alias} ».",
     nameInFile: "Le fichier indique encore « {alias} ».",
     nameAlign: "Aligner",
     nameRunningRename: "En cours : renommer interrompt l’exécution",
@@ -3513,6 +3515,7 @@ const fr: MessageSchema = {
         failed: "Non aligné : Home Assistant a refusé ou n’a pas répondu",
         notTried: "Pas essayé : Home Assistant n’était plus joignable",
         unanswered: "Non aligné : aucune réponse reçue",
+        noVersion: "Non aligné : la version d’avant n’a pas pu être conservée",
       },
     },
     ignore: "Masquer",
@@ -3556,7 +3559,7 @@ const fr: MessageSchema = {
       behind:
         "Tourne sur une version plus ancienne de ton blueprint perso. C’est permis ; tu peux la faire passer quand tu veux.",
       nameInFile:
-        "Renommé avant que HomeAce Studio n’écrive aussi le nom dans le fichier : le fichier (pour les entrées, le stockage de Home Assistant) indique encore l’ancien nom, que Home Assistant affiche aussi dans ses propres écrans et dans les copies. « Aligner » n’y écrit que le nom ; Home Assistant recharge l’élément. Les automatisations, scripts et scènes reçoivent une version.",
+        "Renommé avant que HomeAce Studio n’écrive aussi le nom dans le fichier : le fichier (pour les entrées, le stockage de Home Assistant) indique encore l’ancien nom, que Home Assistant affiche aussi dans ses propres écrans et dans les copies. « Aligner » n’y écrit que le nom ; Home Assistant recharge l’élément. Les automatisations, scripts et scènes reçoivent une version. Home Assistant réécrit alors le fichier : les commentaires que vous y avez écrits à la main sont perdus, comme à chaque enregistrement via Home Assistant.",
     },
     rows: {
       standStill: {
@@ -4078,6 +4081,7 @@ const fr: MessageSchema = {
     nameAligned: "Nom aligné dans le fichier : « {name} »",
     nameAlignChanged: "Non aligné : le nom ou le fichier a changé entre-temps.",
     nameAlignKept: "Non aligné : HomeAce Studio n’écrit pas ce fichier.",
+    nameAlignNoVersion: "Non aligné : la version d’avant n’a pas pu être conservée.",
     namesAligned: "{count} nom aligné | {count} noms alignés",
     duplicated: "Copie créée, avec dossier, étiquettes et pièce",
     duplicatedHelper:

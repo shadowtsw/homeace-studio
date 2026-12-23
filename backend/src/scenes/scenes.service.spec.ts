@@ -312,6 +312,17 @@ describe("ScenesService: saving never overwrites a scene changed in HA meanwhile
     expect(valuesOf(await service.get(SCENE))).toEqual(dimmed(10));
   });
 
+  // Session 146, list point 1: the first save reached HA, only its answer was lost
+  it("saves again when HA already holds exactly what is sent, with the old base", async () => {
+    const { service } = setup();
+    const base = valuesOf(await service.get(SCENE));
+    await service.save({ entityId: SCENE, entities: dimmed(90) });
+
+    const view = await service.save({ entityId: SCENE, entities: dimmed(90), base });
+
+    expect(valuesOf(view)).toEqual(dimmed(90));
+  });
+
   it("saves over HA's newer values on purpose: the base is what the footer showed", async () => {
     const { service } = setup();
     await service.save({ entityId: SCENE, entities: dimmed(10) });

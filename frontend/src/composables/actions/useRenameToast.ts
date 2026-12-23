@@ -1,5 +1,6 @@
 import { useI18n } from "vue-i18n";
 
+import { keptName } from "@/composables/useNameInFile";
 import { FLOW_KINDS } from "@/constants/entries";
 import { fetchRunning } from "@/services/blueprintsService";
 import { fetchNameInFile, type NameInFileState } from "@/services/entriesService";
@@ -58,9 +59,8 @@ export function useRenameToast() {
   async function prepare(entry: Entry): Promise<RenameToastText> {
     const [file, isRunning] = await read(entry);
     return (name) => {
-      // From YAML, HA may have loaded no name (a helper without `name`): none is claimed then
-      const kept = file?.reason === "yaml" ? file.alias : (file?.alias ?? entry.name);
-      if (file?.status === "kept" && kept !== null) {
+      const kept = file?.status === "kept" ? keptName(file, entry.name) : null;
+      if (kept !== null) {
         return t("toast.renamedKeepsFile", { alias: kept });
       }
       if (file && isRunning && writesFile(file, name)) return t("toast.renamedRunStopped");

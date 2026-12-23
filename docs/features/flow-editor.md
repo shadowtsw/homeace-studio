@@ -270,6 +270,8 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   the specs of the forms; click case 116 (internals).
 - Live updates refresh `flow` quietly (`refreshFlow`). If HA's config no longer equals `base`,
   `hasRemoteChange` shows a note in the save footer. Saving then overwrites the version the footer showed.
+  No note when HA holds exactly what the edits would save (0.17.3): that is the own save whose answer was
+  lost, read again once HA is back; the edits stay, the next save sends the old `base` and goes through.
 - **A popover open while HA changes the flow** (0.17.3, Fund 69): without a draft the refresh replaces the
   blocks under an open value window or menu, and its change goes to a place (a path), not to a block: a
   block put in front in HA would move another one there. So "Übernehmen", a pick in a menu (the ⋮ of a
@@ -296,7 +298,14 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   `409 FLOW_CHANGED_IN_HA`; the store reloads the flow, keeps the draft, `save()` returns `false` and the
   footer shows `save.remoteChanged` instead of a toast. So saving never overwrites a version the editor did
   not show: HA's own editor, a second tab, or an older version a late answer put into the editor in a way
-  the 0.16.3 numbering does not catch.
+  the 0.16.3 numbering does not catch. HA already holding exactly what is sent is no such change (0.17.3):
+  after "Home Assistant war kurz nicht erreichbar … Bitte noch einmal speichern." the save had reached HA
+  and only the answer was lost, so the second click saves instead of claiming a change by someone else
+  ([api.md](../api.md), `refuseIfChangedInHa`). The footer follows the same rule when the page read the
+  flow again before that click (`hasRemoteChange` in `useFlowDrafts`, test `editorStoreSaveGuard.spec.ts`).
+  Scenes, helpers, groups and template helpers need no such rule: their footer goes when HA holds what
+  the edits say (their "unsaved" is the difference to HA). The values of a blueprint keep the old rule
+  (`useValuesSave`; there only the server lets the second save through).
 - HA hands out the old config for a moment after a save. The backend remembers its own recent saves per
   flow (`backend/src/editor/own-saves.ts`): a differing HA config is no change by others when `base` is
   HomeAce's last save and HA shows one of its saves of the last 30 s or the config before that chain

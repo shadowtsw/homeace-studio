@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put } from "@nestjs/common";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
+import { SavePlace } from "src/common/api/save-place.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { NotifyStatus } from "./battery-notify.model";
 import { BatteryNotifyService } from "./battery-notify.service";
@@ -28,6 +29,7 @@ export class BatteryController {
   }
 
   @Put("settings")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.batterySettingsSaved)
   async saveSettings(@Body() dto: BatterySettingsDto): Promise<BatterySettings> {
     const settings = await this.battery.saveSettings(dto);
@@ -43,6 +45,7 @@ export class BatteryController {
   }
 
   @Post("notify")
+  @SavePlace()
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.batteryNotifyCreated)
   createNotify(@Body() dto: BatteryNotifyDto): Promise<{ entityId: string }> {
@@ -55,6 +58,7 @@ export class BatteryController {
 
   /** "Ziele ändern": who gets the messages; only the target list in the automation changes. */
   @Put("notify/targets")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.batteryNotifyTargetsSaved)
   async saveNotifyTargets(@Body() dto: BatteryNotifyTargetsDto): Promise<NotifyStatus> {
     await this.notify.setTargets(dto.targets);

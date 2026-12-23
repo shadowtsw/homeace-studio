@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 
 import { asRecord } from "../common/utils/record";
 import { EDITOR_REPOSITORY } from "../editor/editor.constants";
@@ -9,6 +9,7 @@ import { isDisabledElsewhere, toGoneError } from "../editor/flow-errors";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
+import { keepVersionBefore } from "../versions/version-before";
 import { VersionsService } from "../versions/versions.service";
 import { toRun, type HaTrace } from "./trace-mapper";
 import { DEFAULT_STORED_TRACES } from "./traces.constants";
@@ -24,6 +25,8 @@ export type KeepRunsOptions = {
 /** The runs HA kept of an automation or script (docs/api.md). */
 @Injectable()
 export class TracesService {
+  private readonly logger = new Logger(TracesService.name);
+
   constructor(
     private readonly ha: HaConnectionService,
     @Inject(EDITOR_REPOSITORY) private readonly editor: EditorRepository,
@@ -33,6 +36,8 @@ export class TracesService {
 
   /**
    * Lets HA keep more runs: sets `trace.stored_traces` in the flow's config file, nothing else.
+   * The state before stays as a version of its own, also right after a save in HomeAce (the way
+   * back; Session 152). The user asked for it, so a version that fails does not hold it up.
    *
    * @throws BadRequestException `FLOW_NOT_EDITABLE` for flows outside automations.yaml / scripts.yaml.
    */
@@ -41,6 +46,7 @@ export class TracesService {
     const stored = (await this.editor.loadStoredConfig({ kind, key })) ?? {};
     const trace = asRecord(stored.trace);
 
+    await keepVersionBefore({ versions: this.versions, entityId, logger: this.logger });
     await this.editor.saveConfig({
       kind,
       key,

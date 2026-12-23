@@ -75,6 +75,34 @@ describe("editorStore save guard", () => {
     expect(editor.hasRemoteChange).toBe(false);
   });
 
+  it("a save whose answer was lost: HA holds what the edits would save, the footer names no change", async () => {
+    const editor = await openV1();
+    editor.applyChange({ type: "set", path: ["description"], value: "v2" });
+    vi.mocked(saveFlow).mockRejectedValueOnce(new ApiError("HA_UNREACHABLE_SAVING", 503));
+    await expect(editor.save()).rejects.toMatchObject({ messageId: "HA_UNREACHABLE_SAVING" });
+    // Home Assistant is back and the page reads the flow again: the save had gone through
+    vi.mocked(fetchFlow).mockResolvedValueOnce(flowWith({ alias: "A", description: "v2" }));
+    await editor.refreshFlow();
+
+    expect(editor.isDirty).toBe(true);
+    expect(editor.hasRemoteChange).toBe(false);
+
+    vi.mocked(saveFlow).mockImplementationOnce(async ({ config }) => flowWith(config));
+    expect(await editor.save()).toBe(true);
+    // The config the edits started from: the server lets through what HA already has
+    expect(vi.mocked(saveFlow).mock.calls[1]?.[0].base).toEqual(V1);
+    expect(editor.isDirty).toBe(false);
+  });
+
+  it("read again while someone else saved something different: the footer says so", async () => {
+    const editor = await openV1();
+    editor.applyChange({ type: "set", path: ["description"], value: "v2" });
+    vi.mocked(fetchFlow).mockResolvedValueOnce(flowWith(IN_HA));
+    await editor.refreshFlow();
+
+    expect(editor.hasRemoteChange).toBe(true);
+  });
+
   it("other errors still throw (HA refuses the config)", async () => {
     const editor = await openV1();
     editor.applyChange({ type: "set", path: ["alias"], value: "B" });

@@ -10,13 +10,16 @@ import { useToastStore } from "@/stores/toastStore";
 
 import { useRunningRows } from "./useRunningRows";
 
-/** Why a row is still on the card after a run; `unanswered`: its answer was lost on the way. */
+/**
+ * Why a row is still on the card after a run; `unanswered`: it was sent and its answer was lost on
+ * the way. A row that was never sent comes back as `notTried` (`useAlignNames`).
+ */
 type RowOutcome = Exclude<AlignOutcome, "written" | "same"> | "unanswered";
 
 export type CheckupNames = {
   progress: Ref<AlignProgress | null>;
   /** After a run that did not align everything: what was aligned and what not. */
-  notice: Ref<string | null>;
+  notice: ComputedRef<string | null>;
   isRunning: ComputedRef<boolean>;
   isBusy: (entityId: string) => boolean;
   /** Why the row is still there after the last run; null before one. */
@@ -43,22 +46,33 @@ export function useCheckupNames(rows: () => readonly CheckupFinding[]): CheckupN
   const aligner = useAlignNames();
   const outcomes = ref(new Map<string, RowOutcome>());
   const sending = ref(new Set<string>());
-  const notice = ref<string | null>(null);
+  const summary = ref<string | null>(null);
+  /** A run that ended early: the rows it was for, and how many of them were answered as aligned. */
+  const lost = ref<{ ids: string[]; done: number } | null>(null);
+  /**
+   * After a lost part the card decides the number, not the answers: the server may have written
+   * rows whose answer never arrived (the page stopped waiting), and the check-up reads them again.
+   */
+  const notice = computed(() => {
+    if (!lost.value) return summary.value;
+    const left = new Set(rows().map((row) => row.entityId));
+    const gone = lost.value.ids.filter((entityId) => !left.has(entityId)).length;
+    return t("checkup.names.lost", { count: Math.max(gone, lost.value.done) });
+  });
   const running = useRunningRows(() =>
     rows().flatMap((row) => (FLOW_KINDS.includes(row.entryKind) ? [row.entityId] : [])),
   );
 
   function report({ items, done, error }: { items: AlignItem[]; done: number; error: unknown }) {
     const rest = items.length - done;
+    lost.value = error ? { ids: items.map((item) => item.entityId), done } : null;
+    summary.value = !error && rest > 0 ? t("checkup.names.summary", { done, rest }) : null;
     if (error) {
-      notice.value = t("checkup.names.lost", { count: done });
       const fallback = t("errors.actionFailed");
       toasts.show({ text: messages.textFor({ error, fallback }), tone: "error" });
-    } else if (rest > 0) {
-      notice.value = t("checkup.names.summary", { done, rest });
-      toasts.show({ text: notice.value, tone: "info" });
+    } else if (summary.value) {
+      toasts.show({ text: summary.value, tone: "info" });
     } else {
-      notice.value = null;
       const [only] = items;
       const text =
         items.length === 1 && only

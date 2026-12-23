@@ -12,6 +12,7 @@ import {
 
 import { apiError } from "src/common/api/api-response";
 import { ResponseMessage } from "src/common/api/response-message.decorator";
+import { SavePlace } from "src/common/api/save-place.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { HaUser } from "../preferences/ha-user";
 import { HaUserParam } from "../preferences/ha-user.decorator";
@@ -64,6 +65,7 @@ export class VersionsController {
   }
 
   @Put(":entityId/:versionId/name")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.versionSaved)
   name(
     @Param("entityId") entityId: string,

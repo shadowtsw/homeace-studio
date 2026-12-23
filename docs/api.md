@@ -10,14 +10,25 @@ is `504 HA_TIMEOUT` instead ("Home Assistant antwortet nicht rechtzeitig …", a
 HA may still have done it, so the text says to reload and look (`HaTimeoutError` in `ha/`, mapped
 in `common/api/api-exception.filter.ts`). When HA cannot be reached or hangs up before answering
 (HA restarts: the WebSocket closes with commands open, a REST request is refused or dropped, or the
-Supervisor's proxy answers 502/503) the answer is `503 HA_UNREACHABLE` ("Home Assistant war kurz
-nicht erreichbar. Vielleicht ist schon ein Teil gespeichert. Bitte noch einmal speichern.", a warning in
-the log; `HaUnreachableError`; 0.17.3, Fund 85 c, before `500 INTERNAL_ERROR`; wording by the owner
-22.12., Session 144 Punkt 5). It does not say "nothing saved": a request sent before the drop may have
-been done, and a save of several steps (config, then name; a blueprint, then the automations on it)
-its first ones. It does not say "reload" either: unsaved edits do not live through a reload of the
-page. After it every save place keeps what the user entered (unsaved, footer and dot stay), so saving
-again sends the same. When HA's answer is larger than the app reads (64 MB; 8 MB
+Supervisor's proxy answers 502/503) the answer is `503` with one of two messages (a warning in the
+log; `HaUnreachableError`; 0.17.3, Fund 85 c, before `500 INTERNAL_ERROR`), chosen by the route:
+
+- `HA_UNREACHABLE_SAVING` under a **save place**, a route marked `@SavePlace()`
+  (`common/api/save-place.decorator.ts`): "Home Assistant war kurz nicht erreichbar. Vielleicht ist
+  schon ein Teil gespeichert. Bitte noch einmal speichern." (wording by the owner 22.12., Session 144
+  Punkt 5). A save place is where what the user typed waits in the page (editor, form, dialog, name
+  field) and a button named "Speichern", "In HA speichern" or "Anlegen" sends it again. It does not say
+  "nothing saved": a request sent before the drop may have been done, and a save of several steps
+  (config, then name; a blueprint, then the automations on it) its first ones. It does not say "reload"
+  either: unsaved edits do not live through a reload of the page. After it every save place keeps what
+  the user entered (unsaved, footer and dot stay), so saving again sends the same.
+- `HA_UNREACHABLE` everywhere else (start, delete, on/off, moving, "Angleichen", "ID ändern",
+  bringing back, every read): "Home Assistant war kurz nicht erreichbar. Bitte noch einmal versuchen."
+  (wording confirmed by the owner 22.12. 20:51, Session 146 point 4).
+
+`SavePlaceInterceptor` marks the error under a marked route, the filter picks the message. Every
+write route is listed with its choice in `common/api/save-places.spec.ts`; a new route fails that
+test until it is put there (recipe: [recipes.md](recipes.md#new-backend-endpoint)). When HA's answer is larger than the app reads (64 MB; 8 MB
 for one automation, script or blueprint, [architecture.md](architecture.md#backend-modules)) it is
 `502 HA_ANSWER_TOO_LARGE` with `params.maxMb` ("Die Antwort von Home Assistant ist zu groß (über
 {maxMb} MB). HomeAce öffnet diesen Ablauf deshalb nicht; bearbeite ihn direkt in Home Assistant.", a
@@ -164,11 +175,21 @@ pattern, at most 1000 characters per name. Answers `ENTRY_NAMES_ALIGNED` with on
   changed there (`NameInFileService`, the writing of a rename). Flows and scenes: the state before was
   kept as a closed version first (also within 10 min after a save in HomeAce), the new name is the next.
 - `same`: nothing differs any more. `kept`: HomeAce may not write that file (package, large number).
+- `noVersion`: the state before could not be kept as a closed version (the version store cannot be
+  written, the stored config cannot be read for it): nothing written, the row says so. Only flows and
+  scenes; a helper keeps no versions and is written as before (its way back is the log line). Renaming
+  (`PATCH /entries/:entityId`) writes also then.
 - `changed`: nothing written, because the entry's name in the registry is not `name` any more (or it
   has none of its own), or its file does not say `alias` any more, or the entry is gone. Name and file
   are both read again right before each single write, not once per request.
 - `failed`: HA refused this one (the next rows still run) or was lost; `notTried`: after a lost HA the rest
   is not tried.
+- `later`: the time of this request was up (`ALIGN_PART_MS`, 20 s since it arrived): the row was not
+  started, nothing of it was read or written, the page sends it again at the head of its next part. The
+  first row of a request always runs and a row in work is finished, so every request gets at least one
+  row further. Why: on a slow Home Assistant one row takes seconds (measured at a fifth of a core: a part
+  of 25 over 60 s, the page stopped waiting while the server wrote on). The clock is a parameter of
+  `AlignNamesService.align`; the unit test moves it, no real time is measured there.
 
 The rows run one after the other, never two files at once; a flow on an own blueprint waits for its lock
 like a rename (Fund 99). HA reloads each written entry: a run in progress ends. Every row that was not
@@ -802,7 +823,15 @@ HA validates it and reloads the flow. For automations the `id` is always set to 
   current config as `base` overwrites it on purpose. **Save guard:** since 0.17.0 the same message ID
   answers a refused save of a scene or of helper, group or template settings, and since 0.17.3 of the
   values of a blueprint automation (Fund 65; its text names the entity, not the kind); there HA answers
-  a save at once, so no 30-s list is needed.
+  a save at once, so no 30-s list is needed. **Not when HA already holds exactly what is sent** (0.17.3,
+  Session 146): an earlier try got through and only its answer was lost (HA dropped away, the page said
+  "… Bitte noch einmal speichern."), so the second save is taken, whatever `base` says. It overwrites
+  nobody's work, and it compares content only, never a live state. One rule for all six save places
+  (`refuseIfChangedInHa` with `sent` in `common/api/save-guard.ts`): a flow as it would be written (with
+  the id the server sets), a scene's devices and values, helper, group and template settings with the
+  sent ones laid over HA's, blueprint values as checked. "Auf Version N umstellen" needs none: its
+  `base` is read right before each try. Tests `common/api/save-guard.spec.ts`, `editor/save-guard.spec.ts`
+  and one case per service.
 - `400 NUMBER_NOT_EXACT` when the config holds a whole number beyond 2^53. Every write of a flow or
   scene config can answer it (save, duplicate, keep more runs, bring back a version or from the trash:
   `HaRestService.post`), deleting too (`prepareDelete`). The flow's answer has `hasUnsafeNumber: true`
@@ -1074,7 +1103,8 @@ The runs HA kept of an automation or script (`trace/list`, then `trace/get` for 
 
 `PUT /api/traces/:entityId/stored` `{ "count": 20 }` (1–50) writes `trace.stored_traces` into the flow's
 config, nothing else (`TRACES_KEPT`); `400 FLOW_NOT_EDITABLE` for flows outside automations.yaml /
-scripts.yaml.
+scripts.yaml. The state before is kept as a version of its own first, also within the ten minutes after
+a save in HomeAce (docs/features/versions.md); the write goes on when that fails.
 
 ## GET /api/messages?lang=de
 

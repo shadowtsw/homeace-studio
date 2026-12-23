@@ -20,13 +20,20 @@ every save and deletes for good), so HomeAce Studio keeps the versions itself. T
 - **Open version:** saves in HomeAce within 10 minutes (`OPEN_VERSION_MS`) join one version; any other
   source closes it. For 15 s after an own save a reload never counts as outside.
 - **The version before a write the user did not edit:** where HomeAce writes an entry on its own (the
-  name of a rename, "Angleichen", "Alle angleichen"; moving a flow onto a blueprint version; the new
-  entity ID of "Verweise anpassen", `rename/flow-reference-writer.ts`, inside the flow's write lock
-  and only when its file names the ID, 0.17.3 Session 154), it first
+  name of a rename, "Angleichen", "Alle angleichen"; moving a flow onto a blueprint version; "Die
+  letzten 20 merken" in the run history, `TracesService.keepRuns`; the new entity ID of "Verweise
+  anpassen", `rename/flow-reference-writer.ts`, inside the flow's write lock and only when its file
+  names the ID, 0.17.3 Session 154), it first
   keeps the current state as a closed version (`keepVersionBefore`, `versions/version-before.ts`), so
   the write stands beside it instead of joining the open version: the way back is the version before,
   also right after a save in HomeAce (0.17.3, Session 151 Fund 1). Nothing is added when the newest
-  version already holds that state.
+  version already holds that state. `keepVersionBefore` answers whether the state is kept as a closed
+  version now (`recordSaved` says whether the versions hold it, a failing `closeOpen` counts as not
+  kept). **A write nobody waits for does not happen without it** (Session 152, question 4): "Angleichen"
+  and "Alle angleichen" answer `noVersion` and write nothing („Nicht angeglichen: Die Version davor ließ
+  sich nicht sichern“). A rename goes on, the user typed that name just now, and so does "Die letzten 20 merken", a click the
+  user made for exactly this; there a failure only costs the version (a warning in the log). Tests
+  `entries/names/name-in-file-version.spec.ts`, `traces/traces-version-before.spec.ts`.
 - **Bringing back** first keeps what HA has now (`keepLatest`, as `outside` when it differs from the
   newest version), so a change no compare has seen yet (within those 15 s, or a reload still settling)
   is never overwritten without a version.

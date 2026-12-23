@@ -11,6 +11,7 @@ import {
 } from "@nestjs/common";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
+import { SavePlace } from "src/common/api/save-place.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { HaUser } from "../preferences/ha-user";
 import { HaUserParam } from "../preferences/ha-user.decorator";
@@ -31,6 +32,7 @@ export class ScenesController {
 
   /** A new, empty scene in scenes.yaml, sorted into a folder if one is given. */
   @Post()
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.flowCreated)
   create(@Body() dto: CreateSceneDto): Promise<{ entityId: string }> {
     return this.sceneCreate.create(dto);
@@ -48,6 +50,7 @@ export class ScenesController {
   }
 
   @Put(":entityId")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.sceneSaved)
   save(
     @HaUserParam() user: HaUser | undefined,

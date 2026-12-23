@@ -52,10 +52,17 @@ export function useFlowDrafts({ flow }: { flow: Readonly<Ref<Flow | null>> }) {
     return { ...flow.value, config: openDraft.value.value };
   });
   const isDirty = computed(() => openDraft.value !== undefined);
+  /**
+   * HA has another config than when the edits started, and not the one they would save: after a
+   * save whose answer was lost (HA away for a moment) HA holds exactly these edits, nobody else
+   * changed anything, and the next save goes through (`refuseIfChangedInHa`, 0.17.3).
+   */
   const hasRemoteChange = computed(() => {
     const draft = openDraft.value;
+    if (draft === undefined || flow.value === null) return false;
 
-    return draft !== undefined && flow.value !== null && !isSameData(draft.base, flow.value.config);
+    const inHaNow = flow.value.config;
+    return !isSameData(draft.base, inHaNow) && !isSameData(draft.value, inHaNow);
   });
   /** Entries with unsaved edits, for the dot in the list. */
   const unsavedIds = computed(() => new Set(Object.keys(drafts.value)));
