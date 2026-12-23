@@ -76,7 +76,6 @@
     "frontend/src/components/entries/list/EntryListHead.vue#style": 168,
     "frontend/src/components/flow/ChipEditorPopover.vue": 307,
     "frontend/src/components/flow/ChipEditorPopover.vue#style": 152,
-    "frontend/src/components/flow/EntityPicker.vue": 201,
     "frontend/src/components/flow/FlowBlockChip.vue#style": 160,
     "frontend/src/components/helpers/groups/GroupMembers.vue": 284,
     "frontend/src/components/helpers/groups/GroupMembers.vue#style": 173,

@@ -12,9 +12,7 @@
         @change="sorting.toggleExcluded(entity.entityId)"
       />
       {{ entity.name }}
-      <code v-if="settings.isTechnicalDetailsVisible" class="bundle-row__id">{{
-        entity.entityId
-      }}</code>
+      <code v-if="isIdShown(entity.entityId)" class="bundle-row__id">{{ entity.entityId }}</code>
       <span v-if="entity === bundle.main && bundle.entities.length > 1" class="bundle-row__tag">
         {{ t("entitySorting.suggestions.main") }}
       </span>
@@ -35,6 +33,7 @@
 import { useI18n } from "vue-i18n";
 
 import { useEntitySortingStore } from "@/stores/entitySortingStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import type { SortingEntity } from "@/types/entitySorting";
 import { entityTarget } from "@/utils/entitySorting/compute";
@@ -48,6 +47,10 @@ const props = defineProps<{
 const { t } = useI18n();
 const sorting = useEntitySortingStore();
 const settings = useSettingsStore();
+const lookups = useLookupsStore();
+/** With "Technische Details", and always for a name another active entity has too (0.17.3). */
+const isIdShown = (entityId: string): boolean =>
+  settings.isTechnicalDetailsVisible || lookups.doubleNameIds.has(entityId);
 
 function ownTargetOf(entity: SortingEntity): string | null {
   return sorting.home

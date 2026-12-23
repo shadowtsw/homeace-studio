@@ -33,6 +33,7 @@
                   :entry-of="entryOf"
                   :gone-hint="goneHint"
                   :is-technical-details-visible="isTechnicalDetailsVisible"
+                  :is-double-name="lookups.doubleNameIds.has(use.entityId)"
                   @open="(id) => emit('open', id)"
                 />
               </template>

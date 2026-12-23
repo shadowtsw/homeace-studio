@@ -66,25 +66,13 @@
             <EntityPickerRow
               v-for="entity in group.entities"
               :key="entity.entityId"
-              :entity="entity"
-              :label="rowLabel({ entity, where: 'card', deviceEntityCounts: deviceCounts })"
-              :is-selected="selected.includes(entity.entityId)"
-              :is-technical-details-visible="isTechnicalDetailsVisible"
+              v-bind="rowProps(entity, 'card')"
               @pick="emit('pick', $event)"
             />
           </div>
           <EntityPickerRow
             v-else
-            :entity="group.entities[0]!"
-            :label="
-              rowLabel({
-                entity: group.entities[0]!,
-                where: 'list',
-                deviceEntityCounts: deviceCounts,
-              })
-            "
-            :is-selected="selected.includes(group.entities[0]!.entityId)"
-            :is-technical-details-visible="isTechnicalDetailsVisible"
+            v-bind="rowProps(group.entities[0]!)"
             @pick="emit('pick', $event)"
           />
         </template>
@@ -100,11 +88,8 @@
         <EntityPickerRow
           v-for="entity in results.slice(0, MAX_ROWS)"
           :key="entity.entityId"
-          :entity="entity"
-          :label="rowLabel({ entity, where: 'list', deviceEntityCounts: deviceCounts })"
+          v-bind="rowProps(entity)"
           :place="entity.areaName ?? t('picker.noArea')"
-          :is-selected="selected.includes(entity.entityId)"
-          :is-technical-details-visible="isTechnicalDetailsVisible"
           @pick="emit('pick', $event)"
         />
         <p v-if="results.length > MAX_ROWS" class="entity-picker__empty">
@@ -121,11 +106,8 @@
           <EntityPickerRow
             v-for="entity in suggested"
             :key="entity.entityId"
-            :entity="entity"
-            :label="rowLabel({ entity, where: 'list', deviceEntityCounts: deviceCounts })"
+            v-bind="rowProps(entity)"
             :place="entity.areaName ?? t('picker.noArea')"
-            :is-selected="selected.includes(entity.entityId)"
-            :is-technical-details-visible="isTechnicalDetailsVisible"
             @pick="emit('pick', $event)"
           />
         </template>
@@ -140,6 +122,7 @@ import { onMounted, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useEntityPicker } from "@/composables/flow/useEntityPicker";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityOption } from "@/types/editor";
 import { rowLabel } from "@/utils/entities/entityPicker";
 
@@ -174,6 +157,7 @@ const emit = defineEmits<{
 const MAX_ROWS = 60;
 
 const { t } = useI18n();
+const lookups = useLookupsStore();
 const searchInput = useTemplateRef("searchInput");
 const query = ref("");
 const {
@@ -195,6 +179,20 @@ const {
   toggleCriterion,
   resetCriteria,
 } = useEntityPicker({ picker: props, query });
+
+/**
+ * What every row gets: its label by where it stands (inside a device card only the function), and
+ * whether another entity of the home has its full name, so the row shows its ID (0.17.3).
+ */
+function rowProps(entity: EntityOption, where: "card" | "list" = "list") {
+  return {
+    entity,
+    label: rowLabel({ entity, where, deviceEntityCounts: deviceCounts.value }),
+    isSelected: props.selected.includes(entity.entityId),
+    isTechnicalDetailsVisible: props.isTechnicalDetailsVisible,
+    isDoubleName: lookups.doubleNameIds.has(entity.entityId),
+  };
+}
 
 onMounted(() => searchInput.value?.focus({ preventScroll: true }));
 </script>

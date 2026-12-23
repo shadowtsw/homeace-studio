@@ -18,9 +18,9 @@
 
       <span class="dep-use__main">
         <b>{{ label }}</b>
-        <small v-if="sub || isTechnicalDetailsVisible">
-          {{ sub }}<template v-if="sub && isTechnicalDetailsVisible"> · </template>
-          <span v-if="isTechnicalDetailsVisible" class="mono">{{ use.entityId }}</span>
+        <small v-if="sub || isIdShown">
+          {{ sub }}<template v-if="sub && isIdShown"> · </template>
+          <span v-if="isIdShown" class="mono">{{ use.entityId }}</span>
         </small>
       </span>
 
@@ -80,6 +80,8 @@ const props = defineProps<{
   /** What to do when it no longer exists; depends on the kind of the open entry. */
   goneHint: string;
   isTechnicalDetailsVisible: boolean;
+  /** Another active entity has the same full name: the ID tells them apart (0.17.3). */
+  isDoubleName: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -89,6 +91,8 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const currentStateText = useCurrentStateText();
 const isOpen = ref(false);
+/** The ID in the second line: with "Technische Details", and always for a name another one has too. */
+const isIdShown = computed(() => props.isTechnicalDetailsVisible || props.isDoubleName);
 
 const icon = computed(
   () => DOMAIN_ICON[props.use.entityId.split(".")[0] ?? ""] ?? FALLBACK_DOMAIN_ICON,

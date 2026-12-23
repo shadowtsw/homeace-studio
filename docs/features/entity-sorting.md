@@ -120,7 +120,8 @@ texts; reasons come back as data (`SortingReason`) and are written by the UI.
   A group opens and closes with the arrow button in its head (`.group-card__chevron`, Tab then
   Enter or Space), which tells screen readers its state with `aria-expanded`; a click on the rest of
   the head does the same for the mouse. Only the first group starts open.
-- Entity IDs only with "Technische Details" on.
+- Entity IDs only with "Technische Details" on; the entities of a bundle that share their full name with
+  another active entity show theirs always (0.17.3, `SortingBundleEntities`, `lookupsStore.doubleNameIds`).
 - Filters start with "Regel" + "sicher" (what is pre-ticked). **Ticked rows always show**, whatever the filter; filters only add the rest, so everything that is applied is in sight. Empty sections hide; with nothing left, a hint offers "wahrscheinlich" or all.
 - Rule stats also say when entries (automations, scripts, scenes, helpers) or already sorted entities match (`ruleSideHits`): a rule aimed at a helper otherwise silently catches nothing (owner, test9).
 - Rules, turned-down folders and kept-out bundles are saved right away (`PUT /memory`); ticks are not.

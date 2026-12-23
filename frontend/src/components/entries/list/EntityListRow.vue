@@ -62,7 +62,9 @@
         >
           {{ checkBlocked.shown.value }}
         </span>
-        <span v-else-if="isTechnicalDetailsVisible" class="mono">{{ entity.entityId }}</span>
+        <span v-else-if="isTechnicalDetailsVisible || isDoubleName" class="mono">
+          {{ entity.entityId }}
+        </span>
         <span v-else>{{ subtitle }}</span>
       </template>
     </ThingFace>
@@ -98,6 +100,8 @@ import EntityListRowName from "./EntityListRowName.vue";
 const props = defineProps<{
   entity: EntityOption;
   isTechnicalDetailsVisible: boolean;
+  /** Another active entity has the same full name: the ID stands in the second line (0.17.3). */
+  isDoubleName: boolean;
   /** In the area view the area is the list itself, so the row leaves it out. */
   isAreaShown: boolean;
   isChecked: boolean;

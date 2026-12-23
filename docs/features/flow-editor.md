@@ -31,6 +31,7 @@ saves the whole config back to HA. No YAML in the UI.
 | Icons | `utils/flow/blockIcons.ts` |
 | Changing the config | `utils/flow/configPath.ts` (`parsePath`, `setAtPath`, `getAtPath`), `utils/flow/flowChanges.ts` (`applyFlowChange`) |
 | Red chips for entities the check-up found gone | `utils/flow/markGoneChips.ts` |
+| The entity ID after a name that two active entities share (0.17.3) | `utils/flow/toDisplayFlow/sameNames.ts` (`withSameNames`, run by `toDisplayFlow` with `doubleNameIds`), in a formula read as words `utils/flow/markFormulaChips.ts`; drawn by `components/common/SameNameId.vue` in `FlowBlockChip.vue` and `FlowChipFormula.vue`; rows of the picker: `EntityPicker.vue` (`rowProps`) |
 | States in HA's words, and the state a typed word stands for | `utils/flow/stateWords.ts`; in components `composables/texts/useStateText.ts`, `useStateWords.ts` |
 | What an entity is right now, in lists: word, value with unit, moment ("Heute, 23:28"); an event entity what came and when ("2_short_release · Heute, 23:47", the kind in HA's word where HA has one, finding 11) | `composables/texts/useCurrentStateText.ts` (callers: entity list row, entity details, entity picker, "Abhängigkeiten"; all pass the whole `EntityOption`), `useToday.ts`, `utils/momentText.ts` |
 | State suggestions for "to" / "state" fields | `utils/flow/stateSuggestions.ts` |
@@ -116,6 +117,22 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   are. The eight every entity can have ("Symbol", "Geräteklasse" …) HA's own UI names, so they are in our
   locales; a name nobody has is made of the attribute as HA does it ("Next rising"). They are chosen from
   those the entities have right now (`GET /api/entities/attributes`), without those HA's editor leaves out.
+- **Same name twice (0.17.3):** when two active entities have the same full name, a chip that names one of
+  them shows its entity ID small and grey after the name, also without "Technische Details"; in an entity
+  list each such name gets its own. `toDisplayFlow` takes `doubleNameIds` (`lookupsStore`, every caller
+  passes it: the flow view, a recipe's flow and the own steps of its places through
+  `useFlowDisplayOptions`) and marks the chips in one pass at the end (`withSameNames`): every chip whose
+  editor picks entities by name (an entity, the value of an entity as a limit, a helper as a time, a field
+  of an action with an entity selector) gets `sameNameId`, a list `itemIds` beside `items` (null where a
+  name stands alone). **The ID never goes into `text`:** folded lines, the sentences of "Ausgelöst durch"
+  and the ID a trigger is given read the text, and would change with it. Without double names no chip has
+  these fields and the flow is the same as before. A formula read as words ("Wert von …") gets the ID in
+  `FormulaLook.sameNameId`. Not covered: a device block (the name is part of HA's sentence in the title),
+  a field with several entities shown as one text, `target.exclude`, and a place of a blueprint ingredient
+  (it shows the tile's text). The entity picker shows the ID in the second line of such rows
+  ([../ui/layout.md](../ui/layout.md#consistency), "Same name twice"). The picker labels an entity that is
+  alone on its device by the device (`rowLabel`), so such a row can carry the ID although its label there
+  looks unique: what counts is the full name, and the ID ties the row to the chip (click case 174).
 - **Targets:** entities and areas are editable chips, devices, floors (`floor_id`) and labels
   (`label_id`) show by name only, and `target.exclude` (what HA leaves out, same keys as the target)
   is one read-only chip "ohne …". Floor and label names come from `lookupsStore` as `TargetNames`

@@ -59,7 +59,7 @@
           >
             {{ checkBlocked.shown.value }}
           </span>
-          <span v-else-if="isTechnicalDetailsVisible" class="mono">
+          <span v-else-if="isTechnicalDetailsVisible || isDoubleName" class="mono">
             {{ entry.entityId }}
           </span>
           <span v-else>{{ subtitle }}</span>
@@ -158,6 +158,8 @@ function check(event: MouseEvent): void {
 }
 
 const isOff = computed(() => props.entry.isDisabled || props.entry.state === STATE_OFF);
+/** Another active entity has its name: the ID in the second line tells them apart (0.17.3). */
+const isDoubleName = computed(() => lookups.doubleNameIds.has(props.entry.entityId));
 const openGroup = useOpenGroup();
 /** While a group is open: why this entry cannot join it (pale like an entry that is off). */
 const misfitHint = computed(() =>

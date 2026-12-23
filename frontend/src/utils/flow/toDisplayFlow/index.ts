@@ -20,6 +20,7 @@ import {
   type FlowTexts,
   type TargetNames,
 } from "./context";
+import { withSameNames } from "./sameNames";
 import { withTriggerIds } from "./triggerIds";
 import { conditionBlocks, flatTriggerConfigs, triggerBlocks } from "./triggers";
 
@@ -28,6 +29,7 @@ export type { TriggerIdTexts } from "./triggerIds";
 export { deviceDomainsIn } from "./devices";
 
 const NO_TARGET_NAMES: TargetNames = { floors: {}, labels: {} };
+const NO_DOUBLE_NAMES: ReadonlySet<string> = new Set();
 
 /** What HA does when the config has no `mode`. */
 const DEFAULT_MODE = "single";
@@ -53,6 +55,11 @@ export type ToDisplayFlowOptions = {
   ownAsks?: OwnAsk[];
   /** A recipe's marker of an ingredient (`recipeDisplayFlow`); nothing is one elsewhere. */
   isPlace?: (value: unknown) => boolean;
+  /**
+   * The entities whose full name another one has too (`lookupsStore.doubleNameIds`): their chips
+   * carry the ID beside the name (0.17.3). Without it no chip does.
+   */
+  doubleNameIds?: ReadonlySet<string>;
 };
 
 /**
@@ -75,6 +82,7 @@ export function toDisplayFlow({
   ownStepsElsewhere = [],
   ownAsks,
   isPlace = () => false,
+  doubleNameIds = NO_DOUBLE_NAMES,
 }: ToDisplayFlowOptions): DisplayFlow {
   const config = flow.config;
   const mode = asText(config.mode) ?? DEFAULT_MODE;
@@ -108,13 +116,14 @@ export function toDisplayFlow({
   if (flow.kind === "script") {
     const sequence = addTarget({ section: "action", path: "sequence" });
 
-    return {
+    const script = {
       mode,
       triggers: [],
       conditions: [],
       actions: actionBlocks({ value: config.sequence, path: "sequence", context }),
       add: { triggers: sequence, conditions: sequence, actions: sequence },
     };
+    return withSameNames(script, doubleNameIds);
   }
 
   const blocks = {
@@ -133,7 +142,9 @@ export function toDisplayFlow({
           ownStepsElsewhere,
           ...(ownAsks && { ownAsks }),
         };
-  const parts = use ? withTriggerIds({ parts: blocks, texts, use }) : blocks;
+  const withIds = use ? withTriggerIds({ parts: blocks, texts, use }) : blocks;
+  // After everything that reads the chips' texts: the IDs of same names stand in fields of their own
+  const parts = withSameNames(withIds, doubleNameIds);
 
   return {
     mode,

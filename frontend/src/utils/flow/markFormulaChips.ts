@@ -23,10 +23,17 @@ type LookOptions = {
   /** What HA has; null while the entity list is not loaded (then nothing turns red). */
   known: KnownEntities | null;
   names: Readonly<Record<string, string>>;
+  /** Entities whose full name another one has too: a pattern that names one carries its ID. */
+  doubleNameIds?: ReadonlySet<string>;
 };
 
 /** How the chip of a formula reads. */
-export function formulaLookOf({ text, known, names }: LookOptions & { text: string }): FormulaLook {
+export function formulaLookOf({
+  text,
+  known,
+  names,
+  doubleNameIds,
+}: LookOptions & { text: string }): FormulaLook {
   const hasUnknown = known !== null && unknownEntityIdsIn({ text, known }).length > 0;
   const pattern = readFormula(text);
 
@@ -34,7 +41,8 @@ export function formulaLookOf({ text, known, names }: LookOptions & { text: stri
 
   const name = names[pattern.entityId] ?? pattern.entityId;
   const kind = pattern.kind === "value" ? "value" : pattern.state;
-  return { kind, name, hasUnknown };
+  const sameName = doubleNameIds?.has(pattern.entityId) ? { sameNameId: pattern.entityId } : {};
+  return { kind, name, hasUnknown, ...sameName };
 }
 
 function markChip({ chip, ...options }: LookOptions & { chip: BlockChip }): BlockChip {

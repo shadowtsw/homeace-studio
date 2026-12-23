@@ -77,7 +77,7 @@ index feeds the derived [areas](areas.md), the rename references and the disable
 | What | File |
 | --- | --- |
 | Index, `GET /api/dependencies/:entityId` | `backend/src/dependencies/dependency-analysis.ts`, `dependencies.service.ts`, `dependencies.controller.ts` |
-| Tab: uses by role with device names and live state, "+2 weitere", used by | `frontend/src/components/dependencies/DependencyView.vue`, `DependencyUseRow.vue`, `DependencyUserRow.vue` (also in the delete dialog) |
+| Tab: uses by role with device names and live state, "+2 weitere", used by; the entity ID in the second line of a use with "Technische Details" or when another active entity has its full name (0.17.3, `isDoubleName` from `lookupsStore.doubleNameIds`) | `frontend/src/components/dependencies/DependencyView.vue`, `DependencyUseRow.vue`, `DependencyUserRow.vue` (also in the delete dialog) |
 | "Nicht gelesen: …" under every list of users | `frontend/src/components/dependencies/UnreadFlowsHint.vue`; `backend/src/snapshot/unread-flows.ts` |
 | Store (loads with the open entry, refreshes after live changes) | `frontend/src/stores/dependenciesStore.ts`, `services/dependenciesService.ts` |
 
