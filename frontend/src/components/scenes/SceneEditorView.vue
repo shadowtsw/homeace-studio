@@ -53,9 +53,9 @@
           'scene-editor__list--drop-over': entityDrop.isDropOver.value,
         }"
       >
-        <!-- Steps aside while the chip at the pointer says the same -->
+        <!-- Only under the pointer; the card at the pointer says the same words in the same colour -->
         <span
-          v-if="entityDrop.sign.value && !entityDrop.isPointerOver.value"
+          v-if="entityDrop.sign.value && entityDrop.isPointerOver.value"
           class="scene-editor__drop-sign"
           :class="{ 'scene-editor__drop-sign--no': !entityDrop.sign.value.isOk }"
         >
@@ -200,14 +200,15 @@ const {
 
 /* While an entity is dragged: the list lights up, or steps back with the reason. */
 .scene-editor__list--drop-ok {
-  outline: 2px dashed var(--kind-scene);
+  outline: 1px dashed color-mix(in srgb, var(--kind-scene) var(--drop-fit-share), transparent);
   outline-offset: 6px;
   border-radius: 12px;
 }
 
 .scene-editor__list--drop-over {
-  outline-style: solid;
-  background: var(--kind-scene-soft);
+  outline: 2px solid var(--kind-scene);
+  background: color-mix(in srgb, var(--kind-scene) var(--drop-here-tint), transparent);
+  box-shadow: var(--drop-here-shadow);
 }
 
 .scene-editor__list--drop-no > .scene-row {

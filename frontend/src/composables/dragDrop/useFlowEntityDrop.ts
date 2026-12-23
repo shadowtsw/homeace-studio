@@ -85,7 +85,7 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
 
   /** The list under the pointer while dragging; the template marks it. */
   const hoverKey = ref<string | null>(null);
-  /** The section whose words the chip at the pointer shows: its own sign steps aside. */
+  /** The section under the pointer: only it shows a sign, with the card's words (`DropSign` of the card). */
   const chipSection = ref<BlockSection | null>(null);
 
   function fits({ entity, target }: { entity: EntityOption; target: DropTarget }): boolean {
@@ -172,7 +172,7 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
   /**
    * Plain entities and entries (helpers, scripts …) alike. Over a list that takes it the chip says
    * what happens; elsewhere in a section it says in grey why not. Over the head of a section that
-   * takes it, the section's own sign speaks.
+   * takes it, nothing is said. The section under the pointer shows the card's words and colour.
    */
   const zone: DropZone = {
     // Its sections light up from the start (FlowView, SlotLane); the place as a whole says the same

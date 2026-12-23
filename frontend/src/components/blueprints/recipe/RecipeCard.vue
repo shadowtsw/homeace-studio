@@ -403,14 +403,15 @@ function sectionName(key: string): string {
 
 /* While a place is dragged (0.17): fitting groups light up, the others step back */
 .recipe-card__group.is-drop-ok {
-  outline: 2px dashed var(--accent);
+  outline: 1px dashed color-mix(in srgb, var(--accent) var(--drop-fit-share), transparent);
   outline-offset: 4px;
   border-radius: 10px;
 }
 
 .recipe-card__group.is-drop-over {
-  outline-style: solid;
-  background: var(--accent-soft);
+  outline: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) var(--drop-here-tint), transparent);
+  box-shadow: var(--drop-here-shadow);
 }
 
 .recipe-card__group.is-drop-no {
@@ -419,13 +420,14 @@ function sectionName(key: string): string {
 
 /* Filling in: a row of the list dragged onto a tile (0.17-Fund 2), like the groups above */
 .recipe-card__tiles > .is-drop-ok {
-  outline: 2px dashed var(--accent);
+  outline: 1px dashed color-mix(in srgb, var(--accent) var(--drop-fit-share), transparent);
   outline-offset: 2px;
 }
 
 .recipe-card__tiles > .is-drop-over {
-  outline-style: solid;
-  background: var(--accent-soft);
+  outline: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) var(--drop-here-tint), var(--surface));
+  box-shadow: var(--drop-here-shadow);
 }
 
 .recipe-card__tiles > .is-drop-no {

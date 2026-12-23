@@ -173,16 +173,20 @@ describe("dropping an entity into a list of another kind (F20)", () => {
     start(motion);
     await wrapper.vm.$nextTick();
 
-    // The section is not dimmed: something inside takes it, and that is marked
+    // The section is not dimmed: something inside takes it, and that is marked; no sign yet, only the
+    // section under the pointer shows one
     expect(sign("then").classes()).toContain("flow-view__section--drop-inside");
-    expect(signText("then")).toBe(de.flow.drop.sign.inside);
+    expect(sign("then").find(".flow-view__drop-sign").exists()).toBe(false);
     expect(branch("Wenn").classes()).toContain("flow-block__branch--open");
     expect(branch("Dann").classes()).not.toContain("flow-block__branch--open");
 
-    // Over "Dann" the chip says in grey why, and only it: the section's sign steps aside
+    // Over "Dann" the chip says in grey why, and the section under the pointer says the same words
     expect(await over(branch("Dann"))).toBe(false);
     expect(session.status.value).toMatchObject({ text: de.flow.drop.sign.inside, isOk: false });
-    expect(sign("then").find(".flow-view__drop-sign").exists()).toBe(false);
+    expect(signText("then")).toBe(de.flow.drop.sign.inside);
+    // Same words, same colour: grey with the no-symbol, like the card (not "coloured = fits here")
+    const sectionSign = () => sign("then").find(".flow-view__drop-sign");
+    expect(sectionSign().classes()).toContain("flow-view__drop-sign--no");
 
     expect(await over(branch("Wenn"))).toBe(true);
     expect(branch("Wenn").classes()).toContain("flow-block__branch--drop");
@@ -190,11 +194,14 @@ describe("dropping an entity into a list of another kind (F20)", () => {
     expect(sign("then").classes()).not.toContain("flow-view__section--drop-ok");
     expect(session.status.value).toMatchObject({ isOk: true, isSingle: true });
     expect(session.status.value?.text).toContain("neue Bedingung in „Wenn“");
+    // Over the open branch the card and the section sign agree: coloured, the same words
+    expect(signText("then")).toBe(session.status.value?.text);
+    expect(sectionSign().classes()).not.toContain("flow-view__drop-sign--no");
 
-    // Back over the mode bar, outside any section: the sign is back with the same words
+    // Back over the mode bar, outside any section: no section shows a sign
     await over(wrapper.find(".flow-view__bar"));
     expect(session.status.value).toBeNull();
-    expect(signText("then")).toBe(de.flow.drop.sign.inside);
+    expect(sign("then").find(".flow-view__drop-sign").exists()).toBe(false);
 
     await drop(branch("Wenn"));
     await pick("Keine Bewegung");
@@ -223,7 +230,12 @@ describe("dropping an entity into a list of another kind (F20)", () => {
     start(motion);
     await wrapper.vm.$nextTick();
 
+    // No sign on the way, not even "does not fit here": only under the pointer
     expect(sign("then").classes()).toContain("flow-view__section--drop-no");
+    expect(sign("then").find(".flow-view__drop-sign").exists()).toBe(false);
+
+    session.overElement(sign("then").find(".flow-view__blocks").element, 0, 0);
+    await wrapper.vm.$nextTick();
     expect(signText("then")).toBe(de.flow.drop.why.sensor);
   });
 

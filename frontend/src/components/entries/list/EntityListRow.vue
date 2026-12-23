@@ -208,7 +208,8 @@ function press(event: PointerEvent): void {
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 6px 10px 6px 12px;
+  margin-top: 2px;
+  padding: 5px 10px 5px 12px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: none;

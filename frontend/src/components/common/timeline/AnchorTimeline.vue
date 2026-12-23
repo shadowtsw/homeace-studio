@@ -261,25 +261,25 @@ defineExpose({ focusItem });
   transition: opacity 0.12s;
 }
 
-/* Dragging lights the rows like every drop area: fitting ones dashed, the one under the pointer
-   solid, the others step back; grey when it cannot be let go */
-.timeline--dragging .timeline__track {
+.timeline--dragging .timeline__row:not(.timeline__row--fit, .timeline__row--under) .timeline__track {
   opacity: 0.45;
 }
 
 .timeline--dragging .timeline__row--fit .timeline__track {
-  opacity: 1;
-  outline: 1.5px dashed var(--accent);
+  outline: 1px dashed color-mix(in srgb, var(--accent) var(--drop-fit-share), transparent);
 }
 
 .timeline--dragging .timeline__row--under .timeline__track {
-  opacity: 1;
   outline: 2px solid var(--accent);
+  background-color: color-mix(in srgb, var(--accent) var(--drop-here-tint), var(--surface-2));
+  box-shadow: var(--drop-here-shadow);
 }
 
 .timeline--refused .timeline__row--fit .timeline__track,
 .timeline--refused .timeline__row--under .timeline__track {
   outline-color: var(--faint);
+  background-color: var(--surface-2);
+  box-shadow: none;
 }
 
 .timeline__item {

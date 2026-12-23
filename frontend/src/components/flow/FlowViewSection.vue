@@ -7,14 +7,14 @@
     <div class="flow-view__head">
       <span class="flow-view__keyword">{{ section.title }}</span>
       <small>{{ section.hint }}</small>
-      <!-- Steps aside while the chip at the pointer says the same -->
+      <!-- Only the section under the pointer shows a sign: the words and colour of the card at the pointer -->
       <span
-        v-if="dropSign && !isSignOnChip"
+        v-if="pointerSign"
         class="flow-view__drop-sign"
-        :class="{ 'flow-view__drop-sign--no': !dropSign.isOk }"
+        :class="{ 'flow-view__drop-sign--no': !pointerSign.isOk }"
       >
-        <span class="mdi" :class="dropSign.isOk ? 'mdi-plus-circle-outline' : 'mdi-cancel'" />{{
-          dropSign.text
+        <span class="mdi" :class="pointerSign.isOk ? 'mdi-plus-circle-outline' : 'mdi-cancel'" />{{
+          pointerSign.text
         }}
       </span>
     </div>
@@ -47,10 +47,10 @@ import { dropClass } from "./flowEditing";
 /** One section of a flow ("Wenn", "Und nur wenn", "Dann" or a script's sequence) with its blocks. */
 defineProps<{
   section: FlowSection;
-  /** The sign it shows while an entity is dragged over the flow; null otherwise. */
+  /** The look of the section while something is dragged over the flow; null otherwise. */
   dropSign: DropSign | null | undefined;
-  /** The chip at the pointer already names this section, so the section's own sign steps aside. */
-  isSignOnChip: boolean;
+  /** The card at the pointer when the pointer is over this section (its words and colour); else null. */
+  pointerSign: DropSign | null;
   /** The list a dragged entity or block would land in is this one. */
   isDropHere: boolean;
   isTechnicalDetailsVisible: boolean;
@@ -78,17 +78,18 @@ defineProps<{
   --section-soft: var(--flow-if-soft);
 }
 
-/* While an entity is dragged: fitting sections light up, the others step back. */
+/* While an entity is dragged: fitting sections light up finely dashed, the one under the pointer gets
+   frame, tint and shadow (shared numbers in styles/dropTarget.css), the others step back. */
 .flow-view__section--drop-ok > .flow-view__blocks {
-  outline: 2px dashed var(--section-color);
+  outline: 1px dashed color-mix(in srgb, var(--section-color) var(--drop-fit-share), transparent);
   outline-offset: 6px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--section-soft) 60%, transparent);
 }
 
 .flow-view__section--drop-ok > .flow-view__blocks--drop {
-  outline-style: solid;
-  background: var(--section-soft);
+  outline: 2px solid var(--section-color);
+  background: color-mix(in srgb, var(--section-color) var(--drop-here-tint), transparent);
+  box-shadow: var(--drop-here-shadow);
 }
 
 .flow-view__section--drop-no > .flow-view__blocks {

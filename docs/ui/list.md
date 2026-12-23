@@ -143,6 +143,8 @@ the list:
 
 ## Rows and selection
 
+- **Air between rows (0.17.3):** entry and entity rows have 2 px between them (`margin-top: 2px`, 1 px less padding above and below), so ticked rows do not touch; the total height of a row stays.
+
 - **Ticking:** the checkbox ticks one row, shift-click ticks a range from the last clicked row (taking the
   clicked row's new state, so it can untick a range too). "Alle" ticks the visible rows. Only registry
   entries can be ticked or dragged (`isInRegistry`). The bulk bar offers move, set area, "Label" and take
