@@ -817,6 +817,23 @@ have nothing to check (`noCondition`).
   follows whether the ID is HomeAce's or the user's and whether a formula keeps the ID; it moves
   nothing for an ID another trigger shares, a trigger without ID, several entities, other
   conditions, checks inside "und"/"oder", a Wenn / Dann that also asks for another ID, or choose.
+- **… and the value** (0.17.3, Session 108 finding 12, owner: "ja, nur der Wert"): every other
+  trigger got its ID from "Ausgelöst durch" as "<name> · <value>" (`triggerIdPicks`: "Flur Bewegung ·
+  on", "Bad · above 20", "time · 07:00:00"). Changing what it waits for ("zu Aus") renames the ID in
+  the same step ("Flur Bewegung · off") with every `condition: trigger` that asks for it, as above:
+  `valueRenameOf` (`utils/flow/triggerIdValueFollow.ts`), tried by `applyEditorChange` when
+  `renameOf` has nothing (an "Ereignis empfangen" stays with `renameOf`). The value part is
+  `valuePart` of `triggerIdChoices.ts`, before and after; the trigger is the shortest place on the
+  change's path with `trigger` or `platform` (`triggerPathOf`, shared with `eventTriggerPath`; a
+  list of triggers in the list goes one step deeper). **Only the value follows:** the name part
+  stays as it stands, also when the trigger has another entity by now. The same locks as kind and
+  device (`renameTo`, one function for both): an ID the user chose (it does not end in " · <old
+  value>", " 2" … allowed), an ID another trigger shares, a flow where a formula may read the ID,
+  never onto an ID a check asks for (then " 2"); going back gives the same config. It stays too for
+  a kind that changed, a value that is a formula, a blueprint's `!input`, several values or none
+  (`valuePart` gives null), and when the user changes the ID in the same step. Only the config
+  counts, never a state of the home. The new ID shows in the trigger's quiet chip „ID „…““; unlike
+  "Ereignis empfangen" no line says why an ID kept an old value (a formula reads it).
 - **Also often used** (`isCommon`, triggers only): where a menu opens anyway, up to three more come below
   the obvious ones under a heading: "Zustand ändert sich" (any real change), a state that lasts five
   minutes (no motion, open, on, away, above), and "nicht erreichbar" for five minutes, only for something

@@ -71,7 +71,7 @@ function valueText(value: unknown): string | null {
 }
 
 /** What the trigger waits for, as HA writes it: "on", "07:00:00", "sunset", "above 20". */
-function valuePart(raw: Record<string, unknown>, kind: string): string | null {
+export function valuePart(raw: Record<string, unknown>, kind: string): string | null {
   const fields = fieldsOf(raw);
   if (kind === "numeric_state") {
     const limits = LIMITS.flatMap((limit) => {
