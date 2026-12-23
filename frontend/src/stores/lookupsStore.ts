@@ -5,6 +5,7 @@ import { fetchEntities } from "@/services/editorService";
 import { fetchAreas, fetchFloors, fetchLabels, fetchTags } from "@/services/lookupsService";
 import type { EntityOption } from "@/types/editor";
 import type { Area, Floor, Label, Tag } from "@/types/entry";
+import { doubleNameIdsOf } from "@/utils/entities/doubleNames";
 import { withEntryFolders } from "@/utils/entries/entryFolders";
 import { withEntryNames } from "@/utils/entries/entryNames";
 import { hasUnknownEntry } from "@/utils/entries/unknownEntries";
@@ -28,6 +29,14 @@ export const useLookupsStore = defineStore("lookups", () => {
   );
   /** Disabled entities of the registry (no state): only the list and their details show them. */
   const disabledEntities = ref<EntityOption[]>([]);
+
+  /**
+   * The entities whose full name another active one has too: their ID stands with the name wherever
+   * it shows, also without "Technische Details" (0.17.3). Disabled ones do not count, HA offers them
+   * nowhere. Computed once for all; rows and chips only ask `has`. A new value of an entity
+   * (`applyStates`) leaves it alone, a new name or list computes it again.
+   */
+  const doubleNameIds = computed(() => doubleNameIdsOf(entities.value));
 
   /**
    * Entry ID → the name the list has (finding 10): wins over every other name list, also over the
@@ -188,6 +197,7 @@ export const useLookupsStore = defineStore("lookups", () => {
     tags,
     entities,
     disabledEntities,
+    doubleNameIds,
     entityNames,
     entitiesWithFolders,
     entryNames,

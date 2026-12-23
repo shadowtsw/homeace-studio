@@ -71,6 +71,7 @@
           :value="draft[id] ?? {}"
           :is-trying="preview.trying.has(id)"
           :is-technical-details-visible="isTechnicalDetailsVisible"
+          :is-double-name="lookups.doubleNameIds.has(id)"
           :temperature-unit="view?.temperatureUnit"
           @change="(value) => change({ id, value })"
           @try="preview.tryDevice(id)"
@@ -115,6 +116,7 @@ import { useI18n } from "vue-i18n";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSceneEditor } from "@/composables/scenes/useSceneEditor";
 import type { Entry } from "@/types/entry";
 
@@ -128,6 +130,8 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const busy = useBusyStore();
+/** Two devices of the scene with one name: their rows show the entity ID (0.17.3). */
+const lookups = useLookupsStore();
 
 const {
   view,

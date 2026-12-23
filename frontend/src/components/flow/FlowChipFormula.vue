@@ -2,7 +2,9 @@
   <!-- A simple pattern in words, any other formula as it is written -->
   <template v-if="words">
     <span v-if="words.before" class="flow-block-chip__word">{{ words.before }}</span>
-    <span class="flow-block-chip__ref">{{ look.name }}</span>
+    <span class="flow-block-chip__ref">
+      {{ look.name }}<SameNameId :entity-id="look.sameNameId" />
+    </span>
     <span v-if="words.after" class="flow-block-chip__word">{{ words.after }}</span>
   </template>
   <template v-else>
@@ -18,6 +20,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import SameNameId from "@/components/common/SameNameId.vue";
 import type { FormulaLook } from "@/types/editor";
 
 /** A formula inside a chip of a block (#7): words for a simple pattern, else the formula. */

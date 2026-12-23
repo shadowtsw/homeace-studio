@@ -16,7 +16,7 @@ afterwards.
 | "Vorschau", "Ausprobieren", live edits, restore on leaving and `pagehide` | `frontend/src/composables/scenes/useScenePreview.ts` |
 | Automatic saving and "Alles rückgängig" | `frontend/src/composables/scenes/useSceneAutoSave.ts` |
 | Dropping a plain entity from the list onto the devices | `frontend/src/composables/scenes/useSceneEntityDrop.ts`, what fits: `sceneMisfit` in `utils/flow/entityBlocks.ts` |
-| Controls of one device (on/off, brightness, white tone, color, position, temperature, …) | `frontend/src/components/scenes/SceneDeviceRow.vue`; lights in `SceneLightControls.vue`, the ⋮ menu in `SceneRowMenu.vue`, shared row styles in `sceneRowLines.css`, texts in `composables/texts/useSceneTexts.ts` |
+| Controls of one device (on/off, brightness, white tone, color, position, temperature, …); its entity ID after "Jetzt: …" with "Technische Details" or when another active entity has its full name (0.17.3, `isDoubleName`, asked by `SceneEditorView`) | `frontend/src/components/scenes/SceneDeviceRow.vue`; lights in `SceneLightControls.vue`, the ⋮ menu in `SceneRowMenu.vue`, shared row styles in `sceneRowLines.css`, texts in `composables/texts/useSceneTexts.ts` |
 | HA attributes ↔ controls, light capabilities, presets, "extras" the editor cannot show | `frontend/src/utils/sceneValues/` (`controls.ts`: `readControls`, `writeControls`, `lightCaps`; `extras.ts`: `extrasOf`; `lightTones.ts`: presets and tones; `climate.ts`) |
 | API calls, `sendBeacon` restore | `frontend/src/services/scenesService.ts` |
 | Endpoints `/api/scenes` | `backend/src/scenes/scenes.controller.ts` |

@@ -9,6 +9,7 @@ import de from "@/locales/de";
 import type { Dependencies } from "@/services/dependenciesService";
 import { fetchEntityProperties } from "@/services/entitiesService";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityOption } from "@/types/editor";
 import type { EntityProperties } from "@/types/entity";
 
@@ -118,5 +119,21 @@ describe("EntityDetail: the folder link under the title (Fund 107)", () => {
     await wrapper.find("[data-folder-link]").trigger("click");
     expect(wrapper.find("[data-folder-link]").text()).toBe("Haus / Küche");
     expect(wrapper.emitted("showFolder")).toEqual([["Haus/Küche"]]);
+  });
+});
+
+describe("EntityDetail: same name twice (0.17.3)", () => {
+  const named = (entityId: string, name: string): EntityOption => ({ ...entityOf(entityId), name });
+  const idLine = (entityId: string) => mountDetail(entityId).find(".entity-detail__entity-id");
+
+  it("shows the ID under the title without technical details, only for a double name", () => {
+    useLookupsStore().entities = [
+      named("sensor.mitte_temperatur", "Thermostat Mitte Temperatur"),
+      named("sensor.mitte_temperatur_2", "Thermostat Mitte Temperatur"),
+      named("sensor.mitte_batterie", "Thermostat Mitte Batterie"),
+    ];
+
+    expect(idLine("sensor.mitte_temperatur_2").text()).toBe("sensor.mitte_temperatur_2");
+    expect(idLine("sensor.mitte_batterie").exists()).toBe(false);
   });
 });

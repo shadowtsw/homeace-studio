@@ -14,7 +14,7 @@
               state: describe({ domain, value: device.current ? currentValue : null, unit }),
             })
           }}
-          <code v-if="isTechnicalDetailsVisible">{{ device.entityId }}</code>
+          <code v-if="isTechnicalDetailsVisible || isDoubleName">{{ device.entityId }}</code>
         </small>
       </div>
 
@@ -126,6 +126,7 @@ import { useI18n } from "vue-i18n";
 import { useSceneTexts } from "@/composables/texts/useSceneTexts";
 import { DOMAIN_ICON } from "@/constants/domainIcons";
 import type { SceneDevice } from "@/services/scenesService";
+import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { formatNumber } from "@/utils/formatNumber";
 import { DEFAULT_TEMPERATURE_UNIT } from "@/utils/sceneTexts";
 import {
@@ -140,8 +141,6 @@ import {
   type SceneValue,
 } from "@/utils/sceneValues";
 
-import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
-
 import SceneLightControls from "./SceneLightControls.vue";
 import SceneRowMenu from "./SceneRowMenu.vue";
 
@@ -150,6 +149,7 @@ const props = defineProps<{
   value: SceneValue;
   isTrying: boolean;
   isTechnicalDetailsVisible: boolean;
+  isDoubleName: boolean;
   /** The unit HA shows temperatures in ("°C" or "°F"). */
   temperatureUnit?: string;
 }>();

@@ -17,9 +17,9 @@
       <template #name>
         <span class="picker-row__name">{{ label }}</span>
       </template>
-      <template v-if="sub || isTechnicalDetailsVisible" #sub>
-        {{ sub }}<template v-if="sub && isTechnicalDetailsVisible"> · </template>
-        <span v-if="isTechnicalDetailsVisible" class="mono">{{ entity.entityId }}</span>
+      <template v-if="sub || isIdShown" #sub>
+        {{ sub }}<template v-if="sub && isIdShown"> · </template>
+        <span v-if="isIdShown" class="mono">{{ entity.entityId }}</span>
       </template>
     </ThingFace>
     <span v-if="isSelected" class="mdi mdi-check picker-row__check" />
@@ -50,6 +50,8 @@ const props = defineProps<{
   place?: string;
   isSelected: boolean;
   isTechnicalDetailsVisible: boolean;
+  /** Another active entity has the same full name: the ID tells them apart (0.17.3). */
+  isDoubleName: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -65,6 +67,8 @@ const sub = computed(() =>
   entry.value ? entrySubtitle({ entry: entry.value, where: props.place, t }) : props.place,
 );
 const icon = computed(() => DOMAIN_ICON[props.entity.domain] ?? FALLBACK_DOMAIN_ICON);
+/** The ID in the second line: with "Technische Details", and always for a name another one has too. */
+const isIdShown = computed(() => props.isTechnicalDetailsVisible || props.isDoubleName);
 const currentStateText = useCurrentStateText();
 const stateText = computed(() => currentStateText(props.entity));
 </script>

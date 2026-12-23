@@ -14,7 +14,10 @@ import EntityPickerRow from "../EntityPickerRow.vue";
 const option = (entityId: string, state = "on"): EntityOption =>
   ({ entityId, name: entityId, domain: entityId.split(".")[0], state, unit: null }) as EntityOption;
 
-function setup(entity: EntityOption) {
+function setup(
+  entity: EntityOption,
+  flags: { isTechnicalDetailsVisible?: boolean; isDoubleName?: boolean; place?: string } = {},
+) {
   return mount(EntityPickerRow, {
     props: {
       entity,
@@ -22,6 +25,8 @@ function setup(entity: EntityOption) {
       place: "Terrasse",
       isSelected: false,
       isTechnicalDetailsVisible: false,
+      isDoubleName: false,
+      ...flags,
     },
     global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
   });
@@ -52,5 +57,45 @@ describe("EntityPickerRow (0.17.1, Code-Prüfung)", () => {
     const wrapper = setup(option("light.lamp", "unavailable"));
 
     expect(wrapper.get(".thing-face__state").classes()).toContain("thing-face__state--off");
+  });
+});
+
+describe("EntityPickerRow: same name twice (0.17.3)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const sub = (wrapper: ReturnType<typeof setup>) =>
+    wrapper.get(".thing-face__sub").text().replace(/\s+/g, " ");
+
+  it("shows the ID in the second line without technical details, after the area", () => {
+    const wrapper = setup(option("sensor.mitte_temperatur_2"), { isDoubleName: true });
+
+    expect(sub(wrapper)).toBe("Terrasse · sensor.mitte_temperatur_2");
+    expect(wrapper.get(".thing-face__sub .mono").text()).toBe("sensor.mitte_temperatur_2");
+  });
+
+  it("shows it once when technical details are on as well", () => {
+    const wrapper = setup(option("sensor.mitte_temperatur_2"), {
+      isDoubleName: true,
+      isTechnicalDetailsVisible: true,
+    });
+
+    expect(wrapper.findAll(".mono")).toHaveLength(1);
+    expect(sub(wrapper)).toBe("Terrasse · sensor.mitte_temperatur_2");
+  });
+
+  it("is the whole second line where the row has no area line (inside an area)", () => {
+    const wrapper = setup(option("sensor.mitte_temperatur_2"), {
+      isDoubleName: true,
+      place: undefined,
+    });
+
+    expect(sub(wrapper)).toBe("sensor.mitte_temperatur_2");
+  });
+
+  it("stays without ID for a name of its own", () => {
+    const wrapper = setup(option("sensor.mitte_batterie"));
+
+    expect(wrapper.find(".mono").exists()).toBe(false);
+    expect(sub(wrapper)).toBe("Terrasse");
   });
 });

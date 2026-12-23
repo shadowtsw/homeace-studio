@@ -7,6 +7,7 @@
     :key="entity.entityId"
     :entity="entity"
     :is-technical-details-visible="settings.isTechnicalDetailsVisible"
+    :is-double-name="lookups.doubleNameIds.has(entity.entityId)"
     :is-area-shown="isAreaShown"
     :is-checked="studio.checkedEntityIds.has(entity.entityId)"
     :is-check-active="studio.checkedEntityIds.size > 0"
@@ -30,6 +31,7 @@
 import { useI18n } from "vue-i18n";
 
 import { useEntityExtrasStore } from "@/stores/entityExtrasStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { EntityOption } from "@/types/editor";
@@ -60,6 +62,7 @@ const { t } = useI18n();
 const studio = useStudioStore();
 const settings = useSettingsStore();
 const extras = useEntityExtrasStore();
+const lookups = useLookupsStore();
 </script>
 
 <style scoped>

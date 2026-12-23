@@ -113,6 +113,12 @@ the list:
   ("12 deaktiviert") and its switch "ausblenden" hides them, kept per device.
   Hidden entities show an eye-off mark, favorites a star.
 - Search covers name, entity ID, device and area.
+- **Same name twice (0.17.3):** the second line of an entity row is "Gerät · Bereich", with "Technische
+  Details" its entity ID. Two active entities with the same full name show the ID there without the
+  setting, both of them (two "Thermostat Mitte Temperatur" of one device); a third with a name of its
+  own keeps "Gerät · Bereich". A disabled twin does not count. `ListGroupEntities` asks
+  `lookupsStore.doubleNameIds` per row (`isDoubleName`), the set is computed once for all entities;
+  an entry row asks it itself. Guard: click case 174.
 - A group shows 150 entities at first, then "Weitere … anzeigen" (`ENTITY_PAGE`), so a big HA stays fast.
 - A row is a `div role="button"`, not a `button`: browsers (Firefox at all) do not start a drag from a
   button. Its drag allows `copyMove` (onto a folder it moves, into a flow it will copy); a browser
@@ -181,7 +187,9 @@ the list:
 - **Subtitle:** kind and area. A helper also names which one with the words HomeAce has
   (`helper.types.*`, a group helper `group.kinds.*`): "Helfer · Zahl · Terrasse"; helpers of other
   integrations stay "Helfer" (`utils/entries/helperType.ts`). Too long: the line ends in "…", the row
-  keeps its height. Technical details show the entity ID instead. In the area view, the area note
+  keeps its height. Technical details show the entity ID instead; so does a name that another active
+  entity has too, also with technical details off (0.17.3, `lookupsStore.doubleNameIds`, see
+  [layout.md](layout.md#consistency) "Same name twice"). In the area view, the area note
   replaces the area. The detail header and the check-up keep the plain kind.
 
 ## "Neu" menu

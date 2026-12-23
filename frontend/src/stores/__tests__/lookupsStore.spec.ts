@@ -213,3 +213,104 @@ describe("lookupsStore.knownEntities", () => {
     expect(lookups.knownEntities?.ids.has("script.neu")).toBe(true);
   });
 });
+
+describe("lookupsStore.doubleNameIds (0.17.3, same name twice)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(fetchEntities).mockReset();
+  });
+
+  const named = (entityId: string, name: string, isDisabled = false): EntityOption =>
+    ({
+      entityId,
+      name,
+      shortName: name,
+      domain: "sensor",
+      state: "20",
+      isDisabled,
+    }) as EntityOption;
+
+  it("names both active entities with one full name, and none with a name of its own", async () => {
+    vi.mocked(fetchEntities).mockResolvedValue([
+      named("sensor.mitte_temperatur", "Thermostat Mitte Temperatur"),
+      named("sensor.mitte_temperatur_2", "Thermostat Mitte Temperatur"),
+      named("sensor.mitte_batterie", "Thermostat Mitte Batterie"),
+    ]);
+    const lookups = useLookupsStore();
+
+    await lookups.loadEntities();
+
+    expect([...lookups.doubleNameIds].sort()).toEqual([
+      "sensor.mitte_temperatur",
+      "sensor.mitte_temperatur_2",
+    ]);
+  });
+
+  it("stays quiet when the other one is disabled in HA", async () => {
+    vi.mocked(fetchEntities).mockResolvedValue([
+      named("sensor.mitte_temperatur", "Thermostat Mitte Temperatur"),
+      named("sensor.mitte_temperatur_2", "Thermostat Mitte Temperatur", true),
+    ]);
+    const lookups = useLookupsStore();
+
+    await lookups.loadEntities();
+
+    expect(lookups.doubleNameIds.size).toBe(0);
+  });
+
+  it("drops both once one of them is renamed", async () => {
+    vi.mocked(fetchEntities)
+      .mockResolvedValueOnce([named("sensor.a", "Temperatur"), named("sensor.b", "Temperatur")])
+      .mockResolvedValueOnce([
+        named("sensor.a", "Temperatur"),
+        named("sensor.b", "Temperatur Bad"),
+      ]);
+    const lookups = useLookupsStore();
+    await lookups.loadEntities();
+    expect(lookups.doubleNameIds.size).toBe(2);
+
+    await lookups.loadEntities(true);
+
+    expect(lookups.doubleNameIds.size).toBe(0);
+  });
+
+  it("counts two entries with one name by the name the list has", async () => {
+    vi.mocked(fetchEntities).mockResolvedValue([
+      named("script.licht", "Licht"),
+      named("script.licht_2", "Licht (Kopie)"),
+    ]);
+    const entriesStore = useEntriesStore();
+    entriesStore.entries = [
+      { entityId: "script.licht", name: "Licht" } as Entry,
+      { entityId: "script.licht_2", name: "Licht (Kopie)" } as Entry,
+    ];
+    const lookups = useLookupsStore();
+    await lookups.loadEntities();
+    expect(lookups.doubleNameIds.size).toBe(0);
+
+    // Renamed in the list to the name the other one has: no load from HA, both get their ID
+    entriesStore.entries = [
+      { entityId: "script.licht", name: "Licht" } as Entry,
+      { entityId: "script.licht_2", name: "Licht" } as Entry,
+    ];
+    await nextTick();
+
+    expect([...lookups.doubleNameIds].sort()).toEqual(["script.licht", "script.licht_2"]);
+  });
+
+  it("is not computed again for a new value of an entity, only for new names", async () => {
+    vi.mocked(fetchEntities).mockResolvedValue([
+      named("sensor.a", "Temperatur"),
+      named("sensor.b", "Temperatur"),
+    ]);
+    const lookups = useLookupsStore();
+    await lookups.loadEntities();
+    const before = lookups.doubleNameIds;
+
+    lookups.applyStates([{ entityId: "sensor.a", state: "22", unit: "°C", deviceClass: null }]);
+
+    expect(lookups.entities[0]?.state).toBe("22");
+    // The same set, not an equal one: nothing that reads it draws again
+    expect(lookups.doubleNameIds).toBe(before);
+  });
+});

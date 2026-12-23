@@ -65,6 +65,8 @@ export function useFlowDisplayOptions({ domainsOf }: { domainsOf?: () => string[
       stateText,
       attributeText,
       deviceWords: editorStore.deviceWords[settings.locale],
+      // Two entities with one name: their chips carry the ID (0.17.3), in a recipe as in any flow
+      doubleNameIds: lookups.doubleNameIds,
     } satisfies Omit<ToDisplayFlowOptions, "flow"> & { entityNames: Record<string, string> };
   });
 

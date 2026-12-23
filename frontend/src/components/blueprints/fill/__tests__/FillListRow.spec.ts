@@ -6,6 +6,7 @@ import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import type { EntityOption } from "@/types/editor";
 
 import FillListRow from "../FillListRow.vue";
@@ -46,5 +47,46 @@ describe("FillListRow: the state (0.17.1, Code-Prüfung)", () => {
     const wrapper = setup("light.lamp", "on");
 
     expect(wrapper.get(".thing-face__state").classes()).not.toContain("thing-face__state--off");
+  });
+});
+
+describe("FillListRow: same name twice (0.17.3)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const sensor = (entityId: string, name: string): EntityOption =>
+    ({
+      ...option(entityId, "20"),
+      name,
+      shortName: name,
+      deviceName: "Thermostat Mitte",
+    }) as EntityOption;
+
+  function secondLine(entityId: string, isTechnical = false) {
+    useLookupsStore().entities = [
+      sensor("sensor.mitte_temperatur", "Thermostat Mitte Temperatur"),
+      sensor("sensor.mitte_temperatur_2", "Thermostat Mitte Temperatur"),
+      sensor("sensor.mitte_batterie", "Thermostat Mitte Batterie"),
+    ];
+    useSettingsStore().isTechnicalDetailsVisible = isTechnical;
+    const wrapper = mount(FillListRow, {
+      props: {
+        row: { id: entityId, name: entityId, areaId: null, folder: null, isDevice: false },
+        isChosen: false,
+        areaName: "Flur",
+      },
+      global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+    });
+
+    return wrapper.get(".thing-face__sub").text();
+  }
+
+  it("shows the ID in the second line without technical details, as they would", () => {
+    expect(secondLine("sensor.mitte_temperatur")).toBe("sensor.mitte_temperatur");
+    expect(secondLine("sensor.mitte_temperatur_2")).toBe("sensor.mitte_temperatur_2");
+    expect(secondLine("sensor.mitte_temperatur_2", true)).toBe("sensor.mitte_temperatur_2");
+  });
+
+  it("keeps device and area for a name of its own", () => {
+    expect(secondLine("sensor.mitte_batterie")).toBe("Thermostat Mitte · Flur");
   });
 });

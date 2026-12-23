@@ -198,6 +198,14 @@ export type BlockChip = {
   text: string;
   /** The names of an entity list, so a long one can show the first few and fold the rest. */
   items?: string[];
+  /**
+   * The ID of the one entity it names, when another active entity has the same full name: shown
+   * small and grey after the name (0.17.3). A field of its own, never part of `text`: sentences,
+   * folded lines and the IDs of triggers read `text`.
+   */
+  sameNameId?: string;
+  /** The same for a list, beside `items`: the ID of each name another one has too, else null. */
+  itemIds?: (string | null)[];
   /** Set when the value can be edited; read-only chips have none. */
   edit?: ChipEdit;
   /** A required value is not set yet; the chip shows the field name and asks for it. */
@@ -232,6 +240,8 @@ export type FormulaLook = {
   kind: "value" | "on" | "off" | "formula";
   /** The entity's name, for the two patterns. */
   name?: string;
+  /** That entity's ID, when another active one has the same full name (0.17.3). */
+  sameNameId?: string;
   /** Names an entity HA does not have (from the lookups, without asking HA). */
   hasUnknown: boolean;
 };

@@ -65,7 +65,7 @@
       </h1>
       <FolderLink :path="entry.categoryPath" @show="emit('showFolder', entry.categoryPath)" />
       <EntryBlueprintLink :entry="entry" />
-      <div v-if="isTechnicalDetailsVisible" class="entry-detail-header__entity-id mono">
+      <div v-if="isTechnicalDetailsVisible || isDouble" class="entry-detail-header__entity-id mono">
         {{ entry.entityId }}
       </div>
     </div>
@@ -108,7 +108,7 @@
         :disabled="own.isStarting"
         :aria-busy="own.isStarting"
         data-make-blueprint
-        @click="makeBlueprint"
+        @click="own.startFromEntry(entry.entityId)"
       >
         <span class="mdi mdi-floor-plan" /> {{ t("blueprints.own.make") }}
       </button>
@@ -150,6 +150,7 @@ import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { canMakeBlueprintOf } from "@/utils/blueprints/blueprintList";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useEntriesStore } from "@/stores/entriesStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import type { Entry } from "@/types/entry";
 import {
   canDelete,
@@ -199,9 +200,8 @@ const canMakeBlueprint = computed(() =>
   canMakeBlueprintOf(props.entry, blueprints.byUser.get(props.entry.entityId) ?? null),
 );
 
-function makeBlueprint(): void {
-  void own.startFromEntry(props.entry.entityId);
-}
+/** Another active entity has its full name: the ID under the title says which of the two it is. */
+const isDouble = computed(() => useLookupsStore().doubleNameIds.has(props.entry.entityId));
 
 /** "Ausführen" or the switch waiting for HA (stores/entriesStore.ts). */
 const pendingAction = computed(() => entriesStore.pendingActions[props.entry.entityId]);

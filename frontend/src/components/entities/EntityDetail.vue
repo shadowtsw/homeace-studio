@@ -45,7 +45,7 @@
             </span>
             {{ stateLine }}
           </p>
-          <div v-if="isTechnicalDetailsVisible" class="entity-detail__entity-id mono">
+          <div v-if="isTechnicalDetailsVisible || isDouble" class="entity-detail__entity-id mono">
             {{ entity.entityId }}
           </div>
         </div>
@@ -70,7 +70,7 @@
       <EntryDetailTabs
         :tabs="TABS"
         :active-tab="activeTab"
-        :dependency-count="dependencyCount"
+        :dependency-count="users.length"
         @select="(tab) => (activeTab = tab)"
       />
 
@@ -222,19 +222,19 @@ const domainLabel = computed(() => {
 const stateText = computed(() =>
   props.entity.isDisabled ? null : currentStateText(props.entity) || null,
 );
-const areaName = computed(() => props.entity.areaName);
+/** Another active entity has its full name: the ID under the title says which of the two it is. */
+const isDouble = computed(() => lookups.doubleNameIds.has(props.entity.entityId));
 /** "Zustand: Aus · Flur", or why there is none. */
 const stateLine = computed(() => {
   const state = props.entity.isDisabled
     ? t("entity.noStateDisabled")
     : t("entity.stateLine", { state: stateText.value ?? t("detail.none") });
-  return [state, areaName.value].filter(Boolean).join(" · ");
+  return [state, props.entity.areaName].filter(Boolean).join(" · ");
 });
 
 const users = computed(() =>
   deps.current?.entityId === props.entity.entityId ? deps.current.usedBy : [],
 );
-const dependencyCount = computed(() => users.value.length);
 /** Automations and scripts that use it: a new unit changes the value they compare. */
 const flowNames = computed(() =>
   users.value

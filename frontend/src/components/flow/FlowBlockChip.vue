@@ -25,11 +25,11 @@
     <!-- Several entities: one small chip each, so every name reads on its own (owner 28.11.) -->
     <template v-if="isList">
       <span v-for="(item, index) in shownItems" :key="index" class="flow-block-chip__item">
-        {{ item }}
+        {{ item }}<SameNameId :entity-id="itemIds?.[index]" />
       </span>
     </template>
     <FlowChipFormula v-else-if="formulaLook" :look="formulaLook" :text="text" />
-    <template v-else>{{ text }}</template>
+    <template v-else>{{ text }}<SameNameId :entity-id="sameNameId" /></template>
   </component>
   <!-- Its own button next to the chip: the chip itself opens the editor -->
   <button
@@ -47,6 +47,7 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import SameNameId from "@/components/common/SameNameId.vue";
 import type { BlockChip, FormulaLook } from "@/types/editor";
 
 import FlowChipFormula from "./FlowChipFormula.vue";
@@ -74,6 +75,10 @@ const props = defineProps<{
   isGone?: boolean;
   /** The names of an entity list; more than five fold away. */
   items?: string[];
+  /** The ID of its one entity, whose name another one has too: small and grey after the name. */
+  sameNameId?: string;
+  /** The same for a list, beside `items`: an ID where the name is double, else null. */
+  itemIds?: (string | null)[];
   /** Where its value sits in the config ("triggers.0.options.for"). */
   path?: string;
   /** The value is a formula (#7): words for a simple pattern, else the formula; red for a typo. */

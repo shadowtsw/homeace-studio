@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
+import { useLookupsStore } from "@/stores/lookupsStore";
+import type { EntityOption } from "@/types/editor";
 import type { Entry } from "@/types/entry";
 
 import EntryDetailHeader from "../EntryDetailHeader.vue";
@@ -51,5 +53,27 @@ describe("EntryDetailHeader: the folder link under the title (Fund 107)", () => 
     expect(link.text()).toBe(de.detail.noFolder);
     await link.trigger("click");
     expect(wrapper.emitted("showFolder")).toEqual([[null]]);
+  });
+});
+
+describe("EntryDetailHeader: same name twice (0.17.3)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const active = (entityId: string, name: string) => ({ entityId, name }) as EntityOption;
+  const idLine = () => mountHeader(null).find(".entry-detail-header__entity-id");
+
+  it("shows the ID under the title without technical details when another has the name", () => {
+    useLookupsStore().entities = [
+      active("automation.licht", "Licht an"),
+      active("automation.licht_2", "Licht an"),
+    ];
+
+    expect(idLine().text()).toBe("automation.licht");
+  });
+
+  it("shows none for a name of its own", () => {
+    useLookupsStore().entities = [active("automation.licht", "Licht an")];
+
+    expect(idLine().exists()).toBe(false);
   });
 });

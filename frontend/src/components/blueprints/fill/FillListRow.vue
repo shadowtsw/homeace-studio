@@ -132,11 +132,13 @@ const stateText = computed(() => {
 const isUnavailable = computed(() => entity.value?.state === "unavailable");
 /**
  * Second line: "Skript · Bereich" for an entry, "Gerät · Bereich" for an entity and a device, just
- * "Bereich" for an area; the ID of an entity only with technical details.
+ * "Bereich" for an area; the ID of an entity with technical details, and always when another
+ * active entity has its full name (0.17.3).
  */
 const sub = computed(() => {
   if (kind.value === "area") return t("blueprints.fill.list.area");
-  if (settings.isTechnicalDetailsVisible && kind.value === "entity") return props.row.id;
+  const isIdShown = settings.isTechnicalDetailsVisible || lookups.doubleNameIds.has(props.row.id);
+  if (isIdShown && kind.value === "entity") return props.row.id;
   if (entry.value) return entrySubtitle({ entry: entry.value, where: props.areaName, t });
   const first = props.row.isDevice ? t("blueprints.fill.list.device") : option.value?.deviceName;
   return [first, props.areaName].filter(Boolean).join(" · ");

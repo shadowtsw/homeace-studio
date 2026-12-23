@@ -93,6 +93,9 @@ so the picked tab stays when clicking through), and no save footer: each part sa
 
 - **Header:** "Entität · {kind}", the name, the folder link below it (`FolderLink` as in the entry's header, also "Ohne Ordner"; a click shows the folder in the list, turns the filter "Entitäten" on if needed and keeps the entity open), "Zustand: …" with the area (a disabled entity has no
   state), badges (deaktiviert, ausgeblendet), the star (favorite, kept in HomeAce Studio), back on phones.
+  The entity ID stands in a line of its own under them with "Technische Details"; without them only when
+  another active entity has the same full name, so it is clear which of the two is open (0.17.3, the same
+  in the entry's header; [layout.md](layout.md#consistency) "Same name twice").
   No "In HA ansehen": `isHaPage` only accepts HA's editor pages of automations, scripts and scenes.
 - **Properties, top to bottom:** `EntityIdentityForm` (the card "Identität", laid out like the entry's:
   name with the device's name in front, as HA shows it; icon; labels; "Zurücksetzen"/"Speichern");
