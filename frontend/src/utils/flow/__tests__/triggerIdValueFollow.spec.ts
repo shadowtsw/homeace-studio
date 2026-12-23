@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ConfigPath, FlowChange } from "@/types/editor";
 
 import { applyEditorChange } from "../triggerIdFollow";
-import { valueRenameOf } from "../triggerIdValueFollow";
+import { staleValuePart, valueRenameOf } from "../triggerIdValueFollow";
 
 type Config = Record<string, unknown>;
 
@@ -160,6 +160,26 @@ describe("valueRenameOf: the ID follows the value", () => {
     expect(idsOf(apply(before, set(TO, "off")))).toEqual([ON]);
   });
 
+  it("follows a change of the whole trigger: other entity and value in one step", () => {
+    const path: ConfigPath = ["triggers", 0];
+    const after = apply(
+      automation(),
+      set(path, motion(ON, "off", { entity_id: "binary_sensor.bad_bewegung" })),
+    );
+
+    expect(idsOf(after)).toEqual([OFF]);
+    expect(after.conditions).toEqual([asks(OFF)]);
+  });
+
+  it("leaves the ID when the value is taken away (any change)", () => {
+    const before = automation();
+    const after = apply(before, set(TO, undefined));
+    const { to: _, ...without } = motion(ON);
+
+    expect((after.triggers as Config[])[0]).toEqual(without);
+    expect(after.conditions).toEqual(before.conditions);
+  });
+
   it("leaves it when the user changes the ID in the same step", () => {
     const path: ConfigPath = ["triggers", 0];
     const after = apply(automation(), set(path, motion("Mein Flur", "off")));
@@ -185,5 +205,34 @@ describe("valueRenameOf: the ID follows the value", () => {
 
     const path: ConfigPath = ["conditions", 0, "id"];
     expect(valueRenameOf({ before: automation(), after: automation(), path })).toBeNull();
+  });
+});
+
+describe("staleValuePart: what a kept ID still names", () => {
+  const STATES = ["on", "off", "unavailable"];
+
+  it.each([
+    ["a state", motion(ON, "off"), ON, "on"],
+    ["a state with a counter", motion(ON, "off"), `${ON} 2`, "on"],
+    ["a limit", { trigger: "numeric_state", above: 25 }, "Bad · above 20", "above 20"],
+    ["a time with a counter", { trigger: "time", at: "08:00:00" }, "time · 07:00:00 2", "07:00:00"],
+    ["the old syntax", { platform: "sun", event: "sunset" }, "sun · sunrise", "sunrise"],
+  ])("names %s", (_, raw, id, old) => {
+    expect(staleValuePart({ raw, id, states: STATES })).toBe(old);
+  });
+
+  it.each([
+    ["the ID fits", motion(OFF, "off"), OFF],
+    ["the user's own end", motion("Küche · Licht", "off"), "Küche · Licht"],
+    ["no value now", motion(ON, undefined), ON],
+    ["a formula as value", motion(ON, "{{ x }}"), ON],
+    ["a kind without known values", { trigger: "event", event_type: "b" }, "event · a"],
+  ])("says nothing when %s", (_, raw, id) => {
+    expect(staleValuePart({ raw, id, states: STATES })).toBeNull();
+  });
+
+  it("leaves an event trigger to staleTriggerIdPart", () => {
+    const raw = { trigger: "event.received", options: { event_type: ["hold"] } };
+    expect(staleValuePart({ raw, id: "Dimmer · press", states: [] })).toBeNull();
   });
 });

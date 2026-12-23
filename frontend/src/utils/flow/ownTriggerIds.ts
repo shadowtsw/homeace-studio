@@ -11,10 +11,10 @@ import { isTemplate } from "./valueEditors";
  */
 
 /** Between the name and the kind: "Living room dimmer · press_release". */
-const SEPARATOR = " · ";
+export const SEPARATOR = " · ";
 
 /** The number {@link freeTriggerId} puts after a taken ID: 2 and up. */
-const COUNTER = / (?:[2-9]|[1-9]\d+)$/;
+export const COUNTER = / (?:[2-9]|[1-9]\d+)$/;
 
 /** Does a formula read the trigger's ID (review K1)? One reading with the backend (core). */
 export { readsId };

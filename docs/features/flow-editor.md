@@ -791,7 +791,9 @@ have nothing to check (`noCondition`).
   (owner: "ja b"; same line as "Kommt bei jedem …", `staleTriggerIdPart`, `FLOW_TEMPLATES` provided
   by `EntryFlowTab` with the automation's formulas): "Die ID nennt noch „press“. Eine Formel liest
   sie, darum bleibt sie." with the lost kind, the old device's name, or both; the old device counts
-  only when an event entity of HA has that name. Not in "Warten auf" (its ID is no "Ausgelöst
+  only when an event entity of HA has that name. Since 0.17.3 also for the other lock, a second
+  trigger of the flow with the same ID (`keptWhy` in `useEventCheckLines`): "… Ein weiterer Auslöser
+  hat dieselbe ID, darum bleibt sie." (`flow.eventCheck.idKeptShared`). Not in "Warten auf" (its ID is no "Ausgelöst
   durch"), not in an own blueprint (`ownBlueprintStore.changeFlow` keeps `applyFlowChange`:
   automations made from it may ask for the ID in steps they filled into a place, which this view does
   not see; no note there either).
@@ -825,15 +827,26 @@ have nothing to check (`noCondition`).
   `renameOf` has nothing (an "Ereignis empfangen" stays with `renameOf`). The value part is
   `valuePart` of `triggerIdChoices.ts`, before and after; the trigger is the shortest place on the
   change's path with `trigger` or `platform` (`triggerPathOf`, shared with `eventTriggerPath`; a
-  list of triggers in the list goes one step deeper). **Only the value follows:** the name part
+  list of triggers in the list goes one step deeper). What both follows share (`triggerPathOf`,
+  `renameTo`, `askedIds`, `renamed`) lives in `utils/flow/triggerIdRenameSteps.ts`, so neither file
+  imports the other's. **Only the value follows:** the name part
   stays as it stands, also when the trigger has another entity by now. The same locks as kind and
   device (`renameTo`, one function for both): an ID the user chose (it does not end in " · <old
   value>", " 2" … allowed), an ID another trigger shares, a flow where a formula may read the ID,
   never onto an ID a check asks for (then " 2"); going back gives the same config. It stays too for
   a kind that changed, a value that is a formula, a blueprint's `!input`, several values or none
   (`valuePart` gives null), and when the user changes the ID in the same step. Only the config
-  counts, never a state of the home. The new ID shows in the trigger's quiet chip „ID „…““; unlike
-  "Ereignis empfangen" no line says why an ID kept an old value (a formula reads it).
+  counts, never a state of the home. The new ID shows in the trigger's quiet chip „ID „…““. **Where
+  a lock kept it, the line says why** (Leitstand after review 206: the line of "Ereignis empfangen",
+  no new pattern): "Die ID nennt noch „on“. Eine Formel liest sie, darum bleibt sie." or "… Ein
+  weiterer Auslöser hat dieselbe ID, darum bleibt sie.", only at the flow's own triggers of an
+  automation. The old value is `staleValuePart` (`triggerIdValueFollow.ts`): the end of the ID must
+  be a value this trigger can have, by `ownTriggerIdParts`: for a state trigger every state its
+  entity can have (`knownStates`, so nothing before HA's words are loaded and nothing for sensors),
+  for limits, times, sun, Home Assistant start, zone and calendar their form; other kinds get no
+  line. „Küche · Licht“ names no state, so it is the user's own and says nothing. No line either
+  where no lock explains it: a value taken away (any change), or an ID that came stale from HA
+  without a formula or a second trigger with it.
 - **Also often used** (`isCommon`, triggers only): where a menu opens anyway, up to three more come below
   the obvious ones under a heading: "Zustand ändert sich" (any real change), a state that lasts five
   minutes (no motion, open, on, away, above), and "nicht erreichbar" for five minutes, only for something

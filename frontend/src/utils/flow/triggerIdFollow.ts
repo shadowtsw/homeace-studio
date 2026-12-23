@@ -3,19 +3,13 @@ import { asList } from "@/utils/list";
 import { asRecord, isRecord } from "@/utils/record";
 
 import { followDeviceChecks, type DeviceSwap } from "./checksFollowDevice";
-import { getAtPath, setAtPath } from "./configPath";
+import { getAtPath } from "./configPath";
 import { EVENT_RECEIVED } from "./entityBlocks";
 import { eventTriggerOf, triggerIdOf } from "./eventChecks";
 import { applyFlowChange, type ApplyFlowChangeOptions } from "./flowChanges";
-import {
-  freeTriggerId,
-  ownTriggerId,
-  ownTriggerIdParts,
-  readsTriggerId,
-  templatesOf,
-} from "./ownTriggerIds";
+import { ownTriggerId, ownTriggerIdParts } from "./ownTriggerIds";
 import { flatTriggerConfigs } from "./toDisplayFlow/triggers";
-import { TRIGGER_KEYS } from "./triggerCopy";
+import { renamed, renameTo, triggerPathOf, type Rename } from "./triggerIdRenameSteps";
 import { valueRenameOf } from "./triggerIdValueFollow";
 import { isTemplate } from "./valueEditors";
 
@@ -33,10 +27,6 @@ export type EventDevices = {
 };
 type TriggerIdNameOf = EventDevices["nameOf"];
 
-/** HA's condition "Ausgelöst durch": `condition: trigger`, `id` one ID or a list. */
-const TRIGGER_CONDITION = "trigger";
-
-export type Rename = { triggerPath: ConfigPath; from: string; to: string };
 type OwnParts = { name: string; eventType: string };
 
 /**
@@ -133,38 +123,6 @@ function renameOf({
   return renameTo({ after, triggerPath, from, base: ownTriggerId({ name, eventType }) });
 }
 
-/**
- * The rename of a trigger's ID onto `base`, free among the flow's IDs; null where it stays: another
- * trigger shares the ID, a formula may read it, or it would not change. Kind, device and value
- * (`valueRenameOf`) follow by the same rules.
- */
-export function renameTo({
-  after,
-  triggerPath,
-  from,
-  base,
-}: {
-  after: Config;
-  triggerPath: ConfigPath;
-  from: string;
-  base: string;
-}): Rename | null {
-  const triggerIds = flatTriggerConfigs(after[String(triggerPath[0])]).map(triggerIdOf);
-  // Another trigger has this ID too: its checks are its own as well, so nothing moves
-  if (triggerIds.filter((id) => id === from).length > 1) return null;
-  if (readsTriggerId({ templates: templatesOf(after), id: from })) return null;
-
-  // Never onto an ID a check already asks for: a forgotten Wenn / Dann would start to run
-  const taken = new Set(
-    [...triggerIds, ...askedIds(after)].filter(
-      (id): id is string => typeof id === "string" && id !== from,
-    ),
-  );
-  const to = freeTriggerId({ base, taken });
-
-  return to === from ? null : { triggerPath, from, to };
-}
-
 /** The kind the ID names afterwards: the same while the trigger has it, else its one new kind. */
 function kindAfter({ own, kinds }: { own: OwnParts; kinds: string[] }): string | null {
   if (kinds.includes(own.eventType)) return own.eventType;
@@ -203,30 +161,6 @@ function nameAfter({
 const eventTriggerPath = ({ config, path }: { config: Config; path: ConfigPath }) =>
   triggerPathOf({ config, path, isTrigger: (raw) => kindsOf(raw) !== null });
 
-/**
- * The shortest place on the change's path where `isTrigger` finds a trigger; null outside the
- * triggers. A list of triggers in the list goes one step deeper.
- */
-export function triggerPathOf({
-  config,
-  path,
-  isTrigger,
-}: {
-  config: Config;
-  path: ConfigPath;
-  isTrigger: (raw: unknown) => boolean;
-}): ConfigPath | null {
-  const [key] = path;
-  if (typeof key !== "string" || !TRIGGER_KEYS.has(key)) return null;
-
-  for (let length = 2; length <= path.length; length++) {
-    const place = path.slice(0, length);
-    if (isTrigger(getAtPath({ root: config, path: place }))) return place;
-  }
-
-  return null;
-}
-
 /** The kinds of an "Ereignis empfangen" trigger; null for any other block or a kind not as text. */
 function kindsOf(raw: unknown): string[] | null {
   if (!isRecord(raw) || raw.trigger !== EVENT_RECEIVED) return null;
@@ -235,37 +169,4 @@ function kindsOf(raw: unknown): string[] | null {
   return kinds.every((kind) => typeof kind === "string" && kind !== "")
     ? (kinds as string[])
     : null;
-}
-
-const isTriggerCondition = (value: unknown): value is Config =>
-  isRecord(value) && value.condition === TRIGGER_CONDITION;
-
-/** The IDs every "Ausgelöst durch" of the flow asks for, at any depth. */
-export function askedIds(value: unknown): unknown[] {
-  if (Array.isArray(value)) return value.flatMap(askedIds);
-  if (!isRecord(value)) return [];
-  const own = isTriggerCondition(value) ? asList(value.id) : [];
-
-  return [...own, ...Object.values(value).flatMap(askedIds)];
-}
-
-/** The trigger with its new ID, and every "Ausgelöst durch" that asked for the old one. */
-export function renamed({ config, rename }: { config: Config; rename: Rename }): Config {
-  const { triggerPath, from, to } = rename;
-  const withId = setAtPath({ root: config, path: [...triggerPath, "id"], value: to });
-  const follow = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(follow);
-    if (!isRecord(value)) return value;
-    const copy = Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [key, follow(item)]),
-    );
-    if (!isTriggerCondition(copy)) return copy;
-    // One ID or a list of them, as it was
-    const ids = copy.id;
-    if (ids === from) copy.id = to;
-    else if (Array.isArray(ids)) copy.id = ids.map((item) => (item === from ? to : item));
-    return copy;
-  };
-
-  return follow(withId) as Config;
 }

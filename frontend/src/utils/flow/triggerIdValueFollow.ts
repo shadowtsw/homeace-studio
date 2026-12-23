@@ -4,9 +4,9 @@ import { isRecord } from "@/utils/record";
 import { getAtPath } from "./configPath";
 import { EVENT_RECEIVED } from "./entityBlocks";
 import { triggerIdOf } from "./eventChecks";
-import { ownTriggerId, ownTriggerIdParts } from "./ownTriggerIds";
+import { COUNTER, ownTriggerId, ownTriggerIdParts, SEPARATOR } from "./ownTriggerIds";
 import { valuePart } from "./triggerIdChoices";
-import { renameTo, triggerPathOf, type Rename } from "./triggerIdFollow";
+import { renameTo, triggerPathOf, type Rename } from "./triggerIdRenameSteps";
 
 type Config = Record<string, unknown>;
 
@@ -67,4 +67,59 @@ export function valueRenameOf({
     from,
     base: ownTriggerId({ name: own.name, eventType: newValue }),
   });
+}
+
+/** The values an ID can name by their form, where the kind has no list of its own. */
+const VALUE_FORMS: Record<string, RegExp> = {
+  numeric_state: /^(?:above|below) -?\d+(?:\.\d+)?(?: below -?\d+(?:\.\d+)?)?$/,
+  time: /^\d{1,2}:\d{2}(?::\d{2})?$/,
+  sun: /^(?:sunrise|sunset)$/,
+  homeassistant: /^(?:start|shutdown)$/,
+  zone: /^(?:enter|leave)$/,
+  calendar: /^(?:start|end)$/,
+};
+
+/** The values of this kind the end of the ID may be: by form, or the states of a state trigger. */
+function namedValues({
+  kind,
+  id,
+  states,
+}: {
+  kind: string;
+  id: string;
+  states: readonly string[];
+}): readonly string[] {
+  const form = VALUE_FORMS[kind];
+  if (!form) return kind === "state" ? states : [];
+  const last = id.split(SEPARATOR).at(-1) ?? "";
+
+  return [last, last.replace(COUNTER, "")].filter((item) => form.test(item));
+}
+
+/**
+ * The value an ID in HomeAce's form still names that its trigger no longer waits for ("on" of
+ * "Hall motion · on" at a trigger "zu Aus"); null when it fits, when the trigger has no one value
+ * now, for "Ereignis empfangen" (`staleTriggerIdPart`) and for an ID that names no value the
+ * trigger can have ("Küche · Licht" is the user's own). Said only where a lock kept the ID
+ * (`useEventCheckLines`).
+ */
+export function staleValuePart({
+  raw,
+  id,
+  states,
+}: {
+  raw: unknown;
+  id: string;
+  /** Every state the trigger's entity can have (`knownStates`), for a state trigger. */
+  states: readonly string[];
+}): string | null {
+  const kind = kindOf(raw);
+  if (!kind || kind === EVENT_RECEIVED || !isRecord(raw)) return null;
+  const value = valuePart(raw, kind);
+  if (value === null) return null;
+
+  const values = namedValues({ kind, id, states });
+  const own = ownTriggerIdParts({ id, eventTypes: [value, ...values] });
+
+  return own && own.eventType !== value ? own.eventType : null;
 }

@@ -505,6 +505,8 @@ const en: MessageSchema = {
       more: { button: "Check another button …", other: "Check another value …" },
       first: { button: "Check a button …", other: "Check a value …" },
       idKept: "The ID still says “{old}”. A formula reads it, so it stays.",
+      idKeptShared:
+        "The ID still says “{old}”. Another trigger has the same ID, so it stays.",
     },
     triggerId: {
       quoted: "“{text}”",
