@@ -514,6 +514,8 @@ const es: MessageSchema = {
       more: { button: "Comprobar otra tecla …", other: "Comprobar otro valor …" },
       first: { button: "Comprobar una tecla …", other: "Comprobar un valor …" },
       idKept: "El ID todavía dice «{old}». Una fórmula lo lee, así que se queda.",
+      idKeptShared:
+        "El ID todavía dice «{old}». Otro desencadenante tiene el mismo ID, así que se queda.",
     },
     triggerId: {
       quoted: "«{text}»",

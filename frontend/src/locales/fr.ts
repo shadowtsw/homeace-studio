@@ -519,6 +519,8 @@ const fr: MessageSchema = {
       more: { button: "Vérifier une autre touche …", other: "Vérifier une autre valeur …" },
       first: { button: "Vérifier une touche …", other: "Vérifier une valeur …" },
       idKept: "L'ID indique encore « {old} ». Une formule le lit, il reste donc.",
+      idKeptShared:
+        "L'ID indique encore « {old} ». Un autre déclencheur a le même ID, il reste donc.",
     },
     triggerId: {
       quoted: "« {text} »",

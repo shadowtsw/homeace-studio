@@ -514,6 +514,9 @@ export default {
       first: { button: "Taste prüfen …", other: "Wert prüfen …" },
       /** A trigger ID HomeAce gave that no longer fits, kept because a formula reads it (Fund 33). */
       idKept: "Die ID nennt noch „{old}“. Eine Formel liest sie, darum bleibt sie.",
+      /** The same when another trigger has the ID too (0.17.3). */
+      idKeptShared:
+        "Die ID nennt noch „{old}“. Ein weiterer Auslöser hat dieselbe ID, darum bleibt sie.",
     },
     /** The IDs of the triggers (0.17.0, G2): "Ausgelöst durch" names its triggers by their sentences. */
     triggerId: {
