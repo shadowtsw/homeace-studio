@@ -113,3 +113,41 @@ describe("blueprintFillStore.start: the suggestions follow the groups of now (0.
     quiet.mockRestore();
   });
 });
+
+describe("blueprintFillStore.isStarting: the button waits while the reading runs (0.17.3)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(fetchEntities).mockReset();
+  });
+
+  it("is on from the click until the form is open, and off again after", async () => {
+    const lookups = useLookupsStore();
+    lookups.entities = [group(["motion"]), LIGHT];
+    lookups.missGroups();
+    let arrive: (list: EntityOption[]) => void = () => undefined;
+    vi.mocked(fetchEntities).mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+    const fill = useBlueprintFillStore();
+    expect(fill.isStarting).toBe(false);
+
+    const opening = startInKitchen();
+    expect(fill.isStarting).toBe(true);
+    arrive([group(["motion"]), LIGHT]);
+    await opening;
+
+    expect(fill.isStarting).toBe(false);
+    expect(fill.fill).not.toBeNull();
+  });
+
+  it("is off again when the reading fails", async () => {
+    const lookups = useLookupsStore();
+    lookups.entities = [group(["motion"]), LIGHT];
+    lookups.missGroups();
+    vi.mocked(fetchEntities).mockRejectedValue(new Error("HA is away"));
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    await startInKitchen();
+
+    expect(useBlueprintFillStore().isStarting).toBe(false);
+    quiet.mockRestore();
+  });
+});

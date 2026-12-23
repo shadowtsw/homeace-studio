@@ -5,7 +5,7 @@ import { CATEGORY_FILTER } from "@/constants/entries";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import type { HomeFacts } from "@/core/blueprints/form/formModel";
 import { prefillForArea } from "@/core/blueprints/form/prefill";
-import { hiddenIngredients, INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe/recipe";
+import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import {
   createBlueprintFlow,
   fetchDevices,
@@ -14,12 +14,13 @@ import {
   type DeviceOption,
 } from "@/services/blueprintsService";
 import { useYamlTexts, type YamlText } from "@/composables/blueprints/useYamlTexts";
+import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { scopeOf, slotSectionOf } from "@/utils/blueprints/fillCandidates";
-import { isEmptyValue, type Raw } from "@/core/blueprints/import/tree";
+import type { Raw } from "@/core/blueprints/import/tree";
 import { withoutEmptyValues } from "@/core/blueprints/import/selectors";
-import { homeFactsOf, isPickable } from "@/utils/blueprints/fillValues";
+import { firstOpenKey, homeFactsOf, isPickable } from "@/utils/blueprints/fillValues";
 import { helperUseOf } from "@/utils/blueprints/helperValues";
 import { createSlotEnds } from "@/utils/blueprints/slotEnds";
 
@@ -69,6 +70,9 @@ export type FillSession = {
  */
 export const useBlueprintFillStore = defineStore("blueprintFill", () => {
   const lookups = useLookupsStore();
+  const busy = useBusyStore();
+  /** "Verwenden" is still reading what the form needs; its button waits. */
+  const isStarting = computed(() => busy.isBusy(BUSY_KEY.fillStart));
 
   const fill = ref<BlueprintFill | null>(null);
   const devices = ref<DeviceOption[]>([]);
@@ -131,16 +135,11 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
     areaId: string | null;
   }): Promise<void> {
     navigationBefore.value = null;
-    await Promise.all([loadDevices(), lookups.catchUpGroups()]);
+    await busy.track(BUSY_KEY.fillStart, () =>
+      Promise.all([loadDevices(), lookups.catchUpGroups()]),
+    );
     const prefill = prefillForArea({ ingredients: recipe.ingredients, home: home.value, areaId });
     const folderName = categoryPath?.split("/").pop() ?? "";
-    const hidden = hiddenIngredients({ recipe, values: prefill.values });
-    const firstOpen = recipe.ingredients.find(
-      (item) =>
-        item.role === INGREDIENT_ROLE.required &&
-        !hidden.has(item.key) &&
-        isEmptyValue(prefill.values[item.key] ?? null),
-    );
 
     fill.value = {
       target,
@@ -154,7 +153,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
       isOn: true,
       values: prefill.values,
       suggested: prefill.suggested,
-      marked: firstOpen?.key ?? null,
+      marked: firstOpenKey({ recipe, values: prefill.values }),
     };
     forgetYamlTexts();
     opened = snapshot(fill.value);
@@ -304,6 +303,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
 
   return {
     fill,
+    isStarting,
     session,
     isListShown,
     setEntrySession,

@@ -37,7 +37,7 @@
     "frontend/src/components/battery/BatteryDeviceCard.vue#style": 230,
     "frontend/src/components/battery/BatteryNotifyDialog.vue": 448,
     "frontend/src/components/battery/BatteryRulesPanel.vue": 267,
-    "frontend/src/components/blueprints/BlueprintDetail.vue": 475,
+    "frontend/src/components/blueprints/BlueprintDetail.vue": 472,
     "frontend/src/components/blueprints/BlueprintDetail.vue#style": 196,
     "frontend/src/components/blueprints/BlueprintFill.vue": 420,
     "frontend/src/components/blueprints/BlueprintImport.vue": 382,

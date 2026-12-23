@@ -1,9 +1,14 @@
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import type { DeviceFacts, EntityFacts } from "@/core/blueprints/import/selectors";
 import type { HomeFacts } from "@/core/blueprints/form/formModel";
-import type { Ingredient } from "@/core/blueprints/recipe/recipe";
+import {
+  hiddenIngredients,
+  INGREDIENT_ROLE,
+  type Ingredient,
+  type Recipe,
+} from "@/core/blueprints/recipe/recipe";
 import { isMultiple } from "@/core/blueprints/import/selectors";
-import { isRecord } from "@/core/blueprints/import/tree";
+import { isEmptyValue, isRecord, type Raw } from "@/core/blueprints/import/tree";
 import type { DeviceOption } from "@/services/blueprintsService";
 import type { EntityOption } from "@/types/editor";
 import { shownUnit, type TimeUnitWords } from "@/utils/timeUnit";
@@ -187,4 +192,17 @@ export function thingText({
   const taken = listText(targetNameList({ value, ...words }));
   const left = listText(excludedNameList({ value, ...words }));
   return [taken, left && except(left)].filter((part) => part !== "").join(", ");
+}
+
+/** The first required ingredient that is shown and still empty: where a new form marks. */
+export function firstOpenKey({ recipe, values }: { recipe: Recipe; values: Raw }): string | null {
+  const hidden = hiddenIngredients({ recipe, values });
+  const open = recipe.ingredients.find(
+    (item) =>
+      item.role === INGREDIENT_ROLE.required &&
+      !hidden.has(item.key) &&
+      isEmptyValue(values[item.key] ?? null),
+  );
+
+  return open?.key ?? null;
 }

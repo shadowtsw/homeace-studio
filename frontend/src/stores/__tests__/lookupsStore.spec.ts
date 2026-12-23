@@ -347,7 +347,7 @@ describe("lookupsStore: a group signal nobody read (0.17.3)", () => {
     expect(fetchEntities).toHaveBeenCalledTimes(1);
   });
 
-  it("stays owed when it came while a read was on its way: that answer may be the old one", async () => {
+  it("reads once more when it came while a read was on its way: that answer may be the old one", async () => {
     const first = later<EntityOption[]>();
     vi.mocked(fetchEntities).mockReturnValueOnce(first.promise);
     const lookups = useLookupsStore();
@@ -356,11 +356,32 @@ describe("lookupsStore: a group signal nobody read (0.17.3)", () => {
     lookups.missGroups();
     first.arrive([option("binary_sensor.old")]);
     await running;
-    expect(fetchEntities).toHaveBeenCalledTimes(1);
+
+    // The read on its way ran again by itself, so the one who waits for it has the new list
+    expect(fetchEntities).toHaveBeenCalledTimes(2);
+    expect(idsOf(lookups.entities)).toEqual(["binary_sensor.group"]);
 
     await lookups.catchUpGroups();
     expect(fetchEntities).toHaveBeenCalledTimes(2);
+  });
+
+  it("stays owed when the read that should settle it fails", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.mocked(fetchEntities).mockRejectedValueOnce(new Error("HA is not there"));
+    const lookups = useLookupsStore();
+    lookups.missGroups();
+
+    await lookups.catchUpGroups();
+    expect(fetchEntities).toHaveBeenCalledTimes(1);
+
+    // The next one who asks reads again, and this time it settles it
+    await lookups.catchUpGroups();
+    expect(fetchEntities).toHaveBeenCalledTimes(2);
     expect(idsOf(lookups.entities)).toEqual(["binary_sensor.group"]);
+
+    await lookups.catchUpGroups();
+    expect(fetchEntities).toHaveBeenCalledTimes(2);
+    logged.mockRestore();
   });
 
   it("waits for the read, so who asks works with the new list", async () => {

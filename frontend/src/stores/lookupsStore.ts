@@ -146,6 +146,8 @@ export const useLookupsStore = defineStore("lookups", () => {
     running = (async () => {
       do {
         isOutdated = false;
+        // This read settles a missed signal; if it fails the signal stays owed
+        const owed = hasMissedGroups;
         hasMissedGroups = false;
         try {
           const all = await fetchEntities(true);
@@ -155,6 +157,7 @@ export const useLookupsStore = defineStore("lookups", () => {
           disabledEntities.value = named.filter((entity) => entity.isDisabled);
         } catch (error) {
           console.error("Loading the entities failed", error);
+          hasMissedGroups = hasMissedGroups || owed;
         }
       } while (isOutdated);
     })().finally(() => {
@@ -166,6 +169,8 @@ export const useLookupsStore = defineStore("lookups", () => {
   /** The live signal "groups" came while nobody needed the members' classes. */
   function missGroups(): void {
     hasMissedGroups = true;
+    // A read on its way may have asked HA before the change: it runs once more, which settles it
+    if (running) isOutdated = true;
   }
 
   /**

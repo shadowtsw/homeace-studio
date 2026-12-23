@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import type { Ingredient } from "@/core/blueprints/recipe/recipe";
+import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import type { DeviceOption } from "@/services/blueprintsService";
 import type { EntityOption } from "@/types/editor";
 
 import { candidatesFor, fitCountsFor, scopeOf } from "../fillCandidates";
 import {
+  firstOpenKey,
   homeFactsOf,
   FULL_NAMES_MAX,
   thingText,
@@ -296,5 +297,30 @@ describe("thingText", () => {
   it("is empty for none", () => {
     expect(thingText({ value: [], ...words })).toBe("");
     expect(thingText({ value: undefined, ...words })).toBe("");
+  });
+});
+
+describe("firstOpenKey", () => {
+  const recipeOf = (...ingredients: Ingredient[]) =>
+    ({ ingredients, sections: [], flow: {} }) as unknown as Recipe;
+
+  it("names the first required ingredient that is still empty", () => {
+    const first = ingredient({ kind: "entity", options: {} }, { key: "motion" });
+    const second = ingredient({ kind: "entity", options: {} }, { key: "light" });
+    const optional = ingredient(
+      { kind: "entity", options: {} },
+      { key: "extra", role: "optional" },
+    );
+
+    expect(firstOpenKey({ recipe: recipeOf(optional, first, second), values: {} })).toBe("motion");
+    expect(
+      firstOpenKey({ recipe: recipeOf(first, second), values: { motion: "binary_sensor.a" } }),
+    ).toBe("light");
+    expect(
+      firstOpenKey({
+        recipe: recipeOf(first, second),
+        values: { motion: "binary_sensor.a", light: "light.a" },
+      }),
+    ).toBeNull();
   });
 });
