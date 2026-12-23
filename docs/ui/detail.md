@@ -14,7 +14,7 @@ detail ([Entity detail](#entity-detail)).
 | Which tabs an entry has, the active tab, the dependency count; a newly opened entry starts on its tab, shows no run on its flow and loads its dependencies | `composables/useDetailTabs.ts`, tab keys in `DETAIL_TAB` (`constants/entries.ts`) |
 | Flow tab: the flow, and a run from the history on its blocks | `components/entries/detail/EntryFlowTab.vue` |
 | Properties tab: folder, identity, visibility, own note, status rows | `components/entries/detail/EntryProperties.vue` |
-| Header: kind and folder (click: the list shows that folder, the entry stays open, its row comes into view; long paths keep their last two folders, "Ohne Ordner" leads to "Ohne Kategorie", the area view switches to folders, phones go to the list), title (inline rename), rename / duplicate buttons, on/off or "Aktivieren", run, favorite, delete, back (phone); "Aus Blueprint: X · Version 2, es gibt Version 3" with "Auf Version N umstellen …" and the "Wert eintragen" sentence (own blueprints, 0.17) | `components/entries/detail/EntryDetailHeader.vue` |
+| Header: kind (and the "deaktiviert" mark) above the title, title (inline rename), the folder link `FolderLink` below it (own line, accent colour, frame and list symbol on hover and focus, the height never jumps; click: the list shows that folder, the entry stays open, its row comes into view; long paths keep their last two folders, "Ohne Ordner" leads to "Ohne Kategorie", the area view switches to folders, phones go to the list), rename / duplicate buttons, on/off or "Aktivieren", run, favorite, delete, back (phone); "Aus Blueprint: X · Version 2, es gibt Version 3" with "Auf Version N umstellen …" and the "Wert eintragen" sentence (own blueprints, 0.17) | `components/entries/detail/EntryDetailHeader.vue`, `components/common/FolderLink.vue` |
 | Start tab of a newly opened entry | `utils/entries/detailTab.ts` (`startTab`) |
 | The open entry or entity is gone (deleted here or in HA): details close, message, entity list reloads (0.17.0) | `composables/studio/useGoneEntries.ts`, marks in `stores/entriesStore.ts` (`removing`) |
 | Check-up banner above the tabs | `components/checkup/CheckupBanner.vue` |
@@ -91,7 +91,7 @@ A click on a plain entity in the list opens `EntityDetail` instead of `EntryDeta
 `data.selectedEntity` first). It has two tabs, Eigenschaften and Abhängigkeiten (the same `EntryDetailTabs`,
 so the picked tab stays when clicking through), and no save footer: each part saves on its own.
 
-- **Header:** "Entität · {kind} · folder", the name, "Zustand: …" with the area (a disabled entity has no
+- **Header:** "Entität · {kind}", the name, the folder link below it (`FolderLink` as in the entry's header, also "Ohne Ordner"; a click shows the folder in the list, turns the filter "Entitäten" on if needed and keeps the entity open), "Zustand: …" with the area (a disabled entity has no
   state), badges (deaktiviert, ausgeblendet), the star (favorite, kept in HomeAce Studio), back on phones.
   No "In HA ansehen": `isHaPage` only accepts HA's editor pages of automations, scripts and scenes.
 - **Properties, top to bottom:** `EntityIdentityForm` (the card "Identität", laid out like the entry's:

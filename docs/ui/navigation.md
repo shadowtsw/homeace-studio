@@ -54,7 +54,7 @@ compare against the prefix by hand. Changing the selection or the scope tab clea
   Folders with entries disappear with their last entry.
 - Expanded nodes are local UI state of `CategoryTree` (`expandedPaths`). Selecting a node from elsewhere
   (a new folder, the list) opens the tree down to it.
-- Hover actions on a node: new subfolder, color, rename (dialog), delete, and "⋮" for the context menu
+- Hover actions on a node: new subfolder, color, rename (dialog), delete, and "⋮" for the context menu. On touch (`hover: none`) a folder row shows only the count and "⋮" so the name stays readable; the four tools are lines of the "⋮" menu
   ([layout.md](layout.md#context-menu)), which offers the same plus "Aus Blueprint …" (the blueprints as
   its next step, filled in into this folder, [../features/blueprints.md](../features/blueprints.md)) and a
   note why a folder cannot be removed.
@@ -101,7 +101,7 @@ really moved; then "Rückgängig gemacht" or what could not go back. The same ho
 - `useStudioData.areaNav` lists every HA area, also empty ones (they are drop targets). Areas with entries
   in the scope come first, then the rest by name; an area with 0 shows its name grey. An entry counts in each area it belongs to: its own area,
   or derived ones, see [../features/areas.md](../features/areas.md).
-- An area node has edit, delete and "⋮" on hover; its context menu ([layout.md](layout.md#context-menu))
+- An area node has edit, delete and "⋮" on hover (on touch every area row with actions, chosen or not, shows only the count and "⋮" like a folder row; edit and delete are in the menu); its context menu ([layout.md](layout.md#context-menu))
   offers editing and deleting. "Ohne Bereich" has nothing to offer, its menu shows the placeholder.
 - The tidy-up card ("Ordnung in einem Klick") shows while entries without a folder have an area
   (`looseAreaCount`). It opens `AreaTidyDialog`.
@@ -110,5 +110,11 @@ really moved; then "Rückgängig gemacht" or what could not go back. The same ho
 
 - A folder path is also the HA category name. Renaming a folder renames HA categories in every scope,
   see [../features/folders.md](../features/folders.md).
+- **Dialogs that name a taken name hold the list from the moment they opened** (0.17.3): the rename dialog
+  (`RenameCategoryDialog`, "Ordner gibt es schon"), "Neuer Ordner" (`NewFolderDialog`) and the area dialog
+  (`AreaDialog`, "Name gibt es schon") check against the folder paths or areas they saw when they opened, not against
+  their own result: while the save runs the new name is already in the live list and would flash the hint. "Entity-ID
+  ändern" (`RenameEntityDialog`) has to load its ID list after opening, so it keeps the verdict from the click while
+  `isBusy` is on instead. A name taken by another device while the dialog is open is caught by the server (409).
 - `CategoryTreeNode` re-emits every event of its row (`CategoryTreeRow`) and of its subfolders. A new event has to
   be added at every level (`CategoryTreeRow` → `CategoryTreeNode` → `CategoryTree` → StudioNav).

@@ -30,7 +30,7 @@ serves it to the filter (`areaIdsOf`), the area nav counts and the row notes (`u
 | Derivation, service, `GET /api/entry-areas` | `backend/src/areas/entry-areas.ts`, `entry-areas.service.ts`, `entry-areas.controller.ts` |
 | Create / rename / delete areas (`POST/PATCH/DELETE /api/areas`), names unique ignoring case | `backend/src/areas/areas.service.ts`, `areas.controller.ts` |
 | Area nav, nodes | `frontend/src/components/areas/AreaNav.vue`, `AreaNavNode.vue` |
-| New / edit area (name + icon guessed from the name) | `components/areas/AreaDialog.vue`, `utils/areas/areaIcons.ts` (`guessAreaIcon`) |
+| New / edit area (name + icon guessed from the name; "gibt es schon" is checked against the areas as they were when the dialog opened, [navigation](../ui/navigation.md)) | `components/areas/AreaDialog.vue`, `utils/areas/areaIcons.ts` (`guessAreaIcon`) |
 | Set the own area of ticked rows | `components/areas/SetAreaDialog.vue` |
 | The area dialogs on the page (new/edit, delete with counts, set, "Ordnung in einem Klick") | `components/areas/AreaDialogs.vue` |
 | "Ordnung in einem Klick": folders from areas | `components/areas/AreaTidyDialog.vue`, `utils/areas/areaTidy.ts` (`tidyCandidates`, `planAreaTidy`, `folderForArea`) |

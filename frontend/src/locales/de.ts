@@ -98,7 +98,7 @@ export default {
       },
       whereStored: {
         title: "Was wo gespeichert wird",
-        text: "Was du bewusst einstellst, folgt dir auf jedes Gerät: Sprache, Theme und eigene Themes, Technische Details, Labels in der Liste, Szenen automatisch speichern, Durchläufe merken, Details beim Öffnen eines Eintrags.",
+        text: "Was du bewusst einstellst, folgt dir auf jedes Gerät: Sprache, Theme und eigene Themes, Technische Details, Labels in der Liste, „Deaktivierte ausblenden“, „Unpassende ausblenden“, Szenen automatisch speichern, Durchläufe merken, Details beim Öffnen eines Eintrags.",
         more: "Auf diesem Gerät bleiben die Helligkeit, weil sie vom Gerät abhängt, und was HomeAce sich von selbst merkt: Spaltenbreiten, eingeklappte Details, Ordner oder Bereiche, gewählte Filter. Öffnest du HomeAce ohne Home Assistant davor, gilt alles nur auf diesem Gerät. Für das ganze Haus gelten die Batterie-Einstellungen: Schwelle, Regeln, Batterietypen und „Nicht überwachen“. Sie liegen bei HomeAce und sind in den Backups von Home Assistant enthalten.",
       },
       filters: {

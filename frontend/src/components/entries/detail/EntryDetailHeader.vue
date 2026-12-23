@@ -23,21 +23,6 @@
     <div class="entry-detail-header__title">
       <div class="entry-detail-header__kind">
         {{ t(`kind.${entry.kind}`) }}
-        <span class="entry-detail-header__sep" aria-hidden="true">·</span>
-        <!-- Where it lives: one click shows that folder in the list (owner 28.11.) -->
-        <button
-          class="entry-detail-header__folder"
-          type="button"
-          :title="folderTitle"
-          :aria-label="folderTitle"
-          @click="emit('showFolder', entry.categoryPath)"
-        >
-          <span
-            class="mdi"
-            :class="entry.categoryPath ? 'mdi-folder-outline' : 'mdi-folder-off-outline'"
-          />
-          <span class="entry-detail-header__folder-text">{{ folderText }}</span>
-        </button>
         <span v-if="entry.isDisabled" class="entry-detail-header__disabled">
           <span class="mdi mdi-power-plug-off-outline" />{{ t("visibility.badge") }}
         </span>
@@ -76,6 +61,7 @@
           </button>
         </span>
       </h1>
+      <FolderLink :path="entry.categoryPath" @show="emit('showFolder', entry.categoryPath)" />
       <!-- Made from a blueprint (0.17 scene A1): the way to it, "← <this entry>" leads back -->
       <!-- With its version for own blueprints (E3 b); an older one may stay, so no warning -->
       <div v-if="blueprintRow" class="entry-detail-header__blueprint-row">
@@ -189,7 +175,6 @@ import EntryNameInput from "@/components/entries/EntryNameInput.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import {
   CATEGORY_FILTER,
-  CATEGORY_SEPARATOR,
   ENTRY_ACTION,
   ENTRY_KIND_ICON,
   type EntryAction,
@@ -210,6 +195,7 @@ import {
   toggleAction,
 } from "@/utils/entries/entryActions";
 import AppIcon from "@/components/common/AppIcon.vue";
+import FolderLink from "@/components/common/FolderLink.vue";
 import BlueprintFillingNote from "@/components/blueprints/versions/BlueprintFillingNote.vue";
 
 const props = defineProps<{
@@ -293,21 +279,6 @@ function openBlueprint(): void {
 /** "Ausführen" or the switch waiting for HA (stores/entriesStore.ts). */
 const pendingAction = computed(() => entriesStore.pendingActions[props.entry.entityId]);
 
-/** Long paths keep their last two folders: "… / Küche / Licht"; the whole path is the title. */
-const FOLDER_PARTS_SHOWN = 2;
-const folderParts = computed(() => props.entry.categoryPath?.split(CATEGORY_SEPARATOR) ?? []);
-const folderText = computed(() => {
-  const parts = folderParts.value;
-  if (!parts.length) return t("detail.noFolder");
-  const shown = parts.slice(-FOLDER_PARTS_SHOWN).join(" / ");
-  return parts.length > FOLDER_PARTS_SHOWN ? `… / ${shown}` : shown;
-});
-const folderTitle = computed(() =>
-  t("detail.showFolder", {
-    path: folderParts.value.length ? folderParts.value.join(" / ") : t("detail.noFolder"),
-  }),
-);
-
 /** Copies automations, scripts and storage helpers; scenes and template/group helpers not yet. */
 const canDuplicate = computed(() => canDuplicateEntry(props.entry));
 </script>
@@ -362,38 +333,6 @@ const canDuplicate = computed(() => canDuplicateEntry(props.entry));
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-.entry-detail-header__folder {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  max-width: 100%;
-  padding: 1px 4px;
-  overflow: hidden;
-  border: 0;
-  border-radius: 5px;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-weight: 600;
-  letter-spacing: normal;
-  text-transform: none;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-/* A narrow column cuts the path with "…" instead of a letter */
-.entry-detail-header__folder-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.entry-detail-header__folder:hover {
-  background: var(--sunken);
-  color: var(--accent);
 }
 
 .entry-detail-header__title h1 {

@@ -240,16 +240,19 @@ const { isDropOver, zone } = useEntryDropTarget({
 }
 
 @media (hover: none) {
-  .area-node--active .area-node__actions {
+  /* Like a folder row, every row with actions shows its count and "⋮" (not only the chosen one). */
+  .area-node__actions {
     display: flex;
   }
 
-  .area-node--active.area-node--actions .area-node__count {
+  /* Edit and delete live in the "⋮" menu; the row keeps the count and "⋮" only. */
+  .area-node__actions .icon-btn {
     display: none;
   }
 
-  .area-node--active.area-node--actions .area-node__count.area-node__progress {
-    display: inline-flex;
+  .area-node--actions:hover .area-node__count,
+  .area-node--actions:focus-within .area-node__count {
+    display: inline;
   }
 }
 </style>
