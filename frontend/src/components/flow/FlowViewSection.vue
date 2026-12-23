@@ -7,9 +7,9 @@
     <div class="flow-view__head">
       <span class="flow-view__keyword">{{ section.title }}</span>
       <small>{{ section.hint }}</small>
-      <!-- Steps aside while the chip at the pointer says the same -->
+      <!-- Only the section under the pointer shows its sign (the chip at the pointer says the same) -->
       <span
-        v-if="dropSign && !isSignOnChip"
+        v-if="dropSign && isPointerHere"
         class="flow-view__drop-sign"
         :class="{ 'flow-view__drop-sign--no': !dropSign.isOk }"
       >
@@ -49,8 +49,8 @@ defineProps<{
   section: FlowSection;
   /** The sign it shows while an entity is dragged over the flow; null otherwise. */
   dropSign: DropSign | null | undefined;
-  /** The chip at the pointer already names this section, so the section's own sign steps aside. */
-  isSignOnChip: boolean;
+  /** The pointer is over this section: only then it shows its sign, the others stay quiet. */
+  isPointerHere: boolean;
   /** The list a dragged entity or block would land in is this one. */
   isDropHere: boolean;
   isTechnicalDetailsVisible: boolean;
@@ -78,17 +78,18 @@ defineProps<{
   --section-soft: var(--flow-if-soft);
 }
 
-/* While an entity is dragged: fitting sections light up, the others step back. */
+/* While an entity is dragged: fitting sections light up finely dashed, the one under the pointer gets
+   frame, tint and shadow (shared numbers in styles/dropTarget.css), the others step back. */
 .flow-view__section--drop-ok > .flow-view__blocks {
-  outline: 2px dashed var(--section-color);
+  outline: 1px dashed color-mix(in srgb, var(--section-color) var(--drop-fit-share), transparent);
   outline-offset: 6px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--section-soft) 60%, transparent);
 }
 
 .flow-view__section--drop-ok > .flow-view__blocks--drop {
-  outline-style: solid;
-  background: var(--section-soft);
+  outline: 2px solid var(--section-color);
+  background: color-mix(in srgb, var(--section-color) var(--drop-here-tint), transparent);
+  box-shadow: var(--drop-here-shadow);
 }
 
 .flow-view__section--drop-no > .flow-view__blocks {

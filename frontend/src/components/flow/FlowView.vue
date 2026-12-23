@@ -32,7 +32,7 @@
         :key="section.key"
         :section="section"
         :drop-sign="dropSigns[section.key]"
-        :is-sign-on-chip="drops.chipSection.value === section.add.section"
+        :is-pointer-here="drops.chipSection.value === section.add.section"
         :is-drop-here="drops.hoverKey.value === dropKey(section.add)"
         :is-technical-details-visible="isTechnicalDetailsVisible"
       />

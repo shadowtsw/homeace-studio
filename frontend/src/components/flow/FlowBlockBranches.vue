@@ -237,14 +237,15 @@ function dropClass(targets: AddTarget[]): Record<string, boolean> {
 /* Takes the dragged entity although its section may not: a condition inside "Dann". */
 .flow-block__branch--open {
   border-radius: 10px;
-  outline: 2px dashed var(--accent);
+  outline: 1px dashed color-mix(in srgb, var(--accent) var(--drop-fit-share), transparent);
   outline-offset: 3px;
 }
 
 .flow-block__branch--drop {
   border-radius: 10px;
   outline: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) var(--drop-here-tint), transparent);
+  box-shadow: var(--drop-here-shadow);
   outline-offset: 3px;
-  background: var(--accent-soft);
 }
 </style>

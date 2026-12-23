@@ -193,15 +193,16 @@ provide(FLOW_EVENT_LINES, useEventCheckLines({ flow: displayFlow, isLane: true, 
   border-radius: 10px;
 }
 
-/* While an entity is dragged: the lane lights up, solid under the pointer (as a flow's sections) */
+/* While an entity is dragged: the lane lights up finely dashed, frame, tint and shadow under the pointer
+   (as a flow's sections, shared numbers in styles/dropTarget.css) */
 .slot-lane--drop > .slot-lane__blocks {
-  outline: 2px dashed var(--section-color);
+  outline: 1px dashed color-mix(in srgb, var(--section-color) var(--drop-fit-share), transparent);
   outline-offset: 4px;
-  background: color-mix(in srgb, var(--section-soft) 60%, transparent);
 }
 
 .slot-lane--drop > .slot-lane__blocks--drop {
-  outline-style: solid;
-  background: var(--section-soft);
+  outline: 2px solid var(--section-color);
+  background: color-mix(in srgb, var(--section-color) var(--drop-here-tint), transparent);
+  box-shadow: var(--drop-here-shadow);
 }
 </style>

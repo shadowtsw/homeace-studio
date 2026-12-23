@@ -1,0 +1,10 @@
+/* #region Drop targets */
+/* One look for every place a drag can land (0.17.3, owner 21.12.: "Ruhe, bis du da bist"): fitting places are only
+   finely dashed, the one under the pointer gets frame, tint and a light shadow. Each place writes the three rules
+   itself with its own colour; these numbers are shared. */
+:root {
+  --drop-fit-share: 50%;
+  --drop-here-tint: 14%;
+  --drop-here-shadow: 0 3px 10px color-mix(in srgb, var(--fg) 22%, transparent);
+}
+/* #endregion Drop targets */

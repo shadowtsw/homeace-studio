@@ -668,10 +668,10 @@ have nothing to check (`noCondition`).
   (`AddTarget.label`) in the sign, in "Wohin genau?" and in "Verschieben nach …". The head of an option
   and the gap between its two lists belong to neither: they are part of the list around the block, so
   a drop there lands in that outer list (its section or branch) and the sign names it.
-- **Marks:** lists of another kind that take the dragged entity are dashed while it drags (`openKeys`). A
+- **Marks:** lists of another kind that take the dragged entity are finely dashed while it drags (`openKeys`); the one under the pointer gets frame, tint and shadow (`styles/dropTarget.css`). A
   section that cannot use it itself is not dimmed then and says so ("Passt hier nur in die gestrichelten
   Felder").
-- **Signs:** while dragging, each section shows what a drop does ("Loslassen: neue Aktion") or why it
+- **Signs:** while dragging, only the section under the pointer (`chipSection`, prop `isPointerHere`) shows what a drop does ("Loslassen: neue Aktion") or why it
   cannot ("Ein Messwert lässt sich nicht steuern."). The signs float (absolute), so nothing moves under
   the pointer. A branch says which one it is with its condition ("· Lawn moisture unter 20"), because
   "Dann" of a Wenn block reads like the section "Dann".

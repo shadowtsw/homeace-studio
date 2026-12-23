@@ -444,8 +444,8 @@ function leave(): void {
   background: var(--surface);
 }
 
-/* A file over the window: the card lights up dashed; over the card itself it turns solid, like every
-   drop area of the app (outline, so nothing moves) */
+/* A file over the window: the card lights up finely dashed; over the card itself it gets frame, tint and
+   shadow, like every drop area of the app (outline, so nothing moves; styles/dropTarget.css) */
 @container blueprint-import (min-width: 1100px) {
   .blueprint-import__card {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -455,15 +455,15 @@ function leave(): void {
 }
 
 .blueprint-import__card--ready {
-  outline: 2px dashed var(--accent);
+  outline: 1px dashed color-mix(in srgb, var(--accent) var(--drop-fit-share), transparent);
   outline-offset: -1px;
-  background: color-mix(in srgb, var(--accent-soft) 50%, var(--surface));
 }
 
 .blueprint-import__card--drop {
   outline: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) var(--drop-here-tint), var(--surface));
+  box-shadow: var(--drop-here-shadow);
   outline-offset: -1px;
-  background: var(--accent-soft);
 }
 
 .blueprint-import__hint,

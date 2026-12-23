@@ -54,6 +54,7 @@ compare against the prefix by hand. Changing the selection or the scope tab clea
   Folders with entries disappear with their last entry.
 - Expanded nodes are local UI state of `CategoryTree` (`expandedPaths`). Selecting a node from elsewhere
   (a new folder, the list) opens the tree down to it.
+- Folder rows are 30 px high with 2 px of air above (the rows are in block lists, so `margin-top`, 0.17.3); "Ohne Kategorie" and the areas sit in a grid with a 2 px gap, so they kept 32 px.
 - Hover actions on a node: new subfolder, color, rename (dialog), delete, and "⋮" for the context menu. On touch (`hover: none`) a folder row shows only the count and "⋮" so the name stays readable; the four tools are lines of the "⋮" menu
   ([layout.md](layout.md#context-menu)), which offers the same plus "Aus Blueprint …" (the blueprints as
   its next step, filled in into this folder, [../features/blueprints.md](../features/blueprints.md)) and a
