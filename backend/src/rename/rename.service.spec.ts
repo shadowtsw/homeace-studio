@@ -1,3 +1,5 @@
+import { Logger } from "@nestjs/common";
+
 import { HaRestError } from "../ha/ha-rest.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import { HaUnreachableError } from "../ha/ha-unreachable.error";
@@ -74,6 +76,31 @@ describe("RenameService", () => {
     });
     expect(result.updated.map((item) => item.entityId)).toEqual(["script.terrace_evening_mood"]);
     expect(result.skipped).toEqual([]);
+  });
+
+  // The dialog says such flows in one line with the reason, like the tab "Abhängigkeiten": a read
+  // that failed must not be called "outside automations.yaml" there either
+  it("tells a flow whose file HA did not hand out this time apart from one in no file", async () => {
+    const { service, editor, ha } = setup();
+    await ha.call({
+      type: HA_COMMAND.entityRegistryUpdate,
+      payload: { entity_id: "script.terrace_evening_mood", disabled_by: "user" },
+    });
+    jest.spyOn(editor, "loadStoredConfig").mockRejectedValue(new HaRestError(500, "Server error"));
+    const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+    const references = await service.references("input_number.terrace_brightness");
+    warn.mockRestore();
+
+    expect(references).toEqual([
+      expect.objectContaining({
+        entityId: "script.terrace_evening_mood",
+        count: 0,
+        isEditable: false,
+        isUnread: true,
+        isFailed: true,
+      }),
+    ]);
   });
 
   it("keeps the rewritten flows as HomeAce versions, not as changes from outside", async () => {

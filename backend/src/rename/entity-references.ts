@@ -46,6 +46,8 @@ export type EntityReference = {
    * never in a rename's result.
    */
   isUnread?: true;
+  /** With `isUnread`: HA did not hand its file out this time; without it, no file HA hands out has it. */
+  isFailed?: true;
 };
 
 const FLOW_KINDS = ["automation", "script"];
@@ -95,12 +97,17 @@ export class EntityReferences {
       });
     }
 
-    // Not read: in no file HA hands out, or HA did not hand the file out this time
-    for (const flowId of [...snapshot.disabledUnread, ...snapshot.disabledFailed]) {
+    // Not read: in no file HA hands out, or HA did not hand the file out this time (`isFailed`).
+    // The dialog names them in one line with that reason, like every list of users
+    const unread = { count: 0, isEditable: false, isUnread: true as const };
+    const notRead = [
+      ...snapshot.disabledUnread.map((flowId) => ({ flowId })),
+      ...snapshot.disabledFailed.map((flowId) => ({ flowId, isFailed: true as const })),
+    ];
+    for (const { flowId, ...why } of notRead) {
       if (flowId === entityId) continue;
       const kind = flowId.split(".")[0] ?? "";
-      const unread = { count: 0, isEditable: false, isUnread: true as const };
-      references.push({ entityId: flowId, name: nameOf(flowId), kind, ...unread });
+      references.push({ entityId: flowId, name: nameOf(flowId), kind, ...unread, ...why });
     }
 
     // Scenes and groups list their members in the state; HomeAce Studio does not write them yet.
