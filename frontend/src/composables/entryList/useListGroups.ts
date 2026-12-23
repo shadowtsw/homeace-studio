@@ -53,6 +53,15 @@ export function useListGroups({
     return group.entities.slice(0, limit);
   }
 
+  /** The open entity's name when its row is behind "Weitere … anzeigen" (the folder link, 0.17.3). */
+  function hiddenOpenName(group: ListGroup): string | null {
+    const id = selectedEntityId.value;
+    if (!id) return null;
+    const hidden = group.entities.slice(shownEntities(group).length);
+
+    return hidden.find((entity) => entity.entityId === id)?.name ?? null;
+  }
+
   function showMoreEntities(group: ListGroup): void {
     const key = group.path ?? NO_CATEGORY_KEY;
     entityLimits.value = {
@@ -93,6 +102,7 @@ export function useListGroups({
     isOpen,
     toggleGroup,
     shownEntities,
+    hiddenOpenName,
     showMoreEntities,
     openEntries,
     openEntities,

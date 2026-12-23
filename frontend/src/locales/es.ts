@@ -1782,6 +1782,7 @@ const es: MessageSchema = {
   },
   list: {
     moreEntities: "Mostrar {count} más",
+    moreEntitiesWithOpen: "Mostrar {count} más (entre ellas «{name}»)",
     noEntitiesHere:
       "Todavía no hay entidades en esta carpeta. Las demás esperan en “Sin categoría”: arrástralas a una carpeta del árbol.",
     rename: "Renombrar (doble clic o F2)",

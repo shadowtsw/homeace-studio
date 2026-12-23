@@ -1763,6 +1763,7 @@ const en: MessageSchema = {
   },
   list: {
     moreEntities: "Show {count} more",
+    moreEntitiesWithOpen: "Show {count} more (including “{name}”)",
     noEntitiesHere:
       "No entities in this folder yet. The others wait under “Uncategorized”: drag them onto a folder in the tree.",
     rename: "Rename (double click or F2)",

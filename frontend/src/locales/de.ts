@@ -1794,6 +1794,7 @@ export default {
   },
   list: {
     moreEntities: "Weitere {count} anzeigen",
+    moreEntitiesWithOpen: "Weitere {count} anzeigen (darunter „{name}“)",
     noEntitiesHere:
       "Noch keine Entitäten in diesem Ordner. Die übrigen warten unter „Ohne Kategorie“: zieh sie auf einen Ordner im Baum.",
     rename: "Umbenennen (Doppelklick oder F2)",
