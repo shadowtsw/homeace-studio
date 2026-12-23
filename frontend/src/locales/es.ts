@@ -1067,6 +1067,8 @@ const es: MessageSchema = {
       whole_data: "Datos",
       whole_options: "Opciones",
     },
+    disabledElsewhere:
+      "Esta entrada está desactivada en Home Assistant y no está en automations.yaml ni en scripts.yaml (por ejemplo, en un paquete). Mientras esté desactivada, Home Assistant no la entrega, así que HomeAce no puede mostrarla. Actívala y su flujo aparecerá aquí, solo para leer.",
   },
   helper: {
     new: "Nuevo ayudante",
@@ -2765,6 +2767,9 @@ const es: MessageSchema = {
       save: "Guardar en HA",
       saved: "«{name}» está guardado.",
       replaced: "«{name}» está reemplazado.",
+      replaceLostSteps:
+        "{names}: la nueva versión ya no tiene los pasos propios de aquí, así que dejan de ejecutarse tras reemplazar.",
+      replaceUnused: "{names}: el valor propio de aquí ya no tiene efecto en la nueva versión",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {
@@ -3790,7 +3795,17 @@ const es: MessageSchema = {
     doneWith:
       "El ID de entidad es ahora {id}, una referencia actualizada | El ID de entidad es ahora {id}, {count} referencias actualizadas",
     skipped:
-      "Una entrada todavía nombra el ID antiguo; cámbiala tú mismo | {count} entradas todavía nombran el ID antiguo; cámbialas tú mismo",
+      "{names} todavía nombra el ID antiguo; cámbialo tú mismo | {names} todavía nombran el ID antiguo; cámbialos tú mismo",
+    manualBlueprint:
+      "un sitio en el blueprint {name}: cámbialo allí tú mismo | {count} sitios en el blueprint {name}: cámbialos allí tú mismo",
+    skippedFailed:
+      "{names} todavía nombra el ID antiguo: Home Assistant rechazó el cambio allí. Cámbialo tú mismo. | {names} todavía nombran el ID antiguo: Home Assistant rechazó el cambio allí. Cámbialos tú mismo.",
+    skippedUnreachable:
+      "{names} todavía nombra el ID antiguo: ya no se podía contactar con Home Assistant. Cámbialo tú mismo. | {names} todavía nombran el ID antiguo: ya no se podía contactar con Home Assistant. Cámbialos tú mismo.",
+    skippedBlueprint:
+      "{names} todavía nombra el ID antiguo: está en el blueprint {blueprints}. Cámbialo allí tú mismo. | {names} todavía nombran el ID antiguo: está en el blueprint {blueprints}. Cámbialo allí tú mismo.",
+    andMore: "{names} y uno más | {names} y {count} más",
+    manualUnread: "desactivado y no legible para HomeAce: compruébalo tú mismo",
   },
   visibility: {
     title: "Visibilidad y voz",
@@ -3981,6 +3996,9 @@ const es: MessageSchema = {
     deleteWarning:
       "Todavía se usa. Estas entradas apuntarán entonces al vacío; los flujos aparecerán en la revisión:",
     deleteAnyway: "Eliminar de todos modos",
+    unread:
+      "No leído: {names}. Home Assistant no entrega las automatizaciones y scripts desactivados fuera de automations.yaml / scripts.yaml; comprueba tú mismo si usan esto.",
+    unreadMore: "{names} y uno más | {names} y {count} más",
   },
   toast: {
     storedTracesFailed: "Creado, pero no se pudo fijar el número de ejecuciones guardadas.",
@@ -4025,6 +4043,7 @@ const es: MessageSchema = {
     enabledFlow: {
       automation: "Activada. Home Assistant ha recargado la automatización para ello.",
       script: "Activado. Home Assistant ha recargado sus scripts para ello.",
+      automationAll: "Activada. Home Assistant ha recargado sus automatizaciones para ello.",
     },
     enabledFlowPending: {
       automation:
@@ -4035,7 +4054,9 @@ const es: MessageSchema = {
     enabledFlows:
       "Home Assistant ha recargado para ello las automatizaciones y los scripts activados.",
     enabledFlowsPending:
-      "No todas las automatizaciones y scripts activados están cargados todavía: recárgalos en Home Assistant.",
+      "Activado, pero Home Assistant aún no lo ha cargado: {names}. Recarga las automatizaciones y los scripts en Home Assistant.",
+    enabledFlowsAll: "Home Assistant ha recargado todas las automatizaciones para ello.",
+    enabledFlowsMore: "{names} y uno más | {names} y {count} más",
     findingIgnored: "No se volverá a informar",
     movedMany: "Una entrada movida a {path} | {count} entradas movidas a {path}",
     movedOutMany: "Una entrada sacada de su carpeta | {count} entradas sacadas de sus carpetas",

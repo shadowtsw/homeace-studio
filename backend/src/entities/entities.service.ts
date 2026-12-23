@@ -28,7 +28,7 @@ import type {
 import { MESSAGE_ID, type MessageId } from "../messages/message-ids";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
-import { afterEnable, type AfterEnableOptions } from "./entity-enabling";
+import { afterEnable, wasEnabled, withFlowSetUps } from "./entity-enabling";
 import {
   deviceClassChoices,
   domainOf,
@@ -120,9 +120,6 @@ export class EntitiesService {
     private readonly flowSetUp: FlowSetUp,
   ) {}
 
-  private readonly enabled = (options: Omit<AfterEnableOptions, "flowSetUp">) =>
-    afterEnable({ ...options, flowSetUp: this.flowSetUp });
-
   /**
    * Everything the detail view shows. Without a registry entry only favorite, note and state.
    *
@@ -174,7 +171,7 @@ export class EntitiesService {
     const result = await this.save({ entityId, changes: wanted });
 
     return {
-      flowSetUp: await this.enabled({ entry, wanted, result }),
+      flowSetUp: await afterEnable({ entry, wanted, result, flowSetUp: this.flowSetUp }),
       properties: await this.properties(result?.entity_entry.entity_id ?? entityId),
       reloadDelay: result?.reload_delay ?? null,
       requiresRestart: result?.require_restart === true,
@@ -278,7 +275,7 @@ export class EntitiesService {
   /**
    * The same change for several entities, one after the other: each gets its own result, a refusal
    * does not stop the rest. Labels are added or taken away, never replaced. Devices are changed once
-   * each when `useDeviceArea` is set.
+   * each when `useDeviceArea` is set. Flows enabled here are set up together (`withFlowSetUps`).
    */
   async updateMany({
     entityIds,
@@ -298,6 +295,7 @@ export class EntitiesService {
     const deviceNames = createDeviceContext(devices);
     const deviceById = new Map(devices.map((device) => [device.id, device]));
     const movedDevices = new Set<string>();
+    const enabled = new Set<string>();
     const results: BulkEntityResult[] = [];
     const extrasFor: string[] = [];
 
@@ -310,13 +308,14 @@ export class EntitiesService {
         changes,
         deviceName: device ? deviceNames.nameOf(device) : null,
         movedDevices,
+        enabled,
       });
       results.push(result);
       if (result.isOk || result.message === MESSAGE_ID.entryNotInRegistry) extrasFor.push(entityId);
     }
 
     await this.saveManyExtras({ entityIds: extrasFor, changes });
-    return results;
+    return withFlowSetUps({ flowSetUp: this.flowSetUp, enabled, results });
   }
 
   private async updateOne({
@@ -325,12 +324,14 @@ export class EntitiesService {
     changes,
     deviceName,
     movedDevices,
+    enabled,
   }: {
     entityId: string;
     entry: HaEntityRegistryEntry | undefined;
     changes: BulkEntityChanges;
     deviceName: string | null;
     movedDevices: Set<string>;
+    enabled: Set<string>;
   }): Promise<BulkEntityResult> {
     const registryChanges = toRegistryChanges({ entry, changes });
     if (!registryChanges) return { entityId, isOk: true };
@@ -352,9 +353,8 @@ export class EntitiesService {
         // Its own area goes, so it follows the device
         await this.checkChanges({ entry, changes: rest, hasCheckedAreaAndLabels: true });
         const result = await this.save({ entityId, changes: { ...rest, areaId: null } });
-        const flowSetUp = await this.enabled({ entry, wanted: rest, result });
+        if (wasEnabled({ entry, wanted: rest, result })) enabled.add(entityId);
         return {
-          ...(flowSetUp ? { flowSetUp } : {}),
           entityId,
           isOk: true,
           message: MESSAGE_ID.entityDeviceAreaSaved,
@@ -365,8 +365,8 @@ export class EntitiesService {
       // Area and labels were checked once for all in updateMany
       await this.checkChanges({ entry, changes: registryChanges, hasCheckedAreaAndLabels: true });
       const result = await this.save({ entityId, changes: registryChanges });
-      const flowSetUp = await this.enabled({ entry, wanted: registryChanges, result });
-      return { entityId, isOk: true, ...(flowSetUp ? { flowSetUp } : {}) };
+      if (wasEnabled({ entry, wanted: registryChanges, result })) enabled.add(entityId);
+      return { entityId, isOk: true };
     } catch (error) {
       return { entityId, isOk: false, ...messageOf(error) };
     }

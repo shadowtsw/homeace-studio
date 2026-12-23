@@ -167,6 +167,12 @@ entity-ID rename. A mark stays until the list shows the entry gone, because a li
 delete can still arrive after it; a refused delete drops it. A plain entity has no list row: its mark holds
 while the rename runs, and the rename opens the new ID right after.
 
+An entry's mark is used up as soon as the list shows it gone. In a big home that is seconds before the
+rename answers (a live update drops the old ID while HomeAce still rewrites the references), and the
+entity list reloaded meanwhile closed the open details as "gone in HA" (click case 158 against 350
+automations, 0.17.3, Session 154). So `useRenameId` keeps the old ID in `isRenamingId` until its request
+is done, and `closeGonePlain` leaves such an entry alone.
+
 A plain entity needs both ways: once the entity list drops it, `StudioDetail` unmounts `EntityDetail`,
 which drops the answer of its own reload, so `ENTITY_NOT_FOUND` alone never arrives (lab 11.12.). The
 entity-list watcher is batched (not sync): a reload sets enabled and disabled entities one after the other,

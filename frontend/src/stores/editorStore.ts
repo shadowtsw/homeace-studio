@@ -4,21 +4,15 @@ import { ref, shallowRef } from "vue";
 import { useDeviceWords } from "@/composables/flow/useDeviceWords";
 import { useFlowAnswers } from "@/composables/flow/useFlowAnswers";
 import { useFlowDrafts } from "@/composables/flow/useFlowDrafts";
-import { ApiError, isChangedInHa } from "@/services/api";
+import { isChangedInHa, isDisabledElsewhere, isGone } from "@/services/api";
 import { fetchCatalog, fetchFlow, saveFlow } from "@/services/editorService";
 import type { EditorCatalog, Flow } from "@/types/editor";
 import type { EntityIdMove } from "@/utils/drafts";
 
 import { useVersionsStore } from "./versionsStore";
 
-const HTTP_NOT_FOUND = 404;
-
 /** What makes a copy a flow of its own in HA: its id (automations) and its name. */
 const FLOW_IDENTITY = ["id", "alias"];
-
-/** HA does not find the flow: deleted, or for a moment while HA reloads its automations. */
-const isGone = (error: unknown): boolean =>
-  error instanceof ApiError && error.status === HTTP_NOT_FOUND;
 
 /**
  * The block catalog per language, the flow of the open automation or script, and unsaved edits.
@@ -34,6 +28,8 @@ export const useEditorStore = defineStore("editor", () => {
   const flowError = shallowRef<unknown>(null);
   /** The flow to open is gone from HA; no error, the flow tab says so kindly. */
   const isFlowGone = ref(false);
+  /** Disabled in HA and in no file HomeAce can read (a package): not gone, the tab says what is. */
+  const isFlowDisabledElsewhere = ref(false);
   const isSaving = ref(false);
   /** The flow the user opened last (null after `clearFlow`); a load for another one shows nothing. */
   let wantedId: string | null = null;
@@ -67,6 +63,7 @@ export const useEditorStore = defineStore("editor", () => {
     hasFlowError.value = false;
     flowError.value = null;
     isFlowGone.value = false;
+    isFlowDisabledElsewhere.value = false;
 
     try {
       // Twice at most: a second save of this flow during the second load is not a real case
@@ -86,7 +83,9 @@ export const useEditorStore = defineStore("editor", () => {
     } catch (error) {
       if (wantedId !== entityId) return;
       flow.value = null;
-      if (isGone(error)) {
+      if (isDisabledElsewhere(error)) {
+        isFlowDisabledElsewhere.value = true;
+      } else if (isGone(error)) {
         isFlowGone.value = true;
       } else {
         hasFlowError.value = true;
@@ -126,6 +125,7 @@ export const useEditorStore = defineStore("editor", () => {
     hasFlowError.value = false;
     flowError.value = null;
     isFlowGone.value = false;
+    isFlowDisabledElsewhere.value = false;
   }
 
   /**
@@ -214,6 +214,7 @@ export const useEditorStore = defineStore("editor", () => {
     hasFlowError,
     flowError,
     isFlowGone,
+    isFlowDisabledElsewhere,
     isDirty: drafts.isDirty,
     isSaving,
     hasRemoteChange: drafts.hasRemoteChange,

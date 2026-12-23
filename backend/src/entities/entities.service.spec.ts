@@ -375,6 +375,28 @@ describe("EntitiesService", () => {
   });
 
   describe("updateMany", () => {
+    // Fund 5 of the counter-review of Session 149: each enabled flow was reloaded and waited for alone
+    it("sets up the automations it enabled together, once at the end", async () => {
+      const { ha, overlay } = setup();
+      const afterEnabled = jest.fn();
+      const afterEnabledMany = jest.fn((ids: string[]) =>
+        Promise.resolve(new Map(ids.map((id) => [id, "done"]))),
+      );
+      const flowSetUp = { afterEnabled, afterEnabledMany } as unknown as FlowSetUp;
+      const service = new EntitiesService(ha, overlay, flowSetUp);
+      const flows = ["automation.terrace_light_on_motion", "automation.retract_awning_in_wind"];
+      await service.updateMany({ entityIds: flows, changes: { isDisabled: true } });
+
+      const results = await service.updateMany({
+        entityIds: [flows[0], SOLAR, flows[1]],
+        changes: { isDisabled: false },
+      });
+
+      expect(afterEnabledMany.mock.calls).toEqual([[[]], [flows]]);
+      expect(afterEnabled).not.toHaveBeenCalled();
+      expect(results.map((result) => result.flowSetUp)).toEqual(["done", undefined, "done"]);
+    });
+
     it("adds and takes away labels, never replaces them", async () => {
       const { ha, service } = setup();
       await service.update({ entityId: SOLAR, changes: { labelIds: ["weather"] } });

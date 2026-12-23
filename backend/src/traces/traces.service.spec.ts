@@ -91,7 +91,7 @@ describe("TracesService", () => {
       timestamp: { start: "2026-12-22T10:00:00+00:00", finish: "2026-12-22T10:00:01+00:00" },
       trigger: "event 'x'",
     };
-    const serviceWith = (disabledBy: string | null) => {
+    const serviceWith = (disabledBy: string | null, isInFile = true) => {
       const editor = {
         loadConfig: jest.fn().mockRejectedValue(new HaCommandError("not_found", "Not found")),
         loadRegistryEntries: jest.fn().mockResolvedValue({
@@ -104,7 +104,9 @@ describe("TracesService", () => {
         loadStorageKey: jest.fn(({ config }: { config: { id: string } }) => config.id),
         loadStoredConfig: jest
           .fn()
-          .mockResolvedValue({ id: "k1", alias: "Off", trace: { stored_traces: 12 } }),
+          .mockResolvedValue(
+            isInFile ? { id: "k1", alias: "Off", trace: { stored_traces: 12 } } : null,
+          ),
       } as unknown as EditorRepository;
       const call = jest.fn(({ type }: { type: string }) =>
         type === HA_COMMAND.traceList
@@ -126,6 +128,18 @@ describe("TracesService", () => {
       const history = await service.forEntity("automation.off");
 
       expect(history).toMatchObject({ entityId: "automation.off", storedTraces: 12 });
+      expect(history.runs.map((run) => run.runId)).toEqual(["r1"]);
+      expect(call).toHaveBeenCalledWith({
+        type: HA_COMMAND.traceList,
+        payload: { domain: "automation", item_id: "k1" },
+      });
+    });
+
+    // Fund 116, measured on HA 2026.12.3: the tab said "gibt es nicht mehr" (404 FLOW_GONE)
+    it("lists the runs of one disabled in HA that no file HA hands out has (a package)", async () => {
+      const { service, call } = serviceWith("user", false);
+      const history = await service.forEntity("automation.off");
+
       expect(history.runs.map((run) => run.runId)).toEqual(["r1"]);
       expect(call).toHaveBeenCalledWith({
         type: HA_COMMAND.traceList,

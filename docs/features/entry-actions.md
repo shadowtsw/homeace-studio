@@ -27,7 +27,10 @@ reload right after the registry write (`backend/src/editor/flow-set-up.ts`: `aut
 `id` of the one automation, `script.reload` for a script) and waits until HA hands out the config. The
 toast says it, in the pattern of the entity toast "Aktiviert. Home Assistant lädt die Integration neu …":
 "Aktiviert. Home Assistant hat die Automation dafür neu geladen." / "… hat dafür seine Skripte neu
-geladen."; when HA did not load it (`flowSetUp: "pending"`), an error toast says to reload in HA
+geladen."; when HA refused the one automation and all were reloaded (`flowSetUp: "doneAll"`), it says
+the scripts' sentence for automations: "Aktiviert. Home Assistant hat dafür seine Automationen neu
+geladen." (after several: "Dabei hat Home Assistant alle Automationen neu geladen."); when HA did not
+load it (`flowSetUp: "pending"`), an error toast says to reload in HA
 (`utils/entries/enabledToast.ts`). No hint before the click and no "Läuft gerade": measured, no reload
 ends a run of another flow. Every way that enables goes through one of two routes, both set up:
 
@@ -35,7 +38,7 @@ ends a run of another flow. Every way that enables goes through one of two route
 | --- | --- |
 | "Aktivieren" in the detail header, the switch "Aktiviert" under "Eigenschaften" | `PATCH /api/entries/:id` (`EntriesService.update`) |
 | "Entitäten" view: the switch in the details, "Aktivieren" in the context menu | `PATCH /api/entities/:id` (`EntitiesService.update`) |
-| "Entitäten" view: several ticked, "Mehr …" → "Aktiviert" | `POST /api/entities/bulk` (one result each; the toast adds one sentence) |
+| "Entitäten" view: several ticked, "Mehr …" → "Aktiviert" | `POST /api/entities/bulk` (one result each; the toast adds one sentence). All registry writes first, then one set-up for all (`FlowSetUp.afterEnabledMany`, `entities/entity-enabling.ts` `withFlowSetUps`): `script.reload` once, each automation by its `id`, one wait of 5 s in total. Those HA has not loaded are named in the error toast: "Aktiviert, aber von Home Assistant noch nicht geladen: „A“, „B“, „C“ und 2 weitere. Lade in Home Assistant die Automationen und Skripte neu." (`utils/entries/listedNames.ts`) |
 | "Zurückholen" from "Kürzlich gelöscht" | does not enable: a flow deleted while disabled comes back disabled |
 
 ## Where what lives
@@ -50,7 +53,7 @@ ends a run of another flow. Every way that enables goes through one of two route
 | The name of an entry typed in its list row or the title | `components/entries/EntryNameInput.vue` (one field for both places) over `InlineNameInput`; `useEntryActions.renameInPlace`, `studio.renaming` (`draft`, `isSaving`), `studio.keepRename` |
 | Entries, update, extras, actions | `backend/src/entries/entries.service.ts`, `entries.controller.ts`, `entry-extras.ts` |
 | "Ausführen" of an automation or script: begun, refused or failed (0.17.2) | `backend/src/entries/runs/` (`flow-runs.service.ts`, `run-refusal.ts` pure) |
-| Entity ID rename | `backend/src/rename/rename.service.ts`; `core/entityIdRefs.ts` (pure: `countEntityId`, `replaceEntityId`, the one rule for HA's saved flows and for unsaved edits); dialog `RenameEntityDialog.vue` with `RenameReferenceList.vue` |
+| Entity ID rename | `backend/src/rename/rename.service.ts` (the rename and what it writes), `rename/entity-references.ts` (where the ID stands, what of it HomeAce can write, what a blueprint file names itself), `rename/flow-reference-writer.ts` (the one way a flow is written); `core/entityIdRefs.ts` (pure: `countEntityId`, `replaceEntityId`, the one rule for HA's saved flows and for unsaved edits); dialog `RenameEntityDialog.vue` with `RenameReferenceList.vue` |
 | Duplicate | `backend/src/duplicate/duplicate.service.ts` |
 
 ## Behavior
@@ -62,6 +65,16 @@ ends a run of another flow. Every way that enables goes through one of two route
   nicht gestartet. Der Grund steht im Protokoll von Home Assistant." (`ENTRY_NOT_STARTED`). The battery message's "Ausführen" goes the same way. Right after the connection to HA dropped it
   says the same at once (0.17.3; before: "antwortet nicht rechtzeitig" after 15 s). How it knows:
   [api.md](../api.md#post-apientriesentityidrun--turn-on--turn-off). Click case 119.
+- **Entity ID: who still names the old ID is said by name (0.17.3, Session 154):** after "Entity-ID
+  ändern" the toast says the new ID and the places really rewritten; every entry that still names the
+  old ID follows in an error toast by name (three at most, then "und 2 weitere"), one sentence per
+  reason (`utils/entries/renameToasts.ts`, the backend's `skipped[].reason`): Home Assistant refused
+  the change there, Home Assistant was gone on the way, the ID stands in a blueprint file (with the
+  blueprint's name), or HomeAce does not write it / "Verweise" was unticked ("„Szene Abend“ nennt
+  noch die alte ID; bitte selbst anpassen"). Before, it was a bare count ("Ein Eintrag nennt noch die
+  alte ID"), and the old ID is in no list any more by then. The dialog says the same before the
+  click, row by row: a flow whose blueprint file names the ID reads "eine Stelle in der Blueprint
+  „Movie night“: bitte dort selbst anpassen" and is not counted among the places to rename.
 - **Rename in place keeps what was typed (0.17.3, Session 146 point 2):** the field in the list row or
   the title stays while the name is saved, with the typed name and not editable, and closes when HA took
   it. When HA refused or was away it is still open with that name ("Flur Licht abends" typed, HA away for
@@ -119,7 +132,14 @@ ends a run of another flow. Every way that enables goes through one of two route
   say the old ID). A flow that names itself is listed too and gets the new ID in its own config, saved
   and in its own unsaved edits (0.17.3, Session 149: `RenameService.references` no longer leaves the own
   flow out, `renameIdIn` in `utils/drafts.ts` no longer the own draft; both replace by the one rule in
-  `core/entityIdRefs.ts`). Flows disabled in HA are listed and rewritten like the others (0.17.3, Fund 111; how a
+  `core/entityIdRefs.ts`). **What the rule hits:** the whole ID in every text value (fields, lists,
+  targets, templates, also a message), never part of a longer name (`light.terrace_paths`,
+  `xlight.terrace`) and never a service name (`action:` / `service:`). Since 0.17.3 (Session 154, H4)
+  also a key that is the whole ID (`scene.apply` with `entities: { light.terrace: … }`; the order of
+  keys stays, and a key stays on the old ID when the object has the new one already) and
+  `states.light.terrace` in a template when a dot or no part of a name follows
+  (`states.light.terrace_2` and `my.states.light.terrace` stay). Both were left on the old ID without a
+  word before; they count like every other place. Flows disabled in HA are listed and rewritten like the others (0.17.3, Fund 111; how a
   flow is written: [api.md](../api.md#entity-id-get-apientriesentityidreferences--post-apientriesentityidrename)). Unsaved edits of the entry (flow, settings, scene, group, blueprint
   values) go along to the new ID and stay unsaved; nothing is saved in HA (0.17.3, Fund 106, see
   [flow-editor.md](flow-editor.md#drafts-and-saving)). With "Verweise" the new ID also goes into other

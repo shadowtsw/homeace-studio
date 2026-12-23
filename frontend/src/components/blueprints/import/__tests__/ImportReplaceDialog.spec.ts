@@ -158,6 +158,45 @@ describe("„Bisherige ersetzen …“ asks HA about each automation first (0.17
     );
   });
 
+  it("names own steps whose place the new text no longer has: not „Passt“, a hint, no lock", async () => {
+    const hintOf = (entityId: string, tone: string) =>
+      document.querySelector(
+        `[data-import-replace-row="${entityId}"] [data-import-replace-hint="${tone}"]`,
+      )?.textContent ?? "";
+    const rows: ReplaceRow[] = [
+      { ...ROWS[0]!, unused: [{ key: "old", name: "Alt", isPlace: false }] },
+      ROWS[1]!,
+      {
+        ...ROWS[2]!,
+        unused: [
+          { key: "then_old", name: "Dann", isPlace: true },
+          { key: "old", name: "Alt", isPlace: false },
+        ],
+      },
+    ];
+    const { store } = setup(rows);
+    await flushPromises();
+
+    // The place is gone (the name comes from the blueprint so far): loud, and "Passt" is not said
+    expect(hintOf("automation.kueche", "warn")).toContain(
+      "„Dann“: die eigenen Schritte hier gibt es in der neuen Fassung nicht mehr, sie laufen nach dem Ersetzen nicht mehr.",
+    );
+    expect(rowText("automation.kueche")).not.toContain("Passt");
+    // A plain value without effect: said quietly, like before a version of an own blueprint
+    expect(hintOf("automation.kueche", "muted")).toContain(
+      "„Alt“: der eigene Wert hier hat in der neuen Fassung keine Wirkung mehr",
+    );
+    expect(rowText("automation.flur")).toContain("Steht danach still");
+    expect(hintOf("automation.flur", "muted")).toContain("„Alt“: der eigene Wert hier");
+    expect(rowText("automation.bad")).not.toContain("eigene");
+    expect(confirm()?.disabled).toBe(false);
+
+    await store.save("replace");
+    expect(importBlueprint).toHaveBeenCalledWith(
+      expect.objectContaining({ allowStill: ["automation.flur", "automation.bad"] }),
+    );
+  });
+
   it("HA silent: it says so; replacing asks HA again itself", async () => {
     setup(new Error("gone"));
     await flushPromises();

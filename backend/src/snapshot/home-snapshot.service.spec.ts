@@ -1,3 +1,4 @@
+import { DisabledFlowFiles } from "../editor/disabled-flow-files";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import type { EntriesService } from "../entries/entries.service";
 import type { HaConnectionService } from "../ha/ha-connection.service";
@@ -36,7 +37,15 @@ function setup() {
   const editor = { loadStates: () => Promise.resolve([]) } as unknown as EditorRepository;
   const live = new LiveService(ha);
   const names = nameInFileStub();
-  const snapshots = new HomeSnapshotService(entries, ha, editor, () => 0, live, names);
+  const snapshots = new HomeSnapshotService(
+    entries,
+    ha,
+    editor,
+    () => 0,
+    live,
+    names,
+    new DisabledFlowFiles(editor, ha),
+  );
   snapshots.onModuleInit();
 
   return {
@@ -98,6 +107,7 @@ function setupRuns(runs: Record<string, HaTrace[]>) {
     () => 0,
     new LiveService(ha),
     nameInFileStub(),
+    new DisabledFlowFiles(editor, ha),
   );
 }
 
@@ -217,15 +227,18 @@ describe("HomeSnapshotService: flows disabled in HA", () => {
     "script:off": { alias: "Off", use_blueprint: { path: "own.yaml", input: { lamp: "light.x" } } },
   };
 
-  function setupDisabled() {
+  function setupDisabled(more: HaEntityRegistryEntry[] = []) {
     const ha = {
       call: ({ type }: { type: string }) =>
-        Promise.resolve(type === HA_COMMAND.entityRegistryList ? registry : []),
+        Promise.resolve(type === HA_COMMAND.entityRegistryList ? [...registry, ...more] : []),
     } as unknown as HaConnectionService;
     const entries = {
       findAll: () =>
         Promise.resolve(
-          registry.map((entry) => ({ entityId: entry.entity_id, kind: entry.platform })),
+          [...registry, ...more].map((entry) => ({
+            entityId: entry.entity_id,
+            kind: entry.platform,
+          })),
         ),
     } as unknown as EntriesService;
     const loadConfig = jest.fn(({ entityId }: { entityId: string }) =>
@@ -233,13 +246,16 @@ describe("HomeSnapshotService: flows disabled in HA", () => {
         ? Promise.resolve({ id: "1", alias: "On" })
         : Promise.reject(new Error("Entity not found")),
     );
+    const loadStoredConfig = jest.fn(({ kind, key }: { kind: string; key: string }) =>
+      Promise.resolve(files[`${kind}:${key}`] ?? null),
+    );
     const editor = {
       loadStates: () => Promise.resolve([]),
       loadConfig,
-      loadStoredConfig: ({ kind, key }: { kind: string; key: string }) =>
-        Promise.resolve(files[`${kind}:${key}`] ?? null),
+      loadStoredConfig,
       fillBlueprint: () => Promise.resolve({ sequence: [{ action: "light.turn_off" }] }),
     } as unknown as EditorRepository;
+    const disabledFiles = new DisabledFlowFiles(editor, ha);
     const snapshots = new HomeSnapshotService(
       entries,
       ha,
@@ -247,8 +263,9 @@ describe("HomeSnapshotService: flows disabled in HA", () => {
       () => 0,
       new LiveService(ha),
       nameInFileStub(),
+      disabledFiles,
     );
-    return { snapshots, loadConfig };
+    return { snapshots, loadConfig, loadStoredConfig, disabledFiles };
   }
 
   it("reads them from their files, apart from the flows HA has set up", async () => {
@@ -266,6 +283,48 @@ describe("HomeSnapshotService: flows disabled in HA", () => {
       "automation.lost",
       "automation.on",
     ]);
+  });
+
+  // Fund 4 of the counter-review: every snapshot read every disabled flow from its file again, and
+  // HA parses the whole file for each (50 disabled in a file of 300 KB: 4.5 s instead of 0.7 s)
+  it("reads each of them once and keeps it for the next snapshots", async () => {
+    const { snapshots, loadStoredConfig } = setupDisabled();
+    await snapshots.get();
+
+    snapshots.invalidate();
+    const next = await snapshots.get();
+
+    expect(loadStoredConfig).toHaveBeenCalledTimes(2);
+    expect([...next.disabledConfigs.keys()]).toEqual(["automation.off", "script.off"]);
+    expect([...next.disabledStored.values()]).toEqual([files["automation:2"], files["script:off"]]);
+  });
+
+  it("reads a file again once it may have changed, and builds on nothing older", async () => {
+    const { snapshots, loadStoredConfig, disabledFiles } = setupDisabled();
+    snapshots.onModuleInit();
+    const first = await snapshots.get();
+
+    disabledFiles.forget({ kind: "script" });
+    const next = await snapshots.get();
+
+    expect(next).not.toBe(first);
+    expect(loadStoredConfig.mock.calls.map(([ref]) => `${ref.kind}:${ref.key}`)).toEqual([
+      "automation:2",
+      "script:off",
+      "script:off",
+    ]);
+  });
+
+  // Fund 116: a disabled flow from a package was missing everywhere without a word
+  it("names the disabled ones no file HA hands out has, for who lists users", async () => {
+    const pack = { entity_id: "automation.pack", platform: "automation", unique_id: "9" };
+    const { snapshots } = setupDisabled([
+      { ...pack, disabled_by: "user" } as HaEntityRegistryEntry,
+    ]);
+    const snapshot = await snapshots.get();
+
+    expect(snapshot.disabledUnread).toEqual(["automation.pack"]);
+    expect(snapshot.disabledConfigs.has("automation.pack")).toBe(false);
   });
 
   it("leaves out a flow HA cannot hand out that is not disabled", async () => {

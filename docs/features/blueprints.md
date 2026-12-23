@@ -217,7 +217,10 @@ blueprint without looking at them, so one that lacks a value of the new text or 
 loads stood still without a word. Opening the dialog asks `POST /api/blueprints/import/plan`
 (`ImportReplaceService`, the same `judgeUsers` as before an own blueprint's next version is saved);
 the dialog (`import/ImportReplaceDialog.vue`, origin block in `ImportOrigin.vue`) has one row per
-automation from the start ("Wird geprüft …", so it keeps its height), then "Passt", "Steht danach
+automation from the start ("Wird geprüft …"; the rows scroll in an area of one height,
+`min(200px, 30vh)`, and the note below them has room for two lines from the start, so the dialog
+keeps its size when the answer comes, however many sentences a row gets: 0.17.3, Fund 6 of the
+counter-review, click case 159 compares the height before and after), then "Passt", "Steht danach
 still, bis du dort „Mehr“ einträgst" or "Steht danach still: …" with HA's reason or HomeAce's own
 words (`useWhyText`). "Ersetzen" waits for that answer; replacing stays possible, since a blueprint
 from outside has no version to stay on ("Ersetzen geht trotzdem; die Durchsicht nennt sie
@@ -231,6 +234,17 @@ then says "„Danach“: die eigenen Schritte hier fragen nach „first“. In d
 Auslöser diese ID, sie laufen nach dem Ersetzen nicht mehr." in place of "Passt", or as a second
 line below "Steht danach still …". It is a hint without a lock: HA loads the automation, so the
 row is not sent as `allowStill`. Read from the stored values only, never from a state.
+**Own steps whose place is gone are named too** (0.17.3, Session 154, Fund 2 of the counter-review):
+`lostAsks` is silent on purpose when the new text no longer has the place, and unlike the version
+dialog of an own blueprint this dialog had no sentence for it, so such a row said "Passt" while the
+automation's own steps never ran again. The plan now answers `unused` (the keys `judgeUsers` already
+finds, with the name the blueprint so far gives them and whether it is a place). The row says
+"„Danach“: die eigenen Schritte hier gibt es in der neuen Fassung nicht mehr, sie laufen nach dem
+Ersetzen nicht mehr." (warning, also when the place only got another key) and, quietly like in the
+version dialog, "„Wort“: der eigene Wert hier hat in der neuen Fassung keine Wirkung mehr" for a plain
+value. Hints without a lock, never "Passt" beside them. The words are built in
+`composables/blueprints/useReplaceHints.ts`. When HomeAce cannot read the blueprint so far, it cannot
+tell a place from a value: everything is then said as a value, by its key.
 **The rows are everyone on the file** (`usersOnFile`, like the list's count): also automations that
 stand still or are disabled in HA. HA does not name those as users, so before 0.17.3 such a row was
 there while "Wird geprüft …" and gone with HA's answer, and a disabled automation that would lack
@@ -1386,9 +1400,10 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   `blueprint/delete`); 2026 does. `usersOn` (`own-blueprints.service.ts`) and the list add those
   standing still, so the dialog, "Benutzt von" and deleting are right on both.
 - **HA never counts a flow disabled in HA** (registry `disabled_by`; HA does not set it up, so
-  `search/related` and `blueprint/delete` leave it out; 0.17.3, Fund 85 b). `disabled-flows.ts` reads them
-  from the registry and their stored config (only the registry decides, on or off plays no part),
-  `BlueprintStandStillService.disabled()` once per snapshot (`PerSnapshot`, `snapshot/per-snapshot.ts`),
+  `search/related` and `blueprint/delete` leave it out; 0.17.3, Fund 85 b). `disabled-flows.ts` takes them
+  from the stored configs the home snapshot already read (`snapshot.disabledStored`; only the registry
+  decides, on or off plays no part; one way for both readers, see dependencies.md),
+  `BlueprintStandStillService.disabled()`,
   `uncounted()` = standing still + disabled for `usersOn` and the list (never the check-up). So the save
   dialog lists it ("deaktiviert" after the folder, `userStateKey` in `utils/blueprints/ownUsers.ts`, the
   word of the entry head's badge), it may stay or go along like any other, deleting a file it runs on is

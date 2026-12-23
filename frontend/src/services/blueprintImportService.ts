@@ -17,6 +17,11 @@ export type ReplaceRow = {
    * again. A hint, it does not stand still.
    */
   lostAsks?: PlaceAsk[];
+  /**
+   * Own values for ingredients the new text no longer has: HA loads it and ignores them. `isPlace`:
+   * a place for own steps, which never run again. `name`: what the blueprint so far calls it. A hint.
+   */
+  unused?: { key: string; name: string; isPlace: boolean }[];
 };
 
 /** Stands still after replacing: a value is missing or HA would not load it. */

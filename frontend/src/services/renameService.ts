@@ -5,15 +5,31 @@ export type EntityReference = {
   entityId: string;
   name: string;
   kind: string;
+  /** The places HomeAce Studio rewrites when `isEditable`, else all places. */
   count: number;
   /** In automations.yaml / scripts.yaml, so HomeAce Studio can rewrite it. */
   isEditable: boolean;
+  /**
+   * Places beyond `count` that the blueprint file of the flow names itself: HomeAce Studio does not
+   * write there. With nothing else to write the flow is not editable (0.17.3, Session 154).
+   */
+  blueprint?: { path: string; name: string; count: number };
+  /**
+   * HomeAce Studio could not read this flow (disabled in HA, in no file HA hands out): whether it
+   * names the ID is not known. Never written, never in the result of a rename.
+   */
+  isUnread?: true;
 };
+
+/** Why a place still names the old ID (backend `SKIP_REASON`). */
+export type SkipReason = "manual" | "unticked" | "blueprint" | "failed" | "unreachable";
 
 export type RenameResult = {
   entityId: string;
+  /** Rewritten with the new ID, with the places really replaced. */
   updated: EntityReference[];
-  skipped: EntityReference[];
+  /** Still on the old ID, each with why; a blueprint flow can be in both lists. */
+  skipped: (EntityReference & { reason: SkipReason })[];
 };
 
 const entryPath = (entityId: string): string => `/entries/${encodeURIComponent(entityId)}`;

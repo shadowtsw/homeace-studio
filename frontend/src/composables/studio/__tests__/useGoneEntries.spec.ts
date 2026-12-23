@@ -5,9 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, nextTick } from "vue";
 import { createI18n } from "vue-i18n";
 
+import { useRenameId } from "@/composables/actions/useRenameId";
 import de from "@/locales/de";
 import { fetchEntries } from "@/services/entriesService";
 import { deleteHelper } from "@/services/helpersService";
+import { renameEntity } from "@/services/renameService";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -22,6 +24,7 @@ import { useGoneEntries } from "../useGoneEntries";
 
 vi.mock("@/services/entriesService", () => ({ fetchEntries: vi.fn<() => Promise<Entry[]>>() }));
 vi.mock("@/services/helpersService", () => ({ deleteHelper: vi.fn<() => Promise<void>>() }));
+vi.mock("@/services/renameService", () => ({ renameEntity: vi.fn<typeof renameEntity>() }));
 
 const HELPER = "input_boolean.gast";
 const OTHER = "automation.flur";
@@ -172,6 +175,33 @@ describe("useGoneEntries: the open entry leaves the list (Fund 11.12., 0.17.0)",
     expect(studio.selectedEntityId).toBe(HELPER);
     expect(closeDetail).not.toHaveBeenCalled();
     expect(infoTexts()).toEqual([]);
+  });
+
+  it("a new entity ID in a big home: both lists drop the old ID before HA answers, the details stay (lab 23.12.)", async () => {
+    const { store, studio, closeDetail } = setUp([helper, other]);
+    const lookups = useLookupsStore();
+    lookups.entities = [{ entityId: HELPER, name: "Gast" } as EntityOption];
+    await nextTick();
+    studio.selectEntry(HELPER);
+    const renamed = { ...helper, entityId: "input_boolean.besuch" };
+    vi.mocked(fetchEntries).mockResolvedValue([renamed, other]);
+    vi.mocked(renameEntity).mockImplementation(async () => {
+      // A live update is quicker than the answer: the list, then the entity list, lose the old ID
+      store.entries = [renamed, other];
+      lookups.entities = [{ entityId: renamed.entityId, name: "Gast" } as EntityOption];
+      await nextTick();
+      return { entityId: renamed.entityId, updated: [], skipped: [] };
+    });
+
+    await useRenameId().renameId({
+      target: helper,
+      newEntityId: renamed.entityId,
+      withReferences: true,
+    });
+
+    expect(closeDetail).not.toHaveBeenCalled();
+    expect(infoTexts()).toEqual([]);
+    expect(studio.selectedEntityId).toBe(renamed.entityId);
   });
 });
 

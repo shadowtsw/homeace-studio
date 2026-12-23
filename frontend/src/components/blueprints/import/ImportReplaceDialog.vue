@@ -7,8 +7,9 @@
     @cancel="emit('cancel')"
     @confirm="emit('confirm')"
   >
-    <!-- What HA says of each automation on it (Fund 82); one row each from the start, so the
-         dialog keeps its height when the answer comes -->
+    <!-- What HA says of each automation on it (Fund 82). The dialog keeps its size when the answer
+         comes (0.17.3, Fund 6 of the counter-review): the rows scroll in an area of one height,
+         however many sentences a row gets, and the note below has its room from the start -->
     <ul v-if="rows.length > 0" class="import-replace__rows" data-import-replace-rows>
       <li v-for="row in rows" :key="row.entityId" :data-import-replace-row="row.entityId">
         <b>{{ row.name }}</b>
@@ -26,7 +27,7 @@
       {{ errorText }}
     </p>
     <p
-      v-else-if="rows.length > 0"
+      v-else
       class="import-replace__note"
       :class="{ 'is-hidden': !hasStill }"
       data-import-replace-goes-on
@@ -41,8 +42,8 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { useWhyText } from "@/composables/blueprints/useWhyText";
-import { isStillAfter, type ReplaceRow } from "@/services/blueprintImportService";
+import { useReplaceHints } from "@/composables/blueprints/useReplaceHints";
+import { isStillAfter } from "@/services/blueprintImportService";
 import { useBlueprintImportStore } from "@/stores/blueprintImportStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -56,7 +57,8 @@ import ImportOrigin from "./ImportOrigin.vue";
  * "Bisherige Blueprint ersetzen?" (A5-2): HA is asked about every automation on it before (0.17.3,
  * Fund 82), like before an own blueprint's next version is saved; each row says what replacing does
  * to it. Replacing stays possible (there is no version to stay on); the button waits for HA's word.
- * Own steps that ask for a trigger ID the new text lacks are named too, as a hint.
+ * Own steps that no longer run with the new text (their place is gone, or they ask for a trigger ID it
+ * lacks) are named too, as a hint (`useReplaceHints`).
  */
 defineProps<{ isBusy: boolean }>();
 const emit = defineEmits<{ cancel: []; confirm: [] }>();
@@ -66,7 +68,7 @@ const importStore = useBlueprintImportStore();
 const blueprints = useBlueprintsStore();
 const entriesStore = useEntriesStore();
 const messages = useMessagesStore();
-const whyOf = useWhyText();
+const hintsOf = useReplaceHints();
 
 /** The automations on the blueprint there, as the list knows them. */
 const users = computed(() => {
@@ -94,52 +96,17 @@ const errorText = computed(() =>
 );
 const hasStill = computed(() => (importStore.replaceRows ?? []).some(isStillAfter));
 
-type Hint = { tone: string; text: string };
-const quoted = (names: string[]) =>
-  names.map((name) => t("blueprints.own.quoted", { name })).join(", ");
-
-/** Whether it stands still afterwards, in words; null when HA loads it. */
-function stillOf(row: ReplaceRow, nameOf: (key: string) => string): Hint | null {
-  const warn = (key: string, params: Record<string, unknown>): Hint => ({
-    tone: "warn",
-    text: t(`blueprints.import.${key}`, params),
-  });
-  if (row.missing.length > 0) {
-    return warn("replaceMissing", { names: quoted(row.missing.map(nameOf)) });
-  }
-  if (row.refusal === null) return null;
-  const why = whyOf(row.why);
-  return why === null
-    ? warn("replaceRefused", { reason: row.refusal })
-    : warn("replaceWhy", { why });
-}
-
-/** What a row says; "Wird geprüft …" until HA answered. */
-function hintsOf(row: ReplaceRow | undefined): Hint[] {
-  if (!row) return [{ tone: "muted", text: t("blueprints.versions.target.loading") }];
-  const preview = importStore.preview;
-  const ingredients = preview?.isOk ? preview.recipe.ingredients : [];
-  const nameOf = (key: string) => ingredients.find((item) => item.key === key)?.name ?? key;
-  const still = stillOf(row, nameOf);
-  const hints = still ? [still] : [];
-  const asks = row.lostAsks ?? [];
-  if (asks.length > 0) {
-    const names = quoted(asks.map((item) => nameOf(item.key)));
-    const ids = quoted([...new Set(asks.flatMap((item) => item.ids))]);
-    hints.push({ tone: "warn", text: t("blueprints.import.replaceLostAsks", { names, ids }) });
-  }
-  return hints.length > 0 ? hints : [{ tone: "ok", text: t("blueprints.versions.target.fits") }];
-}
-
 const rows = computed(() => {
   const answered = new Map((importStore.replaceRows ?? []).map((row) => [row.entityId, row]));
   const ids = importStore.replaceRows === null ? users.value : [...answered.keys()];
   const byId = new Map(entriesStore.entries.map((entry) => [entry.entityId, entry]));
+  const preview = importStore.preview;
+  const ingredients = preview?.isOk ? preview.recipe.ingredients : [];
   return ids
     .map((entityId) => ({
       entityId,
       name: byId.get(entityId)?.name ?? entityId,
-      hints: hintsOf(answered.get(entityId)),
+      hints: hintsOf(answered.get(entityId), ingredients),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 });
@@ -149,7 +116,8 @@ const rows = computed(() => {
 .import-replace__rows {
   display: grid;
   gap: 6px;
-  max-height: 200px;
+  align-content: start;
+  height: min(200px, 30vh);
   margin: 12px 0 0;
   padding: 0;
   overflow-y: auto;
@@ -176,9 +144,12 @@ const rows = computed(() => {
 }
 
 .import-replace__note {
+  /* Room for two lines, taken or not: an error or the sentence above never moves the buttons */
+  min-height: 2.8em;
   margin: 8px 0 0;
   color: var(--muted);
   font-size: 13px;
+  line-height: 1.4;
 }
 
 .import-replace__note.is-hidden {

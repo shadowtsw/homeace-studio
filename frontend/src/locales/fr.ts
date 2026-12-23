@@ -1074,6 +1074,8 @@ const fr: MessageSchema = {
       whole_data: "Données",
       whole_options: "Options",
     },
+    disabledElsewhere:
+      "Cette entrée est désactivée dans Home Assistant et ne se trouve pas dans automations.yaml ou scripts.yaml (par exemple dans un package). Tant qu'elle est désactivée, Home Assistant ne la fournit pas, HomeAce ne peut donc pas l'afficher. Activez-la et son déroulement apparaît ici, en lecture seule.",
   },
   helper: {
     new: "Nouvelle entrée",
@@ -2807,6 +2809,9 @@ const fr: MessageSchema = {
       save: "Enregistrer dans HA",
       saved: "« {name} » est enregistré.",
       replaced: "« {name} » est remplacé.",
+      replaceLostSteps:
+        "{names} : la nouvelle version n’a plus les étapes propres ici, elles ne s’exécutent plus après le remplacement.",
+      replaceUnused: "{names} : la valeur propre ici n’a plus d’effet dans la nouvelle version",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {
@@ -3837,7 +3842,17 @@ const fr: MessageSchema = {
     doneWith:
       "L'ID d'entité est maintenant {id}, une référence mise à jour | L'ID d'entité est maintenant {id}, {count} références mises à jour",
     skipped:
-      "Un élément mentionne encore l'ancien ID ; veuillez le modifier vous-même | {count} éléments mentionnent encore l'ancien ID ; veuillez les modifier vous-même",
+      "{names} mentionne encore l'ancien ID ; veuillez le modifier vous-même | {names} mentionnent encore l'ancien ID ; veuillez les modifier vous-même",
+    manualBlueprint:
+      "un endroit dans le blueprint {name} : veuillez le modifier là vous-même | {count} endroits dans le blueprint {name} : veuillez les modifier là vous-même",
+    skippedFailed:
+      "{names} mentionne encore l'ancien ID : Home Assistant a refusé la modification. Veuillez le modifier vous-même. | {names} mentionnent encore l'ancien ID : Home Assistant a refusé la modification. Veuillez les modifier vous-même.",
+    skippedUnreachable:
+      "{names} mentionne encore l'ancien ID : Home Assistant n'était plus joignable. Veuillez le modifier vous-même. | {names} mentionnent encore l'ancien ID : Home Assistant n'était plus joignable. Veuillez les modifier vous-même.",
+    skippedBlueprint:
+      "{names} mentionne encore l'ancien ID : il se trouve dans le blueprint {blueprints}. Veuillez le modifier là vous-même. | {names} mentionnent encore l'ancien ID : il se trouve dans le blueprint {blueprints}. Veuillez le modifier là vous-même.",
+    andMore: "{names} et un autre | {names} et {count} autres",
+    manualUnread: "désactivé et illisible pour HomeAce : veuillez vérifier vous-même",
   },
   visibility: {
     title: "Visibilité et voix",
@@ -4033,6 +4048,9 @@ const fr: MessageSchema = {
     deleteWarning:
       "Encore utilisé. Ces éléments pointeront alors dans le vide ; les déroulements apparaîtront dans le bilan :",
     deleteAnyway: "Supprimer quand même",
+    unread:
+      "Non lu : {names}. Home Assistant ne fournit pas les automatisations et scripts désactivés hors de automations.yaml / scripts.yaml ; vérifiez vous-même s'ils utilisent ceci.",
+    unreadMore: "{names} et un autre | {names} et {count} autres",
   },
   toast: {
     storedTracesFailed: "Créé, mais le nombre d'exécutions conservées n'a pas pu être défini.",
@@ -4080,6 +4098,7 @@ const fr: MessageSchema = {
     enabledFlow: {
       automation: "Activée. Home Assistant a rechargé l'automatisation pour cela.",
       script: "Activé. Home Assistant a rechargé ses scripts pour cela.",
+      automationAll: "Activée. Home Assistant a rechargé ses automatisations pour cela.",
     },
     enabledFlowPending: {
       automation:
@@ -4089,7 +4108,9 @@ const fr: MessageSchema = {
     },
     enabledFlows: "Home Assistant a rechargé pour cela les automatisations et les scripts activés.",
     enabledFlowsPending:
-      "Les automatisations et scripts activés ne sont pas encore tous chargés : rechargez-les dans Home Assistant.",
+      "Activé, mais pas encore chargé par Home Assistant : {names}. Rechargez les automatisations et les scripts dans Home Assistant.",
+    enabledFlowsAll: "Home Assistant a rechargé toutes les automatisations pour cela.",
+    enabledFlowsMore: "{names} et un autre | {names} et {count} autres",
     findingIgnored: "Ne sera plus signalé",
     movedMany: "Un élément déplacé vers {path} | {count} éléments déplacés vers {path}",
     movedOutMany: "Un élément sorti de son dossier | {count} éléments sortis de leurs dossiers",

@@ -1077,6 +1077,9 @@ export default {
       whole_data: "Daten",
       whole_options: "Optionen",
     },
+    /** Disabled in HA and in no file HA hands out (a package): not gone, HomeAce just cannot read it (Fund 116). */
+    disabledElsewhere:
+      "Dieser Eintrag ist in Home Assistant deaktiviert und steht nicht in automations.yaml bzw. scripts.yaml (z. B. in einem Package). Solange er deaktiviert ist, gibt Home Assistant ihn nicht heraus, deshalb kann HomeAce ihn nicht zeigen. Aktiviere ihn, dann steht sein Ablauf hier, nur zum Lesen.",
   },
   helper: {
     new: "Neuer Helfer",
@@ -2786,6 +2789,10 @@ export default {
       save: "In HA speichern",
       saved: "„{name}“ ist gespeichert.",
       replaced: "„{name}“ ist ersetzt.",
+      /** Own steps or values whose ingredient the new text no longer has (counter-review of Session 149). */
+      replaceLostSteps:
+        "{names}: die eigenen Schritte hier gibt es in der neuen Fassung nicht mehr, sie laufen nach dem Ersetzen nicht mehr.",
+      replaceUnused: "{names}: der eigene Wert hier hat in der neuen Fassung keine Wirkung mehr",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {
@@ -3813,7 +3820,20 @@ export default {
     doneWith:
       "Entity-ID ist jetzt {id}, ein Verweis angepasst | Entity-ID ist jetzt {id}, {count} Verweise angepasst",
     skipped:
-      "Ein Eintrag nennt noch die alte ID; bitte selbst anpassen | {count} Einträge nennen noch die alte ID; bitte selbst anpassen",
+      "{names} nennt noch die alte ID; bitte selbst anpassen | {names} nennen noch die alte ID; bitte selbst anpassen",
+    /** The flow's blueprint file names the ID itself; `name` comes quoted (0.17.3, Session 154). */
+    manualBlueprint:
+      "eine Stelle in der Blueprint {name}: bitte dort selbst anpassen | {count} Stellen in der Blueprint {name}: bitte dort selbst anpassen",
+    /** After the rename: who still names the old ID and why, by name (`names`, `blueprints` come quoted). */
+    skippedFailed:
+      "{names} nennt noch die alte ID: Home Assistant hat die Änderung dort abgelehnt. Bitte selbst anpassen. | {names} nennen noch die alte ID: Home Assistant hat die Änderung dort abgelehnt. Bitte selbst anpassen.",
+    skippedUnreachable:
+      "{names} nennt noch die alte ID: Home Assistant war nicht mehr erreichbar. Bitte selbst anpassen. | {names} nennen noch die alte ID: Home Assistant war nicht mehr erreichbar. Bitte selbst anpassen.",
+    skippedBlueprint:
+      "{names} nennt noch die alte ID: Sie steht in der Blueprint {blueprints}. Bitte dort selbst anpassen. | {names} nennen noch die alte ID: Sie steht in der Blueprint {blueprints}. Bitte dort selbst anpassen.",
+    andMore: "{names} und ein weiterer | {names} und {count} weitere",
+    /** A flow HomeAce could not read (disabled in HA, in no file HA hands out): nobody knows whether it names the ID. */
+    manualUnread: "deaktiviert und für HomeAce nicht lesbar: bitte selbst prüfen",
   },
   visibility: {
     title: "Sichtbarkeit & Sprache",
@@ -4005,6 +4025,10 @@ export default {
     deleteWarning:
       "Wird noch benutzt. Diese Einträge zeigen danach ins Leere; Abläufe erscheinen dann in der Durchsicht:",
     deleteAnyway: "Trotzdem löschen",
+    /** Under "Wird benutzt von": flows HomeAce could not read (`names` quoted, the rest counted with `unreadMore`). */
+    unread:
+      "Nicht gelesen: {names}. Deaktivierte Automationen und Skripte außerhalb von automations.yaml / scripts.yaml gibt Home Assistant nicht heraus; ob sie das hier benutzen, bitte selbst prüfen.",
+    unreadMore: "{names} und ein weiterer | {names} und {count} weitere",
   },
   toast: {
     storedTracesFailed: "Angelegt, aber die Zahl der gemerkten Durchläufe ließ sich nicht setzen.",
@@ -4051,6 +4075,8 @@ export default {
     enabledFlow: {
       automation: "Aktiviert. Home Assistant hat die Automation dafür neu geladen.",
       script: "Aktiviert. Home Assistant hat dafür seine Skripte neu geladen.",
+      /** Home Assistant refused to reload the one automation, so all of them were reloaded. */
+      automationAll: "Aktiviert. Home Assistant hat dafür seine Automationen neu geladen.",
     },
     enabledFlowPending: {
       automation:
@@ -4059,8 +4085,11 @@ export default {
         "Aktiviert, aber Home Assistant hat das Skript noch nicht geladen. Lade in Home Assistant die Skripte neu, dann ist es da.",
     },
     enabledFlows: "Home Assistant hat die aktivierten Automationen und Skripte dafür neu geladen.",
+    /** `names`: up to three names in quotes, the rest counted with `enabledFlowsMore`. */
     enabledFlowsPending:
-      "Nicht alle aktivierten Automationen und Skripte sind schon geladen: Lade sie in Home Assistant neu.",
+      "Aktiviert, aber von Home Assistant noch nicht geladen: {names}. Lade in Home Assistant die Automationen und Skripte neu.",
+    enabledFlowsAll: "Dabei hat Home Assistant alle Automationen neu geladen.",
+    enabledFlowsMore: "{names} und ein weiterer | {names} und {count} weitere",
     findingIgnored: "Wird nicht mehr gemeldet",
     movedMany: "Ein Eintrag nach {path} verschoben | {count} Einträge nach {path} verschoben",
     movedOutMany: "Ein Eintrag aus dem Ordner genommen | {count} Einträge aus dem Ordner genommen",

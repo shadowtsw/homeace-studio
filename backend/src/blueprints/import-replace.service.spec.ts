@@ -77,6 +77,14 @@ function asking(id: string): string {
 const ASKS_FIRST = [
   { if: [{ condition: "trigger", id: "first" }], then: [{ event: "s131_then" }] },
 ];
+/** An input nobody has to fill in. */
+const EXTRA = [
+  "    extra:",
+  "      name: Extra",
+  "      default: z",
+  "      selector:",
+  "        text: {}",
+].join("\n");
 const MORE = ["    more:", "      name: More", "      selector:", "        text: {}"].join("\n");
 
 async function setup({ first = text() }: { first?: string } = {}) {
@@ -214,6 +222,61 @@ describe("… and names own steps that ask for a trigger ID the new text lacks (
     ]);
   });
 
+  it("names own steps whose place the new text no longer has, and an own value without effect (Fund 2 of the counter-review)", async () => {
+    const { service, rest, save } = await setup({ first: asking("first") });
+    await fill(rest, ASKS_FIRST);
+
+    // The place "Then" is gone: HA loads the automation, its own steps never run again
+    expect(await service.plan({ text: text(), path: PATH })).toEqual([
+      {
+        entityId,
+        missing: [],
+        refusal: null,
+        unused: [{ key: "then", name: "Then", isPlace: true }],
+      },
+    ]);
+    // The same when the new text has the place under another key
+    const renamed = asking("first")
+      .replace("    then:", "    after:")
+      .replace("!input then", "!input after");
+    expect(await service.plan({ text: renamed, path: PATH })).toEqual([
+      {
+        entityId,
+        missing: [],
+        refusal: null,
+        unused: [{ key: "then", name: "Then", isPlace: true }],
+      },
+    ]);
+    // A hint, no lock
+    await expect(
+      service.replace({ text: text(), path: PATH, allowStill: [] }),
+    ).resolves.toMatchObject({ path: PATH });
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("an own value for an ingredient that goes is named as a value; an empty place is not", async () => {
+    const { service, rest } = await setup({
+      first: asking("first").replace("    then:", `${EXTRA}\n    then:`),
+    });
+    await rest.post({
+      path: `${HA_REST_PATH.automationConfig}s131_hall`,
+      body: {
+        id: "s131_hall",
+        alias: "Hall",
+        use_blueprint: { path: PATH, input: { word: "x", extra: "y", then: [] } },
+      },
+    });
+
+    expect(await service.plan({ text: text(), path: PATH })).toEqual([
+      {
+        entityId,
+        missing: [],
+        refusal: null,
+        unused: [{ key: "extra", name: "Extra", isPlace: false }],
+      },
+    ]);
+  });
+
   it("an automation disabled in HA is on the file too: HA does not name it, the row is there", async () => {
     const { service, rest, fake, uncounted } = await setup({ first: asking("first") });
     await fill(rest, ASKS_FIRST);
@@ -227,7 +290,13 @@ describe("… and names own steps that ask for a trigger ID the new text lacks (
       { entityId, missing: [], refusal: null, lostAsks: [{ key: "then", ids: ["first"] }] },
     ]);
     expect(await service.plan({ text: text({ inputs: MORE }), path: PATH })).toEqual([
-      { entityId, missing: ["more"], refusal: null },
+      {
+        entityId,
+        missing: ["more"],
+        refusal: null,
+        // That text has no place "Then" either: its own steps are named as lost
+        unused: [{ key: "then", name: "Then", isPlace: true }],
+      },
     ]);
   });
 });

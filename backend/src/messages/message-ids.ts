@@ -149,6 +149,8 @@ export const MESSAGE_ID = {
   flowSaved: "FLOW_SAVED",
   flowNotEditable: "FLOW_NOT_EDITABLE",
   flowGone: "FLOW_GONE",
+  /** Disabled in HA and in no file HA hands out: HomeAce cannot read it while it is disabled. */
+  flowDisabledElsewhere: "FLOW_DISABLED_ELSEWHERE",
   /** Also for scenes and helper, group and template settings (0.17.0): the text names the entity. */
   flowChangedInHa: "FLOW_CHANGED_IN_HA",
   flowInvalid: "FLOW_INVALID",

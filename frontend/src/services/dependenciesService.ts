@@ -24,7 +24,16 @@ export type DependencyUse = {
   alsoUsedBy: DependencyUser[];
 };
 
-export type Dependencies = { entityId: string; uses: DependencyUse[]; usedBy: DependencyUser[] };
+export type Dependencies = {
+  entityId: string;
+  uses: DependencyUse[];
+  usedBy: DependencyUser[];
+  /**
+   * Automations and scripts HomeAce Studio could not read (disabled in HA, in no file HA hands
+   * out): whether they use the entity is not known, the tab says so (0.17.3, Fund 116).
+   */
+  unread?: { entityId: string; name: string }[];
+};
 
 export function fetchDependencies(entityId: string): Promise<Dependencies> {
   return apiFetch<Dependencies>({ path: `/dependencies/${encodeURIComponent(entityId)}` });

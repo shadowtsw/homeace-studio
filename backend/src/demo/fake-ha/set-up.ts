@@ -88,6 +88,12 @@ export function reloadFlows({
   if (kind === "script" && uniqueId !== undefined) {
     throw new HaCommandError(ERROR_CODE.invalid, "extra keys not allowed @ data['id']");
   }
+  // Like HA: every service call is an event, and who keeps what the files hold listens to this one
+  emit({
+    ha,
+    eventType: "call_service",
+    data: { domain: kind, service: "reload", service_data: uniqueId ? { id: uniqueId } : {} },
+  });
 
   for (const entityId of [...ha.notSetUp]) {
     const entry = ha.registry.get(entityId);

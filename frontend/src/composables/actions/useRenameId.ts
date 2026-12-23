@@ -1,5 +1,3 @@
-import { useI18n } from "vue-i18n";
-
 import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
 import { renameEntity } from "@/services/renameService";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -7,12 +5,20 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { RenameTarget } from "@/types/entry";
+import { renameToasts } from "@/utils/entries/renameToasts";
 
 type RenameIdOptions = {
   target: RenameTarget;
   newEntityId: string;
   withReferences: boolean;
 };
+
+/**
+ * Old IDs HomeAce is renaming right now. In a big home the lists drop the old ID (live update)
+ * seconds before HA's answer is here; until then the open details wait for the new ID.
+ */
+const renaming = new Set<string>();
+export const isRenamingId = (entityId: string): boolean => renaming.has(entityId);
 
 /**
  * "Entity-ID ändern" (part of `useEntryActions`): the entry or plain entity gets its new ID, the open
@@ -22,7 +28,6 @@ type RenameIdOptions = {
  * @returns `renameId`, which throws what HA refused (the caller's toast says it).
  */
 export function useRenameId() {
-  const { t } = useI18n();
   const entriesStore = useEntriesStore();
   const lookups = useLookupsStore();
   const studio = useStudioStore();
@@ -31,7 +36,8 @@ export function useRenameId() {
 
   async function renameId({ target, newEntityId, withReferences }: RenameIdOptions): Promise<void> {
     // The old ID leaves the list: no "gibt es nicht mehr", the new ID opens instead
-    const result = await entriesStore.removing({
+    renaming.add(target.entityId);
+    const rename = entriesStore.removing({
       entityId: target.entityId,
       removal: { reason: "rename" },
       work: async () => {
@@ -49,23 +55,13 @@ export function useRenameId() {
         return renamed;
       },
     });
+    const result = await rename.finally(() => renaming.delete(target.entityId));
     // A plain entity is only in the entity list (its row, its details)
     void lookups.loadEntities(true);
     if (studio.selectedEntityId === target.entityId) studio.selectEntry(result.entityId);
 
-    const places = result.updated.reduce((sum, item) => sum + item.count, 0);
-    toasts.show({
-      text:
-        places > 0
-          ? t("renameId.doneWith", { id: result.entityId, count: places }, places)
-          : t("renameId.done", { id: result.entityId }),
-    });
-    if (result.skipped.length > 0) {
-      toasts.show({
-        text: t("renameId.skipped", { count: result.skipped.length }, result.skipped.length),
-        tone: "error",
-      });
-    }
+    // The new ID, and who still names the old one and why, by name
+    for (const toast of renameToasts(result)) toasts.show(toast);
   }
 
   return { renameId };

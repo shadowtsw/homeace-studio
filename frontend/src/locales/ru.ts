@@ -1063,6 +1063,8 @@ const ru: MessageSchema = {
       whole_data: "Данные",
       whole_options: "Параметры",
     },
+    disabledElsewhere:
+      "Эта запись отключена в Home Assistant и находится не в automations.yaml или scripts.yaml (например, в пакете). Пока она отключена, Home Assistant её не выдаёт, поэтому HomeAce не может её показать. Включите её, и её ход появится здесь, только для чтения.",
   },
   helper: {
     new: "Новый вспомогательный элемент",
@@ -2769,6 +2771,9 @@ const ru: MessageSchema = {
       save: "Сохранить в HA",
       saved: "«{name}» сохранён.",
       replaced: "«{name}» заменён.",
+      replaceLostSteps:
+        "{names}: в новой версии больше нет своих шагов отсюда, после замены они больше не выполняются.",
+      replaceUnused: "{names}: своё значение здесь в новой версии больше не действует",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {
@@ -3809,7 +3814,17 @@ const ru: MessageSchema = {
     doneWith:
       "ID объекта теперь {id}, исправлена {count} ссылка | ID объекта теперь {id}, исправлены {count} ссылки | ID объекта теперь {id}, исправлено {count} ссылок",
     skipped:
-      "В {count} записи остался старый ID, исправьте его сами | В {count} записях остался старый ID, исправьте его сами | В {count} записях остался старый ID, исправьте его сами",
+      "В записи {names} остался старый ID, исправьте его сами | В записях {names} остался старый ID, исправьте его сами | В записях {names} остался старый ID, исправьте его сами",
+    manualBlueprint:
+      "{count} место в проекте {name}: исправьте там сами | {count} места в проекте {name}: исправьте там сами | {count} мест в проекте {name}: исправьте там сами",
+    skippedFailed:
+      "В записи {names} остался старый ID: Home Assistant отклонил изменение. Исправьте его сами. | В записях {names} остался старый ID: Home Assistant отклонил изменение. Исправьте его сами. | В записях {names} остался старый ID: Home Assistant отклонил изменение. Исправьте его сами.",
+    skippedUnreachable:
+      "В записи {names} остался старый ID: Home Assistant был уже недоступен. Исправьте его сами. | В записях {names} остался старый ID: Home Assistant был уже недоступен. Исправьте его сами. | В записях {names} остался старый ID: Home Assistant был уже недоступен. Исправьте его сами.",
+    skippedBlueprint:
+      "В записи {names} остался старый ID: он указан в проекте {blueprints}. Исправьте его там сами. | В записях {names} остался старый ID: он указан в проекте {blueprints}. Исправьте его там сами. | В записях {names} остался старый ID: он указан в проекте {blueprints}. Исправьте его там сами.",
+    andMore: "{names} и ещё {count} | {names} и ещё {count} | {names} и ещё {count}",
+    manualUnread: "отключено и недоступно для чтения в HomeAce: проверьте сами",
   },
   visibility: {
     title: "Видимость и голос",
@@ -4005,6 +4020,9 @@ const ru: MessageSchema = {
     deleteWarning:
       "Ещё используется. Эти записи будут ссылаться в пустоту; автоматизации и скрипты появятся в проверке:",
     deleteAnyway: "Всё равно удалить",
+    unread:
+      "Не прочитано: {names}. Home Assistant не выдаёт отключённые автоматизации и скрипты вне automations.yaml / scripts.yaml; проверьте сами, используют ли они это.",
+    unreadMore: "{names} и ещё {count} | {names} и ещё {count} | {names} и ещё {count}",
   },
   toast: {
     storedTracesFailed: "Создано, но число хранимых запусков задать не удалось.",
@@ -4051,6 +4069,7 @@ const ru: MessageSchema = {
     enabledFlow: {
       automation: "Включено. Home Assistant для этого перезагрузил автоматизацию.",
       script: "Включено. Home Assistant для этого перезагрузил свои скрипты.",
+      automationAll: "Включено. Home Assistant для этого перезагрузил свои автоматизации.",
     },
     enabledFlowPending: {
       automation:
@@ -4060,7 +4079,9 @@ const ru: MessageSchema = {
     },
     enabledFlows: "Home Assistant для этого перезагрузил включённые автоматизации и скрипты.",
     enabledFlowsPending:
-      "Не все включённые автоматизации и скрипты уже загружены: перезагрузите их в Home Assistant.",
+      "Включено, но Home Assistant ещё не загрузил: {names}. Перезагрузите автоматизации и скрипты в Home Assistant.",
+    enabledFlowsAll: "Home Assistant для этого перезагрузил все автоматизации.",
+    enabledFlowsMore: "{names} и ещё {count} | {names} и ещё {count} | {names} и ещё {count}",
     findingIgnored: "Больше не будет показываться",
     movedMany:
       "{count} запись перемещена в {path} | {count} записи перемещены в {path} | {count} записей перемещено в {path}",

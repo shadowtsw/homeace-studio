@@ -167,31 +167,23 @@ describe("BlueprintStandStillService", () => {
     });
 
     // Fund 85 b: HA never sets up a disabled flow and does not name it as a user of its file
-    it("reads the flows disabled in HA that run on a blueprint, on or off alike, once per snapshot", async () => {
+    // Which ones the registry has as disabled and what their files hold: `DisabledFlowFiles`
+    it("takes the flows disabled in HA that run on a blueprint from the snapshot, without a read of its own", async () => {
       const snapshot = {
         ...snapshotOf([]),
-        registry: [
-          { entity_id: "automation.off", unique_id: "k1", disabled_by: "user" },
-          { entity_id: "automation.on", unique_id: "k2", disabled_by: null },
-          { entity_id: "script.plain_off", unique_id: "k3", disabled_by: "user" },
-          { entity_id: "light.off", unique_id: "k4", disabled_by: "user" },
-          { entity_id: "automation.yaml_only", unique_id: "", disabled_by: "user" },
-        ],
+        disabledStored: new Map<string, unknown>([
+          ["automation.off", { use_blueprint: { path: "x/a.yaml" } }],
+          ["script.plain_off", { sequence: [] }],
+        ]),
       } as unknown as HomeSnapshot;
       const { editor, service } = setup(snapshot);
-      editor.loadStoredConfig.mockImplementation(({ key }: { key: string }) =>
-        Promise.resolve(key === "k3" ? { sequence: [] } : { use_blueprint: { path: "x/a.yaml" } }),
-      );
 
       const disabled = await service.disabled();
 
       expect(disabled).toEqual([
         { entityId: "automation.off", domain: "automation", path: "x/a.yaml", reason: "disabled" },
       ]);
-      expect(editor.loadStoredConfig).toHaveBeenCalledTimes(2);
-      expect(editor.loadStoredConfig).toHaveBeenCalledWith({ kind: "automation", key: "k1" });
-      expect(editor.loadStoredConfig).toHaveBeenCalledWith({ kind: "script", key: "k3" });
-      expect(await service.disabled()).toBe(disabled);
+      expect(editor.loadStoredConfig).not.toHaveBeenCalled();
       // Never among what stands still (the check-up), only among the users of a file
       await expect(service.find()).resolves.toEqual([]);
       await expect(service.uncounted()).resolves.toEqual(disabled);

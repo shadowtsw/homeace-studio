@@ -4,6 +4,7 @@ import { createDemoHome, type DemoEntity } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
 import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
+import { DisabledFlowFiles } from "../editor/disabled-flow-files";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
 import { flowSetUpStub } from "../editor/flow-set-up.stub";
@@ -51,6 +52,7 @@ function setupWith(extra: DemoEntity[] = []) {
     () => 0,
     new LiveService(ha),
     nameInFileStub(),
+    new DisabledFlowFiles(editor, ha),
   );
 
   return {
@@ -179,6 +181,25 @@ describe("DependenciesService", () => {
 
       expect(service.indexOf(await snapshots.get()).has(SCRIPT)).toBe(false);
     });
+  });
+
+  // Fund 116, measured on HA 2026.12.3: an automation from a package that is disabled in HA was
+  // missing among the users without a word; HomeAce cannot read it, and now says that
+  it("names the disabled flows it could not read, whatever entity is asked about", async () => {
+    const pack: DemoEntity = {
+      entityId: "automation.s154_pack",
+      name: "S154 Pack",
+      state: "unavailable",
+      platform: "automation",
+      uniqueId: "s154_pack",
+      isDisabled: true,
+    };
+    const { service } = setupWith([pack]);
+
+    const unread = [{ entityId: pack.entityId, name: pack.name }];
+    expect((await service.forEntity("input_number.terrace_brightness")).unread).toEqual(unread);
+    expect((await service.forEntity(pack.entityId)).unread).toEqual([]);
+    expect((await setup().forEntity("input_number.terrace_brightness")).unread).toEqual([]);
   });
 
   it("knows which scripts call another one", async () => {

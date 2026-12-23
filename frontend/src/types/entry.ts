@@ -3,7 +3,7 @@
 export type EntryKind = "automation" | "script" | "scene" | "helper";
 
 /** What Home Assistant's reload for an enabled automation or script came to (backend `FlowSetUp`). */
-export type FlowSetUp = "done" | "pending";
+export type FlowSetUp = "done" | "doneAll" | "pending";
 
 export type EntryArea = {
   areaId: string;

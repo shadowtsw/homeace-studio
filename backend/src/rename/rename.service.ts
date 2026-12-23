@@ -1,52 +1,53 @@
 import { BadRequestException, ConflictException, Inject, Injectable, Logger } from "@nestjs/common";
 
 import { apiError } from "../common/api/api-response";
-import { hasUnsafeInteger } from "../common/utils/unsafe-integer";
-import { EditorService } from "../editor/editor.service";
 import { EntriesService } from "../entries/entries.service";
 import { renameSortingEntity } from "../entity-sorting/sorting-memory";
 import { GroupsService } from "../groups/groups.service";
 import { HaConnectionService } from "../ha/ha-connection.service";
+import { HaUnreachableError } from "../ha/ha-unreachable.error";
 import { GroupHelpersService } from "../helpers/groups/group-helpers.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import { MESSAGE_ID } from "../messages/message-ids";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { Overlay } from "../overlay/overlay.model";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
-import {
-  HomeSnapshotService,
-  withDisabled,
-  type HomeSnapshot,
-} from "../snapshot/home-snapshot.service";
+import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import { VersionsService } from "../versions/versions.service";
 import { ENTITY_ID } from "../core/entityId";
-import { countEntityId, replaceEntityId } from "../core/entityIdRefs";
+import { replaceEntityId } from "../core/entityIdRefs";
+import { EntityReferences, GROUP_KIND, namesIn, type EntityReference } from "./entity-references";
 import { FlowReferenceWriter } from "./flow-reference-writer";
 
-/** A flow, scene or group that names the entity, and how often. */
-export type EntityReference = {
-  entityId: string;
-  name: string;
-  /** "automation", "script", "scene" or "group". */
-  kind: string;
-  count: number;
-  /** In automations.yaml / scripts.yaml, or a group helper: HomeAce Studio can rewrite it. */
-  isEditable: boolean;
-};
+export type { EntityReference } from "./entity-references";
+
+/** Why a place still names the old ID after a rename. */
+export const SKIP_REASON = {
+  /** HomeAce does not write it: a scene, a group from YAML, a flow outside the two main files. */
+  manual: "manual",
+  /** "Verweise" was unticked. */
+  unticked: "unticked",
+  /** The ID stands in the blueprint file the flow runs on (`blueprint` names it). */
+  blueprint: "blueprint",
+  /** The write did not work: HA refused the config, or the flow left its file meanwhile. */
+  failed: "failed",
+  /** HA dropped away during the rename: this one was not written or not tried any more. */
+  unreachable: "unreachable",
+} as const;
+export type SkipReason = (typeof SKIP_REASON)[keyof typeof SKIP_REASON];
+
+export type SkippedReference = EntityReference & { reason: SkipReason };
 
 export type RenameResult = {
   entityId: string;
-  /** Flows and group helpers rewritten with the new ID. */
+  /** Flows and group helpers rewritten with the new ID, with the places really replaced. */
   updated: EntityReference[];
   /**
-   * Places that still name the old ID: not editable here, "Verweise" was unticked, or the write
-   * did not work (HA refused the config, the flow left its file meanwhile). Never silent.
+   * Places that still name the old ID, each with why. Never silent. A flow made from a blueprint
+   * can be in both lists: its own values are written, the places in the blueprint file are not.
    */
-  skipped: EntityReference[];
+  skipped: SkippedReference[];
 };
-
-const FLOW_KINDS = ["automation", "script"];
-const GROUP_KIND = "group";
 
 export type RenameOptions = {
   entityId: string;
@@ -63,7 +64,7 @@ export class RenameService {
     private readonly ha: HaConnectionService,
     private readonly entries: EntriesService,
     private readonly snapshots: HomeSnapshotService,
-    private readonly flows: EditorService,
+    private readonly found: EntityReferences,
     private readonly flowReferences: FlowReferenceWriter,
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
     private readonly versions: VersionsService,
@@ -71,62 +72,9 @@ export class RenameService {
     private readonly groupHelpers: GroupHelpersService,
   ) {}
 
-  /**
-   * Where the entity ID appears: flows (with their count) and the members of scenes and groups.
-   * Flows disabled in HA count too (0.17.3, Fund 111): HA does not set them up, but their files
-   * still name the ID and they run with it again once they are enabled. A flow that names itself
-   * counts too (Session 149, Punkt 9: a script that switches itself on again, an automation that
-   * switches itself off): HA does not follow an entity ID inside a config, so the old one would stay.
-   */
-  async references(entityId: string): Promise<EntityReference[]> {
-    const snapshot = await this.snapshots.get();
-    const nameOf = namesIn(snapshot);
-    const references: EntityReference[] = [];
-
-    for (const [flowId, config] of withDisabled(snapshot)) {
-      const count = countEntityId({ value: config, entityId });
-      if (count === 0) continue;
-
-      references.push({
-        entityId: flowId,
-        name: nameOf(flowId),
-        kind: flowId.split(".")[0] ?? "",
-        count,
-        isEditable: await this.isEditable(flowId),
-      });
-    }
-
-    // Scenes and groups list their members in the state; HomeAce Studio does not write them yet.
-    for (const state of snapshot.states) {
-      const kind = state.entity_id.split(".")[0] ?? "";
-      const members = state.attributes.entity_id;
-      if (FLOW_KINDS.includes(kind) || !/^(scene|group)$/.test(kind)) continue;
-      if (!Array.isArray(members) || !members.includes(entityId)) continue;
-
-      references.push({
-        entityId: state.entity_id,
-        name: nameOf(state.entity_id),
-        kind,
-        count: 1,
-        isEditable: false,
-      });
-    }
-
-    // Group helpers keep the old ID when a member is renamed, and so does Home Assistant's own page;
-    // HomeAce Studio writes the new one into them. Groups from YAML stay as they are.
-    for (const groupId of await this.groups.containing({ entityId, sources: snapshot })) {
-      references.push({
-        entityId: groupId,
-        name: nameOf(groupId),
-        kind: GROUP_KIND,
-        count: 1,
-        isEditable: await this.groupHelpers.isGroupHelper(groupId),
-      });
-    }
-
-    return references.sort((a, b) =>
-      a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
-    );
+  /** Where the entity ID appears ({@link EntityReferences}). */
+  references(entityId: string): Promise<EntityReference[]> {
+    return this.found.of(entityId);
   }
 
   /**
@@ -178,7 +126,7 @@ export class RenameService {
       );
     }
 
-    const references = await this.references(entityId);
+    const references = await this.found.of(entityId);
 
     await this.ha.call({
       type: HA_COMMAND.entityRegistryUpdate,
@@ -193,36 +141,85 @@ export class RenameService {
     // Older versions still name the old ID; bringing one back uses the new ID (never throws).
     await this.versions.recordRename({ from: entityId, to: newEntityId });
 
-    const updated: EntityReference[] = [];
-    const skipped: EntityReference[] = [];
-
-    for (const found of references) {
-      // The entry's own flow, when it names itself, has the new ID by now
-      const reference = found.entityId === entityId ? { ...found, entityId: newEntityId } : found;
-      if (!withReferences || !reference.isEditable) {
-        skipped.push(reference);
-        continue;
-      }
-      if (reference.kind === GROUP_KIND) {
-        const isRenamed = await this.renameInGroup({
-          group: reference.entityId,
-          entityId,
-          newEntityId,
-        });
-        (isRenamed ? updated : skipped).push(reference);
-        continue;
-      }
-
-      const isWritten = await this.flowReferences.rewrite({
-        flowId: reference.entityId,
-        from: entityId,
-        to: newEntityId,
-      });
-      (isWritten ? updated : skipped).push(reference);
-    }
+    const written = await this.rewriteAll({ references, entityId, newEntityId, withReferences });
 
     this.snapshots.invalidate();
-    return { entityId: newEntityId, updated, skipped };
+    return { entityId: newEntityId, ...written };
+  }
+
+  /**
+   * Writes the new ID into every reference HomeAce can write, one after the other. What stays on the
+   * old ID is told with why, never silent. When HA drops away on the way the rest is not tried and
+   * the answer still comes (0.17.3, H1 of the counter-review): the registry has the new ID by then,
+   * and only the answer tells which flows got it.
+   */
+  private async rewriteAll({
+    references,
+    entityId,
+    newEntityId,
+    withReferences,
+  }: RenameOptions & { references: EntityReference[] }): Promise<
+    Pick<RenameResult, "updated" | "skipped">
+  > {
+    const updated: EntityReference[] = [];
+    const skipped: SkippedReference[] = [];
+    let isHaGone = false;
+
+    for (const found of references) {
+      // Not read, so nothing is known of it: the dialog said so, the result names only what is known
+      if (found.isUnread) continue;
+      // The entry's own flow, when it names itself, has the new ID by now
+      const reference = found.entityId === entityId ? { ...found, entityId: newEntityId } : found;
+      const { blueprint, ...own } = reference;
+      // The places in the blueprint file stay, whatever happens to the flow's own values
+      if (blueprint) {
+        const inFile = { ...reference, count: blueprint.count, isEditable: false };
+        skipped.push({ ...inFile, reason: SKIP_REASON.blueprint });
+      }
+      if (!own.isEditable) {
+        if (!blueprint) skipped.push({ ...own, reason: SKIP_REASON.manual });
+        continue;
+      }
+      if (!withReferences || isHaGone) {
+        const reason = withReferences ? SKIP_REASON.unreachable : SKIP_REASON.unticked;
+        skipped.push({ ...own, reason });
+        continue;
+      }
+
+      const failure = await this.rewriteOne({ reference: own, entityId, newEntityId });
+      if (failure === null) updated.push(own);
+      else skipped.push({ ...own, reason: failure });
+      isHaGone = failure === SKIP_REASON.unreachable;
+    }
+
+    return { updated, skipped };
+  }
+
+  /** @returns Null when it was written, else why not. */
+  private async rewriteOne({
+    reference,
+    entityId,
+    newEntityId,
+  }: {
+    reference: EntityReference;
+    entityId: string;
+    newEntityId: string;
+  }): Promise<SkipReason | null> {
+    try {
+      const isWritten =
+        reference.kind === GROUP_KIND
+          ? await this.renameInGroup({ group: reference.entityId, entityId, newEntityId })
+          : await this.flowReferences.rewrite({
+              flowId: reference.entityId,
+              from: entityId,
+              to: newEntityId,
+            });
+      return isWritten ? null : SKIP_REASON.failed;
+    } catch (error) {
+      if (!(error instanceof HaUnreachableError)) throw error;
+      this.logger.warn(`${reference.entityId} still names ${entityId}: HA is gone`);
+      return SKIP_REASON.unreachable;
+    }
   }
 
   /** The new ID in a group helper; a group that cannot be saved now is left for the user. */
@@ -246,25 +243,6 @@ export class RenameService {
       return false;
     }
   }
-
-  private async isEditable(flowId: string): Promise<boolean> {
-    try {
-      const { stored } = await this.flows.requireStoredFlow(flowId);
-      return !hasUnsafeInteger(stored);
-    } catch {
-      return false;
-    }
-  }
-}
-
-/** What an entity is called: an entry by its name, anything else as HA shows it. */
-function namesIn(snapshot: HomeSnapshot): (id: string) => string {
-  const names = new Map(snapshot.entries.map((entry) => [entry.entityId, entry.name]));
-  const friendlyNames = new Map(
-    snapshot.states.map((state) => [state.entity_id, state.attributes.friendly_name]),
-  );
-
-  return (id) => names.get(id) ?? friendlyNames.get(id) ?? id;
 }
 
 /** Favorite, note and hidden findings belong to the entity, so they move to the new ID. */

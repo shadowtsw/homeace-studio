@@ -21,7 +21,9 @@ every save and deletes for good), so HomeAce Studio keeps the versions itself. T
   source closes it. For 15 s after an own save a reload never counts as outside.
 - **The version before a write the user did not edit:** where HomeAce writes an entry on its own (the
   name of a rename, "Angleichen", "Alle angleichen"; moving a flow onto a blueprint version; "Die
-  letzten 20 merken" in the run history, `TracesService.keepRuns`), it first
+  letzten 20 merken" in the run history, `TracesService.keepRuns`; the new entity ID of "Verweise
+  anpassen", `rename/flow-reference-writer.ts`, inside the flow's write lock and only when its file
+  names the ID, 0.17.3 Session 154), it first
   keeps the current state as a closed version (`keepVersionBefore`, `versions/version-before.ts`), so
   the write stands beside it instead of joining the open version: the way back is the version before,
   also right after a save in HomeAce (0.17.3, Session 151 Fund 1). Nothing is added when the newest

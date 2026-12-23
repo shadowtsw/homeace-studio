@@ -331,6 +331,11 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   `loadFlow` asks once more (two tries at most) instead of leaving A's details empty. Answered before the
   save ends, A shows with its draft, and the end of the save puts the saved version under it: the flow
   lives in the store, not in the view, so the gap of the forms (`loadOrderStore`, 0.17.1) is none here.
+- A flow that is disabled in HA and in no file HomeAce can read (a package, another YAML file) is
+  not gone either (0.17.3, Fund 116): `404 FLOW_DISABLED_ELSEWHERE` sets `isFlowDisabledElsewhere`,
+  and the tab says in the place of "gone" what is and what helps (`flow.disabledElsewhere`: "…
+  Aktiviere ihn, dann steht sein Ablauf hier, nur zum Lesen."). Once enabled it reads like every
+  flow from a package ("Nur lesen: …").
 - A flow HA no longer finds (`404 FLOW_GONE`: deleted, or HA is reloading its automations) is no error:
   `refreshFlow` says nothing (the list shows that it went), opening it sets `isFlowGone` and the flow tab
   says kindly that the entry is gone (`flow.gone`). **A flow disabled in HA is not gone** (0.17.3, Fund

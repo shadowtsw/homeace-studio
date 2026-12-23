@@ -11,6 +11,7 @@ import { createDemoHome, type DemoEntity } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
 import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
+import { DisabledFlowFiles } from "../editor/disabled-flow-files";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
 import { flowSetUpStub } from "../editor/flow-set-up.stub";
@@ -51,6 +52,7 @@ function setup(extra: DemoEntity[] = []) {
     () => time,
     new LiveService(ha),
     nameInFileStub(),
+    new DisabledFlowFiles(editor, ha),
   );
   const marks = new OwnVersionMarksService(new MemoryOwnHistoryRepository());
   // Only who uses a blueprint file is read here; the checker is never asked
@@ -79,6 +81,42 @@ function setup(extra: DemoEntity[] = []) {
 }
 
 describe("CheckupService", () => {
+  // 0.17.3, Session 154: the card said "unbenutzt" while the tab "Abhängigkeiten" named the user
+  it("does not call a helper unused that an automation disabled in HA uses", async () => {
+    const helper = (entityId: string): DemoEntity => ({
+      entityId,
+      name: entityId,
+      state: "off",
+      platform: "input_boolean",
+    });
+    const { service } = setup([
+      helper("input_boolean.s154_season"),
+      helper("input_boolean.s154_nobody"),
+      {
+        entityId: "automation.s154_season",
+        name: "Season",
+        state: "unavailable",
+        platform: "automation",
+        uniqueId: "1765000000154",
+        isDisabled: true,
+        config: {
+          id: "1765000000154",
+          alias: "Season",
+          triggers: [{ trigger: "state", entity_id: "input_boolean.s154_season" }],
+          actions: [],
+        },
+      },
+    ]);
+
+    const { findings } = await service.overview();
+    const unused = findings
+      .filter((finding) => finding.kind === "unused")
+      .map((finding) => finding.entityId);
+
+    expect(unused).toContain("input_boolean.s154_nobody");
+    expect(unused).not.toContain("input_boolean.s154_season");
+  });
+
   it("names a blueprint flow that stands still, and why", async () => {
     const { service } = setup([
       {

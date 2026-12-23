@@ -7,6 +7,7 @@ import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.serv
 import { FakeHa } from "../demo/fake-ha";
 import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
 import { DependenciesService } from "../dependencies/dependencies.service";
+import { DisabledFlowFiles } from "../editor/disabled-flow-files";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
 import { flowSetUpStub } from "../editor/flow-set-up.stub";
@@ -47,6 +48,7 @@ function setup() {
     () => (time += 60_000),
     new LiveService(ha),
     nameInFileStub(),
+    new DisabledFlowFiles(editor, ha),
   );
   const service = new EntitySortingService(
     snapshots,

@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { Subject } from "rxjs";
 
 import { HaConnectionService } from "../../ha/ha-connection.service";
 import { HaRestService } from "../../ha/ha-rest.service";
@@ -18,6 +19,7 @@ import type {
   LoadCategoryIdOptions,
   LoadDeviceWordsOptions,
   ReloadFlowsOptions,
+  StoredRef,
 } from "./editor.repository";
 
 const TRANSLATION_CATEGORY = {
@@ -48,6 +50,8 @@ const FLOW_RELOAD_SERVICE = "reload";
 
 @Injectable()
 export class HaEditorRepository implements EditorRepository {
+  readonly storedWritten$ = new Subject<StoredRef>();
+
   constructor(
     private readonly ha: HaConnectionService,
     private readonly rest: HaRestService,
@@ -162,11 +166,20 @@ export class HaEditorRepository implements EditorRepository {
   }
 
   async saveConfig({ kind, key, config }: SaveConfigOptions): Promise<void> {
-    await this.rest.post({ path: REST_PATH[kind] + encodeURIComponent(key), body: config });
+    try {
+      await this.rest.post({ path: REST_PATH[kind] + encodeURIComponent(key), body: config });
+    } finally {
+      // Also after an error: a request that ran into the time limit may have been written
+      this.storedWritten$.next({ kind, key });
+    }
   }
 
-  deleteConfig({ kind, key }: DeleteConfigOptions): Promise<void> {
-    return this.rest.delete(REST_PATH[kind] + encodeURIComponent(key));
+  async deleteConfig({ kind, key }: DeleteConfigOptions): Promise<void> {
+    try {
+      await this.rest.delete(REST_PATH[kind] + encodeURIComponent(key));
+    } finally {
+      this.storedWritten$.next({ kind, key });
+    }
   }
 
   async findEntityId({ kind, key }: FindEntityIdOptions): Promise<string | null> {

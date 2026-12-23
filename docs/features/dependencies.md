@@ -30,9 +30,30 @@ index feeds the derived [areas](areas.md), the rename references and the disable
   from `configs` (`snapshot/home-snapshot.service.ts`, `editor/disabled-stored.ts`; one from a blueprint
   filled in by HA). This tab, the disable and delete dialogs and the entity ID references count them
   (`DependenciesService.indexWithGroupHelpers`, `withDisabled`). **Who reads the snapshot decides on
-  purpose:** the check-up, the area view, the sorting tool, the battery list, the label usage and the
-  blueprint stand-still check read `configs` only and so go without disabled flows on a real HA, as
-  before. A disabled flow outside automations.yaml / scripts.yaml cannot be read and is left out.
+  purpose:** the area view, the sorting tool, the battery list, the label usage and the blueprint
+  stand-still check read `configs` only and so go without disabled flows on a real HA, as before.
+  The check-up reads `disabledConfigs` for its card "Unbenutzter Helfer" only (0.17.3, Session 154):
+  a helper a disabled flow names is used, so the card and this tab say the same. A disabled flow outside automations.yaml / scripts.yaml cannot be read (HA sets it up only once it
+  is enabled and hands out no other file; measured on HA 2026.12.3, Fund 116). It is not left out
+  without a word any more: the snapshot names such flows (`disabledUnread`), the answer carries them
+  as `unread`, and the tab says below "Wird benutzt von": "Nicht gelesen: „A“, „B“. Deaktivierte
+  Automationen und Skripte außerhalb von automations.yaml / scripts.yaml gibt Home Assistant nicht
+  heraus; ob sie das hier benutzen, bitte selbst prüfen." (`deps.unread`, in the place and look of the
+  dashboards hint). "Entity-ID ändern" lists them as rows that say "deaktiviert und für HomeAce nicht
+  lesbar: bitte selbst prüfen" (`isUnread`); the disable and delete dialogs do not name them yet.
+- **Each file is read once and kept** (`editor/disabled-flow-files.ts`, 0.17.3): HA hands a file out
+  one flow at a time and parses the whole file for each (measured on HA 2026.12.3 with 50 disabled
+  automations in a file of 310 KB: 4.5 s per snapshot instead of 0.7 s, on every change in HA). So
+  `DisabledFlowFiles.storedOf(registry)` reads each disabled flow once, one after the other per file,
+  and keeps it (also "the file does not have it") until the file may have changed: HomeAce wrote or
+  deleted it (`storedWritten$` of the editor repository, at once), HA loads its files again
+  (`automation.reload` with `id`: that one; without, or `script.reload`: the kind; seen as the event
+  `call_service`, which HA's own editor causes after every save, and which the fake HA sends too), or
+  the connection was gone / an event was dropped (everything). Each of these also makes the snapshot
+  read again (`changed$`). A file changed by hand counts from HA's next reload on, like for a flow HA
+  has set up. The snapshot has both: `disabledStored` (as in the file; the blueprint page reads which
+  blueprint a disabled flow runs on there) and `disabledConfigs` (a blueprint filled in, asked from
+  HA per snapshot, no file read).
 
 ## Where what lives
 

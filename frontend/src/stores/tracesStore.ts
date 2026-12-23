@@ -1,14 +1,8 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
-import { ApiError } from "@/services/api";
+import { isGone } from "@/services/api";
 import { fetchRunHistory, keepRuns, type RunHistory } from "@/services/tracesService";
-
-const HTTP_NOT_FOUND = 404;
-
-/** HA does not find the flow: deleted, or for a moment while HA reloads it (`FLOW_GONE`). */
-const isGone = (error: unknown): boolean =>
-  error instanceof ApiError && error.status === HTTP_NOT_FOUND;
 
 /** Runs of the open automation or script; reloaded when the entry or HA changes. */
 export const useTracesStore = defineStore("traces", () => {

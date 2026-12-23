@@ -1051,6 +1051,8 @@ const en: MessageSchema = {
       whole_data: "Data",
       whole_options: "Options",
     },
+    disabledElsewhere:
+      "This entry is disabled in Home Assistant and is not in automations.yaml or scripts.yaml (for example in a package). While it is disabled, Home Assistant does not hand it out, so HomeAce cannot show it. Enable it and its flow appears here, read-only.",
   },
   helper: {
     new: "New helper",
@@ -2738,6 +2740,9 @@ const en: MessageSchema = {
       save: "Save to HA",
       saved: "“{name}” is saved.",
       replaced: "“{name}” is replaced.",
+      replaceLostSteps:
+        "{names}: the new version no longer has the own steps here, so they no longer run after replacing.",
+      replaceUnused: "{names}: the own value here has no effect any more in the new version",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {
@@ -3748,7 +3753,17 @@ const en: MessageSchema = {
     doneWith:
       "The entity ID is now {id}, one reference updated | The entity ID is now {id}, {count} references updated",
     skipped:
-      "One entry still names the old ID; please change it yourself | {count} entries still name the old ID; please change them yourself",
+      "{names} still names the old ID; please change it yourself | {names} still name the old ID; please change them yourself",
+    manualBlueprint:
+      "one place in the blueprint {name}: please change it there yourself | {count} places in the blueprint {name}: please change them there yourself",
+    skippedFailed:
+      "{names} still names the old ID: Home Assistant refused the change there. Please change it yourself. | {names} still name the old ID: Home Assistant refused the change there. Please change them yourself.",
+    skippedUnreachable:
+      "{names} still names the old ID: Home Assistant could no longer be reached. Please change it yourself. | {names} still name the old ID: Home Assistant could no longer be reached. Please change them yourself.",
+    skippedBlueprint:
+      "{names} still names the old ID: it is in the blueprint {blueprints}. Please change it there yourself. | {names} still name the old ID: it is in the blueprint {blueprints}. Please change it there yourself.",
+    andMore: "{names} and one more | {names} and {count} more",
+    manualUnread: "disabled and not readable for HomeAce: please check it yourself",
   },
   visibility: {
     title: "Visibility & voice",
@@ -3938,6 +3953,9 @@ const en: MessageSchema = {
     deleteWarning:
       "Still in use. These entries will then point into the void; flows show up in the check-up:",
     deleteAnyway: "Delete anyway",
+    unread:
+      "Not read: {names}. Home Assistant does not hand out disabled automations and scripts outside automations.yaml / scripts.yaml; please check yourself whether they use this.",
+    unreadMore: "{names} and one more | {names} and {count} more",
   },
   toast: {
     storedTracesFailed: "Created, but the number of kept runs could not be set.",
@@ -3981,6 +3999,7 @@ const en: MessageSchema = {
     enabledFlow: {
       automation: "Enabled. Home Assistant reloaded the automation for it.",
       script: "Enabled. Home Assistant reloaded its scripts for it.",
+      automationAll: "Enabled. Home Assistant reloaded its automations for it.",
     },
     enabledFlowPending: {
       automation:
@@ -3990,7 +4009,9 @@ const en: MessageSchema = {
     },
     enabledFlows: "Home Assistant reloaded the enabled automations and scripts for it.",
     enabledFlowsPending:
-      "Not all enabled automations and scripts are loaded yet: reload them in Home Assistant.",
+      "Enabled, but not loaded by Home Assistant yet: {names}. Reload the automations and scripts in Home Assistant.",
+    enabledFlowsAll: "Home Assistant reloaded all automations for that.",
+    enabledFlowsMore: "{names} and one more | {names} and {count} more",
     findingIgnored: "Will not be reported again",
     movedMany: "Moved one entry to {path} | Moved {count} entries to {path}",
     movedOutMany: "Took one entry out of its folder | Took {count} entries out of their folders",

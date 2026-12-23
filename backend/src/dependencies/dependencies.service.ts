@@ -35,6 +35,12 @@ export type Dependencies = {
   entityId: string;
   uses: DependencyUse[];
   usedBy: DependencyUser[];
+  /**
+   * Automations and scripts HomeAce could not read: disabled in HA and in no file HA hands out
+   * (`snapshot.disabledUnread`, Fund 116). Whether they use the entity, nobody here knows; the tab
+   * says so. The same list for every entity, without the entity itself.
+   */
+  unread: Pick<DependencyUser, "entityId" | "name">[];
 };
 
 /** What an entry uses, and who uses it (docs/api.md). */
@@ -77,7 +83,11 @@ export class DependenciesService {
       alsoUsedBy: usersOf({ id, except: entityId }),
     }));
 
-    return { entityId, uses, usedBy: usersOf({ id: entityId, except: entityId }) };
+    const unread = snapshot.disabledUnread
+      .filter((id) => id !== entityId)
+      .map((id) => ({ entityId: id, name: nameOf(id) ?? id }));
+
+    return { entityId, uses, usedBy: usersOf({ id: entityId, except: entityId }), unread };
   }
 
   /**
