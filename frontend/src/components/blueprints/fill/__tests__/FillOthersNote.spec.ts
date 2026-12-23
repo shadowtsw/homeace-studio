@@ -52,4 +52,22 @@ describe("FillOthersNote (0.17-Fund 44)", () => {
     expect(textOf(field({ entity: { domain: "light" } }, "area"))).toBe(plain);
     expect(textOf(field({ entity: { domain: "light" } }, "target"))).toBe(plain);
   });
+
+  it("adds why a group is listed here, only when one is there because of a member (0.17.3)", () => {
+    const ingredient = field({ filter: { domain: "binary_sensor", device_class: "motion" } });
+    const mountNote = (groupsMisfit?: boolean) =>
+      mount(FillOthersNote, {
+        props: { ingredient, ...(groupsMisfit === undefined ? {} : { groupsMisfit }) },
+        global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+      });
+
+    const withGroup = mountNote(true);
+    expect(withGroup.get("[data-fill-others-groups]").text()).toBe(
+      "Eine Gruppe steht hier, wenn nicht alle ihre Mitglieder passen.",
+    );
+    // The reason of the heading stays, the sentence comes after it
+    expect(withGroup.get("[data-fill-others-why]").text()).toContain("ein Bewegungsmelder");
+    expect(mountNote(false).find("[data-fill-others-groups]").exists()).toBe(false);
+    expect(mountNote().find("[data-fill-others-groups]").exists()).toBe(false);
+  });
 });

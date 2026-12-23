@@ -12,6 +12,7 @@ import {
   type FillScope,
 } from "@/utils/blueprints/fillCandidates";
 import { hasThing, isPickable, withoutThing, withThing } from "@/utils/blueprints/fillValues";
+import { groupNotesOf, NO_GROUP_NOTES, type GroupNotes } from "@/utils/blueprints/groupNotes";
 import { helperIdOf, helperValue, type HelperUse } from "@/utils/blueprints/helperValues";
 import { kindOfRow, thingCandidatesFor } from "@/utils/blueprints/targetCandidates";
 
@@ -69,6 +70,14 @@ export function useFillPick({
     return use ? helperCandidatesFor({ domains: use.domains, ...where }) : null;
   });
 
+  /** The two quiet sentences about groups (0.17.3); only a thing's filter asks for a class. */
+  const groupNotes = computed((): GroupNotes => {
+    const item = ingredient.value;
+    const rows = candidates.value;
+    if (!item || !rows || !isPickable(item)) return NO_GROUP_NOTES;
+    return groupNotesOf({ candidates: rows, ingredient: item, home: fillStore.home });
+  });
+
   /** The helper the value takes now, for a value; else null. */
   const helperId = computed(() => {
     const item = ingredient.value;
@@ -104,5 +113,5 @@ export function useFillPick({
     session.setValue(item.key, isChosen(row) ? withoutThing(change) : withThing(change));
   }
 
-  return { candidates, isChosen, toggle };
+  return { candidates, groupNotes, isChosen, toggle };
 }

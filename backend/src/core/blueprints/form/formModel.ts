@@ -5,9 +5,9 @@ import {
   type FieldKind,
   type Selector,
 } from "../import/blueprintFormat";
+import { entityPasses } from "../import/groupFit";
 import {
   deviceFits,
-  entityFits,
   isEmptyFor,
   isMultiple,
   readThingFilter,
@@ -338,7 +338,7 @@ function createChecker(home: HomeFacts) {
     return ids.flatMap((id): ValueProblem[] => {
       const entity = typeof id === "string" ? entities.get(id) : undefined;
       if (!entity) return [{ code: VALUE_PROBLEM.notInHome, params: { value: shown(id) } }];
-      if (entityFits(entity, filter)) return [];
+      if (entityPasses(entity, filter)) return [];
       return [{ code: VALUE_PROBLEM.wrongKind, params: { value: entity.entityId } }];
     });
   }

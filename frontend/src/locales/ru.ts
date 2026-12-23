@@ -2420,6 +2420,11 @@ const ru: MessageSchema = {
         othersWhy: "Нужно: {word}. Home Assistant ведёт эти иначе, но выбрать их всё равно можно.",
         othersWhyMany:
           "Нужно: {word}. Home Assistant ведёт эти иначе, но выбрать их всё равно можно.",
+        // Above the list when a group is offered because of its members (0.17.3)
+        groupsFit:
+          "Группы показаны, если подходят все их участники. Сам Home Assistant их здесь не предлагает.",
+        // Under "Passt eigentlich nicht" when a group is there because of a member
+        groupsMisfit: "Группа стоит здесь, если подходят не все её участники.",
         helperHint:
           "Вместо постоянного значения можно взять вспомогательный элемент: тогда действует то, что в нём в этот момент.",
         fixedOnly: "Здесь подходит только постоянное значение. Введи его в плитку справа.",

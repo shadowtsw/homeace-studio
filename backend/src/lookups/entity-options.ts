@@ -1,4 +1,5 @@
 import { CATEGORY_SCOPE } from "../categories/categories.constants";
+import { groupClassesOf } from "../groups/group-classes";
 import { createDeviceContext } from "../ha/device-context";
 import { statePlacesOf } from "../ha/state-words";
 import { eventValuesOf } from "./event-values";
@@ -25,6 +26,12 @@ export type EntityOption = {
   unit: string | null;
   /** HA's device class ("motion", "door" …); tells a motion sensor from a door contact. */
   deviceClass: string | null;
+  /**
+   * A group only, for blueprint filters: the device classes of the members HA runs, through groups
+   * inside it (one without a class of its own); an entry is null for a member without a class.
+   * Null: HA shows no members right now. Left out for everything that is no group.
+   */
+  memberClasses?: (string | null)[] | null;
   /**
    * Event entities only: what the last event was (`event_type`, "2_short_release"); the state is
    * when it came. Left out before the first event and for every other entity (finding 11).
@@ -148,6 +155,8 @@ export function toEntityOptions(sources: EntitySources): EntityOption[] {
     sources.entityCategories.map((category) => [category.category_id, category.name]),
   );
 
+  const groupClasses = groupClassesOf({ states: sources.states, registry: sources.registry });
+
   const withState = new Set(sources.states.map((state) => state.entity_id));
   // A disabled entity has no state; for the list it gets an empty one
   const disabled: HaState[] = sources.withDisabled
@@ -176,6 +185,7 @@ export function toEntityOptions(sources: EntitySources): EntityOption[] {
       attributes,
       registryEntry: entry,
     });
+    const memberClasses = groupClasses.get(state.entity_id);
 
     return {
       entityId: state.entity_id,
@@ -186,6 +196,7 @@ export function toEntityOptions(sources: EntitySources): EntityOption[] {
       unit: typeof unit === "string" ? unit : null,
       deviceClass:
         typeof state.attributes.device_class === "string" ? state.attributes.device_class : null,
+      ...(memberClasses !== undefined ? { memberClasses } : {}),
       ...eventTypeOf(domain, attributes),
       integration: entry?.platform ?? null,
       options: possibleStates({ domain, attributes }),

@@ -389,6 +389,14 @@ in the list, sorted by name:
   without a registry entry; they cannot be put into a folder.
 - `registryId`: HA's own ID of the registry entry (32 hex characters), left out without one. Newer
   device blocks name their entity by it; a recipe's flow uses it to name them like an automation does.
+- `memberClasses` (groups only, 0.17.3): the device classes of the members HA runs, for blueprint
+  filters, e.g. `["motion"]` or `["motion", null]`: without doubles, through groups inside it (one with
+  a class of its own counts with that class), `null` in the list for a member without a class, `[]` when
+  no member is left. `null` instead of a list while HA shows no members (the group, or one inside it,
+  is unavailable or disabled). Left out for everything that is no group (helpers, groups from YAML
+  and old `group.…` have it). A group without a `deviceClass` of its own fits a filter by class when
+  the list is not empty and every entry is one of the classes asked for
+  ([features/blueprints.md](features/blueprints.md), "Groups fit by their members").
 
 `GET /api/devices` lists every device for the device field of a blueprint form, sorted by name:
 `[{ deviceId, name, manufacturer, model, modelId, integrations, areaId, areaName }]`. `integrations`

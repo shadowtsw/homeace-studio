@@ -2414,6 +2414,11 @@ const es: MessageSchema = {
           "Se busca {word}. Home Assistant no las trata así, pero puedes elegirlas igualmente.",
         othersWhyMany:
           "Se buscan {word}. Home Assistant no las trata así, pero puedes elegirlas igualmente.",
+        // Above the list when a group is offered because of its members (0.17.3)
+        groupsFit:
+          "Los grupos aparecen cuando todos sus miembros encajan. Home Assistant no los ofrece aquí.",
+        // Under "Passt eigentlich nicht" when a group is there because of a member
+        groupsMisfit: "Un grupo aparece aquí cuando no todos sus miembros encajan.",
         helperHint:
           "Un ayudante puede sustituir a un valor fijo: entonces cuenta lo que tenga en ese momento.",
         fixedOnly: "Aquí solo sirve un valor fijo. Escríbelo en la tarjeta de la derecha.",

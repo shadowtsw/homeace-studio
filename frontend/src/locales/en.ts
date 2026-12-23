@@ -2389,6 +2389,11 @@ const en: MessageSchema = {
           "Looking for {word}. Home Assistant does not list these that way, but you can still pick them.",
         othersWhyMany:
           "Looking for {word}. Home Assistant does not list these that way, but you can still pick them.",
+        // Above the list when a group is offered because of its members (0.17.3)
+        groupsFit:
+          "Groups are listed when all their members fit. Home Assistant itself does not offer them here.",
+        // Under "Passt eigentlich nicht" when a group is there because of a member
+        groupsMisfit: "A group is listed here when not all of its members fit.",
         helperHint:
           "A helper can stand in for a fixed value: then whatever it holds at the time counts.",
         fixedOnly: "Only a fixed value works here. Type it into the tile on the right.",

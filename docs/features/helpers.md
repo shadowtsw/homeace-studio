@@ -126,6 +126,12 @@ dialogs HA's own UI uses ("config flows", REST below `/api/config/config_entries
 | The kinds HomeAce Studio knows | `backend/src/helpers/groups/group-kinds.ts` |
 | Request shapes | `backend/src/helpers/dto/group.dto.ts` |
 | The dialogs in the demo | `backend/src/demo/fake-ha/groups.ts` |
+| The device classes of a group's members, for blueprint filters (0.17.3) | `backend/src/groups/group-classes.ts` |
+
+**A group in a blueprint (0.17.3).** While filling in a blueprint a group without a device class of its
+own counts as what all its members are: a group of motion sensors fits "Bewegungsmelder"
+([blueprints.md](blueprints.md), "Groups fit by their members"). The members are the list HA shows at
+the group (attribute `entity_id`), not HA's settings dialog, so nothing is asked of HA per group.
 
 **HA's dialogs.** Create: `POST flow {handler: "group"}` answers a menu of kinds, `POST flow/{flow_id}
 {next_step_id: kind}` the form, `POST flow/{flow_id}` with the fields `create_entry` with `result.entry_id`.

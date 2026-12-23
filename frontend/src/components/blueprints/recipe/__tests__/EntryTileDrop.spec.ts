@@ -95,6 +95,15 @@ const scene = entity("scene.cosy");
 /** The open entry itself, and another one of its kind. */
 const self = entity("automation.door");
 const other = entity("automation.window");
+/** Group helpers without a class of their own: they count as what their members are (0.17.3). */
+const fittingGroup = entity("binary_sensor.hall_group", {
+  integration: "group",
+  memberClasses: ["motion"],
+});
+const mixedGroup = entity("binary_sensor.mixed_group", {
+  integration: "group",
+  memberClasses: ["motion", "occupancy"],
+});
 
 const plain = usePlainEntityDrag();
 const dragSession = useDragSession();
@@ -112,7 +121,8 @@ function start(option: EntityOption, kind: "entity" | "entry"): void {
 }
 
 function setup(values: Record<string, unknown> = {}, entityId = "automation.door") {
-  useLookupsStore().entities = [hall, door, lampA, lampB, helper, scene, self, other];
+  const plainOnes = [hall, door, lampA, lampB, helper, scene, self, other];
+  useLookupsStore().entities = [...plainOnes, fittingGroup, mixedGroup];
   const fillSession = reactive<FillSession>({
     recipe,
     values,
@@ -188,6 +198,40 @@ describe("a tile of a finished entry takes what is dragged, as while filling in 
     expect(over("motion")?.isOk).toBe(false);
     await drop("motion");
     expect(fillSession.values.motion).toBeUndefined();
+  });
+
+  describe("a group helper from the normal list, nothing marked (0.17.3, guard for Fund 105)", () => {
+    it("whose members all fit: the tile lights up, says „… ersetzen“ and takes it", async () => {
+      const { wrapper, fillSession, over, drop, tile } = setup({ motion: "binary_sensor.door" });
+      await flushPromises();
+      start(fittingGroup, "entry");
+      await wrapper.vm.$nextTick();
+
+      expect(tile("motion").classList).toContain("is-drop-ok");
+      expect(over("motion")).toEqual({
+        text: "Loslassen: in „Melder“ ersetzen",
+        isOk: true,
+        isSingle: true,
+      });
+      await drop("motion");
+      expect(fillSession.values.motion).toBe("binary_sensor.hall_group");
+    });
+
+    it("with another member: never silent, grey „Passt nicht zu „…““, the value stays", async () => {
+      const { wrapper, fillSession, over, drop, tile } = setup({ motion: "binary_sensor.door" });
+      await flushPromises();
+      start(mixedGroup, "entry");
+      await wrapper.vm.$nextTick();
+
+      expect(tile("motion").classList).toContain("is-drop-no");
+      expect(over("motion")).toEqual({
+        text: "Passt nicht zu „Melder“",
+        isOk: false,
+        isSingle: true,
+      });
+      await drop("motion");
+      expect(fillSession.values.motion).toBe("binary_sensor.door");
+    });
   });
 
   it("takes a helper from the normal list for a value, as an entry counts as its entity", async () => {

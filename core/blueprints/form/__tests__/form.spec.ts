@@ -16,6 +16,7 @@ import { checkBlueprint } from "../../import/gate";
 import { formInputsOf, openWithArea, prefillForArea } from "../prefill";
 import { readBlueprint } from "../../import/readBlueprint";
 import { recipeFromBlueprint, type Recipe } from "../../recipe/recipe";
+import type { EntityFacts } from "../../import/selectors";
 import { home, motionLight } from "../../__tests__/fixtures";
 
 function motionRecipe(): Recipe {
@@ -190,6 +191,90 @@ describe("open with a room (ground for pool #23)", () => {
       motion: ["binary_sensor.hall_motion"],
       light: ["light.hall", "light.kitchen"],
     });
+  });
+});
+
+describe("a group counts as what its members are (0.17.3)", () => {
+  const inputs = formInputsOf(motionRecipe().ingredients);
+  const group = (
+    memberClasses: EntityFacts["memberClasses"],
+    areaId: string | null = null,
+  ): EntityFacts => ({
+    entityId: "binary_sensor.hall_group",
+    deviceClass: null,
+    integration: "group",
+    deviceId: null,
+    areaId,
+    memberClasses,
+  });
+  const homeWith = (entity: EntityFacts) => ({
+    ...home(),
+    entities: [...home().entities, entity],
+  });
+  const motionOf = (entity: EntityFacts) =>
+    buildForm({
+      inputs,
+      sections: [],
+      values: { motion: entity.entityId, light: { entity_id: "light.hall" } },
+      home: homeWith(entity),
+    }).fields.find((item) => item.key === "motion");
+
+  it("a group whose members all fit is ok, without a hint", () => {
+    expect(motionOf(group(["motion"]))).toMatchObject({ state: FIELD_STATE.ok, problems: [] });
+  });
+
+  it("a group with another member is wrong, and creating stays possible", () => {
+    const entity = group(["motion", "occupancy"]);
+    const form = buildForm({
+      inputs,
+      sections: [],
+      values: { motion: entity.entityId, light: { entity_id: "light.hall" } },
+      home: homeWith(entity),
+    });
+
+    expect(motionOf(entity)).toMatchObject({
+      state: FIELD_STATE.wrong,
+      problems: [{ code: VALUE_PROBLEM.wrongKind, params: { value: entity.entityId } }],
+    });
+    expect(form.canCreate).toBe(true);
+  });
+
+  it("a group HA shows no members of is never called wrong", () => {
+    expect(motionOf(group(null))).toMatchObject({ state: FIELD_STATE.ok, problems: [] });
+  });
+
+  it("opening with a room counts groups: a sensor and a fitting group are two, so no suggestion", () => {
+    const prefill = prefillForArea({
+      ingredients: motionRecipe().ingredients,
+      home: homeWith(group(["motion"], "hall")),
+      areaId: "hall",
+    });
+
+    expect(prefill.candidates.motion).toEqual([
+      "binary_sensor.hall_motion",
+      "binary_sensor.hall_group",
+    ]);
+    expect(prefill.suggested).toEqual(["light"]);
+    expect(prefill.values).toEqual({ light: { entity_id: "light.hall" } });
+  });
+
+  it("… and the group alone in a room is suggested; one nobody can tell of is not", () => {
+    const ingredients = motionRecipe().ingredients;
+    const alone = prefillForArea({
+      ingredients,
+      home: homeWith(group(["motion"], "kitchen")),
+      areaId: "kitchen",
+    });
+    const open = prefillForArea({
+      ingredients,
+      home: homeWith(group(null, "kitchen")),
+      areaId: "kitchen",
+    });
+
+    expect(alone.values.motion).toBe("binary_sensor.hall_group");
+    expect(alone.suggested).toContain("motion");
+    expect(open.candidates.motion).toEqual([]);
+    expect(open.suggested).not.toContain("motion");
   });
 });
 
