@@ -130,7 +130,9 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   `FormulaLook.sameNameId`. Not covered: a device block (the name is part of HA's sentence in the title),
   a field with several entities shown as one text, `target.exclude`, and a place of a blueprint ingredient
   (it shows the tile's text). The entity picker shows the ID in the second line of such rows
-  ([../ui/layout.md](../ui/layout.md#consistency), "Same name twice").
+  ([../ui/layout.md](../ui/layout.md#consistency), "Same name twice"). The picker labels an entity that is
+  alone on its device by the device (`rowLabel`), so such a row can carry the ID although its label there
+  looks unique: what counts is the full name, and the ID ties the row to the chip (click case 174).
 - **Targets:** entities and areas are editable chips, devices, floors (`floor_id`) and labels
   (`label_id`) show by name only, and `target.exclude` (what HA leaves out, same keys as the target)
   is one read-only chip "ohne …". Floor and label names come from `lookupsStore` as `TargetNames`
