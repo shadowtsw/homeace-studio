@@ -261,8 +261,6 @@ defineExpose({ focusItem });
   transition: opacity 0.12s;
 }
 
-/* Dragging lights the rows like every drop area: fitting ones finely dashed, the one under the pointer
-   frame, tint and shadow (styles/dropTarget.css), the others step back; grey when it cannot be let go */
 .timeline--dragging .timeline__row:not(.timeline__row--fit, .timeline__row--under) .timeline__track {
   opacity: 0.45;
 }
@@ -277,10 +275,7 @@ defineExpose({ focusItem });
   box-shadow: var(--drop-here-shadow);
 }
 
-.timeline--refused .timeline__row--fit .timeline__track {
-  outline-color: var(--faint);
-}
-
+.timeline--refused .timeline__row--fit .timeline__track,
 .timeline--refused .timeline__row--under .timeline__track {
   outline-color: var(--faint);
   background-color: var(--surface-2);

@@ -98,8 +98,6 @@ export function useFlowBlockDrop(options: FlowBlockDropOptions) {
   /** The list under the pointer, solid; the line where the block would go. */
   const hoverKey = ref<string | null>(null);
   const chipSection = ref<BlockSection | null>(null);
-  /** The words and colour of the card at the pointer: the section under the pointer shows these. */
-  const chipSign = ref<DropSign | null>(null);
   const line = ref<InsertLine | null>(null);
   let pending: { target: DropTarget; index: number } | null = null;
 
@@ -147,7 +145,6 @@ export function useFlowBlockDrop(options: FlowBlockDropOptions) {
   function clear(): void {
     hoverKey.value = null;
     chipSection.value = null;
-    chipSign.value = null;
     line.value = null;
     pending = null;
     folds.endDwell();
@@ -159,7 +156,6 @@ export function useFlowBlockDrop(options: FlowBlockDropOptions) {
     line.value = null;
     pending = null;
     chipSection.value = section;
-    chipSign.value = { text, isOk: false };
     return { text, isOk: false, isSingle: true };
   }
 
@@ -204,9 +200,7 @@ export function useFlowBlockDrop(options: FlowBlockDropOptions) {
     chipSection.value = target.root;
     line.value = at.line;
     pending = { target, index: at.index };
-    const text = signText(target);
-    chipSign.value = { text, isOk: true };
-    return { text, isOk: true, isSingle: true };
+    return { text: signText(target), isOk: true, isSingle: true };
   }
 
   /** Only the blocks of this flow; everything else is FlowView's other zone. */
@@ -349,18 +343,7 @@ export function useFlowBlockDrop(options: FlowBlockDropOptions) {
     return false;
   }
 
-  return {
-    zone,
-    signFor,
-    hoverKey,
-    chipSection,
-    chipSign,
-    openKeys,
-    liftedId,
-    line,
-    press,
-    openMoveMenu,
-  };
+  return { zone, signFor, hoverKey, chipSection, openKeys, liftedId, line, press, openMoveMenu };
 }
 
 export type FlowBlockDrop = ReturnType<typeof useFlowBlockDrop>;

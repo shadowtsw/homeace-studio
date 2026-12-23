@@ -4,14 +4,13 @@ import type { BlockSection } from "@/types/editor";
 
 import type { FlowBlockDrop } from "./useFlowBlockDrop";
 import type { DropSign } from "./useFlowEntityDrop";
-import { DRAG_KIND, type Drag, type DropZone } from "./useDragSession";
+import { DRAG_KIND, useDragSession, type Drag, type DropZone } from "./useDragSession";
 
 type EntityDropParts = {
   zone: DropZone;
   signFor: (section: BlockSection) => DropSign | null;
   hoverKey: { value: string | null };
   chipSection: { value: BlockSection | null };
-  chipSign: { value: DropSign | null };
   openKeys: { value: ReadonlySet<string> };
 };
 
@@ -30,6 +29,10 @@ export function useFlowDrops({
   const isOwnBlock = (drag: Drag): boolean =>
     drag.kind === DRAG_KIND.block && blockDrop.liftedId.value !== null;
   const isMoving = computed(() => blockDrop.liftedId.value !== null);
+  const session = useDragSession();
+  const chipSection = computed(() =>
+    isMoving.value ? blockDrop.chipSection.value : entityDrop.chipSection.value,
+  );
 
   const zone: DropZone = {
     ready: (drag) => (isOwnBlock(drag) ? blockDrop.zone : entityDrop.zone).ready(drag),
@@ -49,12 +52,14 @@ export function useFlowDrops({
     hoverKey: computed(() =>
       isMoving.value ? blockDrop.hoverKey.value : entityDrop.hoverKey.value,
     ),
-    chipSection: computed(() =>
-      isMoving.value ? blockDrop.chipSection.value : entityDrop.chipSection.value,
-    ),
-    chipSign: computed(() =>
-      isMoving.value ? blockDrop.chipSign.value : entityDrop.chipSign.value,
-    ),
+    chipSection,
+    /** The card at the pointer (its words and colour) for the section under the pointer; else null. */
+    pointerSignOf: (section: BlockSection): DropSign | null => {
+      const status = session.status.value;
+      return status && chipSection.value === section
+        ? { text: status.text, isOk: status.isOk }
+        : null;
+    },
     openKeys: computed(() =>
       isMoving.value ? blockDrop.openKeys.value : entityDrop.openKeys.value,
     ),

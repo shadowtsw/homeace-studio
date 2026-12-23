@@ -85,10 +85,8 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
 
   /** The list under the pointer while dragging; the template marks it. */
   const hoverKey = ref<string | null>(null);
-  /** The section under the pointer: only it shows a sign, with the card's words (`chipSign`). */
+  /** The section under the pointer: only it shows a sign, with the card's words (`DropSign` of the card). */
   const chipSection = ref<BlockSection | null>(null);
-  /** The words and colour of the card at the pointer: the section under the pointer shows these. */
-  const chipSign = ref<DropSign | null>(null);
 
   function fits({ entity, target }: { entity: EntityOption; target: DropTarget }): boolean {
     if (entity.entityId === selfId.value) return false;
@@ -168,7 +166,6 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
   function leave(): void {
     hoverKey.value = null;
     chipSection.value = null;
-    chipSign.value = null;
     folds?.endDwell();
   }
 
@@ -214,11 +211,9 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
       const sign = section ? signFor(section) : null;
       if (!section || !sign || (!hit && sign.isOk && !sign.isInside)) {
         chipSection.value = null;
-        chipSign.value = null;
         return null;
       }
       chipSection.value = section;
-      chipSign.value = { text: sign.text, isOk: hit !== null };
       return { text: sign.text, isOk: hit !== null, isSingle: true };
     },
     leave,
@@ -254,15 +249,5 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
     if (isEditable.value) choices.appendTo(append);
   }
 
-  return {
-    hoverKey,
-    chipSection,
-    chipSign,
-    openKeys,
-    signFor,
-    zone,
-    offerChoices,
-    appendTo,
-    targets,
-  };
+  return { hoverKey, chipSection, openKeys, signFor, zone, offerChoices, appendTo, targets };
 }
