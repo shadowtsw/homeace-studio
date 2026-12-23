@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, nextTick } from "vue";
 import { createI18n } from "vue-i18n";
 
@@ -39,6 +39,13 @@ const asLight = {
   switchAs: { switchId: SWITCH },
 } as Entry;
 
+/**
+ * Unmounted after each test: a failed rename is module state (`failedRename`), and a component left
+ * over from another test would answer it with its own stores.
+ */
+const mounted: { unmount: () => void }[] = [];
+afterEach(() => mounted.splice(0).forEach((wrapper) => wrapper.unmount()));
+
 function setUp(entries: Entry[]) {
   const store = useEntriesStore();
   store.entries = entries;
@@ -46,14 +53,16 @@ function setUp(entries: Entry[]) {
   lookups.entities = [{ entityId: "light.kitchen" } as EntityOption];
   const reload = vi.spyOn(lookups, "loadEntities").mockResolvedValue();
   const closeDetail = vi.fn<() => void>();
-  mount(
-    defineComponent({
-      setup() {
-        useGoneEntries({ closeDetail });
-        return () => null;
-      },
-    }),
-    { global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] } },
+  mounted.push(
+    mount(
+      defineComponent({
+        setup() {
+          useGoneEntries({ closeDetail });
+          return () => null;
+        },
+      }),
+      { global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] } },
+    ),
   );
   return { store, studio: useStudioStore(), toasts: useToastStore(), closeDetail, reload };
 }
@@ -202,6 +211,57 @@ describe("useGoneEntries: the open entry leaves the list (Fund 11.12., 0.17.0)",
     expect(closeDetail).not.toHaveBeenCalled();
     expect(infoTexts()).toEqual([]);
     expect(studio.selectedEntityId).toBe(renamed.entityId);
+  });
+});
+
+// Fund 7 of the counter-review of Session 154: the marks held "gone" back while the lists dropped the
+// old ID; when the request failed after that, the details stayed on an ID no list has
+describe("useGoneEntries: a new entity ID whose request fails", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(fetchEntries).mockReset();
+  });
+
+  const rename = () =>
+    useRenameId().renameId({
+      target: helper,
+      newEntityId: "input_boolean.besuch",
+      withReferences: true,
+    });
+
+  it("after HA renamed already: the old ID is gone in HA, the details close and say so", async () => {
+    const { store, studio, closeDetail } = setUp([helper, other]);
+    const lookups = useLookupsStore();
+    lookups.entities = [{ entityId: HELPER, name: "Gast" } as EntityOption];
+    await nextTick();
+    studio.selectEntry(HELPER);
+    vi.mocked(renameEntity).mockImplementation(async () => {
+      // HA renamed, a live update dropped the old ID from both lists, then the answer got lost
+      store.entries = [{ ...helper, entityId: "input_boolean.besuch" }, other];
+      lookups.entities = [{ entityId: "input_boolean.besuch", name: "Gast" } as EntityOption];
+      await nextTick();
+      throw new Error("no answer");
+    });
+
+    await expect(rename()).rejects.toThrow("no answer");
+    await nextTick();
+
+    expect(studio.selectedEntityId).toBeNull();
+    expect(closeDetail).toHaveBeenCalledOnce();
+    expect(infoTexts()).toEqual(["„Gast“ gibt es in Home Assistant nicht mehr."]);
+  });
+
+  it("before HA renamed: the entry is still in the list, its details stay", async () => {
+    const { studio, closeDetail } = setUp([helper, other]);
+    studio.selectEntry(HELPER);
+    vi.mocked(renameEntity).mockRejectedValue(new Error("refused"));
+
+    await expect(rename()).rejects.toThrow("refused");
+    await nextTick();
+
+    expect(studio.selectedEntityId).toBe(HELPER);
+    expect(closeDetail).not.toHaveBeenCalled();
+    expect(infoTexts()).toEqual([]);
   });
 });
 

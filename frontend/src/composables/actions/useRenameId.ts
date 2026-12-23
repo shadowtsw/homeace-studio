@@ -1,3 +1,5 @@
+import { shallowRef } from "vue";
+
 import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
 import { renameEntity } from "@/services/renameService";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -19,6 +21,13 @@ type RenameIdOptions = {
  */
 const renaming = new Set<string>();
 export const isRenamingId = (entityId: string): boolean => renaming.has(entityId);
+
+/**
+ * The rename that failed last. HA may have renamed before the request failed (the answer got lost,
+ * the page gave up after 60 s): the lists dropped the old ID while the marks held "gone" back, and
+ * no watcher fires for it again. `useGoneEntries` looks once more when this changes.
+ */
+export const failedRename = shallowRef<RenameTarget | null>(null);
 
 /**
  * "Entity-ID ändern" (part of `useEntryActions`): the entry or plain entity gets its new ID, the open
@@ -55,7 +64,13 @@ export function useRenameId() {
         return renamed;
       },
     });
-    const result = await rename.finally(() => renaming.delete(target.entityId));
+    const result = await rename
+      .finally(() => renaming.delete(target.entityId))
+      .catch((error: unknown) => {
+        // After the marks are gone: who looks now sees the lists as they are
+        failedRename.value = { entityId: target.entityId, name: target.name };
+        throw error;
+      });
     // A plain entity is only in the entity list (its row, its details)
     void lookups.loadEntities(true);
     if (studio.selectedEntityId === target.entityId) studio.selectEntry(result.entityId);
