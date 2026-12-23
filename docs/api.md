@@ -130,8 +130,9 @@ Changes what HA keeps in its entity registry. Every field is optional; missing o
   hands out its config (`editor/flow-set-up.ts`). The answer then carries `flowSetUp`: `"done"`,
   `"doneAll"` when HA refused the one automation and all automations were reloaded (that also takes
   over what was changed in `automations.yaml` by hand, so the toast says it and the log warns), or
-  `"pending"` when HA did not reload or has not set it up (the entry stays enabled, nothing is taken
-  back, the toast says what to do). Nothing of this depends on on / off or any live state: it follows
+  `"pending"` when HA did not reload, has not set it up, or failed already at the first question
+  (registry or "is it set up?": nobody knows then, so it is not "nothing to do"; the entry stays
+  enabled, nothing is taken back, the toast says what to do). Nothing of this depends on on / off or any live state: it follows
   the registry (`disabled_by` before the write). Measured on HA 2026.12.3 (Session 149): no reload
   ends a run of another automation or script; `script.reload` also takes over what was changed in
   scripts.yaml by hand since the last load, and a script changed that way ends its run.
