@@ -104,12 +104,11 @@
 
     <!-- Things and choices come from the list column; the tile shows what was taken -->
     <template v-else>
-      <span
+      <FillValueName
         class="fill-value__text"
         :class="{ 'fill-value__text--none': !text }"
-        :title="fullText || text || placeholder"
-        >{{ text || placeholder }}</span
-      >
+        v-bind="{ text, fullText, placeholder, sameNameId }"
+      />
       <!-- Own steps leave one by one in the flow ("⋮" → Löschen), never all with one click -->
       <button
         v-if="isGiven && ingredient.field !== FIELD_KIND.slot"
@@ -155,6 +154,7 @@ import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyFor } from "@/core/blueprints/import/selectors";
 
 import FillDuration from "./FillDuration.vue";
+import FillValueName from "./FillValueName.vue";
 
 /** The value line of a tile while filling in (0.17 scene A3, dummy version 74). */
 const props = defineProps<{
@@ -181,7 +181,7 @@ const isGiven = computed(
 );
 /** What the field shows: the value, else the default. */
 const shown = computed(() => (isGiven.value ? props.value : props.ingredient.default));
-const { text, fullText, placeholder, defaultText } = useFillValueText({
+const { text, fullText, sameNameId, placeholder, defaultText } = useFillValueText({
   ingredient: () => props.ingredient,
   names: () => props.names,
   isGiven,

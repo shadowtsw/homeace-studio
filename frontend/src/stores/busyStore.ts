@@ -40,4 +40,6 @@ export const BUSY_KEY = {
   scenePreview: (sceneId: string) => `scene-preview:${sceneId}`,
   sceneTry: (entityId: string) => `scene-try:${entityId}`,
   sortingUndo: "sorting-undo",
+  /** "Verwenden" of a blueprint reads the devices and the group members before the form opens. */
+  fillStart: "blueprint-fill-start",
 } as const;

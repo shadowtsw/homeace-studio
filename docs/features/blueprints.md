@@ -864,7 +864,8 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   and drops follow without a page reload. Only an event the browser never got (stream down, tab
   frozen) still needs one.
   **A form makes up for such a signal before it suggests anything** (`blueprintFillStore.start`
-  awaits `lookups.catchUpGroups()` beside the devices, then `prefillForArea`): the suggestion
+  awaits `lookups.catchUpGroups()` beside the devices, then `prefillForArea`; the button "Verwenden" shows the wait sign meanwhile,
+  `blueprintFillStore.isStarting` from `BUSY_KEY.fillStart`): the suggestion
   for an area is worked out once, when the form opens, so a read that starts only after the form
   is there would come too late for it. Before, a group that got a door contact in HA while no
   blueprint was open was still suggested, and a moment later its tile said "passt nicht zu dem,
@@ -877,8 +878,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   `FillOthersNote.vue`, "Eine Gruppe steht hier, wenn nicht alle ihre Mitglieder passen." (a group
   with `notAll` there) and "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle
   gelöscht oder deaktiviert sind." (a group with `noMembers` there: empty, or every member deleted
-  or disabled; the first sentence would not be true of it). The way out stays as it was: a group with another
-  member (two motion sensors and a presence sensor) does not fit, and the marked tile takes it "trotzdem". Tests:
+  or disabled; the first sentence would not be true of it). The way out stays as it was: a group
+  with another member (two motion sensors and a presence sensor) does not fit, and the marked tile
+  takes it "trotzdem". Tests:
   `groupClasses.spec.ts`, `groupFit.spec.ts`, `form.spec.ts`, `group-classes.spec.ts`,
   `home-facts.spec.ts`, `groupNotes.spec.ts`, `tileDrop.spec.ts`, `EntryTileDrop.spec.ts` (guard for
   Fund 105: a group helper from the normal list onto a tile that is not marked is taken or refused

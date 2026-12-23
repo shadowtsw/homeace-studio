@@ -99,7 +99,9 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   does so when its values open (the watcher in `useLiveUpdates`); a form does so before it opens
   (`blueprintFillStore.start` awaits it), because it suggests values from the list right then.
   The marker lives in `lookupsStore` beside the load; any fresh read of the list that starts
-  after the signal settles it, one that was already on its way does not (its answer may be old). Saving a group in HomeAce
+  after the signal settles it. A read that was already on its way when the signal came runs once
+  more (its answer may be old), and whoever waits gets the second answer. A read that fails
+  settles nothing: the signal stays owed for the next one. Saving a group in HomeAce
   reads the list itself (`groupDraftsStore.sendEdit`); HA may still be reloading the group then,
   and the message that follows brings the final answer. With the filter "Entitäten" on and blueprint
   values open, a registry event reads the list twice in a row (once for `changed`, once for

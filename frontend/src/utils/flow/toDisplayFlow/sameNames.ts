@@ -1,4 +1,5 @@
-import type { BlockChip, DisplayBlock, DisplayFlow } from "@/types/editor";
+import type { BlockChip, DisplayFlow } from "@/types/editor";
+import { mapChips } from "@/utils/flow/mapChips";
 import { asList } from "@/utils/list";
 
 type Parts = Pick<DisplayFlow, "triggers" | "conditions" | "actions">;
@@ -36,17 +37,6 @@ export function withSameNameIds(chip: BlockChip, doubleNameIds: ReadonlySet<stri
   return itemIds.some((id) => id !== null) ? { ...chip, itemIds } : chip;
 }
 
-function markBlock(block: DisplayBlock, doubleNameIds: ReadonlySet<string>): DisplayBlock {
-  return {
-    ...block,
-    chips: block.chips.map((chip) => withSameNameIds(chip, doubleNameIds)),
-    branches: block.branches.map((branch) => ({
-      ...branch,
-      blocks: branch.blocks.map((inner) => markBlock(inner, doubleNameIds)),
-    })),
-  };
-}
-
 /**
  * Same name twice (0.17.3): every chip that names an entity whose full name another active one has
  * too gets that entity's ID, in all blocks at any depth. One place for all chips, whichever part
@@ -54,13 +44,6 @@ function markBlock(block: DisplayBlock, doubleNameIds: ReadonlySet<string>): Dis
  */
 export function withSameNames<T extends Parts>(parts: T, doubleNameIds: ReadonlySet<string>): T {
   if (doubleNameIds.size === 0) return parts;
-  const markAll = (blocks: DisplayBlock[]): DisplayBlock[] =>
-    blocks.map((block) => markBlock(block, doubleNameIds));
 
-  return {
-    ...parts,
-    triggers: markAll(parts.triggers),
-    conditions: markAll(parts.conditions),
-    actions: markAll(parts.actions),
-  };
+  return mapChips(parts, (chip) => withSameNameIds(chip, doubleNameIds));
 }

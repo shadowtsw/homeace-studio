@@ -66,8 +66,16 @@ function blockKey(block: DisplayBlock): string {
   return [block.section, block.title, ...entities].join("|");
 }
 
+/**
+ * The words of a chip for the comparison. An entity whose full name another one has too carries its
+ * ID (0.17.3): two versions that switch between such twins would read the same otherwise. The
+ * comparison hands out no trigger IDs, so the ID may stand inside the text here.
+ */
 function chipText(chip: BlockChip): string {
-  return chip.label ? `${chip.label} ${chip.text}` : chip.text;
+  const ids = [chip.sameNameId, ...(chip.itemIds ?? [])].filter((id): id is string => Boolean(id));
+  const text = ids.length ? `${chip.text} ${ids.join(", ")}` : chip.text;
+
+  return chip.label ? `${chip.label} ${text}` : text;
 }
 
 /**

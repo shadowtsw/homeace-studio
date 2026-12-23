@@ -41,7 +41,8 @@
         v-if="canUse"
         class="btn btn--primary blueprint-detail__use"
         type="button"
-        aria-busy="false"
+        :disabled="fillStore.isStarting"
+        :aria-busy="fillStore.isStarting"
         data-blueprint-use
         @click="use"
       >
@@ -406,12 +407,10 @@ function discardDraft(): void {
 }
 
 const isLongDescription = computed(() => (row.value?.description.length ?? 0) > LONG_DESCRIPTION);
+/** What the file says once it is read: the checked recipe, else nothing. */
+const checked = computed(() => (read.value?.status === "ok" ? read.value.view.checked : null));
 const canUse = computed(
-  () =>
-    row.value !== null &&
-    !isUnusable(row.value) &&
-    read.value?.status === "ok" &&
-    read.value.view.checked.isOk,
+  () => row.value !== null && !isUnusable(row.value) && checked.value?.isOk === true,
 );
 
 const canShare = computed(() => canUse.value && row.value?.isOwn === true);
@@ -420,9 +419,8 @@ const isOwnDirty = computed(() => Boolean(ownDraft.value && own.isDirty(ownDraft
 /** "Teilen": the share page for the saved state (never a draft: the button waits for saving). */
 function openShare(): void {
   const current = row.value;
-  const checked = read.value?.status === "ok" ? read.value.view.checked : null;
-  if (!current || !checked?.isOk || isOwnDirty.value) return;
-  share.start(current, sharedText(plainCopy(checked.recipe)));
+  if (!current || !checked.value?.isOk || isOwnDirty.value) return;
+  share.start(current, sharedText(plainCopy(checked.value.recipe)));
 }
 
 // "Zur Zutat machen" on the share page: back here, on the recipe, at the place (question 3)
@@ -442,11 +440,10 @@ watch(
 /** "Verwenden": fill it in to a new automation or script (scene A3), in place of this page. */
 async function use(): Promise<void> {
   const current = row.value;
-  const checked = read.value?.status === "ok" ? read.value.view.checked : null;
-  if (!current || !checked?.isOk) return;
+  if (!current || !checked.value?.isOk) return;
   await fillStore.start({
     target: { domain: current.domain, path: current.path },
-    recipe: checked.recipe,
+    recipe: checked.value.recipe,
     blueprintName: current.name,
     categoryPath: null,
     areaId: null,

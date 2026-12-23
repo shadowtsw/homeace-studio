@@ -47,6 +47,16 @@ describe("doubleNameIdsOf", () => {
     expect(doubleNameIdsOf([]).size).toBe(0);
   });
 
+  it("reads runs of blanks inside a name as one, as a page shows them", () => {
+    const ids = doubleNameIdsOf([
+      entity("sensor.a", "Thermostat  Mitte Temperatur"),
+      entity("sensor.b", "Thermostat Mitte\u00a0 Temperatur"),
+      entity("sensor.c", "Thermostat\tMitte Temperatur"),
+    ]);
+
+    expect(ids.size).toBe(3);
+  });
+
   it("keeps spaces inside a name", () => {
     const ids = doubleNameIdsOf([entity("light.a", "Flur Licht"), entity("light.b", "FlurLicht")]);
 

@@ -194,14 +194,14 @@ const entriesStore = useEntriesStore();
 const busy = useBusyStore();
 const blueprints = useBlueprintsStore();
 const own = useOwnBlueprintStore();
+const lookups = useLookupsStore();
 
 /** Automations and scripts of their own (not made from a blueprint) can become one. */
 const canMakeBlueprint = computed(() =>
   canMakeBlueprintOf(props.entry, blueprints.byUser.get(props.entry.entityId) ?? null),
 );
-
 /** Another active entity has its full name: the ID under the title says which of the two it is. */
-const isDouble = computed(() => useLookupsStore().doubleNameIds.has(props.entry.entityId));
+const isDouble = computed(() => lookups.doubleNameIds.has(props.entry.entityId));
 
 /** "Ausführen" or the switch waiting for HA (stores/entriesStore.ts). */
 const pendingAction = computed(() => entriesStore.pendingActions[props.entry.entityId]);
