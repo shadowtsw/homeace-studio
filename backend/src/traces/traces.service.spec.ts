@@ -213,6 +213,16 @@ describe("TracesService", () => {
       expect(new Set(history.runs.map((run) => run.configAtRun))).toEqual(new Set(["older"]));
     });
 
+    it("names the config it compared with, the one the flow tab reads", async () => {
+      const { service, editor } = setupWithEditor();
+      const flow = await new EditorService(editor, noVersions).getFlow(entityId);
+
+      const history = await service.forEntity(entityId);
+
+      expect(history.todaysConfig).toEqual(flow.config);
+      expect((await service.forEntity("input_boolean.guest_mode")).todaysConfig).toBeNull();
+    });
+
     it('keeps them on today\'s flow after "Die letzten 20 merken": it moves no step', async () => {
       const service = setup();
       await service.keepRuns({ entityId, count: 20 });

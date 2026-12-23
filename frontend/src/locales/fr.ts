@@ -3947,6 +3947,9 @@ const fr: MessageSchema = {
         "Le déroulement a été modifié depuis cette exécution. On ne peut donc plus montrer ce que chaque bloc y a fait.",
       unknown:
         "Home Assistant n'indique pas à quoi ressemblait le déroulement lors de cette exécution. On ne peut donc pas montrer ce que chaque bloc y a fait.",
+      /** Unsaved edits of the blocks: the run is not put on them (0.17.3). */
+      unsaved:
+        "Le déroulement a des modifications non enregistrées. On ne peut donc pas montrer ce que chaque bloc a fait lors de cette exécution.",
     },
     took: "a duré {duration}",
     runningSince: "toujours en cours",

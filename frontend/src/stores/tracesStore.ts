@@ -1,11 +1,20 @@
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { computed, ref, watch } from "vue";
 
 import { isGone } from "@/services/api";
-import { fetchRunHistory, keepRuns, type RunHistory } from "@/services/tracesService";
+import { fetchRunHistory, keepRuns, type Run, type RunHistory } from "@/services/tracesService";
+import { isSameBlocks, runFitOf, type RunFit } from "@/utils/runs/runFit";
 
-/** Runs of the open automation or script; reloaded when the entry or HA changes. */
+import { useDraftsStore } from "./draftsStore";
+import { useEditorStore } from "./editorStore";
+
+/**
+ * Runs of the open automation or script; reloaded when the entry or HA changes. Whether a run may
+ * go onto the blocks shown now is `fitOf` (0.17.3).
+ */
 export const useTracesStore = defineStore("traces", () => {
+  const editorStore = useEditorStore();
+  const drafts = useDraftsStore();
   const current = ref<RunHistory | null>(null);
   const isLoading = ref(false);
   const hasError = ref(false);
@@ -73,6 +82,48 @@ export const useTracesStore = defineStore("traces", () => {
     if (runId !== null) showings.value += 1;
   }
 
+  // #region Fit: whether a run goes onto the blocks shown now (0.17.3)
+  /** The flow shown has unsaved edits of its blocks, or of the values of its blueprint. */
+  const isEdited = computed(() => {
+    const flow = editorStore.flow;
+    const edited = editorStore.editedFlow;
+    if (!flow || !edited) return false;
+    return flow.entityId in drafts.blueprintValues || !isSameBlocks(edited.config, flow.config);
+  });
+  /** The runs were compared with the blocks of the flow shown, not with an older or newer one. */
+  const isCompared = computed(() => {
+    const history = current.value;
+    const flow = editorStore.flow;
+    if (!history?.todaysConfig || !flow || history.entityId !== flow.entityId) return false;
+    return isSameBlocks(history.todaysConfig, flow.config);
+  });
+
+  /** Whether `run` may mark the blocks shown now, and if not, why (`runFitOf`). */
+  function fitOf(run: Run): RunFit {
+    return runFitOf({
+      run,
+      isEdited: isEdited.value,
+      isCompared: isCompared.value,
+      isLoading: isLoading.value || editorStore.isFlowLoading,
+    });
+  }
+
+  // A save or a change in HA shows another flow than the runs were compared with (the flow comes
+  // first, the runs follow the entries): they are read again at once. Only on a new flow, so an
+  // answer that still does not fit (HA reloading) asks nothing more; the next live message does.
+  watch(
+    () => editorStore.flow?.config,
+    () => {
+      if (
+        current.value &&
+        current.value.entityId === editorStore.flow?.entityId &&
+        !isCompared.value
+      )
+        void refresh();
+    },
+  );
+  // #endregion Fit
+
   return {
     current,
     isLoading,
@@ -84,5 +135,6 @@ export const useTracesStore = defineStore("traces", () => {
     refreshRuns,
     keepMore,
     showOnFlow,
+    fitOf,
   };
 });

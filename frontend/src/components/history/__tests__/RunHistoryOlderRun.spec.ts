@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
+import { useEditorStore } from "@/stores/editorStore";
 import type { Run, RunConfig, RunHistory } from "@/services/tracesService";
 import type { DisplayBlock, DisplayFlow } from "@/types/editor";
 import type { Entry } from "@/types/entry";
@@ -75,7 +76,20 @@ const runOn = (configAtRun: RunConfig): Run => ({
 });
 
 async function mountWith(run: Run) {
-  api.runs.mockResolvedValue({ entityId: entry.entityId, storedTraces: 5, runs: [run] });
+  // The flow shown is the one the runs were compared with
+  useEditorStore().flow = {
+    entityId: entry.entityId,
+    kind: "automation",
+    config: {},
+    entityNames: {},
+    isEditable: true,
+  };
+  api.runs.mockResolvedValue({
+    entityId: entry.entityId,
+    storedTraces: 5,
+    todaysConfig: {},
+    runs: [run],
+  });
   const wrapper = mount(RunHistoryView, {
     props: {
       entry,

@@ -3937,6 +3937,9 @@ export default {
         "Seit diesem Durchlauf wurde der Ablauf geändert. Welcher Baustein dabei was getan hat, lässt sich darum nicht mehr zeigen.",
       unknown:
         "Home Assistant sagt nicht, wie der Ablauf bei diesem Durchlauf aussah. Welcher Baustein dabei was getan hat, lässt sich darum nicht zeigen.",
+      /** Unsaved edits of the blocks: the run is not put on them (0.17.3). */
+      unsaved:
+        "Der Ablauf hat ungespeicherte Änderungen. Welcher Baustein bei diesem Durchlauf was getan hat, lässt sich darum nicht zeigen.",
     },
     took: "Dauer {duration}",
     runningSince: "läuft noch",

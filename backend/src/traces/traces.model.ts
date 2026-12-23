@@ -70,6 +70,12 @@ export type RunHistory = {
   entityId: string;
   /** How many runs HA keeps (config `trace.stored_traces`, default 5). */
   storedTraces: number;
+  /**
+   * Today's config the runs were compared with (`configAtRun`), as the flow tab reads it; null for
+   * anything but an automation or script. The UI puts a run on the blocks only while it shows this
+   * one: right after a save or a change in HA it may show a newer one for a moment.
+   */
+  todaysConfig: Record<string, unknown> | null;
   /** Newest first. */
   runs: Run[];
 };

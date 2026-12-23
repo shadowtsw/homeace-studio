@@ -55,7 +55,7 @@ describe("RunHistoryView without runs", () => {
     setActivePinia(createPinia());
     api.runs.mockReset();
     api.runs.mockImplementation((entityId) =>
-      Promise.resolve({ entityId, storedTraces: 5, runs: [] }),
+      Promise.resolve({ entityId, storedTraces: 5, todaysConfig: {}, runs: [] }),
     );
   });
   afterEach(() => {

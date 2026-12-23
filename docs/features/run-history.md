@@ -15,7 +15,7 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
 | Run → state per display block (`fired`, `passed`, `failed`, `notReached`, …) | `frontend/src/utils/runs/runStates.ts` (`tracePathOf`, `runStatesFor`) |
 | A run on the blueprint's flow, for an entry made from a blueprint (0.17.3, Fund 55): which blocks are surely the steps HA ran, and whether HA runs what the page shows | `frontend/src/utils/runs/blueprintRunStates.ts` (`blueprintRunStatesFor`, `ranAsBlueprint`), wired in `frontend/src/composables/flow/useBlueprintRun.ts` |
 | Durations and times | `frontend/src/utils/runs/runTime.ts` |
-| Store: runs of the open entry, `shownRunId`, `showings` (counts each "Im Ablauf zeigen") | `frontend/src/stores/tracesStore.ts`, `services/tracesService.ts` |
+| Store: runs of the open entry, `shownRunId`, `showings` (counts each "Im Ablauf zeigen"), `fitOf` (may a run go onto the blocks shown now) | `frontend/src/stores/tracesStore.ts`, `services/tracesService.ts`; the rule in `utils/runs/runFit.ts` (pure) |
 | Texts per run state, and per run (start, duration, list line, day, when); a state stands beside its word when "war" and "verlangt" read the same (0.17.0, Fund 43) | `frontend/src/composables/texts/useRunTexts.ts` |
 
 ## Flow
@@ -139,15 +139,34 @@ although it never ran. **The rule: a run is put on today's blocks only when it r
   replaced, automations reloaded), another value or an edited flow the old run keeps its old config:
   `older`; a run after the change: `current`; only another name plus `trace.stored_traces`:
   `current`. After a restart of 2026.12.3 the kept runs came back with their config.
-- **Frontend:** `isOnTodaysFlow(run)` (`services/tracesService.ts`) gates every place that puts a run
-  on blocks: `EntryFlowTab` (a flow of its own), `useBlueprintRun` (the blueprint's flow), the
-  "Verlauf" tab (`useRunHistory.states`; `RunHistoryView` shows the sentence instead of the blocks)
-  and `useRunTexts.startText` (a trigger by its number only on the flow it counted in; otherwise the
-  run says "Gestartet"). `RunOverlayBar` and the tab say `history.configAtRun.older` / `.unknown`
-  instead of "Die Bausteine zeigen, was dabei passiert ist."; "Im Ablauf zeigen" stays.
-- **Not covered:** a run shown while the user edits the flow without saving is put on the edited blocks
-  (edits move them, as before). Right after a save, the flow tab can show the new flow a
-  moment before the runs are read again (`traces.refresh` follows the entries).
+- **Frontend:** `traces.fitOf(run)` (`tracesStore`, rule in `utils/runs/runFit.ts`) gates every
+  place that puts a run on blocks: `EntryFlowTab` (a flow of its own), `useBlueprintRun` (the
+  blueprint's flow), the "Verlauf" tab (`useRunHistory.states`; `RunHistoryView` shows the sentence
+  `fitNote` instead of the blocks) and `useRunTexts.startText` (a trigger by its number only on the
+  flow it counted in; otherwise the run says "Gestartet"). Only `current` marks. `RunOverlayBar` (prop
+  `fit`) and the tab say why instead of "Die Bausteine zeigen, was dabei passiert ist."
+  (`useRunTexts.fitText`); "Im Ablauf zeigen" stays.
+- **The flow shown, not the flow HA had** (0.17.3, counter-review finding 1): the backend compares with
+  the config HA hands out when the runs are read and sends it along (`todaysConfig`, docs/api.md). Right
+  after a save (`save()` shows HA's answer at once) or a change in HA (`refreshFlow` answers before the
+  runs, which follow the entries) the flow tab shows a newer flow for a moment, and the runs' paths
+  would lie one block off. `fitOf` says:
+  - `unsaved` while the flow shown has unsaved edits of its blocks (`editedFlow` against `flow`) or
+    unsaved values of its blueprint (`drafts.blueprintValues`): `history.configAtRun.unsaved`. An edit
+    of the head (name, mode, description) moves no block and keeps the marks.
+  - the backend's `configAtRun` only while `todaysConfig` has the same blocks as the flow shown
+    (`isSameBlocks`: triggers, conditions, actions, sequence in both spellings, key order aside, the
+    head left out);
+  - otherwise `rereading` while runs or flow are being read (`history.loading`), else `older` (or
+    `unknown`): the flow shown is not the one the run was found to have run.
+  A new flow that does not fit the runs reads them again at once (a watch in `tracesStore`, only on a
+  new flow, so no loop). Right after a save HA may still hand out the flow before it (it reloads in the
+  background): then the runs fit only after the next read, the live message of HA's reload; until then
+  nothing is marked and the bar says the flow changed.
+- **Not covered:** after "Werte speichern" of an entry made from a blueprint the page shows the new
+  values before `editorStore.flow` (HA's filled-in flow) is read again by the live message; a value
+  that stands in a fixed block shows beside the run's mark until then. Without a live connection the
+  flow and the runs stay as they were read (both old, so they fit each other).
 
 ## Rules
 

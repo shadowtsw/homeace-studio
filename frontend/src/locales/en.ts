@@ -3854,6 +3854,8 @@ const en: MessageSchema = {
         "The flow has changed since this run, so what each block did in it can no longer be shown.",
       unknown:
         "Home Assistant does not say what the flow looked like for this run, so what each block did cannot be shown.",
+      /** Unsaved edits of the blocks: the run is not put on them (0.17.3). */
+      unsaved: "The flow has unsaved changes, so what each block did in this run cannot be shown.",
     },
     took: "took {duration}",
     runningSince: "still running",

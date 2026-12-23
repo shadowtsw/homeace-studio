@@ -70,10 +70,8 @@
           </div>
         </div>
 
-        <!-- A run of an older flow: its steps cannot be put on today's blocks (0.17.3, old runs) -->
-        <p v-if="flow && !isOnTodaysFlow(selected)" class="history__note">
-          {{ t(`history.configAtRun.${selected.configAtRun}`) }}
-        </p>
+        <!-- A run of an older flow or on unsaved edits: not put on these blocks (0.17.3) -->
+        <p v-if="flow && fitNote" class="history__note">{{ fitNote }}</p>
         <div v-else-if="flow" class="history__steps">
           <template v-for="section in sections" :key="section.key">
             <div v-if="section.blocks.length" class="history__section">
@@ -102,7 +100,6 @@ import { useI18n } from "vue-i18n";
 import { useRunTexts } from "@/composables/texts/useRunTexts";
 import { useRunHistory } from "@/composables/useRunHistory";
 import { RUN_RESULT_HINT } from "@/constants/traces";
-import { isOnTodaysFlow } from "@/services/tracesService";
 import type { DisplayFlow } from "@/types/editor";
 import type { Entry } from "@/types/entry";
 
@@ -138,6 +135,7 @@ const {
   emptyText,
   keepText,
   states,
+  fitNote,
   sections,
   isKeeping,
   canKeepMore,

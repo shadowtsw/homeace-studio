@@ -46,13 +46,16 @@ export type Run = {
   steps: RunStep[];
 };
 
-/**
- * Whether HA's paths of the run name today's blocks: only for a run of the flow as it is now. Any
- * other run marks no block, it could mark one that never ran (0.17.3, old runs).
- */
-export const isOnTodaysFlow = (run: Run): boolean => run.configAtRun === "current";
-
-export type RunHistory = { entityId: string; storedTraces: number; runs: Run[] };
+export type RunHistory = {
+  entityId: string;
+  storedTraces: number;
+  /**
+   * Today's config the runs were compared with (`configAtRun`); null for anything but an automation
+   * or script. A run goes onto the blocks only while the flow tab shows this one (`runFit.ts`).
+   */
+  todaysConfig: Record<string, unknown> | null;
+  runs: Run[];
+};
 
 export type KeepRunsOptions = {
   entityId: string;
