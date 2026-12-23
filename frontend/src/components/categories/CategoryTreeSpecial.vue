@@ -75,8 +75,8 @@ defineProps<{
   opacity: 0.35;
 }
 
-.category-tree__special--drop,
-.category-tree__special--drop:hover {
+.category-tree__special--drop[data-drop],
+.category-tree__special--drop[data-drop]:hover {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
   background: color-mix(in srgb, var(--accent) var(--drop-here-tint), transparent);

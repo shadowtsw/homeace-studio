@@ -204,8 +204,8 @@ const { isDropOver, zone } = useEntryDropTarget({
   opacity: 0.35;
 }
 
-.area-node--drop,
-.area-node--drop:hover {
+.area-node--drop[data-drop],
+.area-node--drop[data-drop]:hover {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
   background: color-mix(in srgb, var(--accent) var(--drop-here-tint), transparent);

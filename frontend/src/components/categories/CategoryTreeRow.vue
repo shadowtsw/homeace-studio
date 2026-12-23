@@ -214,8 +214,8 @@ const canDelete = computed(() => canDeleteFolder(props.node));
   opacity: 0.35;
 }
 
-.category-tree-node--drop,
-.category-tree-node--drop:hover {
+.category-tree-node--drop[data-drop],
+.category-tree-node--drop[data-drop]:hover {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
   background: color-mix(in srgb, var(--accent) var(--drop-here-tint), transparent);
