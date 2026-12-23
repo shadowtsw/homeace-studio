@@ -127,7 +127,9 @@ although it never ran. **The rule: a run is put on today's blocks only when it r
   "choose": renaming a block moves no step. A name is left out only where it names an item; under
   `data`, `target` and other values it stays a value. HA's two spellings count the same
   (`trigger:`/`triggers:`, `service:`/`action:`, `platform:`/`trigger:`), a missing top-level
-  list counts as an empty one, a single item and a list of one do not (written differently: a change).
+  list counts as an empty one, and a single item counts as a list of one (`trigger: {…}` written by hand in
+  automations.yaml, also nested in `then`, `if`, `sequence`): HA records the same paths for it, and its own
+  editor writes the list on the first save, which moves no step (measured, see below).
 - **Unknown:** a run without its config (HA dropped it between `trace/list` and `trace/get`, the
   summary has none) or no config of today (disabled and in no file HomeAce can read; a disabled one
   whose blueprint HA cannot fill in). **Better no mark than a wrong one:** `unknown` marks nothing
@@ -138,7 +140,11 @@ although it never ran. **The rule: a run is put on today's blocks only when it r
   the file has them (no `conditions` when the file has none). After a new blueprint version (file
   replaced, automations reloaded), another value or an edited flow the old run keeps its old config:
   `older`; a run after the change: `current`; only another name plus `trace.stored_traces`:
-  `current`. After a restart of 2026.12.3 the kept runs came back with their config.
+  `current`. After a restart of 2026.12.3 the kept runs came back with their config. A single item written by
+  hand (`trigger`, `condition`, `action`, `if`, `then`, `sequence` as one mapping, Session 213 on
+  2026.12.3): the paths are those of a list of one (`trigger/0`, `condition/0`, `action/0/if/condition/0`,
+  `action/0/then/0`, `action/0/sequence/0`), the run and `automation/config` keep the single item as written,
+  and after a save in HA's editor (lists, today's keys) a run with lists has the same paths.
 - **Frontend:** `traces.fitOf(run)` (`tracesStore`, rule in `utils/runs/runFit.ts`) gates every
   place that puts a run on blocks: `EntryFlowTab` (a flow of its own), `useBlueprintRun` (the
   blueprint's flow), the "Verlauf" tab (`useRunHistory.states`; `RunHistoryView` shows the sentence
