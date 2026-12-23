@@ -1,3 +1,4 @@
+import { flushPromises } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -137,6 +138,36 @@ describe("tracesStore.fitOf", () => {
     useDraftsStore().keepBlueprintValues({ entityId, saved: { door: "a" }, value: { door: "b" } });
 
     expect(traces.fitOf(traces.current!.runs[0]!)).toBe("unsaved");
+  });
+
+  // Session 214, finding A: the values page shows new values before HA reloaded its filled-in flow
+  it("puts none on the flow after saved values of a blueprint until HA hands out the new one", async () => {
+    const traces = await loaded();
+    const editor = useEditorStore();
+    const flowOf = (next: Record<string, unknown>) => ({ ...editor.flow!, config: next });
+    const newer = {
+      ...config,
+      actions: [{ action: "light.turn_on", target: { entity_id: "light.flur" } }],
+    };
+
+    traces.noteValuesSaved(entityId);
+    expect(traces.fitOf(traces.current!.runs[0]!)).toBe("older");
+
+    // HA still reloading: its old flow answered again keeps it waiting, nothing is read again
+    editor.flow = flowOf({ ...config });
+    await Promise.resolve();
+    expect(traces.fitOf(traces.current!.runs[0]!)).toBe("older");
+    expect(fetchRunHistory).toHaveBeenCalledTimes(1);
+
+    // HA's new flow: the runs are read again and fit once compared with it
+    fetchRunHistory.mockResolvedValueOnce({
+      ...history(entityId, [run("r1", "finished")]),
+      todaysConfig: newer,
+    });
+    editor.flow = flowOf(newer);
+    await flushPromises();
+    expect(fetchRunHistory).toHaveBeenCalledTimes(2);
+    expect(traces.fitOf(traces.current!.runs[0]!)).toBe("current");
   });
 
   it("reads nothing again for a new flow of another entry", async () => {

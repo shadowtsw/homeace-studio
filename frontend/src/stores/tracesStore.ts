@@ -1,8 +1,10 @@
 import { defineStore } from "pinia";
-import { computed, ref, watch } from "vue";
+import { computed, ref, shallowRef, watch } from "vue";
 
 import { isGone } from "@/services/api";
 import { fetchRunHistory, keepRuns, type Run, type RunHistory } from "@/services/tracesService";
+import type { Flow } from "@/types/editor";
+import { isSameConfig } from "@/utils/drafts";
 import { isSameBlocks, runFitOf, type RunFit } from "@/utils/runs/runFit";
 
 import { useDraftsStore } from "./draftsStore";
@@ -90,13 +92,26 @@ export const useTracesStore = defineStore("traces", () => {
     if (!flow || !edited) return false;
     return flow.entityId in drafts.blueprintValues || !isSameBlocks(edited.config, flow.config);
   });
+  /**
+   * The values of a blueprint were just saved: the page shows them at once, HA's filled-in flow
+   * (`editorStore.flow`) and the runs only once HA reloaded it. Until a flow other than this one
+   * arrives, no run fits (Session 214, finding A).
+   */
+  const awaited = shallowRef<Pick<Flow, "entityId" | "config"> | null>(null);
   /** The runs were compared with the blocks of the flow shown, not with an older or newer one. */
   const isCompared = computed(() => {
     const history = current.value;
     const flow = editorStore.flow;
     if (!history?.todaysConfig || !flow || history.entityId !== flow.entityId) return false;
+    if (awaited.value?.entityId === flow.entityId) return false;
     return isSameBlocks(history.todaysConfig, flow.config);
   });
+
+  /** "Werte speichern" or "Wert eintragen …" saved new values of the open entry. */
+  function noteValuesSaved(entityId: string): void {
+    const flow = editorStore.flow;
+    if (flow?.entityId === entityId) awaited.value = { entityId, config: flow.config };
+  }
 
   /** Whether `run` may mark the blocks shown now, and if not, why (`runFitOf`). */
   function fitOf(run: Run): RunFit {
@@ -114,12 +129,14 @@ export const useTracesStore = defineStore("traces", () => {
   watch(
     () => editorStore.flow?.config,
     () => {
-      if (
-        current.value &&
-        current.value.entityId === editorStore.flow?.entityId &&
-        !isCompared.value
-      )
-        void refresh();
+      // Waits for HA's new filled-in flow: compared whole (values may stand in `variables`), so
+      // HA's old one answered again during its reload keeps waiting, and no run is read for it
+      const flow = editorStore.flow;
+      const wait = awaited.value;
+      if (wait && (flow?.entityId !== wait.entityId || !isSameConfig(flow.config, wait.config)))
+        awaited.value = null;
+      const isOpen = current.value !== null && current.value.entityId === flow?.entityId;
+      if (isOpen && !awaited.value && !isCompared.value) void refresh();
     },
   );
   // #endregion Fit
@@ -136,5 +153,6 @@ export const useTracesStore = defineStore("traces", () => {
     keepMore,
     showOnFlow,
     fitOf,
+    noteValuesSaved,
   };
 });

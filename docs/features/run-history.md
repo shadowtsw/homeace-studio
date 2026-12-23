@@ -169,10 +169,17 @@ although it never ran. **The rule: a run is put on today's blocks only when it r
   new flow, so no loop). Right after a save HA may still hand out the flow before it (it reloads in the
   background): then the runs fit only after the next read, the live message of HA's reload; until then
   nothing is marked and the bar says the flow changed.
-- **Not covered:** after "Werte speichern" of an entry made from a blueprint the page shows the new
-  values before `editorStore.flow` (HA's filled-in flow) is read again by the live message; a value
-  that stands in a fixed block shows beside the run's mark until then. Without a live connection the
-  flow and the runs stay as they were read (both old, so they fit each other).
+- **Saved values of a blueprint** (Session 214, finding A): after "Werte speichern" or "Wert eintragen …"
+  the values page shows the new values at once, HA's filled-in flow (`editorStore.flow`) and the runs
+  follow only after HA reloaded it (live message). `useValuesSave` calls `traces.noteValuesSaved`, which
+  keeps the flow shown then; while it is still shown no run fits (the bar says the flow changed, or
+  "Durchläufe werden geladen …" while they are read), and no run is read again for it. The wait ends with
+  the first flow whose whole config differs (values may stand in `variables`, so not only the blocks
+  count) or another entry; then the watch reads the runs again. HA's old flow answered again during
+  its reload keeps it waiting. Without a live connection nothing is marked until the entry is opened
+  again with HA's new flow.
+- **Not covered:** values that change nothing in HA's filled-in flow (an ingredient the blueprint does
+  not use) keep the wait until another flow arrives: no mark where one would be right (safe side).
 
 ## Rules
 
