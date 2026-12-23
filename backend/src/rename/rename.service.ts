@@ -128,6 +128,10 @@ export class RenameService {
 
     const references = await this.found.of(entityId);
 
+    // Up to here nothing was changed. The page relies on that for the three refusals above
+    // (ENTRY_ID_INVALID, ENTRY_ID_TAKEN, ENTRY_ID_CIRCLE): it takes them as "the old ID is what it
+    // was"; after any other failure it reads the lists to see whether HA renamed. A new refusal
+    // goes above this line, or the page does not learn its name.
     await this.ha.call({
       type: HA_COMMAND.entityRegistryUpdate,
       payload: {

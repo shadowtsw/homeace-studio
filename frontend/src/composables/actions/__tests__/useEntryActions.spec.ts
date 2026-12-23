@@ -18,7 +18,8 @@ import type { Entry } from "@/types/entry";
 
 import { useEntryActions } from "../useEntryActions";
 
-vi.mock("@/services/renameService", () => ({
+vi.mock("@/services/renameService", async (original) => ({
+  ...(await original<typeof import("@/services/renameService")>()),
   renameEntity: vi.fn<() => Promise<RenameResult>>(),
 }));
 

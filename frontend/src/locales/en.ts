@@ -3777,7 +3777,10 @@ const en: MessageSchema = {
     skippedBlueprintWhere: "the blueprint {names} | the blueprints {names}",
     andMore: "{names} and one more | {names} and {count} more",
     searching: "Still searching for the references.",
-    renamedCheck: 'Renamed to "{id}". Not all references could be updated, please check them.',
+    searchFailed:
+      "The search for the references failed. When you change the ID, HomeAce Studio searches again and rewrites them too.",
+    renamedCheck:
+      "The entity ID is now “{id}”. Not all references could be updated, please check them.",
   },
   visibility: {
     title: "Visibility & voice",

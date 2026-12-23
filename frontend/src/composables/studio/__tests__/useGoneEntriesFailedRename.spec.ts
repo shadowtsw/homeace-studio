@@ -8,6 +8,7 @@ import { createI18n } from "vue-i18n";
 import { useEntryActions } from "@/composables/actions/useEntryActions";
 import type { TemplateSettings } from "@/constants/templateHelpers";
 import de from "@/locales/de";
+import { ApiError } from "@/services/api";
 import { fetchEntities } from "@/services/editorService";
 import { fetchEntries } from "@/services/entriesService";
 import { renameEntity } from "@/services/renameService";
@@ -24,7 +25,10 @@ import type { Entry } from "@/types/entry";
 import { useGoneEntries } from "../useGoneEntries";
 
 vi.mock("@/services/entriesService", () => ({ fetchEntries: vi.fn<() => Promise<Entry[]>>() }));
-vi.mock("@/services/renameService", () => ({ renameEntity: vi.fn<typeof renameEntity>() }));
+vi.mock("@/services/renameService", async (original) => ({
+  ...(await original<typeof import("@/services/renameService")>()),
+  renameEntity: vi.fn<typeof renameEntity>(),
+}));
 vi.mock("@/services/editorService", async (original) => ({
   ...(await original<typeof import("@/services/editorService")>()),
   fetchEntities: vi.fn<typeof fetchEntities>(),
@@ -36,7 +40,7 @@ const helper = { entityId: OLD, name: "Gast", kind: "helper" } as Entry;
 const renamed = { ...helper, entityId: NEW };
 const other = { entityId: "automation.flur", name: "Flur", kind: "automation" } as Entry;
 const RENAMED_CHECK =
-  "Umbenannt in „input_boolean.besuch“. Nicht alle Verweise ließen sich anpassen, bitte prüfen.";
+  "Entity-ID ist jetzt „input_boolean.besuch“. Nicht alle Verweise ließen sich anpassen, bitte prüfen.";
 const on = (entityId: string) => ({
   action: "homeassistant.turn_on",
   target: { entity_id: entityId },
@@ -93,10 +97,14 @@ function editOtherFlow() {
 
 async function confirm(
   actions: ReturnType<typeof useEntryActions>,
-  { withReferences = true, target = helper as Pick<Entry, "entityId" | "name"> } = {},
+  {
+    withReferences = true,
+    target = helper as Pick<Entry, "entityId" | "name">,
+    newEntityId = NEW,
+  } = {},
 ) {
   actions.startRenameId({ entry: target, preset: null });
-  await actions.confirmRenameId({ newEntityId: NEW, withReferences });
+  await actions.confirmRenameId({ newEntityId, withReferences });
   await nextTick();
 }
 
@@ -253,13 +261,156 @@ describe("„Entity-ID ändern“ fails after Home Assistant renamed: nothing un
   });
 });
 
+// Counter-review of Session 195, Fund 1: a refusal was kept as "outcome open", and a foreign entry
+// that got the refused ID later was taken for the renamed one
+describe("„Entity-ID ändern“ is refused before Home Assistant is asked: nothing is kept", () => {
+  it.each([
+    ["ENTRY_ID_TAKEN", 409],
+    ["ENTRY_ID_CIRCLE", 409],
+    ["ENTRY_ID_INVALID", 400],
+  ])(
+    "%s: the list is not read again, and the new ID seen later is another entry's",
+    async (id, status) => {
+      const { store, studio, actions } = setUp([helper, other]);
+      const drafts = editHelper();
+      studio.selectEntry(OLD);
+      vi.mocked(renameEntity).mockRejectedValue(new ApiError(id, status));
+
+      await confirm(actions);
+
+      expect(fetchEntries).not.toHaveBeenCalled();
+      expect(drafts.unsavedIds.has(OLD)).toBe(true);
+      expect(actions.renamingId.value).not.toBeNull();
+
+      // Much later the helper is deleted in Home Assistant, and another entry has that ID
+      store.entries = [{ entityId: NEW, name: "Besuch", kind: "helper" } as Entry, other];
+
+      expect(drafts.unsavedIds.size).toBe(0);
+      expect(studio.selectedEntityId).toBeNull();
+      expect(toastsOf("error")).toEqual([de.errors.actionFailed]);
+      expect(toastsOf("info")).toEqual([
+        "„Gast“ gibt es in Home Assistant nicht mehr. Deine ungespeicherten Änderungen daran sind verworfen.",
+      ]);
+    },
+  );
+
+  it("another answer with the same status is no such refusal: it is kept, and HA may have renamed", async () => {
+    const { store, studio, actions } = setUp([helper, other]);
+    const drafts = editHelper();
+    studio.selectEntry(OLD);
+    vi.mocked(renameEntity).mockRejectedValue(new ApiError("CONFLICT", 409));
+    vi.mocked(fetchEntries).mockResolvedValue([helper, other]);
+
+    await confirm(actions);
+    store.entries = [renamed, other];
+
+    expect(drafts.unsavedIds.has(NEW)).toBe(true);
+    expect(studio.selectedEntityId).toBe(NEW);
+    expect(toastsOf("info")).toEqual([]);
+  });
+});
+
+// Counter-review of Session 195, Fund 2: a new try with another ID forgot the first one. When HA
+// had done the first, the entry lived under that ID and the app said "gibt es nicht mehr"
+describe("„Entity-ID ändern“ tried again after a failure: the earlier try is not forgotten", () => {
+  const THIRD = "input_boolean.gaeste";
+  const notFound = () => new ApiError("ENTRY_NOT_FOUND", 404);
+
+  /** The first try: HA renames, the answer gets lost, and the list cannot be read again. */
+  async function failFirst() {
+    const made = setUp([helper, other]);
+    const drafts = editHelper();
+    made.studio.selectEntry(OLD);
+    vi.mocked(fetchEntries).mockRejectedValue(new Error("unreachable"));
+    await confirm(made.actions);
+
+    expect(made.studio.selectedEntityId).toBe(OLD);
+    expect(toastsOf("error")).toEqual([de.errors.actionFailed]);
+    return { ...made, drafts };
+  }
+
+  it("another new ID, HA had done the first: the edits go to the first new ID, not „gibt es nicht mehr“", async () => {
+    const { studio, actions, drafts, closeDetail } = await failFirst();
+
+    // The old ID is gone in HA by now: the second try hears 404, and the list shows where it is
+    vi.mocked(renameEntity).mockRejectedValue(notFound());
+    vi.mocked(fetchEntries).mockResolvedValue([renamed, other]);
+    await confirm(actions, { newEntityId: THIRD });
+
+    expect(drafts.unsavedIds.has(NEW)).toBe(true);
+    expect(drafts.unsavedIds.has(OLD)).toBe(false);
+    expect(studio.selectedEntityId).toBe(NEW);
+    expect(closeDetail).not.toHaveBeenCalled();
+    expect(toastsOf("info")).toEqual([]);
+    // The second try says nothing of its own: the entry has an ID, and the sentence names it
+    expect(toastsOf("error")).toEqual([de.errors.actionFailed, RENAMED_CHECK]);
+    expect(actions.renamingId.value).toBeNull();
+  });
+
+  it("another new ID that HA takes: the entry has that one, and nothing is left of the first", async () => {
+    const { store, studio, actions, drafts } = await failFirst();
+    const third = { ...helper, entityId: THIRD };
+
+    vi.mocked(renameEntity).mockResolvedValue({ entityId: THIRD, updated: [], skipped: [] });
+    vi.mocked(fetchEntries).mockResolvedValue([third, other]);
+    await confirm(actions, { newEntityId: THIRD });
+    // Later another entry gets the ID of the first try: no question is open any more
+    store.entries = [third, { entityId: NEW, name: "Besuch", kind: "helper" } as Entry, other];
+
+    expect(drafts.unsavedIds.has(THIRD)).toBe(true);
+    expect(studio.selectedEntityId).toBe(THIRD);
+    expect(toastsOf("error")).toEqual([de.errors.actionFailed]);
+    expect(toastsOf("success")).toEqual(["Entity-ID ist jetzt input_boolean.gaeste"]);
+  });
+
+  it("a refused second try leaves the first one kept: its new ID seen later still carries over", async () => {
+    const { store, studio, actions, drafts } = await failFirst();
+
+    vi.mocked(renameEntity).mockRejectedValue(new ApiError("ENTRY_ID_TAKEN", 409));
+    await confirm(actions, { newEntityId: THIRD });
+    // Refused: the dialog stays, nothing moved
+    expect(actions.renamingId.value).not.toBeNull();
+    expect(studio.selectedEntityId).toBe(OLD);
+
+    store.entries = [renamed, other];
+
+    expect(drafts.unsavedIds.has(NEW)).toBe(true);
+    expect(studio.selectedEntityId).toBe(NEW);
+    expect(toastsOf("info")).toEqual([]);
+    // Both tries said the same error sentence: the toasts show the same words once
+    expect(toastsOf("error")).toEqual([de.errors.actionFailed, RENAMED_CHECK]);
+  });
+
+  it("while the new try has no answer the lists judge nothing: it works, and only that is said", async () => {
+    const { store, studio, actions, drafts } = await failFirst();
+    let answer!: (result: Awaited<ReturnType<typeof renameEntity>>) => void;
+    vi.mocked(renameEntity).mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    vi.mocked(fetchEntries).mockResolvedValue([renamed, other]);
+
+    actions.startRenameId({ entry: helper, preset: null });
+    const running = actions.confirmRenameId({ newEntityId: NEW, withReferences: true });
+    // A live update has the new ID before the answer: that is the new try at work
+    store.entries = [renamed, other];
+    expect(toastsOf("error")).toEqual([de.errors.actionFailed]);
+
+    answer({ entityId: NEW, updated: [], skipped: [] });
+    await running;
+    await nextTick();
+
+    expect(drafts.unsavedIds.has(NEW)).toBe(true);
+    expect(studio.selectedEntityId).toBe(NEW);
+    expect(toastsOf("error")).toEqual([de.errors.actionFailed]);
+    expect(toastsOf("success")).toEqual(["Entity-ID ist jetzt input_boolean.besuch"]);
+  });
+});
+
 describe("„Entity-ID ändern“ of a plain entity fails after Home Assistant renamed", () => {
   const PLAIN = "sensor.keller";
   const PLAIN_NEW = "sensor.keller_neu";
   const keller = { entityId: PLAIN, name: "Keller" } as EntityOption;
   const kellerRenamed = { ...keller, entityId: PLAIN_NEW };
   const PLAIN_RENAMED_CHECK =
-    "Umbenannt in „sensor.keller_neu“. Nicht alle Verweise ließen sich anpassen, bitte prüfen.";
+    "Entity-ID ist jetzt „sensor.keller_neu“. Nicht alle Verweise ließen sich anpassen, bitte prüfen.";
 
   /** The plain entity open in "Entitäten", and its rename failing. */
   async function renameOpenPlain() {

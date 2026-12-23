@@ -3852,8 +3852,12 @@ export default {
     andMore: "{names} und ein weiterer | {names} und {count} weitere",
     /** Why "ID ändern" waits while the references are searched (tooltip, and next to it on a click). */
     searching: "Die Verweise werden noch gesucht.",
+    /** The search for the references failed: who names the ID is not known, and what the rename does. */
+    searchFailed:
+      "Die Suche nach den Verweisen ist gescheitert. Beim Ändern sucht HomeAce Studio noch einmal und passt sie mit an.",
     /** The request failed after Home Assistant had renamed: the entry is open under the new ID. */
-    renamedCheck: "Umbenannt in „{id}“. Nicht alle Verweise ließen sich anpassen, bitte prüfen.",
+    renamedCheck:
+      "Entity-ID ist jetzt „{id}“. Nicht alle Verweise ließen sich anpassen, bitte prüfen.",
   },
   visibility: {
     title: "Sichtbarkeit & Sprache",
