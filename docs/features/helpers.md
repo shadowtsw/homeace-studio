@@ -202,7 +202,7 @@ gets the group's settings tab, "Kopieren" and "Löschen" (`entryActions.ts`).
 | "Art der Gruppe" of a new group | `frontend/src/components/helpers/groups/GroupKindField.vue` |
 | "Art der Gruppe" of an open group (the kind card) | `frontend/src/components/helpers/groups/GroupKindCard.vue` |
 | The note of a group made from ticked entities ("Nicht übernommen: …") | `frontend/src/composables/groups/useNewGroupLeftOut.ts` |
-| Settings tab of a group helper, the refused circle, the copy's note | `frontend/src/components/helpers/groups/GroupSettingsView.vue` |
+| Settings tab of a group helper, the refused circle, the copy's note (a save reads the entity list again, for blueprint filters: `groupDraftsStore.sendEdit`) | `frontend/src/components/helpers/groups/GroupSettingsView.vue` |
 | The draft in the detail column, and its row in the list | `frontend/src/components/helpers/groups/NewGroupView.vue`, `GroupDraftRow.vue` |
 | Dropping an entity on the members (sign, flash) | `frontend/src/composables/groups/useGroupMemberDrop.ts` |
 | Pre-filter: the group open next to the list, pale rows that cannot join, the sign "Mitglied", left out in "Entitäten" with a switch under the tabs | `frontend/src/composables/groups/useOpenGroup.ts` (`misfitsChoice`, `setHidingMisfits`), `frontend/src/composables/studio/useStudioData.ts` (`groupMisfitCount`, `isHidingGroupMisfits`), `EntryListHead.vue`, `EntityListRow.vue` |

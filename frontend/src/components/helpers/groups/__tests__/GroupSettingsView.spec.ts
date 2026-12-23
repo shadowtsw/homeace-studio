@@ -12,6 +12,7 @@ import { ApiError } from "@/services/api";
 import { saveGroup, type GroupView } from "@/services/groupHelpersService";
 import { useDetailTrailStore } from "@/stores/detailTrailStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
@@ -274,6 +275,51 @@ describe("GroupSettingsView: changed in HA meanwhile (0.17.0, Session 27)", () =
     expect(vi.mocked(saveGroup)).toHaveBeenLastCalledWith(
       expect.objectContaining({ settings: edited.settings, base: inHa.settings }),
     );
+  });
+});
+
+describe("GroupSettingsView: a saved group and what it counts as in a blueprint (0.17.3)", () => {
+  /** The group with one more member in the form, loaded and ready to save. */
+  async function editedGroup() {
+    const kitchen = groupOf("light", ["light.kitchen"]);
+    useGroupDraftsStore().keepEdit({
+      entityId: "light.group_a",
+      saved: kitchen.settings,
+      value: groupOf("light", ["light.kitchen", "light.hall"]).settings,
+      showAgain: [],
+    });
+    const { wrapper } = setUp();
+    await flushPromises();
+    answers.get("light.group_a")?.(kitchen);
+    await flushPromises();
+    const loadEntities = vi.spyOn(useLookupsStore(), "loadEntities").mockResolvedValue();
+
+    return { wrapper, loadEntities };
+  }
+
+  it("reads the entity list again once HA has the new members, not before", async () => {
+    const { wrapper, loadEntities } = await editedGroup();
+
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    // HA still has the old members: reading now would bring their classes
+    expect(loadEntities).not.toHaveBeenCalled();
+
+    saves.get("light.group_a")?.(groupOf("light", ["light.kitchen", "light.hall"]));
+    await flushPromises();
+    expect(loadEntities).toHaveBeenCalledTimes(1);
+    expect(loadEntities).toHaveBeenCalledWith(true);
+  });
+
+  it("reads nothing again for a save HA refused", async () => {
+    const { wrapper, loadEntities } = await editedGroup();
+
+    vi.mocked(saveGroup).mockRejectedValueOnce(new ApiError("GROUP_REFUSED", 400, {}));
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+
+    expect(loadEntities).not.toHaveBeenCalled();
+    expect(useToastStore().toasts).toHaveLength(1);
   });
 });
 

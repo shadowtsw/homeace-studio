@@ -2425,6 +2425,9 @@ const ru: MessageSchema = {
           "Группы показаны, если подходят все их участники. Сам Home Assistant их здесь не предлагает.",
         // Under "Passt eigentlich nicht" when a group is there because of a member
         groupsMisfit: "Группа стоит здесь, если подходят не все её участники.",
+        // Under "Passt eigentlich nicht" when a group is there because nothing is left in it
+        groupsEmpty:
+          "Группа стоит здесь и тогда, когда в ней нет участников или все они отключены.",
         helperHint:
           "Вместо постоянного значения можно взять вспомогательный элемент: тогда действует то, что в нём в этот момент.",
         fixedOnly: "Здесь подходит только постоянное значение. Введи его в плитку справа.",

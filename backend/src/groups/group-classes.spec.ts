@@ -191,6 +191,24 @@ describe("groupClassesOf", () => {
     expect(classes.get("binary_sensor.outer")).toEqual(["motion"]);
   });
 
+  it("a group from YAML without a registry entry is not known as a group while unavailable", () => {
+    // No members at it and no registry entry: nothing says it is a group (a known limit)
+    const classes = groupClassesOf({
+      states: [
+        MOTION_A,
+        unavailable("binary_sensor.yaml_group"),
+        state("binary_sensor.outer", {
+          members: ["binary_sensor.hall", "binary_sensor.yaml_group"],
+        }),
+      ],
+      registry: [group("binary_sensor.outer")],
+    });
+
+    expect(classes.has("binary_sensor.yaml_group")).toBe(false);
+    // Around it, it counts as a member without a class
+    expect(sorted(classes.get("binary_sensor.outer"))).toEqual(["motion", null]);
+  });
+
   it("an unavailable group inside with a class of its own counts with that class", () => {
     const classes = groupClassesOf({
       states: [

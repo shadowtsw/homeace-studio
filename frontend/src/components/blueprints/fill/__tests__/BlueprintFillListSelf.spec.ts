@@ -140,6 +140,7 @@ describe("the two quiet sentences about groups (0.17.3)", () => {
   const MIXED = sensor("binary_sensor.mixed", "Gemischte Gruppe", {
     memberClasses: ["motion", "occupancy"],
   });
+  const EMPTY = sensor("binary_sensor.empty", "Leere Gruppe", { memberClasses: [] });
 
   function setupMotion(entities: unknown[]) {
     const recipe = { domain: "automation", ingredients: [motion], sections: [] };
@@ -181,6 +182,19 @@ describe("the two quiet sentences about groups (0.17.3)", () => {
     );
   });
 
+  it("an empty group stands under what does not fit, with a sentence of its own", async () => {
+    const wrapper = setupMotion([HALL, DOOR, EMPTY]);
+
+    expect(wrapper.find('[data-fill-candidate="binary_sensor.empty"]').exists()).toBe(false);
+    await showOthers(wrapper);
+    expect(wrapper.find('[data-fill-candidate="binary_sensor.empty"]').exists()).toBe(true);
+    expect(wrapper.get("[data-fill-others-empty-groups]").text()).toBe(
+      "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle deaktiviert sind.",
+    );
+    // "Not all its members fit" would not be true of it
+    expect(wrapper.find("[data-fill-others-groups]").exists()).toBe(false);
+  });
+
   it("without such a group neither sentence is there", async () => {
     const wrapper = setupMotion([HALL, DOOR]);
 
@@ -189,5 +203,6 @@ describe("the two quiet sentences about groups (0.17.3)", () => {
     expect(wrapper.find('[data-fill-candidate="binary_sensor.door"]').exists()).toBe(true);
     expect(wrapper.find("[data-fill-others-why]").exists()).toBe(true);
     expect(wrapper.find("[data-fill-others-groups]").exists()).toBe(false);
+    expect(wrapper.find("[data-fill-others-empty-groups]").exists()).toBe(false);
   });
 });

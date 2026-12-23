@@ -173,7 +173,7 @@
 
         <template v-if="candidates.others.length > 0">
           <template v-if="isOthersShown">
-            <FillOthersNote :ingredient="ingredient" :groups-misfit="groupNotes.misfit" />
+            <FillOthersNote :ingredient="ingredient" :groups="groupNotes" />
             <FillListRow
               v-for="row in shown(candidates.others)"
               :key="rowKeyOf(row)"

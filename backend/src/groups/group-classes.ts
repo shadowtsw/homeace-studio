@@ -8,12 +8,16 @@ import { allGroupsOf, groupsWithoutMembers, type GroupSources } from "./group-me
  * - A member HA does not run (deleted or disabled: no state) is left out; it can trigger nothing.
  * - A member with a class of its own counts with it, a group too.
  * - A group inside without a class of its own counts with its members, each group once, so a
- *   circle ends by itself.
+ *   circle ends by itself. A disabled group inside has no state and is left out like any member.
  * - A member without a class is `null` in the list.
  *
+ * A group is known by the members HA lists at it, or by its registry entry (`platform: group`). One
+ * from YAML without a registry entry (no `unique_id`) has neither while it is unavailable: it is
+ * not in the answer then, and counts as a plain entity without a class until it is back.
+ *
  * @returns By entity ID, groups only: the classes without doubles, `[]` when no member is left,
- *   and `null` when HA shows no members right now (the group, or one inside it, is unavailable or
- *   disabled): then nobody can tell.
+ *   and `null` when HA shows no members right now (the group is unavailable or disabled, or a
+ *   group inside it is unavailable): then nobody can tell.
  */
 export function groupClassesOf(sources: GroupSources): Map<string, (string | null)[] | null> {
   const groups = allGroupsOf(sources);

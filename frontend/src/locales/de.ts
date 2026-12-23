@@ -2433,6 +2433,9 @@ export default {
           "Gruppen stehen dabei, wenn alle ihre Mitglieder passen. Home Assistant selbst bietet sie hier nicht an.",
         // Under "Passt eigentlich nicht" when a group is there because of a member
         groupsMisfit: "Eine Gruppe steht hier, wenn nicht alle ihre Mitglieder passen.",
+        // Under "Passt eigentlich nicht" when a group is there because nothing is left in it
+        groupsEmpty:
+          "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle deaktiviert sind.",
         helperHint: "Statt eines festen Werts geht ein Helfer: Dann gilt immer, was er gerade hat.",
         fixedOnly: "Hier geht nur ein fester Wert. Tipp ihn rechts in die Kachel.",
         typed: "Den Wert tippst du direkt in die Kachel.",

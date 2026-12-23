@@ -12,6 +12,8 @@ export const GROUP_FIT = {
   byMembers: "byMembers",
   /** Only the class is missing, and not all members have one that is asked for. */
   notAll: "notAll",
+  /** Only the class is missing, and no member is left that HA runs (empty, all deleted or disabled). */
+  noMembers: "noMembers",
   /** Only the class is missing, and HA shows no members right now: nobody can tell. */
   open: "open",
 } as const;
@@ -43,7 +45,9 @@ export function groupFitOf(entity: EntityFacts, filter: ThingFilter): GroupFit {
   if (entityFits(entity, filter)) {
     return entityFits(withoutMembers, filter) ? GROUP_FIT.none : GROUP_FIT.byMembers;
   }
-  return lacksOnlyClass(entity, filter) ? GROUP_FIT.notAll : GROUP_FIT.none;
+  if (!lacksOnlyClass(entity, filter)) return GROUP_FIT.none;
+
+  return memberClasses.length === 0 ? GROUP_FIT.noMembers : GROUP_FIT.notAll;
 }
 
 /**

@@ -70,7 +70,7 @@ export function useFillPick({
     return use ? helperCandidatesFor({ domains: use.domains, ...where }) : null;
   });
 
-  /** The two quiet sentences about groups (0.17.3); only a thing's filter asks for a class. */
+  /** The quiet sentences about groups (0.17.3); only a thing's filter asks for a class. */
   const groupNotes = computed((): GroupNotes => {
     const item = ingredient.value;
     const rows = candidates.value;

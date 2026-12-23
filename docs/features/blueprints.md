@@ -63,7 +63,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | `visible` of inputs and sections (HA 2026.11): schema, combining, which inputs HA hides | `core/blueprints/import/visibility.ts` |
 | Reader: tree → model (inputs flat with section, places, formulas, unused, undefined) | `core/blueprints/import/readBlueprint.ts` |
 | Selector → field kind, thing filters (new `filter:` and old fields), matching against facts | `core/blueprints/import/selectors.ts` |
-| A group counts as what all its members are (0.17.3): the device class a filter asks for (`classFits`), what the members do to a group's fit (`groupFitOf`: `byMembers`, `notAll`, `open`), the check of a set value (`entityPasses`) | `core/blueprints/import/groupClasses.ts`, `core/blueprints/import/groupFit.ts`; the members' classes per group: `backend/src/groups/group-classes.ts` (`groupClassesOf`), handed out as `memberClasses` by `lookups/entity-options.ts` and `lookups/home-facts.ts`; the two quiet sentences of the fill list: `utils/blueprints/groupNotes.ts` |
+| A group counts as what all its members are (0.17.3): the device class a filter asks for (`classFits`), what the members do to a group's fit (`groupFitOf`: `byMembers`, `notAll`, `noMembers`, `open`), the check of a set value (`entityPasses`) | `core/blueprints/import/groupClasses.ts`, `core/blueprints/import/groupFit.ts`; the members' classes per group: `backend/src/groups/group-classes.ts` (`groupClassesOf`), handed out as `memberClasses` by `lookups/entity-options.ts` and `lookups/home-facts.ts`; when they are read again: `backend/src/live/live-events.ts` (`changesGroupClasses`), `composables/useLiveUpdates.ts`, `stores/groupDraftsStore.ts` (`sendEdit`); the quiet sentences of the fill list: `utils/blueprints/groupNotes.ts` |
 | Recipe: from blueprint / automation, back to a blueprint tree, fill in, make / fix ingredients, things in a flow | `core/blueprints/recipe/recipe.ts` |
 | Where HA reads an entity ID in place of a value (`at`, `above`, `state` of an input helper, …) | `core/blueprints/form/entityValues.ts` |
 | Fill in like HA's `blueprint/substitute` (values, defaults, own keys on top) | `core/blueprints/form/substitute.ts` |
@@ -825,11 +825,15 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
      of the classes asked for. A member without a class, or with another one: it does not fit.
   4. A group inside with a class of its own counts with that class; without one its members count
      (each group once, so a circle ends by itself).
-  5. Members HA does not run (deleted, disabled: no state) are left out; with none left (an empty
-     group) it does not fit.
-  6. While HA shows no members (the whole group, or a group inside it, is unavailable or disabled)
-     nobody can tell: the group is not offered (it stands under "Passt eigentlich nicht", the marked
-     tile takes it), but one that is set already is never called wrong.
+  5. Members HA does not run (deleted, disabled: no state) are left out, a disabled group inside
+     too; with none left (an empty group) it does not fit.
+  6. While HA shows no members (the whole group is unavailable or disabled, or a group inside it is
+     unavailable) nobody can tell: the group is not offered (it stands under "Passt eigentlich
+     nicht", the marked tile takes it), but one that is set already is never called wrong.
+     **Known limit:** a group from YAML without a registry entry (no `unique_id`) that is
+     unavailable is known by nothing as a group (no members at it, no `platform`), so point 6 does
+     not reach it: it counts as a plain entity without a class, and one that is set gets "passt
+     nicht" until it is back. Nothing can be done about it (`group-classes.spec.ts` pins it).
 
   The rule is one function for both sides: core `classFits` (`import/groupClasses.ts`), called by
   `matchesEntityFilter`, so the fill list, the counts of the navigation and "Überall zeigen (n)", a
@@ -844,24 +848,34 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   stored setting, whatever the members report right now) and hands the same answer to both outputs
   (`toEntityOptions`, `toHomeFacts`). `groupFitOf` (`import/groupFit.ts`) says what the members did:
   `byMembers` (fits, and only because of them), `notAll` (only the class is missing and not all
-  members have it), `open` (only the class is missing and HA shows no members), else `none`. The
-  form checks a set value with `entityPasses` (`entityFits`, or `open`), so a group nobody can tell
+  members have it), `noMembers` (only the class is missing and no member HA runs is left), `open`
+  (only the class is missing and HA shows no members), else `none`. The form checks a set value with `entityPasses` (`entityFits`, or `open`), so a group nobody can tell
   of gets no `wrongKind`; offering, counting and dropping use `entityFits` and leave it out.
   **Saving never depends on fitting** (rule of 21.12.): "does not fit" is the field state `wrong`,
-  the backend returns it as `warnings`, `canCreate` only asks for missing required values. The
-  members' classes are as fresh as the entity list: they come with its next load, not with the
-  live signal.
+  the backend returns it as `warnings`, `canCreate` only asks for missing required values.
+  **The members' classes are as fresh as the entity list**, and three things read it again for
+  them: saving a group's settings in HomeAce (`groupDraftsStore.sendEdit`, once HA has them, with
+  or without blueprint values open); the live signal `groups` while blueprint values are open (a
+  form, or a finished entry's tiles: `fillStore.session`), sent when the members of a group or a
+  device class may have changed in HA, never for a value alone; and blueprint values opened after
+  such a signal, once (see [live-updates.md](live-updates.md)). The fill list, the tiles' hints
+  and drops follow without a page reload. Only an event the browser never got (stream down, tab
+  frozen) still needs one.
   **The list says where it differs from HA** (`utils/blueprints/groupNotes.ts`, `groupNotes` of
   `useFillPick`), only when such a group is in it: over the rows, in `FillListHelp.vue`, "Gruppen
   stehen dabei, wenn alle ihre Mitglieder passen. Home Assistant selbst bietet sie hier nicht an."
   (a group with `byMembers` among what fits); under the reason of "Passt eigentlich nicht", in
   `FillOthersNote.vue`, "Eine Gruppe steht hier, wenn nicht alle ihre Mitglieder passen." (a group
-  with `notAll` there). The way out stays as it was: a group with another member (two motion
-  sensors and a presence sensor) does not fit, and the marked tile takes it "trotzdem". Tests:
+  with `notAll` there) and "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle
+  deaktiviert sind." (a group with `noMembers` there: empty, or every member deleted or disabled;
+  the first sentence would not be true of it). The way out stays as it was: a group with another
+  member (two motion sensors and a presence sensor) does not fit, and the marked tile takes it "trotzdem". Tests:
   `groupClasses.spec.ts`, `groupFit.spec.ts`, `form.spec.ts`, `group-classes.spec.ts`,
   `home-facts.spec.ts`, `groupNotes.spec.ts`, `tileDrop.spec.ts`, `EntryTileDrop.spec.ts` (guard for
   Fund 105: a group helper from the normal list onto a tile that is not marked is taken or refused
-  in grey, never silent), `BlueprintFillListSelf.spec.ts`; click case 165.
+  in grey, never silent), `BlueprintFillListSelf.spec.ts`, `FillOthersNote.spec.ts`; reading the
+  classes again: `live-events.spec.ts`, `live.service.spec.ts`, `useLiveUpdates.spec.ts`,
+  `GroupSettingsView.spec.ts`; click case 165.
 - **A blueprint onto a folder (0.17-Fund 4, dummy A3 version 38).** A usable row of `BlueprintList`
   drags as `DRAG_KIND.blueprint` by its key. A folder of the navigation lights like for entries and
   says "Loslassen: in „…“ ausfüllen"; the drop opens the blueprint and fills it in like

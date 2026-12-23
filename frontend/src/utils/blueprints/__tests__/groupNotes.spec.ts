@@ -38,6 +38,7 @@ const home: HomeFacts = {
     fact("binary_sensor.fitting_group", { memberClasses: ["motion"] }),
     fact("binary_sensor.mixed_group", { memberClasses: ["motion", "occupancy"] }),
     fact("binary_sensor.silent_group", { memberClasses: null }),
+    fact("binary_sensor.empty_group", { memberClasses: [] }),
     fact("binary_sensor.own_class_group", { deviceClass: "motion", memberClasses: ["door"] }),
   ],
   devices: [],
@@ -72,6 +73,7 @@ describe("groupNotesOf", () => {
     expect(notes({ here: ["binary_sensor.hall"], others: ["binary_sensor.door"] })).toEqual({
       fit: false,
       misfit: false,
+      empty: false,
     });
     // A class of its own: HA's picker offers it too
     expect(notes({ here: ["binary_sensor.own_class_group"] }).fit).toBe(false);
@@ -81,6 +83,7 @@ describe("groupNotesOf", () => {
     expect(notes({ here: ["binary_sensor.hall", "binary_sensor.fitting_group"] })).toEqual({
       fit: true,
       misfit: false,
+      empty: false,
     });
     expect(notes({ loose: ["binary_sensor.fitting_group"] }).fit).toBe(true);
   });
@@ -89,20 +92,33 @@ describe("groupNotesOf", () => {
     expect(notes({ others: ["binary_sensor.door", "binary_sensor.mixed_group"] })).toEqual({
       fit: false,
       misfit: true,
+      empty: false,
     });
+  });
+
+  it("empty: a group without a member HA runs is there for that, not because of a member", () => {
+    expect(notes({ others: ["binary_sensor.door", "binary_sensor.empty_group"] })).toEqual({
+      fit: false,
+      misfit: false,
+      empty: true,
+    });
+    // Both kinds of group there: both sentences
+    const both = ["binary_sensor.mixed_group", "binary_sensor.empty_group"];
+    expect(notes({ others: both })).toEqual({ fit: false, misfit: true, empty: true });
   });
 
   it("a group nobody can tell of gets no sentence: it is not there because of a member", () => {
     expect(notes({ others: ["binary_sensor.silent_group"] })).toEqual({
       fit: false,
       misfit: false,
+      empty: false,
     });
   });
 
   it("a filter without a class never gives a sentence", () => {
     const lists = { here: ["binary_sensor.fitting_group", "binary_sensor.mixed_group"] };
 
-    expect(notes(lists, anyBinary)).toEqual({ fit: false, misfit: false });
+    expect(notes(lists, anyBinary)).toEqual({ fit: false, misfit: false, empty: false });
   });
 
   it("reads the entity filter of a target, and never counts a device or an area row", () => {
@@ -121,13 +137,14 @@ describe("groupNotesOf", () => {
         ingredient: motionTarget,
         home,
       }),
-    ).toEqual({ fit: false, misfit: false });
+    ).toEqual({ fit: false, misfit: false, empty: false });
   });
 
   it("leaves out a row the home does not know", () => {
     expect(notes({ here: ["binary_sensor.ghost"], others: ["binary_sensor.ghost"] })).toEqual({
       fit: false,
       misfit: false,
+      empty: false,
     });
   });
 });

@@ -2394,6 +2394,9 @@ const en: MessageSchema = {
           "Groups are listed when all their members fit. Home Assistant itself does not offer them here.",
         // Under "Passt eigentlich nicht" when a group is there because of a member
         groupsMisfit: "A group is listed here when not all of its members fit.",
+        // Under "Passt eigentlich nicht" when a group is there because nothing is left in it
+        groupsEmpty:
+          "A group is also listed here when it has no members or all of them are disabled.",
         helperHint:
           "A helper can stand in for a fixed value: then whatever it holds at the time counts.",
         fixedOnly: "Only a fixed value works here. Type it into the tile on the right.",

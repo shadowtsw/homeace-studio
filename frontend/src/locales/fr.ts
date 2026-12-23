@@ -2453,6 +2453,9 @@ const fr: MessageSchema = {
           "Les groupes figurent ici quand tous leurs membres conviennent. Home Assistant lui-même ne les propose pas ici.",
         // Under "Passt eigentlich nicht" when a group is there because of a member
         groupsMisfit: "Un groupe figure ici quand ses membres ne conviennent pas tous.",
+        // Under "Passt eigentlich nicht" when a group is there because nothing is left in it
+        groupsEmpty:
+          "Un groupe figure aussi ici quand il n'a aucun membre ou que tous sont désactivés.",
         helperHint:
           "Une entrée peut remplacer une valeur fixe : c’est alors ce qu’elle contient sur le moment qui compte.",
         fixedOnly: "Ici, seule une valeur fixe fonctionne. Saisissez-la dans la tuile à droite.",

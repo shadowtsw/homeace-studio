@@ -59,9 +59,16 @@ describe("groupFitOf", () => {
     expect(entityPasses(entity, MOTION)).toBe(false);
   });
 
-  it("a member without a class, and a group without members HA runs: not all", () => {
+  it("a member without a class: not all; a group without members HA runs says so itself", () => {
     expect(groupFitOf(group(["motion", null]), MOTION)).toBe(GROUP_FIT.notAll);
-    expect(groupFitOf(group([]), MOTION)).toBe(GROUP_FIT.notAll);
+    expect(groupFitOf(group([null]), MOTION)).toBe(GROUP_FIT.notAll);
+
+    const empty = group([]);
+    expect(entityFits(empty, MOTION)).toBe(false);
+    expect(groupFitOf(empty, MOTION)).toBe(GROUP_FIT.noMembers);
+    expect(entityPasses(empty, MOTION)).toBe(false);
+    // Kind and integration are still asked at the group itself
+    expect(groupFitOf(empty, filterOf({ domain: "light" }))).toBe(GROUP_FIT.none);
   });
 
   it("HA shows no members: not offered, but never called wrong", () => {
@@ -98,6 +105,7 @@ describe("groupFitOf", () => {
     expect(entityFits(group(["motion"]), anyBinary)).toBe(true);
     expect(groupFitOf(group(["motion"]), anyBinary)).toBe(GROUP_FIT.none);
     expect(groupFitOf(group(null), anyBinary)).toBe(GROUP_FIT.none);
+    expect(groupFitOf(group([]), anyBinary)).toBe(GROUP_FIT.none);
     expect(groupFitOf(group(["motion"]), { entities: [], devices: [] })).toBe(GROUP_FIT.none);
   });
 

@@ -1,5 +1,6 @@
 import type { HaEvent } from "../ha/ha.types";
 import {
+  changesGroupClasses,
   isRelevantChange,
   LIVE_EVENTS_MAX,
   liveStateOf,
@@ -38,6 +39,62 @@ describe("isRelevantChange", () => {
   it("always counts registry changes and ignores other event types", () => {
     expect(isRelevantChange({ event_type: "category_registry_updated", data: {} })).toBe(true);
     expect(isRelevantChange({ event_type: "call_service", data: {} })).toBe(false);
+  });
+});
+
+describe("changesGroupClasses", () => {
+  type Side = { state: string; attributes?: Record<string, unknown> } | null;
+  const changed = (entityId: string, before: Side, after: Side): HaEvent => ({
+    event_type: "state_changed",
+    data: { entity_id: entityId, old_state: before, new_state: after },
+  });
+  const members = ["binary_sensor.flur", "binary_sensor.kueche"];
+
+  it("counts a group that got other members, whatever its domain", () => {
+    const before = { state: "off", attributes: { entity_id: members } };
+    const after = { state: "off", attributes: { entity_id: [...members, "binary_sensor.bad"] } };
+
+    expect(changesGroupClasses(changed("binary_sensor.melder", before, after))).toBe(true);
+    expect(changesGroupClasses(changed("group.melder", before, after))).toBe(true);
+  });
+
+  it("counts a group that shows no members while it reloads or is unavailable, and its return", () => {
+    const shown = { state: "off", attributes: { entity_id: members } };
+    const silent = { state: "unavailable", attributes: { restored: true } };
+
+    expect(changesGroupClasses(changed("binary_sensor.melder", shown, silent))).toBe(true);
+    expect(changesGroupClasses(changed("binary_sensor.melder", silent, shown))).toBe(true);
+  });
+
+  it("counts another device class, and an entity that got a state or lost it", () => {
+    const motion = { state: "off", attributes: { device_class: "motion" } };
+    const door = { state: "off", attributes: { device_class: "door" } };
+
+    expect(changesGroupClasses(changed("binary_sensor.flur", motion, door))).toBe(true);
+    expect(changesGroupClasses(changed("binary_sensor.flur", motion, { state: "off" }))).toBe(true);
+    expect(changesGroupClasses(changed("binary_sensor.flur", null, motion))).toBe(true);
+    expect(changesGroupClasses(changed("binary_sensor.flur", motion, null))).toBe(true);
+  });
+
+  it("does not count a new value alone: a member or its group turning on reads nothing again", () => {
+    const off = { state: "off", attributes: { device_class: "motion" } };
+    const on = { state: "on", attributes: { device_class: "motion" } };
+    // HA sends a fresh list with every event: the same members in the same order are no change
+    const groupOff = { state: "off", attributes: { entity_id: [...members] } };
+    const groupOn = { state: "on", attributes: { entity_id: [...members] } };
+
+    expect(changesGroupClasses(changed("binary_sensor.flur", off, on))).toBe(false);
+    expect(changesGroupClasses(changed("binary_sensor.melder", groupOff, groupOn))).toBe(false);
+    expect(
+      changesGroupClasses(changed("sensor.temperatur", { state: "20" }, { state: "21" })),
+    ).toBe(false);
+  });
+
+  it("counts every change of the entity registry, no other registry and no other event", () => {
+    expect(changesGroupClasses({ event_type: "entity_registry_updated", data: {} })).toBe(true);
+    expect(changesGroupClasses({ event_type: "category_registry_updated", data: {} })).toBe(false);
+    expect(changesGroupClasses({ event_type: "area_registry_updated", data: {} })).toBe(false);
+    expect(changesGroupClasses({ event_type: "call_service", data: {} })).toBe(false);
   });
 });
 
