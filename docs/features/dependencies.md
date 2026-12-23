@@ -49,7 +49,12 @@ index feeds the derived [areas](areas.md), the rename references and the disable
   Fehler gemeldet; ob sie das hier benutzen, bitte selbst prüfen." (`deps.readFailed`). Opening such
   a flow answers HA's own error ("did not answer in time", "not reachable", "too large"), never
   `FLOW_DISABLED_ELSEWHERE`.
-  The disable and delete dialogs do not name them yet.
+  **One hint for every list of users** (`components/dependencies/UnreadFlowsHint.vue`, the list from
+  `snapshot/unread-flows.ts` `unreadFlowsOf`): this tab, the dialogs "Deaktivieren" and "Löschen" of
+  entries and "Deaktivieren" of entities (below "Wird benutzt von", for the open entry:
+  `dependenciesStore.unreadOf`), and the check-up card "Unbenutzter Helfer" (below its rows, from
+  `GET /api/checkup` `unread`). The banner "Wird nirgends benutzt" on a helper and the dialog
+  "Anzeigen als …" do not say it; the tab beside them does.
 - **Each file is read once and kept** (`editor/disabled-flow-files.ts`, 0.17.3): HA hands a file out
   one flow at a time and parses the whole file for each (measured on HA 2026.12.3 with 50 disabled
   automations in a file of 310 KB: 4.5 s per snapshot instead of 0.7 s, on every change in HA). So
@@ -70,7 +75,7 @@ index feeds the derived [areas](areas.md), the rename references and the disable
 | --- | --- |
 | Index, `GET /api/dependencies/:entityId` | `backend/src/dependencies/dependency-analysis.ts`, `dependencies.service.ts`, `dependencies.controller.ts` |
 | Tab: uses by role with device names and live state, "+2 weitere", used by | `frontend/src/components/dependencies/DependencyView.vue`, `DependencyUseRow.vue`, `DependencyUserRow.vue` (also in the delete dialog) |
-| "Nicht gelesen: …" under the list of users | `frontend/src/components/dependencies/UnreadFlowsHint.vue`; `backend/src/snapshot/unread-flows.ts` |
+| "Nicht gelesen: …" under every list of users | `frontend/src/components/dependencies/UnreadFlowsHint.vue`; `backend/src/snapshot/unread-flows.ts` |
 | Store (loads with the open entry, refreshes after live changes) | `frontend/src/stores/dependenciesStore.ts`, `services/dependenciesService.ts` |
 
 ## Rules

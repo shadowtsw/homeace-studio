@@ -24,6 +24,7 @@
         />
       </div>
     </template>
+    <UnreadFlowsHint :unread="dependencies.unreadOf(entryActions.deletingEntry.value.entityId)" />
     <p v-if="isHidingGroup" class="entry-dialogs__note">{{ t("group.deleteShows") }}</p>
     <p v-if="switchAsBack !== ''" class="entry-dialogs__note" data-switch-as-back>
       {{ switchAsBack }}
@@ -66,6 +67,7 @@
         />
       </div>
     </template>
+    <UnreadFlowsHint :unread="dependencies.unreadOf(entryActions.disablingEntry.value.entityId)" />
   </ConfirmDialog>
   <DuplicateDialog
     v-if="entryActions.duplicating.value"
@@ -93,6 +95,7 @@ import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import DependencyUserRow from "@/components/dependencies/DependencyUserRow.vue";
+import UnreadFlowsHint from "@/components/dependencies/UnreadFlowsHint.vue";
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
 import { useSwitchAsBack } from "@/composables/switchAs/useSwitchAsBack";
 import { fetchGroup } from "@/services/groupHelpersService";
@@ -106,8 +109,8 @@ import DuplicateDialog from "./DuplicateDialog.vue";
 import RenameEntityDialog from "./RenameEntityDialog.vue";
 
 /**
- * Asking before an entry is deleted or disabled (naming who still uses it), before one with unsaved
- * edits is duplicated, and a new entity ID.
+ * Asking before an entry is deleted or disabled (naming who still uses it, and the disabled flows
+ * HomeAce could not read), before one with unsaved edits is duplicated, and a new entity ID.
  */
 const props = defineProps<{
   entryActions: ReturnType<typeof useEntryActions>;

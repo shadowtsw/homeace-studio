@@ -6,6 +6,12 @@ export function cardTitleKey(card: CheckupCard): string {
   return card === CHECKUP_TRASH ? "versions.trash.title" : `checkup.kinds.${card}`;
 }
 
+/** The text key of the sentence under a card's title: what its findings mean. */
+export function cardHintKey(card: CheckupCard): string {
+  if (card === CHECKUP_BATTERY) return "battery.hint";
+  return card === CHECKUP_TRASH ? "versions.trash.hint" : `checkup.hints.${card}`;
+}
+
 export type DefaultCardOptions = {
   cards: readonly CheckupCard[];
   countOf: (card: CheckupCard) => number;

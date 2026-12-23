@@ -98,6 +98,8 @@
             </button>
           </div>
 
+          <!-- "Unbenutzt" is only what HomeAce could read: the disabled flows it could not are named -->
+          <UnreadFlowsHint v-if="card === 'unused' && findings.length" :unread="checkup.unread" />
           <p v-if="!findings.length" class="checkup-card__empty">
             <span class="mdi mdi-check-circle-outline" />{{ t("checkup.cardEmpty") }}
           </p>
@@ -128,6 +130,7 @@ import { useI18n } from "vue-i18n";
 import BatteryList from "@/components/battery/BatteryList.vue";
 import BatteryNotifyControl from "@/components/battery/BatteryNotifyControl.vue";
 import BatteryToolbar from "@/components/battery/BatteryToolbar.vue";
+import UnreadFlowsHint from "@/components/dependencies/UnreadFlowsHint.vue";
 import { useCheckupNames } from "@/composables/checkup/useCheckupNames";
 import { useCheckupReason } from "@/composables/texts/useCheckupReason";
 import { CHECKUP_BATTERY, CHECKUP_TRASH, type CheckupCard } from "@/constants/checkup";
@@ -138,7 +141,7 @@ import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
-import { cardTitleKey } from "@/utils/checkup/cards";
+import { cardHintKey, cardTitleKey } from "@/utils/checkup/cards";
 
 import CheckupNameNotes from "./CheckupNameNotes.vue";
 import CheckupNamesBar from "./CheckupNamesBar.vue";
@@ -169,10 +172,7 @@ const busy = useBusyStore();
 const versions = useBlueprintVersionsStore();
 
 const title = computed(() => t(cardTitleKey(props.card)));
-const hint = computed(() => {
-  if (props.card === CHECKUP_BATTERY) return t("battery.hint");
-  return props.card === CHECKUP_TRASH ? t("versions.trash.hint") : t(`checkup.hints.${props.card}`);
-});
+const hint = computed(() => t(cardHintKey(props.card)));
 const findings = computed(() => checkup.findings.filter((finding) => finding.kind === props.card));
 const names = useCheckupNames(() => (props.card === "nameInFile" ? findings.value : []));
 

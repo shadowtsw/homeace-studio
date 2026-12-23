@@ -208,8 +208,8 @@ aliases that stands for the entity's own name: it is never shown and is kept whe
 `GET …/references` lists where the ID appears: automations and scripts (with how often, and
 `isEditable` when they live in automations.yaml / scripts.yaml), and scenes and groups that have it as a
 member. Flows HomeAce could not read (disabled in HA and in no file HA hands out, Fund 116, or HA did
-not hand the file out this time) are listed
-too, as `{ count: 0, isEditable: false, isUnread: true }`: nobody knows whether they name the ID, the
+not hand the file out this time) are listed too, as
+`{ count: 0, isEditable: false, isUnread: true }`: nobody knows whether they name the ID, the
 dialog says "deaktiviert und für HomeAce nicht lesbar: bitte selbst prüfen", and a rename leaves them
 out of `updated` and `skipped`. Groups are old ones (`group.…`), group helpers and groups from YAML
 ([features/dependencies.md](features/dependencies.md#groups)); group helpers are `isEditable: true`
@@ -956,7 +956,9 @@ returned at once and nothing is saved; at most 10 open plans) and `get_plan_stat
 
 ## Check-up: GET /api/checkup · POST/DELETE /api/checkup/ignore
 
-`GET` → `{ findings, ignoredCount, checkedAt }`. A finding is `{ key: "gone:automation.x", kind, entityId,
+`GET` → `{ findings, unread, ignoredCount, checkedAt }`. `unread` is the list of disabled flows HomeAce
+could not read, as in `GET /api/dependencies/:entityId`: a helper called `unused` may be used by one of
+them, so the card "Unbenutzter Helfer" names them below its rows (0.17.3). A finding is `{ key: "gone:automation.x", kind, entityId,
 name, entryKind, refs: [{ entityId, name, since }], lastTriggered, isOn, failedAt, error, blueprint? }`
 with `kind`:
 - `standStill`: an unavailable automation or script whose stored config names a blueprint; `blueprint`

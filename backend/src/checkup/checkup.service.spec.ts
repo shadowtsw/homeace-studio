@@ -213,6 +213,24 @@ describe("CheckupService", () => {
     });
   });
 
+  // Fund 3 of the counter-review of Session 154: the card said "unbenutzt" without a word about
+  // the disabled flows HomeAce cannot read, while the tab "Abhängigkeiten" named them
+  it("names the disabled flows it could not read, for the card of unused helpers", async () => {
+    const pack: DemoEntity = {
+      entityId: "automation.s163_pack",
+      name: "S163 Pack",
+      state: "unavailable",
+      platform: "automation",
+      uniqueId: "s163_pack",
+      isDisabled: true,
+    };
+
+    expect((await setup([pack]).service.overview()).unread).toEqual([
+      { entityId: pack.entityId, name: pack.name },
+    ]);
+    expect((await setup().service.overview()).unread).toEqual([]);
+  });
+
   it("hides ignored findings and shows them again on request", async () => {
     const { service } = setup();
     const key = "unused:input_number.office_target_temperature";

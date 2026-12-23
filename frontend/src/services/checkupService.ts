@@ -2,6 +2,7 @@ import type { UnfinishedStep } from "@/core/blueprints/recipe/unfinished";
 import type { EntryKind } from "@/types/entry";
 
 import { apiFetch, apiPost } from "./api";
+import type { UnreadFlow } from "./dependenciesService";
 
 export type CheckupKind =
   "standStill" | "gone" | "unavailable" | "failed" | "unused" | "stale" | "behind" | "nameInFile";
@@ -45,6 +46,8 @@ export type CheckupFinding = {
 
 export type CheckupOverview = {
   findings: CheckupFinding[];
+  /** Disabled flows HomeAce Studio could not read; the card of unused helpers names them. */
+  unread?: UnreadFlow[];
   ignoredCount: number;
   checkedAt: string;
 };

@@ -1,11 +1,21 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
-import { fetchDependencies, type Dependencies } from "@/services/dependenciesService";
+import {
+  fetchDependencies,
+  type Dependencies,
+  type UnreadFlow,
+} from "@/services/dependenciesService";
 
 /** Dependencies of the open entry; reloaded when the entry or HA changes. */
 export const useDependenciesStore = defineStore("dependencies", () => {
   const current = ref<Dependencies | null>(null);
+  /**
+   * The disabled flows HomeAce could not read, for who asks about `entityId` (the open one, so its
+   * dependencies are loaded): a list of its users is not complete without naming them.
+   */
+  const unreadOf = (entityId: string | undefined): UnreadFlow[] =>
+    (entityId && current.value?.entityId === entityId ? current.value.unread : null) ?? [];
   const isLoading = ref(false);
   const hasError = ref(false);
   /** The entry the next result is for; answers for an older one are dropped. */
@@ -39,5 +49,5 @@ export const useDependenciesStore = defineStore("dependencies", () => {
     return wanted ? load(wanted) : Promise.resolve();
   }
 
-  return { current, isLoading, hasError, load, refresh };
+  return { current, unreadOf, isLoading, hasError, load, refresh };
 });

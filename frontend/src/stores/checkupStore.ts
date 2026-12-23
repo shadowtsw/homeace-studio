@@ -15,6 +15,7 @@ import {
   restoreFindings,
   type CheckupFinding,
 } from "@/services/checkupService";
+import type { UnreadFlow } from "@/services/dependenciesService";
 import { fetchTrash, type TrashItem } from "@/services/versionsService";
 import { defaultCard } from "@/utils/checkup/cards";
 
@@ -28,6 +29,8 @@ import { BUSY_KEY, useBusyStore } from "./busyStore";
 export const useCheckupStore = defineStore("checkup", () => {
   const findings = ref<CheckupFinding[]>([]);
   const ignoredCount = ref(0);
+  /** Disabled flows HomeAce could not read: "unbenutzt" is said without knowing them (0.17.3). */
+  const unread = ref<UnreadFlow[]>([]);
   /** Deleted automations, scripts and scenes, kept 30 days ("Kürzlich gelöscht"). */
   const trash = ref<TrashItem[]>([]);
   const isLoading = ref(false);
@@ -93,6 +96,7 @@ export const useCheckupStore = defineStore("checkup", () => {
         const [overview] = await Promise.all([fetchCheckup(), loadTrash()]);
         findings.value = overview.findings;
         ignoredCount.value = overview.ignoredCount;
+        unread.value = overview.unread ?? [];
         hasLoaded.value = true;
       } catch (error) {
         console.error("Loading the check-up failed", error);
@@ -135,6 +139,7 @@ export const useCheckupStore = defineStore("checkup", () => {
     findings,
     count,
     ignoredCount,
+    unread,
     trash,
     isLoading,
     hasLoaded,
