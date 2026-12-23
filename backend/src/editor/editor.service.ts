@@ -1,8 +1,7 @@
 import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
-import { changedInHa } from "src/common/api/save-guard";
-import { sameConfig } from "src/common/utils/same-config";
+import { refuseIfChangedInHa } from "src/common/api/save-guard";
 import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { createDeviceContext } from "../ha/device-context";
@@ -247,23 +246,20 @@ export class EditorService {
       );
     }
 
+    // The id ties the automation to its entity; it must not change through an edit.
+    const configWithId = { ...config, id: storageKey };
+    const toSave = kind === FLOW_KIND.automation ? configWithId : config;
+
     // Someone else changed the flow since the editor loaded it (HA's editor, another tab): never
-    // overwrite that unseen. HA still loading HomeAce's own last saves is no such change.
+    // overwrite that unseen. HA still loading HomeAce's own last saves is no such change, nor is HA
+    // holding what is sent (an earlier try got through, only its answer was lost; Session 146).
     this.ownSaves.noteShown({ entityId, shown: current, now });
-    if (
-      base !== undefined &&
-      !sameConfig(base, current) &&
-      !this.ownSaves.isStillLoading({ entityId, base, current, now })
-    ) {
-      throw changedInHa(entityId);
+    if (!this.ownSaves.isStillLoading({ entityId, base, current, now })) {
+      refuseIfChangedInHa({ entityId, base, current, sent: toSave });
     }
 
     // A block's description typed in HomeAce (Fund 17): one line, at most 100 characters
     requireDescriptions({ config, before: [current, stored], prefix: "config" });
-
-    // The id ties the automation to its entity; it must not change through an edit.
-    const configWithId = { ...config, id: storageKey };
-    const toSave = kind === FLOW_KIND.automation ? configWithId : config;
 
     await this.editor
       .saveConfig({ kind, key: storageKey, config: toSave })

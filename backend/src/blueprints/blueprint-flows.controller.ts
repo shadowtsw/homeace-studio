@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put } from "@nestjs/common";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
+import { SavePlace } from "src/common/api/save-place.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { HaUser } from "../preferences/ha-user";
 import { HaUserParam } from "../preferences/ha-user.decorator";
@@ -20,6 +21,7 @@ export class BlueprintFlowsController {
 
   /** A new flow from an installed blueprint; values that do not fit come back as warnings. */
   @Post()
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.flowCreated)
   create(@Body() dto: CreateFromBlueprintDto): Promise<CreatedFromBlueprint> {
     return this.blueprintFlows.create(dto);
@@ -39,6 +41,7 @@ export class BlueprintFlowsController {
 
   /** Replaces all values (A4); a run in progress ends. Changed in HA since `base`: 409. */
   @Put(":entityId/values")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.blueprintValuesSaved)
   changeValues(
     @Param("entityId") entityId: string,

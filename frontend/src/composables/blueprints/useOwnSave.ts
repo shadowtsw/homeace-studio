@@ -5,7 +5,6 @@ import { useI18n } from "vue-i18n";
 import { useFileChanges } from "@/composables/blueprints/useFileChanges";
 import { useOwnBlocked } from "@/composables/blueprints/useOwnBlocked";
 import { useOwnChangeWords } from "@/composables/blueprints/useOwnChangeWords";
-import { ApiError } from "@/services/api";
 import { fetchRunning, type BlueprintListRow } from "@/services/blueprintsService";
 import type { UpdatePlan } from "@/types/ownPlan";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
@@ -14,6 +13,7 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 import { useToastStore } from "@/stores/toastStore";
 import {
+  changedSincePlan,
   footerNoticesOf,
   isBehind,
   planNotices,
@@ -27,16 +27,6 @@ import { targetRows, type TargetRow } from "@/utils/blueprints/versionTargets";
 const VISIBLE = "visible";
 /** After the last change, what saving would do is asked again (S14: said before saving). */
 const PREVIEW_DELAY = 800;
-/** Refusals because the file or its users changed since the plan: the plan is asked again. */
-const ASK_AGAIN = new Set([
-  "BLUEPRINT_VERSIONS_DROP_CHANGED",
-  "BLUEPRINT_GOES_ALONG_MISSING",
-  "BLUEPRINT_GOES_ALONG_REFUSED",
-  "BLUEPRINT_CANNOT_STAY",
-  "BLUEPRINT_SWITCH_REFUSED",
-  "BLUEPRINT_OUTSIDE_UNREADABLE",
-  "BLUEPRINT_ON_OTHER_VERSION",
-]);
 
 /**
  * The dialog "Für welche Automationen soll Version N gelten?"; rows null while the plan loads.
@@ -211,30 +201,7 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
       dropping: known?.dropping ?? [],
     };
     try {
-      // The rows from the file as it is now, not the list read earlier (review 16.12., finding 5)
-      const plan = await refreshPreview(true);
-      const running = plan ? await fetchRunning(plan.rows.map((item) => item.entityId)) : [];
-      if (!saving.value || !plan) return;
-      // A trigger reads a name HA does not know there: no dialog, the save line says why (Fund 86)
-      if (plan.unknownName) {
-        saving.value = null;
-        return;
-      }
-      // The version the file holds now, not the one the draft started from (R36-2)
-      const from = plan.current;
-      saving.value = {
-        number: plan.next,
-        from,
-        changes: changesAgainstFile(plan),
-        rows: targetRows({
-          plan: plan.rows.map((item) => ({ ...item, number: from })),
-          next: draft.recipe,
-          before: () => plan.currentRecipe ?? draft.base,
-          running: new Set(running),
-        }),
-        notices: noticesOf(plan),
-        dropping: plan.dropping,
-      };
+      await readDialog(draft);
     } catch (error) {
       saving.value = null;
       toasts.show({
@@ -245,8 +212,39 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
   }
 
   /**
+   * The open dialog's rows from the file as it is now, not the list read earlier (review 16.12.,
+   * finding 5). Also after a refused save: the dialog stays and keeps its ticks (`useTargetPicks`).
+   */
+  async function readDialog(draft: OwnDraft): Promise<void> {
+    const plan = await refreshPreview(true);
+    const running = plan ? await fetchRunning(plan.rows.map((item) => item.entityId)) : [];
+    if (!saving.value || !plan) return;
+    // A trigger reads a name HA does not know there: no dialog, the save line says why (Fund 86)
+    if (plan.unknownName) {
+      saving.value = null;
+      return;
+    }
+    // The version the file holds now, not the one the draft started from (R36-2)
+    const from = plan.current;
+    saving.value = {
+      number: plan.next,
+      from,
+      changes: changesAgainstFile(plan),
+      rows: targetRows({
+        plan: plan.rows.map((item) => ({ ...item, number: from })),
+        next: draft.recipe,
+        before: () => plan.currentRecipe ?? draft.base,
+        running: new Set(running),
+      }),
+      notices: noticesOf(plan),
+      dropping: plan.dropping,
+    };
+  }
+
+  /**
    * `picked`: the automations that run the new version; all others stay on the version so far.
-   * `allowDrop`: the versions the owner was told drop out; saving drops no other one.
+   * `allowDrop`: the versions the owner was told drop out; saving drops no other one. After a
+   * failure the dialog stays open as it is, a second click saves again (Session 146, point 3).
    */
   async function saveDraft(picked: string[], allowDrop: number[]): Promise<void> {
     const draft = ownDraft.value;
@@ -270,14 +268,14 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
       });
       await Promise.all([versions.load(current), checkup.load()]);
     } catch (error) {
-      saving.value = null;
       toasts.show({
         text: messages.textFor({ error, fallback: t("blueprints.own.saveFailed") }),
         tone: "error",
       });
-      // Changed since the plan (other versions drop, one moved onto the file): asked again before the next try
-      if (error instanceof ApiError && ASK_AGAIN.has(error.messageId)) {
-        void refreshPreview().catch(() => undefined);
+      // Changed since the plan (other versions drop, one moved onto the file): asked again before
+      // the next try, into the dialog when it is open
+      if (changedSincePlan(error)) {
+        void (saving.value ? readDialog(draft) : refreshPreview()).catch(() => undefined);
       }
     }
   }

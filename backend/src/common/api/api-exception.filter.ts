@@ -51,11 +51,15 @@ export class ApiExceptionFilter implements ExceptionFilter {
       return;
     }
 
-    // HA restarts or is gone (Fund 85 c): not our error either; a sent request may have been done,
-    // and a save of several steps its first ones, so the text says to reload and look
+    // HA restarts or is gone (Fund 85 c): not our error either. Under a save place a sent request
+    // may have been done, and a save of several steps its first ones: that text says to save again;
+    // everything else (start, delete, on/off, reading) says to try again (Session 146 point 4)
     if (exception instanceof HaUnreachableError) {
       this.logger.warn(exception.message);
-      const answer: ApiResponse = { message: MESSAGE_ID.haUnreachable, error: true, data: null };
+      const message = exception.isWhileSaving
+        ? MESSAGE_ID.haUnreachableSaving
+        : MESSAGE_ID.haUnreachable;
+      const answer: ApiResponse = { message, error: true, data: null };
       response.status(HttpStatus.SERVICE_UNAVAILABLE).json(answer);
       return;
     }

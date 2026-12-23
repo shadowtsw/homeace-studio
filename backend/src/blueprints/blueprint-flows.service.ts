@@ -6,7 +6,7 @@ import {
 } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
-import { refuseIfChangedInHa } from "src/common/api/save-guard";
+import { changedInHa, isBehindHa, refuseIfChangedInHa } from "src/common/api/save-guard";
 import { blueprintRefused } from "./blueprint-errors";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import {
@@ -131,10 +131,16 @@ export class BlueprintFlowsService {
     return this.locks.forFlow(entityId, async () => {
       const use = await this.editor.getBlueprintUse(entityId);
       // Someone else saved values since the page loaded them (HA, another tab): never overwrite that
-      // unseen; the same guard as flows, scenes and helpers (0.17.3, Fund 65)
-      refuseIfChangedInHa({ entityId, base, current: use.input });
+      // unseen; the same guard as flows, scenes and helpers (0.17.3, Fund 65). HA stores the values
+      // as checked, so they are checked first: HA holding exactly those is no change by others
       const { kind: domain, path, stored } = use;
-      const checked = await this.checkValues({ domain, path, values, stored });
+      const isBehind = isBehindHa({ base, current: use.input });
+      const checked = await this.checkValues({ domain, path, values, stored }).catch(
+        (error: unknown) => {
+          throw isBehind ? changedInHa(entityId) : error;
+        },
+      );
+      refuseIfChangedInHa({ entityId, base, current: use.input, sent: checked.values });
       requirePlaceDescriptions({
         recipe: checked.recipe,
         values: checked.values,

@@ -75,7 +75,10 @@ ends a run of another flow. Every way that enables goes through one of two route
   same. The entity ID stays ("Entity-ID ändern" changes it). Where HA does not let HomeAce change the
   file (a flow outside automations.yaml / scripts.yaml), the name field in "Eigenschaften" says so
   before saving (`detail.nameStaysInFile`); a flow read-only for a large unquoted number keeps it too
-  and the field gives that reason (`detail.nameStaysInFileNumber`). Both come from one decision in the
+  and the field gives that reason (`detail.nameStaysInFileNumber`); a scene or helper from YAML says the
+  same sentence without the reason of a flow (`detail.nameStaysInYaml`, with the name HA loaded from the
+  file; nothing where HA loaded none; Session 152, question 6). The name the file keeps is one function
+  for the hint and the toast (`keptName`). All come from one decision in the
   backend (`GET /api/entries/:id/name-in-file`, `entries/names/name-in-file.ts`, read from the file, also
   for a flow disabled in HA; `composables/useNameInFile.ts`). **"Angleichen"** (0.17.3, question 4): where
   the file still says an older name than the one the user gave the entry in HA's registry (renamed

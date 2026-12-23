@@ -511,8 +511,8 @@ export class GroupHelpersService {
     await this.withForm(group, async ({ flowId, form }) => {
       const current = groupSettingsOf({ form, haVersion });
       // Someone else changed the group since the tab loaded it (HA's dialog, another tab)
-      refuseIfChangedInHa({ entityId: group.entityId, base, current });
       const wanted = { ...current, ...settings };
+      refuseIfChangedInHa({ entityId: group.entityId, base, current, sent: wanted });
       const options = this.checked(() => buildGroupOptions({ form, settings: wanted, exists }));
       const before = buildGroupOptions({ form, settings: current, exists: () => true });
 

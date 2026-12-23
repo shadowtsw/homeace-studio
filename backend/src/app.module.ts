@@ -17,6 +17,7 @@ import { RenameModule } from "./rename/rename.module";
 import { DuplicateModule } from "./duplicate/duplicate.module";
 import { ApiExceptionFilter } from "./common/api/api-exception.filter";
 import { ResponseEnvelopeInterceptor } from "./common/api/response-envelope.interceptor";
+import { SavePlaceInterceptor } from "./common/api/save-place.interceptor";
 import { EditorModule } from "./editor/editor.module";
 import { EntitiesModule } from "./entities/entities.module";
 import { EntriesModule } from "./entries/entries.module";
@@ -65,6 +66,8 @@ import { TemplatesModule } from "./templates/templates.module";
   providers: [
     // Every answer uses the { message, error, data } envelope (docs/api.md).
     { provide: APP_INTERCEPTOR, useClass: ResponseEnvelopeInterceptor },
+    // Home Assistant away under a save place: "save again", everywhere else "try again"
+    { provide: APP_INTERCEPTOR, useClass: SavePlaceInterceptor },
     { provide: APP_FILTER, useClass: ApiExceptionFilter },
   ],
 })

@@ -1883,6 +1883,8 @@ const en: MessageSchema = {
       "Not in automations.yaml or scripts.yaml: renaming changes only the name in Home Assistant, the YAML file keeps “{alias}”.",
     nameStaysInFileNumber:
       "A very large number without quotes keeps HomeAce Studio out of the file: renaming changes only the name in Home Assistant, the YAML file keeps “{alias}”.",
+    nameStaysInYaml:
+      "Renaming changes only the name in Home Assistant, the YAML file keeps “{alias}”.",
     nameInFile: "The file still says “{alias}”.",
     nameAlign: "Align",
     nameRunningRename: "Running right now: renaming ends the run",
@@ -3429,6 +3431,7 @@ const en: MessageSchema = {
         failed: "Not aligned: Home Assistant refused or did not answer",
         notTried: "Not tried: Home Assistant could no longer be reached",
         unanswered: "Not aligned: no answer came back",
+        noVersion: "Not aligned: the version before could not be kept",
       },
     },
     ignore: "Hide",
@@ -3470,7 +3473,7 @@ const en: MessageSchema = {
       behind:
         "Runs on an older version of your own blueprint. That is fine; move it whenever you like.",
       nameInFile:
-        "Renamed before HomeAce Studio wrote the name into the file too: the file (for helpers, Home Assistant's storage) still says the old name, which Home Assistant also shows in its own screens and in copies. “Align” writes only the name into it; Home Assistant reloads the entry. Automations, scripts and scenes get a version.",
+        "Renamed before HomeAce Studio wrote the name into the file too: the file (for helpers, Home Assistant's storage) still says the old name, which Home Assistant also shows in its own screens and in copies. “Align” writes only the name into it; Home Assistant reloads the entry. Automations, scripts and scenes get a version. Home Assistant rewrites the file while doing so: comments you wrote into it by hand are lost, as with every save through Home Assistant.",
     },
     rows: {
       standStill: {
@@ -3961,6 +3964,7 @@ const en: MessageSchema = {
     nameAligned: "Name in the file aligned: “{name}”",
     nameAlignChanged: "Not aligned: the name or the file changed in the meantime.",
     nameAlignKept: "Not aligned: HomeAce Studio does not write this file.",
+    nameAlignNoVersion: "Not aligned: the version before could not be kept.",
     namesAligned: "{count} name aligned | {count} names aligned",
     duplicated: "Copy created, with folder, labels and area",
     duplicatedHelper:

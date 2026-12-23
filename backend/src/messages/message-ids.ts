@@ -13,8 +13,13 @@ export const MESSAGE_ID = {
   payloadTooLarge: "PAYLOAD_TOO_LARGE",
   internalError: "INTERNAL_ERROR",
   haTimeout: "HA_TIMEOUT",
-  /** HA could not be reached or hung up before answering (503; HaUnreachableError, Fund 85 c). */
+  /**
+   * HA could not be reached or hung up before answering (503; HaUnreachableError, Fund 85 c), on a
+   * route that is no save place: "… Bitte noch einmal versuchen."
+   */
   haUnreachable: "HA_UNREACHABLE",
+  /** The same under a route marked `@SavePlace()`: "… Bitte noch einmal speichern." (503). */
+  haUnreachableSaving: "HA_UNREACHABLE_SAVING",
   /**
    * HA's answer to reading one automation or script was larger than the app reads (502, params
    * `maxMb`; HA_FLOW_ANSWER_MAX_BYTES): the text says to edit it in HA.

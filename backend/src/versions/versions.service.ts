@@ -14,6 +14,7 @@ import {
 } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { forEachLimited } from "src/common/utils/for-each-limited";
 import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { HaConnectionService } from "../ha/ha-connection.service";
@@ -148,15 +149,23 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
   /**
    * Takes a version after HomeAce Studio saved an entry: the config as HA stored it, so it never
    * differs from what the next compare reads. Never throws; a failure only costs the version.
+   *
+   * @returns Whether the versions hold that state now; false for an entry that keeps none.
    */
-  async recordSaved({ entityId, user }: { entityId: string; user?: VersionUser }): Promise<void> {
+  async recordSaved({
+    entityId,
+    user,
+  }: {
+    entityId: string;
+    user?: VersionUser;
+  }): Promise<boolean> {
     try {
       const ref = await this.target.resolveRef(entityId);
-      if (!ref) return;
+      if (!ref) return false;
 
       this.ownSaves.set(refId(ref), this.now() + OWN_SAVE_GRACE_MS);
       const stored = await this.target.loadStoredConfig(ref);
-      if (!stored) return;
+      if (!stored) return false;
 
       await this.versions.update({
         ref,
@@ -170,8 +179,10 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
             user,
           }),
       });
+      return true;
     } catch (error) {
       this.logger.warn(`No version for ${entityId}: ${String(error)}`);
+      return false;
     }
   }
 
@@ -651,27 +662,6 @@ function isRemoval(event: HaEvent): boolean {
   const domain = typeof entityId === "string" ? entityId.split(DOMAIN_SEPARATOR)[0] : undefined;
 
   return domain !== undefined && RELOAD_DOMAINS.includes(domain);
-}
-
-async function forEachLimited<T>({
-  items,
-  limit,
-  task,
-}: {
-  items: readonly T[];
-  limit: number;
-  task: (item: T) => Promise<void>;
-}): Promise<void> {
-  let next = 0;
-  const worker = async (): Promise<void> => {
-    while (next < items.length) {
-      const item = items[next];
-      next++;
-      await task(item);
-    }
-  };
-
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
 }
 
 function unsupported(entityId: string): NotFoundException {

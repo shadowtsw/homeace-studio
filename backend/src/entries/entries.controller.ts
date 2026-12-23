@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post } from "@nestjs/common";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
+import { SavePlace } from "src/common/api/save-place.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { AlignNamesDto } from "./dto/align-names.dto";
 import { MoveEntryDto } from "./dto/move-entry.dto";
@@ -50,6 +51,7 @@ export class EntriesController {
 
   /** Name, icon, area, labels, aliases, hidden, disabled (HA's entity registry). */
   @Patch(":entityId")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.entryUpdated)
   update(@Param("entityId") entityId: string, @Body() dto: UpdateEntryDto): Promise<Entry> {
     return this.entriesService.update({ entityId, changes: dto });
@@ -57,6 +59,7 @@ export class EntriesController {
 
   /** Favorite and note (overlay only). */
   @Patch(":entityId/extras")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.entryExtrasSaved)
   async updateExtras(
     @Param("entityId") entityId: string,

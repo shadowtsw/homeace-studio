@@ -14,9 +14,21 @@ export type AlignItem = { entityId: string; name: string; alias: string };
 /**
  * What happened to one entry: `written`; `same` (nothing differs any more); `changed` (the name or
  * the file is not what the page showed: nothing written); `kept` (HomeAce may not write the file);
- * `failed` (HA refused or did not answer); `notTried` (an earlier one lost HA, so nothing more ran).
+ * `failed` (HA refused or did not answer); `notTried` (an earlier one lost HA, so nothing more ran);
+ * `later` (the time of this request was up: not tried, the page sends the row again).
  */
-export type AlignResult = { entityId: string; result: AlignOutcome | "failed" | "notTried" };
+export type AlignResult = {
+  entityId: string;
+  result: AlignOutcome | "failed" | "notTried" | "later";
+};
+
+/**
+ * How long one request starts new rows. The page waits 60 s for an answer, and on a slow Home
+ * Assistant one row takes seconds (measured: 25 rows over 60 s at a fifth of a core, the page gave
+ * up while the server wrote on). After this time the rest comes back as `later`, so the answer
+ * arrives well before the page stops waiting; the row in work is always finished.
+ */
+export const ALIGN_PART_MS = 20_000;
 
 /** HA said no to this one entry; the next ones may still work. Anything else stops the run. */
 function isRefusal(error: unknown): boolean {
@@ -45,9 +57,12 @@ export class AlignNamesService {
 
   /**
    * One entry after the other, never side by side: HA writes the whole file each time, two at once
-   * could lose one. A refusal of one entry goes on with the next; a lost HA stops the rest.
+   * could lose one. A refusal of one entry goes on with the next; a lost HA stops the rest. Once
+   * {@link ALIGN_PART_MS} have passed no further row is started (`later`); the first one always
+   * runs, so every request gets one row further. `clock`: the time in ms, for tests.
    */
-  async align(items: readonly AlignItem[]): Promise<AlignResult[]> {
+  async align(items: readonly AlignItem[], clock: () => number = Date.now): Promise<AlignResult[]> {
+    const endsAt = clock() + ALIGN_PART_MS;
     // What kind each entry is; its name and its file are read again right before each write
     const entries = new Map((await this.entries.findAll()).map((e) => [e.entityId, e]));
     const results: AlignResult[] = [];
@@ -57,6 +72,10 @@ export class AlignNamesService {
     for (const item of items) {
       if (seen.has(item.entityId)) continue;
       seen.add(item.entityId);
+      if (!isStopped && results.length > 0 && clock() >= endsAt) {
+        results.push({ entityId: item.entityId, result: "later" });
+        continue;
+      }
       const result = isStopped ? "notTried" : await this.tryOne(entries.get(item.entityId), item);
       results.push({ entityId: item.entityId, result: result === "lost" ? "failed" : result });
       if (result === "lost") isStopped = true;

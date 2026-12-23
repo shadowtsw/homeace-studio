@@ -114,16 +114,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, watch } from "vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import DialogFrame from "@/components/common/DialogFrame.vue";
 import { useTargetHintText, type HintText } from "@/composables/blueprints/useTargetHintText";
+import { useTargetPicks } from "@/composables/blueprints/useTargetPicks";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import { useEntriesStore } from "@/stores/entriesStore";
 import type { EntryKind } from "@/types/entry";
 import { userStateKey } from "@/utils/blueprints/ownUsers";
-import { startPicks, type PlanNotice, type TargetRow } from "@/utils/blueprints/versionTargets";
+import type { PlanNotice, TargetRow } from "@/utils/blueprints/versionTargets";
 
 /**
  * "Für welche Automationen soll Version N gelten?" (0.17 package 6, dummy versions 70, 72, 73).
@@ -161,17 +162,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const entriesStore = useEntriesStore();
-const picked = reactive(new Set<string>());
-
-// The rows arrive after the plan; every row that can be is picked at the start
-watch(
-  () => props.rows,
-  (rows) => {
-    picked.clear();
-    for (const id of startPicks(rows ?? [])) picked.add(id);
-  },
-  { immediate: true },
-);
+// Ticked at the start what can be; rows read again in the open dialog keep the ticks set
+const { picked, toggle, pickAll, pickNone } = useTargetPicks(() => props.rows);
 
 const intro = computed(() =>
   props.mode === "save"
@@ -224,21 +216,6 @@ const confirmLabel = computed(() => {
     ? t("blueprints.versions.target.saveNone", { from: props.from ?? props.number - 1 })
     : t("blueprints.versions.target.saveFor", { count, total });
 });
-
-function toggle(entityId: string): void {
-  if (picked.has(entityId)) picked.delete(entityId);
-  else picked.add(entityId);
-}
-
-function pickAll(): void {
-  for (const row of props.rows ?? []) if (row.canPick) picked.add(row.entityId);
-}
-
-/** All but those that stand still: they cannot stay (0.17.2, Fund 74). */
-function pickNone(): void {
-  picked.clear();
-  for (const row of props.rows ?? []) if (row.goesAlong) picked.add(row.entityId);
-}
 
 function confirm(): void {
   if (props.isBusy || !props.rows) return;

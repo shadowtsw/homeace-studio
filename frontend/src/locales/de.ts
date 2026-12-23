@@ -1916,6 +1916,8 @@ export default {
       "Steht nicht in automations.yaml bzw. scripts.yaml: Umbenennen ändert nur den Namen in Home Assistant, in der YAML-Datei bleibt „{alias}“.",
     nameStaysInFileNumber:
       "Eine sehr große Zahl ohne Anführungszeichen hält HomeAce Studio aus der Datei heraus: Umbenennen ändert nur den Namen in Home Assistant, in der YAML-Datei bleibt „{alias}“.",
+    nameStaysInYaml:
+      "Umbenennen ändert nur den Namen in Home Assistant, in der YAML-Datei bleibt „{alias}“.",
     nameInFile: "In der Datei steht noch „{alias}“.",
     nameAlign: "Angleichen",
     nameRunningRename: "Läuft gerade: Umbenennen bricht den Durchlauf ab",
@@ -3485,6 +3487,7 @@ export default {
         failed: "Nicht angeglichen: Home Assistant hat abgelehnt oder nicht geantwortet",
         notTried: "Nicht versucht: Home Assistant war nicht mehr erreichbar",
         unanswered: "Nicht angeglichen: keine Antwort bekommen",
+        noVersion: "Nicht angeglichen: Die Version davor ließ sich nicht sichern",
       },
     },
     ignore: "Ausblenden",
@@ -3528,7 +3531,7 @@ export default {
       behind:
         "Läuft auf einer älteren Version deiner eigenen Blueprint. Das ist erlaubt; umstellen kannst du, wann du willst.",
       nameInFile:
-        "Umbenannt, bevor HomeAce Studio den Namen auch in die Datei schrieb: Die Datei (bei Helfern der Speicher von Home Assistant) sagt noch den alten Namen, den Home Assistant auch in seiner eigenen Oberfläche und in Kopien zeigt. „Angleichen“ schreibt nur den Namen hinein; Home Assistant lädt den Eintrag dabei neu. Automationen, Skripte und Szenen bekommen eine Version.",
+        "Umbenannt, bevor HomeAce Studio den Namen auch in die Datei schrieb: Die Datei (bei Helfern der Speicher von Home Assistant) sagt noch den alten Namen, den Home Assistant auch in seiner eigenen Oberfläche und in Kopien zeigt. „Angleichen“ schreibt nur den Namen hinein; Home Assistant lädt den Eintrag dabei neu. Automationen, Skripte und Szenen bekommen eine Version. Home Assistant schreibt die Datei dabei neu: Kommentare, die du von Hand hineingeschrieben hast, gehen verloren, wie bei jedem Speichern über Home Assistant.",
     },
     rows: {
       standStill: {
@@ -4030,6 +4033,7 @@ export default {
     nameAligned: "Name in der Datei angeglichen: „{name}“",
     nameAlignChanged: "Nicht angeglichen: Name oder Datei haben sich inzwischen geändert.",
     nameAlignKept: "Nicht angeglichen: Diese Datei schreibt HomeAce Studio nicht.",
+    nameAlignNoVersion: "Nicht angeglichen: Die Version davor ließ sich nicht sichern.",
     namesAligned: "Ein Name angeglichen | {count} Namen angeglichen",
     duplicated: "Kopie angelegt, mit Ordner, Labels und Bereich",
     duplicatedHelper:

@@ -29,7 +29,7 @@ function setUp({
   const saveConfig = jest.fn().mockResolvedValue(undefined);
   const saveScene = jest.fn().mockResolvedValue(undefined);
   const updateHelper = jest.fn().mockResolvedValue(undefined);
-  const recordSaved = jest.fn().mockResolvedValue(undefined);
+  const recordSaved = jest.fn().mockResolvedValue(true);
   const service = new NameInFileService(
     { requireStoredFlow } as unknown as EditorService,
     {

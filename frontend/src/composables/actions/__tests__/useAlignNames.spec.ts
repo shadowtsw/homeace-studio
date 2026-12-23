@@ -1,13 +1,13 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { AlignItem, AlignResult } from "@/services/entriesService";
+import type { AlignAnswer, AlignItem, AlignResult } from "@/services/entriesService";
 import { useEditorStore } from "@/stores/editorStore";
 
 import { useAlignNames } from "../useAlignNames";
 
 const api = vi.hoisted(() => ({
-  align: vi.fn<(items: AlignItem[]) => Promise<AlignResult[]>>(),
+  align: vi.fn<(items: AlignItem[]) => Promise<AlignAnswer[]>>(),
   checkup: vi.fn<() => Promise<unknown>>(),
 }));
 
@@ -72,10 +72,84 @@ describe('useAlignNames (0.17.3, question 4b: "Alle angleichen")', () => {
 
     const run = await align(rows(30));
 
+    // The 5 rows of the lost part were sent: they have no result, nobody knows
     expect(run.results).toHaveLength(25);
     expect(run.error).toBeInstanceOf(Error);
     expect(progress.value).toBeNull();
     expect(api.checkup).toHaveBeenCalled();
+  });
+
+  // Session 152, question 1: a slow Home Assistant; the server answers after about 20 s
+  it("sends the rows the server did not start again, in order, at the head of the next part", async () => {
+    // Each request writes its first two rows and answers the rest as later
+    api.align.mockImplementation((items: AlignItem[]) =>
+      Promise.resolve([
+        ...answer(items.slice(0, 2)),
+        ...items.slice(2).map(({ entityId }) => ({ entityId, result: "later" as const })),
+      ]),
+    );
+    const { align } = useAlignNames();
+
+    const run = await align(rows(5));
+
+    const sent = api.align.mock.calls.map(([items]) => items.map((row) => row.entityId));
+    expect(sent).toEqual([
+      ["automation.a0", "automation.a1", "automation.a2", "automation.a3", "automation.a4"],
+      ["automation.a2", "automation.a3", "automation.a4"],
+      ["automation.a4"],
+    ]);
+    expect(run.results.map((row) => row.result)).toEqual(Array(5).fill("written"));
+    expect(run.error).toBeNull();
+  });
+
+  it("fills a part up to 25 with rows not sent yet behind the ones that come again", async () => {
+    api.align.mockImplementation((items: AlignItem[]) =>
+      Promise.resolve([
+        ...answer(items.slice(0, 10)),
+        ...items.slice(10).map(({ entityId }) => ({ entityId, result: "later" as const })),
+      ]),
+    );
+    const { align } = useAlignNames();
+
+    await align(rows(30));
+
+    const [, second] = api.align.mock.calls.map(([items]) => items.map((row) => row.entityId));
+    expect(second).toHaveLength(20);
+    expect(second?.[0]).toBe("automation.a10");
+    expect(second?.at(-1)).toBe("automation.a29");
+  });
+
+  it("stops instead of asking for ever when a part comes back without one row answered", async () => {
+    api.align.mockImplementation((items: AlignItem[]) =>
+      Promise.resolve(items.map(({ entityId }) => ({ entityId, result: "later" as const }))),
+    );
+    const { align } = useAlignNames();
+
+    const run = await align(rows(3));
+
+    expect(api.align).toHaveBeenCalledTimes(1);
+    expect(run.results.map((row) => row.result)).toEqual(["notTried", "notTried", "notTried"]);
+  });
+
+  it("says of the rows it never sent that they were not tried", async () => {
+    api.align
+      .mockImplementationOnce((items: AlignItem[]) => Promise.resolve(answer(items)))
+      .mockRejectedValueOnce(new Error("no answer"));
+    const { align } = useAlignNames();
+
+    // 25 written, 25 sent and lost, 5 never sent
+    const run = await align(rows(55));
+
+    expect(run.results.filter((row) => row.result === "written")).toHaveLength(25);
+    expect(
+      run.results.filter((row) => row.result === "notTried").map((row) => row.entityId),
+    ).toEqual([
+      "automation.a50",
+      "automation.a51",
+      "automation.a52",
+      "automation.a53",
+      "automation.a54",
+    ]);
   });
 
   it("lets unsaved edits of a written flow go on from the name now in its file", async () => {
