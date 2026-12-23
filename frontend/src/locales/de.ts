@@ -3912,6 +3912,11 @@ export default {
     overlay: {
       title: "Durchlauf {when}",
       text: "Die Bausteine zeigen, was dabei passiert ist.",
+      /** An entry made from a blueprint: blocks the run cannot surely be put on (0.17.3, Fund 55). */
+      placesOpen:
+        "Wo ein Baustein nichts zeigt, lässt sich der Durchlauf nicht sicher zuordnen: Er ist ein Platz oder steht hinter einem.",
+      noFit:
+        "Die Bausteine zeigen nichts: Home Assistant führt etwas anderes aus, als die Blueprint hier zeigt. Der Durchlauf lässt sich darum nicht sicher zuordnen.",
       toHistory: "Zum Verlauf",
       hide: "Ausblenden",
     },

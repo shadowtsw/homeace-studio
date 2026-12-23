@@ -12,6 +12,7 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
 | Tab: runs by day, selected run step by step, "Die letzten 20 merken" | `frontend/src/components/history/RunHistoryView.vue`, `RunHistoryItem.vue` (one run in the list), `RunResultDot.vue` (result icon), `RunStepRow.vue`; loading, selection, day groups and "merken" in `frontend/src/composables/useRunHistory.ts`, result icons and colors in `constants/traces.ts` |
 | Bar above the flow while a run is shown on it | `frontend/src/components/history/RunOverlayBar.vue` |
 | Run → state per display block (`fired`, `passed`, `failed`, `notReached`, …) | `frontend/src/utils/runs/runStates.ts` (`tracePathOf`, `runStatesFor`) |
+| A run on the blueprint's flow, for an entry made from a blueprint (0.17.3, Fund 55): which blocks are surely the steps HA ran, and whether HA runs what the page shows | `frontend/src/utils/runs/blueprintRunStates.ts` (`blueprintRunStatesFor`, `ranAsBlueprint`), wired in `frontend/src/composables/flow/useBlueprintRun.ts` |
 | Durations and times | `frontend/src/utils/runs/runTime.ts` |
 | Store: runs of the open entry, `shownRunId`, `showings` (counts each "Im Ablauf zeigen") | `frontend/src/stores/tracesStore.ts`, `services/tracesService.ts` |
 | Texts per run state, and per run (start, duration, list line, day, when); a state stands beside its word when "war" and "verlangt" read the same (0.17.0, Fund 43) | `frontend/src/composables/texts/useRunTexts.ts` |
@@ -33,7 +34,9 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
    every `FlowBlock`. Opening another entry resets it. The folded blocks it reached open (`useRunFolds`)
    and stay open after "Ausblenden", which only takes the marks away (0.17.1, Fund 46); what the user
    folds meanwhile stays folded while the run goes on, see
-   [flow-editor.md](flow-editor.md#folding-and-descriptions-0170-funde-16-and-17).
+   [flow-editor.md](flow-editor.md#folding-and-descriptions-0170-funde-16-and-17). An entry made from a
+   blueprint shows the blueprint's flow instead: see
+   [A run on a blueprint's flow](#a-run-on-a-blueprints-flow-0173-fund-55).
 4. Block ids (`actions.2.then.0`) map to HA's trace paths (`action/2/then/0`) with `tracePathOf`.
 5. The triggers of a "Warten bis" (`wait_for_trigger`) have no steps of their own: HA files the trigger it
    waited for on the wait step, `{ wait: { remaining, completed, trigger: { idx: "1", id, … } } }`, and
@@ -43,6 +46,63 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
    matter. `runStatesFor` marks that trigger "fired", the others "notFired", all "running" while the run
    waits there; a list fired when one of its triggers did (0.17.0, lab HA 2025.8.0 and 2026.12.2, same
    shape in both). Before, every one of them was "Nicht erreicht".
+
+## A run on a blueprint's flow (0.17.3, Fund 55)
+
+An automation or script made from a blueprint shows the blueprint's flow with its places
+(`BlueprintValuesView` → `RecipeView` → `FlowView`), HA ran the filled-in one. Before, "Im Ablauf
+zeigen" marked nothing there. **The rule: better no mark than a wrong one, and where blocks stay
+without a mark the bar above the flow says so.**
+
+- **Why the blocks can be matched:** filling in puts a value where a place (`!input`) stands and moves
+  nothing that is fixed. A fixed block therefore has the same config path, and so the same id, in the
+  blueprint's flow (`recipeDisplayFlow`, ids are paths in `recipe.flow`) and in the filled-in flow
+  (`displayFlow` from HA's `automation/config` / `script/config`). `blueprintRunStatesFor` reads the run
+  on the **filled-in** flow with `runStatesFor`, where HA's count holds (triggers in a list count
+  through, a condition reads in the words of the entity filled in), and hands each fixed block of the
+  blueprint the state of the block with its id.
+- **Which blocks take a state** (`isFixedItem`, a walk along the id through `recipe.flow`): those whose
+  path leads through no `!input` and ends on none, and that are no place for own steps
+  (`block.slot`). So never: a place in any form (`- !input x`, `- sequence: !input x`,
+  `then: !input x`, `triggers: !input x`), an ingredient that stands for a whole list or item, and what
+  the user put into a place (`SlotLane` shows it and provides no run). **After a plain place in a list
+  (`- !input x`) the rest of that list takes none either:** HA takes exactly one item there and
+  refuses a list (see the table), the items after it would match, and no mark hangs on that.
+- **The guard `ranAsBlueprint`:** before any mark, the config HA hands out must have the blueprint's
+  triggers, conditions and actions (a script: `sequence`) item for item, with any value in the places.
+  It has not when the automation carries own `triggers` / `conditions` / `actions` beside
+  `use_blueprint` (written by hand, HA lets them win), when the page shows another version than HA runs
+  ("Wert eintragen …"), or when the file changed and HA has not loaded it again. Then **no block is
+  marked** and the bar says `history.overlay.noFit` instead of its usual sentence. HA's two spellings
+  compare the same (`trigger` / `triggers`, `condition` / `conditions`, `action` / `actions`,
+  `service` / `action`, `platform` / `trigger`), and ids are matched with their section in the newer
+  one: for a file in the older spelling HA hands out `triggers`, `conditions`, `actions` and `action:`
+  in the steps, but keeps `platform:` in a trigger (measured).
+- **Wiring:** `useBlueprintRun` in `EntryFlowTab` takes the recipe the page shows from
+  `blueprintFillStore.session` (only while a run is on the flow), builds its flow without names or
+  catalog (ids and places only) and provides the states (`FLOW_RUN_STATES`). `provideFlowContext` lets a
+  flow view without a run of its own show the one provided around it, so `BlueprintValuesView` and
+  `RecipeView` pass nothing along. `useRunFolds` gets the blueprint's flow and these states, so a
+  folded block the run went into opens as elsewhere. `RunOverlayBar` gets `gap`: `"places"` adds
+  `history.overlay.placesOpen` to the usual sentence, `"all"` replaces it with `history.overlay.noFit`,
+  `null` (a blueprint without a place, or no blueprint) changes nothing.
+- **Known:** a run from before a change of the values or of the blueprint's version is put on today's
+  flow by path, as for every flow (a `Run` carries no config of its time); the guard compares with
+  the config HA has now.
+
+**Measured** (lab, throwaway HA 2026.12.3 and 2025.8.0, the same in both: paths, handed-out config and
+what HA refuses; `trace/get` after one run each):
+
+| Blueprint has | Value | HA's paths of the run |
+| --- | --- | --- |
+| No place: `if`, `choose`, `or`, two triggers | values only | 1:1 with the file: `trigger/1`, `condition/1/conditions/0`, `action/1/then/0`, `action/2/choose/0/conditions/0`, `action/2/default/0` |
+| `- sequence: !input x` between two steps | 2 steps / none | `action/1`, `action/1/sequence/0…1`, then `action/2` / `action/0 · action/1 · action/2` |
+| `then: !input x` | 2 steps / none | `action/1/then/0…1` / none; the step after the `if` is `action/2` in both |
+| `- !input x` between two steps, triggers or conditions, also inside `choose` and `if` | a list (2, 1 or 0 items) | **HA refuses to save** (400, "expected dictionary" / "expected a dictionary") |
+| the same | one mapping | one item: `action/0 · action/1 · action/2`, the trigger after it is `trigger/2` |
+| `- triggers: !input x` between two triggers | 2 triggers / none | the trigger after it fires as `trigger/3` / `trigger/1`: HA counts through, the config keeps the list |
+| `triggers: !input x`, `conditions: !input x` | 2 items | `trigger/0…1`, `condition/0…1` |
+| Older spelling (`trigger:`, `platform:`, `action:`, `service:`) | | the same paths; the handed-out config says `triggers` / `conditions` / `actions` and `action:` |
 
 ## Rules
 

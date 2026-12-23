@@ -3,6 +3,7 @@
   <RunOverlayBar
     v-if="shownRun"
     :run="shownRun"
+    :gap="blueprintRun.gap.value"
     @to-history="emit('toHistory')"
     @hide="traces.showOnFlow(null)"
   />
@@ -43,6 +44,7 @@ import BlueprintValuesView from "@/components/blueprints/fill/BlueprintValuesVie
 import { FLOW_HA_PAGE, FLOW_TEMPLATES } from "@/components/flow/flowEditing";
 import FlowView from "@/components/flow/FlowView.vue";
 import RunOverlayBar from "@/components/history/RunOverlayBar.vue";
+import { useBlueprintRun } from "@/composables/flow/useBlueprintRun";
 import { useRunFolds } from "@/composables/flow/useRunFolds";
 import { ApiError } from "@/services/api";
 import { useEditorStore } from "@/stores/editorStore";
@@ -59,7 +61,8 @@ import { runStatesFor } from "@/utils/runs/runStates";
 
 /**
  * The flow tab of an automation or script. A run put on the flow from the history ("Im Ablauf
- * zeigen") marks its steps on the blocks.
+ * zeigen") marks its steps on the blocks; for an entry made from a blueprint on the blocks of the
+ * blueprint's flow, as far as they are surely the steps HA ran (`useBlueprintRun`).
  */
 const props = defineProps<{
   entry: Entry;
@@ -125,11 +128,17 @@ const shownRunStates = computed(() =>
     ? runStatesFor({ run: shownRun.value, flow: props.displayFlow })
     : null,
 );
+// Made from a blueprint: the page shows the blueprint's flow, the run goes onto its blocks
+const blueprintRun = useBlueprintRun({
+  entityId: () => props.entry.entityId,
+  run: () => (editorStore.flow?.blueprint ? shownRun.value : null),
+  ranFlow: () => props.displayFlow,
+});
+const isBlueprint = (): boolean => Boolean(editorStore.flow?.blueprint);
 useRunFolds({
   flowId: () => props.entry.entityId,
-  flow: () => props.displayFlow,
+  flow: () => (isBlueprint() ? blueprintRun.flow.value : props.displayFlow),
   showing: () => traces.showings,
-  // A blueprint's values show no run on their blocks
-  states: () => (editorStore.flow?.blueprint ? null : shownRunStates.value),
+  states: () => (isBlueprint() ? blueprintRun.states.value : shownRunStates.value),
 });
 </script>

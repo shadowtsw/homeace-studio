@@ -488,7 +488,8 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
     and calls `endView` when another one opens. Tabs, and the navigation beside an open page, do not
     count.
 - **A run** shown on the flow ("Im Ablauf zeigen") opens the folded blocks it went into (status other
-  than not reached, not taken, disabled, not fired): `useRunFolds` in `EntryFlowTab`. "Ausblenden" only
+  than not reached, not taken, disabled, not fired): `useRunFolds` in `EntryFlowTab` (for an entry made
+  from a blueprint with the blueprint's flow and the states of its fixed blocks, 0.17.3). "Ausblenden" only
   takes the marks away; another run opens its blocks too. The states are worked out anew with every
   change of the flow, every step of a running run and every change of the tab, so **only a block the run
   reaches newly** opens then: what the user folded stays folded. `reachedBefore` keeps what this showing

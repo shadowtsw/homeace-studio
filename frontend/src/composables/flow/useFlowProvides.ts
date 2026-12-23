@@ -1,4 +1,4 @@
-import { computed, provide, type Ref } from "vue";
+import { computed, inject, provide, type Ref } from "vue";
 
 import {
   FLOW_EDITING,
@@ -42,9 +42,12 @@ export function provideFlowContext(options: Options): void {
   const { flow, isEditable, runStates, folds, popover, drops, blockDrop, description, branches } =
     options;
 
+  // A flow view without a run of its own shows the one of the page around it: the blueprint's flow
+  // of an entry made from one (`useBlueprintRun`, 0.17.3 Fund 55)
+  const pageRunStates = inject(FLOW_RUN_STATES, null);
   provide(
     FLOW_RUN_STATES,
-    computed(() => runStates.value ?? null),
+    computed(() => runStates.value ?? pageRunStates?.value ?? null),
   );
   provide(FLOW_EDITING, {
     isEditable,

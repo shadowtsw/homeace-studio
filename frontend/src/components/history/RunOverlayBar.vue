@@ -5,7 +5,7 @@
     </span>
     <span class="run-overlay__text">
       <b>{{ t("history.overlay.title", { when }) }}</b>
-      · {{ t(`history.result.${run.result}`) }}. {{ t("history.overlay.text") }}
+      · {{ t(`history.result.${run.result}`) }}. {{ text }}
     </span>
     <button class="btn" type="button" @click="emit('toHistory')">
       <span class="mdi mdi-history" />{{ t("history.overlay.toHistory") }}
@@ -22,10 +22,15 @@ import { useI18n } from "vue-i18n";
 
 import type { Run } from "@/services/tracesService";
 import { useSettingsStore } from "@/stores/settingsStore";
+import type { RunGap } from "@/utils/runs/blueprintRunStates";
 import { clockTime, dayLabel } from "@/utils/runs/runTime";
 
 /** Above the flow while a run is shown on its blocks. */
-const props = defineProps<{ run: Run }>();
+const props = defineProps<{
+  run: Run;
+  /** An entry made from a blueprint: blocks the run could not surely be put on, said here. */
+  gap?: RunGap | null;
+}>();
 
 const emit = defineEmits<{
   toHistory: [];
@@ -46,6 +51,13 @@ const when = computed(() => {
     },
   });
   return `${day}, ${clockTime({ iso: props.run.startedAt, locale: settings.locale })}`;
+});
+
+/** What the blocks show; where they show nothing, that and why (0.17.3, Fund 55). */
+const text = computed(() => {
+  if (props.gap === "all") return t("history.overlay.noFit");
+  const shows = t("history.overlay.text");
+  return props.gap === "places" ? `${shows} ${t("history.overlay.placesOpen")}` : shows;
 });
 
 const tone = computed(() => {
