@@ -83,6 +83,9 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const input = useTemplateRef("input");
 const name = ref("");
+// Checked against the folders the user saw when the dialog opened, not against its own result:
+// while the folder is created its path is already in `allPaths` and would flash "exists".
+const pathsAtOpen = [...props.allPaths];
 
 /** The name is required: "*", and marked on a click on the button while empty. */
 const required = useRequiredFields(() => [
@@ -104,7 +107,7 @@ const path = computed(() => {
 const problem = computed(() => {
   if (trimmedName.value.includes(CATEGORY_SEPARATOR)) return t("rename.slashNotAllowed");
 
-  return props.allPaths.includes(path.value) ? t("rename.exists") : "";
+  return pathsAtOpen.includes(path.value) ? t("rename.exists") : "";
 });
 
 const canSubmit = computed(() => trimmedName.value !== "" && !problem.value);

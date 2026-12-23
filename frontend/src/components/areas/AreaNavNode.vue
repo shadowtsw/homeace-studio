@@ -241,7 +241,8 @@ const { isDropOver, zone } = useEntryDropTarget({
 }
 
 @media (hover: none) {
-  .area-node--active .area-node__actions {
+  /* Like a folder row, every row with actions shows its count and "⋮" (not only the chosen one). */
+  .area-node__actions {
     display: flex;
   }
 
