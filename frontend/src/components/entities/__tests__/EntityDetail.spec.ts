@@ -93,3 +93,30 @@ describe("EntityDetail: leaving the details (review R1)", () => {
     expect(useEntityDetailStore().current?.entityId).toBe("light.hall");
   });
 });
+
+describe("EntityDetail: the folder link under the title (Fund 107)", () => {
+  it("stands after the title, also without a folder, and sends showFolder", async () => {
+    const wrapper = mountDetail("light.kitchen");
+    await flushPromises();
+    const title = wrapper.find("h1");
+    const link = wrapper.find("[data-folder-link]");
+    expect(link.exists()).toBe(true);
+    expect(title.element.compareDocumentPosition(link.element)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(link.text()).toBe(de.detail.noFolder);
+
+    await link.trigger("click");
+    expect(wrapper.emitted("showFolder")).toEqual([[null]]);
+  });
+
+  it("names the folder of an entity that has one", async () => {
+    const wrapper = mountDetail("light.kitchen");
+    await wrapper.setProps({
+      entity: { ...entityOf("light.kitchen"), categoryPath: "Haus/Küche" },
+    });
+    await wrapper.find("[data-folder-link]").trigger("click");
+    expect(wrapper.find("[data-folder-link]").text()).toBe("Haus / Küche");
+    expect(wrapper.emitted("showFolder")).toEqual([["Haus/Küche"]]);
+  });
+});
