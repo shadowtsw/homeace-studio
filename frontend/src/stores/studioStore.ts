@@ -16,7 +16,7 @@ export const useStudioStore = defineStore("studio", () => {
   });
   const scopes = computed<ListScope[]>(() => validScopes(storedScopes.value));
   const isShowingEntities = computed(() => showsEntities(scopes.value));
-  /** "Deaktivierte ausblenden": off at the start, then the choice is kept on this device. */
+  /** "Deaktivierte ausblenden": off at the start, then the choice follows the user like hideGroupMisfits. */
   const isHidingDisabled = usePreference<boolean>({
     preference: PREFERENCES.hideDisabledEntities,
     defaultValue: false,

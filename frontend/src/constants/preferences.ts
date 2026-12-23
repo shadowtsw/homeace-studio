@@ -58,10 +58,13 @@ export const PREFERENCES = {
   flowFolded: { storageKey: "homeace.flowFolded", scope: PREFERENCE_SCOPE.device },
   navMode: { storageKey: "homeace.navMode", scope: PREFERENCE_SCOPE.device },
   listScopes: { storageKey: "homeace.scopes", scope: PREFERENCE_SCOPE.device },
-  /** "Deaktivierte ausblenden" over the entities of the list; off at the start. */
+  /**
+   * "Deaktivierte ausblenden" over the entities of the list; off at the start. Follows the user
+   * like hideGroupMisfits.
+   */
   hideDisabledEntities: {
     storageKey: "homeace.hideDisabledEntities",
-    scope: PREFERENCE_SCOPE.device,
+    scope: PREFERENCE_SCOPE.user,
   },
   /** The tab the settings window opened last. */
   settingsTab: { storageKey: "homeace.settingsTab", scope: PREFERENCE_SCOPE.device },

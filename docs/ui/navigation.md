@@ -110,5 +110,7 @@ really moved; then "Rückgängig gemacht" or what could not go back. The same ho
 
 - A folder path is also the HA category name. Renaming a folder renames HA categories in every scope,
   see [../features/folders.md](../features/folders.md).
+- The rename dialog (`RenameCategoryDialog`) checks "Ordner gibt es schon" against the folder paths it saw when it opened,
+  not against its own result: while the rename runs the new path is already in the list and would flash the hint.
 - `CategoryTreeNode` re-emits every event of its row (`CategoryTreeRow`) and of its subfolders. A new event has to
   be added at every level (`CategoryTreeRow` → `CategoryTreeNode` → `CategoryTree` → StudioNav).
