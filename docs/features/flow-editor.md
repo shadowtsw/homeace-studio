@@ -324,6 +324,21 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   reads the stored config right after the POST (`loadStoredConfig`), remembers it as the own save and
   answers it; the editor shows HA's spelling after saving (only visible in YAML and technical details).
   Reading back failing answers what was sent. Click case: probe 30 part D.
+- **Pitfall: HA does not take over a save that only moves keys** (measured 23.12. on HA 2026.12.3 and
+  2025.8.0, script `flow-probe/s175-reihenfolge-messung.mjs` in internals). HA itself changes the order of
+  keys only in the head, and only when it saves: an automation and a scene come back as `alias`,
+  `description`, `triggers`, `conditions`, `actions` (scene: `name`, `entities`) and then the rest as sent; a
+  script's head and everything below a head (`variables`, `trigger_variables`, `fields`, the keys of a
+  trigger, a condition or an action) stay as sent, through the file, a reload and a restart. But HA sets a
+  saved flow up again only when its config differs, and for that the order of keys does not count: after a
+  save that only swaps two `variables` (or two `fields`, or two keys inside one action) the file has the new
+  order at once, while the running config (WS `automation/config` and `script/config`, what `getFlow` and
+  the save guard read) keeps the old one, also after `automation.reload`, until HA restarts or a save
+  changes a value as well. Two things follow. Such a change by someone else shows neither in the footer nor
+  to the guard, and the next save from here writes the old order back (open, Session 175). And the two
+  comparisons must not simply count the order of keys: the answer of a save comes from the file
+  (`written`), what is read later is the running config, so an own save that only moved a key (a value
+  removed and added again) would look like a change by others once the 30 s of `own-saves.ts` are over.
 - Scenes and the settings tabs of helpers (group, template, others) have the same guard since 0.17.0
   (scenes.md, helpers.md). Without it: changing a blueprint automation's values (it overwrites, with the
   footer note only when a quiet reload noticed the change).
