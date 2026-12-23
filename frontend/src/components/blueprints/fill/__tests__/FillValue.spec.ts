@@ -71,3 +71,43 @@ describe("the tile of a target (0.17.1, review finding 1)", () => {
     expect(textOf({ entity_id: [] })).toBe(de.blueprints.fill.missing);
   });
 });
+
+describe("a tile that names one entity of a double name (0.17.3)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    const lookups = useLookupsStore();
+    lookups.areas = [{ areaId: "kitchen", name: "Küche", icon: null }];
+    lookups.entities = [
+      { entityId: "sensor.mitte_temperatur", name: "Thermostat Mitte Temperatur" },
+      { entityId: "sensor.mitte_temperatur_2", name: "Thermostat Mitte Temperatur" },
+      { entityId: "light.flur", name: "Flur" },
+    ] as never;
+  });
+
+  const target = { ...ingredient("target"), field: "thing", role: "required" } as Ingredient;
+  const markOf = (value: unknown) =>
+    mount(FillValue, {
+      props: { ingredient: target, value, names: {} },
+      global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+    }).find("[data-same-name-id]");
+  const idOf = (value: unknown) => {
+    const mark = markOf(value);
+    return mark.exists() ? mark.text() : undefined;
+  };
+
+  it("shows its ID after the name, for a plain value, a list of one and a target of one", () => {
+    expect(idOf("sensor.mitte_temperatur_2")).toBe("sensor.mitte_temperatur_2");
+    expect(idOf(["sensor.mitte_temperatur"])).toBe("sensor.mitte_temperatur");
+    expect(idOf({ entity_id: "sensor.mitte_temperatur" })).toBe("sensor.mitte_temperatur");
+  });
+
+  it("stays as it is with several names in the text, and for a name that stands alone", () => {
+    expect(idOf(["sensor.mitte_temperatur", "light.flur"])).toBeUndefined();
+    expect(idOf({ entity_id: "sensor.mitte_temperatur", area_id: "kitchen" })).toBeUndefined();
+    expect(idOf({ entity_id: "sensor.mitte_temperatur", exclude: { area_id: "kitchen" } })).toBe(
+      undefined,
+    );
+    expect(idOf("light.flur")).toBeUndefined();
+    expect(idOf(undefined)).toBeUndefined();
+  });
+});

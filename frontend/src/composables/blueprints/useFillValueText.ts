@@ -6,8 +6,10 @@ import { useThingText } from "@/composables/blueprints/useThingText";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import { selectOptions } from "@/utils/blueprints/fillValues";
 import { selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
+import { soleEntityId } from "@/utils/blueprints/targetValue";
 
 type FillValueTextOptions = {
   ingredient: () => Ingredient;
@@ -33,6 +35,7 @@ export function useFillValueText({
   const { t } = useI18n();
   const flowTexts = useFlowTexts();
   const thingText = useThingText();
+  const lookups = useLookupsStore();
   /** The page's places for own steps (RecipeView), for what an empty one runs. */
   const slots = inject(SLOT_STEPS, null);
 
@@ -74,6 +77,17 @@ export function useFillValueText({
     return "";
   });
 
+  /**
+   * The ID of the entity a thing tile names alone, when another active entity has its full name
+   * (0.17.3, same name twice). With several names in one text the tile stays as it is.
+   */
+  const sameNameId = computed(() => {
+    if (ingredient().field !== FIELD_KIND.thing || !isGiven.value) return undefined;
+    const id = soleEntityId(shown.value);
+
+    return id && lookups.doubleNameIds.has(id) ? id : undefined;
+  });
+
   const placeholder = computed(() =>
     isRequired.value ? t("blueprints.fill.missing") : t(selectorWordKey(ingredient())),
   );
@@ -90,5 +104,5 @@ export function useFillValueText({
     });
   });
 
-  return { text, fullText, placeholder, defaultText };
+  return { text, fullText, sameNameId, placeholder, defaultText };
 }

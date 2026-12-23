@@ -43,6 +43,20 @@ export function targetEntityIds(value: unknown): string[] {
   return targetIdsAt(value, "entity_id");
 }
 
+/**
+ * The one entity a value names and nothing else (no second entity, device, area, floor, label,
+ * match word or "exclude"): then a tile shows exactly that entity's name. null for any other value.
+ */
+export function soleEntityId(value: unknown): string | null {
+  const target = targetOf(value);
+  const [id, ...more] = targetEntityIds(target);
+  const hasRest = Object.entries(target).some(
+    ([name, part]) => name !== "entity_id" && !isEmptyValue(part),
+  );
+
+  return id && more.length === 0 && !hasRest ? id : null;
+}
+
 /** Without the keys that hold nothing; what is no key of a target stays (`exclude`). */
 function withIds(target: Raw, key: TargetPartKey, ids: unknown[]): Raw {
   const keys: readonly string[] = TARGET_KEYS;

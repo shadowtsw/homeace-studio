@@ -1,4 +1,5 @@
-import type { BlockChip, DisplayBlock, DisplayFlow } from "@/types/editor";
+import type { BlockChip, DisplayFlow } from "@/types/editor";
+import { mapChips } from "@/utils/flow/mapChips";
 
 /** Entity IDs a chip edits: one ID or a list of them. */
 function chipEntityIds(chip: BlockChip): string[] {
@@ -17,23 +18,6 @@ function markChip({ chip, gone }: { chip: BlockChip; gone: ReadonlySet<string> }
   return { ...chip, isGone: true };
 }
 
-function markBlock({
-  block,
-  gone,
-}: {
-  block: DisplayBlock;
-  gone: ReadonlySet<string>;
-}): DisplayBlock {
-  return {
-    ...block,
-    chips: block.chips.map((chip) => markChip({ chip, gone })),
-    branches: block.branches.map((branch) => ({
-      ...branch,
-      blocks: branch.blocks.map((inner) => markBlock({ block: inner, gone })),
-    })),
-  };
-}
-
 export type MarkGoneChipsOptions = {
   flow: DisplayFlow;
   gone: ReadonlySet<string>;
@@ -46,10 +30,5 @@ export type MarkGoneChipsOptions = {
 export function markGoneChips({ flow, gone }: MarkGoneChipsOptions): DisplayFlow {
   if (gone.size === 0) return flow;
 
-  return {
-    ...flow,
-    triggers: flow.triggers.map((block) => markBlock({ block, gone })),
-    conditions: flow.conditions.map((block) => markBlock({ block, gone })),
-    actions: flow.actions.map((block) => markBlock({ block, gone })),
-  };
+  return mapChips(flow, (chip) => markChip({ chip, gone }));
 }

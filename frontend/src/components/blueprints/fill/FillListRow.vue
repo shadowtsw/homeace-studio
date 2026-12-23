@@ -35,6 +35,7 @@
         <span v-if="blocked.shown.value" class="fill-row__why" role="alert" data-blocked-reason>
           {{ blocked.shown.value }}
         </span>
+        <span v-else-if="isIdShown" class="mono">{{ row.id }}</span>
         <template v-else>{{ sub }}</template>
       </template>
     </ThingFace>
@@ -131,14 +132,20 @@ const stateText = computed(() => {
 /** HA has no state for it right now: the state shows in the warning color, as in the picker. */
 const isUnavailable = computed(() => entity.value?.state === "unavailable");
 /**
- * Second line: "Skript · Bereich" for an entry, "Gerät · Bereich" for an entity and a device, just
- * "Bereich" for an area; the ID of an entity with technical details, and always when another
+ * The ID takes the second line of an entity with technical details, and always when another
  * active entity has its full name (0.17.3).
+ */
+const isIdShown = computed(
+  () =>
+    kind.value === "entity" &&
+    (settings.isTechnicalDetailsVisible || lookups.doubleNameIds.has(props.row.id)),
+);
+/**
+ * Second line: "Skript · Bereich" for an entry, "Gerät · Bereich" for an entity and a device, just
+ * "Bereich" for an area.
  */
 const sub = computed(() => {
   if (kind.value === "area") return t("blueprints.fill.list.area");
-  const isIdShown = settings.isTechnicalDetailsVisible || lookups.doubleNameIds.has(props.row.id);
-  if (isIdShown && kind.value === "entity") return props.row.id;
   if (entry.value) return entrySubtitle({ entry: entry.value, where: props.areaName, t });
   const first = props.row.isDevice ? t("blueprints.fill.list.device") : option.value?.deviceName;
   return [first, props.areaName].filter(Boolean).join(" · ");

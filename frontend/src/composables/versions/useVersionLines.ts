@@ -100,6 +100,7 @@ export function useVersionLines({
         deviceEntities: { ...lookups.deviceContext.deviceEntities, ...open?.deviceEntities },
       },
       deviceWords: editorStore.deviceWords[settings.locale],
+      doubleNameIds: lookups.doubleNameIds,
       catalog: catalog.value,
       texts: flowTexts.value,
       targetNames: {

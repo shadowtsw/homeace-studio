@@ -4,7 +4,7 @@ import type { HomeFacts } from "@/core/blueprints/form/formModel";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 
 import { thingIds, thingText, withoutThing, withThing } from "../fillValues";
-import { withEntityId } from "../targetValue";
+import { soleEntityId, withEntityId } from "../targetValue";
 import { tileDropFor } from "../tileDrop";
 
 /**
@@ -193,5 +193,23 @@ describe("`all` and `none` stand alone in a target (Fund 102)", () => {
   it("also in a field of several entities", () => {
     expect(withThing({ ingredient: several, value: "all", id: "light.a" })).toEqual(["light.a"]);
     expect(withThing({ ingredient: several, value: ["none"], id: "light.a" })).toEqual(["light.a"]);
+  });
+});
+
+describe("soleEntityId", () => {
+  it("names the entity a value holds alone, as a string, a list of one or a target", () => {
+    expect(soleEntityId("light.a")).toBe("light.a");
+    expect(soleEntityId(["light.a"])).toBe("light.a");
+    expect(soleEntityId({ entity_id: ["light.a"], area_id: [] })).toBe("light.a");
+  });
+
+  it("is null when the value names anything else beside it, or nothing", () => {
+    expect(soleEntityId(["light.a", "light.b"])).toBeNull();
+    expect(soleEntityId({ entity_id: "light.a", device_id: "d1" })).toBeNull();
+    expect(soleEntityId({ entity_id: "light.a", label_id: "x" })).toBeNull();
+    expect(soleEntityId({ entity_id: "light.a", exclude: { entity_id: "light.b" } })).toBeNull();
+    expect(soleEntityId({ area_id: "kitchen" })).toBeNull();
+    expect(soleEntityId(undefined)).toBeNull();
+    expect(soleEntityId("")).toBeNull();
   });
 });

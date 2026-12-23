@@ -77,16 +77,23 @@ describe("FillListRow: same name twice (0.17.3)", () => {
       global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
     });
 
-    return wrapper.get(".thing-face__sub").text();
+    return wrapper.get(".thing-face__sub");
   }
 
   it("shows the ID in the second line without technical details, as they would", () => {
-    expect(secondLine("sensor.mitte_temperatur")).toBe("sensor.mitte_temperatur");
-    expect(secondLine("sensor.mitte_temperatur_2")).toBe("sensor.mitte_temperatur_2");
-    expect(secondLine("sensor.mitte_temperatur_2", true)).toBe("sensor.mitte_temperatur_2");
+    expect(secondLine("sensor.mitte_temperatur").text()).toBe("sensor.mitte_temperatur");
+    expect(secondLine("sensor.mitte_temperatur_2").text()).toBe("sensor.mitte_temperatur_2");
+    expect(secondLine("sensor.mitte_temperatur_2", true).text()).toBe("sensor.mitte_temperatur_2");
+  });
+
+  it("sets the ID in the mono font, as every other row does", () => {
+    expect(secondLine("sensor.mitte_temperatur").find(".mono").text()).toBe(
+      "sensor.mitte_temperatur",
+    );
+    expect(secondLine("sensor.mitte_batterie").find(".mono").exists()).toBe(false);
   });
 
   it("keeps device and area for a name of its own", () => {
-    expect(secondLine("sensor.mitte_batterie")).toBe("Thermostat Mitte · Flur");
+    expect(secondLine("sensor.mitte_batterie").text()).toBe("Thermostat Mitte · Flur");
   });
 });
