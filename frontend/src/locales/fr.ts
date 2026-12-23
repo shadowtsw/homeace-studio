@@ -1806,6 +1806,7 @@ const fr: MessageSchema = {
   },
   list: {
     moreEntities: "Afficher {count} de plus",
+    moreEntitiesWithOpen: "Afficher {count} de plus (dont « {name} »)",
     noEntitiesHere:
       "Pas encore d'entités dans ce dossier. Les autres attendent sous « Sans catégorie » : glissez-les sur un dossier de l'arborescence.",
     rename: "Renommer (double-clic ou F2)",

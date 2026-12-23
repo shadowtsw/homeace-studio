@@ -72,6 +72,7 @@
           v-if="isOpen(group) && group.entities.length > 0"
           :entities="shownEntities(group)"
           :hidden-count="group.entities.length - shownEntities(group).length"
+          :hidden-open-name="hiddenOpenName(group)"
           :has-entries="group.entries.length > 0"
           :is-area-shown="!areaView"
           @select="(entityId) => emit('select', entityId)"
@@ -248,15 +249,23 @@ const renamingId = computed(() =>
   studio.renaming?.place === "list" ? studio.renaming.entityId : null,
 );
 
-const { groups, isOpen, toggleGroup, shownEntities, showMoreEntities, openEntries, openEntities } =
-  useListGroups({
-    entries: toRef(props, "entries"),
-    entities: toRef(props, "entities"),
-    category,
-    selectedEntityId,
-    isSearching,
-    search: computed(() => studio.search.trim()),
-  });
+const {
+  groups,
+  isOpen,
+  toggleGroup,
+  shownEntities,
+  hiddenOpenName,
+  showMoreEntities,
+  openEntries,
+  openEntities,
+} = useListGroups({
+  entries: toRef(props, "entries"),
+  entities: toRef(props, "entities"),
+  category,
+  selectedEntityId,
+  isSearching,
+  search: computed(() => studio.search.trim()),
+});
 const { title, groupLabel } = useListTitle({
   category,
   areaView: toRef(props, "areaView"),

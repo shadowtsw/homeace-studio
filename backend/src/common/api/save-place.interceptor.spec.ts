@@ -53,3 +53,38 @@ describe("SavePlaceInterceptor", () => {
     await expect(lastValueFrom(answer)).resolves.toBe("done");
   });
 });
+
+describe("SavePlaceInterceptor: a route shared by several places decides by the body", () => {
+  class Shared {
+    @SavePlace({ onlyWith: ["name", "icon"] })
+    update(this: void): void {}
+  }
+
+  const interceptor = new SavePlaceInterceptor(new Reflector());
+  const handler = new Shared().update;
+
+  async function markedBy(body: unknown): Promise<boolean> {
+    const error = new HaUnreachableError("Home Assistant disconnected");
+    const context = {
+      getHandler: () => handler,
+      switchToHttp: () => ({ getRequest: () => ({ body }) }),
+    } as unknown as ExecutionContext;
+    await expect(lastValueFrom(interceptor.intercept(context, failing(error)))).rejects.toBe(error);
+
+    return error.isWhileSaving;
+  }
+
+  it("a name or an icon is the form or a name field: save", async () => {
+    expect(await markedBy({ name: "Küche" })).toBe(true);
+    expect(await markedBy({ icon: "mdi:lamp", areaId: "kitchen" })).toBe(true);
+    expect(await markedBy({ name: null })).toBe(true);
+  });
+
+  it("only disabling, an area or labels is a click: try again", async () => {
+    expect(await markedBy({ isDisabled: true })).toBe(false);
+    expect(await markedBy({ areaId: "kitchen" })).toBe(false);
+    expect(await markedBy({ labelIds: ["lights"] })).toBe(false);
+    expect(await markedBy({})).toBe(false);
+    expect(await markedBy(undefined)).toBe(false);
+  });
+});

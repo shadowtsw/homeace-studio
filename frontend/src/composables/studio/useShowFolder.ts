@@ -10,7 +10,8 @@ import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
  * The folder in the detail header (entry and entity): the list shows that folder (the folder view,
  * also from "Bereiche"), the open one stays open and its row comes into view; on phones the list
  * comes up. An open entity needs the filter "Entitäten": it is switched on beside the chosen ones.
- * A row that is not in the page (group folded, behind "N weitere") is not scrolled to.
+ * A row that is not in the page (group folded, behind "Weitere … anzeigen") is not scrolled to; the
+ * button of the group then names the open entity (`hiddenOpenName` in `useListGroups`).
  */
 export function useShowFolder({
   selectCategory,

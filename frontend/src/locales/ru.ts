@@ -1782,6 +1782,7 @@ const ru: MessageSchema = {
   },
   list: {
     moreEntities: "Показать ещё {count}",
+    moreEntitiesWithOpen: "Показать ещё {count} (среди них «{name}»)",
     noEntitiesHere:
       "В этой папке пока нет объектов. Остальные ждут в «Без категории»: перетащите их на папку в дереве.",
     rename: "Переименовать (двойной щелчок или F2)",

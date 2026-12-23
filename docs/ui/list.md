@@ -119,7 +119,7 @@ the list:
   own keeps "Gerät · Bereich". A disabled twin does not count. `ListGroupEntities` asks
   `lookupsStore.doubleNameIds` per row (`isDoubleName`), the set is computed once for all entities;
   an entry row asks it itself. Guard: click case 174.
-- A group shows 150 entities at first, then "Weitere … anzeigen" (`ENTITY_PAGE`), so a big HA stays fast.
+- A group shows 150 entities at first, then "Weitere … anzeigen" (`ENTITY_PAGE`), so a big HA stays fast. When the open entity is among the hidden ones (e.g. after the folder link in its header), the button names it: "… (darunter „Name“)" (`hiddenOpenName` in `useListGroups`).
 - A row is a `div role="button"`, not a `button`: browsers (Firefox at all) do not start a drag from a
   button. Its drag allows `copyMove` (onto a folder it moves, into a flow it will copy); a browser
   silently refuses a drop whose effect the drag did not allow.

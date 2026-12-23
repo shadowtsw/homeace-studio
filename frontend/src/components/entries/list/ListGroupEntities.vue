@@ -23,7 +23,11 @@
     class="list-group-entities__more"
     @click="emit('more')"
   >
-    {{ t("list.moreEntities", { count: hiddenCount }) }}
+    {{
+      hiddenOpenName
+        ? t("list.moreEntitiesWithOpen", { count: hiddenCount, name: hiddenOpenName })
+        : t("list.moreEntities", { count: hiddenCount })
+    }}
   </button>
 </template>
 
@@ -44,6 +48,8 @@ defineProps<{
   entities: EntityOption[];
   /** Entities of the group not shown yet ("Weitere … anzeigen"). */
   hiddenCount: number;
+  /** The open entity, when its row is among the hidden ones: the button names it. */
+  hiddenOpenName: string | null;
   /** The group has entries too; a line then separates the entities from them. */
   hasEntries: boolean;
   /** No area column while an area is selected (they all share it). */
