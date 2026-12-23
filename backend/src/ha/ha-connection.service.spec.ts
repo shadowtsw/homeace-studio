@@ -301,16 +301,102 @@ describe("HaConnectionService", () => {
   });
 
   it("rejects with HaCommandError when HA reports an error", async () => {
-    const { socket, result } = await startLoggedIn(service, "config/unknown");
+    const { socket, result } = await startLoggedIn(service, "automation/config");
+    const sentBefore = socket.sent.length;
 
     socket.receive({
       id: socket.lastCommandId(),
       type: "result",
       success: false,
-      error: { code: "unknown_command", message: "Unknown command." },
+      error: { code: "not_found", message: "Entity not found" },
     });
 
-    await expect(result).rejects.toEqual(new HaCommandError("unknown_command", "Unknown command."));
+    await expect(result).rejects.toEqual(new HaCommandError("not_found", "Entity not found"));
+    // Only "Unknown command" makes it ask whether HA still starts
+    expect(socket.sent).toHaveLength(sentBefore);
+  });
+
+  describe("a command HA does not know (it may still be starting)", () => {
+    const UNKNOWN = { code: "unknown_command", message: "Unknown command." };
+
+    /** HA refuses the last command as unknown; resolves once the service has asked `get_config`. */
+    async function refuseAsUnknown(socket: FakeSocket): Promise<number> {
+      socket.receive({
+        id: socket.lastCommandId(),
+        type: "result",
+        success: false,
+        error: UNKNOWN,
+      });
+      await flushPromises();
+      expect(socket.sent.at(-1)).toMatchObject({ type: "get_config" });
+      return socket.lastCommandId();
+    }
+
+    it("says HA is not reachable while HA starts, for a command and for a subscription's data", async () => {
+      // A subscription whose command fails leaves the timer of its first event behind
+      jest.useFakeTimers({ doNotFake: ["setImmediate"] });
+      const { socket, result } = await startLoggedIn(service, "automation/config");
+      const settled = result.catch((error: unknown) => error);
+      const asked = await refuseAsUnknown(socket);
+      socket.receive({
+        id: asked,
+        type: "result",
+        success: true,
+        result: { state: "NOT_RUNNING" },
+      });
+
+      // Said as "kurz nicht erreichbar" (503), not as an unexpected error (500)
+      const error = await settled;
+      expect(error).toBeInstanceOf(HaUnreachableError);
+      expect((error as Error).message).toContain("still starting (NOT_RUNNING)");
+      expect((error as Error).cause).toEqual(new HaCommandError(UNKNOWN.code, UNKNOWN.message));
+
+      const data = service.snapshot({ type: "trigger_platforms/subscribe" });
+      const dataSettled = data.catch((dataError: unknown) => dataError);
+      await flushPromises();
+      const askedAgain = await refuseAsUnknown(socket);
+      socket.receive({
+        id: askedAgain,
+        type: "result",
+        success: true,
+        result: { state: "STARTING" },
+      });
+
+      expect(await dataSettled).toBeInstanceOf(HaUnreachableError);
+    });
+
+    it("stays the command's own error once HA has started", async () => {
+      const { socket, result } = await startLoggedIn(service, "tag/list");
+      const settled = result.catch((error: unknown) => error);
+      const asked = await refuseAsUnknown(socket);
+      socket.receive({ id: asked, type: "result", success: true, result: { state: "RUNNING" } });
+
+      expect(await settled).toEqual(new HaCommandError(UNKNOWN.code, UNKNOWN.message));
+      // Asked once per refused command, nothing after it
+      expect(socket.sent.filter((message) => message.type === "get_config")).toHaveLength(1);
+      expect(socket.sent.at(-1)).toMatchObject({ type: "get_config" });
+    });
+
+    it("says the drop when HA goes away while asked, and its own error when HA does not answer the question", async () => {
+      const dropped = await startLoggedIn(service, "script/config");
+      const droppedSettled = dropped.result.catch((error: unknown) => error);
+      await refuseAsUnknown(dropped.socket);
+      dropped.socket.close();
+
+      const dropError = await droppedSettled;
+      expect(dropError).toBeInstanceOf(HaUnreachableError);
+      expect((dropError as Error).message).toBe("Home Assistant disconnected");
+
+      jest.useFakeTimers({ doNotFake: ["setImmediate"] });
+      const silent = service.call({ type: "script/config" });
+      const silentSettled = silent.catch((error: unknown) => error);
+      const socket = FakeSocket.instances[1];
+      await logIn(socket);
+      await refuseAsUnknown(socket);
+      await jest.advanceTimersByTimeAsync(HA_REQUEST_TIMEOUT_MS);
+
+      expect(await silentSettled).toEqual(new HaCommandError(UNKNOWN.code, UNKNOWN.message));
+    });
   });
 
   it("rejects when HA refuses the token", async () => {

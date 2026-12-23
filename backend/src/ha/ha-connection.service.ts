@@ -3,8 +3,17 @@ import { Inject, Injectable, Logger, type OnModuleDestroy } from "@nestjs/common
 import { requireWholeCharacters } from "src/common/utils/half-character";
 import { HaAnswerTooLargeError } from "./ha-answer-too-large.error";
 import { HaCommandError } from "./ha-command.error";
-import type { HaMessage, PendingRequest, SnapshotWaiter } from "./ha-connection.types";
+import type {
+  HaCallOptions,
+  HaEventHandler,
+  HaMessage,
+  HaSnapshotOptions,
+  HaSubscribeOptions,
+  PendingRequest,
+  SnapshotWaiter,
+} from "./ha-connection.types";
 import type { HaEndpoint } from "./ha-endpoint";
+import { errorOfRefusal } from "./ha-starting";
 import { HaTimeoutError } from "./ha-timeout.error";
 import { HaUnreachableError } from "./ha-unreachable.error";
 import {
@@ -32,27 +41,12 @@ const MAX_LOGGED_TOO_LARGE = 100;
 /** Logged for a message without a readable id. */
 const UNKNOWN_SENDER = "unknown";
 
-export type HaEventHandler = (event: HaEvent) => void;
-
-export type HaCallOptions = {
-  type: string;
-  payload?: Record<string, unknown>;
-  /**
-   * Larger answers are dropped unparsed and the call fails with HaAnswerTooLargeError
-   * (HA_ANSWER_MAX_BYTES when omitted; HA_FLOW_ANSWER_MAX_BYTES for one flow or blueprint).
-   */
-  maxAnswerBytes?: number;
-};
-
-export type HaSnapshotOptions = {
-  type: string;
-  payload?: Record<string, unknown>;
-};
-
-export type HaSubscribeOptions = {
-  eventType: string;
-  handler: HaEventHandler;
-};
+export type {
+  HaCallOptions,
+  HaEventHandler,
+  HaSnapshotOptions,
+  HaSubscribeOptions,
+} from "./ha-connection.types";
 
 /**
  * One shared WebSocket connection to Home Assistant, used by every module.
@@ -444,7 +438,12 @@ export class HaConnectionService implements OnModuleDestroy {
     }
 
     const code = message.error?.code ?? HA_UNKNOWN_ERROR_CODE;
-    request.reject(new HaCommandError(code, message.error?.message ?? code));
+    const error = new HaCommandError(code, message.error?.message ?? code);
+    const askConfig = (): Promise<unknown> => this.call({ type: HA_COMMAND.getConfig });
+    // "Unknown command" may only mean that HA is still starting: then it is "not reachable"
+    void errorOfRefusal({ error, type: request.type, askConfig }).then(request.reject, () =>
+      request.reject(error),
+    );
   }
 
   private failRequest({ id, error }: { id: number; error: Error }): void {
