@@ -110,7 +110,11 @@ really moved; then "Rückgängig gemacht" or what could not go back. The same ho
 
 - A folder path is also the HA category name. Renaming a folder renames HA categories in every scope,
   see [../features/folders.md](../features/folders.md).
-- The rename dialog (`RenameCategoryDialog`) checks "Ordner gibt es schon" against the folder paths it saw when it opened,
-  not against its own result: while the rename runs the new path is already in the list and would flash the hint.
+- **Dialogs that name a taken name hold the list from the moment they opened** (0.17.3): the rename dialog
+  (`RenameCategoryDialog`, "Ordner gibt es schon"), "Neuer Ordner" (`NewFolderDialog`) and the area dialog
+  (`AreaDialog`, "Name gibt es schon") check against the folder paths or areas they saw when they opened, not against
+  their own result: while the save runs the new name is already in the live list and would flash the hint. "Entity-ID
+  ändern" (`RenameEntityDialog`) has to load its ID list after opening, so it keeps the verdict from the click while
+  `isBusy` is on instead. A name taken by another device while the dialog is open is caught by the server (409).
 - `CategoryTreeNode` re-emits every event of its row (`CategoryTreeRow`) and of its subfolders. A new event has to
   be added at every level (`CategoryTreeRow` → `CategoryTreeNode` → `CategoryTree` → StudioNav).
