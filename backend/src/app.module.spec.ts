@@ -1,8 +1,10 @@
 import { Logger, type DynamicModule } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 
+import { McpHttpServer } from "./ai/mcp-http.server";
 import { AppModule } from "./app.module";
 import { DEMO_ENV } from "./demo/demo.constants";
+import { FAKE_HA } from "./ha/ha.constants";
 
 /**
  * `@nestjs/config` is an ES module, which Jest cannot load here, and the app uses only these two
@@ -47,16 +49,24 @@ describe("AppModule", () => {
   });
 
   afterAll(() => {
+    jest.restoreAllMocks();
     if (demoBefore === undefined) delete process.env[DEMO_ENV];
     else process.env[DEMO_ENV] = demoBefore;
   });
 
   it("starts with the demo's home: Nest finds every provider and every module starts", async () => {
+    // The AI access (MCP) would open its own port on every address of this computer, as the demo
+    // does: the start runs up to that call, the port stays closed
+    const openMcpPort = jest.spyOn(McpHttpServer.prototype, "start").mockResolvedValue(0);
     const built = await Test.createTestingModule({ imports: [AppModule] }).compile();
     const app = built.createNestApplication();
 
-    // Runs every onModuleInit, like the real start (without listening on a port)
+    // Before anything starts: the home is the invented one, whatever HA the environment names
+    expect(built.get<unknown>(FAKE_HA, { strict: false })).not.toBeNull();
+
+    // Runs every onModuleInit and onApplicationBootstrap, like the real start, without a port
     await expect(app.init()).resolves.toBe(app);
+    expect(openMcpPort).toHaveBeenCalledTimes(1);
 
     await app.close();
   });
