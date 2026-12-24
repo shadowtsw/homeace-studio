@@ -9,8 +9,9 @@ While a version is in the Preview it only gets fixes, never new features.
 - **Make a backup first.** The Preview works on your real automations, scripts, scenes, helpers,
   categories and labels, just like the normal app.
 - **It can run next to the normal app.** Both appear in the sidebar ("HomeAce Studio" and
-  "HomeAce Preview"). Each keeps its own extras (folder colors, favorites, notes) in its own config
-  folder; folders themselves live in Home Assistant and are shared.
+  "HomeAce Preview"). Each keeps its own extras in its own config folder: the version history of
+  automations, scripts, scenes and blueprints, favorites, notes and folder colors. Switching apps
+  does not take them along. Folders themselves live in Home Assistant and are shared.
 - **AI access (MCP):** if you switch it on in both apps, give each one its own host port under
   Configuration → Network, e.g. 8098 for the normal app and 8097 for the Preview.
 
