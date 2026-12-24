@@ -82,29 +82,12 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
   const isSaving = ref(false);
   const isStarting = ref(false);
 
-  function newDraft(
-    target: BlueprintRef | null,
-    recipe: Recipe,
-    baseHash = null as string | null,
-  ): OwnDraft {
-    return {
-      target,
-      baseHash,
-      base: plainCopy(recipe),
-      recipe: plainCopy(recipe),
-      was: {},
-      fallbacks: {},
-      missing: [],
-      ops: [],
-    };
-  }
-
   /** The draft of an own blueprint, the first time from its saved recipe and `fileHash` as read. */
   function draftFor(target: BlueprintRef, saved: Recipe, fileHash: string | null = null): OwnDraft {
     const key = blueprintKey(target);
     const known = drafts.value[key];
     if (known) return known;
-    drafts.value = { ...drafts.value, [key]: newDraft(target, saved, fileHash) };
+    drafts.value = { ...drafts.value, [key]: settle.newOwnDraft(target, saved, fileHash) };
     return drafts.value[key] as OwnDraft;
   }
 
@@ -141,7 +124,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       const recipe = { ...made.recipe, author: "" };
       dropFresh();
       fresh.value = {
-        ...newDraft(null, recipe),
+        ...settle.newOwnDraft(null, recipe),
         from: { entityId, name: recipe.name || entityId, domain },
         originFlow: plainCopy(plain.flow),
         origins: ownValue.originsOf(recipe.flow),
@@ -453,6 +436,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
    * that keep the version so far; `note`: what changed, kept with the version. What is changed while
    * it is being saved stays, as changes against the version saved now: an own blueprint's draft goes
    * on, the page of a new one stays open and saves the next version (0.17.1, review finding 2).
+   * Answers the version that holds it already when the save added none (the same save again).
    */
   async function save(
     draft: OwnDraft,
@@ -462,7 +446,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       allowDrop = [] as number[],
       allowUnreadable = false,
     } = {},
-  ): Promise<void> {
+  ): Promise<number | null> {
     // The stored form of the source (http(s), no user, query or fragment), named under the field
     draft.recipe = forSaving(draft.recipe);
     const undo = flowUndo.send(ownFlowId(draft));
@@ -473,9 +457,10 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     const live = (): OwnDraft =>
       (fresh.value !== draft && target && drafts.value[blueprintKey(target)]) || draft;
     let fileHash: string | null;
+    let unchanged: number | null = null;
     try {
       if (target) {
-        ({ fileHash } = await saveOwnBlueprint({
+        ({ fileHash, unchanged } = await saveOwnBlueprint({
           target,
           recipe,
           note: note.slice(0, NOTE_MAX_LENGTH),
@@ -512,6 +497,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
         // there locked while saving ends, where a click did nothing and said nothing (Session 50)
         if (!isChangedOn) fresh.value.savedAs = target;
       } else if (!isChangedOn) forget(target);
+      return unchanged;
     } catch (error) {
       undo.failed();
       delete live().sending;

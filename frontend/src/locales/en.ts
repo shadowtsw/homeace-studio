@@ -2252,6 +2252,7 @@ const en: MessageSchema = {
       nameHintFails:
         "Home Assistant does not know “{name}” when a trigger fires. If a trigger gets to that place, it fails there.",
       saved: "Blueprint saved.",
+      savedUnchanged: "Already saved as version {number}.",
       saveFailed: "Saving didn't work.",
       change: {
         added: "“{name}” is new",
@@ -2526,6 +2527,7 @@ const en: MessageSchema = {
         "Version {numbers} is no longer used; its file is still in Home Assistant. | Versions {numbers} are no longer used; their files are still in Home Assistant.",
       copyRemoved:
         "File removed. The version stays in the “Versions” tab. | {count} files removed. The versions stay in the “Versions” tab.",
+      unchanged: "No change since version {number}. Saving adds no new version.",
       outsideChanged:
         "The file was changed outside HomeAce. That state is now version {outside}, your change becomes version {next}. Automations that stay on the previous version keep version {outside}.",
       outsideUnreadable:

@@ -34,6 +34,7 @@ import type {
   MovedFlow,
   MoveFlowOptions,
   OwnCreated,
+  OwnSaved,
   PlanOwnOptions,
   OwnVersionRow,
   OwnVersionsView,
@@ -45,6 +46,7 @@ import {
   isSavedAlready,
   movePlanFor,
   plannedHistory,
+  plannedSave,
   requireOwnSourceUrl,
   requireVersion,
 } from "./own-plan";
@@ -185,19 +187,19 @@ export class OwnBlueprintsService {
   }: PlanOwnOptions): Promise<UpdatePlan> {
     const history = await this.requireMainHistory(ref);
     const next = await acceptedOwnFor(this.checker, ref.domain, recipe);
-    const { outside, hash, isUnreadable } = await this.mainNow(ref, history);
+    const main = await this.mainNow(ref, history);
     const latest = latestVersion(history);
     const judged = await this.judge({
       ref,
       next: next.recipe,
-      now: outside ?? latest?.recipe ?? null,
+      now: main.outside ?? latest?.recipe ?? null,
       checks: checkFlows ? this.checks : null,
     });
     const rows = judged.map((user) => planRowOf(user, { isAsked: checkFlows }));
-    const planned = plannedHistory({
+    const planned = plannedSave({
       maxLength: this.histories.maxLength,
       history,
-      outside,
+      main,
       recipe: next.recipe,
       note: cleanNote(note),
       user,
@@ -205,13 +207,11 @@ export class OwnBlueprintsService {
     });
     return {
       rows,
-      next: planned.next,
-      outside: planned.outside,
-      dropping: planned.dropped,
+      ...planned,
       current: planned.outside ?? latest?.number ?? 1,
-      currentRecipe: outside ?? latest?.recipe ?? null,
-      fileHash: hash,
-      isUnreadable,
+      currentRecipe: main.outside ?? latest?.recipe ?? null,
+      fileHash: main.hash,
+      isUnreadable: main.isUnreadable,
       ...(await this.checks.nameCheck(next.recipe)),
     };
   }
@@ -264,7 +264,7 @@ export class OwnBlueprintsService {
     language,
     user,
     ...ref
-  }: UpdateOwnOptions): Promise<OwnVersionsView> {
+  }: UpdateOwnOptions): Promise<OwnSaved> {
     return this.locks.run(ref, async () => {
       let history = await this.requireMainHistory(ref);
       const checked = await acceptedOwnFor(this.checker, ref.domain, recipe);
@@ -298,7 +298,7 @@ export class OwnBlueprintsService {
       // This very save again after its answer got lost on the way: a twin would push out the oldest
       if (isSavedAlready({ history, main, stayOn, recipe: checked.recipe, note: cleanText })) {
         this.logger.log(`${ref.domain}/${ref.path} is saved already: no second version`);
-        return this.view(history);
+        return { ...(await this.view(history)), unchanged: latestVersion(history)?.number ?? null };
       }
       const planned = plannedHistory({
         maxLength: this.histories.maxLength,
@@ -376,7 +376,7 @@ export class OwnBlueprintsService {
       // Which file each flow runs on changed without a state change in HA: the check-up reads again
       this.snapshots.invalidate();
 
-      return this.view(changed);
+      return { ...(await this.view(changed)), unchanged: null };
     });
   }
 

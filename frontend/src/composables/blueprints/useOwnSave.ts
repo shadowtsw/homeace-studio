@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 import { useFileChanges } from "@/composables/blueprints/useFileChanges";
 import { useOwnBlocked } from "@/composables/blueprints/useOwnBlocked";
 import { useOwnChangeWords } from "@/composables/blueprints/useOwnChangeWords";
+import { useSavedMeanwhile } from "@/composables/blueprints/useSavedMeanwhile";
 import { fetchRunning, type BlueprintListRow } from "@/services/blueprintsService";
 import type { UpdatePlan } from "@/types/ownPlan";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
@@ -16,7 +17,9 @@ import {
   changedSincePlan,
   footerNoticesOf,
   isBehind,
+  isUnchanged,
   planNotices,
+  savedText,
   saysUnreadable,
   sameNotices,
   type PlanNotice,
@@ -130,6 +133,8 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     { deep: true, immediate: true },
   );
   onScopeDispose(() => clearTimeout(previewTimer));
+  // Saved already, its answer lost: the head and the tab "Versionen" read again (Fund 3)
+  useSavedMeanwhile({ preview, row, currentNumber });
 
   // Back on the tab (HA's file editor or a second tab may have saved meanwhile): ask again, so the
   // save line says it before the click. HA tells nothing live when a blueprint file changes.
@@ -164,7 +169,7 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     const current = row.value;
     if (!draft?.target || !current) return;
     marked.value = null;
-    if (mainUsers.value.length === 0) {
+    if (mainUsers.value.length === 0 || isUnchanged(preview.value)) {
       const shown = noticesOf(preview.value);
       isPlanning.value = true;
       let plan: UpdatePlan | null;
@@ -184,8 +189,9 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
       answer.value = { plan, baseHash: baseHash.value };
       // A trigger reads a name HA does not know there: the save line says so (Fund 86)
       if (plan.unknownName) return;
-      // Unless one runs on it now (moved there in a second tab): then the dialog asks (review, 5)
-      if (plan.rows.length === 0) {
+      // Unless one runs on it now (moved there in a second tab): then the dialog asks (review, 5);
+      // the same save again moves nobody, so there is nothing to ask (Fund 3)
+      if (plan.rows.length === 0 || isUnchanged(plan)) {
         if (sameNotices(shown, noticesOf(plan))) await saveDraft([], plan.dropping);
         return;
       }
@@ -219,8 +225,8 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     const plan = await refreshPreview(true);
     const running = plan ? await fetchRunning(plan.rows.map((item) => item.entityId)) : [];
     if (!saving.value || !plan) return;
-    // A trigger reads a name HA does not know there: no dialog, the save line says why (Fund 86)
-    if (plan.unknownName) {
+    // No dialog, the save line says why: a name HA does not know (Fund 86), the same save (Fund 3)
+    if (plan.unknownName || isUnchanged(plan)) {
       saving.value = null;
       return;
     }
@@ -258,14 +264,10 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     try {
       // What the dialog said, never a preview read after it (counter-review G7)
       const allowUnreadable = saysUnreadable(saving.value?.notices ?? noticesOf(preview.value));
-      await own.save(draft, { stayOn, note: noteText.value, allowDrop, allowUnreadable });
+      const options = { stayOn, note: noteText.value, allowDrop, allowUnreadable };
+      const unchanged = await own.save(draft, options);
       saving.value = null;
-      toasts.show({
-        text:
-          stayOn.length > 0
-            ? t("blueprints.versions.savedStay", { count: stayOn.length }, stayOn.length)
-            : t("blueprints.own.saved"),
-      });
+      toasts.show({ text: savedText({ t, staying: stayOn.length, unchanged }) });
       await Promise.all([versions.load(current), checkup.load()]);
     } catch (error) {
       toasts.show({

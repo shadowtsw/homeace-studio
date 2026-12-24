@@ -8,7 +8,7 @@ import type { Look } from "@/core/blueprints/import/haveALook";
 import type { ValueProblem } from "@/core/blueprints/form/formModel";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
-import type { UpdatePlan, UpdatePlanRow } from "@/types/ownPlan";
+import type { OwnSaveAnswer, UpdatePlan, UpdatePlanRow } from "@/types/ownPlan";
 
 import { apiFetch, apiPost, apiSend } from "./api";
 
@@ -221,9 +221,9 @@ export function saveOwnBlueprint({
   /** The plan said the file cannot be read and saving overwrites it (`isUnreadable`). */
   allowUnreadable: boolean;
   language: string;
-}): Promise<OwnVersionsView> {
+}): Promise<OwnVersionsView & OwnSaveAnswer> {
   const body = { domain: target.domain, path: target.path, ...rest };
-  return apiSend<OwnVersionsView>({ method: "PUT", path: "/blueprints/own", body });
+  return apiSend<OwnVersionsView & OwnSaveAnswer>({ method: "PUT", path: "/blueprints/own", body });
 }
 
 /** One version as the tab "Versionen" lists it (E3 a). */

@@ -2310,6 +2310,7 @@ const fr: MessageSchema = {
       nameHintFails:
         "Home Assistant ne connaît pas « {name} » au moment du déclenchement. Si un déclencheur arrive à cet endroit, il y échoue.",
       saved: "Blueprint enregistré.",
+      savedUnchanged: "Déjà enregistré comme version {number}.",
       saveFailed: "L'enregistrement n'a pas fonctionné.",
       change: {
         added: "« {name} » est nouveau",
@@ -2591,6 +2592,8 @@ const fr: MessageSchema = {
         "La version {numbers} n’est plus utilisée ; son fichier est encore dans Home Assistant. | Les versions {numbers} ne sont plus utilisées ; leurs fichiers sont encore dans Home Assistant.",
       copyRemoved:
         "Fichier supprimé. La version reste dans l’onglet « Versions ». | {count} fichiers supprimés. Les versions restent dans l’onglet « Versions ».",
+      unchanged:
+        "Aucune modification depuis la version {number}. L’enregistrement ne crée pas de nouvelle version.",
       outsideChanged:
         "Le fichier a été modifié en dehors de HomeAce. Cet état est maintenant la version {outside}, ta modification devient la version {next}. Les automatisations qui restent sur la version précédente gardent la version {outside}.",
       outsideUnreadable:

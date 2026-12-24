@@ -2277,6 +2277,7 @@ const es: MessageSchema = {
       nameHintFails:
         "Home Assistant no conoce «{name}» al desencadenarse. Si un desencadenante llega a ese punto, falla allí.",
       saved: "Blueprint guardado.",
+      savedUnchanged: "Ya guardado como versión {number}.",
       saveFailed: "No se pudo guardar.",
       change: {
         added: "«{name}» es nuevo",
@@ -2555,6 +2556,7 @@ const es: MessageSchema = {
         "La versión {numbers} ya no se usa; su archivo sigue en Home Assistant. | Las versiones {numbers} ya no se usan; sus archivos siguen en Home Assistant.",
       copyRemoved:
         "Archivo quitado. La versión se queda en la pestaña «Versiones». | {count} archivos quitados. Las versiones se quedan en la pestaña «Versiones».",
+      unchanged: "Sin cambios desde la versión {number}. Guardar no crea una versión nueva.",
       outsideChanged:
         "El archivo se cambió fuera de HomeAce. Ese estado es ahora la versión {outside}; tu cambio será la versión {next}. Las automatizaciones que se quedan en la versión anterior conservan la versión {outside}.",
       outsideUnreadable:

@@ -37,6 +37,7 @@ import type {
   BehindRow,
   MovedFlow,
   OwnCreated,
+  OwnSaved,
   OwnVersionsView,
   UpdatePlan,
 } from "./own-blueprints.model";
@@ -131,7 +132,7 @@ export class OwnBlueprintsController {
   update(
     @Body() dto: UpdateOwnBlueprintDto,
     @HaUserParam() user: HaUser | undefined,
-  ): Promise<OwnVersionsView> {
+  ): Promise<OwnSaved> {
     return this.own.update({
       domain: dto.domain,
       path: dto.path,

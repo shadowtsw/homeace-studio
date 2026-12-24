@@ -296,7 +296,7 @@ describe("OwnBlueprintNew: changed on while it was saved the first time (0.17.1)
 
     expect(footer.props("label")).toBe("1 Änderung");
     expect(footer.props("note")).toBe("Autor geändert");
-    const save = vi.spyOn(useOwnBlueprintStore(), "save").mockResolvedValue();
+    const save = vi.spyOn(useOwnBlueprintStore(), "save").mockResolvedValue(null);
     footer.vm.$emit("save");
     await flushPromises();
     expect(save).toHaveBeenCalledWith(expect.anything(), { note: "Autor geändert" });
@@ -349,7 +349,7 @@ describe("OwnBlueprintNew: a name HA does not know there, before the first save 
     await vi.advanceTimersByTimeAsync(1000);
     expect(footer.props("blockedBy")).toBe(said);
 
-    const save = vi.spyOn(useOwnBlueprintStore(), "save").mockResolvedValue();
+    const save = vi.spyOn(useOwnBlueprintStore(), "save").mockResolvedValue(null);
     footer.vm.$emit("save");
     await flushPromises();
     expect(save).not.toHaveBeenCalled();
@@ -358,7 +358,7 @@ describe("OwnBlueprintNew: a name HA does not know there, before the first save 
   it("a click before the answer asks first and saves nothing either", async () => {
     namesMock.mockResolvedValue({ unknownName, nameHints: [] });
     const wrapper = setUp(fresh("automation", null));
-    const save = vi.spyOn(useOwnBlueprintStore(), "save").mockResolvedValue();
+    const save = vi.spyOn(useOwnBlueprintStore(), "save").mockResolvedValue(null);
 
     wrapper.findComponent(SaveFooter).vm.$emit("save");
     await flushPromises();
@@ -377,7 +377,7 @@ describe("OwnBlueprintNew: a name HA does not know there, before the first save 
     expect(wrapper.get("[data-own-notice=names]").text()).toBe(
       "„holidays“ kennt Home Assistant beim Auslösen nicht, dort zählt es als leer.",
     );
-    const save = vi.spyOn(useOwnBlueprintStore(), "save").mockResolvedValue();
+    const save = vi.spyOn(useOwnBlueprintStore(), "save").mockResolvedValue(null);
     wrapper.findComponent(SaveFooter).vm.$emit("save");
     await flushPromises();
     expect(save).toHaveBeenCalledTimes(1);
