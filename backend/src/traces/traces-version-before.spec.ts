@@ -22,6 +22,7 @@ function setUp() {
   ]);
   const target = {
     resolveRef: (entityId: string) => Promise.resolve(entityId === SCRIPT.entityId ? SCRIPT : null),
+    listRefs: () => Promise.resolve([SCRIPT]),
     loadStoredConfig: (ref: VersionRef) => Promise.resolve(files.get(ref.key) ?? null),
   } as unknown as VersionTargetRepository;
   const ha = { subscribe: () => undefined, onRestored: () => undefined };
@@ -52,7 +53,7 @@ function setUp() {
     await versions.recordSaved({ entityId: SCRIPT.entityId });
   };
 
-  return { clock, versions, traces, saveInHomeAce, files, store };
+  return { clock, versions, traces, saveInHomeAce, files, store, editor };
 }
 
 describe('"Die letzten 20 merken" keeps the state before as a version of its own (Session 152)', () => {
@@ -90,5 +91,44 @@ describe('"Die letzten 20 merken" keeps the state before as a version of its own
     await traces.keepRuns({ entityId: SCRIPT.entityId, count: 20 });
 
     expect(files.get(SCRIPT.key)).toMatchObject({ trace: { stored_traces: 20 } });
+  });
+
+  // Session 217, probe 5-writers: HA refused the write (a number it would round), then someone
+  // changed the flow by hand and HA reloaded. The version before must not hide that change.
+  it("a write HA refuses hides no change from outside that follows", async () => {
+    const { clock, versions, traces, files, editor } = setUp();
+    await versions.list(SCRIPT.entityId);
+    jest.spyOn(editor, "saveConfig").mockRejectedValue(new Error("NUMBER_NOT_EXACT"));
+
+    clock.now = T0 + 10 * MINUTE;
+    await expect(traces.keepRuns({ entityId: SCRIPT.entityId, count: 20 })).rejects.toThrow();
+    clock.now += 5_000;
+    files.set(SCRIPT.key, { alias: "Flur", sequence: [{ delay: 9 }] });
+    await versions.compareAll("outside");
+
+    const view = await versions.list(SCRIPT.entityId);
+    expect(view.versions.map((version) => [version.source, version.config.sequence])).toEqual([
+      ["base", [{ delay: 1 }]],
+      ["outside", [{ delay: 9 }]],
+    ]);
+  });
+
+  it("a change from outside no compare has seen yet stays its own version beside the save", async () => {
+    const { clock, versions, traces, saveInHomeAce, files } = setUp();
+    await versions.list(SCRIPT.entityId);
+    await saveInHomeAce({ sequence: [{ delay: 5 }] });
+    // Changed in HA's editor a moment later, before the compare after its reload
+    clock.now = T0 + MINUTE;
+    files.set(SCRIPT.key, { alias: "Flur", sequence: [{ delay: 7 }] });
+
+    await traces.keepRuns({ entityId: SCRIPT.entityId, count: 20 });
+
+    const view = await versions.list(SCRIPT.entityId);
+    expect(view.versions.map((version) => [version.source, version.config.sequence])).toEqual([
+      ["base", [{ delay: 1 }]],
+      ["homeace", [{ delay: 5 }]],
+      ["outside", [{ delay: 7 }]],
+      ["homeace", [{ delay: 7 }]],
+    ]);
   });
 });

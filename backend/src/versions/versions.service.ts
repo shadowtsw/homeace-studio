@@ -23,7 +23,10 @@ import { numberNotExact } from "../ha/ha-rest.service";
 import type { HaEvent } from "../ha/ha.types";
 import type { VersionTargetRepository } from "./repositories/version-target.repository";
 import type { VersionsRepository } from "./repositories/versions.repository";
+import { OwnSaveGrace } from "./own-save-grace";
+import { isReload, isRemoval } from "./reload-events";
 import { VersionRestoreGuard } from "./restore-guard";
+import { unsupported, versionNotFound } from "./version-errors";
 import {
   addVersion,
   applyRenames,
@@ -35,13 +38,10 @@ import {
 import {
   CALL_SERVICE_EVENT,
   REGISTRY_EVENT,
-  REGISTRY_REMOVE,
   COMPARE_CONCURRENCY,
   MAX_NAMED_VERSIONS,
   MAX_UNNAMED_VERSIONS,
-  RELOAD_DOMAINS,
   RELOAD_EVENTS,
-  RELOAD_SERVICE,
   RELOAD_SETTLE_MS,
   VERSION_TARGET_REPOSITORY,
   DAY_MS,
@@ -61,9 +61,6 @@ import {
   type VersionRef,
   type VersionUser,
 } from "./versions.model";
-
-/** How long a save in HomeAce Studio keeps the compare after HA's reload from calling it "outside". */
-const OWN_SAVE_GRACE_MS = 15_000;
 
 /** What the UI gets: the versions, oldest first, and which one is still open. */
 export type VersionsView = {
@@ -106,8 +103,7 @@ type CompareSource = typeof VERSION_SOURCE.outside | typeof VERSION_SOURCE.offli
 @Injectable()
 export class VersionsService implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(VersionsService.name);
-  /** Storage keys HomeAce Studio just saved, until this time (epoch ms). */
-  private readonly ownSaves = new Map<string, number>();
+  private readonly grace = new OwnSaveGrace(() => this.now());
   private compareTimer: NodeJS.Timeout | null = null;
   private comparing: Promise<void> = Promise.resolve();
   /**
@@ -160,7 +156,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
       const ref = await this.target.resolveRef(entityId);
       if (!ref) return false;
 
-      this.ownSaves.set(refId(ref), this.now() + OWN_SAVE_GRACE_MS);
+      this.grace.start(ref);
       const stored = await this.target.loadStoredConfig(ref);
       if (!stored) return false;
 
@@ -180,6 +176,43 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     } catch (error) {
       if (whenHaAway === "throw" && isHaAway(error)) throw error;
       this.logger.warn(`No version for ${entityId}: ${String(error)}`);
+      return false;
+    }
+  }
+
+  /**
+   * Runs a write of HomeAce in several steps under the grace of an own save, so a compare in
+   * between never keeps a step as "outside" (moving onto a blueprint saves three times); a write
+   * that fails ends the grace again. `recordSaved` afterwards keeps the result.
+   */
+  async writeAsOwn({ entityId, write }: { entityId: string; write: () => Promise<void> }) {
+    const ref = await this.target.resolveRef(entityId);
+    return ref ? this.grace.during(ref, write) : write();
+  }
+
+  /**
+   * Keeps what HA stores now as a version, before HomeAce writes an entry on its own
+   * (`keepVersionBefore`). It is no save of HomeAce, so unlike `recordSaved` it starts no grace: a
+   * write HA refuses afterwards would else hide a change from outside for 15 s (0.17.3, Session
+   * 217). A state no compare has seen yet becomes `outside`, as before bringing a version back, and
+   * never joins (and replaces) the open version of a save in HomeAce.
+   *
+   * @returns Whether the versions hold that state now; false for an entry that keeps none.
+   * @throws only with `whenHaAway: "throw"`: HA being away or too slow, which is no failed version.
+   */
+  async keepCurrent({ entityId, whenHaAway }: Omit<RecordSavedOptions, "user">): Promise<boolean> {
+    try {
+      const ref = await this.target.resolveRef(entityId);
+      if (!ref) return false;
+
+      const stored = await this.target.loadStoredConfig(ref);
+      if (!stored) return false;
+
+      await this.keepLatest({ ref, config: stored });
+      return true;
+    } catch (error) {
+      if (whenHaAway === "throw" && isHaAway(error)) throw error;
+      this.logger.warn(`No version of ${entityId} before the write: ${String(error)}`);
       return false;
     }
   }
@@ -318,8 +351,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     const before = await this.target.loadStoredConfig(ref);
     if (before) await this.keepLatest({ ref, config: before });
 
-    this.ownSaves.set(refId(ref), this.now() + OWN_SAVE_GRACE_MS);
-    await this.target.saveStoredConfig({ ref, config: toSave });
+    await this.grace.during(ref, () => this.target.saveStoredConfig({ ref, config: toSave }));
     const savedConfig = (await this.target.loadStoredConfig(ref)) ?? toSave;
 
     const history = await this.versions.update({
@@ -403,8 +435,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     source: typeof VERSION_SOURCE.outside | typeof VERSION_SOURCE.offline;
     since: string | null;
   }): Promise<boolean> {
-    const ownUntil = this.ownSaves.get(refId(ref));
-    if (ownUntil !== undefined && this.now() < ownUntil) return false;
+    if (this.grace.isActive(ref)) return false;
 
     const config = await this.target.loadStoredConfig(ref);
     if (!config) return false;
@@ -530,8 +561,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     const ref = history.ref;
     const config = ref.kind === VERSION_KIND.script ? last.config : { ...last.config, id: ref.key };
     const refusal = await this.guard.forTrash({ kind: ref.kind, config });
-    this.ownSaves.set(refId(ref), this.now() + OWN_SAVE_GRACE_MS);
-    await this.target.saveStoredConfig({ ref, config });
+    await this.grace.during(ref, () => this.target.saveStoredConfig({ ref, config }));
     const entityId = (await this.target.waitForEntityId(ref)) ?? ref.entityId;
     const restoredRef = { ...ref, entityId };
 
@@ -638,40 +668,6 @@ function withRef({ history, ref }: { history: VersionHistory; ref: VersionRef })
 
 function refId(ref: Pick<VersionRef, "kind" | "key">): string {
   return `${ref.kind}:${ref.key}`;
-}
-
-function isReload(event: HaEvent): boolean {
-  if (RELOAD_EVENTS.includes(event.event_type)) return true;
-  if (event.event_type !== CALL_SERVICE_EVENT) return false;
-
-  return (
-    event.data.service === RELOAD_SERVICE &&
-    typeof event.data.domain === "string" &&
-    RELOAD_DOMAINS.includes(event.data.domain)
-  );
-}
-
-const DOMAIN_SEPARATOR = ".";
-
-/** An automation, script or scene left HA's entity registry (deleted in HA, no reload follows). */
-function isRemoval(event: HaEvent): boolean {
-  if (event.event_type !== REGISTRY_EVENT || event.data.action !== REGISTRY_REMOVE) return false;
-  const entityId = event.data.entity_id;
-  const domain = typeof entityId === "string" ? entityId.split(DOMAIN_SEPARATOR)[0] : undefined;
-
-  return domain !== undefined && RELOAD_DOMAINS.includes(domain);
-}
-
-function unsupported(entityId: string): NotFoundException {
-  return new NotFoundException(
-    apiError({ message: MESSAGE_ID.versionsUnsupported, details: { params: { entityId } } }),
-  );
-}
-
-function versionNotFound(versionId: string): NotFoundException {
-  return new NotFoundException(
-    apiError({ message: MESSAGE_ID.versionNotFound, details: { params: { versionId } } }),
-  );
 }
 
 /** The name a config gives its entry: `alias` (automations, scripts) or `name` (scenes). */

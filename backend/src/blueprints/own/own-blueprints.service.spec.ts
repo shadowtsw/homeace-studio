@@ -53,7 +53,12 @@ function setup(maxLength?: number) {
   );
   const repository = new HaBlueprintRepository(ha);
   const blueprints = new BlueprintsService(repository, checker);
-  const versions = { recordSaved: jest.fn(), closeOpen: jest.fn() };
+  const versions = {
+    recordSaved: jest.fn(),
+    keepCurrent: jest.fn(),
+    closeOpen: jest.fn(),
+    writeAsOwn: jest.fn(({ write }: { write: () => Promise<void> }) => write()),
+  };
   const editor = new EditorService(
     new HaEditorRepository(ha, rest),
     versions as unknown as VersionsService,
@@ -890,7 +895,7 @@ describe("OwnBlueprintsService", () => {
     // race 4): EntriesService.update writes "alias" into the config through the gate (Fund 104).
     // The move keeps the version before right after reading; that is the moment.
     const other: { renaming?: Promise<unknown> } = {};
-    versions.recordSaved.mockImplementationOnce(async () => {
+    versions.keepCurrent.mockImplementationOnce(async () => {
       other.renaming = gate.run(entityId, async () => {
         const stored = await storedConfig("own1");
         await rest.post({

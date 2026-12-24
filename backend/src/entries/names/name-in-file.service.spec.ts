@@ -46,7 +46,11 @@ function setUp({
       findStored: () => Promise.resolve(helper),
       update: updateHelper,
     } as unknown as HelperRepository,
-    { recordSaved, closeOpen: () => Promise.resolve() } as unknown as VersionsService,
+    {
+      recordSaved,
+      keepCurrent: () => Promise.resolve(true),
+      closeOpen: () => Promise.resolve(),
+    } as unknown as VersionsService,
   );
   return { service, saveConfig, saveScene, updateHelper, recordSaved };
 }

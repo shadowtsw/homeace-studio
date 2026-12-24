@@ -123,6 +123,7 @@ describe("RenameService", () => {
     const versions = {
       ...noVersions,
       recordSaved: jest.fn(() => Promise.resolve(void steps.push("recordSaved"))),
+      keepCurrent: jest.fn(() => Promise.resolve(Boolean(steps.push("keepCurrent")))),
       closeOpen: jest.fn(() => Promise.resolve(void steps.push("closeOpen"))),
     } as unknown as VersionsService;
     const { service, editor } = setup(versions);
@@ -138,14 +139,20 @@ describe("RenameService", () => {
       withReferences: true,
     });
 
-    expect(steps).toEqual(["recordSaved", "closeOpen", "saveConfig", "recordSaved"]);
+    expect(steps).toEqual(["keepCurrent", "closeOpen", "saveConfig", "recordSaved"]);
     expect(steps.filter((step) => step === "closeOpen")).toHaveLength(1);
   });
 
   it("takes no version of a flow it does not write", async () => {
     const recordSaved = jest.fn(() => Promise.resolve());
+    const keepCurrent = jest.fn(() => Promise.resolve(true));
     const closeOpen = jest.fn(() => Promise.resolve());
-    const versions = { ...noVersions, recordSaved, closeOpen } as unknown as VersionsService;
+    const versions = {
+      ...noVersions,
+      recordSaved,
+      keepCurrent,
+      closeOpen,
+    } as unknown as VersionsService;
     const { service } = setup(versions);
 
     await service.rename({
@@ -155,6 +162,7 @@ describe("RenameService", () => {
     });
 
     expect(recordSaved).not.toHaveBeenCalled();
+    expect(keepCurrent).not.toHaveBeenCalled();
     expect(closeOpen).not.toHaveBeenCalled();
   });
 
@@ -312,7 +320,9 @@ describe("RenameService", () => {
 
   it("names a flow whose file it could not write as skipped, never silent, and takes no version", async () => {
     const recordSaved = jest.fn(() => Promise.resolve());
-    const { service, editor } = setup({ ...noVersions, recordSaved } as unknown as VersionsService);
+    const keepCurrent = jest.fn(() => Promise.resolve(true));
+    const versions = { ...noVersions, recordSaved, keepCurrent } as unknown as VersionsService;
+    const { service, editor } = setup(versions);
     jest.spyOn(editor, "saveConfig").mockRejectedValue(new HaRestError(400, "Message malformed"));
 
     const result = await service.rename({
@@ -326,8 +336,10 @@ describe("RenameService", () => {
     expect(result.skipped).toEqual([
       expect.objectContaining({ entityId: "script.terrace_evening_mood", reason: "failed" }),
     ]);
-    // Only the state before the try (it adds nothing when the newest version holds it already)
-    expect(recordSaved).toHaveBeenCalledTimes(1);
+    // Only the state before the try (it adds nothing when the newest version holds it already),
+    // and no save of HomeAce: its grace would hide the next change from outside (Session 217)
+    expect(keepCurrent).toHaveBeenCalledTimes(1);
+    expect(recordSaved).not.toHaveBeenCalled();
   });
 
   // Before 0.17.3 (Session 154, H1) the rename ended with 503 here: the registry had the new ID by

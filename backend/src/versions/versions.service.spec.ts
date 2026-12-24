@@ -343,6 +343,43 @@ describe("VersionsService", () => {
     expect(target.configs.get(FLUR.key)).toMatchObject({ brightness: 60 });
   });
 
+  it("a version HA refuses to take back hides no change from outside after it (Session 217)", async () => {
+    const { service, target, clock } = setup();
+    const first = await service.list(FLUR.entityId);
+    jest.spyOn(target, "saveStoredConfig").mockRejectedValue(new Error("NUMBER_NOT_EXACT"));
+
+    clock.now = T0 + MINUTE;
+    await expect(
+      service.restore({ entityId: FLUR.entityId, versionId: first.versions[0].id }),
+    ).rejects.toThrow("NUMBER_NOT_EXACT");
+    clock.now += 5_000;
+    target.configs.set(FLUR.key, { id: "1700", alias: "Flur", brightness: 40 });
+    await service.compareAll(VERSION_SOURCE.outside);
+
+    const view = await service.list(FLUR.entityId);
+    expect(view.versions.at(-1)).toMatchObject({
+      source: VERSION_SOURCE.outside,
+      config: { brightness: 40 },
+    });
+  });
+
+  it("a version kept before a write of HomeAce starts no grace (Session 217)", async () => {
+    const { service, target, clock } = setup();
+    await service.list(FLUR.entityId);
+
+    clock.now = T0 + MINUTE;
+    expect(await service.keepCurrent({ entityId: FLUR.entityId })).toBe(true);
+    clock.now += 5_000;
+    target.configs.set(FLUR.key, { id: "1700", alias: "Flur", brightness: 40 });
+    await service.compareAll(VERSION_SOURCE.outside);
+
+    const view = await service.list(FLUR.entityId);
+    expect(view.versions.map((version) => version.source)).toEqual([
+      VERSION_SOURCE.base,
+      VERSION_SOURCE.outside,
+    ]);
+  });
+
   it("compares the other entries when one history cannot be read", async () => {
     const { service, target, repository } = setup();
     const kueche: VersionRef = { kind: "automation", key: "1701", entityId: "automation.kueche" };
