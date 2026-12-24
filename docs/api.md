@@ -1299,7 +1299,8 @@ through the config API), when HA reports a reload (`automation_reloaded`, `scene
 `call_service` `reload` for automation/script/scene, 2 s after the burst) and the stored config differs
 from the newest version (`outside`), and on start (`offline`, with `since` = the last compare). Saves in
 HomeAce Studio within 10 min join one open version; for 15 s after its own save, a reload never counts
-as outside (a write HA refuses starts no such grace). 20 versions without a name per entry, the oldest drops out; at most 10 named ones.
+as outside (a write HA refuses starts no such grace). 20 versions without a name per entry, the
+oldest drops out; at most 10 named ones.
 
 - `GET /api/versions/:entityId` → `{ ref: { kind, key, entityId }, versions: [{ id, at, source, config,
   user?, name?, openUntil?, saves?, since?, restoredFrom? }], openVersionId }`, oldest first. `source`:

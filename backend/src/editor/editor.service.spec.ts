@@ -12,6 +12,7 @@ import type { VersionsService } from "src/versions/versions.service";
 const noVersions = {
   recordSaved: () => Promise.resolve(),
   keepCurrent: () => Promise.resolve(true),
+  writeAsOwn: ({ write }: { write: () => Promise<void> }) => write(),
   recordRename: () => Promise.resolve(),
   prepareDelete: () => Promise.resolve(null),
   markDeleted: () => Promise.resolve(),

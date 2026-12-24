@@ -51,7 +51,12 @@ function setup() {
   );
   const repository = new HaBlueprintRepository(ha);
   const blueprints = new BlueprintsService(repository, checker);
-  const versions = { recordSaved: jest.fn(), keepCurrent: jest.fn(), closeOpen: jest.fn() };
+  const versions = {
+    recordSaved: jest.fn(),
+    keepCurrent: jest.fn(),
+    closeOpen: jest.fn(),
+    writeAsOwn: jest.fn(({ write }: { write: () => Promise<void> }) => write()),
+  };
   const editor = new EditorService(
     new HaEditorRepository(ha, rest),
     versions as unknown as VersionsService,

@@ -31,6 +31,7 @@ import { requireDescriptions } from "./descriptions";
 import { orShownOfDisabled, orStoredOfDisabled } from "./disabled-stored";
 import { collectEntityIds } from "./flow-entities";
 import { OwnSaves } from "./own-saves";
+import { saveRebuilt } from "./blueprint-rebuild";
 import { toFlowError, toGoneError } from "./flow-errors";
 import type { EditorRepository } from "./repositories/editor.repository";
 
@@ -90,9 +91,6 @@ export type MoveToBlueprintOptions = SaveBlueprintInputOptions & {
   /** The blueprint file it runs on from now on, below `blueprints/<domain>/`. */
   path: string;
 };
-
-/** Added to the description for the middle one of the three saves of a move. */
-const NUDGE = " ";
 
 /** What an automation or script keeps of its own when it switches onto a blueprint. */
 const ADOPT_KEPT_KEYS = ["id", "alias", "description"] as const;
@@ -352,8 +350,8 @@ export class EditorService {
   /**
    * Puts a blueprint flow onto another blueprint file (a frozen copy, or a newer version) with these
    * values. HA compares the filled-in flow and keeps the old one when both fill in the same (seen on
-   * 2026.12, `moveToBlueprint` in scripts/ha-check): one save with a changed description and one
-   * back make HA build it anew. The flow's state before is kept as a version of its own first.
+   * 2026.12): saved three times like `saveRebuilt` says. The flow's state before is kept as a
+   * version of its own first.
    *
    * @throws BadRequestException `BLUEPRINT_NOT_USED`, `FLOW_INVALID` when HA refuses.
    */
@@ -369,14 +367,14 @@ export class EditorService {
 
     await keepVersionBefore({ versions: this.versions, entityId, logger: this.logger });
     const config = { ...stored, [BLUEPRINT_KEY]: { ...use, path, input } };
-    const description = typeof stored.description === "string" ? stored.description : "";
-    const nudged = { ...config, description: description + NUDGE };
-
-    for (const step of [config, nudged, config]) {
-      await this.editor.saveConfig({ kind, key, config: step }).catch((error: unknown) => {
-        throw toFlowError(error);
-      });
-    }
+    await saveRebuilt({
+      editor: this.editor,
+      versions: this.versions,
+      entityId,
+      kind,
+      key,
+      config,
+    });
 
     this.logger.log(`Moved ${entityId} onto blueprint ${path}`);
     await this.versions.recordSaved({ entityId, user });
@@ -408,14 +406,14 @@ export class EditorService {
       ]),
     );
     const config = { ...head, [BLUEPRINT_KEY]: { path, input } };
-    const description = typeof stored.description === "string" ? stored.description : "";
-    const nudged = { ...config, description: description + NUDGE };
-
-    for (const step of [config, nudged, config]) {
-      await this.editor.saveConfig({ kind, key, config: step }).catch((error: unknown) => {
-        throw toFlowError(error);
-      });
-    }
+    await saveRebuilt({
+      editor: this.editor,
+      versions: this.versions,
+      entityId,
+      kind,
+      key,
+      config,
+    });
 
     this.logger.log(`Put ${entityId} onto blueprint ${path}`);
     await this.versions.recordSaved({ entityId, user });
