@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, nextTick } from "vue";
@@ -88,6 +88,8 @@ function setUp(draft: FreshDraft, values: Record<string, unknown> = {}) {
 }
 
 beforeEach(() => setActivePinia(createPinia()));
+// A page left mounted would ask for names on its own timer during a later test (red under load)
+enableAutoUnmount(afterEach);
 
 describe("OwnBlueprintNew: a script is called a script (Session 36, R36-10)", () => {
   it("the button and the dialog say „Skript“ for a script", async () => {
