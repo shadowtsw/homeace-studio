@@ -1,7 +1,7 @@
 import { computed, inject, type ComputedRef, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { FLOW_TEMPLATES } from "@/components/flow/flowEditing";
+import { FLOW_TEMPLATES } from "@/composables/flow/flowEditing";
 import { useStateWords } from "@/composables/texts/useStateWords";
 import { useEventValuesStore } from "@/stores/eventValuesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";

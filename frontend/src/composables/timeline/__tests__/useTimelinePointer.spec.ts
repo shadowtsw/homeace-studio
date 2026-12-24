@@ -3,7 +3,7 @@ import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import { defineComponent } from "vue";
 
-import type { TimelinePoint } from "@/components/common/timeline/timelineTypes";
+import type { TimelinePoint } from "@/types/timeline";
 
 import { useTimelinePointer, type TimelinePress } from "../useTimelinePointer";
 

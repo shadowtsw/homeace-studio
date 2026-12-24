@@ -1,6 +1,6 @@
 import { computed, provide } from "vue";
 
-import { FLOW_RUN_STATES } from "@/components/flow/flowEditing";
+import { FLOW_RUN_STATES } from "@/composables/flow/flowEditing";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import type { Run } from "@/services/tracesService";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";

@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import { createI18n } from "vue-i18n";
 
-import { RECIPE_MARKS, type RecipeMarks } from "@/components/blueprints/recipe/recipeMarks";
+import { RECIPE_MARKS, type RecipeMarks } from "@/composables/blueprints/recipeMarks";
+import { FLOW_EDITING, type FlowEditing } from "@/composables/flow/flowEditing";
 import { inputRef } from "@/core/blueprints/import/tree";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
@@ -12,7 +13,6 @@ import { recipeDisplayFlow } from "@/utils/blueprints/recipeFlow";
 import type { FlowTexts } from "@/utils/flow/toDisplayFlow";
 
 import FlowBlock from "../FlowBlock.vue";
-import { FLOW_EDITING, type FlowEditing } from "../flowEditing";
 
 const texts = {
   titles: {},

@@ -61,13 +61,13 @@
 import { computed, inject, provide } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { FLOW_EDITING, FLOW_IN_DISABLED } from "@/composables/flow/flowEditing";
 import type { AddTarget, BranchAdd, DisplayBlock, DisplayBranch } from "@/types/editor";
 import { alwaysNoteOf, noteLeadKey } from "@/utils/flow/branchNotes";
 import { blocksInList, dropKey } from "@/utils/flow/dropTargets";
 
 import AddBlockButton from "./AddBlockButton.vue";
 import FlowBranchList, { type BranchList } from "./FlowBranchList.vue";
-import { FLOW_EDITING, FLOW_IN_DISABLED } from "./flowEditing";
 
 /**
  * The branches of an unfolded block (Wenn / Dann, the options of "Auswählen", loops …). An option

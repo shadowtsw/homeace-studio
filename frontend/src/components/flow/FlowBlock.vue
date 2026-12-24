@@ -119,6 +119,8 @@
 import { computed, inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { RECIPE_MARKS } from "@/composables/blueprints/recipeMarks";
+import { FLOW_EDITING, FLOW_RUN_STATES } from "@/composables/flow/flowEditing";
 import { useBlockChips } from "@/composables/flow/useBlockChips";
 import { useBlockFold } from "@/composables/flow/useBlockFold";
 import { runStatusTone } from "@/composables/texts/useRunTexts";
@@ -136,8 +138,6 @@ import FlowBlockQuietLine from "./FlowBlockQuietLine.vue";
 import FlowBlockRunNote from "./FlowBlockRunNote.vue";
 import FlowBlockSlot from "./FlowBlockSlot.vue";
 import FlowFoldMarks from "./FlowFoldMarks.vue";
-import { RECIPE_MARKS } from "../blueprints/recipe/recipeMarks";
-import { FLOW_EDITING, FLOW_RUN_STATES } from "./flowEditing";
 
 const props = defineProps<{
   block: DisplayBlock;

@@ -30,9 +30,8 @@
 import { computed, inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { FLOW_EDITING } from "@/composables/flow/flowEditing";
 import type { ChoiceOption, DisplayBlock } from "@/types/editor";
-
-import { FLOW_EDITING } from "./flowEditing";
 
 /**
  * The buttons at the right of a block's row (0.17.1): copy, trash and ⋮, like the rows of the

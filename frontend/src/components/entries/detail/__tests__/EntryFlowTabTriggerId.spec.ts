@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { defineComponent, h, inject } from "vue";
 import { createI18n } from "vue-i18n";
 
-import { FLOW_TEMPLATES } from "@/components/flow/flowEditing";
+import { FLOW_TEMPLATES } from "@/composables/flow/flowEditing";
 import de from "@/locales/de";
 import { useEditorStore } from "@/stores/editorStore";
 import { useLookupsStore } from "@/stores/lookupsStore";

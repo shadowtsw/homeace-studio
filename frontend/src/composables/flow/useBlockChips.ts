@@ -1,7 +1,7 @@
 import { inject } from "vue";
 
-import { RECIPE_MARKS } from "@/components/blueprints/recipe/recipeMarks";
-import { FLOW_EDITING } from "@/components/flow/flowEditing";
+import { RECIPE_MARKS } from "@/composables/blueprints/recipeMarks";
+import { FLOW_EDITING } from "@/composables/flow/flowEditing";
 import type { BlockChip, DisplayBlock } from "@/types/editor";
 
 /**

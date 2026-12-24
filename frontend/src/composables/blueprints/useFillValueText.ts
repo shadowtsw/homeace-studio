@@ -1,7 +1,7 @@
 import { computed, inject, type ComputedRef } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { SLOT_STEPS } from "@/components/blueprints/recipe/recipeMarks";
+import { SLOT_STEPS } from "@/composables/blueprints/recipeMarks";
 import { useThingText } from "@/composables/blueprints/useThingText";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";

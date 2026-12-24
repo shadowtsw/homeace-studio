@@ -31,7 +31,7 @@ import {
   canDeleteBlueprint,
   canMakeBlueprintOf,
 } from "@/utils/blueprints/blueprintList";
-import { placeMenu } from "@/utils/blueprints/placeMenu";
+import { placeMenu } from "@/composables/blueprints/placeMenu";
 import { CONTEXT_KIND, parseContextKey } from "@/utils/contextMenu";
 import {
   canDelete,

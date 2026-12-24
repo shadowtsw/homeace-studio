@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import { createI18n } from "vue-i18n";
 
+import { FLOW_EDITING, type FlowEditing } from "@/composables/flow/flowEditing";
 import type { BlockChip, DisplayBlock } from "@/types/editor";
 
 import FlowBlock from "../FlowBlock.vue";
-import { FLOW_EDITING, type FlowEditing } from "../flowEditing";
 
 function chip(field: string, text: string): BlockChip {
   return {

@@ -12,7 +12,7 @@ import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry, EntryChanges, RenameTarget } from "@/types/entry";
 import { notifyHits } from "@/utils/battery/batteryNotify";
-import { enabledFlowToast } from "@/utils/entries/enabledToast";
+import { enabledFlowToast } from "@/composables/actions/enabledToast";
 import { goesToTrash } from "@/utils/entries/entryActions";
 
 import { useDuplicateEntry, type DuplicateEntry } from "./useDuplicateEntry";

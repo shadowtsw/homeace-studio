@@ -61,12 +61,12 @@
 import { computed, inject } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { RECIPE_MARKS } from "@/composables/blueprints/recipeMarks";
+import { FLOW_EDITING } from "@/composables/flow/flowEditing";
 import { useBlockChips } from "@/composables/flow/useBlockChips";
 import type { DisplayBlock } from "@/types/editor";
 
 import FlowBlockButtons from "./FlowBlockButtons.vue";
-import { FLOW_EDITING } from "./flowEditing";
-import { RECIPE_MARKS } from "../blueprints/recipe/recipeMarks";
 
 const props = defineProps<{
   /** A block that is a place for own steps of a blueprint (`block.slot` is its key). */

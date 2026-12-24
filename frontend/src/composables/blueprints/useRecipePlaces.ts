@@ -26,7 +26,7 @@ import { useContextMenuStore } from "@/stores/contextMenuStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { flashElement } from "@/utils/flash";
-import { placeMenu } from "@/utils/blueprints/placeMenu";
+import { placeMenu } from "@/composables/blueprints/placeMenu";
 import { hasDifferentValues } from "@/utils/blueprints/reopenPlace";
 import { moveByOne, moveToIndex, placeAt, type TileLine } from "@/utils/blueprints/tileOrder";
 import * as placeId from "@/utils/blueprints/placeId";

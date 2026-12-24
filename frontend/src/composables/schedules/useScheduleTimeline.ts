@@ -6,7 +6,7 @@ import type {
   TimelineItem,
   TimelineRow,
   TimelineSign,
-} from "@/components/common/timeline/timelineTypes";
+} from "@/types/timeline";
 import type { useScheduleEditor } from "@/composables/schedules/useScheduleEditor";
 import type { ScheduleEditScope } from "@/constants/schedules";
 import {

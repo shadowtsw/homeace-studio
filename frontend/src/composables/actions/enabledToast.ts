@@ -4,8 +4,7 @@ import { useEntriesStore } from "@/stores/entriesStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import type { BulkEntityResult } from "@/types/entity";
 import type { FlowSetUp } from "@/types/entry";
-
-import { listedNames } from "./listedNames";
+import { listedNames } from "@/utils/entries/listedNames";
 
 const SCRIPT_PREFIX = "script.";
 const PENDING: FlowSetUp = "pending";

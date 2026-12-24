@@ -94,11 +94,11 @@
 import { inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { RECIPE_MARKS } from "@/composables/blueprints/recipeMarks";
 import { useBlockChips } from "@/composables/flow/useBlockChips";
 import type { BlockChip, DisplayBlock } from "@/types/editor";
 
 import FlowBlockChip from "./FlowBlockChip.vue";
-import { RECIPE_MARKS } from "../blueprints/recipe/recipeMarks";
 
 const props = defineProps<{
   block: DisplayBlock;

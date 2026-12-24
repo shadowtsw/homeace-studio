@@ -22,11 +22,10 @@
 import { computed, inject } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { FLOW_IN_DISABLED } from "@/composables/flow/flowEditing";
 import type { DisplayBlock } from "@/types/editor";
 import { type AlwaysNote, emptyListNotesIn, noteLeadKey } from "@/utils/flow/branchNotes";
 import { foldMarks } from "@/utils/flow/foldMarks";
-
-import { FLOW_IN_DISABLED } from "./flowEditing";
 
 /** What a folded block keeps visible at its head: a value missing, an entity gone, an empty list. */
 const props = defineProps<{ block: DisplayBlock }>();

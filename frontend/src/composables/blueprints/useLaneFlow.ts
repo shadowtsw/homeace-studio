@@ -1,6 +1,6 @@
 import { computed } from "vue";
 
-import type { SlotSteps } from "@/components/blueprints/recipe/recipeMarks";
+import type { SlotSteps } from "@/composables/blueprints/recipeMarks";
 import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
 import { useFlowUndoStore } from "@/stores/flowUndoStore";
 import type { DisplayFlow, FlowChange } from "@/types/editor";

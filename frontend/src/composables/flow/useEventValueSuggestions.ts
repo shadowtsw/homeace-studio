@@ -1,7 +1,7 @@
 import { computed, inject, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { FLOW_EVENT_LINES } from "@/components/flow/flowEditing";
+import { FLOW_EVENT_LINES } from "@/composables/flow/flowEditing";
 import { useStateText } from "@/composables/texts/useStateText";
 import { useEventValuesStore } from "@/stores/eventValuesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";

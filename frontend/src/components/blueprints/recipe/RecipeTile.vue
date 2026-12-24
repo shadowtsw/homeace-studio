@@ -59,6 +59,7 @@
 import { computed, inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { SLOT_STEPS, TILE_PLACES } from "@/composables/blueprints/recipeMarks";
 import { useDragSession } from "@/composables/dragDrop/useDragSession";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
@@ -68,7 +69,6 @@ import { isEndlessLoopPlace } from "@/utils/blueprints/endlessLoop";
 import { selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
 import * as placeId from "@/utils/blueprints/placeId";
 
-import { SLOT_STEPS, TILE_PLACES } from "./recipeMarks";
 import SlotTileChoices from "./SlotTileChoices.vue";
 import TileJump from "./TileJump.vue";
 

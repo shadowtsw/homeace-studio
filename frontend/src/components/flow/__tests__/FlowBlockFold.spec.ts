@@ -5,13 +5,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { computed, effectScope, nextTick, ref } from "vue";
 import { createI18n } from "vue-i18n";
 
+import { FLOW_EDITING, FLOW_FOLDS, FLOW_TRIGGER_THINGS, type FlowEditing } from "@/composables/flow/flowEditing";
 import { useFlowFolds } from "@/composables/flow/useFlowFolds";
 import { DESCRIPTION_MAX_LENGTH } from "@/core/flow/descriptions";
 import de from "@/locales/de";
 import type { DisplayBlock } from "@/types/editor";
 
 import FlowBlock from "../FlowBlock.vue";
-import { FLOW_EDITING, FLOW_FOLDS, FLOW_TRIGGER_THINGS, type FlowEditing } from "../flowEditing";
 
 function block(changes: Partial<DisplayBlock> & { id: string; title: string }): DisplayBlock {
   return {
