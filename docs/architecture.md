@@ -107,6 +107,22 @@ a blueprint is refused as `limit` instead. The warning is logged once, where the
 config, and `HaConnectionService` gets the resolved endpoint injected. Unit tests never import
 `@nestjs/config`.
 
+### Import directions (backend)
+
+Who may import whom, the allowed directions only. Binding are the rules in
+`backend/.dependency-cruiser.cjs`; `npm run lint:check` checks them ([Import rules](#import-rules)).
+
+```mermaid
+flowchart LR
+  module["*.module.ts<br/>(wires)"] --> controller["*.controller.ts"]
+  module --> impl["ha-/file-/memory-*.repository.ts"]
+  controller --> service["*.service.ts"]
+  service --> repo["*.repository.ts<br/>(interface)"]
+  impl -. implements .-> repo
+  service --> model["*.model.ts / *.constants.ts"]
+  controller --> model
+```
+
 ### Overlay
 
 `OVERLAY_FILE` (add-on: `/config/overlay.json`, locally `../data/overlay.json`). Writes go to a temp file
@@ -139,7 +155,8 @@ frontend/src/
                          checkup/, entities/, entries/, entitySorting/, flow/, live/, runs/, sceneValues/,
                          schedules/, templates/, themes/, versions/, whatsNew/) plus small shared
                          helpers; tests in a __tests__/ folder next to the code
-  types/                 mirrors of backend models (entry.ts, editor.ts)
+  types/                 mirrors of backend models (entry.ts, editor.ts) and types that more than one
+                         layer needs (quickMenu.ts, recipeCard.ts, schedules.ts, timeline.ts)
   constants/             kinds, filters, actions, layout, helpers, What's new
   i18n/, locales/        vue-i18n, de.ts is the schema                         features/i18n.md
   styles/                tokens.css (theme Standard, light + dark), base.css (shared buttons)   features/themes.md
@@ -150,6 +167,67 @@ frontend/src/
   Locally Vite proxies `/api` to the backend on port 3000 (no rewrite, the backend keeps the prefix).
 - No UI library: own components with scoped plain CSS on the tokens. Icons: `@mdi/font`, because HA
   delivers icon names like `mdi:lightbulb` that must render as they are.
+
+### Import directions (frontend)
+
+The layers from top to bottom; an arrow means "may import at run time", and a layer may also reach
+further down (a component may call a service). `import type` is allowed across layers. Binding are
+the rules in `frontend/.dependency-cruiser.cjs`.
+
+```mermaid
+flowchart TD
+  ui["views/ · components/"] --> composables["composables/"]
+  composables --> stores["stores/"]
+  stores --> services["services/"]
+  ui --> base
+  composables --> base
+  stores --> base
+  services --> base["utils/ · constants/ · types/ · core/<br/>(plain TypeScript, no Vue)"]
+```
+
+## Import rules
+
+`npm run lint:check` ends on both sides with `node scripts/check-imports.mjs <tsconfig>`: it reads
+every import below `src/` with dependency-cruiser and fails on a broken rule. The rules live in
+`frontend/.dependency-cruiser.cjs` and `backend/.dependency-cruiser.cjs`. Every rule is an error, and
+there is no list of tolerated old breaches.
+
+| Rule | Side | What it keeps |
+| --- | --- | --- |
+| `no-runtime-circle` | both | No import circle at run time; a circle that closes only through `import type` is fine. One named exception: `FlowBlock.vue` → `FlowBlockBranches.vue` → `FlowBranchList.vue` → `FlowBlock.vue` (a block draws its branches, which hold blocks again) |
+| `core-stands-alone` | both | `src/core/` (the copy of `core/`) imports nothing of the app |
+| `not-to-unresolvable` | both | Every import leads to a file or a package that exists |
+| `not-to-test` | both | App code imports no test code (backend: `*.spec.ts`, `*.stub.ts`; frontend: `__tests__/`) |
+| `not-to-dev-dependency` | both | App code runs without devDependencies. Backend exception: `express`, which comes with `@nestjs/platform-express` |
+| `no-orphans` | both | No file that nobody imports (the entry, tests, type declarations and the copies of `core/` aside) |
+| `repository-implementation-only-wired` | backend | `ha-*`, `file-*` and `memory-*.repository.ts` are named only in `*.module.ts`, in tests and in `src/demo/` |
+| `controller-not-to-repository` | backend | A controller talks to its service |
+| `not-to-controller` | backend | Nobody imports a controller, also not with `import type`: types live in `*.model.ts` |
+| `utils-stay-pure` | frontend | `utils/` at run time without stores, components, views, composables, services, Vue, Pinia and vue-i18n |
+| `services-stay-low` | frontend | `services/` at run time without stores, components, views and composables |
+| `logic-not-to-component` | frontend | Stores, composables, services and utils import nothing from `components/` or `views/` at run time, also no `.ts` file that lies there |
+
+Where things go, so the rules hold:
+
+- A type that more than one layer needs lives in `types/` (frontend) or in a `*.model.ts` (backend),
+  not in a component or a controller.
+- Logic that needs Vue, a store or the API is a composable, also when it is one small function;
+  `utils/` stays plain TypeScript.
+- A provide/inject key lives in `composables/`, next to the composable that provides it
+  (`composables/flow/flowEditing.ts`).
+
+Pitfalls:
+
+- Write a default import and its types as two lines (`import Frame from "./Frame.vue";` and
+  `import type { Show } from "…";`). dependency-cruiser reads `import Frame, { type Show } from "…"` as
+  a type-only import and would miss the real one; `check-imports.mjs` refuses that form.
+- With a TypeScript version dependency-cruiser does not know, it reads no file and reports no breach.
+  `check-imports.mjs` fails unless every `.ts` and `.vue` file below `src/` was read. A red
+  `lint:check` with "not read" after a TypeScript update means: update dependency-cruiser first.
+- `frontend/scripts/check-imports.mjs` and `backend/scripts/check-imports.mjs` are the same file
+  twice, because each side builds from its own folder. Change both; `scripts/check-core-copies.mjs`
+  fails when they differ.
+- A changed rule changes the two sketches in the same change.
 
 ## Add-on
 

@@ -230,6 +230,11 @@ off in ESLint what oxlint checks). The backend has ESLint only (`backend/eslint.
 by both sides through its copies. An error fails `lint:check`; a warning is printed and marks old code that a
 clean-up round still has to rebuild by hand (new code keeps to the rule anyway).
 
+**Import rules.** `lint:check` ends on both sides with `node scripts/check-imports.mjs <tsconfig>`
+(dependency-cruiser, a devDependency): the layers, no import circle at run time, no file that nobody
+imports. Rules, sketches and pitfalls: [architecture.md](architecture.md#import-rules). It takes a few
+seconds and runs in the image build too.
+
 | Rule | Frontend | Backend | Guideline |
 | --- | --- | --- | --- |
 | `eqeqeq` (script), `vue/eqeqeq` (template) | error | error | Always `===` and `!==` |
