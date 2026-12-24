@@ -1,8 +1,11 @@
+import { flushPromises } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Run, RunHistory } from "@/services/tracesService";
 
+import { useDraftsStore } from "../draftsStore";
+import { useEditorStore } from "../editorStore";
 import { useTracesStore } from "../tracesStore";
 
 const fetchRunHistory = vi.fn<(entityId: string) => Promise<RunHistory>>();
@@ -35,6 +38,7 @@ function run(runId: string, result: Run["result"]): Run {
 const history = (entityId: string, runs: Run[]): RunHistory => ({
   entityId,
   storedTraces: 5,
+  todaysConfig: {},
   runs,
 });
 
@@ -93,5 +97,92 @@ describe("tracesStore.refreshRuns (live message of a run)", () => {
 
     expect(traces.current?.runs[0]?.result).toBe("finished");
     expect(traces.isLoading).toBe(false);
+  });
+});
+
+/** Whether a run goes onto the blocks shown now (0.17.3, counter-review of old runs, finding 1). */
+describe("tracesStore.fitOf", () => {
+  const entityId = "automation.licht";
+  const config = { alias: "Licht", actions: [{ action: "light.turn_on" }] };
+
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    fetchRunHistory.mockReset();
+  });
+
+  async function loaded() {
+    useEditorStore().flow = {
+      entityId,
+      kind: "automation",
+      config,
+      entityNames: {},
+      isEditable: true,
+    };
+    fetchRunHistory.mockResolvedValueOnce({
+      ...history(entityId, [run("r1", "finished")]),
+      todaysConfig: config,
+    });
+    const traces = useTracesStore();
+    await traces.load(entityId);
+    return traces;
+  }
+
+  it("puts a run on the flow it was compared with", async () => {
+    const traces = await loaded();
+
+    expect(traces.fitOf(traces.current!.runs[0]!)).toBe("current");
+  });
+
+  it("puts none on unsaved values of a blueprint: they may stand in the blocks", async () => {
+    const traces = await loaded();
+    useDraftsStore().keepBlueprintValues({ entityId, saved: { door: "a" }, value: { door: "b" } });
+
+    expect(traces.fitOf(traces.current!.runs[0]!)).toBe("unsaved");
+  });
+
+  // Session 214, finding A: the values page shows new values before HA reloaded its filled-in flow
+  it("puts none on the flow after saved values of a blueprint until HA hands out the new one", async () => {
+    const traces = await loaded();
+    const editor = useEditorStore();
+    const flowOf = (next: Record<string, unknown>) => ({ ...editor.flow!, config: next });
+    const newer = {
+      ...config,
+      actions: [{ action: "light.turn_on", target: { entity_id: "light.flur" } }],
+    };
+
+    traces.noteValuesSaved(entityId);
+    expect(traces.fitOf(traces.current!.runs[0]!)).toBe("older");
+
+    // HA still reloading: its old flow answered again keeps it waiting, nothing is read again
+    editor.flow = flowOf({ ...config });
+    await Promise.resolve();
+    expect(traces.fitOf(traces.current!.runs[0]!)).toBe("older");
+    expect(fetchRunHistory).toHaveBeenCalledTimes(1);
+
+    // HA's new flow: the runs are read again and fit once compared with it
+    fetchRunHistory.mockResolvedValueOnce({
+      ...history(entityId, [run("r1", "finished")]),
+      todaysConfig: newer,
+    });
+    editor.flow = flowOf(newer);
+    await flushPromises();
+    expect(fetchRunHistory).toHaveBeenCalledTimes(2);
+    expect(traces.fitOf(traces.current!.runs[0]!)).toBe("current");
+  });
+
+  it("reads nothing again for a new flow of another entry", async () => {
+    const traces = await loaded();
+
+    useEditorStore().flow = {
+      entityId: "automation.flur",
+      kind: "automation",
+      config: {},
+      entityNames: {},
+      isEditable: true,
+    };
+    await Promise.resolve();
+
+    expect(fetchRunHistory).toHaveBeenCalledTimes(1);
+    expect(traces.fitOf(traces.current!.runs[0]!)).toBe("older");
   });
 });

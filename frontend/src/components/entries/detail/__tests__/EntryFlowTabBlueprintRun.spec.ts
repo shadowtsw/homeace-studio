@@ -138,7 +138,8 @@ function mountTab(
     ...(blueprint ? { blueprint } : {}),
   };
   const traces = useTracesStore();
-  traces.current = { entityId: entry.entityId, storedTraces: 5, runs: [shown] };
+  // The runs were compared with the flow shown
+  traces.current = { entityId: entry.entityId, storedTraces: 5, todaysConfig: config, runs: [shown] };
   traces.showOnFlow(shown.runId);
   useBlueprintFillStore().setEntrySession({
     recipe,

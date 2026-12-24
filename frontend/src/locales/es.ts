@@ -3898,6 +3898,9 @@ const es: MessageSchema = {
         "El flujo ha cambiado desde esta ejecución. Por eso ya no se puede mostrar qué hizo cada bloque en ella.",
       unknown:
         "Home Assistant no indica cómo era el flujo en esta ejecución. Por eso no se puede mostrar qué hizo cada bloque en ella.",
+      /** Unsaved edits of the blocks: the run is not put on them (0.17.3). */
+      unsaved:
+        "El flujo tiene cambios sin guardar. Por eso no se puede mostrar qué hizo cada bloque en esta ejecución.",
     },
     took: "tardó {duration}",
     runningSince: "todavía en marcha",

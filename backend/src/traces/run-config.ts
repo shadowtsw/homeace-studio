@@ -62,11 +62,18 @@ const RENAMED: Record<Kind, Record<string, string>> = {
 
 const NAME_KEY = "alias";
 
-/** A single item or a list of them, each walked; the shape stays as it was written. */
+/**
+ * A single item or a list of them, each walked, as a list: HA makes a list of a single item
+ * (`trigger: {…}` written by hand) and records the same paths for it (`trigger/0`, `action/0`,
+ * `action/0/then/0`; measured, Session 213). Saving it in HA's editor writes the list; that moves no
+ * step. Nothing (`then:` left empty) is no item.
+ */
 const each =
   (walk: Walk): Walk =>
-  (value) =>
-    Array.isArray(value) ? value.map(walk) : walk(value);
+  (value) => {
+    if (value === undefined || value === null) return [];
+    return (Array.isArray(value) ? value : [value]).map(walk);
+  };
 
 /** Only the keys that can hold more items are walked into: values (`data`, `target`) stay whole. */
 function walkNested(kind: Kind | "repeat" | "choose", value: unknown): unknown {

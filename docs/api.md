@@ -1129,7 +1129,8 @@ The runs HA kept of an automation or script (`trace/list`, then `trace/get` for 
     "start": { "triggerIndex": 0, "entityId": "sensor.solar_surplus", "from": null, "to": "1840",
                "description": "numeric state of sensor.solar_surplus", "by": "trigger" },
     "configAtRun": "current",
-    "steps": [{ "path": "condition/0", "at": "…", "result": { "result": true }, "error": null }] }] }
+    "steps": [{ "path": "condition/0", "at": "…", "result": { "result": true }, "error": null }] }],
+  "todaysConfig": { "id": "…", "alias": "…", "triggers": […], "actions": […] } }
 ```
 
 - `result`: `finished`, `conditionsFailed`, `error`, `running`, `cancelled` (ended from outside, e.g.
@@ -1141,6 +1142,10 @@ The runs HA kept of an automation or script (`trace/list`, then `trace/get` for 
   `action/1/if/condition/0`.
 - `start.by`: `trigger`, `user` (run by hand), `flow` (started by another automation or script).
 - `storedTraces`: the config's `trace.stored_traces`, HA's default 5.
+- `todaysConfig` (0.17.3): today's config the runs were compared with (`configAtRun`), read like the
+  flow tab reads it (`GET /api/editor/flows/:entityId`); `null` for anything but an automation or
+  script. The UI marks a run only while the flow it shows has the same triggers, conditions and actions:
+  right after a save or a change in HA it may show a newer one for a moment.
 - `configAtRun` (0.17.3): whether the run ran the flow as HA has it now. `current`: the triggers,
   conditions and actions (a script: `sequence`) HA kept with the run (`trace/get` → `config`, filled in
   from its blueprint) are the same as today's, names of steps and the head left out; only then may the UI

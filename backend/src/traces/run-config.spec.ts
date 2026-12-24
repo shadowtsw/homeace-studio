@@ -29,6 +29,47 @@ describe("configAtRunOf", () => {
     expect(atRun(reordered, LIGHTS)).toBe("current");
   });
 
+  // Session 213, measured on HA 2026.12.3: HA records the same paths for a single item as for a list of one,
+  // and its own editor writes the list (counter-review of old runs, finding 2)
+  it("counts a single item written by hand the same as a list of one, also nested", () => {
+    const byHand = {
+      id: "1",
+      alias: "By hand",
+      trigger: { platform: "state", entity_id: "input_boolean.key", to: "on" },
+      condition: { condition: "state", entity_id: "input_boolean.key", state: "on" },
+      action: {
+        if: { condition: "state", entity_id: "input_boolean.key", state: "on" },
+        then: { service: "input_boolean.turn_on", target: { entity_id: "input_boolean.l1" } },
+      },
+    };
+    const savedInHa = {
+      id: "1",
+      alias: "By hand",
+      description: "",
+      triggers: [{ trigger: "state", entity_id: "input_boolean.key", to: "on" }],
+      conditions: [{ condition: "state", entity_id: "input_boolean.key", state: "on" }],
+      actions: [
+        {
+          if: [{ condition: "state", entity_id: "input_boolean.key", state: "on" }],
+          then: [{ action: "input_boolean.turn_on", target: { entity_id: "input_boolean.l1" } }],
+        },
+      ],
+      mode: "single",
+    };
+
+    expect(atRun(byHand, savedInHa)).toBe("current");
+    expect(
+      atRun(
+        { ...byHand, action: { sequence: { delay: 1 } } },
+        { ...savedInHa, actions: [{ sequence: [{ delay: 1 }] }] },
+      ),
+    ).toBe("current");
+    // A second step is still a change
+    expect(atRun(byHand, { ...savedInHa, actions: [...savedInHa.actions, { delay: 1 }] })).toBe(
+      "older",
+    );
+  });
+
   it("knows a run is older when a step came in between (a new blueprint version, Fund F1)", () => {
     const now = {
       ...LIGHTS,

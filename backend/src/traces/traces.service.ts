@@ -74,7 +74,8 @@ export class TracesService {
    */
   async forEntity(entityId: string): Promise<RunHistory> {
     const kind = entityId.split(".")[0] ?? "";
-    if (!FLOW_KINDS.includes(kind)) return { entityId, storedTraces: 0, runs: [] };
+    if (!FLOW_KINDS.includes(kind))
+      return { entityId, storedTraces: 0, todaysConfig: null, runs: [] };
 
     const ref = { kind: kind as FlowKind, entityId };
     // As the flow tab shows it: one disabled in HA filled in from its blueprint, like HA runs it
@@ -90,7 +91,7 @@ export class TracesService {
     const storedTraces = storedTracesOf(config);
     // HA files runs under the automation id or the script key; without one it keeps none.
     const itemId = await this.editor.loadStorageKey({ ...ref, config });
-    if (!itemId) return { entityId, storedTraces, runs: [] };
+    if (!itemId) return { entityId, storedTraces, todaysConfig: config, runs: [] };
 
     const summaries = await this.ha.call<HaTrace[]>({
       type: HA_COMMAND.traceList,
@@ -108,6 +109,7 @@ export class TracesService {
     return {
       entityId,
       storedTraces,
+      todaysConfig: config,
       runs: runs.sort((a, b) => b.startedAt.localeCompare(a.startedAt)),
     };
   }

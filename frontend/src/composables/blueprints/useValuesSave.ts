@@ -17,6 +17,7 @@ import { useDraftsStore } from "@/stores/draftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
+import { useTracesStore } from "@/stores/tracesStore";
 import { isSameData } from "@/utils/drafts";
 
 type Options = {
@@ -52,6 +53,7 @@ export function useValuesSave(options: Options) {
   const loadOrder = useLoadOrderStore();
   const messages = useMessagesStore();
   const toasts = useToastStore();
+  const traces = useTracesStore();
   const isSaving = ref(false);
 
   /** HA has other values than when the edits started. */
@@ -87,6 +89,8 @@ export function useValuesSave(options: Options) {
         return showError(error, "blueprints.versions.moveFailed");
       }
       sending.saved(next);
+      // The page shows the new values before HA reloaded the flow: no old run on them meanwhile
+      traces.noteValuesSaved(id);
       if (id !== entityId()) return;
       stored.value = null;
       return options.load(id);
@@ -98,6 +102,7 @@ export function useValuesSave(options: Options) {
         send: () => saveBlueprintValues({ entityId: id, values: next, base }),
       });
       sending.saved(next);
+      traces.noteValuesSaved(id);
       // Another entry opened meanwhile keeps its own; one opened again loads what is saved
       if (id === entityId() && stored.value)
         stored.value = { ...stored.value, path: saved.path, values: next };
