@@ -18,7 +18,11 @@ every save and deletes for good), so HomeAce Studio keeps the versions itself. T
   off, found by the compare on start; `since` = the last compare), `restore` (brought back; `fromTrash`
   when the whole entry came back). `ai` is reserved.
 - **Open version:** saves in HomeAce within 10 minutes (`OPEN_VERSION_MS`) join one version; any other
-  source closes it. For 15 s after an own save a reload never counts as outside.
+  source closes it. For 15 s after an own save a reload never counts as outside. Only a write
+  starts that grace: one HA refuses (a number it would round, a config it does not take) ends it
+  again (`writeOwn` for bringing back), and keeping the version before a write is no save
+  (`keepCurrent`), so a refused write never hides a change from outside that follows (0.17.3,
+  Session 217, probe `5-writers`).
 - **The version before a write the user did not edit:** where HomeAce writes an entry on its own (the
   name of a rename, "Angleichen", "Alle angleichen"; moving a flow onto a blueprint version; "Die
   letzten 20 merken" in the run history, `TracesService.keepRuns`; the new entity ID of "Verweise
@@ -27,8 +31,10 @@ every save and deletes for good), so HomeAce Studio keeps the versions itself. T
   keeps the current state as a closed version (`keepVersionBefore`, `versions/version-before.ts`), so
   the write stands beside it instead of joining the open version: the way back is the version before,
   also right after a save in HomeAce (0.17.3, Session 151 Fund 1). Nothing is added when the newest
-  version already holds that state. `keepVersionBefore` answers whether the state is kept as a closed
-  version now (`recordSaved` says whether the versions hold it, a failing `closeOpen` counts as not
+  version already holds that state; a state no compare has seen yet (HA's editor a moment before)
+  becomes `outside` there, as before bringing back, and never joins (and replaces) the open version.
+  `keepVersionBefore` answers whether the state is kept as a closed
+  version now (`keepCurrent` says whether the versions hold it, a failing `closeOpen` counts as not
   kept). **A write nobody waits for does not happen without it** (Session 152, question 4): "Angleichen"
   and "Alle angleichen" answer `noVersion` and write nothing („Nicht angeglichen: Die Version davor ließ
   sich nicht sichern“). HA being away or too slow at that moment is not such a failed version: with

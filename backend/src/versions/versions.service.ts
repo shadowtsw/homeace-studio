@@ -184,6 +184,33 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     }
   }
 
+  /**
+   * Keeps what HA stores now as a version, before HomeAce writes an entry on its own
+   * (`keepVersionBefore`). It is no save of HomeAce, so unlike `recordSaved` it starts no grace: a
+   * write HA refuses afterwards would else hide a change from outside for 15 s (0.17.3, Session
+   * 217). A state no compare has seen yet becomes `outside`, as before bringing a version back, and
+   * never joins (and replaces) the open version of a save in HomeAce.
+   *
+   * @returns Whether the versions hold that state now; false for an entry that keeps none.
+   * @throws only with `whenHaAway: "throw"`: HA being away or too slow, which is no failed version.
+   */
+  async keepCurrent({ entityId, whenHaAway }: Omit<RecordSavedOptions, "user">): Promise<boolean> {
+    try {
+      const ref = await this.target.resolveRef(entityId);
+      if (!ref) return false;
+
+      const stored = await this.target.loadStoredConfig(ref);
+      if (!stored) return false;
+
+      await this.keepLatest({ ref, config: stored });
+      return true;
+    } catch (error) {
+      if (whenHaAway === "throw" && isHaAway(error)) throw error;
+      this.logger.warn(`No version of ${entityId} before the write: ${String(error)}`);
+      return false;
+    }
+  }
+
   /** Remembers a renamed entity ID, so older versions can be brought back with the new one. */
   async recordRename({ from, to }: { from: string; to: string }): Promise<void> {
     try {
@@ -318,8 +345,10 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     const before = await this.target.loadStoredConfig(ref);
     if (before) await this.keepLatest({ ref, config: before });
 
-    this.ownSaves.set(refId(ref), this.now() + OWN_SAVE_GRACE_MS);
-    await this.target.saveStoredConfig({ ref, config: toSave });
+    await this.writeOwn({
+      ref,
+      write: () => this.target.saveStoredConfig({ ref, config: toSave }),
+    });
     const savedConfig = (await this.target.loadStoredConfig(ref)) ?? toSave;
 
     const history = await this.versions.update({
@@ -530,8 +559,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     const ref = history.ref;
     const config = ref.kind === VERSION_KIND.script ? last.config : { ...last.config, id: ref.key };
     const refusal = await this.guard.forTrash({ kind: ref.kind, config });
-    this.ownSaves.set(refId(ref), this.now() + OWN_SAVE_GRACE_MS);
-    await this.target.saveStoredConfig({ ref, config });
+    await this.writeOwn({ ref, write: () => this.target.saveStoredConfig({ ref, config }) });
     const entityId = (await this.target.waitForEntityId(ref)) ?? ref.entityId;
     const restoredRef = { ...ref, entityId };
 
@@ -607,6 +635,30 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
           newId: randomUUID,
         }),
     });
+  }
+
+  /**
+   * Writes under the grace of an own save. A write that fails ends the grace it started, so a
+   * refused write (a number HA would round, HA saying no) hides no change from outside after it
+   * (0.17.3, Session 217).
+   */
+  private async writeOwn({
+    ref,
+    write,
+  }: {
+    ref: VersionRef;
+    write: () => Promise<void>;
+  }): Promise<void> {
+    const id = refId(ref);
+    const before = this.ownSaves.get(id);
+    this.ownSaves.set(id, this.now() + OWN_SAVE_GRACE_MS);
+    try {
+      await write();
+    } catch (error) {
+      if (before === undefined) this.ownSaves.delete(id);
+      else this.ownSaves.set(id, before);
+      throw error;
+    }
   }
 
   private async requireRef(entityId: string): Promise<VersionRef> {

@@ -27,6 +27,7 @@ import type { VersionsService } from "src/versions/versions.service";
 /** Versions are not under test here; saving must work without them. */
 export const noVersions = {
   recordSaved: () => Promise.resolve(),
+  keepCurrent: () => Promise.resolve(true),
   closeOpen: () => Promise.resolve(),
   recordRename: () => Promise.resolve(),
   prepareDelete: () => Promise.resolve(null),

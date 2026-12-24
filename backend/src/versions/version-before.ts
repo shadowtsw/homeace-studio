@@ -5,7 +5,7 @@ import type { RecordSavedOptions } from "./versions.model";
 import type { VersionsService } from "./versions.service";
 
 type KeepBeforeOptions = {
-  versions: Pick<VersionsService, "recordSaved" | "closeOpen">;
+  versions: Pick<VersionsService, "keepCurrent" | "closeOpen">;
   entityId: string;
   logger: Pick<Logger, "warn">;
   /** `throw`: for the write nobody waits for, which names its reason (see `RecordSavedOptions`). */
@@ -21,6 +21,10 @@ type KeepBeforeOptions = {
  * being away or too slow is no version that failed ("Die Version davor ließ sich nicht sichern"),
  * so that caller passes it on and its run stops like at any lost HA (Session 158, Fund 5).
  *
+ * Kept with `keepCurrent`, not as a save of HomeAce: the write that follows may be refused by HA,
+ * and the grace of an own save would then hide the next change from outside (Session 217); a
+ * state no compare has seen yet stays `outside` instead of replacing the open version.
+ *
  * @returns Whether the state before is kept as a closed version now. A write nobody waits for
  *   ("Angleichen", "Alle angleichen") does not happen without it (Session 152, question 4); what
  *   the user asked for by name or by click (a rename, "Die letzten 20 merken", moving onto a
@@ -32,7 +36,7 @@ export async function keepVersionBefore({
   logger,
   whenHaAway,
 }: KeepBeforeOptions): Promise<boolean> {
-  const isRecorded = await versions.recordSaved({ entityId, whenHaAway });
+  const isRecorded = await versions.keepCurrent({ entityId, whenHaAway });
   try {
     await versions.closeOpen(entityId);
     return isRecorded;
