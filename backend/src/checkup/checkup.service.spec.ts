@@ -3,7 +3,7 @@ import { BlueprintsService } from "../blueprints/blueprints.service";
 import type { BlueprintCheckerService } from "../blueprints/check/blueprint-checker.service";
 import { OwnVersionMarksService, type VersionMark } from "../blueprints/own/own-version-marks";
 import { HaBlueprintRepository } from "../blueprints/repositories/ha-blueprint.repository";
-import { MemoryOwnHistoryRepository } from "../blueprints/repositories/own-history.repository";
+import { MemoryOwnHistoryRepository } from "../blueprints/repositories/memory-own-history.repository";
 import { BlueprintStandStillService } from "../blueprints/stand-still.service";
 import { CategoriesService } from "../categories/categories.service";
 import { HaCategoriesRepository } from "../categories/repositories/ha-categories.repository";

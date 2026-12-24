@@ -27,9 +27,9 @@ import { OwnLocksService } from "./own/own-locks.service";
 import { OwnNamesService } from "./own/own-names.service";
 import { OwnVersionMarksService } from "./own/own-version-marks";
 import { HaBlueprintRepository } from "./repositories/ha-blueprint.repository";
+import { MemoryOwnHistoryRepository } from "./repositories/memory-own-history.repository";
 import {
   FileOwnHistoryRepository,
-  MemoryOwnHistoryRepository,
   OWN_HISTORY_DIR,
   OWN_HISTORY_FOLDER,
   OWN_HISTORY_REPOSITORY,

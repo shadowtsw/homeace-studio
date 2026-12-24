@@ -22,7 +22,7 @@ import { runCheck } from "../check/blueprint-check";
 import { FlowCheckService } from "../flow-check.service";
 import { BlueprintCheckerService } from "../check/blueprint-checker.service";
 import { HaBlueprintRepository } from "../repositories/ha-blueprint.repository";
-import { MemoryOwnHistoryRepository } from "../repositories/own-history.repository";
+import { MemoryOwnHistoryRepository } from "../repositories/memory-own-history.repository";
 import type { StandStill } from "../stand-still";
 import type { BlueprintStandStillService } from "../stand-still.service";
 import { withTriggerBridges } from "../../core/blueprints/recipe/triggerBridges";

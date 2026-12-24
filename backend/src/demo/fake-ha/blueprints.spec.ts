@@ -9,9 +9,9 @@ import {
   isBlueprintSearch,
   listBlueprints,
   saveBlueprint,
-  seedBlueprints,
   substituteBlueprint,
 } from "./blueprints";
+import { seedBlueprints } from "./blueprint-seed";
 import { createData, type FakeHaData } from "./data";
 
 const EVENING_LIGHT = "homeace/evening_light.yaml";

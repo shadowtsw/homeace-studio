@@ -26,7 +26,7 @@ import { FlowCheckService } from "./flow-check.service";
 import { runCheck } from "./check/blueprint-check";
 import { BlueprintCheckerService } from "./check/blueprint-checker.service";
 import { HaBlueprintRepository } from "./repositories/ha-blueprint.repository";
-import { MemoryOwnHistoryRepository } from "./repositories/own-history.repository";
+import { MemoryOwnHistoryRepository } from "./repositories/memory-own-history.repository";
 import { OwnLocksService } from "./own/own-locks.service";
 
 const PATH = "demo/light_on_motion.yaml";

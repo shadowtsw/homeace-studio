@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, Patch, Post } from "@nestjs/commo
 
 import { ResponseMessage } from "../common/api/response-message.decorator";
 import { SavePlace } from "../common/api/save-place.decorator";
-import type { Label } from "../lookups/lookups.controller";
+import type { Label } from "../lookups/lookups.model";
 import { MESSAGE_ID } from "../messages/message-ids";
 import { CreateLabelDto } from "./dto/create-label.dto";
 import { UpdateLabelDto } from "./dto/update-label.dto";

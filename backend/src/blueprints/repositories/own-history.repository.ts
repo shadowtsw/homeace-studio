@@ -273,5 +273,3 @@ export class FileOwnHistoryRepository implements OwnHistoryRepository {
     return next;
   }
 }
-
-export { MemoryOwnHistoryRepository } from "./memory-own-history.repository";

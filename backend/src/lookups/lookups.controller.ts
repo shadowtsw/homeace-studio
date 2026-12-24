@@ -35,13 +35,9 @@ import {
   type EventValueHistory,
 } from "./event-values";
 import { iconResourceUrls } from "./icon-resources";
+import type { Area, Floor, Label, Tag } from "./lookups.model";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-export type Area = { areaId: string; name: string; icon: string | null };
-export type Floor = { floorId: string; name: string; icon: string | null };
-export type Label = { labelId: string; name: string; icon: string | null; color: string | null };
-export type Tag = { tagId: string; name: string };
 
 /** Entities of one block are much alike, so the attributes of a few say what there is to choose. */
 const MAX_ATTRIBUTE_ENTITIES = 20;

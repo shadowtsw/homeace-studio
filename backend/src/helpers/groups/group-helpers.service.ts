@@ -35,9 +35,8 @@ import {
   type GroupKind,
   type SensorGroupType,
 } from "./group-kinds";
-import { createdEntryId } from "../config-flow/ha-config-flows";
+import { createdEntryId, FLOW_ID_PATTERN } from "../config-flow/ha-config-flows";
 import { GROUPS_REPOSITORY, type FlowStep, type GroupsRepository } from "./groups.repository";
-import { FLOW_ID_PATTERN } from "./ha-groups.repository";
 import { ENTITY_ID } from "../../core/entityId";
 
 const ENTITY_ID_SEPARATOR = ".";

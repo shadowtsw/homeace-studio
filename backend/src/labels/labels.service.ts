@@ -4,7 +4,7 @@ import { apiError } from "../common/api/api-response";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import type { HaLabel } from "../ha/ha.types";
-import type { Label } from "../lookups/lookups.controller";
+import type { Label } from "../lookups/lookups.model";
 import { MESSAGE_ID } from "../messages/message-ids";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import { labelUsage, type LabelUsage } from "./label-usage";

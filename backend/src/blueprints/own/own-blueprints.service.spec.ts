@@ -25,7 +25,7 @@ import { runCheck } from "../check/blueprint-check";
 import { FlowCheckService } from "../flow-check.service";
 import { BlueprintCheckerService } from "../check/blueprint-checker.service";
 import { HaBlueprintRepository } from "../repositories/ha-blueprint.repository";
-import { MemoryOwnHistoryRepository } from "../repositories/own-history.repository";
+import { MemoryOwnHistoryRepository } from "../repositories/memory-own-history.repository";
 import { DisabledFlowFiles } from "../../editor/disabled-flow-files";
 import { disabledFlowsOf } from "../disabled-flows";
 import { STAND_STILL_REASON, type DisabledFlow, type StandStill } from "../stand-still";
