@@ -199,7 +199,10 @@ async function save(): Promise<void> {
   const draft = current.value;
   if (!draft || !required.check() || !(await allowsSave())) return;
   try {
+    const name = draft.recipe.name.trim();
     await own.save(draft, { note: isInHa.value ? noteText.value : "" });
+    // As with every other new thing: a toast too; the line on the page stays (it carries "Umstellen …")
+    toasts.show({ text: t("blueprints.own.savedToast", { blueprint: name }) });
   } catch (error) {
     toasts.show({
       text: messages.textFor({ error, fallback: t("blueprints.own.saveFailed") }),

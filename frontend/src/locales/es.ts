@@ -2099,6 +2099,7 @@ const es: MessageSchema = {
       },
       saveNew: "Guardar en HA",
       savedNew: "Blueprint «{blueprint}» guardado. «{name}» sigue funcionando como antes.",
+      savedToast: "Blueprint «{blueprint}» guardado.",
       adopted: "«{name}» ahora funciona desde el blueprint.",
       adopt: {
         automation: "Cambiar la automatización al blueprint …",
