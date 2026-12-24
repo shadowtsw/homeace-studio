@@ -9,6 +9,7 @@ import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
 import type { BlueprintListRow } from "@/services/blueprintsService";
 import type { UpdatePlan } from "@/types/ownPlan";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
@@ -79,6 +80,7 @@ function setup(shown: BlueprintListRow, answer: UpdatePlan, shownDraft: OwnDraft
   const reread = vi
     .spyOn(useBlueprintVersionsStore(), "load")
     .mockResolvedValue(undefined as never);
+  const readFile = vi.spyOn(useBlueprintsStore(), "read").mockResolvedValue(undefined as never);
   vi.spyOn(useCheckupStore(), "load").mockResolvedValue(undefined as never);
   let save!: ReturnType<typeof useOwnSave>;
   const Host = defineComponent({
@@ -95,7 +97,7 @@ function setup(shown: BlueprintListRow, answer: UpdatePlan, shownDraft: OwnDraft
   mount(Host, {
     global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
   });
-  return { save, saved, reread };
+  return { save, saved, reread, readFile };
 }
 
 const lastToast = () => useToastStore().toasts.at(-1)?.text;
@@ -172,20 +174,28 @@ describe("the same save again names no new version (0.17.3, Fund 3)", () => {
     expect(other.hasRemoteChange.value).toBe(true);
   });
 
-  it("the head reads the versions once the plan names a newer one than it shows", async () => {
-    const { save, reread } = setup(unused, { ...plan([]), unchanged: 4, next: 4, current: 4 });
+  it("the head reads the versions and the file once the plan names a newer one than it shows", async () => {
+    const { save, reread, readFile } = setup(unused, {
+      ...plan([]),
+      unchanged: 4,
+      next: 4,
+      current: 4,
+    });
 
     await save.askSave();
     await flushPromises();
     expect(reread).toHaveBeenCalledWith(unused);
+    // The file too, as after every save: else the tab "Versionen" says it was changed outside
+    expect(readFile).toHaveBeenCalledWith(unused, { force: true });
   });
 
   it("the head reads nothing when it shows that version already", async () => {
-    const { save, reread } = setup(unused, plan([]));
+    const { save, reread, readFile } = setup(unused, plan([]));
 
     await save.askSave();
     await flushPromises();
     expect(reread).not.toHaveBeenCalled();
+    expect(readFile).not.toHaveBeenCalled();
   });
 
   it("a real change says what it always said", async () => {

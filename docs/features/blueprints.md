@@ -1144,9 +1144,11 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   gespeichert.“; it goes by that answer, so a dialog still open after a lost answer says it as well.
   The file holds the draft then, so the save line does not say `save.remoteChanged` („Inzwischen in Home
   Assistant geändert …“, `isBehind` is false for `unchanged`), and when the plan names a newer version
-  than the head shows (the page never got the answer), `useOwnSave` reads the versions again
-  (`blueprintVersions.load`, the same as after a save): head „Eigene Blueprint · Version 2“ and the tab
-  "Versionen" follow.
+  than the head shows (the page never got the answer), `useSavedMeanwhile` (from `useOwnSave`) reads what
+  every save reads, the file (`blueprints.read` with `force`) and the versions (`blueprintVersions.load`):
+  head „Eigene Blueprint · Version 2“ and the tab "Versionen" follow. The versions alone made that tab compare
+  the new written hash with the old file and say „Die Datei wurde außerhalb von HomeAce geändert.“ (counter-review
+  of Session 215, finding 1).
   Test `useOwnSaveUnchanged.spec.ts`, click case 180.
   Still open: the answer lost one step earlier, between HA and HomeAce (HA wrote the main file, its
   answer to `blueprint/save` never came): the history has no version for it, so the second click

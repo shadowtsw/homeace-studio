@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 import { useFileChanges } from "@/composables/blueprints/useFileChanges";
 import { useOwnBlocked } from "@/composables/blueprints/useOwnBlocked";
 import { useOwnChangeWords } from "@/composables/blueprints/useOwnChangeWords";
+import { useSavedMeanwhile } from "@/composables/blueprints/useSavedMeanwhile";
 import { fetchRunning, type BlueprintListRow } from "@/services/blueprintsService";
 import type { UpdatePlan } from "@/types/ownPlan";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
@@ -132,12 +133,8 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     { deep: true, immediate: true },
   );
   onScopeDispose(() => clearTimeout(previewTimer));
-  // Saved already, its answer lost: the head and the tab "Versionen" read the versions (Fund 3)
-  watch(preview, (plan) => {
-    const current = row.value;
-    if (!current || !isUnchanged(plan) || plan?.unchanged === currentNumber.value) return;
-    void versions.load(current).catch(() => undefined);
-  });
+  // Saved already, its answer lost: the head and the tab "Versionen" read again (Fund 3)
+  useSavedMeanwhile({ preview, row, currentNumber });
 
   // Back on the tab (HA's file editor or a second tab may have saved meanwhile): ask again, so the
   // save line says it before the click. HA tells nothing live when a blueprint file changes.
