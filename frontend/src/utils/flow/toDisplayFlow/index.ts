@@ -12,14 +12,8 @@ import { asRecord } from "@/utils/record";
 import { templatesOf } from "../ownTriggerIds";
 import type { AttributeText, StateText } from "../stateWords";
 import { actionBlocks } from "./actions";
-import {
-  addTarget,
-  asText,
-  keyIn,
-  type Context,
-  type FlowTexts,
-  type TargetNames,
-} from "./context";
+import { addTarget, asText, type Context, type FlowTexts, type TargetNames } from "./context";
+import { keyIn } from "./keyIn";
 import { withSameNames } from "./sameNames";
 import { withTriggerIds } from "./triggerIds";
 import { conditionBlocks, flatTriggerConfigs, triggerBlocks } from "./triggers";

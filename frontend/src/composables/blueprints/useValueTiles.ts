@@ -1,7 +1,7 @@
 import type { ComputedRef } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { TileNote, TileTone } from "@/components/blueprints/recipe/RecipeTile.vue";
+import type { TileNote, TileTone } from "@/types/recipeCard";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { FIELD_STATE, VALUE_PROBLEM, type FormField } from "@/core/blueprints/form/formModel";

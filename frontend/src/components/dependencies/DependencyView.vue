@@ -77,7 +77,7 @@ import { computed, onMounted, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import CardColumns from "@/components/common/CardColumns.vue";
-import type { DependencyRole } from "@/services/dependenciesService";
+import type { DependencyRole } from "@/constants/dependencies";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";

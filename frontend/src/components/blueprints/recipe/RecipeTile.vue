@@ -65,18 +65,13 @@ import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe/recipe";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import type { TileNote, TileTone } from "@/types/recipeCard";
 import { isEndlessLoopPlace } from "@/utils/blueprints/endlessLoop";
 import { selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
 import * as placeId from "@/utils/blueprints/placeId";
 
 import SlotTileChoices from "./SlotTileChoices.vue";
 import TileJump from "./TileJump.vue";
-
-/** How a tile is framed while filling in: a value missing, or one that does not fit. */
-export type TileTone = "missing" | "wrong";
-
-/** A line under the value while filling in, in place of the author's words. */
-export type TileNote = { text: string; isWarning: boolean };
 
 /** An icon per field kind, the way the flow view marks values. */
 const FIELD_ICON: Record<string, string> = {

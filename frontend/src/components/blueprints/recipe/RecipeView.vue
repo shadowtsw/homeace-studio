@@ -128,6 +128,7 @@ import { formInputsOf } from "@/core/blueprints/form/prefill";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
+import type { TileNote, TileTone } from "@/types/recipeCard";
 import { hasDifferentValues } from "@/utils/blueprints/reopenPlace";
 import type { ShareTarget } from "@/utils/blueprints/shareBits";
 import { stepsOfPlaces } from "@/utils/blueprints/slotSteps";
@@ -135,7 +136,6 @@ import * as placeId from "@/utils/blueprints/placeId";
 
 import IngredientWindow from "./IngredientWindow.vue";
 import RecipeCard from "./RecipeCard.vue";
-import type { TileNote, TileTone } from "./RecipeTile.vue";
 import SlotLane from "./SlotLane.vue";
 
 /**

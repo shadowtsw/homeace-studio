@@ -3,7 +3,8 @@ import { asList } from "@/utils/list";
 import { isRecord } from "@/utils/record";
 
 import { enabledStateOf } from "../enabledState";
-import { keyIn, type Context, type Raw } from "./context";
+import type { Context, Raw } from "./context";
+import { keyIn } from "./keyIn";
 
 /**
  * What HA takes in a form HomeAce cannot change: shown, and never replaced by a click (0.17.0, G3).

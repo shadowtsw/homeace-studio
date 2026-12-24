@@ -235,3 +235,7 @@ export function summarizeRows(rows: readonly LineRow[]): ChangeSummary {
   }
   return summary;
 }
+
+/** How a compare dialog shows its rows: side by side, or only the lines that differ. */
+export const COMPARE_SHOWS = ["sideBySide", "changesOnly"] as const;
+export type CompareShow = (typeof COMPARE_SHOWS)[number];

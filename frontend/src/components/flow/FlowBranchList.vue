@@ -21,22 +21,11 @@
 </template>
 
 <script setup lang="ts">
-import type { AddTarget, DisplayBlock } from "@/types/editor";
+import type { BranchList } from "@/types/flowBranches";
 import { dropKey } from "@/utils/flow/dropTargets";
 
 import AddBlockButton from "./AddBlockButton.vue";
 import FlowBlock from "./FlowBlock.vue";
-
-/** One list of a branch, as `FlowBlockBranches` lays it out. */
-export type BranchList = {
-  key: string;
-  /** "Bedingungen" / "Aktionen" over a list of an option; none for a branch with one list. */
-  heading: string | null;
-  targets: AddTarget[];
-  blocks: DisplayBlock[];
-  /** Said in an empty list: HA takes it as met (`isAlways`), or it is empty and read-only. */
-  note: { text: string; isBlocking: boolean; isAlways: boolean } | null;
-};
 
 /** The blocks of one list of a branch, what its emptiness means, and its "+ …" buttons. */
 defineProps<{ list: BranchList; isTechnicalDetailsVisible: boolean }>();

@@ -1,4 +1,4 @@
-import type { FreshDraft, OwnDraft } from "@/stores/ownBlueprintStore";
+import type { FreshDraft, OwnDraft } from "@/types/ownDraft";
 
 import { blueprintKey } from "./blueprintList";
 

@@ -2,7 +2,7 @@ import type { BlueprintDomain } from "@/core/blueprints/import/blueprintFormat";
 import { INGREDIENT_ROLE } from "@/core/blueprints/recipe/recipe";
 import { ownSourceUrl } from "@/core/blueprints/recipe/identity";
 import type { Raw } from "@/core/blueprints/import/tree";
-import type { IdentityField, OwnDraft } from "@/stores/ownBlueprintStore";
+import type { IdentityField, OwnDraft } from "@/types/ownDraft";
 import type { LineRow } from "@/utils/versions/compareLines";
 
 import { openOps } from "./flowOps";

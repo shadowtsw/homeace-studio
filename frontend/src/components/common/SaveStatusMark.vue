@@ -14,7 +14,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 
-export type SaveMarkState = "idle" | "saving" | "saved";
+import type { SaveMarkState } from "@/types/saveMark";
 
 defineProps<{ state: SaveMarkState }>();
 

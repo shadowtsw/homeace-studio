@@ -7,6 +7,7 @@ import { useOwnBlocked } from "@/composables/blueprints/useOwnBlocked";
 import { useOwnChangeWords } from "@/composables/blueprints/useOwnChangeWords";
 import { useSavedMeanwhile } from "@/composables/blueprints/useSavedMeanwhile";
 import { fetchRunning, type BlueprintListRow } from "@/services/blueprintsService";
+import { changedSincePlan } from "@/services/ownSaveRefusals";
 import type { UpdatePlan } from "@/types/ownPlan";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useCheckupStore } from "@/stores/checkupStore";
@@ -14,7 +15,6 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 import { useToastStore } from "@/stores/toastStore";
 import {
-  changedSincePlan,
   footerNoticesOf,
   isBehind,
   isUnchanged,

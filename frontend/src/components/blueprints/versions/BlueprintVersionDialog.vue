@@ -100,7 +100,7 @@ import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import VersionCompareRows from "@/components/versions/VersionCompareRows.vue";
-import VersionDialogFrame, { type CompareShow } from "@/components/versions/VersionDialogFrame.vue";
+import VersionDialogFrame from "@/components/versions/VersionDialogFrame.vue";
 import VersionPicker from "@/components/versions/VersionPicker.vue";
 import { useOwnVersionRecipes } from "@/composables/blueprints/useOwnVersionRecipes";
 import { useVersionLines } from "@/composables/versions/useVersionLines";
@@ -109,7 +109,7 @@ import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import type { BlueprintRef, OwnVersionRow, OwnVersionsView } from "@/services/blueprintsService";
 import type { Version } from "@/services/versionsService";
 import { ingredientLines, namedFlow, placeNamesOf } from "@/utils/blueprints/recipeVersionLines";
-import { alignLines, type VersionLine } from "@/utils/versions/compareLines";
+import { alignLines, type CompareShow, type VersionLine } from "@/utils/versions/compareLines";
 
 type Mode = "view" | "prev";
 

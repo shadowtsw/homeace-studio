@@ -30,3 +30,14 @@ export type DisplayBranch = {
   /** Set where the branch can be moved or removed: an option, or "Sonst". */
   place?: BranchPlace;
 };
+
+/** One list of a branch, as `FlowBlockBranches` lays it out. */
+export type BranchList = {
+  key: string;
+  /** "Bedingungen" / "Aktionen" over a list of an option; none for a branch with one list. */
+  heading: string | null;
+  targets: AddTarget[];
+  blocks: DisplayBlock[];
+  /** Said in an empty list: HA takes it as met (`isAlways`), or it is empty and read-only. */
+  note: { text: string; isBlocking: boolean; isAlways: boolean } | null;
+};

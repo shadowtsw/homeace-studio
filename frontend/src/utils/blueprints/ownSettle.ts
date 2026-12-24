@@ -1,6 +1,6 @@
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import type { BlueprintRef } from "@/services/blueprintsService";
-import type { FreshDraft, OwnDraft } from "@/stores/ownBlueprintStore";
+import type { FreshDraft, OwnDraft } from "@/types/ownDraft";
 import { isSameData } from "@/utils/drafts";
 import { plainCopy } from "@/utils/plainCopy";
 

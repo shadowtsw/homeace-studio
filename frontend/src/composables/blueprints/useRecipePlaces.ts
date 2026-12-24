@@ -1,7 +1,7 @@
 import { computed, nextTick, onScopeDispose, ref, watch, type ComputedRef, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { RecipeZone } from "@/components/blueprints/recipe/RecipeCard.vue";
+import type { RecipeZone } from "@/types/recipeCard";
 import type { TileWindow } from "@/composables/blueprints/useTileWindow";
 import {
   DRAG_KIND,
