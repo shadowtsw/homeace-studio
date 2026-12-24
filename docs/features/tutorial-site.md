@@ -14,6 +14,7 @@ the app and not part of the add-on image.
 | `<Clip name="…" label="…">` | `site/.vitepress/theme/Clip.vue` |
 | *Good to know*, read from the app's texts | `site/good-to-know.data.ts` + `site/good-to-know.md` |
 | Content Security Policy in every page | `site/scripts/csp.mjs`, runs after `vitepress build` |
+| Screenshots (PNG, 1280 × 800, light) | in git, next to their page: `site/get-started/images/` (Find your way around); taken by hand from the demo, not recorded when publishing |
 | The clips | not in git: `site/public/clips/<name>.mp4` + `<name>.jpg`, recorded by `scripts/recordings.mjs --site` when the site is published |
 | Clip scripts, one file per area | `scripts/recordings/` (`index.mjs` lists them; `film.mjs` is the film kit: frames, drawn pointer, clicks, the app's pointer drag, typing, encoding) |
 | Clip ↔ script and italics ↔ `en.ts` | `scripts/check-site.mjs` (+ test), its own workflow `.github/workflows/site-checks.yml` (not in `checks.yml`, so it never holds up an image build) |
