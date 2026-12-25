@@ -46,8 +46,12 @@ export function useValueTiles({ values, saved, fieldOf, ingredientOf }: ValueTil
     const problem = fieldOf(key)?.problems[0];
     if (!problem) return helperNote(key, values.value[key]);
     const code = PROBLEM_CODES.has(problem.code) ? problem.code : VALUE_PROBLEM.wrongType;
-    const icon = code === VALUE_PROBLEM.wrongKind ? "mdi-alert-outline" : undefined;
-    return { text: t(`blueprints.fill.problems.${code}`), isWarning: true, icon };
+    // Every problem warns the same way: triangle, warn colour, warn frame
+    return {
+      text: t(`blueprints.fill.problems.${code}`),
+      isWarning: true,
+      icon: "mdi-alert-outline",
+    };
   }
 
   function placeText(key: string): string | null {

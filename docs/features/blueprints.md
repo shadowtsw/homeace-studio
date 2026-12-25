@@ -862,7 +862,7 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   of gets no `wrongKind`; offering, counting and dropping use `entityFits` and leave it out.
   **Saving never depends on fitting** (rule of 21.12.): "does not fit" is the field state `wrong`,
   the backend returns it as `warnings`, `canCreate` only asks for missing required values.
-  A tile whose value gets `wrongKind` shows `mdi-alert-outline` before its line (`TileNote.icon`),
+  A tile whose value has a problem (`wrongKind` and every other code of `blueprints.fill.problems`) shows `mdi-alert-outline` before its line (`TileNote.icon`),
   the line in `--warn` and a `--warn` frame; the accent frame of a marked tile wins, sign and line stay.
   **The members' classes are as fresh as the entity list**, and three things read it again for
   them: saving a group's settings in HomeAce (`groupDraftsStore.sendEdit`, once HA has them, with
