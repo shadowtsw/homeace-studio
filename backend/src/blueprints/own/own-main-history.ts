@@ -8,6 +8,8 @@ import { copyNameOf, isCopyNameOf } from "../repositories/own-history-files";
 import type { OwnHistoryRepository } from "../repositories/own-history.repository";
 import {
   buildsAgain,
+  byPath,
+  copiesBuiltIn,
   foundCopies,
   isWrongCopyHistory,
   rebuiltHistory,
@@ -88,18 +90,31 @@ async function mayHaveFoundCopies(
   return all.some((item) => isCopyNameOf({ main: history.path, path: item.path }));
 }
 
-/** Histories wrongly begun for found copies, kept aside (silent: only the log names them). */
+/**
+ * Histories wrongly begun for found copies, kept aside (silent: only the log names them). One with
+ * saves of its own (a copy opened and saved in 0.17.0 to 0.17.2) stays where it is, kept but not
+ * reachable: the file is a copy, the lock stays (Fund 118, counter-review finding 5; taking it over
+ * comes with line 0.18). The log says so.
+ */
 async function putAsideCopyHistories(
-  { histories }: MainHistoryDeps,
+  { histories, logger }: MainHistoryDeps,
   copies: readonly FoundCopy[],
 ): Promise<void> {
   for (const copy of copies) {
-    await histories.putAside({
-      domain: copy.domain,
-      path: copy.path,
-      isStale: (history) => isWrongCopyHistory(history, copy.number),
-      why: `begun for a frozen copy of ${copy.mainPath} (version ${copy.number})`,
+    const { domain, path, mainPath, number } = copy;
+    const keptAs = await histories.putAside({
+      domain,
+      path,
+      isStale: (history) => isWrongCopyHistory(history, number),
+      why: `begun for a frozen copy of ${mainPath} (version ${number})`,
     });
+    if (keptAs) continue;
+    const all = await histories.list(domain);
+    if (all.some((item) => item.path === path && item.versions.length > 0)) {
+      logger.warn(
+        `Version file of ${domain}/${path} kept, not reachable: it has saves of its own, but the file is a frozen copy of ${mainPath} (version ${number})`,
+      );
+    }
   }
 }
 
@@ -158,18 +173,20 @@ async function rebuild(
 
 /**
  * The version each found copy holds, without the copy's name and note. One HA or the gate cannot
- * read is left out and named in the log; of two copies of the same number the first path counts.
+ * read is left out and named in the log; of two copies of the same number the first path counts
+ * (`copiesBuiltIn`, as the list marks them).
  */
 async function readCopies(
   { blueprints, logger }: MainHistoryDeps,
   copies: readonly FoundCopy[],
 ): Promise<CopyVersion[]> {
   const read: CopyVersion[] = [];
-  for (const copy of [...copies].sort((a, b) => a.path.localeCompare(b.path))) {
-    const view = await blueprints.read(copy).catch(() => null);
+  const builtIn = new Set(copiesBuiltIn(copies));
+  for (const copy of [...copies].sort(byPath)) {
+    const view = builtIn.has(copy) ? await blueprints.read(copy).catch(() => null) : null;
     const recipe = view?.checked.isOk ? view.checked.recipe : null;
     const texts = recipe ? unfrozenTexts({ ...recipe, number: copy.number }) : null;
-    if (!recipe || !texts || read.some((item) => item.number === copy.number)) {
+    if (!recipe || !texts) {
       logger.warn(`Frozen copy ${copy.domain}/${copy.path} left out of the history built again`);
       continue;
     }

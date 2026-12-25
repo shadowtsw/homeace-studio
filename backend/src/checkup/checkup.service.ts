@@ -55,7 +55,8 @@ export async function olderVersionsOf(
   const older = new Map<string, OlderVersion>();
   const copies = (Object.keys(marks) as BlueprintDomain[]).flatMap((domain) =>
     [...marks[domain]]
-      .filter(([, mark]) => mark.number < mark.latest)
+      // Another app's copy (Fund 118) is no older version of this one: nothing here moves it on
+      .filter(([, mark]) => mark.number < mark.latest && mark.isForeign !== true)
       .map(([path, mark]) => ({ domain, path, mark })),
   );
   const users = await Promise.all(

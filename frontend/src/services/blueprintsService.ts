@@ -9,10 +9,13 @@ import type { ValueProblem } from "@/core/blueprints/form/formModel";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
 import type { OwnSaveAnswer, UpdatePlan, UpdatePlanRow } from "@/types/ownPlan";
+import type { OlderUser, VersionMark } from "@/types/versionMark";
 
 import { apiFetch, apiPost, apiSend } from "./api";
 
 /** Mirrors `backend/src/blueprints/blueprints.model.ts`. */
+
+export type { OlderUser, VersionMark } from "@/types/versionMark";
 
 /** Where a blueprint lies: its domain and its path below `blueprints/<domain>/`. */
 export type BlueprintRef = { domain: BlueprintDomain; path: string };
@@ -30,17 +33,6 @@ export type BlueprintSummary = BlueprintRef & {
   error: string | null;
 };
 
-/** The version of an own blueprint a file holds (E3 b): the newest, or the frozen one of a copy. */
-export type VersionMark = {
-  number: number;
-  /** The newest version of that blueprint. */
-  latest: number;
-  /** Its main file; a copy names the file it was frozen from. */
-  mainPath: string;
-  /** The blueprint's name in its newest version. */
-  name: string;
-};
-
 /** A row of the list: the summary and the automations or scripts made from it. */
 export type BlueprintListRow = BlueprintSummary & {
   users: string[];
@@ -54,7 +46,7 @@ export type BlueprintListRow = BlueprintSummary & {
    * Set by the app on a main file with frozen copies: the users of those, with the version each
    * runs on (`users` then holds them too). The copies get no row of their own.
    */
-  older?: { entityId: string; number: number }[];
+  older?: OlderUser[];
 };
 
 export type CheckedBlueprint =

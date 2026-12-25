@@ -9,7 +9,13 @@ import {
   type OwnHistoryRepository,
 } from "../repositories/own-history.repository";
 import type { BlueprintListRow } from "../blueprints.model";
-import { buildsAgain, foundCopies, type FileRow, type FoundCopy } from "./found-copy";
+import {
+  buildsAgain,
+  copiesBuiltIn,
+  foundCopies,
+  type FileRow,
+  type FoundCopy,
+} from "./found-copy";
 import type { OwnHistoryIndex } from "./own-history";
 
 /**
@@ -24,6 +30,13 @@ export type VersionMark = {
   mainPath: string;
   /** The blueprint's name in its newest version (a copy's own name carries "(Version N)"). */
   name: string;
+  /**
+   * A frozen copy found in HA (Fund 118) that no history here holds and the first look does not
+   * build in: another app's, under a main file with real saves here, or the second of two copies of
+   * one number. Its number is that app's; nothing here moves an automation from it (no history of
+   * this app knows it), so no "Auf Version N umstellen" (counter-review findings 1 and 2).
+   */
+  isForeign?: true;
 };
 
 /**
@@ -51,6 +64,8 @@ export function versionMarks(
       }
     }
   }
+  const onRecord = new Set(marks.keys());
+  const builtIn = new Set(copiesBuiltIn(found));
   for (const copy of found) {
     if (marks.has(copy.path)) continue;
     // A main file with real saves keeps its numbers; one without builds on the highest copy
@@ -63,9 +78,23 @@ export function versionMarks(
       name: copy.mainName,
     };
     marks.set(copy.mainPath, main);
-    marks.set(copy.path, { ...main, number: copy.number });
+    const isForeign = onRecord.has(copy.mainPath)
+      ? !isTakenBySave(copy, main.latest)
+      : !builtIn.has(copy);
+    const mark: VersionMark = { ...main, number: copy.number };
+    if (isForeign) mark.isForeign = true;
+    marks.set(copy.path, mark);
   }
   return marks;
+}
+
+/**
+ * A copy of the newest version on record that no history holds: one HA wrote after it gave no
+ * answer (Fund 85), the next save takes it as that version's copy (`OwnCopiesService.write`). It
+ * holds the newest version, so it is no other app's.
+ */
+function isTakenBySave(copy: FoundCopy, latest: number): boolean {
+  return copy.number === latest;
 }
 
 /**

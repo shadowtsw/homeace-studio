@@ -1350,12 +1350,18 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   removed), `sourceUrl` only http(s) and cut like below, `isOwn` for `homeace/…`, `error` is HA's reason when it cannot
   load the file. A file that is gone but still named by unavailable flows gets a row of its own after
   the others: `isMissing: true`, `name` the file name, `error: null`, `users` those flows. An own
-  file with versions carries `version: { number, latest, mainPath, name }`: the version it holds, the
+  file with versions carries `version: { number, latest, mainPath, name, isForeign? }`: the version it holds, the
   newest, its main file and the blueprint's name; a frozen copy names its main file there (the app
   shows it under that blueprint, not as a row of its own). Frozen copies found by their files without
   a history (Fund 118, e.g. written by the Preview) are marked too, as the first look at their main
-  file will build its history (main file = highest copy + 1); nothing is written. A missing frozen copy carries `copyOf`, its
-  main file, instead (its flows keep that from being deleted, see `DELETE` below).
+  file will have them: a main file without a history (or one begun by itself) gets it built (main
+  file = highest copy + 1); a main file with real saves keeps its numbers, the copies only fold
+  under it. A found copy that no history here holds and the first look does not build in carries
+  `isForeign: true` (under a main file with real saves, or the second of two copies of one number;
+  not a copy of the newest version, which the next save takes, Fund 85): its number is the other
+  app's, and nothing offers to move its automations on. Nothing is written. A missing frozen copy
+  carries `copyOf`, its main file, instead (its flows keep that from being deleted, see `DELETE`
+  below).
 - `GET /api/blueprints/read?domain&path` → `{ summary, checked, fileHash }`: `fileHash` is a hash of the
   file as HA hands it back (null when HomeAce cannot read it; an own blueprint's draft keeps it, see
   `/own/plan`); `checked` is `{ isOk: true, recipe,

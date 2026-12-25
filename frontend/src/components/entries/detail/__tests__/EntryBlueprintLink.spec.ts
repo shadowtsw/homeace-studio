@@ -102,6 +102,21 @@ describe("EntryBlueprintLink: the chip „Aus Blueprint“ in the head of an ent
     );
   });
 
+  it("on another app's copy (Fund 118): its version, never behind, no button", () => {
+    // Stable saved up to version 3, the Preview froze version 2 and 6: no history here knows them
+    for (const number of [2, 6]) {
+      const foreign = { ...versionOf(number, 3), isForeign: true };
+      const wrapper = mountLink([rowWith(foreign, `homeace/bewegungslicht_v${number}.yaml`)]);
+
+      expect(wrapper.get("[data-blueprint-link]").text()).toBe(
+        `Aus Blueprint: Bewegungslicht · Version ${number}`,
+      );
+      expect(wrapper.find(".entry-blueprint-link__newer").exists()).toBe(false);
+      expect(wrapper.find("[data-blueprint-move-one]").exists()).toBe(false);
+      wrapper.unmount();
+    }
+  });
+
   it("while its values are filled in for the newer version: the note, no button", () => {
     const versions = useBlueprintVersionsStore();
     versions.filling = {

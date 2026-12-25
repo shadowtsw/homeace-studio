@@ -1115,7 +1115,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
     `isRebuilt: true`, `fileHash`, the times are those of building, no note, no user. Versions
     without a file of their own (the other app's 1–5) are not known and are not made up. A copy HA
     or the gate cannot read is left out and logged (its number still counts for the main file, as
-    the list marks it); of two copies of one number (`_v6`, `_v6_2`) the first path counts. The
+    the list marks it); of two copies of one number (`_v6`, `_v6_2`) the first path counts, compared
+    as plain text (`copiesBuiltIn`: `_v6.yaml` before `_v6_2.yaml` in every locale; the list marks the
+    other one `isForeign`, see below). The
     tab "Versionen" says so in the style of `trimmed` (`isRebuilt` → `blueprints.versions.rebuilt`,
     owner 25.12.: "Diese Versionsgeschichte wurde aus den Dateien in Home Assistant aufgebaut. Ältere
     Versionen ohne eigene Datei stammen aus einer anderen Installation von HomeAce Studio (z. B.
@@ -1129,7 +1131,26 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
     in the app, owner 25.12.). `isStale` is asked again inside the repository's queue, so two
     looks at once never keep the built history aside. A history with a real save is **never** built
     again; copies it does not know only fold under it with their own number (one truth for all apps:
-    line 0.18). `historyOfFile` takes a history that holds the file as a copy before one of the file
+    line 0.18).
+  - **Another app's copy** (`VersionMark.isForeign`, counter-review findings 1 and 2): a found copy
+    that no history here holds and the first look does not build in: under a main file with real
+    saves, or the second of two copies of one number. Its number is the other app's ("Version 6" next
+    to a blueprint at version 3 here), and no history of this app can move an automation from it
+    (`moveFlow` would answer `400 BLUEPRINT_VERSION_INVALID`). So the head of the automation
+    (`EntryBlueprintLink`) shows its version without "es gibt Version N" and without "Auf Version N
+    umstellen …", "Benutzt von" lists its users under "Auf älteren Versionen" but offers that button
+    only when someone runs on a version this app knows (`BlueprintUsers`, `OlderUser.isForeign` from
+    `foldCopies`), and the check-up leaves it out (`olderVersionsOf`). A copy of the newest version
+    on record is not foreign: HA wrote it after it gave no answer (Fund 85), the next save takes it.
+  - **A copy's history with saves of its own** (counter-review finding 5): someone opened another
+    app's copy in 0.17.0 to 0.17.2 and saved it, so a history at the copy's path has a note or a
+    user. It is never kept aside (`isWrongCopyHistory` only takes untouched ones) and never reached:
+    the file is a found copy, GET and PUT answer 400, the list folds it. Its saves stay in its file in
+    `blueprint-versions/`. Safety before convenience (making it editable would again let it change
+    the other app's automations unseen), so the lock stays; every look at the main file logs
+    `Version file of … kept, not reachable: it has saves of its own, but the file is a frozen copy of
+    … (version N)`. Taking such a history over or merging it comes with line 0.18 (import and export of
+    the history). `historyOfFile` takes a history that holds the file as a copy before one of the file
     itself, so a copy never stands apart again. The list marks all of this before the first look
     (`OwnHistoryIndex.isUntouched`), so "Version 9" shows at once.
   - `isCreated: true` (`create`): made in this app, never begun by itself, so a copy HA wrote
@@ -1978,12 +1999,17 @@ modes, YAML writer output (no raw NEL, LS, PS, C1), actions of a flow, form mode
 `blueprintList.spec.ts`, `components/blueprints/versions/__tests__/VersionTargetDialog.spec.ts`; backend
 `own-blueprints.service.spec.ts` (behind, version marks), `checkup-analysis.spec.ts` (behind),
 `editor.service.spec.ts` (running). Frozen copies found without a history (0.17.3, Fund 118): backend
-`own/found-copy.spec.ts` (`unfrozenTexts` in five languages, `copyNameOf`, finding, marks, what is kept aside,
+`own/found-copy.spec.ts` (`unfrozenTexts` in five languages, `copyNameOf`, finding, marks and `isForeign`, what is kept aside,
 the built history and `isHistoryOf`), `own-blueprints.service.spec.ts` ("frozen copies found without a
 history": building 6, 7, 8 + 9, a copy refused, "Hall light v2" apart, ru and a renamed copy, keeping
-aside, a second look, a history with a real save), `file-own-history.repository.spec.ts` (`putAside`),
+aside, a second look, a history with a real save, another app's copy offers no moving on, two first
+looks at once, `isCreated`, the log line of a copy's history with saves),
+`file-own-history.repository.spec.ts` (`putAside`), `checkup.service.spec.ts` (`olderVersionsOf` leaves
+another app's copy out),
 Fund 85 in `own-unfinished.spec.ts` (a created history is never built again); frontend
-`BlueprintVersionsRebuilt.spec.ts` (the hint), `useFromBlueprint.spec.ts` (no copy in the menu); click case
+`BlueprintVersionsRebuilt.spec.ts` (the hint), `useFromBlueprint.spec.ts` (no copy in the menu),
+`EntryBlueprintLink.spec.ts` and `BlueprintUsersForeign.spec.ts` (no "umstellen" for another app's copy),
+`blueprintList.spec.ts` (`isForeign` in `older`); click case
 181 (internals). Point 6: `slotSteps.spec.ts`,
 `components/blueprints/recipe/__tests__/SlotLane.spec.ts`, `SlotLaneEditing.spec.ts` (moving between
 two steps, a description, kept folds, the event line), `FillYamlField.spec.ts`; backend

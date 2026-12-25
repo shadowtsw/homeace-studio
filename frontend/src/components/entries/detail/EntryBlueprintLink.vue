@@ -64,9 +64,11 @@ const blueprintName = computed(
   () => blueprintVersion.value?.name ?? blueprintRow.value?.name ?? "",
 );
 const linkText = computed(() => t("blueprints.link", { name: blueprintName.value }));
+/** Another app's copy (Fund 118) is never behind here: no history of this app knows it. */
 const isBehind = computed(
   () =>
     blueprintVersion.value !== null &&
+    blueprintVersion.value.isForeign !== true &&
     blueprintVersion.value.number < blueprintVersion.value.latest,
 );
 /** The whole line for the tooltip: a narrow column cuts the name, then "es gibt Version n". */

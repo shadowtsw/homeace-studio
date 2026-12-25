@@ -38,6 +38,7 @@ import { OwnBlueprintsService } from "./own-blueprints.service";
 import { OwnLocksService } from "./own-locks.service";
 import { OwnCopiesService } from "./own-copies.service";
 import { OwnVersionMarksService, withVersionMarks } from "./own-version-marks";
+import { olderVersionsOf } from "../../checkup/checkup.service";
 
 const DOMAIN = "automation" as const;
 const MAIN = "homeace/hall_light.yaml";
@@ -1779,6 +1780,67 @@ describe("frozen copies found without a history (Fund 118)", () => {
       number: 7,
       latest: 1,
       mainPath: MAIN,
+      isForeign: true,
     });
+  });
+
+  it("offers no moving on from another app's copy: head, `behind` and the check-up (finding 1)", async () => {
+    const t = setup();
+    await t.own.create({ recipe: await t.recipe(), note: "Erste Fassung" });
+    const update = { ...ref, stayOn: [], allowDrop: [], language: "de" as const };
+    await t.own.update({ ...update, recipe: await t.version2() });
+    const first = await t.recipe();
+    await write(t, copyOf(1), frozenRecipe({ recipe: first, number: 1, language: "en" }));
+    const entityId = await t.automationOn(copyOf(1));
+
+    const rows = await t.blueprints.list();
+    const marks = await t.marks.marks(rows);
+    const mark = withVersionMarks(rows, marks).find((row) => row.path === copyOf(1))?.version;
+
+    expect(mark).toMatchObject({ number: 1, latest: 2, mainPath: MAIN, isForeign: true });
+    expect(await t.own.behind(ref)).toEqual([]);
+    // Even with HA naming the automation as a user of every file, the check-up offers nothing
+    const older = await olderVersionsOf(marks, () => Promise.resolve([entityId]));
+    expect(older.has(entityId)).toBe(false);
+  });
+
+  it("two first looks at once build one history and keep nothing of it aside", async () => {
+    const t = setup();
+    await filesOfAnother(t);
+    await begun(t, MAIN);
+
+    const [one, two] = await Promise.all([t.own.versions(ref), t.own.versions(ref)]);
+
+    expect(one.versions.map((row) => row.number)).toEqual([6, 7, 8, 9]);
+    expect(two).toEqual(one);
+    expect((await t.histories.list(DOMAIN)).map((item) => item.path)).toEqual([MAIN]);
+    const memory = t.histories as unknown as { aside: Map<string, OwnHistory> };
+    const aside = [...memory.aside.values()];
+    expect(aside.map((item) => [item.path, item.isRebuilt === true])).toEqual([[MAIN, false]]);
+  });
+
+  it("marks a blueprint made here as created: copies found later never build it again", async () => {
+    const t = setup();
+
+    await t.own.create({ recipe: await t.recipe() });
+
+    expect((await t.histories.read(ref))?.isCreated).toBe(true);
+  });
+
+  it("logs a copy's history with saves of its own; it stays, the copy stays locked (finding 5)", async () => {
+    const t = setup();
+    const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    await filesOfAnother(t);
+    await begun(t, copyOf(7), "In 0.17.2 gespeichert");
+
+    await t.own.versions(ref);
+
+    expect(await t.histories.read({ domain: DOMAIN, path: copyOf(7) })).not.toBeNull();
+    expect(warn).toHaveBeenCalledWith(
+      `Version file of automation/${copyOf(7)} kept, not reachable: it has saves of its own, but the file is a frozen copy of ${MAIN} (version 7)`,
+    );
+    await expect(t.own.versions({ domain: DOMAIN, path: copyOf(7) })).rejects.toMatchObject(
+      pathInvalid,
+    );
   });
 });

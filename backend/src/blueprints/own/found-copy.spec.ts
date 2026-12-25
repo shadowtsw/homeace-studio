@@ -2,6 +2,7 @@ import type { Recipe } from "../../core/blueprints/recipe/recipe";
 import { copyNameOf, isCopyNameOf, isHistoryOf } from "../repositories/own-history-files";
 import {
   buildsAgain,
+  copiesBuiltIn,
   foundCopies,
   isWrongCopyHistory,
   rebuiltHistory,
@@ -157,6 +158,65 @@ describe("frozen copies found without a history (Fund 118)", () => {
 
       expect(marks.get(MAIN)?.number).toBe(1);
       expect(marks.get(copyOf(8))).toMatchObject({ number: 8, latest: 1, mainPath: MAIN });
+    });
+
+    it("marks copies a history with real saves does not hold as another app's (finding 1)", () => {
+      // Stable saved up to version 3 (copy 2 on record); the Preview froze 2 and 6 itself
+      const recipe = RECIPE;
+      const saved: OwnHistory = {
+        domain: DOMAIN,
+        path: MAIN,
+        versions: [1, 2, 3].map((number) => ({
+          number,
+          at,
+          note: "gespeichert",
+          recipe,
+          ...(number === 2 ? { copyPath: "homeace/xiaomi_bewegung_v2_2.yaml" } : {}),
+        })),
+      };
+      const found = foundCopies([mainRow, copyRow(2), copyRow(3), copyRow(6)]);
+      const marks = versionMarks([indexOfHistory(saved)], found);
+
+      expect(marks.get("homeace/xiaomi_bewegung_v2_2.yaml")).toEqual({
+        number: 2,
+        latest: 3,
+        mainPath: MAIN,
+        name: RECIPE.name,
+      });
+      expect(marks.get(copyOf(2))).toMatchObject({ number: 2, latest: 3, isForeign: true });
+      expect(marks.get(copyOf(6))).toMatchObject({ number: 6, latest: 3, isForeign: true });
+      // A copy of the newest version is one HA wrote without an answer (Fund 85): the next save
+      // takes it, it holds this app's version 3
+      expect(marks.get(copyOf(3))).toEqual({
+        number: 3,
+        latest: 3,
+        mainPath: MAIN,
+        name: RECIPE.name,
+      });
+      expect(marks.get(MAIN)?.isForeign).toBeUndefined();
+    });
+
+    it("marks the second of two copies of one number as another app's, before and after the first look (finding 2)", () => {
+      const second = { ...copyRow(6), path: "homeace/xiaomi_bewegung_v6_2.yaml" };
+      const found = foundCopies([mainRow, copyRow(6), second, copyRow(7)]);
+      const before = versionMarks([], found);
+      const built = rebuiltHistory({
+        domain: DOMAIN,
+        path: MAIN,
+        copies: [6, 7].map((number) => ({ number, copyPath: copyOf(number), recipe: RECIPE })),
+        main: { number: 8, recipe: RECIPE },
+        at,
+        fileHash: null,
+      });
+      const after = versionMarks([indexOfHistory(built)], found);
+
+      for (const marks of [before, after]) {
+        expect(marks.get(MAIN)).toMatchObject({ number: 8, latest: 8 });
+        expect(marks.get(copyOf(6))?.isForeign).toBeUndefined();
+        expect(marks.get(copyOf(7))?.isForeign).toBeUndefined();
+        expect(marks.get(second.path)).toMatchObject({ number: 6, latest: 8, isForeign: true });
+      }
+      expect(copiesBuiltIn(found).map((copy) => copy.path)).toEqual([copyOf(6), copyOf(7)]);
     });
   });
 

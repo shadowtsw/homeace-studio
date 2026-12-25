@@ -55,6 +55,26 @@ export function foundCopies(rows: readonly FileRow[]): FoundCopy[] {
 }
 
 /**
+ * The found copies of one main file the first look builds in: of two of one number (`_v6` from the
+ * Preview, `_v6_2` from Stable) the first path counts, compared as plain text (`_v6.yaml` before
+ * `_v6_2.yaml`, in every locale). The list marks the other one as another app's (`isForeign`), so
+ * both say the same before and after that look.
+ */
+export function copiesBuiltIn(copies: readonly FoundCopy[]): FoundCopy[] {
+  const first = new Map<number, FoundCopy>();
+  for (const copy of [...copies].sort(byPath)) {
+    if (!first.has(copy.number)) first.set(copy.number, copy);
+  }
+  return [...first.values()];
+}
+
+/** Paths compared as plain text, the same in every locale. */
+export function byPath(a: { path: string }, b: { path: string }): number {
+  if (a.path === b.path) return 0;
+  return a.path < b.path ? -1 : 1;
+}
+
+/**
  * Whether a history is built again from these copies: only one begun by itself, and only when a copy
  * is newer than its one version. A copy of that version itself is one HA wrote after it gave no
  * answer (Fund 85): the next save takes it as that version's copy, nothing is built.
