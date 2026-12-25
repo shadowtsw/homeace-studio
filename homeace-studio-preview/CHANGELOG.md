@@ -3,6 +3,42 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.17.3-preview.1
+
+What is new since 0.17.2.
+
+- Your own blueprint keeps its versions together when you switch between the Preview and the normal app: older versions
+  no longer show as blueprints of their own.
+- A version whose time this app does not know says "Time unknown".
+- "Show on the flow" also marks the blocks a run reached in an automation made from a blueprint.
+- A run made on an older version no longer marks today's blocks, and it says why.
+- When two entities share a name, their entity ID shows beside the name in lists, pickers, the flow and on blueprint
+  tiles.
+- A trigger ID that HomeAce suggested follows the trigger's value, and every "Triggered by" condition follows with it.
+- Saving, renaming, replacing and bringing back say "Running right now" before the click when they would end a run.
+- A group fits a blueprint's input when all its members fit, and a tile whose value does not fit shows a warning.
+- Blueprints have a green of their own on the "From blueprint" chip, in the blueprint list and in the head of a
+  blueprint.
+- Saving your own blueprint without a change says "No change since version N", and saving a new one shows a message.
+- "Duplicate" asks whether unsaved changes go into the copy.
+- The name field offers "Align" when the file still holds an older name, and a card in the check-up aligns them all.
+- "Hide disabled" follows you to your other devices.
+- While you drag, only the place under the pointer shows a sign.
+- The documentation says that the Preview and the normal app each keep their own version history, favorites, notes and
+  folder colors.
+- Clearer wording in English, French, Spanish and Russian.
+- Fixed: automations and scripts disabled in Home Assistant open in the flow and the run history, also from YAML
+  packages.
+- Fixed: values changed in Home Assistant meanwhile are never overwritten unseen when you save an automation made from
+  a blueprint.
+- Fixed: durations in blueprint tiles and timers have the same fields as in the flow.
+- Fixed: more of what Home Assistant would refuse is found before your own blueprint is saved, moved or replaced.
+- Fixed: "Change entity ID" keeps unsaved changes and says when it could not look for every reference.
+- Fixed: "Recently deleted" always brings an automation back and says why it waits.
+- Fixed: while Home Assistant is starting, HomeAce says it was briefly unreachable instead of showing an unexpected
+  error.
+- Fixed: "already exists" no longer flashes while you save a new folder, area or entity ID.
+
 ## 0.17.2-preview.1
 
 What is new since 0.17.1.

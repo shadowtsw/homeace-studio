@@ -49,6 +49,99 @@ export const RELEASES_URL = "https://github.com/shadowtsw/homeace-studio/release
  */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    version: "0.17.3",
+    items: [
+      {
+        icon: "mdi-history",
+        title: {
+          de: "Versionen bleiben beisammen",
+          en: "Versions stay together",
+          fr: "Les versions restent ensemble",
+          es: "Las versiones siguen juntas",
+          ru: "Версии остаются вместе",
+        },
+        text: {
+          de: "Wechselst du zwischen der Preview und der normalen App, stehen ältere Fassungen deiner eigenen Blueprint nicht mehr als eigene Blueprints in der Liste, sondern bei ihr unter „Versionen“. Kennt die App die Zeit einer Version nicht, steht dort „Zeit unbekannt“.",
+          en: "If you switch between the Preview and the normal app, older versions of your own blueprint no longer show as blueprints of their own in the list, but with it under “Versions”. If the app does not know when a version was made, it says “Time unknown”.",
+          fr: "Si vous passez de l'aperçu à l'application normale ou inversement, les anciennes versions de votre propre blueprint n'apparaissent plus comme des blueprints à part dans la liste, mais avec lui sous « Versions ». Si l'application ne connaît pas l'heure d'une version, « Heure inconnue » s'affiche.",
+          es: "Si cambias entre la vista previa y la aplicación normal, las versiones anteriores de tu propio blueprint ya no aparecen como blueprints aparte en la lista, sino con él en «Versiones». Si la aplicación no conoce la hora de una versión, se muestra «Hora desconocida».",
+          ru: "Если вы переключаетесь между превью и обычным приложением, прежние версии вашего собственного проекта больше не стоят в списке отдельными проектами, а находятся при нём в разделе «Версии». Если приложению неизвестно время версии, там написано «Время неизвестно».",
+        },
+        show: "blueprints",
+      },
+      {
+        icon: "mdi-map-marker-path",
+        title: {
+          de: "Durchläufe zeigen die richtigen Bausteine",
+          en: "Runs mark the right blocks",
+          fr: "Les exécutions marquent les bons blocs",
+          es: "Las ejecuciones marcan los bloques correctos",
+          ru: "Запуски отмечают нужные блоки",
+        },
+        text: {
+          de: "„Im Ablauf zeigen“ markiert jetzt auch bei Automationen aus einer Blueprint, welche Bausteine ein Durchlauf erreicht hat. Lief er auf einer älteren Fassung, markiert er keine Bausteine von heute und sagt, warum.",
+          en: "“Show on the flow” now also marks the blocks a run reached in automations made from a blueprint. If the run was made on an older version, it marks none of today's blocks and says why.",
+          fr: "« Afficher sur le déroulement » marque maintenant aussi, dans les automatisations créées à partir d'un blueprint, les blocs atteints par une exécution. Si elle a eu lieu sur une ancienne version, elle ne marque aucun bloc actuel et indique pourquoi.",
+          es: "«Mostrar en el flujo» ahora también marca, en las automatizaciones creadas a partir de un blueprint, los bloques a los que llegó una ejecución. Si se hizo con una versión anterior, no marca ningún bloque actual y dice por qué.",
+          ru: "«Показать в логике» теперь и в автоматизациях из проекта отмечает, до каких блоков дошёл запуск. Если запуск был на прежней версии, он не отмечает сегодняшние блоки и объясняет почему.",
+        },
+      },
+      {
+        icon: "mdi-tag-text-outline",
+        title: {
+          de: "Gleiche Namen, klar unterschieden",
+          en: "Same names, easy to tell apart",
+          fr: "Mêmes noms, faciles à distinguer",
+          es: "Mismos nombres, fáciles de distinguir",
+          ru: "Одинаковые имена легко различить",
+        },
+        text: {
+          de: "Tragen zwei Entitäten denselben Namen, steht ihre Entity-ID daneben: in Listen, Auswahl-Fenstern, im Ablauf und auf den Kacheln einer Blueprint.",
+          en: "When two entities share a name, their entity ID shows beside it: in lists, pickers, the flow and on the tiles of a blueprint.",
+          fr: "Quand deux entités portent le même nom, leur ID d'entité s'affiche à côté : dans les listes, les fenêtres de sélection, le déroulement et sur les tuiles d'un blueprint.",
+          es: "Cuando dos entidades tienen el mismo nombre, su ID de entidad aparece al lado: en las listas, las ventanas de selección, el flujo y en las fichas de un blueprint.",
+          ru: "Если у двух объектов одинаковое имя, рядом стоит их ID объекта: в списках, окнах выбора, в логике и на плитках проекта.",
+        },
+        show: "entities",
+      },
+      {
+        icon: "mdi-identifier",
+        title: {
+          de: "Auslöser-IDs gehen mit",
+          en: "Trigger IDs follow along",
+          fr: "Les ID de déclencheur suivent",
+          es: "Los ID de desencadenante acompañan",
+          ru: "ID триггера идёт следом",
+        },
+        text: {
+          de: "Änderst du den Wert eines Auslösers, folgt die vorgeschlagene ID, und jede Bedingung „Ausgelöst durch“ zieht mit. Bleibt eine ID stehen, steht daneben, warum.",
+          en: "If you change a trigger's value, the suggested ID follows, and every “Triggered by” condition goes along. If an ID stays as it is, it says why.",
+          fr: "Si vous changez la valeur d'un déclencheur, l'ID proposé suit, et chaque condition « Déclenché par » suit aussi. Si un ID reste tel quel, la raison est indiquée à côté.",
+          es: "Si cambias el valor de un desencadenante, el ID propuesto lo sigue, y cada condición «Desencadenado por» lo sigue también. Si un ID se queda como está, se indica por qué.",
+          ru: "Если вы меняете значение триггера, предложенный ID следует за ним, и каждое условие «Сработал триггер» обновляется вместе с ним. Если ID остаётся прежним, рядом написано почему.",
+        },
+      },
+      {
+        icon: "mdi-run-fast",
+        title: {
+          de: "Laufende Durchläufe vorher sehen",
+          en: "See running automations first",
+          fr: "Voir d'abord ce qui est en cours",
+          es: "Ver primero lo que está en marcha",
+          ru: "Сначала видно, что выполняется",
+        },
+        text: {
+          de: "Würde Speichern, Umbenennen, Ersetzen oder Zurückholen einen laufenden Durchlauf abbrechen, steht „Läuft gerade“ schon vor dem Klick da.",
+          en: "If saving, renaming, replacing or bringing back would end a run, “Running right now” shows before you click.",
+          fr: "Si enregistrer, renommer, remplacer ou restaurer devait interrompre une exécution, « En cours » s'affiche avant le clic.",
+          es: "Si guardar, renombrar, reemplazar o recuperar fuera a interrumpir una ejecución, «En marcha» aparece antes del clic.",
+          ru: "Если сохранение, переименование, замена или восстановление прервёт запуск, «Сейчас выполняется» видно ещё до нажатия.",
+        },
+      },
+    ],
+    more: 17,
+  },
+  {
     version: "0.17.2",
     items: [
       {
