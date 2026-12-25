@@ -865,6 +865,15 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   of gets no `wrongKind`; offering, counting and dropping use `entityFits` and leave it out.
   **Saving never depends on fitting** (rule of 21.12.): "does not fit" is the field state `wrong`,
   the backend returns it as `warnings`, `canCreate` only asks for missing required values.
+  **Every warning line on a tile has the triangle** (`mdi-alert-outline` before the line,
+  `TileNote.icon`, the line in `--warn`): a value with a problem (`wrongKind` and every other code
+  of `blueprints.fill.problems`, one source `utils/blueprints/problemNote.ts` for the filling in
+  and an entry's values) and a place that leaves "Wiederholen, solange" without a condition
+  (`RecipeTile.shownNote`, also while looking at or editing an own blueprint). The `--warn` frame
+  comes from the tone `wrong` alone (a value that does not fit), never from the triangle, so the
+  place without a condition gets no frame (counter-review 235, finding 8). The accent frame of a
+  marked tile wins, sign and line stay (`RecipeTileMisfit.spec.ts`). Lines that are no warning
+  ("Vorschlag: …", "aus dem Helfer, gerade …", the author's words) stay grey without a sign.
   **The members' classes are as fresh as the entity list**, and three things read it again for
   them: saving a group's settings in HomeAce (`groupDraftsStore.sendEdit`, once HA has them, with
   or without blueprint values open); the live signal `groups` while blueprint values are open (a

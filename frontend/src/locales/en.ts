@@ -2079,6 +2079,7 @@ const en: MessageSchema = {
       },
       saveNew: "Save to HA",
       savedNew: "Blueprint “{blueprint}” saved. “{name}” keeps running as before.",
+      savedToast: "Blueprint “{blueprint}” saved.",
       adopted: "“{name}” now runs from the blueprint.",
       adopt: {
         automation: "Switch the automation to the blueprint …",

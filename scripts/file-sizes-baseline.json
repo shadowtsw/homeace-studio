@@ -39,7 +39,7 @@
     "frontend/src/components/battery/BatteryRulesPanel.vue": 267,
     "frontend/src/components/blueprints/BlueprintDetail.vue": 472,
     "frontend/src/components/blueprints/BlueprintDetail.vue#style": 196,
-    "frontend/src/components/blueprints/BlueprintFill.vue": 420,
+    "frontend/src/components/blueprints/BlueprintFill.vue": 417,
     "frontend/src/components/blueprints/BlueprintImport.vue": 382,
     "frontend/src/components/blueprints/BlueprintImport.vue#style": 209,
     "frontend/src/components/blueprints/BlueprintShare.vue": 402,

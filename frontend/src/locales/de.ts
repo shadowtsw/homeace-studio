@@ -2115,6 +2115,7 @@ export default {
       },
       saveNew: "In HA speichern",
       savedNew: "Blueprint „{blueprint}“ gespeichert. „{name}“ läuft weiter wie bisher.",
+      savedToast: "Blueprint „{blueprint}“ gespeichert.",
       adopted: "„{name}“ läuft jetzt aus der Blueprint.",
       adopt: {
         automation: "Automation auf die Blueprint umstellen …",

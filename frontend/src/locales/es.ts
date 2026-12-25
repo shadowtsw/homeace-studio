@@ -2099,6 +2099,7 @@ const es: MessageSchema = {
       },
       saveNew: "Guardar en HA",
       savedNew: "Blueprint «{blueprint}» guardado. «{name}» sigue funcionando como antes.",
+      savedToast: "Blueprint «{blueprint}» guardado.",
       adopted: "«{name}» ahora funciona desde el blueprint.",
       adopt: {
         automation: "Cambiar la automatización al blueprint …",
@@ -2420,7 +2421,7 @@ const es: MessageSchema = {
           "Se buscan {word}. Home Assistant no las trata así, pero puedes elegirlas igualmente.",
         // Above the list when a group is offered because of its members (0.17.3)
         groupsFit:
-          "Los grupos aparecen cuando todos sus miembros encajan. Home Assistant no los ofrece aquí.",
+          "Los grupos aparecen cuando todos sus miembros encajan. Home Assistant mismo no los ofrece aquí.",
         // Under "Passt eigentlich nicht" when a group is there because of a member
         groupsMisfit: "Un grupo aparece aquí cuando no todos sus miembros encajan.",
         // Under "Passt eigentlich nicht" when a group is there because nothing is left in it

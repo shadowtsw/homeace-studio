@@ -4,18 +4,17 @@ import { useI18n } from "vue-i18n";
 import type { TileNote, TileTone } from "@/components/blueprints/recipe/RecipeTile.vue";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
-import { FIELD_STATE, VALUE_PROBLEM, type FormField } from "@/core/blueprints/form/formModel";
+import { FIELD_STATE, type FormField } from "@/core/blueprints/form/formModel";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyValue } from "@/core/blueprints/import/tree";
 import { valueText } from "@/utils/blueprints/ingredientText";
+import { problemNote } from "@/utils/blueprints/problemNote";
 
 import { useFillNames } from "./useFillNames";
 import { useThingText } from "./useThingText";
-
-const PROBLEM_CODES: ReadonlySet<string> = new Set(Object.values(VALUE_PROBLEM));
 
 export type ValueTilesOptions = {
   /** The values shown: the draft, else what HA has stored. */
@@ -44,9 +43,7 @@ export function useValueTiles({ values, saved, fieldOf, ingredientOf }: ValueTil
 
   function noteOf(key: string): TileNote | null {
     const problem = fieldOf(key)?.problems[0];
-    if (!problem) return helperNote(key, values.value[key]);
-    const code = PROBLEM_CODES.has(problem.code) ? problem.code : VALUE_PROBLEM.wrongType;
-    return { text: t(`blueprints.fill.problems.${code}`), isWarning: true };
+    return problem ? problemNote(problem.code, t) : helperNote(key, values.value[key]);
   }
 
   function placeText(key: string): string | null {

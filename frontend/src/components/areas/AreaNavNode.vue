@@ -148,7 +148,7 @@ const { isDropOver, zone } = useEntryDropTarget({
   align-items: center;
   gap: 9px;
   min-width: 0;
-  height: 32px;
+  height: 30px;
   padding: 0 8px;
   border: 0;
   background: none;
@@ -210,6 +210,13 @@ const { isDropOver, zone } = useEntryDropTarget({
   outline-offset: -2px;
   background: color-mix(in srgb, var(--accent) var(--drop-here-tint), transparent);
   box-shadow: var(--drop-here-shadow);
+}
+
+/* Same height as a folder row (30 px; the 2 px of air come from the list gap), 38 px on touch */
+@media (pointer: coarse) {
+  .area-node__main {
+    height: 38px;
+  }
 }
 
 .area-node__actions {

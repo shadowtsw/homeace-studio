@@ -2106,6 +2106,7 @@ const ru: MessageSchema = {
       },
       saveNew: "Сохранить в HA",
       savedNew: "Проект «{blueprint}» сохранён. «{name}» работает как раньше.",
+      savedToast: "Проект «{blueprint}» сохранён.",
       adopted: "«{name}» теперь работает из проекта.",
       adopt: {
         automation: "Перевести автоматизацию на проект …",

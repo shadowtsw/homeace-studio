@@ -59,6 +59,7 @@ describe("useValueTiles", () => {
     expect(setup().noteOf("badDuration")).toEqual({
       text: "keine Dauer, die Home Assistant liest, zum Beispiel 0:05:00",
       isWarning: true,
+      icon: "mdi-alert-outline",
     });
   });
 

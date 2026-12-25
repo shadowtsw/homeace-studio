@@ -10,6 +10,7 @@ import de from "@/locales/de";
 import { fetchRunning } from "@/services/blueprintsService";
 import { checkOwnNames } from "@/services/ownNamesService";
 import { useOwnBlueprintStore, type FreshDraft } from "@/stores/ownBlueprintStore";
+import { useToastStore } from "@/stores/toastStore";
 
 import OwnBlueprintNew from "../OwnBlueprintNew.vue";
 
@@ -395,5 +396,33 @@ describe("OwnBlueprintNew: a name HA does not know there, before the first save 
     setUp(fresh("automation"));
     await vi.advanceTimersByTimeAsync(1000);
     expect(namesMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("OwnBlueprintNew: saving a new blueprint also shows a toast, like every other new thing", () => {
+  it("after the save: exactly one toast with the name as plain text", async () => {
+    const wrapper = setUp(fresh("automation", null));
+    const draft = useOwnBlueprintStore().fresh!;
+    draft.recipe = { ...draft.recipe, name: " <b>Abend</b> " };
+    vi.spyOn(useOwnBlueprintStore(), "save").mockResolvedValue(null);
+
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+
+    expect(useToastStore().toasts.map(({ text, tone }) => ({ text, tone }))).toEqual([
+      { text: "Blueprint „<b>Abend</b>“ gespeichert.", tone: "success" },
+    ]);
+  });
+
+  it("a failing save: only the error toast, no success toast", async () => {
+    const wrapper = setUp(fresh("automation", null));
+    vi.spyOn(useOwnBlueprintStore(), "save").mockRejectedValue(new Error("weg"));
+
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+
+    const shown = useToastStore().toasts;
+    expect(shown).toHaveLength(1);
+    expect(shown[0]?.tone).toBe("error");
   });
 });

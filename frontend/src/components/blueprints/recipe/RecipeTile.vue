@@ -38,8 +38,10 @@
         class="recipe-tile__desc"
         :class="{ 'recipe-tile__desc--warn': shownNote.isWarning }"
         :title="shownNote.text"
-        >{{ shownNote.text }}</span
       >
+        <span v-if="shownNote.icon" class="mdi recipe-tile__desc-icon" :class="shownNote.icon" />
+        {{ shownNote.text }}
+      </span>
       <span v-else-if="ingredient.description" class="recipe-tile__desc">{{
         ingredient.description
       }}</span>
@@ -76,7 +78,15 @@ import TileJump from "./TileJump.vue";
 export type TileTone = "missing" | "wrong";
 
 /** A line under the value while filling in, in place of the author's words. */
-export type TileNote = { text: string; isWarning: boolean };
+export type TileNote = {
+  text: string;
+  isWarning: boolean;
+  /**
+   * The warning sign before the line: every warning line has it (a value that does not fit, a
+   * "Wiederholen, solange" without a condition). The frame comes from the tone `wrong` alone.
+   */
+  icon?: string;
+};
 
 /** An icon per field kind, the way the flow view marks values. */
 const FIELD_ICON: Record<string, string> = {
@@ -139,7 +149,11 @@ const shownNote = computed<TileNote | null>(() => {
   if (!recipe || !isEndlessLoopPlace({ recipe, ingredient: props.ingredient, value })) return null;
   // The flow editor's sentence, one source (Session 144 Punkt 8): HA ends the whole run
   const lead = t("blueprints.fill.endlessLoopLead");
-  return { text: t("flow.branch.alwaysWhile", { lead }), isWarning: true };
+  return {
+    text: t("flow.branch.alwaysWhile", { lead }),
+    isWarning: true,
+    icon: "mdi-alert-outline",
+  };
 });
 </script>
 
@@ -193,6 +207,7 @@ const shownNote = computed<TileNote | null>(() => {
   border-color: var(--warn);
 }
 
+/* The mark wins over the warning frame; the sign and the line stay warning-coloured */
 .recipe-tile--marked,
 .recipe-tile--marked:hover {
   border-style: solid;
@@ -227,10 +242,6 @@ const shownNote = computed<TileNote | null>(() => {
   cursor: default;
 }
 
-.recipe-tile__desc--warn {
-  color: var(--warn);
-}
-
 .recipe-tile__desc {
   display: -webkit-box;
   overflow: hidden;
@@ -238,6 +249,15 @@ const shownNote = computed<TileNote | null>(() => {
   font-size: 12px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.recipe-tile__desc--warn {
+  color: var(--warn);
+}
+
+.recipe-tile__desc-icon {
+  margin-right: 3px;
+  vertical-align: -1px;
 }
 /* Narrow: the tile is split, about four fifths tile and a fifth of its own, at least 44 px, a line
    between (a frame, no coloured strip) */
