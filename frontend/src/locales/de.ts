@@ -2537,7 +2537,7 @@ export default {
       restart: "Versionsgeschichte neu beginnen",
       restartTitle: "Versionsgeschichte neu beginnen?",
       restartText:
-        "Die beschädigte Datei bleibt unter neuem Namen daneben liegen, nichts wird gelöscht. Die Blueprint beginnt mit ihrem jetzigen Stand neu. Ältere Versionen mit eigener Datei in Home Assistant zeigt HomeAce weiter, die übrigen nicht mehr. Eingefrorene Kopien und die Automationen darauf laufen weiter.",
+        "Die beschädigte Datei bleibt unter neuem Namen daneben liegen, nichts wird gelöscht. Die Blueprint beginnt mit ihrem jetzigen Stand neu. Ältere Versionen mit eigener Datei in Home Assistant zeigt HomeAce weiter, die übrigen nicht mehr. Die Nummern zählen dann nach der höchsten erhaltenen Version weiter. Eingefrorene Kopien und die Automationen darauf laufen weiter.",
       restartConfirm: "Neu beginnen",
       restarted: "Versionsgeschichte neu begonnen. Die beschädigte Datei liegt daneben.",
       restartedAlready: "Nichts zu tun: Die Versionsgeschichte wurde schon neu begonnen.",

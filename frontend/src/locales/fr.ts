@@ -2554,7 +2554,7 @@ const fr: MessageSchema = {
       restart: "Recommencer l’historique des versions",
       restartTitle: "Recommencer l’historique des versions ?",
       restartText:
-        "Le fichier endommagé reste à côté sous un nouveau nom, rien n’est supprimé. Le blueprint repart de son état actuel. HomeAce continue d’afficher les anciennes versions qui ont leur propre fichier dans Home Assistant, mais plus les autres. Les copies figées et les automatisations qui les utilisent continuent de fonctionner.",
+        "Le fichier endommagé reste à côté sous un nouveau nom, rien n’est supprimé. Le blueprint repart de son état actuel. HomeAce continue d’afficher les anciennes versions qui ont leur propre fichier dans Home Assistant, mais plus les autres. La numérotation reprend alors après la plus haute version conservée. Les copies figées et les automatisations qui les utilisent continuent de fonctionner.",
       restartConfirm: "Recommencer",
       restarted: "Historique des versions recommencé. Le fichier endommagé est conservé à côté.",
       restartedAlready: "Rien à faire : l'historique des versions a déjà été recommencé.",

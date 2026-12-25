@@ -2519,7 +2519,7 @@ const es: MessageSchema = {
       restart: "Empezar de nuevo el historial de versiones",
       restartTitle: "¿Empezar de nuevo el historial de versiones?",
       restartText:
-        "El archivo dañado se queda al lado con un nombre nuevo, no se borra nada. El blueprint empieza de nuevo con su estado actual. HomeAce sigue mostrando las versiones anteriores que tienen archivo propio en Home Assistant, las demás ya no. Las copias congeladas y las automatizaciones que las usan siguen funcionando.",
+        "El archivo dañado se queda al lado con un nombre nuevo, no se borra nada. El blueprint empieza de nuevo con su estado actual. HomeAce sigue mostrando las versiones anteriores que tienen archivo propio en Home Assistant, las demás ya no. La numeración continúa entonces tras la versión más alta conservada. Las copias congeladas y las automatizaciones que las usan siguen funcionando.",
       restartConfirm: "Empezar de nuevo",
       restarted: "Historial de versiones empezado de nuevo. El archivo dañado se guarda al lado.",
       restartedAlready: "Nada que hacer: el historial de versiones ya se empezó de nuevo.",

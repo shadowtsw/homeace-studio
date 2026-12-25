@@ -1287,7 +1287,10 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   can move on): the history is built from them, the main file numbered after the highest copy,
   `isRebuilt`; versions without a file are no longer shown. "Versionsgeschichte neu beginnen?" says
   so (`restartText`: "Die Blueprint beginnt mit ihrem jetzigen Stand neu. Ältere Versionen mit
-  eigener Datei in Home Assistant zeigt HomeAce weiter, die übrigen nicht mehr."), and the hint
+  eigener Datei in Home Assistant zeigt HomeAce weiter, die übrigen nicht mehr. Die Nummern zählen
+  dann nach der höchsten erhaltenen Version weiter.", the last sentence a proposal for the owner,
+  counter-review 235 finding 6: "Bad" at version 10 with a file only for version 3 goes on as
+  version 4), and the hint
   `rebuilt` names "eine neu begonnene Versionsgeschichte" beside another installation. Without
   copies the main file starts as version 1. A frozen copy (`<stem>_v<n>.yaml`, `isCopyNameOf`)
   of a main file whose history cannot be read gets no history of its own meanwhile: it would stand

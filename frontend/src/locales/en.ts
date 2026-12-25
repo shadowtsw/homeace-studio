@@ -2492,7 +2492,7 @@ const en: MessageSchema = {
       restart: "Start version history anew",
       restartTitle: "Start the version history anew?",
       restartText:
-        "The damaged file stays next to it under a new name, nothing is deleted. The blueprint starts anew with its current state. HomeAce keeps showing older versions that have a file of their own in Home Assistant, the others no longer. Frozen copies and the automations on them keep running.",
+        "The damaged file stays next to it under a new name, nothing is deleted. The blueprint starts anew with its current state. HomeAce keeps showing older versions that have a file of their own in Home Assistant, the others no longer. The numbers then go on after the highest version kept. Frozen copies and the automations on them keep running.",
       restartConfirm: "Start anew",
       restarted: "Version history started anew. The damaged file is kept next to it.",
       restartedAlready: "Nothing to do: the version history was already started anew.",
