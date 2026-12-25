@@ -59,13 +59,31 @@ function clipsOfRun() {
   return ofMode.filter((clip) => only.includes(clip.name));
 }
 
+/** How long a clip waits for the tidy-up card: after a restart the demo needs its check first. */
+const HINT_LIMIT_MS = 30_000;
+
+/**
+ * The big tidy-up card would take the eye; folded it is one quiet line. It appears only once the
+ * demo's check has run, which took longer than the 5 s of click() on GitHub's runner (25.12.2026,
+ * Tutorial site for 0.17.3). Still fails when the card never comes, so no clip films it by chance.
+ */
+async function foldCleanupHint(page) {
+  const end = Date.now() + HINT_LIMIT_MS;
+  for (;;) {
+    try {
+      return await click(page, ".cleanup-hint button", "Later");
+    } catch (error) {
+      if (Date.now() > end) throw error;
+    }
+  }
+}
+
 /** One clip: open the app, get to the start unfilmed, film the task, encode it. */
 async function film(page, clip, targets) {
   await open(page, { appUrl, view: clip.view, locale, stored: clip.stored, keepMotion: true });
   const isMouse = await evaluate(page, "matchMedia('(hover: hover) and (pointer: fine)').matches");
   if (!isMouse) throw new Error("The page sees no mouse: the clip would show the touch layout.");
-  // The big tidy-up card would take the eye; folded it is one quiet line.
-  await click(page, ".cleanup-hint button", "Later");
+  await foldCleanupHint(page);
   await clip.prepare(page);
   await evaluate(page, POINTER_SCRIPT);
   const frames = createFilm(page);
