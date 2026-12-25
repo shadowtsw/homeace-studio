@@ -2565,6 +2565,8 @@ const es: MessageSchema = {
         "Al guardar se elimina la versión {numbers}, porque todas las versiones juntas ocupan demasiado. Las versiones en las que funciona una automatización se quedan. | Al guardar se eliminan las versiones {numbers}, porque todas las versiones juntas ocupan demasiado. Las versiones en las que funciona una automatización se quedan.",
       trimmed:
         "Se eliminaron versiones antiguas porque todas juntas ocupaban demasiado. Las versiones en las que funciona una automatización se quedan.",
+      rebuilt:
+        "Este historial de versiones se reconstruyó a partir de los archivos de Home Assistant. Las versiones anteriores sin archivo propio vienen de otra instalación de HomeAce Studio (p. ej., la vista previa) y aquí no se conocen.",
       compare: {
         ingredient: "Ingrediente",
         optional: "Por defecto {fallback}",

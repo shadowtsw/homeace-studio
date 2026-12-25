@@ -2583,6 +2583,8 @@ export default {
         "Beim Speichern fällt Version {numbers} weg, weil alle Versionen zusammen zu groß werden. Versionen, auf denen eine Automation läuft, bleiben. | Beim Speichern fallen die Versionen {numbers} weg, weil alle Versionen zusammen zu groß werden. Versionen, auf denen eine Automation läuft, bleiben.",
       trimmed:
         "Ältere Versionen sind weggefallen, weil alle zusammen zu groß wurden. Versionen, auf denen eine Automation läuft, bleiben.",
+      rebuilt:
+        "Diese Versionsgeschichte wurde aus den Dateien in Home Assistant aufgebaut. Ältere Versionen ohne eigene Datei stammen aus einer anderen Installation von HomeAce Studio (z. B. Preview) und sind hier nicht bekannt.",
       compare: {
         ingredient: "Zutat",
         optional: "Vorgabe {fallback}",

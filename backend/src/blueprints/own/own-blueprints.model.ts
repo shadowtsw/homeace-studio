@@ -32,6 +32,8 @@ export type OwnVersionsView = {
   versions: OwnVersionRow[];
   /** Older versions dropped out because all together grew too large. */
   isTrimmedForSize: boolean;
+  /** Built from the frozen copies in HA (Fund 118): older versions without a file are not known. */
+  isRebuilt: boolean;
   /** The main file as HomeAce wrote it last: what a draft stands on that was just saved. */
   fileHash: string | null;
 };

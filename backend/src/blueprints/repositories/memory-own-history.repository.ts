@@ -6,7 +6,11 @@ import {
   type OwnHistoryIndex,
 } from "../own/own-history";
 import type { BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
-import type { OwnHistoryRepository, UpdateOwnHistoryOptions } from "./own-history.repository";
+import type {
+  OwnHistoryRepository,
+  PutAsideOptions,
+  UpdateOwnHistoryOptions,
+} from "./own-history.repository";
 import type { OwnHistoryKey } from "./own-history-files";
 
 /**
@@ -17,6 +21,8 @@ import type { OwnHistoryKey } from "./own-history-files";
 export class MemoryOwnHistoryRepository implements OwnHistoryRepository {
   /** In the order of their last change, the oldest first. */
   private readonly histories = new Map<string, OwnHistory>();
+  /** Kept aside (Fund 118), never read again; in memory too nothing is deleted by it. */
+  readonly aside = new Map<string, OwnHistory>();
 
   constructor(
     private readonly maxHistories = Number.POSITIVE_INFINITY,
@@ -58,6 +64,16 @@ export class MemoryOwnHistoryRepository implements OwnHistoryRepository {
 
   requireNoBrokenMain(): Promise<void> {
     return Promise.resolve();
+  }
+
+  putAside({ isStale, domain, path }: PutAsideOptions): Promise<string | null> {
+    const key = { domain, path };
+    const history = this.histories.get(keyOf(key));
+    if (!history || !isStale(copy(history))) return Promise.resolve(null);
+    const name = `${keyOf(key)}.orphan-${this.aside.size + 1}`;
+    this.aside.set(name, history);
+    this.histories.delete(keyOf(key));
+    return Promise.resolve(name);
   }
 }
 

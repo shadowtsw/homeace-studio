@@ -30,10 +30,7 @@ export type BlueprintSummary = BlueprintRef & {
   error: string | null;
 };
 
-/**
- * Which version of an own blueprint a file holds (E3 b): the newest for the main file, the frozen
- * one for a copy (`<name>_vN.yaml`).
- */
+/** The version of an own blueprint a file holds (E3 b): the newest, or the frozen one of a copy. */
 export type VersionMark = {
   number: number;
   /** The newest version of that blueprint. */
@@ -249,6 +246,8 @@ export type OwnVersionsView = BlueprintRef & {
   versions: OwnVersionRow[];
   /** Older versions dropped out because all together grew too large. */
   isTrimmedForSize: boolean;
+  /** Built from the frozen copies in HA (Fund 118): older versions without a file are not known. */
+  isRebuilt?: boolean;
 } & OwnFile;
 
 export function fetchOwnVersions(ref: BlueprintRef): Promise<OwnVersionsView> {

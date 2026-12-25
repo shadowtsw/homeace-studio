@@ -29,6 +29,31 @@ export function frozenName({ name, number }: { name: string; number: number }): 
   return name.slice(0, MAX_NAME_LENGTH - suffix.length).trimEnd() + suffix;
 }
 
+/** Name and description of a blueprint, as HA's list and the recipe both have them. */
+export type CopyTexts = { name: string; description: string };
+
+const noteOf = ({
+  language,
+  number,
+  name,
+}: {
+  language: CopyLanguage;
+  number: number;
+  name: string;
+}) => COPY_NOTE[language].replace("{n}", String(number)).replace("{name}", name);
+
+/** Name and description of the frozen copy of version `number`: the note above the description. */
+function frozenTexts({
+  name,
+  description,
+  number,
+  language,
+}: CopyTexts & { number: number; language: CopyLanguage }): CopyTexts {
+  const note = noteOf({ language, number, name });
+  const full = description ? note + PARAGRAPH + description : note;
+  return { name: frozenName({ name, number }), description: full.slice(0, MAX_DESCRIPTION_LENGTH) };
+}
+
 /** The recipe of a frozen copy: same flow and ingredients, own name, the note above the description. */
 export function frozenRecipe({
   recipe,
@@ -39,11 +64,42 @@ export function frozenRecipe({
   number: number;
   language: CopyLanguage;
 }): Recipe {
-  const note = COPY_NOTE[language].replace("{n}", String(number)).replace("{name}", recipe.name);
-  const description = recipe.description ? note + PARAGRAPH + recipe.description : note;
-  return {
-    ...recipe,
-    name: frozenName({ name: recipe.name, number }),
-    description: description.slice(0, MAX_DESCRIPTION_LENGTH),
-  };
+  const { name, description } = recipe;
+  return { ...recipe, ...frozenTexts({ name, description, number, language }) };
+}
+
+/**
+ * The texts the frozen copy of version `number` was made from, when `texts` are exactly such a copy's
+ * (Fund 118): the name ends in " (Version N)", the description starts with the note in one of the
+ * app's languages, and freezing the texts found gives `texts` again, letter for letter. Null for any
+ * other texts: a blueprint the user named "Bad v2", or a copy whose name or note was changed by hand.
+ */
+export function unfrozenTexts({
+  number,
+  ...texts
+}: CopyTexts & { number: number }): CopyTexts | null {
+  const suffix = ` (Version ${number})`;
+  for (const language of COPY_LANGUAGES) {
+    // The name from the note (it holds the whole name, the copy's own name may be cut) or the suffix
+    const names = new Set<string>();
+    if (texts.name.endsWith(suffix)) names.add(texts.name.slice(0, -suffix.length));
+    const [head = "", tail = ""] = noteOf({ language, number, name: "{name}" }).split("{name}");
+    if (tail !== "" && texts.description.startsWith(head)) {
+      let at = texts.description.indexOf(tail, head.length);
+      for (; at >= 0; at = texts.description.indexOf(tail, at + 1)) {
+        names.add(texts.description.slice(head.length, at));
+      }
+    }
+    for (const name of names) {
+      const note = noteOf({ language, number, name });
+      const description = texts.description.startsWith(note + PARAGRAPH)
+        ? texts.description.slice(note.length + PARAGRAPH.length)
+        : "";
+      const again = frozenTexts({ name, description, number, language });
+      if (name !== "" && again.name === texts.name && again.description === texts.description) {
+        return { name, description };
+      }
+    }
+  }
+  return null;
 }

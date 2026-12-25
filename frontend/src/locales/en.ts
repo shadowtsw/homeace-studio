@@ -2536,6 +2536,8 @@ const en: MessageSchema = {
         "Saving drops version {numbers} because all versions together grow too large. Versions an automation runs on stay. | Saving drops versions {numbers} because all versions together grow too large. Versions an automation runs on stay.",
       trimmed:
         "Older versions were dropped because all of them together grew too large. Versions an automation runs on stay.",
+      rebuilt:
+        "This version history was built from the files in Home Assistant. Older versions without a file of their own come from another installation of HomeAce Studio (e.g. the Preview) and are not known here.",
       compare: {
         ingredient: "Ingredient",
         optional: "Default {fallback}",

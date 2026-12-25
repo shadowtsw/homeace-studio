@@ -9,6 +9,7 @@ import {
   type OwnHistoryRepository,
 } from "../repositories/own-history.repository";
 import type { BlueprintListRow } from "../blueprints.model";
+import { buildsAgain, foundCopies, type FileRow, type FoundCopy } from "./found-copy";
 import type { OwnHistoryIndex } from "./own-history";
 
 /**
@@ -25,12 +26,23 @@ export type VersionMark = {
   name: string;
 };
 
-/** Marks of every file the histories know, by path. */
-export function versionMarks(histories: readonly OwnHistoryIndex[]): Map<string, VersionMark> {
+/**
+ * Marks of every file the histories know, by path, and of the frozen copies found without one
+ * (Fund 118), as the next look at their main file will have them (own-main-history.ts): a history
+ * wrongly begun for a copy is kept aside then, one begun by itself is built again from the copies.
+ */
+export function versionMarks(
+  histories: readonly OwnHistoryIndex[],
+  found: readonly FoundCopy[] = [],
+): Map<string, VersionMark> {
   const marks = new Map<string, VersionMark>();
+  const foundPaths = new Set(found.map((copy) => copy.path));
   for (const history of histories) {
     const latest = history.versions.at(-1);
-    if (!latest) continue;
+    if (!latest || foundPaths.has(history.path)) continue;
+    const copies = found.filter((copy) => copy.mainPath === history.path);
+    const isUntouched = history.isUntouched === true;
+    if (buildsAgain({ isUntouched, latest: latest.number, copies })) continue;
     const base = { latest: latest.number, mainPath: history.path, name: history.name };
     marks.set(history.path, { ...base, number: latest.number });
     for (const version of history.versions) {
@@ -38,6 +50,20 @@ export function versionMarks(histories: readonly OwnHistoryIndex[]): Map<string,
         marks.set(version.copyPath, { ...base, number: version.number });
       }
     }
+  }
+  for (const copy of found) {
+    if (marks.has(copy.path)) continue;
+    // A main file with real saves keeps its numbers; one without builds on the highest copy
+    const of = found.filter((item) => item.mainPath === copy.mainPath);
+    const newest = Math.max(...of.map((item) => item.number)) + 1;
+    const main = marks.get(copy.mainPath) ?? {
+      number: newest,
+      latest: newest,
+      mainPath: copy.mainPath,
+      name: copy.mainName,
+    };
+    marks.set(copy.mainPath, main);
+    marks.set(copy.path, { ...main, number: copy.number });
   }
   return marks;
 }
@@ -59,16 +85,26 @@ export function withVersionMarks(
   });
 }
 
-/** The version marks of both domains; read only, nothing is written. */
+/**
+ * The version marks of both domains; read only, nothing is written. With the list's `rows`, frozen
+ * copies no history knows are marked too (Fund 118).
+ */
 @Injectable()
 export class OwnVersionMarksService {
   constructor(@Inject(OWN_HISTORY_REPOSITORY) private readonly histories: OwnHistoryRepository) {}
 
-  async marks(): Promise<Record<BlueprintDomain, Map<string, VersionMark>>> {
+  async marks(
+    rows: readonly FileRow[] = [],
+  ): Promise<Record<BlueprintDomain, Map<string, VersionMark>>> {
     const [automation, script] = await Promise.all([
       this.histories.list(BLUEPRINT_DOMAIN.automation),
       this.histories.list(BLUEPRINT_DOMAIN.script),
     ]);
-    return { automation: versionMarks(automation), script: versionMarks(script) };
+    const found = (domain: BlueprintDomain) =>
+      foundCopies(rows.filter((row) => row.domain === domain));
+    return {
+      automation: versionMarks(automation, found(BLUEPRINT_DOMAIN.automation)),
+      script: versionMarks(script, found(BLUEPRINT_DOMAIN.script)),
+    };
   }
 }

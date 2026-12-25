@@ -2602,6 +2602,8 @@ const fr: MessageSchema = {
         "À l’enregistrement, la version {numbers} disparaît, car toutes les versions ensemble deviennent trop volumineuses. Les versions sur lesquelles tourne une automatisation restent. | À l’enregistrement, les versions {numbers} disparaissent, car toutes les versions ensemble deviennent trop volumineuses. Les versions sur lesquelles tourne une automatisation restent.",
       trimmed:
         "Des versions plus anciennes ont disparu, car toutes ensemble devenaient trop volumineuses. Les versions sur lesquelles tourne une automatisation restent.",
+      rebuilt:
+        "Cet historique des versions a été reconstitué à partir des fichiers dans Home Assistant. Les versions plus anciennes sans fichier propre proviennent d’une autre installation de HomeAce Studio (p. ex. l’aperçu) et ne sont pas connues ici.",
       compare: {
         ingredient: "Ingrédient",
         optional: "Par défaut {fallback}",

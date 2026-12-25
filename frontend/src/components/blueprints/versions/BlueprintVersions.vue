@@ -21,6 +21,13 @@
           data-blueprint-trimmed
           >{{ t("blueprints.versions.trimmed") }}</small
         >
+        <!-- Built from the files in HA: versions of another installation are not known (Fund 118) -->
+        <small
+          v-if="read.view.isRebuilt"
+          class="blueprint-versions__trimmed"
+          data-blueprint-rebuilt
+          >{{ t("blueprints.versions.rebuilt") }}</small
+        >
         <!-- Changed outside HomeAce: the file is "jetzt", not the newest version (Fund 96) -->
         <small v-if="isChangedOutside" class="blueprint-versions__trimmed" data-blueprint-outside>{{
           t("blueprints.versions.changedOutside")

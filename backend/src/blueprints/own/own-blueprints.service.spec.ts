@@ -30,7 +30,8 @@ import { DisabledFlowFiles } from "../../editor/disabled-flow-files";
 import { disabledFlowsOf } from "../disabled-flows";
 import { STAND_STILL_REASON, type DisabledFlow, type StandStill } from "../stand-still";
 import type { BlueprintStandStillService } from "../stand-still.service";
-import { MAX_OWN_VERSIONS } from "./own-history";
+import { frozenRecipe, type CopyLanguage } from "./frozen-copy";
+import { MAX_OWN_VERSIONS, type OwnHistory } from "./own-history";
 import { OwnHistoryBrokenError } from "./own-history-broken.error";
 import { OwnAsksService } from "./own-asks.service";
 import { OwnBlueprintsService } from "./own-blueprints.service";
@@ -217,6 +218,7 @@ function setup(maxLength?: number) {
     flows,
     marks,
     blueprints,
+    checker,
     versions,
     recipe,
     version2,
@@ -1538,6 +1540,245 @@ describe("OwnBlueprintsService", () => {
       entityId,
       number: 2,
       values: { ...VALUES, [slot.key]: [{ delay: 1, alias: "Kurz" }] },
+    });
+  });
+});
+
+describe("frozen copies found without a history (Fund 118)", () => {
+  const copyOf = (number: number) => `homeace/hall_light_v${number}.yaml`;
+  const ref = { domain: DOMAIN, path: MAIN };
+  const pathInvalid = { response: { message: "BLUEPRINT_PATH_INVALID" } };
+
+  type Setup = ReturnType<typeof setup>;
+
+  /** A blueprint file written past HomeAce's history, as another installation of HomeAce did. */
+  async function write(t: Setup, path: string, recipe: Recipe): Promise<void> {
+    const checked = await t.checker.check({ recipe });
+    if (!checked.isOk) throw new Error(`${path} refused`);
+    await t.blueprints.save({ domain: DOMAIN, path, yaml: checked.yaml, allowOverride: true });
+  }
+
+  /** What the Preview left in HA's shared folder: the main file and frozen copies, no history here. */
+  async function filesOfAnother(
+    t: Setup,
+    numbers = [6, 7, 8],
+    language: CopyLanguage = "de",
+  ): Promise<void> {
+    const first = await t.recipe();
+    await write(t, MAIN, { ...first, description: "Neueste" });
+    for (const number of numbers) {
+      const recipe = { ...first, description: `Stand ${number}` };
+      await write(t, copyOf(number), frozenRecipe({ recipe, number, language }));
+    }
+  }
+
+  /** A history as 0.17.0 to 0.17.2 began it at the first look at a file. */
+  async function begun(t: Setup, path: string, note = ""): Promise<void> {
+    const view = await t.blueprints.read({ domain: DOMAIN, path });
+    if (!view.checked.isOk) throw new Error(`${path} refused`);
+    const { recipe } = view.checked;
+    const at = "2026-12-24T22:57:00.000Z";
+    await t.histories.update({
+      domain: DOMAIN,
+      path,
+      change: (history): OwnHistory => ({
+        ...history,
+        versions: [{ number: 1, at, note, recipe }],
+      }),
+    });
+  }
+
+  it("builds the first history from the copies: 6, 7, 8 and the main file as 9 (test 1)", async () => {
+    const t = setup();
+    await filesOfAnother(t);
+    // The list marks it like that before anything is written: one row, the copies under it
+    const rows = await t.blueprints.list();
+    const marked = withVersionMarks(rows, await t.marks.marks(rows));
+    const markOf = (path: string) => marked.find((row) => row.path === path)?.version;
+    expect(markOf(MAIN)).toEqual({ number: 9, latest: 9, mainPath: MAIN, name: "Hall light" });
+    expect(markOf(copyOf(6))).toEqual({ number: 6, latest: 9, mainPath: MAIN, name: "Hall light" });
+    expect(await t.histories.list(DOMAIN)).toEqual([]);
+
+    const view = await t.own.versions(ref);
+
+    expect(view.versions.map((row) => [row.number, row.path, row.note])).toEqual([
+      [6, copyOf(6), ""],
+      [7, copyOf(7), ""],
+      [8, copyOf(8), ""],
+      [9, MAIN, ""],
+    ]);
+    expect(view.isRebuilt).toBe(true);
+    const six = await t.own.version({ ...ref, number: 6 });
+    expect([six.name, six.description]).toEqual(["Hall light", "Stand 6"]);
+    expect((await t.histories.list(DOMAIN)).map((item) => item.path)).toEqual([MAIN]);
+    const after = withVersionMarks(rows, await t.marks.marks(rows));
+    expect(after.map((row) => row.version)).toEqual(marked.map((row) => row.version));
+
+    // An automation on a copy can move forward; the next save goes on at 10, still built
+    const entityId = await t.automationOn(copyOf(6));
+    expect((await t.own.behind(ref)).map((row) => [row.entityId, row.number])).toEqual([
+      [entityId, 6],
+    ]);
+    const update = { ...ref, stayOn: [], allowDrop: [], language: "de" as const };
+    const saved = await t.own.update({ ...update, recipe: await t.version2() });
+    expect([saved.versions.at(-1)?.number, saved.isRebuilt]).toEqual([10, true]);
+  });
+
+  it("never begins a history for a found copy and refuses to save it as a main file (test 2)", async () => {
+    const t = setup();
+    await filesOfAnother(t);
+    const copy = { domain: DOMAIN, path: copyOf(6) };
+    const update = { ...copy, stayOn: [], allowDrop: [], language: "de" as const };
+
+    await expect(t.own.versions(copy)).rejects.toMatchObject(pathInvalid);
+    await expect(t.own.version({ ...copy, number: 1 })).rejects.toMatchObject(pathInvalid);
+    await expect(t.own.update({ ...update, recipe: await t.recipe() })).rejects.toMatchObject(
+      pathInvalid,
+    );
+
+    expect(await t.histories.list(DOMAIN)).toEqual([]);
+    const view = await t.blueprints.read(copy);
+    expect(view.checked.isOk && view.checked.recipe.description).toMatch(/^Version 6 von/);
+  });
+
+  it("leaves a blueprint the user named „Hall light v2“ one of its own (test 3)", async () => {
+    const t = setup();
+    await t.own.create({ recipe: await t.recipe() });
+    const named = await t.own.create({ recipe: { ...(await t.recipe()), name: "Hall light v2" } });
+    expect(named.path).toBe("homeace/hall_light_v2.yaml");
+
+    const own = await t.own.versions({ domain: DOMAIN, path: named.path });
+    const main = await t.own.versions(ref);
+
+    expect([own.versions.length, own.isRebuilt]).toEqual([1, false]);
+    expect(main.versions.map((row) => row.number)).toEqual([1]);
+    const rows = await t.blueprints.list();
+    const marked = withVersionMarks(rows, await t.marks.marks(rows));
+    expect(marked.find((row) => row.path === named.path)?.version?.mainPath).toBe(named.path);
+  });
+
+  it("finds a copy written in another language; one renamed by hand stays apart (test 4)", async () => {
+    const t = setup();
+    await filesOfAnother(t, [3], "ru");
+    const first = await t.recipe();
+    const renamed = frozenRecipe({ recipe: first, number: 4, language: "de" });
+    await write(t, copyOf(4), { ...renamed, name: "Hall light alt" });
+
+    const view = await t.own.versions(ref);
+
+    expect(view.versions.map((row) => [row.number, row.path])).toEqual([
+      [3, copyOf(3)],
+      [4, MAIN],
+    ]);
+    const apart = await t.own.versions({ domain: DOMAIN, path: copyOf(4) });
+    expect(apart.versions.map((row) => row.path)).toEqual([copyOf(4)]);
+  });
+
+  it("keeps a history wrongly begun for a copy aside, never one with a note (test 5)", async () => {
+    const t = setup();
+    await filesOfAnother(t);
+    await begun(t, copyOf(6));
+    await begun(t, copyOf(7), "Meine Notiz");
+
+    const view = await t.own.versions(ref);
+
+    expect(await t.histories.read({ domain: DOMAIN, path: copyOf(6) })).toBeNull();
+    expect(await t.histories.read({ domain: DOMAIN, path: copyOf(7) })).not.toBeNull();
+    const memory = t.histories as unknown as { aside: Map<string, OwnHistory> };
+    expect([...memory.aside.values()].map((item) => item.path)).toEqual([copyOf(6)]);
+    // The one with a note is left as it is; its file is still copy 7 of the blueprint
+    expect(view.versions.map((row) => row.number)).toEqual([6, 7, 8, 9]);
+    await expect(t.own.versions({ domain: DOMAIN, path: copyOf(7) })).rejects.toMatchObject(
+      pathInvalid,
+    );
+    // Opening the copy itself keeps it aside too and still refuses it
+    await begun(t, copyOf(8));
+    await expect(t.own.versions({ domain: DOMAIN, path: copyOf(8) })).rejects.toMatchObject(
+      pathInvalid,
+    );
+  });
+
+  it("builds a history begun by itself again, once; a second look changes nothing (test 6)", async () => {
+    const t = setup();
+    await filesOfAnother(t);
+    await begun(t, MAIN);
+    await begun(t, copyOf(6));
+    await begun(t, copyOf(7));
+    await begun(t, copyOf(8));
+
+    const first = await t.own.versions(ref);
+    const second = await t.own.versions(ref);
+
+    expect(first.versions.map((row) => row.number)).toEqual([6, 7, 8, 9]);
+    expect(second).toEqual(first);
+    const memory = t.histories as unknown as { aside: Map<string, OwnHistory> };
+    expect([...memory.aside.values()].map((item) => item.path).sort()).toEqual([
+      MAIN,
+      copyOf(6),
+      copyOf(7),
+      copyOf(8),
+    ]);
+    expect((await t.histories.list(DOMAIN)).map((item) => item.path)).toEqual([MAIN]);
+  });
+
+  it("deletes the copies found by their files with the main file, refused while one is used", async () => {
+    const t = setup();
+    await filesOfAnother(t);
+    const entityId = await t.automationOn(copyOf(7));
+
+    await expect(t.own.delete(ref)).rejects.toMatchObject({
+      response: { message: "BLUEPRINT_IN_USE" },
+    });
+    expect((await t.blueprints.summaries(DOMAIN)).map((row) => row.path)).toContain(copyOf(7));
+    await t.removeAutomation();
+    expect(entityId).toBeTruthy();
+
+    await t.own.delete(ref);
+
+    const left = (await t.blueprints.summaries(DOMAIN)).map((row) => row.path);
+    expect(left.filter((path) => path.startsWith("homeace/hall_light"))).toEqual([]);
+    expect(await t.histories.list(DOMAIN)).toEqual([]);
+  });
+
+  it("builds nothing from a copy of the one version a begun history has (Fund 85 left it)", async () => {
+    const t = setup();
+    await write(t, MAIN, await t.recipe());
+    await begun(t, MAIN);
+    await write(
+      t,
+      copyOf(1),
+      frozenRecipe({ recipe: await t.recipe(), number: 1, language: "de" }),
+    );
+
+    const view = await t.own.versions(ref);
+
+    expect([view.versions.map((row) => row.number), view.isRebuilt]).toEqual([[1], false]);
+    const rows = await t.blueprints.list();
+    const marked = withVersionMarks(rows, await t.marks.marks(rows));
+    expect(marked.find((row) => row.path === MAIN)?.version?.number).toBe(1);
+    expect(marked.find((row) => row.path === copyOf(1))?.version).toMatchObject({
+      number: 1,
+      mainPath: MAIN,
+    });
+  });
+
+  it("never builds a history with a real save again; the copies only fold under it (test 6)", async () => {
+    const t = setup();
+    await t.own.create({ recipe: await t.recipe(), note: "Erste Fassung" });
+    const first = await t.recipe();
+    for (const number of [6, 7]) {
+      await write(t, copyOf(number), frozenRecipe({ recipe: first, number, language: "en" }));
+    }
+
+    const view = await t.own.versions(ref);
+
+    expect([view.versions.map((row) => row.number), view.isRebuilt]).toEqual([[1], false]);
+    const rows = await t.blueprints.list();
+    const marked = withVersionMarks(rows, await t.marks.marks(rows));
+    expect(marked.find((row) => row.path === copyOf(7))?.version).toMatchObject({
+      number: 7,
+      latest: 1,
+      mainPath: MAIN,
     });
   });
 });

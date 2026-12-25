@@ -33,11 +33,9 @@ export class BlueprintsController {
 
   @Get()
   async list(): Promise<BlueprintListRow[]> {
-    const [rows, marks] = await Promise.all([
-      this.standStill.uncounted().then((still) => this.blueprints.list(still)),
-      this.marks.marks(),
-    ]);
-    return withVersionMarks(rows, marks);
+    const rows = await this.standStill.uncounted().then((still) => this.blueprints.list(still));
+    // The rows too: frozen copies no history knows are found by their files (Fund 118)
+    return withVersionMarks(rows, await this.marks.marks(rows));
   }
 
   /** An installed blueprint as a recipe, or why HomeAce cannot show it as one. */

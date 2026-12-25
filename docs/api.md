@@ -1352,7 +1352,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   the others: `isMissing: true`, `name` the file name, `error: null`, `users` those flows. An own
   file with versions carries `version: { number, latest, mainPath, name }`: the version it holds, the
   newest, its main file and the blueprint's name; a frozen copy names its main file there (the app
-  shows it under that blueprint, not as a row of its own). A missing frozen copy carries `copyOf`, its
+  shows it under that blueprint, not as a row of its own). Frozen copies found by their files without
+  a history (Fund 118, e.g. written by the Preview) are marked too, as the first look at their main
+  file will build its history (main file = highest copy + 1); nothing is written. A missing frozen copy carries `copyOf`, its
   main file, instead (its flows keep that from being deleted, see `DELETE` below).
 - `GET /api/blueprints/read?domain&path` → `{ summary, checked, fileHash }`: `fileHash` is a hash of the
   file as HA hands it back (null when HomeAce cannot read it; an own blueprint's draft keeps it, see
@@ -1502,14 +1504,16 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   (`[{ name, path, kind, fails }]`) never stop saving. Same worker check and bridges as saving
   (`422 BLUEPRINT_REFUSED`); HA silent answers nothing found. Nothing is saved.
 - `GET /api/blueprints/own/versions?domain&path` → `{ domain, path, versions: [{ number, at, note, user?,
-  source?, path, users }], isTrimmedForSize, fileHash }`, oldest first. `fileHash`: the main file as HomeAce
+  source?, path, users }], isTrimmedForSize, isRebuilt, fileHash }`, oldest first. `fileHash`: the main file as HomeAce
   wrote it last, `null` when HA could not hand it back right after (0.17.1); a draft that goes on after
   `PUT` or `POST …/own` stands on it. `source: "outside"` marks the state of a
   main file changed outside HomeAce (kept before the next save); `isTrimmedForSize` is true once
-  older versions dropped out because all together grew too large. `path` is the file in HA that holds the version (the main file for
+  older versions dropped out because all together grew too large; `isRebuilt` is true for a history
+  built from the frozen copies found in HA (0.17.3, Fund 118: another app such as the Preview keeps
+  the older ones). `path` is the file in HA that holds the version (the main file for
   the newest, its frozen copy, or `null`), `users` the entity IDs running on it. An own blueprint made
   elsewhere starts with its content as version 1, **written on this first read** (see the note below). `400 BLUEPRINT_PATH_INVALID` outside `homeace/` or
-  for a frozen copy.
+  for a frozen copy, also one found by its file without a history (Fund 118).
 - `GET /api/blueprints/own/version?domain&path&number` → the recipe of that version (comparing,
   bringing back as a draft). `404 VERSION_NOT_FOUND`.
 - `POST /api/blueprints/own/plan` `{ domain, path, recipe, note?, checkFlows? }` → `{ rows, next, outside, dropping,
@@ -1579,7 +1583,10 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 - **Note: these three GETs can write.** `/own/versions`, `/own/version` and `/own/behind` read the
   version history of an own main file (`requireMainHistory`). An own blueprint without one (made
   outside HomeAce, or before HomeAce kept versions) gets its history file on the first such call,
-  with the current content as version 1; nothing in HA changes. Known and kept on purpose for 0.17
+  with the current content as version 1, or built from its frozen copies found in HA (Fund 118, the
+  main file numbered after the highest copy, `isRebuilt`); a history wrongly begun for a copy, or one
+  begun by itself that copies now belong to, is kept aside as `<name>.orphan-<YYYY-MM-DD>`. Nothing
+  in HA changes. Known and kept on purpose for 0.17
   (review 0.17, point 9b); building it in memory until the first save is a later clean-up.
 - `PUT /api/blueprints/own` `{ domain, path, recipe, note?, stayOn, allowDrop?, allowUnreadable?, language? }` saves the
   next version (`BLUEPRINT_VERSION_SAVED`) → the versions. A main file changed outside HomeAce is
