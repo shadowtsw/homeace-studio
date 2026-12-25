@@ -11,7 +11,7 @@ import type { VersionUser } from "../../versions/versions.model";
 export type OwnVersion = {
   /** Fixed: 1, 2, 3 …; never reused. */
   number: number;
-  /** When it was saved, ISO 8601; with `isTimeUnknown` the moment of building or first look. */
+  /** When it was saved, ISO 8601; with `isTimeUnknown` only when HomeAce took it (the order). */
   at: string;
   /** What changed, in the user's words; plain text. */
   note: string;
@@ -24,9 +24,10 @@ export type OwnVersion = {
   source?: OwnVersionSource;
   /**
    * Taken from a file in HA this app never saw saved: built from frozen copies (`rebuiltHistory`,
-   * Fund 118) or version 1 at the first look at a file without copies (`own-main-history.ts`). When
-   * it was saved is not known (HA's API gives no file dates), so `at` is that moment, kept only for
-   * the order; the tab "Versionen" shows "Zeit unbekannt" (Fund 119). Saves here never set it.
+   * Fund 118), version 1 at the first look at a file without copies (`own-main-history.ts`), or the
+   * state of a file changed outside HomeAce (`source: "outside"`, Fund 96). When it was saved is not
+   * known (HA's API gives no file dates), so `at` is the moment HomeAce took it, kept only for the
+   * order; the tab "Versionen" shows "Zeit unbekannt" (Fund 119). Saves here never set it.
    */
   isTimeUnknown?: true;
 };
@@ -154,7 +155,8 @@ export function addOwnVersion({
   const version: OwnVersion = { number, at, note, recipe };
   if (user) version.user = user;
   if (source) version.source = source;
-  if (isTimeUnknown === true) version.isTimeUnknown = true;
+  // A file changed outside HomeAce: when is not known, only when HomeAce noticed (Fund 96 and 119)
+  if (isTimeUnknown === true || source === OWN_VERSION_SOURCE.outside) version.isTimeUnknown = true;
 
   const versions = [...history.versions, version];
   let dropping = versions.length - MAX_OWN_VERSIONS;

@@ -1517,7 +1517,7 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   older versions dropped out because all together grew too large; `isRebuilt` is true for a history
   built from the frozen copies found in HA (0.17.3, Fund 118: another app such as the Preview keeps
   the older ones); `isTimeUnknown: true` marks a version of such a built history, and version 1 of a
-  file this app sees first without copies (0.17.3, Fund 119):
+  file this app sees first without copies, and a `source: "outside"` version (0.17.3, Fund 119):
   when it was saved is not known to this app (HA gives no file dates), its `at` is the moment of
   building and only keeps the order, the tab "Versionen" shows "Zeit unbekannt"; saves in this app never
   carry it; `foreignCopies` (`[{ number, path }]`, oldest first) are the frozen copies of this

@@ -1198,7 +1198,8 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   keeps a hash of the file as HA hands it back (HA tidies a blueprint when saving, so the recipe
   itself cannot be compared). On `…/own/plan` and `PUT …/own` a different hash means the file was
   changed outside: that state becomes a version of its own first (`source: "outside"`, label
-  "außerhalb von HomeAce"), and automations that stay keep it in their frozen copy. A hint in the
+  "außerhalb von HomeAce"; when it was changed is not known, only when HomeAce noticed, so it carries
+  `isTimeUnknown` like a built version: "Version 5 · Zeit unbekannt", set by `addOwnVersion`, Fund 119), and automations that stay keep it in their frozen copy. A hint in the
   version dialog (or above the save button) says so before saving. Histories from before 0.17.0 have
   no hash and cannot tell. A file changed so that HomeAce cannot read it (HA reports an error or the gate
   refuses it, `mainNow` → `isUnreadable`) cannot be kept as a version: the plan says so, the app shows

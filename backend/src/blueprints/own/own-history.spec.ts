@@ -1,6 +1,7 @@
 import type { Recipe } from "../../core/blueprints/recipe/recipe";
 import {
   MAX_OWN_VERSIONS,
+  OWN_VERSION_SOURCE,
   addOwnVersion,
   addOwnVersionWithin,
   emptyOwnHistory,
@@ -32,6 +33,20 @@ describe("own blueprint history", () => {
     expect(versionOfPath(history, PATH)?.number).toBe(3);
     expect(versionOfPath(history, COPY)?.number).toBe(2);
     expect(versionOfPath(history, "homeace/other.yaml")).toBeNull();
+  });
+
+  it("knows no time for a file seen first or changed outside, only for a save here (Fund 119)", () => {
+    const at = "2026-12-25T12:51:00.000Z";
+    const base = { recipe: RECIPE, note: "", at };
+    const first = addOwnVersion({ ...base, history: historyWith(0), isTimeUnknown: true });
+    const outside = addOwnVersion({ ...base, history: first, source: OWN_VERSION_SOURCE.outside });
+    const saved = addOwnVersion({ ...base, history: outside, note: "Neu" });
+
+    expect(saved.versions.map((item) => [item.number, item.at, item.isTimeUnknown])).toEqual([
+      [1, at, true],
+      [2, at, true],
+      [3, at, undefined],
+    ]);
   });
 
   it("drops the oldest versions over the limit, never one with a frozen copy", () => {

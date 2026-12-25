@@ -1038,6 +1038,8 @@ describe("OwnBlueprintsService", () => {
       [2, frozen, [entityId], "outside"],
       [3, MAIN, [], undefined],
     ]);
+    // When it was changed outside is not known, only when HomeAce noticed (Fund 119)
+    expect(view.versions.map((row) => row.isTimeUnknown === true)).toEqual([false, true, false]);
     expect(await storedPath()).toBe(frozen);
     const copy = await blueprints.read({ domain: DOMAIN, path: frozen });
     const wait = copy.checked.isOk
