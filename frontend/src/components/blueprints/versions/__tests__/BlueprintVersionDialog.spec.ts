@@ -98,3 +98,39 @@ describe("BlueprintVersionDialog: the file changed outside HomeAce (0.17.3, Fund
     expect(restoreButton(wrapper).attributes("disabled")).toBeDefined();
   });
 });
+
+describe("BlueprintVersionDialog: a version whose time is not known (0.17.3, Fund 119)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  /** Version 1 built from a file in HA, version 2 saved in this app. */
+  function setupBuilt(number: number) {
+    vi.mocked(fetchOwnVersion).mockImplementation((_ref, wanted) =>
+      Promise.resolve(recipe(`00:0${wanted}:00`)),
+    );
+    const built = { ...view, versions: [{ ...row(1), isTimeUnknown: true as const }, row(2)] };
+    return mount(BlueprintVersionDialog, {
+      props: { target, name: "Flur", view: built, number, canRestore: true },
+      global: {
+        plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
+        stubs: { teleport: true },
+      },
+    });
+  }
+
+  it("says „Zeit unbekannt“ in the head and on the left side instead of a time", async () => {
+    const wrapper = setupBuilt(1);
+    await flushPromises();
+
+    expect(wrapper.get(".version-dialog__head p").text()).toBe("Flur · Zeit unbekannt");
+    expect(wrapper.get(".version-dialog__sides > div").text()).toBe("Version 1 · Zeit unbekannt");
+  });
+
+  it("a version saved here keeps its time", async () => {
+    const wrapper = setupBuilt(2);
+    await flushPromises();
+
+    const head = wrapper.get(".version-dialog__head p").text();
+    expect(head).not.toContain("Zeit unbekannt");
+    expect(head).toMatch(/^Flur · .*\d{1,2}:\d{2}/);
+  });
+});

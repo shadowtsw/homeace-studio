@@ -100,7 +100,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Backend: own blueprints, versions, frozen copies, moving forward (B, E3) | `backend/src/blueprints/own/own-blueprints.service.ts`, `own-blueprints.controller.ts` |
 | Backend: version rules (numbers, limit, which file holds which) | `backend/src/blueprints/own/own-history.ts` |
 | Backend: which version a list row's file is (`version` on `GET /api/blueprints`, check-up "behind") | `backend/src/blueprints/own/own-version-marks.ts` |
-| Backend: the history of a main file at the first look; frozen copies found without one (Fund 118) | `backend/src/blueprints/own/own-main-history.ts`, finding them `own/found-copy.ts`, which history a file belongs to `own/history-of-file.ts` |
+| Backend: the history of a main file at the first look; frozen copies found without one (Fund 118) | `backend/src/blueprints/own/own-main-history.ts`, finding them `own/found-copy.ts` (`rebuiltHistory` marks `isTimeUnknown`, Fund 119; the row of the tab `own/own-version-row.ts`), which history a file belongs to `own/history-of-file.ts` |
 | Backend: automations on older versions against the newest (`GET …/own/behind`) | `OwnBlueprintsService.behind` |
 | Backend: which flows run right now (`POST …/flows/running`, HA's `current`, a script `on`) | `EditorService.runningOf` |
 | Backend: name and note of a frozen copy per language, and back (`unfrozenTexts`) | `backend/src/blueprints/own/frozen-copy.ts` |
@@ -168,7 +168,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" with "Rückgängig" (`restoreCopies`) | `stores/blueprintVersionsStore.ts` (its types in `types/blueprintVersions.ts`); the head's line while filling in: `components/blueprints/versions/BlueprintFillingNote.vue` |
 | "Löschen" of a blueprint (R36-12): question, reason before the click, after deleting | `stores/blueprintDeleteStore.ts`, `components/blueprints/BlueprintDeleteDialog.vue` (mounted in `StudioDialogs.vue`), button in `BlueprintDetail.vue`, `blueprintMenuOf` in `composables/contextMenu/useStudioContextMenu.ts` (`CONTEXT_KIND.blueprint` on the rows of `BlueprintList.vue`), `canDeleteBlueprint` / `blockingUsers` in `utils/blueprints/blueprintList.ts`; backend `OwnBlueprintsService.delete` / `restoreCopy` |
 | "Für welche Automationen soll Version N gelten?" (save and move): rows, hints, picks | `components/blueprints/VersionTargetDialog.vue`, `utils/blueprints/versionTargets.ts` (the notices above the save line in `planNotices.ts`); save in `BlueprintDetail.vue` through `composables/blueprints/useOwnSave.ts` (`askSave`), what it changes against the file now (R36-1) in `useFileChanges.ts`, move in `BlueprintMoveDialog.vue` (mounted in `StudioDialogs.vue`). The ticks live in `composables/blueprints/useTargetPicks.ts`. After a save that failed (Home Assistant away, a refusal) the save dialog stays open with its ticks and the note, the message is the error toast, a second click saves again; refused because the file or its users changed since the plan (`changedSincePlan` in `planNotices.ts`), the open dialog reads its rows again and keeps the ticks of every row that is still there (0.17.3; tests `useOwnSaveStaysOpen.spec.ts`, `VersionTargetDialog.spec.ts`) |
-| Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue` (on the shared frame `versions/VersionDialogFrame.vue`; versions read by `useOwnVersionRecipes`), `utils/blueprints/recipeVersionLines.ts`; the restored draft in `ownBlueprintStore.restoreInto`, against a file changed outside in `useOutsideFile` (`outsideFileOf`, also for the tab; Fund 96) |
+| Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue` (on the shared frame `versions/VersionDialogFrame.vue`; versions read by `useOwnVersionRecipes`), `utils/blueprints/recipeVersionLines.ts`; the time of a version or "Zeit unbekannt" (Fund 119) in `useOwnVersionTime`, the row type in `types/ownVersion.ts`; the restored draft in `ownBlueprintStore.restoreInto`, against a file changed outside in `useOutsideFile` (`outsideFileOf`, also for the tab; Fund 96) |
 | Frozen copies folded into their blueprint's row (`older`), `byUser` still per file | `foldCopies` in `utils/blueprints/blueprintList.ts`, `stores/blueprintsStore.ts` (`allRows`, `rows`) |
 | "Aus Blueprint: X · Version 2, es gibt Version 3" (a chip in the blueprint colour) and "Auf Version N umstellen …" in the automation | `components/entries/detail/EntryBlueprintLink.vue` (in `EntryDetailHeader.vue`); the list row's mark and tooltip in `EntryListRowName.vue` |
 | The blueprint colour (0.17.3): where it shows | green like the colour of a kind (`.kind-blueprint`, [themes.md](themes.md)): the chip "Aus Blueprint" in the head of an entry, the symbols of the rows of `BlueprintList` (and the card at the pointer while one is dragged), the symbol tile in the head of `BlueprintDetail` (`BlueprintHeadSymbol`, the tile of every detail head `components/common/HeadSymbol.vue`; the title column beside it keeps 180 px like the head of an entry, so on a narrow screen the buttons go below the name instead of breaking it letter by letter). A blueprint HA cannot load stays red in both. **Not green on purpose** (owner 23.12.): the navigation row "Blueprints" (no fixed row there has a colour), entries made from a blueprint (they keep the colour of their kind, their list mark stays grey), the menu rows "Aus Blueprint …" and the button "Blueprint daraus machen" |
@@ -1121,7 +1121,13 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   - a main file **without a history** gets it **built from its copies**: one version per copy with
     its number, the recipe without the copy's name and note and its `copyPath`; the main file is
     the newest, numbered after the highest copy (`_v6`, `_v7`, `_v8` → 6, 7, 8 and 9, not 1);
-    `isRebuilt: true`, `fileHash`, the times are those of building, no note, no user. Versions
+    `isRebuilt: true`, `fileHash`, no note, no user. When each was saved is not known to this app
+    (HA gives no file dates), so every built version carries `isTimeUnknown: true` (0.17.3, Fund 119,
+    owner 25.12.): its `at` is the moment of building and only keeps the order, the tab "Versionen"
+    and its compare dialog show "Version 6 · Zeit unbekannt" (`blueprints.versions.timeUnknown`,
+    `useOwnVersionTime`), also on the newest with "JETZT"; saves in this app have their real time.
+    The history file takes the flag only as `true` or missing (`isHistoryOf`). Histories built by
+    test builds before Fund 119 have no flag and keep showing the time of building. Versions
     without a file of their own (the other app's 1–5) are not known and are not made up. A copy HA
     or the gate cannot read is left out and logged (its number still counts for the main file, as
     the list marks it); of two copies of one number (`_v6`, `_v6_2`) the first path counts, compared
@@ -2046,7 +2052,7 @@ looks at once, `isCreated`, the log line of a copy's history with saves),
 `file-own-history.repository.spec.ts` (`putAside`), `checkup.service.spec.ts` (`olderVersionsOf` leaves
 another app's copy out),
 Fund 85 in `own-unfinished.spec.ts` (a created history is never built again); frontend
-`BlueprintVersionsRebuilt.spec.ts` (the hint), `useFromBlueprint.spec.ts` (no copy in the menu),
+`BlueprintVersionsRebuilt.spec.ts` (the hint), `BlueprintVersionsTimeUnknown.spec.ts` and `BlueprintVersionDialog.spec.ts` ("Zeit unbekannt", Fund 119; backend: `found-copy.spec.ts` the flag and `isHistoryOf`, `own-blueprints.service.spec.ts` test 1 a later save without it), `useFromBlueprint.spec.ts` (no copy in the menu),
 `EntryBlueprintLink.spec.ts` and `BlueprintUsersForeign.spec.ts` (no "umstellen" for another app's copy),
 `BlueprintVersionsForeign.spec.ts` (the line of another app's copies),
 `blueprintList.spec.ts` (`isForeign` in `older`); click case

@@ -2519,6 +2519,7 @@ const ru: MessageSchema = {
     },
     versions: {
       number: "Версия {number}",
+      timeUnknown: "время неизвестно",
       title: "Версии",
       keepNote:
         "Версии, на которых работает автоматизация, хранятся всегда; из остальных — последние {max}.",

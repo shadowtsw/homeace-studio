@@ -9,6 +9,7 @@ import type { ValueProblem } from "@/core/blueprints/form/formModel";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
 import type { OwnSaveAnswer, UpdatePlan, UpdatePlanRow } from "@/types/ownPlan";
+import type { OwnVersionRow } from "@/types/ownVersion";
 import type { ForeignCopies, OlderUser, VersionMark } from "@/types/versionMark";
 
 import { apiFetch, apiPost, apiSend } from "./api";
@@ -213,21 +214,8 @@ export function saveOwnBlueprint({
   return apiSend<OwnVersionsView & OwnSaveAnswer>({ method: "PUT", path: "/blueprints/own", body });
 }
 
-/** One version as the tab "Versionen" lists it (E3 a). */
-export type OwnVersionRow = {
-  number: number;
-  at: string;
-  /** The save line's words of that save; plain text. */
-  note: string;
-  user?: { id: string; name: string };
-  /** `outside`: the state of a main file changed outside HomeAce, kept before the next save. */
-  source?: typeof OWN_VERSION_SOURCE.outside;
-  /** The file in HA that holds it: the main file for the newest, its frozen copy, or null. */
-  path: string | null;
-  users: string[];
-};
-
-export const OWN_VERSION_SOURCE = { outside: "outside" } as const;
+// One version as the tab "Versionen" lists it (E3 a), in its own file
+export { OWN_VERSION_SOURCE, type OwnVersionRow } from "@/types/ownVersion";
 
 /** The main file as HomeAce wrote it last; null when HA could not hand it back right after. */
 type OwnFile = { fileHash: string | null };

@@ -1510,13 +1510,16 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   (`[{ name, path, kind, fails }]`) never stop saving. Same worker check and bridges as saving
   (`422 BLUEPRINT_REFUSED`); HA silent answers nothing found. Nothing is saved.
 - `GET /api/blueprints/own/versions?domain&path` → `{ domain, path, versions: [{ number, at, note, user?,
-  source?, path, users }], isTrimmedForSize, isRebuilt, foreignCopies, fileHash }`, oldest first. `fileHash`: the main file as HomeAce
+  source?, isTimeUnknown?, path, users }], isTrimmedForSize, isRebuilt, foreignCopies, fileHash }`, oldest first. `fileHash`: the main file as HomeAce
   wrote it last, `null` when HA could not hand it back right after (0.17.1); a draft that goes on after
   `PUT` or `POST …/own` stands on it. `source: "outside"` marks the state of a
   main file changed outside HomeAce (kept before the next save); `isTrimmedForSize` is true once
   older versions dropped out because all together grew too large; `isRebuilt` is true for a history
   built from the frozen copies found in HA (0.17.3, Fund 118: another app such as the Preview keeps
-  the older ones); `foreignCopies` (`[{ number, path }]`, oldest first) are the frozen copies of this
+  the older ones); `isTimeUnknown: true` marks a version of such a built history (0.17.3, Fund 119):
+  when it was saved is not known to this app (HA gives no file dates), its `at` is the moment of
+  building and only keeps the order, the tab "Versionen" shows "Zeit unbekannt"; saves in this app never
+  carry it; `foreignCopies` (`[{ number, path }]`, oldest first) are the frozen copies of this
   blueprint found in HA that its history here does not hold, the ones the list marks `isForeign`
   (another app froze them; read only, the tab "Versionen" names them; one more HA list call, empty
   when HA does not list the files now). `path` is the file in HA that holds the version (the main file for

@@ -40,16 +40,16 @@ export function isHistoryOf(value: unknown, key: OwnHistoryKey | null): value is
   const { domain, path, versions, isRebuilt, isCreated } = value as Record<string, unknown>;
   // Only `true` or missing (Fund 118): built from frozen copies, made in this app
   if ([isRebuilt, isCreated].some((flag) => flag !== undefined && flag !== true)) return false;
-  const isVersions =
-    Array.isArray(versions) &&
-    versions.every(
-      (item: unknown) =>
-        typeof item === "object" &&
-        item !== null &&
-        Number.isInteger((item as Record<string, unknown>).number) &&
-        typeof (item as Record<string, unknown>).recipe === "object",
-    );
+  const isVersions = Array.isArray(versions) && versions.every(isVersionShape);
   return isVersions && (key === null || (domain === key.domain && path === key.path));
+}
+
+/** A version: a whole number, a recipe, `isTimeUnknown` only `true` or missing (Fund 119). */
+function isVersionShape(item: unknown): boolean {
+  if (typeof item !== "object" || item === null) return false;
+  const { number, recipe, isTimeUnknown } = item as Record<string, unknown>;
+  const isFlag = isTimeUnknown === undefined || isTimeUnknown === true;
+  return Number.isInteger(number) && typeof recipe === "object" && isFlag;
 }
 
 /**

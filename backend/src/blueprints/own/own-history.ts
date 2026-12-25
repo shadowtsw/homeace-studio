@@ -11,7 +11,7 @@ import type { VersionUser } from "../../versions/versions.model";
 export type OwnVersion = {
   /** Fixed: 1, 2, 3 …; never reused. */
   number: number;
-  /** When it was saved, ISO 8601. */
+  /** When it was saved, ISO 8601; the moment of building for one with `isTimeUnknown`. */
   at: string;
   /** What changed, in the user's words; plain text. */
   note: string;
@@ -22,6 +22,12 @@ export type OwnVersion = {
   copyPath?: string;
   /** "outside": the main file as found, changed outside HomeAce since the version before. */
   source?: OwnVersionSource;
+  /**
+   * Built from a file in HA (`rebuiltHistory`, Fund 118 and 119): when it was saved is not known to
+   * this app (HA's API gives no file dates), so `at` is the moment of building, kept only for the
+   * order. The tab "Versionen" shows "Zeit unbekannt" instead. Saves in this app never set it.
+   */
+  isTimeUnknown?: true;
 };
 
 export const OWN_VERSION_SOURCE = { outside: "outside" } as const;

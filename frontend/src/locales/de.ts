@@ -2529,6 +2529,8 @@ export default {
     },
     versions: {
       number: "Version {number}",
+      /** A version built from a file in HA: when it was saved is not known (Fund 119). */
+      timeUnknown: "Zeit unbekannt",
       title: "Versionen",
       keepNote:
         "Versionen, auf denen eine Automation läuft, bleiben immer; von den übrigen die letzten {max}.",

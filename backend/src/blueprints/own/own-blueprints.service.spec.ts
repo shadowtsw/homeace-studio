@@ -1609,6 +1609,8 @@ describe("frozen copies found without a history (Fund 118)", () => {
       [9, MAIN, ""],
     ]);
     expect(view.isRebuilt).toBe(true);
+    // When they were saved is not known to this app (Fund 119)
+    expect(view.versions.map((row) => row.isTimeUnknown)).toEqual([true, true, true, true]);
     const six = await t.own.version({ ...ref, number: 6 });
     expect([six.name, six.description]).toEqual(["Hall light", "Stand 6"]);
     expect((await t.histories.list(DOMAIN)).map((item) => item.path)).toEqual([MAIN]);
@@ -1623,6 +1625,15 @@ describe("frozen copies found without a history (Fund 118)", () => {
     const update = { ...ref, stayOn: [], allowDrop: [], language: "de" as const };
     const saved = await t.own.update({ ...update, recipe: await t.version2() });
     expect([saved.versions.at(-1)?.number, saved.isRebuilt]).toEqual([10, true]);
+    // A save in this app has its real time; the built ones keep their mark
+    expect(saved.versions.map((row) => [row.number, row.isTimeUnknown === true])).toEqual([
+      [6, true],
+      [7, true],
+      [8, true],
+      [9, true],
+      [10, false],
+    ]);
+    expect("isTimeUnknown" in (saved.versions.at(-1) ?? {})).toBe(false);
   });
 
   it("never begins a history for a found copy and refuses to save it as a main file (test 2)", async () => {
