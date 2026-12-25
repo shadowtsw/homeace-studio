@@ -124,7 +124,8 @@ async function putAsideCopyHistories(
     });
     if (keptAs) continue;
     const all = await histories.list(domain);
-    if (all.some((item) => item.path === path && item.versions.length > 0)) {
+    // Only one with saves of its own: an untouched one whose recipe lacks the copy's marks has none
+    if (all.some((item) => item.path === path && item.isUntouched !== true)) {
       logger.warn(
         `Version file of ${domain}/${path} kept, not reachable: it has saves of its own, but the file is a frozen copy of ${mainPath} (version ${number})`,
       );

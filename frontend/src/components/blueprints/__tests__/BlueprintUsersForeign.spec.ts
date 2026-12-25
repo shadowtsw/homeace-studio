@@ -32,4 +32,11 @@ describe("BlueprintUsers: „Auf Version N umstellen …“ only where this app 
     expect(wrapper.find("[data-blueprint-user='automation.preview']").exists()).toBe(true);
     expect(wrapper.find("[data-blueprint-move-all]").exists()).toBe(false);
   });
+
+  it("not for a copy of the newest number: it is no older version (counter-review 235, 1)", () => {
+    const wrapper = mountUsers([{ entityId: "automation.rest", number: 3 }]);
+
+    expect(wrapper.find("[data-blueprint-user='automation.rest']").exists()).toBe(true);
+    expect(wrapper.find("[data-blueprint-move-all]").exists()).toBe(false);
+  });
 });

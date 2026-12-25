@@ -1140,9 +1140,15 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
     (`moveFlow` would answer `400 BLUEPRINT_VERSION_INVALID`). So the head of the automation
     (`EntryBlueprintLink`) shows its version without "es gibt Version N" and without "Auf Version N
     umstellen …", "Benutzt von" lists its users under "Auf älteren Versionen" but offers that button
-    only when someone runs on a version this app knows (`BlueprintUsers`, `OlderUser.isForeign` from
-    `foldCopies`), and the check-up leaves it out (`olderVersionsOf`). A copy of the newest version
-    on record is not foreign: HA wrote it after it gave no answer (Fund 85), the next save takes it.
+    only when someone runs on an older version this app knows (`BlueprintUsers`: not `isForeign` and
+    `number < latest`; `OlderUser.isForeign` from `foldCopies`), and the check-up leaves it out
+    (`olderVersionsOf`). A copy of the newest version on record is not foreign: HA wrote it after it
+    gave no answer (Fund 85), the next save takes it. The number alone cannot tell such a rest from
+    another app's copy, so a copy of the newest number is taken for this app's until the next save,
+    also when another app froze it with other content: its head shows "Version 6" without a note and
+    "Benutzt von" offers no button for it; the next save writes its own copy beside it when the
+    content differs (`OwnCopiesService.write`), from then on the other one is foreign (comparing the
+    content at the first look comes later, counter-review 235 finding 2).
     The tab "Versionen" names them, read only and without buttons, in the style of `trimmed`
     (`OwnVersionsView.foreignCopies` from `foreignCopiesOf` / `foreignCopiesFor`, one more HA list
     call per look, none when HA does not list the files; counter-review finding 4):
@@ -1152,8 +1158,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
     `Intl.ListFormat` ("6", "6 und 7", "5, 6 und 7"), each once; the form follows one version or
     several, never the count (in Russian 21 would pick the form of 1).
   - **A copy's history with saves of its own** (counter-review finding 5): someone opened another
-    app's copy in 0.17.0 to 0.17.2 and saved it, so a history at the copy's path has a note or a
-    user. It is never kept aside (`isWrongCopyHistory` only takes untouched ones) and never reached:
+    app's copy in 0.17.0 to 0.17.2 and saved it, so a history at the copy's path is not untouched
+    (`isUntouchedHistory`: a note, a user, more than one version …; only such a one gets the log line
+    below). It is never kept aside (`isWrongCopyHistory` only takes untouched ones) and never reached:
     the file is a found copy, GET and PUT answer 400, the list folds it. Its saves stay in its file in
     `blueprint-versions/`. Safety before convenience (making it editable would again let it change
     the other app's automations unseen), so the lock stays; every look at the main file logs

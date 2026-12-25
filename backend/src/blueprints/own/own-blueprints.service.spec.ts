@@ -1890,4 +1890,25 @@ describe("frozen copies found without a history (Fund 118)", () => {
       pathInvalid,
     );
   });
+
+  it("does not log an untouched history at a copy's path as one with saves of its own", async () => {
+    const t = setup();
+    const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    await filesOfAnother(t);
+    // Untouched, but its recipe lacks the copy's marks, so it is not kept aside either
+    const recipe = await t.recipe();
+    await t.histories.update({
+      domain: DOMAIN,
+      path: copyOf(7),
+      change: (history): OwnHistory => ({
+        ...history,
+        versions: [{ number: 1, at: "2026-12-24T22:57:00.000Z", note: "", recipe }],
+      }),
+    });
+
+    await t.own.versions(ref);
+
+    expect(await t.histories.read({ domain: DOMAIN, path: copyOf(7) })).not.toBeNull();
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining("has saves of its own"));
+  });
 });

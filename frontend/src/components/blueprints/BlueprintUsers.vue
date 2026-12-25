@@ -114,9 +114,13 @@ const rows = computed<UserRow[]>(() => {
 
 /**
  * Someone on an older version that this app knows: only they can move on. Another app's copy
- * (Fund 118) has no history here, so "Auf Version N umstellen …" would lead nowhere.
+ * (Fund 118) has no history here, and a copy of the newest number (a rest, or another app's taken
+ * for this app's until the next save) is no older version: for them "Auf Version N umstellen …"
+ * would lead nowhere.
  */
-const canMoveOn = computed(() => (props.older ?? []).some((item) => item.isForeign !== true));
+const canMoveOn = computed(() =>
+  (props.older ?? []).some((item) => item.isForeign !== true && item.number < (props.latest ?? 0)),
+);
 
 /** On the newest first, then "Auf älteren Versionen"; groups without rows left out. */
 const groups = computed(() =>
