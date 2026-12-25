@@ -12,7 +12,6 @@
         'recipe-tile--filling': isFilling,
         'recipe-tile--lifted': isLifted,
         'recipe-tile--has-place': hasPlace,
-        'recipe-tile--misfit': Boolean(shownNote?.icon),
       },
       tone ? `recipe-tile--${tone}` : '',
     ]"
@@ -82,7 +81,10 @@ export type TileTone = "missing" | "wrong";
 export type TileNote = {
   text: string;
   isWarning: boolean;
-  /** A warning sign before the line and a warning frame on the tile (a value that does not fit). */
+  /**
+   * The warning sign before the line: every warning line has it (a value that does not fit, a
+   * "Wiederholen, solange" without a condition). The frame comes from the tone `wrong` alone.
+   */
   icon?: string;
 };
 
@@ -147,7 +149,11 @@ const shownNote = computed<TileNote | null>(() => {
   if (!recipe || !isEndlessLoopPlace({ recipe, ingredient: props.ingredient, value })) return null;
   // The flow editor's sentence, one source (Session 144 Punkt 8): HA ends the whole run
   const lead = t("blueprints.fill.endlessLoopLead");
-  return { text: t("flow.branch.alwaysWhile", { lead }), isWarning: true };
+  return {
+    text: t("flow.branch.alwaysWhile", { lead }),
+    isWarning: true,
+    icon: "mdi-alert-outline",
+  };
 });
 </script>
 
@@ -197,11 +203,6 @@ const shownNote = computed<TileNote | null>(() => {
 }
 
 .recipe-tile--wrong {
-  border-style: solid;
-  border-color: var(--warn);
-}
-
-.recipe-tile--misfit {
   border-style: solid;
   border-color: var(--warn);
 }

@@ -189,7 +189,7 @@ import { useThingText } from "@/composables/blueprints/useThingText";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
-import { buildForm, FIELD_STATE, VALUE_PROBLEM } from "@/core/blueprints/form/formModel";
+import { buildForm, FIELD_STATE } from "@/core/blueprints/form/formModel";
 import { formInputsOf } from "@/core/blueprints/form/prefill";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
@@ -200,6 +200,7 @@ import { useToastStore } from "@/stores/toastStore";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyValue } from "@/core/blueprints/import/tree";
 import { valueText } from "@/utils/blueprints/ingredientText";
+import { problemNote } from "@/utils/blueprints/problemNote";
 import { suggestedText } from "@/utils/blueprints/suggestedText";
 import type { Label } from "@/types/entry";
 import { toggleItem } from "@/utils/list";
@@ -211,7 +212,6 @@ import type { TileNote } from "./recipe/RecipeTile.vue";
 
 /** "Kein Bereich" in the area field (SelectField takes strings). */
 const NONE = "";
-const PROBLEM_CODES: ReadonlySet<string> = new Set(Object.values(VALUE_PROBLEM));
 
 /**
  * A new automation or script from a blueprint (0.17 scene A3, dummy version 74): the cards
@@ -290,15 +290,7 @@ const { required, toneOf } = useFillRequired({
 /** Under the value: why it may not fit, or that HomeAce suggested it. */
 function noteOf(key: string): TileNote | null {
   const problem = fieldOf(key)?.problems[0];
-  if (problem) {
-    const code = PROBLEM_CODES.has(problem.code) ? problem.code : VALUE_PROBLEM.wrongType;
-    // Every problem warns the same way: triangle, warn colour, warn frame
-    return {
-      text: t(`blueprints.fill.problems.${code}`),
-      isWarning: true,
-      icon: "mdi-alert-outline",
-    };
-  }
+  if (problem) return problemNote(problem.code, t);
   if (current.value?.suggested.includes(key)) {
     const areaId = current.value.areaId;
     return { text: suggestedText({ areaId, areas: lookups.areas, t }), isWarning: false };
