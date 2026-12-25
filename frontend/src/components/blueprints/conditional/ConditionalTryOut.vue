@@ -149,18 +149,18 @@ function set(change: Partial<TryOutDemo>): void {
   align-items: center;
   gap: 8px;
   color: var(--fg);
-  font: 700 13px/1.2 var(--font-display);
+  font: 700 var(--font-size-13)/1.2 var(--font-display);
   cursor: pointer;
 }
 
 .conditional-try__icon {
   color: var(--accent);
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .conditional-try__head small {
   color: var(--muted);
-  font: 500 11.5px/1.3 var(--font-body, inherit);
+  font: 500 var(--font-size-11-5)/1.3 var(--font-body, inherit);
 }
 
 .conditional-try__fields {
@@ -173,7 +173,7 @@ function set(change: Partial<TryOutDemo>): void {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .conditional-try__time {
@@ -188,7 +188,7 @@ function set(change: Partial<TryOutDemo>): void {
 
 .conditional-try__none {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .conditional-try__result {
@@ -197,11 +197,11 @@ function set(change: Partial<TryOutDemo>): void {
   align-items: baseline;
   gap: 6px;
   margin: 0;
-  font-size: 15px;
+  font-size: var(--font-size-15);
 }
 
 .conditional-try__result small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 </style>

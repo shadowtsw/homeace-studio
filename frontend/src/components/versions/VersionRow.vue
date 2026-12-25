@@ -131,7 +131,7 @@ const sourceText = computed(() => {
   border-radius: 5px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: var(--font-size-10-5);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -140,7 +140,7 @@ const sourceText = computed(() => {
 .version-row__source,
 .version-row__summary {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .version-row__summary {

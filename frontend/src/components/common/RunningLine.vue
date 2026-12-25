@@ -26,7 +26,7 @@ defineProps<{
   align-items: center;
   margin: 0;
   color: var(--warn);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.4;
 }
 </style>

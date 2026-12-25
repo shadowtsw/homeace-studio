@@ -234,7 +234,7 @@ async function restore(): Promise<void> {
 
 .checkup-card__kicker {
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -242,14 +242,14 @@ async function restore(): Promise<void> {
 
 .checkup-card__head h1 {
   margin: 2px 0 4px;
-  font: 700 24px/1.15 var(--font-display);
+  font: 700 var(--font-size-24)/1.15 var(--font-display);
   letter-spacing: -0.015em;
 }
 
 .checkup-card__head p {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .checkup-card__body {
@@ -297,7 +297,7 @@ async function restore(): Promise<void> {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .checkup-card__main {
@@ -309,7 +309,7 @@ async function restore(): Promise<void> {
 
 .checkup-card__why {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .checkup-card__refs {
@@ -324,7 +324,7 @@ async function restore(): Promise<void> {
   border-radius: 999px;
   background: var(--warn-soft);
   color: var(--warn);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -345,7 +345,7 @@ async function restore(): Promise<void> {
 
 .checkup-card__empty .mdi {
   color: var(--ok);
-  font-size: 20px;
+  font-size: var(--font-size-20);
 }
 
 .checkup-card__hidden {
@@ -355,7 +355,7 @@ async function restore(): Promise<void> {
   gap: 6px;
   margin: 10px 4px 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 @media (max-width: 820px) {

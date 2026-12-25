@@ -54,10 +54,10 @@ onMounted(() => field.value?.focus());
   min-height: 260px;
   padding: 10px 12px;
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   color: var(--fg);
-  font: 12.5px/1.5 var(--font-mono);
+  font: var(--font-size-12-5)/1.5 var(--font-mono);
   resize: vertical;
 }
 

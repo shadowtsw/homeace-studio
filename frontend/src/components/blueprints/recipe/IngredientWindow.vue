@@ -303,7 +303,7 @@ const { positionStyle } = useAnchoredPlacement({
 /* Lifts off the card: a lighter ground in the dark and the accent frame of its tile (version 71) */
 .ingredient-window {
   position: fixed;
-  z-index: 100;
+  z-index: var(--layer-100);
   display: grid;
   gap: 8px;
   width: 340px;
@@ -333,7 +333,7 @@ const { positionStyle } = useAnchoredPlacement({
 }
 
 .ingredient-window__title {
-  font-size: 15px;
+  font-size: var(--font-size-15);
   font-weight: 700;
 }
 
@@ -342,7 +342,7 @@ const { positionStyle } = useAnchoredPlacement({
   align-items: center;
   gap: 8px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .ingredient-window__badge {
@@ -350,7 +350,7 @@ const { positionStyle } = useAnchoredPlacement({
   border-radius: 999px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
 }
 
@@ -364,7 +364,7 @@ const { positionStyle } = useAnchoredPlacement({
   grid-template-columns: auto 1fr;
   gap: 2px 10px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .ingredient-window__facts dt {
@@ -380,7 +380,7 @@ const { positionStyle } = useAnchoredPlacement({
 .ingredient-window__desc,
 .ingredient-window__why {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   white-space: pre-line;
 }
 
@@ -401,7 +401,7 @@ const { positionStyle } = useAnchoredPlacement({
 .ingredient-window__hint {
   min-height: 1.4em;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .ingredient-window__hint.is-warn {
@@ -411,7 +411,7 @@ const { positionStyle } = useAnchoredPlacement({
 .ingredient-window__key {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .ingredient-window__places {
@@ -421,7 +421,7 @@ const { positionStyle } = useAnchoredPlacement({
   padding-top: 6px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .ingredient-window__places > span {

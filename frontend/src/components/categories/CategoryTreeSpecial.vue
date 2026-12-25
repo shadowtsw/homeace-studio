@@ -43,7 +43,7 @@ defineProps<{
 
 .category-tree__special :deep(.mdi) {
   color: var(--faint);
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .category-tree__special > span:nth-child(2) {

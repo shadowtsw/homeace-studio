@@ -127,7 +127,7 @@ defineExpose({ input });
   overflow: auto;
   list-style: none;
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: var(--shadow);
 }
@@ -135,7 +135,7 @@ defineExpose({ input });
 .text-suggest__list li {
   padding: 5px 10px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   white-space: nowrap;
   cursor: pointer;
 }

@@ -151,7 +151,7 @@ const state = computed((): { text: string; tone: "plain" | "warn" | "err" } | nu
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .dep-use__icon--plain {
@@ -180,7 +180,7 @@ const state = computed((): { text: string; tone: "plain" | "warn" | "err" } | nu
 .dep-use__main small {
   overflow: hidden;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -193,7 +193,7 @@ const state = computed((): { text: string; tone: "plain" | "warn" | "err" } | nu
   background: var(--surface);
   color: var(--muted);
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--font-size-12);
   white-space: nowrap;
 }
 
@@ -211,7 +211,7 @@ const state = computed((): { text: string; tone: "plain" | "warn" | "err" } | nu
   border-radius: 6px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;

@@ -450,7 +450,7 @@ onMounted(() => first.value?.focus());
 .notify-dialog__sub {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 /* A switch in the form: text left, switch right, without the settings window's frame lines */
@@ -467,7 +467,7 @@ onMounted(() => first.value?.focus());
   gap: 6px 8px;
   margin-top: 6px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .notify-form .notify-form__time {
@@ -483,7 +483,7 @@ onMounted(() => first.value?.focus());
   display: block;
   margin-top: 4px;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
 }
 
 .notify-form__note.notify-form__bad {
@@ -499,7 +499,7 @@ onMounted(() => first.value?.focus());
   border-radius: 9px;
   background: var(--warn-soft);
   color: var(--fg);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .notify-form__warn .mdi {
@@ -514,7 +514,7 @@ onMounted(() => first.value?.focus());
 }
 
 .notify-targets {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 /* Same warning frame as .field-input.is-missing in styles/base.css. */
@@ -526,16 +526,16 @@ onMounted(() => first.value?.focus());
   display: grid;
   gap: 6px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--sunken);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .notify-preview__msg {
   display: block;
   padding: 8px 11px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--fg);
   box-shadow: 0 1px 2px rgb(0 0 0 / 8%);

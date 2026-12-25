@@ -134,7 +134,7 @@ function submit(): void {
 .bulk-area__hint,
 .bulk-area__ask small {
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.4;
 }
 
@@ -143,7 +143,7 @@ function submit(): void {
   gap: 8px;
   margin-top: 8px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--warn-soft);
 }
 
@@ -175,7 +175,7 @@ function submit(): void {
   align-items: center;
   gap: 8px;
   padding: 3px 6px;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .bulk-area__name {

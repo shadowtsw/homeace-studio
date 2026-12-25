@@ -68,7 +68,7 @@ function ratioText(ratio: number): string {
   gap: 4px;
   margin: 0;
   padding: 0;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   list-style: none;
 }
 
@@ -80,7 +80,7 @@ function ratioText(ratio: number): string {
 }
 
 .contrast-checks .mdi {
-  font-size: 15px;
+  font-size: var(--font-size-15);
 }
 
 .contrast-checks__text {

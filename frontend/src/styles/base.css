@@ -14,7 +14,7 @@ body,
 body {
   background: var(--bg);
   color: var(--fg);
-  font: 14px/1.45 var(--font-body);
+  font: var(--font-size-14)/1.45 var(--font-body);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
@@ -50,7 +50,7 @@ code,
   background: var(--surface);
   cursor: pointer;
   font-weight: 600;
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
   white-space: nowrap;
   /* Links that look like buttons ("Feedback geben", "Alle Änderungen") are not underlined. */
   text-decoration: none;
@@ -71,7 +71,7 @@ code,
   gap: 2px;
   max-width: 100%;
   padding: 3px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--sunken);
   /* A fine line keeps the track visible where a theme's sunken and surface are close (Fjord) */
   box-shadow: inset 0 0 0 1px var(--line);
@@ -95,11 +95,11 @@ code,
   min-height: 28px;
   padding: 0 10px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -128,7 +128,7 @@ code,
 }
 
 .segmented__item .mdi {
-  font-size: 15px;
+  font-size: var(--font-size-15);
 }
 
 .segmented__count {
@@ -141,7 +141,7 @@ code,
 .btn--sm {
   height: 28px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .btn--primary {
@@ -160,7 +160,7 @@ code,
   background: transparent;
   cursor: pointer;
   color: var(--muted);
-  font-size: 20px;
+  font-size: var(--font-size-20);
 }
 
 .icon-btn:hover {
@@ -178,7 +178,7 @@ code,
   background: none;
   color: var(--accent);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   font-weight: 600;
   cursor: pointer;
 }
@@ -211,7 +211,7 @@ code,
 /* Form fields shared by the dialogs. */
 .field-label {
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .field-input {
@@ -233,7 +233,7 @@ code,
 .field-problem {
   margin: 0;
   color: var(--err);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 /* Required fields (composables/forms/useRequiredFields.ts): "*" at the name like in HA. After a
@@ -309,7 +309,7 @@ body.is-dragging * {
    everything and never in the pointer's way (FlowView, SlotLane; placed in window coordinates). */
 .flow-insert-line {
   position: fixed;
-  z-index: 140;
+  z-index: var(--layer-140);
   height: 3px;
   border-radius: 2px;
   background: var(--accent);
@@ -327,7 +327,7 @@ body.is-dragging * {
 .flow-block__hint {
   margin: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 @media (pointer: coarse) {

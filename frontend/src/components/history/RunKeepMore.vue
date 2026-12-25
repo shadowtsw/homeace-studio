@@ -37,7 +37,7 @@ const { isRunning } = useRunningNote({ entityId: () => props.entityId, isWanted:
   height: 28px;
   margin-top: 6px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .keep-more__running {

@@ -97,7 +97,7 @@ const { t } = useI18n();
   border-radius: 28px;
   background: var(--bg);
   color: var(--fg);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .phone-preview__top {
@@ -108,7 +108,7 @@ const { t } = useI18n();
   border-bottom: 1px solid var(--line);
   background: var(--surface);
   color: var(--muted);
-  font-size: 16px;
+  font-size: var(--font-size-16);
 }
 
 .phone-preview__mark {
@@ -116,10 +116,10 @@ const { t } = useI18n();
   place-items: center;
   width: 24px;
   height: 24px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--fg);
   color: var(--bg);
-  font-size: 14px;
+  font-size: var(--font-size-14);
 }
 
 .phone-preview__space {
@@ -127,7 +127,7 @@ const { t } = useI18n();
 }
 
 .phone-preview__language {
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 700;
 }
 
@@ -151,14 +151,14 @@ const { t } = useI18n();
 
 .phone-preview__head small {
   color: var(--kind-automation);
-  font-size: 10px;
+  font-size: var(--font-size-10);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .phone-preview__head b {
-  font: 700 16px/1.2 var(--font-display);
+  font: 700 var(--font-size-16)/1.2 var(--font-display);
 }
 
 .phone-preview__tabs {
@@ -192,14 +192,14 @@ const { t } = useI18n();
   gap: 6px;
   margin: 0;
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--warn-soft);
   line-height: 1.35;
 }
 
 .phone-preview__note .mdi {
   color: var(--warn);
-  font-size: 15px;
+  font-size: var(--font-size-15);
 }
 
 .phone-preview__section {
@@ -229,7 +229,7 @@ const { t } = useI18n();
   border-radius: 6px;
   background: var(--section-color);
   color: var(--section-on);
-  font-size: 10px;
+  font-size: var(--font-size-10);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;

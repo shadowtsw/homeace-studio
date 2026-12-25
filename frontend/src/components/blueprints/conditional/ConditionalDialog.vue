@@ -248,7 +248,7 @@ function apply(): void {
 .conditional__hint {
   margin: -4px 0 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .conditional__rows {
@@ -300,7 +300,7 @@ function apply(): void {
 
 .conditional__word {
   color: var(--muted);
-  font: 700 11.5px/1.4 var(--font-display);
+  font: 700 var(--font-size-11-5)/1.4 var(--font-display);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }

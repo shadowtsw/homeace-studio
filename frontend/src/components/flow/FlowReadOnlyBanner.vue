@@ -34,9 +34,9 @@ const note = computed(() => {
   margin: 0 0 16px;
   padding: 10px 12px;
   border: 1px dashed var(--line-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 </style>

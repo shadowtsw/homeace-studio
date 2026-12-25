@@ -243,7 +243,7 @@ const reportedText = computed(() => {
   border-radius: 9px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 19px;
+  font-size: var(--font-size-19);
 }
 
 .battery-card__icon--low {
@@ -265,7 +265,7 @@ const reportedText = computed(() => {
 
 .battery-card__name b {
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--font-size-14);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -273,7 +273,7 @@ const reportedText = computed(() => {
 .battery-card__name small {
   overflow: hidden;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -338,7 +338,7 @@ const reportedText = computed(() => {
   border-radius: 999px;
   background: var(--ok-soft);
   color: var(--ok);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 700;
 }
 
@@ -360,7 +360,7 @@ const reportedText = computed(() => {
   gap: 6px 10px;
   padding-left: 46px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .battery-card__alert {
@@ -385,7 +385,7 @@ const reportedText = computed(() => {
   background: var(--surface-2);
   color: var(--fg);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
   cursor: pointer;
 }
@@ -412,7 +412,7 @@ const reportedText = computed(() => {
   background: var(--surface-2);
   color: var(--fg);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   text-align: left;
   cursor: pointer;
 }

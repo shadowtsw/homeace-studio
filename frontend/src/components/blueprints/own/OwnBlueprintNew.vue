@@ -227,7 +227,7 @@ async function save(): Promise<void> {
 .own-new__kicker {
   margin-top: 6px;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -235,7 +235,7 @@ async function save(): Promise<void> {
 
 .own-new__head h1 {
   margin: 2px 0 4px;
-  font: 700 24px/1.15 var(--font-display);
+  font: 700 var(--font-size-24)/1.15 var(--font-display);
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
 }
@@ -243,7 +243,7 @@ async function save(): Promise<void> {
 .own-new__head p {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .own-new__scroll {
@@ -274,13 +274,13 @@ async function save(): Promise<void> {
 
 .own-new__saved > .mdi {
   color: var(--ok);
-  font-size: 20px;
+  font-size: var(--font-size-20);
 }
 
 .own-new__saved-text {
   flex: 1;
   min-width: 200px;
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
 /* Like the running line of the version dialogs: the warn colour, no box of its own */
@@ -290,7 +290,7 @@ async function save(): Promise<void> {
   align-items: center;
   margin: 10px 0 0;
   color: var(--warn);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 @media (max-width: 820px) {

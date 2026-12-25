@@ -129,7 +129,7 @@ function openBlueprint(): void {
   background: var(--kind-blueprint-soft);
   color: var(--kind-blueprint);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;

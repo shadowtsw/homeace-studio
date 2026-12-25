@@ -8,7 +8,7 @@
 .pick-group {
   margin: 12px 6px 4px;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -44,7 +44,7 @@
   border-radius: 8px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .pick-main {
@@ -61,7 +61,7 @@
 
 .pick-sub {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 /* #endregion Row */
 
@@ -73,7 +73,7 @@
   gap: 8px;
   margin: 8px 6px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 /* #endregion Say */
 

@@ -403,7 +403,7 @@ function leave(): void {
 
 .blueprint-import__kicker {
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -411,7 +411,7 @@ function leave(): void {
 
 .blueprint-import__head h1 {
   margin: 1px 0 0;
-  font: 700 26px/1.15 var(--font-display);
+  font: 700 var(--font-size-26)/1.15 var(--font-display);
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
@@ -470,21 +470,21 @@ function leave(): void {
 .blueprint-import__shield {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .blueprint-import__shield {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .blueprint-import__box {
   min-height: 140px;
   resize: vertical;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .blueprint-import__sign {
@@ -510,10 +510,10 @@ function leave(): void {
   margin: 0;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--fg);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 
@@ -547,7 +547,7 @@ function leave(): void {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
 .blueprint-import__does dt {

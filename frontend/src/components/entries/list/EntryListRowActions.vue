@@ -130,7 +130,7 @@ const stateText = computed(() => {
   background: var(--surface);
   color: var(--kind-script);
   cursor: pointer;
-  font-size: 16px;
+  font-size: var(--font-size-16);
 }
 
 .entry-list-row__run:hover {
@@ -142,7 +142,7 @@ const stateText = computed(() => {
   max-width: 35%;
   overflow: hidden;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -159,7 +159,7 @@ const stateText = computed(() => {
   width: 28px;
   height: 28px;
   opacity: 0;
-  font-size: 16px;
+  font-size: var(--font-size-16);
 }
 
 .entry-list-row:hover .entry-list-row__rename,

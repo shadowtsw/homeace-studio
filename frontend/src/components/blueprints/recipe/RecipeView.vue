@@ -397,14 +397,14 @@ provide(SLOT_STEPS, {
   background: none;
   color: var(--fg);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-14);
   font-weight: 700;
   cursor: pointer;
 }
 
 .recipe-view__fold small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 400;
 }
 

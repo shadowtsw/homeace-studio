@@ -135,6 +135,6 @@ function toggle(key: string, isChecked: boolean): void {
 .notify-targets__note {
   margin-left: auto;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
 }
 </style>

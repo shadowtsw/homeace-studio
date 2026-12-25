@@ -167,16 +167,16 @@ function submit(): void {
   gap: 3px;
   padding: 8px 4px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--muted);
   cursor: pointer;
   font: inherit;
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
 }
 
 .area-dialog__icons button .mdi {
-  font-size: 20px;
+  font-size: var(--font-size-20);
 }
 
 .area-dialog__icons button:hover {

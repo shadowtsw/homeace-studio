@@ -86,7 +86,7 @@ const keepText = computed(
 .chip-editor__keep {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   line-height: 1.4;
   text-align: right;
 }
@@ -97,7 +97,7 @@ const keepText = computed(
   margin: 0;
   overflow: auto;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }

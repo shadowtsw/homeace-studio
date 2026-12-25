@@ -350,7 +350,7 @@ function sectionName(key: string): string {
 
 .recipe-card__title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-size-14);
   font-weight: 700;
 }
 
@@ -364,7 +364,7 @@ function sectionName(key: string): string {
 .recipe-card__head small,
 .recipe-card__fold small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .recipe-card__fold {
@@ -378,7 +378,7 @@ function sectionName(key: string): string {
 }
 
 .recipe-card__fold--section {
-  font-size: 13px;
+  font-size: var(--font-size-13);
   font-weight: 600;
 }
 
@@ -396,16 +396,16 @@ function sectionName(key: string): string {
   margin: 0;
   padding: 10px;
   border: 1px dashed var(--line-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 /* While a place is dragged (0.17): fitting groups light up, the others step back */
 .recipe-card__group.is-drop-ok {
   outline: 1px dashed color-mix(in srgb, var(--accent) var(--drop-fit-share), transparent);
   outline-offset: 4px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .recipe-card__group.is-drop-over {
@@ -437,6 +437,6 @@ function sectionName(key: string): string {
 .recipe-card__none {
   margin: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 </style>

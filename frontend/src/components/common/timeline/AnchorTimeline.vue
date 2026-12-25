@@ -215,7 +215,7 @@ defineExpose({ focusItem });
   position: relative;
   height: 16px;
   color: var(--faint);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-variant-numeric: tabular-nums;
 }
 
@@ -235,7 +235,7 @@ defineExpose({ focusItem });
 
 .timeline__day {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 700;
 }
 
@@ -246,7 +246,7 @@ defineExpose({ focusItem });
 .timeline__track {
   position: relative;
   height: var(--timeline-row-height, 40px);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   outline: 2px solid transparent;
   outline-offset: 1px;
   background-color: var(--surface-2);
@@ -295,7 +295,7 @@ defineExpose({ focusItem });
   border-radius: 6px;
   background: var(--tone-soft);
   color: var(--fg);
-  font: 600 11.5px/1 var(--font-body);
+  font: 600 var(--font-size-11-5)/1 var(--font-body);
   white-space: nowrap;
   cursor: grab;
   touch-action: none;
@@ -414,7 +414,7 @@ defineExpose({ focusItem });
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 1000;
+  z-index: var(--layer-1000);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -424,7 +424,7 @@ defineExpose({ focusItem });
   border-radius: 999px;
   background: var(--surface);
   box-shadow: var(--shadow);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
   white-space: nowrap;
   pointer-events: none;

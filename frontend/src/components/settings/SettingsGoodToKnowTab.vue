@@ -110,7 +110,7 @@ watch(
   border-radius: 9px;
   background: none;
   color: var(--fg);
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
   text-align: left;
   cursor: pointer;
 }
@@ -121,7 +121,7 @@ watch(
 
 .good-to-know__topic .mdi {
   color: var(--muted);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .good-to-know__topic--on,
@@ -157,7 +157,7 @@ watch(
 
 .good-to-know__row .mdi {
   color: var(--muted);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .good-to-know__row-title {
@@ -167,6 +167,6 @@ watch(
 
 .good-to-know__row .good-to-know__chevron {
   color: var(--faint);
-  font-size: 20px;
+  font-size: var(--font-size-20);
 }
 </style>

@@ -79,7 +79,7 @@ function pickFolder(path: string): void {
   gap: 6px;
   margin-top: 2px;
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .bundle-row__chip {
@@ -89,7 +89,7 @@ function pickFolder(path: string): void {
   background: transparent;
   color: var(--fg);
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .bundle-row__chip:hover {
@@ -109,11 +109,11 @@ function pickFolder(path: string): void {
   height: 26px;
   padding: 0 9px;
   border: 1px solid var(--line-strong);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
   color: var(--muted);
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .bundle-row__pick-button:hover {

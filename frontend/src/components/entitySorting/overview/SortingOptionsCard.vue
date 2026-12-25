@@ -141,7 +141,7 @@ const rejectedCount = computed(() =>
   gap: 8px;
   margin-top: 6px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .sorting-options__kept {
@@ -151,7 +151,7 @@ const rejectedCount = computed(() =>
   justify-content: space-between;
   gap: 10px;
   padding: 12px 16px;
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
 .sorting-options__kept + .sorting-options__kept {

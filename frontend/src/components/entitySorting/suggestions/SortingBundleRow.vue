@@ -211,14 +211,14 @@ function onKey(event: KeyboardEvent): void {
   border-radius: 6px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
 }
 
 .bundle-row__pill,
 .bundle-row__change {
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -269,13 +269,13 @@ function onKey(event: KeyboardEvent): void {
   border: 1px solid var(--line-strong);
   border-radius: 5px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 600;
 }
 
 .bundle-row__why {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .bundle-row__actions {
@@ -285,7 +285,7 @@ function onKey(event: KeyboardEvent): void {
 .bundle-row__actions .icon-btn {
   width: 30px;
   height: 30px;
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .bundle-row__chevron {

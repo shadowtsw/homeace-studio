@@ -197,7 +197,7 @@ defineExpose({
   background: var(--surface-2);
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 19.5px;
   white-space: pre;
 }

@@ -38,7 +38,7 @@ const layout = useLayoutStore();
   box-shadow: var(--shadow);
   color: var(--muted);
   cursor: pointer;
-  font-size: 18px;
+  font-size: var(--font-size-18);
   /* On the detail side of the line, so it never covers the list's scrollbar. */
   transform: translateX(calc(50% + 2px));
   /* Folded, the splitter takes no pointer events (no resizing); the button stays clickable. */

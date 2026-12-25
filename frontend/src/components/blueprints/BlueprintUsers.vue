@@ -136,7 +136,7 @@ const groups = computed(() =>
 
 .blueprint-users__count {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .blueprint-users__spacer {
@@ -176,7 +176,7 @@ const groups = computed(() =>
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .blueprint-users__main {
@@ -188,7 +188,7 @@ const groups = computed(() =>
 
 .blueprint-users__main small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .blueprint-users__main .blueprint-users__sub--err {
@@ -205,7 +205,7 @@ const groups = computed(() =>
   .blueprint-users__icon {
     width: 26px;
     height: 26px;
-    font-size: 16px;
+    font-size: var(--font-size-16);
   }
 
   .blueprint-users__main {

@@ -60,13 +60,13 @@ const modeOptions = computed<SegmentedOption<string>[]>(() =>
   margin-bottom: 22px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 
 .flow-view__bar-label {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .flow-view__bar-note {
@@ -74,6 +74,6 @@ const modeOptions = computed<SegmentedOption<string>[]>(() =>
   align-items: center;
   gap: 4px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 </style>

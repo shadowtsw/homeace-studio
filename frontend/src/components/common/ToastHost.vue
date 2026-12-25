@@ -72,7 +72,7 @@ const toastStore = useToastStore();
   position: fixed;
   left: 50%;
   bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  z-index: 120;
+  z-index: var(--layer-120);
   display: grid;
   justify-items: center;
   gap: 8px;
@@ -86,11 +86,11 @@ const toastStore = useToastStore();
   align-items: center;
   gap: 10px;
   padding: 10px 8px 10px 16px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--fg);
   color: var(--bg);
   box-shadow: var(--shadow);
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
   animation: toast-in 0.22s ease-out;
 }
 
@@ -111,7 +111,7 @@ const toastStore = useToastStore();
   display: block;
   margin-top: 2px;
   opacity: 0.75;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .toast-host__close {

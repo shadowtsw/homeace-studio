@@ -62,7 +62,7 @@ const words = computed(() => {
   min-width: 0;
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;

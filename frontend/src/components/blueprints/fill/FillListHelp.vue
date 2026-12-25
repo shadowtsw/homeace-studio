@@ -42,7 +42,7 @@ const isOpen = ref(false);
   gap: 4px;
   margin: 0 6px 8px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .fill-help p {

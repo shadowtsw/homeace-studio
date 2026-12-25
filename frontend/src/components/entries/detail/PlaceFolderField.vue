@@ -51,7 +51,7 @@ const { t } = useI18n();
   background: none;
   color: var(--accent);
   cursor: pointer;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
 }
 

@@ -245,7 +245,7 @@ function save(): void {
 
 .rule-editor__label {
   min-width: 52px;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   font-weight: 600;
 }
 
@@ -259,7 +259,7 @@ function save(): void {
   border-radius: 8px;
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .rule-editor__buttons {

@@ -309,7 +309,7 @@ defineExpose({ focusValue: () => valueInput.value?.focus() });
   display: grid;
   gap: 6px;
   min-width: 0;
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
 .conditional-row__line {
@@ -323,7 +323,7 @@ defineExpose({ focusValue: () => valueInput.value?.focus() });
 .conditional-row__word {
   min-width: 3.2em;
   color: var(--muted);
-  font: 700 11.5px/1.4 var(--font-display);
+  font: 700 var(--font-size-11-5)/1.4 var(--font-display);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -376,7 +376,7 @@ defineExpose({ focusValue: () => valueInput.value?.focus() });
 
 .conditional-row__unit {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .conditional-row__remove {
@@ -404,11 +404,11 @@ defineExpose({ focusValue: () => valueInput.value?.focus() });
   gap: 2px;
   padding: 2px 8px;
   border: 1px dashed var(--line-strong);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 600;
   cursor: pointer;
 }

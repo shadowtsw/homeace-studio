@@ -54,7 +54,7 @@ usePageScrollLock();
 .dialog-frame {
   position: fixed;
   inset: 0;
-  z-index: 110;
+  z-index: var(--layer-110);
   display: grid;
   place-items: center;
   padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px
@@ -76,7 +76,7 @@ usePageScrollLock();
 
 .dialog-frame__panel h2 {
   margin: 0;
-  font: 700 20px/1.2 var(--font-display);
+  font: 700 var(--font-size-20)/1.2 var(--font-display);
 }
 
 /* The buttons stay in view in every dialog; long contents scroll above them. */

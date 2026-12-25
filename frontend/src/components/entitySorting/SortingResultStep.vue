@@ -108,7 +108,7 @@ function nameOf(entityId: string): string {
 
 .result-step__head h2 {
   margin: 0;
-  font: 700 22px/1.2 var(--font-display);
+  font: 700 var(--font-size-22)/1.2 var(--font-display);
 }
 
 .result-step__mark {
@@ -120,7 +120,7 @@ function nameOf(entityId: string): string {
   border-radius: 50%;
   background: var(--ok-soft);
   color: var(--ok);
-  font-size: 24px;
+  font-size: var(--font-size-24);
 }
 
 .result-step__detail,
@@ -133,9 +133,9 @@ function nameOf(entityId: string): string {
   gap: 4px;
   padding: 10px 12px;
   border: 1px solid var(--err-soft);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--err-soft) 45%, transparent);
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
 .result-step__failed b {
@@ -148,12 +148,12 @@ function nameOf(entityId: string): string {
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
 .result-step__card h3 {
   margin: 0;
-  font: 700 15.5px/1.3 var(--font-display);
+  font: 700 var(--font-size-15-5)/1.3 var(--font-display);
 }
 
 .result-step__card ul {
@@ -176,7 +176,7 @@ function nameOf(entityId: string): string {
 .result-step__beta {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .result-step__beta a {

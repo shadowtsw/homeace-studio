@@ -181,7 +181,7 @@ useCloseWhenAnchorMoves({
 <style scoped>
 .quick-menu {
   position: fixed;
-  z-index: 120;
+  z-index: var(--layer-120);
   display: grid;
   /* One column as wide as the menu: a long title or line never makes it wider (no sideways scroll) */
   grid-template-columns: minmax(0, 1fr);
@@ -209,7 +209,7 @@ useCloseWhenAnchorMoves({
   padding: 6px 8px 8px;
   overflow: hidden;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-overflow: ellipsis;
@@ -227,7 +227,7 @@ useCloseWhenAnchorMoves({
   background: none;
   color: var(--fg);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
   text-align: left;
   cursor: pointer;
 }
@@ -245,7 +245,7 @@ useCloseWhenAnchorMoves({
 .quick-menu__item .mdi,
 .quick-menu__note .mdi {
   color: var(--muted);
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .quick-menu__item--danger,
@@ -264,7 +264,7 @@ useCloseWhenAnchorMoves({
 .quick-menu__text small {
   display: block;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .quick-menu__heading {
@@ -272,7 +272,7 @@ useCloseWhenAnchorMoves({
   padding: 9px 9px 3px;
   border-top: 1px solid var(--line);
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.05em;
 }
@@ -289,14 +289,14 @@ useCloseWhenAnchorMoves({
   gap: 10px;
   padding: 8px 9px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.4;
 }
 
 .quick-menu__empty {
   padding: 10px 9px 12px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .quick-menu__foot {
@@ -304,7 +304,7 @@ useCloseWhenAnchorMoves({
   padding: 8px 9px 3px;
   border-top: 1px solid var(--line);
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   line-height: 1.4;
 }
 </style>

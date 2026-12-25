@@ -102,12 +102,12 @@ function replace({ from, to }: { from: string; to: string }): void {
   max-width: 100%;
   padding: 3px 7px 3px 10px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--sunken);
   box-shadow: inset 0 -2px 0 var(--line-strong);
   color: inherit;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   font-weight: 600;
   overflow-wrap: anywhere;
   text-align: left;
@@ -116,7 +116,7 @@ function replace({ from, to }: { from: string; to: string }): void {
 
 .values-editor__item .mdi {
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--font-size-15);
 }
 
 .values-editor__item:hover .mdi {
@@ -126,7 +126,7 @@ function replace({ from, to }: { from: string; to: string }): void {
 .values-editor__none {
   padding: 4px 2px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .values-editor__new {

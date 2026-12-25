@@ -170,11 +170,11 @@ const {
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .scene-editor__bar > span:not(.mdi) {
@@ -232,7 +232,7 @@ const {
   border-radius: 999px;
   background: var(--kind-scene);
   color: #fff;
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 600;
 }
 
@@ -249,14 +249,14 @@ const {
   gap: 8px;
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .scene-editor__readonly {
   margin: 0;
   padding-left: 20px;
   color: var(--fg);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.6;
 }
 </style>

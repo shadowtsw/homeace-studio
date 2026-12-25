@@ -441,7 +441,7 @@ onMounted(() => nameInput.value?.focus());
 
 .blueprint-fill__kicker {
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -449,7 +449,7 @@ onMounted(() => nameInput.value?.focus());
 
 .blueprint-fill__head h1 {
   margin: 1px 0 0;
-  font: 700 26px/1.15 var(--font-display);
+  font: 700 var(--font-size-26)/1.15 var(--font-display);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }

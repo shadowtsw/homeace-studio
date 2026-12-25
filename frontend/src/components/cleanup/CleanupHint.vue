@@ -53,10 +53,10 @@ const example = computed(() => {
   gap: 9px;
   margin: 2px 2px 12px;
   padding: 10px 10px 10px 11px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--accent-soft);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.4;
 }
 
@@ -64,13 +64,13 @@ const example = computed(() => {
   display: block;
   margin-bottom: 1px;
   color: var(--fg);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .cleanup-hint__icon {
   margin-top: 1px;
   color: var(--accent);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .cleanup-hint__buttons {
@@ -82,7 +82,7 @@ const example = computed(() => {
 .cleanup-hint__buttons .btn {
   height: 28px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .cleanup-hint__later {
@@ -103,13 +103,13 @@ const example = computed(() => {
   color: var(--muted);
   cursor: pointer;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   text-align: left;
 }
 
 .cleanup-hint-line .mdi {
   color: var(--accent);
-  font-size: 16px;
+  font-size: var(--font-size-16);
 }
 
 .cleanup-hint-line:hover {

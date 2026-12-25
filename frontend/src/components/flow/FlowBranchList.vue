@@ -45,7 +45,7 @@ defineProps<{ list: BranchList; isTechnicalDetailsVisible: boolean }>();
 <style scoped>
 .flow-branch-list__label {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 600;
 }
 

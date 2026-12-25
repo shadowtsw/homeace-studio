@@ -297,7 +297,7 @@ function searchEverywhere(scopes: ListScope[] | null): void {
   bottom: 10px;
   left: 10px;
   z-index: 5;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: var(--shadow);
 }
@@ -307,10 +307,10 @@ function searchEverywhere(scopes: ListScope[] | null): void {
   gap: 8px;
   margin: 12px 6px;
   padding: 9px 11px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--sunken);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.45;
 }
 

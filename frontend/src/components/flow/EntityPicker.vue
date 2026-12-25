@@ -216,7 +216,7 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
   border-radius: 8px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .entity-picker__list {
@@ -230,7 +230,7 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
 .entity-picker__heading {
   padding: 6px 8px 4px;
   color: var(--faint);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -240,7 +240,7 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
   overflow: hidden;
   margin: 2px 0 6px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .entity-picker__device-name {
@@ -249,7 +249,7 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
   gap: 8px;
   padding: 7px 10px;
   background: var(--surface-2);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 700;
 }
 
@@ -308,14 +308,14 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
 
 .entity-picker__main small {
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
 }
 
 .entity-picker__empty {
   margin: 0;
   padding: 14px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   text-align: center;
 }
 </style>

@@ -101,6 +101,6 @@ const readOnlyHints = computed((): string[] => {
   overflow-x: auto;
   border-radius: 8px;
   background: var(--sunken);
-  font: 12px/1.45 var(--font-mono);
+  font: var(--font-size-12)/1.45 var(--font-mono);
 }
 </style>

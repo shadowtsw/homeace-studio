@@ -41,12 +41,12 @@ const { t } = useI18n();
   align-items: baseline;
   gap: 8px;
   margin: 0;
-  font: 700 15px/1.2 var(--font-display);
+  font: 700 var(--font-size-15)/1.2 var(--font-display);
 }
 
 .group-kind-card__title small {
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 500;
 }
 
@@ -68,11 +68,11 @@ const { t } = useI18n();
 
 .group-kind-card__value .mdi {
   color: var(--kind-helper);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .group-kind-card__card small {
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 </style>

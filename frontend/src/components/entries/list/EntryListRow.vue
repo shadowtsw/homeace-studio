@@ -308,12 +308,12 @@ function startPress(event: PointerEvent): void {
   flex-wrap: wrap;
   gap: 4px;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: var(--font-size-11);
 }
 
 .entry-list-row__labels :deep(.label-chip) {
   padding: 0 7px;
-  font-size: 11px;
+  font-size: var(--font-size-11);
 }
 
 /* The reason is read whole: it wraps instead of ending in an ellipsis */

@@ -73,7 +73,7 @@ function showMore(): void {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--accent-soft);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .versions-guide__head {
@@ -85,7 +85,7 @@ function showMore(): void {
 
 .versions-guide__head > .mdi {
   color: var(--accent);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .versions-guide__spacer {
@@ -109,7 +109,7 @@ function showMore(): void {
 
 .versions-guide li .mdi {
   color: var(--muted);
-  font-size: 16px;
+  font-size: var(--font-size-16);
 }
 
 .versions-guide__more {
@@ -140,7 +140,7 @@ function showMore(): void {
   background: var(--surface);
   color: var(--muted);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
   cursor: pointer;
 }

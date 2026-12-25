@@ -117,7 +117,7 @@ function finish(isSave: boolean): void {
   height: 30px;
   padding: 0 8px;
   border: 1px solid var(--accent);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--fg);
   font: inherit;

@@ -95,7 +95,7 @@ function openRealPage(event: MouseEvent): void {
   background: var(--accent-soft);
   color: var(--accent);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;

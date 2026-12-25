@@ -70,7 +70,7 @@ const editing = inject(FLOW_EDITING, null);
 @media (max-width: 820px) {
   /* Phones zoom into smaller fields */
   .flow-block__describe {
-    font-size: 16px;
+    font-size: var(--font-size-16);
   }
 }
 </style>

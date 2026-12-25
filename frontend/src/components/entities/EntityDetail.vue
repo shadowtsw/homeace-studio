@@ -323,7 +323,7 @@ function saveDisplay(changes: EntityDisplayChanges): Promise<Properties | null> 
   align-items: center;
   gap: 6px;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -331,7 +331,7 @@ function saveDisplay(changes: EntityDisplayChanges): Promise<Properties | null> 
 
 .entity-detail__title h1 {
   margin: 1px 0 2px;
-  font: 700 26px/1.15 var(--font-display);
+  font: 700 var(--font-size-26)/1.15 var(--font-display);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
@@ -343,7 +343,7 @@ function saveDisplay(changes: EntityDisplayChanges): Promise<Properties | null> 
   gap: 6px;
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .entity-detail__badge {
@@ -351,7 +351,7 @@ function saveDisplay(changes: EntityDisplayChanges): Promise<Properties | null> 
   border-radius: 6px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 600;
 }
 

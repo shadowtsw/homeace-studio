@@ -195,7 +195,7 @@ function dropClass(targets: AddTarget[]): Record<string, boolean> {
   gap: 6px;
   min-height: 20px;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -206,7 +206,7 @@ function dropClass(targets: AddTarget[]): Record<string, boolean> {
   width: 24px;
   height: 24px;
   margin: -3px 0;
-  font-size: 16px;
+  font-size: var(--font-size-16);
   opacity: 0;
 }
 
@@ -236,13 +236,13 @@ function dropClass(targets: AddTarget[]): Record<string, boolean> {
 
 /* Takes the dragged entity although its section may not: a condition inside "Dann". */
 .flow-block__branch--open {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   outline: 1px dashed color-mix(in srgb, var(--accent) var(--drop-fit-share), transparent);
   outline-offset: 3px;
 }
 
 .flow-block__branch--drop {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   outline: 2px solid var(--accent);
   background: color-mix(in srgb, var(--accent) var(--drop-here-tint), transparent);
   box-shadow: var(--drop-here-shadow);

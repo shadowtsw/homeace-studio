@@ -35,7 +35,7 @@ defineProps<{
   width: 46px;
   height: 46px;
   border-radius: 12px;
-  font-size: 26px;
+  font-size: var(--font-size-26);
 }
 
 .head-symbol--plain {

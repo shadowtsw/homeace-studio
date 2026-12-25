@@ -116,7 +116,7 @@ function saveAliases(next: string[]): void {
   align-items: center;
   gap: 10px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   cursor: pointer;
 }
 </style>

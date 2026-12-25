@@ -198,17 +198,17 @@ const summary = computed(() => {
 
 .deps__summary .mdi {
   color: var(--muted);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .deps__section h3 {
   margin: 0 0 10px;
-  font: 700 15px/1.2 var(--font-display);
+  font: 700 var(--font-size-15)/1.2 var(--font-display);
 }
 
 .deps__section h3 small {
   color: var(--muted);
-  font: 500 12.5px var(--font-body);
+  font: 500 var(--font-size-12-5) var(--font-body);
 }
 
 .deps__card {
@@ -225,7 +225,7 @@ const summary = computed(() => {
   padding: 10px 14px 4px;
   border-top: 1px solid var(--line);
   color: var(--faint);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -246,6 +246,6 @@ const summary = computed(() => {
   gap: 6px;
   margin: 8px 2px 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 </style>

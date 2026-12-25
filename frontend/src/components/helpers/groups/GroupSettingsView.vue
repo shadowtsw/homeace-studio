@@ -352,7 +352,7 @@ onBeforeUnmount(() => openGroup.hide(openGroupToken));
   margin: 0;
   padding: 8px 10px;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.45;
 }
 
@@ -373,7 +373,7 @@ onBeforeUnmount(() => openGroup.hide(openGroupToken));
   gap: 8px;
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 </style>

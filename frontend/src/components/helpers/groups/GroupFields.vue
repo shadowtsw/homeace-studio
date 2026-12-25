@@ -169,7 +169,7 @@ function move(index: number, step: -1 | 1): void {
 
 .group-fields__section h3 {
   margin: 0;
-  font: 700 15px/1.2 var(--font-display);
+  font: 700 var(--font-size-15)/1.2 var(--font-display);
 }
 
 .group-fields--sections .group-fields__card {
@@ -189,7 +189,7 @@ function move(index: number, step: -1 | 1): void {
   align-items: flex-start;
   gap: 8px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 
@@ -199,7 +199,7 @@ function move(index: number, step: -1 | 1): void {
 
 .group-fields__hint {
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   line-height: 1.4;
 }
 </style>

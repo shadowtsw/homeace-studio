@@ -89,7 +89,7 @@ const { t } = useI18n();
   border: 1px solid var(--line-strong);
   border-radius: 12px;
   background: var(--surface);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
 }
 
 .columns-sketch__bar {
@@ -132,7 +132,7 @@ const { t } = useI18n();
 
 .columns-sketch__pane strong {
   color: var(--accent);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -230,7 +230,7 @@ const { t } = useI18n();
   border-radius: 50%;
   background: var(--fg);
   color: var(--surface);
-  font-size: 10.5px;
+  font-size: var(--font-size-10-5);
   font-weight: 700;
 }
 
@@ -239,7 +239,7 @@ const { t } = useI18n();
   gap: 5px;
   margin: 10px 0 0;
   padding: 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   list-style: none;
 }
 

@@ -42,7 +42,7 @@ function onClick(event: MouseEvent): void {
   border-radius: 9px;
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   font-weight: 600;
   cursor: pointer;
 }

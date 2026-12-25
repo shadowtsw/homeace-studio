@@ -91,7 +91,7 @@ const icon = computed(() => (tone.value === "ok" ? "mdi-check" : "mdi-history"))
   padding: 10px 14px;
   border-radius: 12px;
   background: var(--accent-soft);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .run-overlay__text {
@@ -116,7 +116,7 @@ const icon = computed(() => (tone.value === "ok" ? "mdi-check" : "mdi-history"))
   height: 24px;
   border-radius: 50%;
   background: var(--sunken);
-  font-size: 14px;
+  font-size: var(--font-size-14);
 }
 
 .run-overlay__dot--ok {

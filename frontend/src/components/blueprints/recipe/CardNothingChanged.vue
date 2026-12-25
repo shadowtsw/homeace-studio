@@ -22,6 +22,6 @@ const { t } = useI18n();
 .card-nothing-changed {
   margin: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 </style>

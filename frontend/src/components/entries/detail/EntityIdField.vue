@@ -66,10 +66,10 @@ const suggestion = computed(() =>
 
 .entity-id__value {
   padding: 5px 9px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--sunken);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   overflow-wrap: anywhere;
 }
 
@@ -82,7 +82,7 @@ const suggestion = computed(() =>
   gap: 6px;
   margin: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.45;
 }
 

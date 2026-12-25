@@ -135,7 +135,7 @@ const running = useRunningRows(() => rows.value.map((row) => row.entityId));
   padding: 0;
   overflow-y: auto;
   list-style: none;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .import-replace__rows li {
@@ -167,7 +167,7 @@ const running = useRunningRows(() => rows.value.map((row) => row.entityId));
   min-height: 2.8em;
   margin: 8px 0 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.4;
 }
 

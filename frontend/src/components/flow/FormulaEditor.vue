@@ -193,7 +193,7 @@ void lookups.loadEntities();
 .formula-editor__hint {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 /* Three lines from the start (five where a trigger reads it: both sentences), longer ones scroll:
@@ -204,7 +204,7 @@ void lookups.loadEntities();
   gap: 2px;
   height: calc(3 * 1.4em);
   overflow: auto;
-  font-size: 12px;
+  font-size: var(--font-size-12);
   line-height: 1.4;
 }
 

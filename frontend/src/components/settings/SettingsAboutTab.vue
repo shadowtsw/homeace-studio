@@ -97,7 +97,7 @@ const haUserText = computed(() => {
 .settings-about__signature {
   margin: 18px 0 4px;
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   text-align: center;
 }
 

@@ -74,7 +74,7 @@ function pick({ value, isDisabled }: ChoiceOption): void {
   flex: none;
   width: 28px;
   height: 28px;
-  font-size: 18px;
+  font-size: var(--font-size-18);
   opacity: 0;
 }
 

@@ -233,7 +233,7 @@ const canDelete = computed(() => canDeleteFolder(props.node));
   background: none;
   color: var(--faint);
   cursor: pointer;
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .category-tree-node__twisty:hover {
@@ -257,7 +257,7 @@ const canDelete = computed(() => canDeleteFolder(props.node));
 
 .category-tree-node__icon {
   color: var(--faint);
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .category-tree-node__name {
@@ -272,7 +272,7 @@ const canDelete = computed(() => canDeleteFolder(props.node));
   min-width: 22px;
   padding-right: 4px;
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }

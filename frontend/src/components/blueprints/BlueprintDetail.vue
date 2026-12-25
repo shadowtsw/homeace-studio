@@ -505,7 +505,7 @@ const originLine = computed(() => {
 
 .blueprint-detail__kicker {
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -513,7 +513,7 @@ const originLine = computed(() => {
 
 .blueprint-detail__head h1 {
   margin: 2px 0 4px;
-  font: 700 24px/1.15 var(--font-display);
+  font: 700 var(--font-size-24)/1.15 var(--font-display);
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
 }
@@ -521,7 +521,7 @@ const originLine = computed(() => {
 .blueprint-detail__head p {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 /* Under the head's buttons, why "Teilen" waits (dummy version 85) */
@@ -573,7 +573,7 @@ const originLine = computed(() => {
   border-radius: 999px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-variant-numeric: tabular-nums;
 }
 
@@ -608,7 +608,7 @@ const originLine = computed(() => {
   background: none;
   color: var(--accent);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -623,7 +623,7 @@ const originLine = computed(() => {
   border-radius: var(--radius-md);
   background: var(--sunken);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .blueprint-detail__note--err {
@@ -640,7 +640,7 @@ const originLine = computed(() => {
   display: block;
   margin-top: 4px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   overflow-wrap: anywhere;
 }
 

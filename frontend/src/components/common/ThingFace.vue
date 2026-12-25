@@ -109,13 +109,13 @@ defineProps<{
 }
 
 .thing-face--entity .thing-face__name {
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
 .thing-face__sub {
   overflow: hidden;
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -125,7 +125,7 @@ defineProps<{
   max-width: 35%;
   overflow: hidden;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   white-space: nowrap;
   text-overflow: ellipsis;
 }

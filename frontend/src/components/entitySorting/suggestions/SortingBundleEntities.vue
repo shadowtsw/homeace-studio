@@ -70,7 +70,7 @@ function ownTargetOf(entity: SortingEntity): string | null {
   border: 1px solid var(--line-strong);
   border-radius: 5px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 600;
 }
 
@@ -87,7 +87,7 @@ function ownTargetOf(entity: SortingEntity): string | null {
   align-items: center;
   gap: 8px;
   padding: 3px 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .bundle-row__entity--out {
@@ -98,12 +98,12 @@ function ownTargetOf(entity: SortingEntity): string | null {
 .bundle-row__id {
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
 }
 
 .bundle-row__own {
   color: var(--accent);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 600;
 }
 </style>

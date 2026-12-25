@@ -178,7 +178,7 @@ const {
 .history__day {
   margin: 8px 2px 0;
   color: var(--faint);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -193,10 +193,10 @@ const {
   gap: 6px;
   margin: 6px 0 0;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--sunken);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.4;
 }
 
@@ -218,12 +218,12 @@ const {
   display: flex;
   align-items: center;
   gap: 10px;
-  font: 700 16px/1.2 var(--font-display);
+  font: 700 var(--font-size-16)/1.2 var(--font-display);
 }
 
 .history__meta {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .history__meta b {
@@ -234,13 +234,13 @@ const {
 .history__hint {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .history__error {
   margin: 4px 0 0;
   color: var(--err);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .history__head-buttons {
@@ -253,7 +253,7 @@ const {
 
 .history__tech {
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
 }
 
 .history__steps {
@@ -263,7 +263,7 @@ const {
 .history__section {
   padding: 12px 0 2px;
   color: var(--faint);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;

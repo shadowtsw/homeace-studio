@@ -153,7 +153,7 @@ void lookups.loadEntities();
   overflow: auto;
   border-radius: 8px;
   background: var(--sunken);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .formula-result__line {

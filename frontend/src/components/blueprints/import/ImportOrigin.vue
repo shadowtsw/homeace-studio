@@ -72,8 +72,8 @@ const broughtLooks = computed(() => {
   margin-top: 12px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  font-size: 13px;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-13);
 }
 
 .blueprint-import__origin > div {
@@ -84,7 +84,7 @@ const broughtLooks = computed(() => {
 
 .blueprint-import__origin span {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .blueprint-import__origin b {
@@ -109,7 +109,7 @@ const broughtLooks = computed(() => {
 .blueprint-import__brought {
   margin: 10px 0 0;
   padding-left: 18px;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 @media (max-width: 480px) {

@@ -138,7 +138,7 @@ function submit(): void {
   gap: 2px;
   margin: 0;
   padding: 6px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--sunken);
   list-style: none;
 }
@@ -148,7 +148,7 @@ function submit(): void {
   align-items: center;
   gap: 8px;
   padding: 4px 6px;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .device-area__name {

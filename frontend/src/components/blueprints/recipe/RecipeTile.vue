@@ -150,7 +150,7 @@ const shownNote = computed<TileNote | null>(() => {
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--fg);
   font: inherit;
@@ -206,7 +206,7 @@ const shownNote = computed<TileNote | null>(() => {
   gap: 5px;
   min-width: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 600;
 }
 
@@ -219,7 +219,7 @@ const shownNote = computed<TileNote | null>(() => {
 .recipe-tile__value {
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: 14px;
+  font-size: var(--font-size-14);
   font-weight: 600;
 }
 
@@ -235,7 +235,7 @@ const shownNote = computed<TileNote | null>(() => {
   display: -webkit-box;
   overflow: hidden;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }

@@ -76,7 +76,7 @@ function submit(): void {
 .set-area__hint {
   margin: 8px 0 12px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .set-area__new {
