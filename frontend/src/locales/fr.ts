@@ -2546,7 +2546,7 @@ const fr: MessageSchema = {
     },
     versions: {
       number: "Version {number}",
-      timeUnknown: "heure inconnue",
+      timeUnknown: "Heure inconnue",
       title: "Versions",
       keepNote:
         "Les versions sur lesquelles tourne une automatisation sont toujours gardées ; des autres, les {max} dernières.",

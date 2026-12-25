@@ -110,7 +110,7 @@ const emit = defineEmits<{ open: [number: number] }>();
 const { t, locale } = useI18n();
 const messages = useMessagesStore();
 const versions = useBlueprintVersionsStore();
-// "Heute 12:51", or "Zeit unbekannt" for a version built from a file in HA (Fund 119)
+// "Heute 12:51", or "Zeit unbekannt" for a version whose time this app does not know (Fund 119)
 const { timeOf } = useOwnVersionTime();
 const isRemoving = ref(false);
 

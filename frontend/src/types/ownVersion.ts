@@ -13,8 +13,8 @@ export type OwnVersionRow = {
   /** `outside`: the state of a main file changed outside HomeAce, kept before the next save. */
   source?: typeof OWN_VERSION_SOURCE.outside;
   /**
-   * Built from a file in HA (0.17.3, Fund 119): when it was saved is not known to this app, so the
-   * app shows "Zeit unbekannt" instead of a time (`ownVersionTime`).
+   * Built from a file in HA or kept from a change outside HomeAce (0.17.3, Fund 119): when it was
+   * saved is not known to this app, so it shows "Zeit unbekannt" instead of a time (`useOwnVersionTime`).
    */
   isTimeUnknown?: true;
   /** The file in HA that holds it: the main file for the newest, its frozen copy, or null. */

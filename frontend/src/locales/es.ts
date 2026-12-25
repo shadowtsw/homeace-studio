@@ -2512,7 +2512,7 @@ const es: MessageSchema = {
     },
     versions: {
       number: "Versión {number}",
-      timeUnknown: "hora desconocida",
+      timeUnknown: "Hora desconocida",
       title: "Versiones",
       keepNote:
         "Las versiones en las que funciona una automatización se guardan siempre; de las demás, las últimas {max}.",

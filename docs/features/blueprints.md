@@ -1199,7 +1199,7 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   itself cannot be compared). On `…/own/plan` and `PUT …/own` a different hash means the file was
   changed outside: that state becomes a version of its own first (`source: "outside"`, label
   "außerhalb von HomeAce"; when it was changed is not known, only when HomeAce noticed, so it carries
-  `isTimeUnknown` like a built version: "Version 5 · Zeit unbekannt", set by `addOwnVersion`, Fund 119), and automations that stay keep it in their frozen copy. A hint in the
+  `isTimeUnknown` like a built version: "Version 5 · Zeit unbekannt", set by `addOwnVersion`, Fund 119; an outside version kept before 0.17.3 has no flag in its file, so `versionRow` marks every `source: "outside"` row when it is read, counter-review Session 239. Version 1 of a history 0.17.0 to 0.17.2 started at a first look keeps the time of that look: nothing tells it apart), and automations that stay keep it in their frozen copy. A hint in the
   version dialog (or above the save button) says so before saving. Histories from before 0.17.0 have
   no hash and cannot tell. A file changed so that HomeAce cannot read it (HA reports an error or the gate
   refuses it, `mainNow` → `isUnreadable`) cannot be kept as a version: the plan says so, the app shows

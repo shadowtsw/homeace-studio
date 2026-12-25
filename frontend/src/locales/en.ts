@@ -2486,7 +2486,7 @@ const en: MessageSchema = {
     },
     versions: {
       number: "Version {number}",
-      timeUnknown: "time unknown",
+      timeUnknown: "Time unknown",
       title: "Versions",
       keepNote: "Versions an automation runs on are always kept; of the others, the last {max}.",
       copyUnused: "Version {number} is no longer used. Its file is still in Home Assistant.",
