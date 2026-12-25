@@ -1119,9 +1119,10 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
     as plain text (`copiesBuiltIn`: `_v6.yaml` before `_v6_2.yaml` in every locale; the list marks the
     other one `isForeign`, see below). The
     tab "Versionen" says so in the style of `trimmed` (`isRebuilt` → `blueprints.versions.rebuilt`,
-    owner 25.12.: "Diese Versionsgeschichte wurde aus den Dateien in Home Assistant aufgebaut. Ältere
-    Versionen ohne eigene Datei stammen aus einer anderen Installation von HomeAce Studio (z. B.
-    Preview) und sind hier nicht bekannt.");
+    owner 25.12., Session 233 added the restart: "Diese Versionsgeschichte wurde aus den Dateien in
+    Home Assistant aufgebaut. Ältere Versionen ohne eigene Datei stammen aus einer anderen Installation
+    von HomeAce Studio (z. B. Preview) oder aus einer neu begonnenen Versionsgeschichte und sind hier
+    nicht bekannt.");
   - what 0.17.0 to 0.17.2 began wrongly is tidied up at the first look: a history begun for a found
     copy (`isWrongCopyHistory`: untouched, its recipe carries the copy's marks) and a main file's
     history begun by itself (`isUntouchedHistory`: exactly one version, no note, no user, no copy, no
@@ -1273,7 +1274,15 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   way out ("erst im Tab „Versionen“ die Versionsgeschichte neu beginnen"). The way out
   (`OwnHistoryRestartService`, `POST /own/versions/restart`) has the repository rename the file to
   `<name>.broken-<day>` (never deleted, never read again: it no longer ends in `.json.gz`); the next
-  look starts a new history from the main file. A frozen copy (`<stem>_v<n>.yaml`, `isCopyNameOf`)
+  look starts a new history from the main file. Frozen copies of the old history stay in HA with
+  their marks, so that look finds them like the copies of a main file without a history (counter-
+  review of Fund 118, finding 3, kept so on purpose: they stay manageable and automations on them
+  can move on): the history is built from them, the main file numbered after the highest copy,
+  `isRebuilt`; versions without a file are no longer shown. "Versionsgeschichte neu beginnen?" says
+  so (`restartText`: "Die Blueprint beginnt mit ihrem jetzigen Stand neu. Ältere Versionen mit
+  eigener Datei in Home Assistant zeigt HomeAce weiter, die übrigen nicht mehr."), and the hint
+  `rebuilt` names "eine neu begonnene Versionsgeschichte" beside another installation. Without
+  copies the main file starts as version 1. A frozen copy (`<stem>_v<n>.yaml`, `isCopyNameOf`)
   of a main file whose history cannot be read gets no history of its own meanwhile: it would stand
   apart from its blueprint for good (finding 6 v2; for a main file that simply has no history in
   this app, see "Each app keeps its own history" above); a new blueprint whose name would be such a copy
@@ -2010,7 +2019,7 @@ modes, YAML writer output (no raw NEL, LS, PS, C1), actions of a flow, form mode
 `own/found-copy.spec.ts` (`unfrozenTexts` in five languages, `copyNameOf`, finding, marks and `isForeign`, what is kept aside,
 the built history and `isHistoryOf`), `own-blueprints.service.spec.ts` ("frozen copies found without a
 history": building 6, 7, 8 + 9, a copy refused, "Hall light v2" apart, ru and a renamed copy, keeping
-aside, a second look, a history with a real save, another app's copy offers no moving on, `foreignCopies`, two first
+aside, a second look, a history with a real save, another app's copy offers no moving on, `foreignCopies`, building on the copies after a restart, two first
 looks at once, `isCreated`, the log line of a copy's history with saves),
 `file-own-history.repository.spec.ts` (`putAside`), `checkup.service.spec.ts` (`olderVersionsOf` leaves
 another app's copy out),

@@ -1581,7 +1581,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   in `blueprint-versions`). Nothing overwrites it (review 16.12., finding 6 v2).
 - `POST /api/blueprints/own/versions/restart` `{ domain, path }` ("Versionsgeschichte neu beginnen")
   keeps an unreadable version file aside as `<name>.broken-<YYYY-MM-DD>` (`-2`, `-3` … on the same
-  day), never deletes it; the next call starts a new history from the main file as it is
+  day), never deletes it; the next call starts a new history from the main file as it is (built
+  from the old history's frozen copies still in HA, if any, like a main file without a history;
+  Fund 118)
   (`BLUEPRINT_VERSIONS_RESTARTED`) → `{ keptAs }`, `null` when the history could be read or was not
   there (nothing changes; always in the demo; the app then says "Nichts zu tun: Die
   Versionsgeschichte wurde schon neu begonnen."). A frozen copy names the broken history of its main

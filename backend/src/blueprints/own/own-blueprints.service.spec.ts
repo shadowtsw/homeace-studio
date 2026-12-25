@@ -1829,6 +1829,28 @@ describe("frozen copies found without a history (Fund 118)", () => {
     expect(built.foreignCopies).toEqual(view.foreignCopies);
   });
 
+  it("after „Versionsgeschichte neu beginnen“ builds on the copies still in HA (finding 3)", async () => {
+    const t = setup();
+    await t.own.create({ recipe: await t.recipe(), note: "Erste Fassung" });
+    const entityId = await t.automationOn(MAIN);
+    const update = { ...ref, stayOn: [entityId], allowDrop: [], language: "de" as const };
+    await t.own.update({ ...update, recipe: await t.version2(), note: "Warten ist Pflicht" });
+    // What the restart leaves: the history is no longer read (kept aside as `.broken-`), the
+    // frozen copy and the automation on it stay in HA
+    await t.histories.remove(ref);
+
+    const view = await t.own.versions(ref);
+
+    expect(view.versions.map((row) => [row.number, row.path, row.note])).toEqual([
+      [1, COPY, ""],
+      [2, MAIN, ""],
+    ]);
+    expect([view.isRebuilt, view.foreignCopies]).toEqual([true, []]);
+    expect((await t.own.behind(ref)).map((row) => [row.entityId, row.number])).toEqual([
+      [entityId, 1],
+    ]);
+  });
+
   it("two first looks at once build one history and keep nothing of it aside", async () => {
     const t = setup();
     await filesOfAnother(t);

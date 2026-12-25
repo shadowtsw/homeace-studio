@@ -2554,7 +2554,7 @@ const fr: MessageSchema = {
       restart: "Recommencer l’historique des versions",
       restartTitle: "Recommencer l’historique des versions ?",
       restartText:
-        "Le fichier endommagé reste à côté sous un nouveau nom, rien n’est supprimé. Le blueprint repart de son état actuel comme version 1 ; HomeAce n’affiche plus les anciennes versions ensuite. Les copies figées et les automatisations qui les utilisent continuent de fonctionner.",
+        "Le fichier endommagé reste à côté sous un nouveau nom, rien n’est supprimé. Le blueprint repart de son état actuel. HomeAce continue d’afficher les anciennes versions qui ont leur propre fichier dans Home Assistant, mais plus les autres. Les copies figées et les automatisations qui les utilisent continuent de fonctionner.",
       restartConfirm: "Recommencer",
       restarted: "Historique des versions recommencé. Le fichier endommagé est conservé à côté.",
       restartedAlready: "Rien à faire : l'historique des versions a déjà été recommencé.",
@@ -2603,7 +2603,7 @@ const fr: MessageSchema = {
       trimmed:
         "Des versions plus anciennes ont disparu, car toutes ensemble devenaient trop volumineuses. Les versions sur lesquelles tourne une automatisation restent.",
       rebuilt:
-        "Cet historique des versions a été reconstitué à partir des fichiers dans Home Assistant. Les versions plus anciennes sans fichier propre proviennent d’une autre installation de HomeAce Studio (p. ex. l’aperçu) et ne sont pas connues ici.",
+        "Cet historique des versions a été reconstitué à partir des fichiers dans Home Assistant. Les versions plus anciennes sans fichier propre proviennent d’une autre installation de HomeAce Studio (p. ex. l’aperçu) ou d’un historique des versions recommencé et ne sont pas connues ici.",
       foreign:
         "Home Assistant contient aussi la version {numbers} de ce blueprint, issue d’une autre installation de HomeAce Studio (p. ex. l’aperçu). Elle ne peut pas être ouverte ici ; les automatisations qui l’utilisent continuent de fonctionner. | Home Assistant contient aussi les versions {numbers} de ce blueprint, issues d’une autre installation de HomeAce Studio (p. ex. l’aperçu). Elles ne peuvent pas être ouvertes ici ; les automatisations qui les utilisent continuent de fonctionner.",
       compare: {
