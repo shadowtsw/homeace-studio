@@ -12,6 +12,7 @@
         'recipe-tile--filling': isFilling,
         'recipe-tile--lifted': isLifted,
         'recipe-tile--has-place': hasPlace,
+        'recipe-tile--misfit': Boolean(shownNote?.icon),
       },
       tone ? `recipe-tile--${tone}` : '',
     ]"
@@ -38,8 +39,10 @@
         class="recipe-tile__desc"
         :class="{ 'recipe-tile__desc--warn': shownNote.isWarning }"
         :title="shownNote.text"
-        >{{ shownNote.text }}</span
       >
+        <span v-if="shownNote.icon" class="mdi recipe-tile__desc-icon" :class="shownNote.icon" />
+        {{ shownNote.text }}
+      </span>
       <span v-else-if="ingredient.description" class="recipe-tile__desc">{{
         ingredient.description
       }}</span>
@@ -76,7 +79,12 @@ import TileJump from "./TileJump.vue";
 export type TileTone = "missing" | "wrong";
 
 /** A line under the value while filling in, in place of the author's words. */
-export type TileNote = { text: string; isWarning: boolean };
+export type TileNote = {
+  text: string;
+  isWarning: boolean;
+  /** A warning sign before the line and a warning frame on the tile (a value that does not fit). */
+  icon?: string;
+};
 
 /** An icon per field kind, the way the flow view marks values. */
 const FIELD_ICON: Record<string, string> = {
@@ -193,6 +201,12 @@ const shownNote = computed<TileNote | null>(() => {
   border-color: var(--warn);
 }
 
+.recipe-tile--misfit {
+  border-style: solid;
+  border-color: var(--warn);
+}
+
+/* The mark wins over the warning frame; the sign and the line stay warning-coloured */
 .recipe-tile--marked,
 .recipe-tile--marked:hover {
   border-style: solid;
@@ -227,10 +241,6 @@ const shownNote = computed<TileNote | null>(() => {
   cursor: default;
 }
 
-.recipe-tile__desc--warn {
-  color: var(--warn);
-}
-
 .recipe-tile__desc {
   display: -webkit-box;
   overflow: hidden;
@@ -238,6 +248,15 @@ const shownNote = computed<TileNote | null>(() => {
   font-size: 12px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.recipe-tile__desc--warn {
+  color: var(--warn);
+}
+
+.recipe-tile__desc-icon {
+  margin-right: 3px;
+  vertical-align: -1px;
 }
 /* Narrow: the tile is split, about four fifths tile and a fifth of its own, at least 44 px, a line
    between (a frame, no coloured strip) */
