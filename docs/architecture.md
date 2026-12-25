@@ -171,8 +171,9 @@ frontend/src/
 ### Import directions (frontend)
 
 The layers from top to bottom; an arrow means "may import at run time", and a layer may also reach
-further down (a component may call a service). `import type` is allowed across layers. Binding are
-the rules in `frontend/.dependency-cruiser.cjs`.
+further down (a component may call a service). `import type` is allowed across layers. Stores also use
+composables (`usePreference`, in many stores): no rule orders composables and stores, so the sketch
+shows what is usual, not a rule. Binding are the rules in `frontend/.dependency-cruiser.cjs`.
 
 ```mermaid
 flowchart TD
@@ -197,13 +198,13 @@ there is no list of tolerated old breaches.
 | `no-runtime-circle` | both | No import circle at run time; a circle that closes only through `import type` is fine. One named exception: `FlowBlock.vue` → `FlowBlockBranches.vue` → `FlowBranchList.vue` → `FlowBlock.vue` (a block draws its branches, which hold blocks again) |
 | `core-stands-alone` | both | `src/core/` (the copy of `core/`) imports nothing of the app |
 | `not-to-unresolvable` | both | Every import leads to a file or a package that exists |
-| `not-to-test` | both | App code imports no test code (backend: `*.spec.ts`, `*.stub.ts`; frontend: `__tests__/`) |
+| `not-to-test` | both | App code imports no test code (backend: `*.spec.ts`, `*.stub.ts`; frontend: `__tests__/`, `*.spec.ts`, `*.test.ts`) |
 | `not-to-dev-dependency` | both | App code runs without devDependencies. Backend exception: `express`, which comes with `@nestjs/platform-express` |
-| `no-orphans` | both | No file that nobody imports (the entry, tests, type declarations and the copies of `core/` aside) |
+| `no-unimported` | both | No file that no other file imports (the entry, `*.worker.ts` files, tests, type declarations and the copies of `core/` aside). A file that only a test imports counts as used, and a group of dead files that import each other is not found |
 | `repository-implementation-only-wired` | backend | `ha-*`, `file-*` and `memory-*.repository.ts` are named only in `*.module.ts`, in tests and in `src/demo/` |
 | `controller-not-to-repository` | backend | A controller talks to its service |
 | `not-to-controller` | backend | Nobody imports a controller, also not with `import type`: types live in `*.model.ts` |
-| `utils-stay-pure` | frontend | `utils/` at run time without stores, components, views, composables, services, Vue, Pinia and vue-i18n |
+| `utils-stay-pure` | frontend | `utils/` at run time without stores, components, views, composables, services, Vue, Pinia, vue-i18n, vue-router and VueUse |
 | `services-stay-low` | frontend | `services/` at run time without stores, components, views and composables |
 | `logic-not-to-component` | frontend | Stores, composables, services and utils import nothing from `components/` or `views/` at run time, also no `.ts` file that lies there |
 
@@ -228,6 +229,11 @@ Pitfalls:
   twice, because each side builds from its own folder. Change both; `scripts/check-core-copies.mjs`
   fails when they differ.
 - A changed rule changes the two sketches in the same change.
+- A re-export through another file washes out the layer: the rules see only the file that imports
+  directly. Whoever needs a type fetches it from where it lives, not from a file that passes it on.
+- Write `import type { A } from "…"`, not `import { type A } from "…"`: with only type names in the
+  braces the second form is read as type-only but stays in the built file as `import "…"`;
+  `check-imports.mjs` refuses it.
 
 ## Add-on
 

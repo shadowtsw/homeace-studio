@@ -54,13 +54,17 @@ module.exports = {
       },
     },
     {
-      name: "no-orphans",
+      name: "no-unimported",
       comment:
-        "A file nobody imports is dead (the entry, tests, type declarations and the copy of " +
-        "core/ aside).",
+        "A file nobody imports is dead (the entry, workers, tests, type declarations and the " +
+        "copy of core/ aside). A file that only tests import counts as used.",
       severity: "error",
-      from: { orphan: true, pathNot: ["^src/main[.]ts$", TEST, "[.]d[.]ts$", "^src/core/"] },
-      to: {},
+      module: {
+        path: "^src/",
+        pathNot: ["^src/main[.]ts$", TEST, "[.]d[.]ts$", "[.]worker[.]ts$", "^src/core/"],
+        numberOfDependentsLessThan: 1,
+      },
+      from: {},
     },
     {
       name: "repository-implementation-only-wired",

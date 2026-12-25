@@ -9,7 +9,10 @@
 // - dependency-cruiser did not read every source file: with a TypeScript version it does not
 //   know, it reads none and still reports "no violations" (seen with TypeScript 7.0),
 // - an import has the form `import Name, { type Other } from "…"`: dependency-cruiser takes it
-//   for a type-only import and would miss the real one.
+//   for a type-only import and would miss the real one,
+// - an import has the form `import { type A, type B } from "…"` (only type names in the braces):
+//   dependency-cruiser takes it for type-only, but with verbatimModuleSyntax it stays in the
+//   built file as `import "…"`. Write `import type { A, B } from "…"`.
 //
 // Usage (from frontend/ or backend/): node scripts/check-imports.mjs <tsconfig>
 
@@ -25,6 +28,9 @@ const SOURCE_FILE = /\.(ts|vue)$/;
 const DECLARATION_FILE = /\.d\.ts$/;
 const DEFAULT_WITH_TYPES_ONLY =
   /\bimport\s+[\w$]+\s*,\s*\{\s*(?:type\s+[\w$]+(?:\s+as\s+[\w$]+)?\s*,?\s*)+\}\s*from\b/;
+
+const TYPES_ONLY_IN_BRACES =
+  /\bimport\s*\{\s*(?:type\s+[\w$]+(?:\s+as\s+[\w$]+)?\s*,?\s*)+\}\s*from\b/;
 
 const tsConfigFile = process.argv[2];
 if (!tsConfigFile) {
@@ -67,10 +73,17 @@ if (unread.length > 0) {
 }
 
 for (const file of files) {
-  if (DEFAULT_WITH_TYPES_ONLY.test(readFileSync(file, "utf8"))) {
+  const text = readFileSync(file, "utf8");
+  if (DEFAULT_WITH_TYPES_ONLY.test(text)) {
     problems.push(
       `${file}: \`import Name, { type Other } from "…"\` is read as type-only. ` +
         "Write the types as their own `import type` line.",
+    );
+  }
+  if (TYPES_ONLY_IN_BRACES.test(text)) {
+    problems.push(
+      `${file}: \`import { type A } from "…"\` is read as type-only but stays in the built ` +
+        'file. Write `import type { A } from "…"`.',
     );
   }
 }

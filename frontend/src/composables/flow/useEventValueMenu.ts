@@ -6,7 +6,7 @@ import { useEventValuesStore } from "@/stores/eventValuesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { DisplayFlow, EntityOption, FlowChange } from "@/types/editor";
 import { flashElement } from "@/utils/flash";
-import { type EventPlace } from "@/utils/flow/entityBlocks";
+import type { EventPlace } from "@/utils/flow/entityBlocks";
 import {
   checksOf,
   isEventTriggerFor,

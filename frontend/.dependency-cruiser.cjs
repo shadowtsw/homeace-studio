@@ -56,25 +56,29 @@ module.exports = {
       to: { dependencyTypes: ["npm-dev"], dependencyTypesNot: TYPE_ONLY },
     },
     {
-      name: "no-orphans",
+      name: "no-unimported",
       comment:
-        "A file nobody imports is dead (the entry, tests, type declarations and the copy of " +
-        "core/ aside).",
+        "A file nobody imports is dead (the entry, workers, tests, type declarations and the " +
+        "copy of core/ aside). A file that only tests import counts as used.",
       severity: "error",
-      from: { orphan: true, pathNot: ["^src/main[.]ts$", TEST, "[.]d[.]ts$", "^src/core/"] },
-      to: {},
+      module: {
+        path: "^src/",
+        pathNot: ["^src/main[.]ts$", TEST, "[.]d[.]ts$", "[.]worker[.]ts$", "^src/core/"],
+        numberOfDependentsLessThan: 1,
+      },
+      from: {},
     },
     {
       name: "utils-stay-pure",
       comment:
         "utils/ is plain logic: at run time no store, component, view, composable or service, " +
-        "and no Vue, Pinia or vue-i18n. What needs one of them is a composable.",
+        "and no Vue, Pinia, vue-i18n, vue-router or VueUse. What needs one is a composable.",
       severity: "error",
       from: { path: "^src/utils/", pathNot: TEST },
       to: {
         path: [
           "^src/(stores|components|views|composables|services)/",
-          "^node_modules/(vue|pinia|vue-i18n)/",
+          "^node_modules/(vue|pinia|vue-i18n|vue-router|@vue|@vueuse)/",
         ],
         dependencyTypesNot: TYPE_ONLY,
       },
