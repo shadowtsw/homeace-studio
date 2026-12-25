@@ -2546,6 +2546,7 @@ const ru: MessageSchema = {
       olderGroup: "На старых версиях",
       moveTo: "Перевести на версию {number} …",
       newerExists: ", есть версия {number}",
+      otherInstallation: "другая установка",
       filling:
         "Впиши недостающие значения для версии {number}. Автоматизация переходит только при сохранении.",
       fillingWhy: "Для версии {number}: {why}. Автоматизация переходит только при сохранении.",

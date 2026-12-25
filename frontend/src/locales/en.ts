@@ -2512,6 +2512,7 @@ const en: MessageSchema = {
       olderGroup: "On older versions",
       moveTo: "Move to version {number} …",
       newerExists: ", version {number} exists",
+      otherInstallation: "another installation",
       filling: "Fill in the missing values for version {number}. Only saving moves the automation.",
       fillingWhy: "For version {number}: {why}. Only saving moves the automation.",
       fillingRefused:

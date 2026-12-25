@@ -2574,6 +2574,7 @@ const fr: MessageSchema = {
       olderGroup: "Sur des versions plus anciennes",
       moveTo: "Passer à la version {number} …",
       newerExists: ", la version {number} existe",
+      otherInstallation: "autre installation",
       filling:
         "Saisissez les valeurs manquantes pour la version {number}. Seul l’enregistrement fait passer l’automatisation.",
       fillingWhy:

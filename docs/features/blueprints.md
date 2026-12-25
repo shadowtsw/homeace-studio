@@ -1139,7 +1139,10 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
     to a blueprint at version 3 here), and no history of this app can move an automation from it
     (`moveFlow` would answer `400 BLUEPRINT_VERSION_INVALID`). So the head of the automation
     (`EntryBlueprintLink`) shows its version without "es gibt Version N" and without "Auf Version N
-    umstellen …", "Benutzt von" lists its users under "Auf älteren Versionen" but offers that button
+    umstellen …", but with "· andere Installation" (`blueprints.versions.otherInstallation`, a proposal
+    for the owner, counter-review 235 finding 4; in a narrow column cut with "…" like "es gibt
+    Version N", the tooltip has the whole line), "Benutzt von" lists its users under "Auf älteren
+    Versionen" as "Ordner · Version 6 · andere Installation" but offers that button
     only when someone runs on an older version this app knows (`BlueprintUsers`: not `isForeign` and
     `number < latest`; `OlderUser.isForeign` from `foldCopies`), and the check-up leaves it out
     (`olderVersionsOf`). A copy of the newest version on record is not foreign: HA wrote it after it

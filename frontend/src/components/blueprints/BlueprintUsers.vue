@@ -81,9 +81,16 @@ type UserRow = {
   isStill: boolean;
 };
 
-const olderOf = computed(
-  () => new Map((props.older ?? []).map((item) => [item.entityId, item.number])),
-);
+const olderOf = computed(() => new Map((props.older ?? []).map((item) => [item.entityId, item])));
+
+/**
+ * "Version 6", or "Version 6 · andere Installation" on another app's copy (Fund 118): its number is
+ * that app's, so it is not simply older than this blueprint's newest.
+ */
+function versionText({ number, isForeign }: OlderUser): string[] {
+  const version = t("blueprints.versions.number", { number });
+  return isForeign ? [version, t("blueprints.versions.otherInstallation")] : [version];
+}
 
 const rows = computed<UserRow[]>(() => {
   const byId = new Map(entriesStore.entries.map((entry) => [entry.entityId, entry]));
@@ -93,10 +100,10 @@ const rows = computed<UserRow[]>(() => {
       const kind: EntryKind = entityId.startsWith("script.") ? "script" : "automation";
       if (!entry) return { entityId, name: entityId, kind, sub: "", isStill: false };
 
-      const version = olderOf.value.get(entityId);
+      const older = olderOf.value.get(entityId);
       const folder = [
         entry.categoryPath ?? t("blueprints.users.noFolder"),
-        ...(version !== undefined ? [t("blueprints.versions.number", { number: version })] : []),
+        ...(older ? versionText(older) : []),
       ].join(" · ");
       const key = userStateKey(entry);
       const isStill = key === "blueprints.users.still";

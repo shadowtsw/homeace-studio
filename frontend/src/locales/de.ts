@@ -2557,6 +2557,7 @@ export default {
       olderGroup: "Auf älteren Versionen",
       moveTo: "Auf Version {number} umstellen …",
       newerExists: ", es gibt Version {number}",
+      otherInstallation: "andere Installation",
       filling:
         "Trag die fehlenden Werte für Version {number} ein. Erst das Speichern stellt die Automation um.",
       fillingWhy: "Für Version {number}: {why}. Erst das Speichern stellt die Automation um.",
