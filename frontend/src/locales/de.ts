@@ -2585,6 +2585,9 @@ export default {
         "Ältere Versionen sind weggefallen, weil alle zusammen zu groß wurden. Versionen, auf denen eine Automation läuft, bleiben.",
       rebuilt:
         "Diese Versionsgeschichte wurde aus den Dateien in Home Assistant aufgebaut. Ältere Versionen ohne eigene Datei stammen aus einer anderen Installation von HomeAce Studio (z. B. Preview) und sind hier nicht bekannt.",
+      /** Another app's frozen copies (Fund 118): one version or several, never a count. */
+      foreign:
+        "In Home Assistant liegt außerdem Version {numbers} dieser Blueprint aus einer anderen Installation von HomeAce Studio (z. B. Preview). Hier lässt sie sich nicht öffnen; die Automationen darauf laufen weiter. | In Home Assistant liegen außerdem die Versionen {numbers} dieser Blueprint aus einer anderen Installation von HomeAce Studio (z. B. Preview). Hier lassen sie sich nicht öffnen; die Automationen darauf laufen weiter.",
       compare: {
         ingredient: "Zutat",
         optional: "Vorgabe {fallback}",

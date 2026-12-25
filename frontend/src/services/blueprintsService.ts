@@ -9,13 +9,11 @@ import type { ValueProblem } from "@/core/blueprints/form/formModel";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
 import type { OwnSaveAnswer, UpdatePlan, UpdatePlanRow } from "@/types/ownPlan";
-import type { OlderUser, VersionMark } from "@/types/versionMark";
+import type { ForeignCopies, OlderUser, VersionMark } from "@/types/versionMark";
 
 import { apiFetch, apiPost, apiSend } from "./api";
 
 /** Mirrors `backend/src/blueprints/blueprints.model.ts`. */
-
-export type { OlderUser, VersionMark } from "@/types/versionMark";
 
 /** Where a blueprint lies: its domain and its path below `blueprints/<domain>/`. */
 export type BlueprintRef = { domain: BlueprintDomain; path: string };
@@ -234,13 +232,14 @@ export const OWN_VERSION_SOURCE = { outside: "outside" } as const;
 /** The main file as HomeAce wrote it last; null when HA could not hand it back right after. */
 type OwnFile = { fileHash: string | null };
 
-export type OwnVersionsView = BlueprintRef & {
-  versions: OwnVersionRow[];
-  /** Older versions dropped out because all together grew too large. */
-  isTrimmedForSize: boolean;
-  /** Built from the frozen copies in HA (Fund 118): older versions without a file are not known. */
-  isRebuilt?: boolean;
-} & OwnFile;
+export type OwnVersionsView = BlueprintRef &
+  ForeignCopies & {
+    versions: OwnVersionRow[];
+    /** Older versions dropped out because all together grew too large. */
+    isTrimmedForSize: boolean;
+    /** Built from the frozen copies in HA (Fund 118): older versions without a file are not known. */
+    isRebuilt?: boolean;
+  } & OwnFile;
 
 export function fetchOwnVersions(ref: BlueprintRef): Promise<OwnVersionsView> {
   return apiFetch<OwnVersionsView>({ path: `/blueprints/own/versions?${refQuery(ref)}` });

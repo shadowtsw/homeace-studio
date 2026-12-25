@@ -9,14 +9,16 @@ import {
   type OwnHistoryRepository,
 } from "../repositories/own-history.repository";
 import type { BlueprintListRow } from "../blueprints.model";
+import type { ForeignCopy } from "./own-blueprints.model";
 import {
   buildsAgain,
+  byPath,
   copiesBuiltIn,
   foundCopies,
   type FileRow,
   type FoundCopy,
 } from "./found-copy";
-import type { OwnHistoryIndex } from "./own-history";
+import type { OwnHistory, OwnHistoryIndex } from "./own-history";
 
 /**
  * Which version of an own blueprint a file holds (E3 b): the main file the newest, a frozen copy the
@@ -95,6 +97,24 @@ export function versionMarks(
  */
 function isTakenBySave(copy: FoundCopy, latest: number): boolean {
   return copy.number === latest;
+}
+
+/**
+ * The found copies of a main file that its history here does not hold, oldest first: the other
+ * app's, as the list marks them (`isForeign`), for a line in the tab "Versionen" (counter-review
+ * finding 4). The history is there already: the first look has built in what it builds in.
+ */
+export function foreignCopiesOf(
+  history: Pick<OwnHistory, "path" | "versions">,
+  found: readonly FoundCopy[],
+): ForeignCopy[] {
+  const latest = history.versions.at(-1)?.number ?? 0;
+  const held = new Set(history.versions.map((version) => version.copyPath));
+  return found
+    .filter((copy) => copy.mainPath === history.path && !held.has(copy.path))
+    .filter((copy) => !isTakenBySave(copy, latest))
+    .map(({ number, path }) => ({ number, path }))
+    .sort((a, b) => a.number - b.number || byPath(a, b));
 }
 
 /**

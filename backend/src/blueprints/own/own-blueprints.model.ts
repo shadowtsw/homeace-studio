@@ -26,6 +26,9 @@ export type OwnVersionRow = {
   source?: OwnVersionSource;
 };
 
+/** A frozen copy another app froze: its version there and its file. */
+export type ForeignCopy = { number: number; path: string };
+
 export type OwnVersionsView = {
   domain: BlueprintDomain;
   path: string;
@@ -34,6 +37,11 @@ export type OwnVersionsView = {
   isTrimmedForSize: boolean;
   /** Built from the frozen copies in HA (Fund 118): older versions without a file are not known. */
   isRebuilt: boolean;
+  /**
+   * Frozen copies of this blueprint in HA that its history here does not hold: another app froze
+   * them (Fund 118, `isForeign`), oldest first. Read only; the tab "Versionen" names them.
+   */
+  foreignCopies: ForeignCopy[];
   /** The main file as HomeAce wrote it last: what a draft stands on that was just saved. */
   fileHash: string | null;
 };

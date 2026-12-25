@@ -10,7 +10,7 @@ import {
 } from "./found-copy";
 import { COPY_LANGUAGES, frozenRecipe, unfrozenTexts } from "./frozen-copy";
 import { indexOfHistory, type OwnHistory, type OwnHistoryIndex } from "./own-history";
-import { versionMarks } from "./own-version-marks";
+import { foreignCopiesOf, versionMarks } from "./own-version-marks";
 
 const DOMAIN = "automation" as const;
 const MAIN = "homeace/xiaomi_bewegung.yaml";
@@ -217,6 +217,22 @@ describe("frozen copies found without a history (Fund 118)", () => {
         expect(marks.get(second.path)).toMatchObject({ number: 6, latest: 8, isForeign: true });
       }
       expect(copiesBuiltIn(found).map((copy) => copy.path)).toEqual([copyOf(6), copyOf(7)]);
+      expect(foreignCopiesOf(built, found)).toEqual([{ number: 6, path: second.path }]);
+    });
+
+    it("names the copies a history with real saves does not hold, not the one of its newest (finding 4)", () => {
+      const saved: OwnHistory = {
+        domain: DOMAIN,
+        path: MAIN,
+        versions: [1, 2, 3].map((number) => ({ number, at, note: "gespeichert", recipe: RECIPE })),
+      };
+      const found = foundCopies([mainRow, copyRow(7), copyRow(3), copyRow(2)]);
+
+      expect(foreignCopiesOf(saved, found)).toEqual([
+        { number: 2, path: copyOf(2) },
+        { number: 7, path: copyOf(7) },
+      ]);
+      expect(foreignCopiesOf({ ...saved, path: "homeace/other.yaml" }, found)).toEqual([]);
     });
   });
 

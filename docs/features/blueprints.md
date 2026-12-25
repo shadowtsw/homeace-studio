@@ -1142,6 +1142,14 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
     only when someone runs on a version this app knows (`BlueprintUsers`, `OlderUser.isForeign` from
     `foldCopies`), and the check-up leaves it out (`olderVersionsOf`). A copy of the newest version
     on record is not foreign: HA wrote it after it gave no answer (Fund 85), the next save takes it.
+    The tab "Versionen" names them, read only and without buttons, in the style of `trimmed`
+    (`OwnVersionsView.foreignCopies` from `foreignCopiesOf` / `foreignCopiesFor`, one more HA list
+    call per look, none when HA does not list the files; counter-review finding 4):
+    `blueprints.versions.foreign`, e.g. "In Home Assistant liegen außerdem die Versionen 6 und 7 dieser
+    Blueprint aus einer anderen Installation von HomeAce Studio (z. B. Preview). Hier lassen sie sich
+    nicht öffnen; die Automationen darauf laufen weiter." The numbers are listed with
+    `Intl.ListFormat` ("6", "6 und 7", "5, 6 und 7"), each once; the form follows one version or
+    several, never the count (in Russian 21 would pick the form of 1).
   - **A copy's history with saves of its own** (counter-review finding 5): someone opened another
     app's copy in 0.17.0 to 0.17.2 and saved it, so a history at the copy's path has a note or a
     user. It is never kept aside (`isWrongCopyHistory` only takes untouched ones) and never reached:
@@ -2002,13 +2010,14 @@ modes, YAML writer output (no raw NEL, LS, PS, C1), actions of a flow, form mode
 `own/found-copy.spec.ts` (`unfrozenTexts` in five languages, `copyNameOf`, finding, marks and `isForeign`, what is kept aside,
 the built history and `isHistoryOf`), `own-blueprints.service.spec.ts` ("frozen copies found without a
 history": building 6, 7, 8 + 9, a copy refused, "Hall light v2" apart, ru and a renamed copy, keeping
-aside, a second look, a history with a real save, another app's copy offers no moving on, two first
+aside, a second look, a history with a real save, another app's copy offers no moving on, `foreignCopies`, two first
 looks at once, `isCreated`, the log line of a copy's history with saves),
 `file-own-history.repository.spec.ts` (`putAside`), `checkup.service.spec.ts` (`olderVersionsOf` leaves
 another app's copy out),
 Fund 85 in `own-unfinished.spec.ts` (a created history is never built again); frontend
 `BlueprintVersionsRebuilt.spec.ts` (the hint), `useFromBlueprint.spec.ts` (no copy in the menu),
 `EntryBlueprintLink.spec.ts` and `BlueprintUsersForeign.spec.ts` (no "umstellen" for another app's copy),
+`BlueprintVersionsForeign.spec.ts` (the line of another app's copies),
 `blueprintList.spec.ts` (`isForeign` in `older`); click case
 181 (internals). Point 6: `slotSteps.spec.ts`,
 `components/blueprints/recipe/__tests__/SlotLane.spec.ts`, `SlotLaneEditing.spec.ts` (moving between

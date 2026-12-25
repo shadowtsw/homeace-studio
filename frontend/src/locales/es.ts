@@ -2567,6 +2567,8 @@ const es: MessageSchema = {
         "Se eliminaron versiones antiguas porque todas juntas ocupaban demasiado. Las versiones en las que funciona una automatización se quedan.",
       rebuilt:
         "Este historial de versiones se reconstruyó a partir de los archivos de Home Assistant. Las versiones anteriores sin archivo propio vienen de otra instalación de HomeAce Studio (p. ej., la vista previa) y aquí no se conocen.",
+      foreign:
+        "En Home Assistant también está la versión {numbers} de este blueprint, de otra instalación de HomeAce Studio (p. ej., la vista previa). Aquí no se puede abrir; las automatizaciones que la usan siguen funcionando. | En Home Assistant también están las versiones {numbers} de este blueprint, de otra instalación de HomeAce Studio (p. ej., la vista previa). Aquí no se pueden abrir; las automatizaciones que las usan siguen funcionando.",
       compare: {
         ingredient: "Ingrediente",
         optional: "Por defecto {fallback}",

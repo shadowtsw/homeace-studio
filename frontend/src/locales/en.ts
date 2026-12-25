@@ -2538,6 +2538,8 @@ const en: MessageSchema = {
         "Older versions were dropped because all of them together grew too large. Versions an automation runs on stay.",
       rebuilt:
         "This version history was built from the files in Home Assistant. Older versions without a file of their own come from another installation of HomeAce Studio (e.g. the Preview) and are not known here.",
+      foreign:
+        "Home Assistant also holds version {numbers} of this blueprint from another installation of HomeAce Studio (e.g. the Preview). It cannot be opened here; the automations on it keep running. | Home Assistant also holds versions {numbers} of this blueprint from another installation of HomeAce Studio (e.g. the Preview). They cannot be opened here; the automations on them keep running.",
       compare: {
         ingredient: "Ingredient",
         optional: "Default {fallback}",

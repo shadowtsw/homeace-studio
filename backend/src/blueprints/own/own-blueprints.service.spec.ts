@@ -1799,9 +1799,34 @@ describe("frozen copies found without a history (Fund 118)", () => {
 
     expect(mark).toMatchObject({ number: 1, latest: 2, mainPath: MAIN, isForeign: true });
     expect(await t.own.behind(ref)).toEqual([]);
+    // The tab "Versionen" names it, read only (finding 4)
+    expect((await t.own.versions(ref)).foreignCopies).toEqual([{ number: 1, path: copyOf(1) }]);
     // Even with HA naming the automation as a user of every file, the check-up offers nothing
     const older = await olderVersionsOf(marks, () => Promise.resolve([entityId]));
     expect(older.has(entityId)).toBe(false);
+  });
+
+  it("names the copies the built history does not hold: the second of one number (finding 4)", async () => {
+    const t = setup();
+    await filesOfAnother(t, [6, 7]);
+    const first = await t.recipe();
+    const again = frozenRecipe({
+      recipe: { ...first, description: "Stable 6" },
+      number: 6,
+      language: "de",
+    });
+    await write(t, "homeace/hall_light_v6_2.yaml", again);
+
+    const view = await t.own.versions(ref);
+
+    expect(view.versions.map((row) => [row.number, row.path])).toEqual([
+      [6, copyOf(6)],
+      [7, copyOf(7)],
+      [8, MAIN],
+    ]);
+    expect(view.foreignCopies).toEqual([{ number: 6, path: "homeace/hall_light_v6_2.yaml" }]);
+    const built = await t.own.versions({ domain: DOMAIN, path: MAIN });
+    expect(built.foreignCopies).toEqual(view.foreignCopies);
   });
 
   it("two first looks at once build one history and keep nothing of it aside", async () => {

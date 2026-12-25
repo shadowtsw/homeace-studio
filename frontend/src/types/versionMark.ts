@@ -23,3 +23,12 @@ export type VersionMark = {
  * copy another app froze (Fund 118).
  */
 export type OlderUser = { entityId: string; number: number; isForeign?: boolean };
+
+/** A frozen copy another app froze (Fund 118): its version there and its file. */
+export type ForeignCopy = { number: number; path: string };
+
+/**
+ * Part of `OwnVersionsView`: the frozen copies of the blueprint in HA that its history here does not
+ * hold (another app's, oldest first). The tab "Versionen" names them, read only.
+ */
+export type ForeignCopies = { foreignCopies?: ForeignCopy[] };

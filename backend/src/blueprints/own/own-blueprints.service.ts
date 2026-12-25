@@ -47,7 +47,7 @@ import {
   requireVersion,
 } from "./own-plan";
 import { historyOfFile } from "./history-of-file";
-import { foundCopyPaths, requireMainHistory } from "./own-main-history";
+import { foreignCopiesFor, foundCopyPaths, requireMainHistory } from "./own-main-history";
 import { OwnLocksService } from "./own-locks.service";
 import { acceptedOwn, acceptedOwnFor, requireFinished } from "./own-finished";
 import { requireStayOn } from "./own-stay-on";
@@ -516,9 +516,7 @@ export class OwnBlueprintsService {
       const found = isOwnPath(ref.path) ? await foundCopyPaths(this.blueprints, ref) : [];
       const copies = [...new Set([...(history ? copyPathsOf(history) : []), ...found])];
       const paths = [ref.path, ...copies];
-      const users = await Promise.all(
-        paths.map((path) => this.usersOn({ domain: ref.domain, path })),
-      );
+      const users = await Promise.all(paths.map((path) => this.usersOn({ ...ref, path })));
       // Also those standing still: they could be written again from its recipe (16.12., finding 18)
       requireNotInUse({ path: ref.path, count: users.flat().length });
       // Copies first, the history following each: whatever stops halfway leaves nothing behind unknown
@@ -619,6 +617,7 @@ export class OwnBlueprintsService {
       versions,
       isTrimmedForSize: history.isTrimmedForSize === true,
       isRebuilt: history.isRebuilt === true,
+      foreignCopies: await foreignCopiesFor(this.blueprints, history),
       fileHash: writtenHash(history),
     };
   }

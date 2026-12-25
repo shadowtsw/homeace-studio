@@ -6,11 +6,12 @@ import { createI18n } from "vue-i18n";
 
 import { CATEGORY_FILTER } from "@/constants/entries";
 import de from "@/locales/de";
-import type { BlueprintListRow, VersionMark } from "@/services/blueprintsService";
+import type { BlueprintListRow } from "@/services/blueprintsService";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { Entry } from "@/types/entry";
+import type { VersionMark } from "@/types/versionMark";
 
 import EntryBlueprintLink from "../EntryBlueprintLink.vue";
 

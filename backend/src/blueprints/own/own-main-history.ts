@@ -18,6 +18,8 @@ import {
 } from "./found-copy";
 import { unfrozenTexts } from "./frozen-copy";
 import { historyOfFile } from "./history-of-file";
+import type { ForeignCopy } from "./own-blueprints.model";
+import { foreignCopiesOf } from "./own-version-marks";
 import { addOwnVersion, isUntouchedHistory, latestVersion, type OwnHistory } from "./own-history";
 
 export type MainHistoryDeps = {
@@ -74,6 +76,18 @@ export async function foundCopyPaths(
 ): Promise<string[]> {
   const found = foundCopies(await blueprints.summaries(ref.domain));
   return found.filter((copy) => copy.mainPath === ref.path).map((copy) => copy.path);
+}
+
+/**
+ * The frozen copies of a main file another app froze (`foreignCopiesOf`), for the tab "Versionen".
+ * Only a hint: when HA does not list the files now, none (saving never fails for it).
+ */
+export async function foreignCopiesFor(
+  blueprints: BlueprintsService,
+  history: OwnHistory,
+): Promise<ForeignCopy[]> {
+  const rows = await blueprints.summaries(history.domain).catch(() => []);
+  return foreignCopiesOf(history, foundCopies(rows));
 }
 
 /**
