@@ -130,6 +130,22 @@ Every theme sets every token, so a new colour is added in all places at once
    written out in `core/themes/__tests__/checkTheme.spec.ts` (a new name is a decision; the format
    version stays as long as files without it stay valid).
 
+## Font size, layer or corner radius (token)
+
+Font sizes and layers are named once in `frontend/src/styles/tokens.css` (regions "Font sizes" and
+"Layers"); a test keeps free values out of the components (`styles/__tests__/styleTokens.spec.ts`).
+
+- **Font size:** `font-size: var(--font-size-13)`, also inside the `font:` shorthand. The name carries
+  the pixels (`--font-size-12-5` is 12.5px). Take a size that exists. A new size is a new line in the
+  region, in ascending order, and a decision: every size is one more step the eye has to tell apart.
+  Relative sizes (`em`) stay as they are.
+- **Layer:** a `z-index` of 10 or more is a token (`z-index: var(--layer-110)`); the comment behind
+  each token says what sits there, lowest first. A new piece goes on the layer where its kind already
+  sits (a dialog on `--layer-110`, what opens from a dialog on `--layer-120`). A number below 10 only
+  orders the parts inside one component and stays a plain number.
+- **Corner radius:** `var(--radius-sm)` (7px), `var(--radius-md)` (10px) and `var(--radius-lg)` (14px)
+  where the whole value is one of these. Other radii are still free values.
+
 ## Checking the loading indicators
 
 Every place that waits must show it (decision "Lade-Anzeigen"). To find one that does not, run the
