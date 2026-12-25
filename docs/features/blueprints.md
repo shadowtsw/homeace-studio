@@ -100,10 +100,11 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Backend: own blueprints, versions, frozen copies, moving forward (B, E3) | `backend/src/blueprints/own/own-blueprints.service.ts`, `own-blueprints.controller.ts` |
 | Backend: version rules (numbers, limit, which file holds which) | `backend/src/blueprints/own/own-history.ts` |
 | Backend: which version a list row's file is (`version` on `GET /api/blueprints`, check-up "behind") | `backend/src/blueprints/own/own-version-marks.ts` |
+| Backend: the history of a main file at the first look; frozen copies found without one (Fund 118) | `backend/src/blueprints/own/own-main-history.ts`, finding them `own/found-copy.ts`, which history a file belongs to `own/history-of-file.ts` |
 | Backend: automations on older versions against the newest (`GET …/own/behind`) | `OwnBlueprintsService.behind` |
 | Backend: which flows run right now (`POST …/flows/running`, HA's `current`, a script `on`) | `EditorService.runningOf` |
-| Backend: name and note of a frozen copy per language | `backend/src/blueprints/own/frozen-copy.ts` |
-| Backend: versions stored, one gzipped file per own blueprint | `backend/src/blueprints/repositories/own-history.repository.ts` (file names, broken files kept aside: `own-history-files.ts`; the demo's in `memory-own-history.repository.ts`), "Versionsgeschichte neu beginnen" in `own/own-history-restart.service.ts` |
+| Backend: name and note of a frozen copy per language, and back (`unfrozenTexts`) | `backend/src/blueprints/own/frozen-copy.ts` |
+| Backend: versions stored, one gzipped file per own blueprint | `backend/src/blueprints/repositories/own-history.repository.ts` (the interface), `file-own-history.repository.ts` (file names, broken files kept aside: `own-history-files.ts`; the demo's in `memory-own-history.repository.ts`), "Versionsgeschichte neu beginnen" in `own/own-history-restart.service.ts` |
 | Backend: move a flow onto another blueprint file (three saves) | `EditorService.moveToBlueprint` |
 | Backend: switch a plain flow onto an own blueprint (check, three saves) | `OwnBlueprintsService.adoptFlow`, `EditorService.adoptBlueprint` |
 | Backend: home facts for `buildForm`, device list | `backend/src/lookups/home-facts.ts`, `home-facts.service.ts`, `devices.controller.ts` |
@@ -671,8 +672,10 @@ what goes: the file, and for an own blueprint its versions and the files of olde
   `params.count`); other files go through HA, which refuses a file in use itself. A refusal shows as
   a toast with the catalog text, the question stays open and the list is read again.
 - **Small footprint:** an own main file takes its copies `<name>_vN.yaml` (each, then the history
-  forgets it, so stopping halfway leaves nothing unknown) and its version history along. Made anew
-  under the same name, it starts at version 1.
+  forgets it, so stopping halfway leaves nothing unknown) and its version history along, also the
+  copies found by their files that this app has no record of (0.17.3, Fund 118, `foundCopyPaths`):
+  they would show as blueprints of their own once the main file is gone. Made anew under the same
+  name, it starts at version 1.
 - **After deleting:** the toast "„Name“ gelöscht", the list and the check-up read again, the open
   view follows (`blueprintsStore.forget`: the first usable blueprint shows), unsaved changes of an
   own blueprint are dropped (`ownBlueprintStore.forget`).
@@ -1092,6 +1095,86 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   copy, the one so far and the newest never drop out. Stored next to the overlay in `blueprint-versions/` (one gzipped file per own
   blueprint, part of HA backups), in memory in the demo. Only own blueprints (`homeace/`) have
   versions; imported and HA's own follow with pool #22.
+- **Each app keeps its own history, the files are shared** (0.17.3, Fund 118): `blueprint-versions/`
+  lies in the data folder of each app (Stable, Preview, a DEV app), the main files and frozen copies
+  in HA's blueprint folder that all of them see. An app without the history (the other one of
+  Preview and Stable, a reinstall, a backup without app data) still finds the copies by their files
+  (`found-copy.ts`): a file is a *found copy* of `main` only when its path is named like a copy of
+  it (`copyNameOf`, the same names as `isCopyNameOf`), that main file is in HA, and its name and
+  description are exactly those of a copy of that version in one of the five languages: freezing the
+  texts found again (`unfrozenTexts` → `frozenTexts`) must give the file's texts letter for
+  letter. A blueprint the user named "Bad v2" (`bad_v2.yaml`) carries no note and stays one of its
+  own; so does a copy whose name or note was changed by hand. All of it lies in HA's own fields,
+  never in a live state. Then (`requireMainHistory` in `own-main-history.ts`):
+  - a found copy **never gets a history** and is never saved or adopted as a main file
+    (`400 BLUEPRINT_PATH_INVALID`, like a copy on record); the list and "Aus Blueprint" fold it
+    under its main file (`versionMarks` with the list's rows → `foldCopies`);
+  - a main file **without a history** gets it **built from its copies**: one version per copy with
+    its number, the recipe without the copy's name and note and its `copyPath`; the main file is
+    the newest, numbered after the highest copy (`_v6`, `_v7`, `_v8` → 6, 7, 8 and 9, not 1);
+    `isRebuilt: true`, `fileHash`, the times are those of building, no note, no user. Versions
+    without a file of their own (the other app's 1–5) are not known and are not made up. A copy HA
+    or the gate cannot read is left out and logged (its number still counts for the main file, as
+    the list marks it); of two copies of one number (`_v6`, `_v6_2`) the first path counts, compared
+    as plain text (`copiesBuiltIn`: `_v6.yaml` before `_v6_2.yaml` in every locale; the list marks the
+    other one `isForeign`, see below). The
+    tab "Versionen" says so in the style of `trimmed` (`isRebuilt` → `blueprints.versions.rebuilt`,
+    owner 25.12., Session 233 added the restart: "Diese Versionsgeschichte wurde aus den Dateien in
+    Home Assistant aufgebaut. Ältere Versionen ohne eigene Datei stammen aus einer anderen Installation
+    von HomeAce Studio (z. B. Preview) oder aus einer neu begonnenen Versionsgeschichte und sind hier
+    nicht bekannt.");
+  - what 0.17.0 to 0.17.2 began wrongly is tidied up at the first look: a history begun for a found
+    copy (`isWrongCopyHistory`: untouched, its recipe carries the copy's marks) and a main file's
+    history begun by itself (`isUntouchedHistory`: exactly one version, no note, no user, no copy, no
+    `source`, no `fromEntityId`, not `isCreated`, not `isRebuilt`) with a found copy newer than its one
+    version (`buildsAgain`; a copy of that version itself is a Fund 85 leftover the next save takes) are kept
+    aside as `<name>.orphan-<day>` (`putAside`, never deleted, one log line with the reason; silent
+    in the app, owner 25.12.). `isStale` is asked again inside the repository's queue, so two
+    looks at once never keep the built history aside. A history with a real save is **never** built
+    again; copies it does not know only fold under it with their own number (one truth for all apps:
+    line 0.18).
+  - **Another app's copy** (`VersionMark.isForeign`, counter-review findings 1 and 2): a found copy
+    that no history here holds and the first look does not build in: under a main file with real
+    saves, or the second of two copies of one number. Its number is the other app's ("Version 6" next
+    to a blueprint at version 3 here), and no history of this app can move an automation from it
+    (`moveFlow` would answer `400 BLUEPRINT_VERSION_INVALID`). So the head of the automation
+    (`EntryBlueprintLink`) shows its version without "es gibt Version N" and without "Auf Version N
+    umstellen …", but with "· andere Installation" (`blueprints.versions.otherInstallation`, a proposal
+    for the owner, counter-review 235 finding 4; in a narrow column cut with "…" like "es gibt
+    Version N", the tooltip has the whole line), "Benutzt von" lists its users under "Auf älteren
+    Versionen" as "Ordner · Version 6 · andere Installation" but offers that button
+    only when someone runs on an older version this app knows (`BlueprintUsers`: not `isForeign` and
+    `number < latest`; `OlderUser.isForeign` from `foldCopies`), and the check-up leaves it out
+    (`olderVersionsOf`). A copy of the newest version on record is not foreign: HA wrote it after it
+    gave no answer (Fund 85), the next save takes it. The number alone cannot tell such a rest from
+    another app's copy, so a copy of the newest number is taken for this app's until the next save,
+    also when another app froze it with other content: its head shows "Version 6" without a note and
+    "Benutzt von" offers no button for it; the next save writes its own copy beside it when the
+    content differs (`OwnCopiesService.write`), from then on the other one is foreign (comparing the
+    content at the first look comes later, counter-review 235 finding 2).
+    The tab "Versionen" names them, read only and without buttons, in the style of `trimmed`
+    (`OwnVersionsView.foreignCopies` from `foreignCopiesOf` / `foreignCopiesFor`, one more HA list
+    call per look, none when HA does not list the files; counter-review finding 4):
+    `blueprints.versions.foreign`, e.g. "In Home Assistant liegen außerdem die Versionen 6 und 7 dieser
+    Blueprint aus einer anderen Installation von HomeAce Studio (z. B. Preview). Hier lassen sie sich
+    nicht öffnen; die Automationen darauf laufen weiter." The numbers are listed with
+    `Intl.ListFormat` ("6", "6 und 7", "5, 6 und 7"), each once; the form follows one version or
+    several, never the count (in Russian 21 would pick the form of 1).
+  - **A copy's history with saves of its own** (counter-review finding 5): someone opened another
+    app's copy in 0.17.0 to 0.17.2 and saved it, so a history at the copy's path is not untouched
+    (`isUntouchedHistory`: a note, a user, more than one version …; only such a one gets the log line
+    below). It is never kept aside (`isWrongCopyHistory` only takes untouched ones) and never reached:
+    the file is a found copy, GET and PUT answer 400, the list folds it. Its saves stay in its file in
+    `blueprint-versions/`. Safety before convenience (making it editable would again let it change
+    the other app's automations unseen), so the lock stays; every look at the main file logs
+    `Version file of … kept, not reachable: it has saves of its own, but the file is a frozen copy of
+    … (version N)`. Taking such a history over or merging it comes with line 0.18 (import and export of
+    the history). `historyOfFile` takes a history that holds the file as a copy before one of the file
+    itself, so a copy never stands apart again. The list marks all of this before the first look
+    (`OwnHistoryIndex.isUntouched`), so "Version 9" shows at once.
+  - `isCreated: true` (`create`): made in this app, never begun by itself, so a copy HA wrote
+    after it gave no answer (Fund 85) is taken as its version's copy, never a reason to build the
+    history again. `isRebuilt` and `isCreated` pass `isHistoryOf` only as `true` or missing.
 - **Changed outside HomeAce** (`OwnHistory.fileHash`): after every write of the main file HomeAce
   keeps a hash of the file as HA hands it back (HA tidies a blueprint when saving, so the recipe
   itself cannot be compared). On `…/own/plan` and `PUT …/own` a different hash means the file was
@@ -1201,9 +1284,21 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   way out ("erst im Tab „Versionen“ die Versionsgeschichte neu beginnen"). The way out
   (`OwnHistoryRestartService`, `POST /own/versions/restart`) has the repository rename the file to
   `<name>.broken-<day>` (never deleted, never read again: it no longer ends in `.json.gz`); the next
-  look starts a new history from the main file. A frozen copy (`<stem>_v<n>.yaml`, `isCopyNameOf`)
+  look starts a new history from the main file. Frozen copies of the old history stay in HA with
+  their marks, so that look finds them like the copies of a main file without a history (counter-
+  review of Fund 118, finding 3, kept so on purpose: they stay manageable and automations on them
+  can move on): the history is built from them, the main file numbered after the highest copy,
+  `isRebuilt`; versions without a file are no longer shown. "Versionsgeschichte neu beginnen?" says
+  so (`restartText`: "Die Blueprint beginnt mit ihrem jetzigen Stand neu. Ältere Versionen mit
+  eigener Datei in Home Assistant zeigt HomeAce weiter, die übrigen nicht mehr. Die Nummern zählen
+  dann nach der höchsten erhaltenen Version weiter.", the last sentence a proposal for the owner,
+  counter-review 235 finding 6: "Bad" at version 10 with a file only for version 3 goes on as
+  version 4), and the hint
+  `rebuilt` names "eine neu begonnene Versionsgeschichte" beside another installation. Without
+  copies the main file starts as version 1. A frozen copy (`<stem>_v<n>.yaml`, `isCopyNameOf`)
   of a main file whose history cannot be read gets no history of its own meanwhile: it would stand
-  apart from its blueprint for good (finding 6 v2); a new blueprint whose name would be such a copy
+  apart from its blueprint for good (finding 6 v2; for a main file that simply has no history in
+  this app, see "Each app keeps its own history" above); a new blueprint whose name would be such a copy
   ("Bad v2" next to "Bad") is refused before HA gets its file, so retries write no `bad_v2_2` …
   (`requireNoBrokenMain` in `create`, counter-review G9); its own "Versionen" tab shows the main file's
   note, and restarting there keeps the main file's history aside (counter-review G5). When nothing
@@ -1933,7 +2028,20 @@ modes, YAML writer output (no raw NEL, LS, PS, C1), actions of a flow, form mode
 `utils/blueprints/__tests__/versionTargets.spec.ts`, `recipeVersionLines.spec.ts`, `thingNames.spec.ts`, the fold in
 `blueprintList.spec.ts`, `components/blueprints/versions/__tests__/VersionTargetDialog.spec.ts`; backend
 `own-blueprints.service.spec.ts` (behind, version marks), `checkup-analysis.spec.ts` (behind),
-`editor.service.spec.ts` (running). Point 6: `slotSteps.spec.ts`,
+`editor.service.spec.ts` (running). Frozen copies found without a history (0.17.3, Fund 118): backend
+`own/found-copy.spec.ts` (`unfrozenTexts` in five languages, `copyNameOf`, finding, marks and `isForeign`, what is kept aside,
+the built history and `isHistoryOf`), `own-blueprints.service.spec.ts` ("frozen copies found without a
+history": building 6, 7, 8 + 9, a copy refused, "Hall light v2" apart, ru and a renamed copy, keeping
+aside, a second look, a history with a real save, another app's copy offers no moving on, `foreignCopies`, building on the copies after a restart, two first
+looks at once, `isCreated`, the log line of a copy's history with saves),
+`file-own-history.repository.spec.ts` (`putAside`), `checkup.service.spec.ts` (`olderVersionsOf` leaves
+another app's copy out),
+Fund 85 in `own-unfinished.spec.ts` (a created history is never built again); frontend
+`BlueprintVersionsRebuilt.spec.ts` (the hint), `useFromBlueprint.spec.ts` (no copy in the menu),
+`EntryBlueprintLink.spec.ts` and `BlueprintUsersForeign.spec.ts` (no "umstellen" for another app's copy),
+`BlueprintVersionsForeign.spec.ts` (the line of another app's copies),
+`blueprintList.spec.ts` (`isForeign` in `older`); click case
+181 (internals). Point 6: `slotSteps.spec.ts`,
 `components/blueprints/recipe/__tests__/SlotLane.spec.ts`, `SlotLaneEditing.spec.ts` (moving between
 two steps, a description, kept folds, the event line), `FillYamlField.spec.ts`; backend
 `check/yaml-value.spec.ts`, `run-in-worker.spec.ts` (YAML in the worker), `blueprint-values.spec.ts`

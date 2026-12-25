@@ -12,6 +12,13 @@
       <span v-if="blueprintVersion" data-blueprint-link-version>
         · {{ t("blueprints.versions.number", { number: blueprintVersion.number }) }}</span
       >
+      <span
+        v-if="blueprintVersion?.isForeign"
+        class="entry-blueprint-link__foreign"
+        data-blueprint-link-foreign
+      >
+        · {{ t("blueprints.versions.otherInstallation") }}</span
+      >
       <span v-if="isBehind" class="entry-blueprint-link__newer">{{
         t("blueprints.versions.newerExists", { number: blueprintVersion?.latest })
       }}</span>
@@ -64,20 +71,26 @@ const blueprintName = computed(
   () => blueprintVersion.value?.name ?? blueprintRow.value?.name ?? "",
 );
 const linkText = computed(() => t("blueprints.link", { name: blueprintName.value }));
+/** Another app's copy (Fund 118) is never behind here: no history of this app knows it. */
 const isBehind = computed(
   () =>
     blueprintVersion.value !== null &&
+    blueprintVersion.value.isForeign !== true &&
     blueprintVersion.value.number < blueprintVersion.value.latest,
 );
-/** The whole line for the tooltip: a narrow column cuts the name, then "es gibt Version n". */
+/**
+ * The whole line for the tooltip: a narrow column cuts the name, then "es gibt Version n" or
+ * "andere Installation" (another app's copy, Fund 118: its number is that app's).
+ */
 const wholeText = computed(() => {
   const version = blueprintVersion.value;
   if (!version) return linkText.value;
   const number = t("blueprints.versions.number", { number: version.number });
+  const foreign = version.isForeign ? ` · ${t("blueprints.versions.otherInstallation")}` : "";
   const newer = isBehind.value
     ? t("blueprints.versions.newerExists", { number: version.latest })
     : "";
-  return `${linkText.value} · ${number}${newer}`;
+  return `${linkText.value} · ${number}${foreign}${newer}`;
 });
 const filling = computed(() => blueprintVersions.fillingFor(props.entry.entityId));
 
@@ -141,10 +154,12 @@ function openBlueprint(): void {
   border-color: var(--kind-blueprint);
 }
 
-/* A narrow column cuts the name with "…" first, down to a few letters, then "es gibt Version n"
-   (the whole line is the title); the version stays. So the text never leaves the chip */
+/* A narrow column cuts the name with "…" first, down to a few letters, then "es gibt Version n" or
+   "andere Installation" (the whole line is the title); the version stays. So the text never leaves
+   the chip */
 .entry-blueprint-link__name,
-.entry-blueprint-link__newer {
+.entry-blueprint-link__newer,
+.entry-blueprint-link__foreign {
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -154,7 +169,8 @@ function openBlueprint(): void {
   min-width: 4em;
 }
 
-.entry-blueprint-link__newer {
+.entry-blueprint-link__newer,
+.entry-blueprint-link__foreign {
   min-width: 0;
   font-weight: 500;
 }

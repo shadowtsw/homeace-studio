@@ -116,6 +116,24 @@ describe("frozen copies of own blueprints", () => {
     ]);
   });
 
+  it("keeps another app's copy apart in `older` (Fund 118): nothing here moves it on", () => {
+    const foreign = row({
+      path: "homeace/bad_v6.yaml",
+      isOwn: true,
+      users: ["automation.preview"],
+      version: { ...mark(6, "homeace/bad.yaml"), isForeign: true },
+    });
+
+    const folded = foldCopies([main, copy, foreign]);
+
+    expect(folded).toHaveLength(1);
+    expect(folded[0]?.older).toEqual([
+      { entityId: "automation.unten", number: 1 },
+      { entityId: "automation.keller", number: 1 },
+      { entityId: "automation.preview", number: 6, isForeign: true },
+    ]);
+  });
+
   it("keeps the row of a copy whose main file is gone", () => {
     expect(foldCopies([copy])).toEqual([copy]);
   });

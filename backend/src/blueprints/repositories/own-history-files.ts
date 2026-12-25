@@ -8,6 +8,8 @@ export type OwnHistoryKey = { domain: BlueprintDomain; path: string };
 
 export const HISTORY_FILE_SUFFIX = ".json.gz";
 const BROKEN_MARK = ".broken-";
+/** A history that belongs to no blueprint of its own, kept aside (Fund 118). */
+export const ORPHAN_MARK = ".orphan-";
 /** Tries for a free name of a broken file kept aside; more on one day are not expected. */
 const MAX_BROKEN_NAMES = 100;
 const BLUEPRINT_SUFFIX = ".yaml";
@@ -35,7 +37,9 @@ export function historyFileForLog(name: string): string {
 /** What JSON parsing gave is a history of this blueprint (not `{}`, not another one's). */
 export function isHistoryOf(value: unknown, key: OwnHistoryKey | null): value is OwnHistory {
   if (typeof value !== "object" || value === null) return false;
-  const { domain, path, versions } = value as Record<string, unknown>;
+  const { domain, path, versions, isRebuilt, isCreated } = value as Record<string, unknown>;
+  // Only `true` or missing (Fund 118): built from frozen copies, made in this app
+  if ([isRebuilt, isCreated].some((flag) => flag !== undefined && flag !== true)) return false;
   const isVersions =
     Array.isArray(versions) &&
     versions.every(
@@ -50,18 +54,21 @@ export function isHistoryOf(value: unknown, key: OwnHistoryKey | null): value is
 
 /**
  * The name a broken history file is kept under: `<name>.broken-2026-12-16`, then `-2`, `-3` … when
- * that is taken. Such a name never ends in `.json.gz`, so it is never read as a history again.
+ * that is taken (`mark` `ORPHAN_MARK` for one that belongs to no blueprint of its own). Such a name
+ * never ends in `.json.gz`, so it is never read as a history again.
  */
 export function brokenFileName({
   name,
   day,
   taken,
+  mark = BROKEN_MARK,
 }: {
   name: string;
   day: Date;
   taken: ReadonlySet<string>;
+  mark?: string;
 }): string {
-  const base = `${name}${BROKEN_MARK}${day.toISOString().slice(0, 10)}`;
+  const base = `${name}${mark}${day.toISOString().slice(0, 10)}`;
   if (!taken.has(base)) return base;
   for (let count = 2; count <= MAX_BROKEN_NAMES; count += 1) {
     if (!taken.has(`${base}-${count}`)) return `${base}-${count}`;
@@ -78,4 +85,15 @@ export function isCopyNameOf({ main, path }: { main: string; path: string }): bo
   const stem = `${main.slice(0, -BLUEPRINT_SUFFIX.length)}_v`;
   if (!path.startsWith(stem)) return false;
   return /^\d{1,6}(?:_\d{1,6})?$/.test(path.slice(stem.length, -BLUEPRINT_SUFFIX.length));
+}
+
+/**
+ * The main file a path is named like a frozen copy of, and the version in the name:
+ * `homeace/bad_v2_3.yaml` → `homeace/bad.yaml`, 2; null for any other name. The same names as
+ * {@link isCopyNameOf}: the part after the last `_v` is the number.
+ */
+export function copyNameOf(path: string): { main: string; number: number } | null {
+  const match = /^(.+)_v(\d{1,6})(?:_\d{1,6})?\.yaml$/s.exec(path);
+  if (!match) return null;
+  return { main: `${match[1]}${BLUEPRINT_SUFFIX}`, number: Number(match[2]) };
 }

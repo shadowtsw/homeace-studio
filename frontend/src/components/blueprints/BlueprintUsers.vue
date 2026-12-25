@@ -10,7 +10,7 @@
         <span class="blueprint-users__count">{{ group.rows.length }}</span>
         <span class="blueprint-users__spacer" />
         <button
-          v-if="latest !== undefined"
+          v-if="latest !== undefined && canMoveOn"
           class="btn btn--sm"
           type="button"
           data-blueprint-move-all
@@ -47,6 +47,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { ENTRY_KIND_ICON } from "@/constants/entries";
+import type { OlderUser } from "@/types/versionMark";
 import { useEntriesStore } from "@/stores/entriesStore";
 import type { EntryKind } from "@/types/entry";
 import { userStateKey } from "@/utils/blueprints/ownUsers";
@@ -58,7 +59,7 @@ import { userStateKey } from "@/utils/blueprints/ownUsers";
 const props = defineProps<{
   users: string[];
   /** Own blueprints: those on an older version, with the version each runs on. */
-  older?: { entityId: string; number: number }[];
+  older?: OlderUser[];
   /** The newest version, for "Auf Version N umstellen …". */
   latest?: number;
 }>();
@@ -80,9 +81,16 @@ type UserRow = {
   isStill: boolean;
 };
 
-const olderOf = computed(
-  () => new Map((props.older ?? []).map((item) => [item.entityId, item.number])),
-);
+const olderOf = computed(() => new Map((props.older ?? []).map((item) => [item.entityId, item])));
+
+/**
+ * "Version 6", or "Version 6 · andere Installation" on another app's copy (Fund 118): its number is
+ * that app's, so it is not simply older than this blueprint's newest.
+ */
+function versionText({ number, isForeign }: OlderUser): string[] {
+  const version = t("blueprints.versions.number", { number });
+  return isForeign ? [version, t("blueprints.versions.otherInstallation")] : [version];
+}
 
 const rows = computed<UserRow[]>(() => {
   const byId = new Map(entriesStore.entries.map((entry) => [entry.entityId, entry]));
@@ -92,10 +100,10 @@ const rows = computed<UserRow[]>(() => {
       const kind: EntryKind = entityId.startsWith("script.") ? "script" : "automation";
       if (!entry) return { entityId, name: entityId, kind, sub: "", isStill: false };
 
-      const version = olderOf.value.get(entityId);
+      const older = olderOf.value.get(entityId);
       const folder = [
         entry.categoryPath ?? t("blueprints.users.noFolder"),
-        ...(version !== undefined ? [t("blueprints.versions.number", { number: version })] : []),
+        ...(older ? versionText(older) : []),
       ].join(" · ");
       const key = userStateKey(entry);
       const isStill = key === "blueprints.users.still";
@@ -110,6 +118,16 @@ const rows = computed<UserRow[]>(() => {
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 });
+
+/**
+ * Someone on an older version that this app knows: only they can move on. Another app's copy
+ * (Fund 118) has no history here, and a copy of the newest number (a rest, or another app's taken
+ * for this app's until the next save) is no older version: for them "Auf Version N umstellen …"
+ * would lead nowhere.
+ */
+const canMoveOn = computed(() =>
+  (props.older ?? []).some((item) => item.isForeign !== true && item.number < (props.latest ?? 0)),
+);
 
 /** On the newest first, then "Auf älteren Versionen"; groups without rows left out. */
 const groups = computed(() =>

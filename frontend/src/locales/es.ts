@@ -2519,7 +2519,7 @@ const es: MessageSchema = {
       restart: "Empezar de nuevo el historial de versiones",
       restartTitle: "¿Empezar de nuevo el historial de versiones?",
       restartText:
-        "El archivo dañado se queda al lado con un nombre nuevo, no se borra nada. El blueprint empieza con su estado actual como versión 1; después HomeAce ya no muestra las versiones anteriores. Las copias congeladas y las automatizaciones que las usan siguen funcionando.",
+        "El archivo dañado se queda al lado con un nombre nuevo, no se borra nada. El blueprint empieza de nuevo con su estado actual. HomeAce sigue mostrando las versiones anteriores que tienen archivo propio en Home Assistant, las demás ya no. La numeración continúa entonces tras la versión más alta conservada. Las copias congeladas y las automatizaciones que las usan siguen funcionando.",
       restartConfirm: "Empezar de nuevo",
       restarted: "Historial de versiones empezado de nuevo. El archivo dañado se guarda al lado.",
       restartedAlready: "Nada que hacer: el historial de versiones ya se empezó de nuevo.",
@@ -2539,6 +2539,7 @@ const es: MessageSchema = {
       olderGroup: "En versiones más antiguas",
       moveTo: "Pasar a la versión {number} …",
       newerExists: ", existe la versión {number}",
+      otherInstallation: "otra instalación",
       filling:
         "Rellena los valores que faltan para la versión {number}. Solo al guardar pasa la automatización.",
       fillingWhy: "Para la versión {number}: {why}. Solo al guardar pasa la automatización.",
@@ -2565,6 +2566,10 @@ const es: MessageSchema = {
         "Al guardar se elimina la versión {numbers}, porque todas las versiones juntas ocupan demasiado. Las versiones en las que funciona una automatización se quedan. | Al guardar se eliminan las versiones {numbers}, porque todas las versiones juntas ocupan demasiado. Las versiones en las que funciona una automatización se quedan.",
       trimmed:
         "Se eliminaron versiones antiguas porque todas juntas ocupaban demasiado. Las versiones en las que funciona una automatización se quedan.",
+      rebuilt:
+        "Este historial de versiones se reconstruyó a partir de los archivos de Home Assistant. Las versiones anteriores sin archivo propio vienen de otra instalación de HomeAce Studio (p. ej., la vista previa) o de un historial de versiones empezado de nuevo y aquí no se conocen.",
+      foreign:
+        "En Home Assistant también está la versión {numbers} de este blueprint, de otra instalación de HomeAce Studio (p. ej., la vista previa). Aquí no se puede abrir; las automatizaciones que la usan siguen funcionando. | En Home Assistant también están las versiones {numbers} de este blueprint, de otra instalación de HomeAce Studio (p. ej., la vista previa). Aquí no se pueden abrir; las automatizaciones que las usan siguen funcionando.",
       compare: {
         ingredient: "Ingrediente",
         optional: "Por defecto {fallback}",

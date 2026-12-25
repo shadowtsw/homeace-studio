@@ -2537,7 +2537,7 @@ export default {
       restart: "Versionsgeschichte neu beginnen",
       restartTitle: "Versionsgeschichte neu beginnen?",
       restartText:
-        "Die beschädigte Datei bleibt unter neuem Namen daneben liegen, nichts wird gelöscht. Die Blueprint beginnt mit ihrem jetzigen Stand als Version 1; die älteren Versionen zeigt HomeAce danach nicht mehr. Eingefrorene Kopien und die Automationen darauf laufen weiter.",
+        "Die beschädigte Datei bleibt unter neuem Namen daneben liegen, nichts wird gelöscht. Die Blueprint beginnt mit ihrem jetzigen Stand neu. Ältere Versionen mit eigener Datei in Home Assistant zeigt HomeAce weiter, die übrigen nicht mehr. Die Nummern zählen dann nach der höchsten erhaltenen Version weiter. Eingefrorene Kopien und die Automationen darauf laufen weiter.",
       restartConfirm: "Neu beginnen",
       restarted: "Versionsgeschichte neu begonnen. Die beschädigte Datei liegt daneben.",
       restartedAlready: "Nichts zu tun: Die Versionsgeschichte wurde schon neu begonnen.",
@@ -2557,6 +2557,7 @@ export default {
       olderGroup: "Auf älteren Versionen",
       moveTo: "Auf Version {number} umstellen …",
       newerExists: ", es gibt Version {number}",
+      otherInstallation: "andere Installation",
       filling:
         "Trag die fehlenden Werte für Version {number} ein. Erst das Speichern stellt die Automation um.",
       fillingWhy: "Für Version {number}: {why}. Erst das Speichern stellt die Automation um.",
@@ -2583,6 +2584,11 @@ export default {
         "Beim Speichern fällt Version {numbers} weg, weil alle Versionen zusammen zu groß werden. Versionen, auf denen eine Automation läuft, bleiben. | Beim Speichern fallen die Versionen {numbers} weg, weil alle Versionen zusammen zu groß werden. Versionen, auf denen eine Automation läuft, bleiben.",
       trimmed:
         "Ältere Versionen sind weggefallen, weil alle zusammen zu groß wurden. Versionen, auf denen eine Automation läuft, bleiben.",
+      rebuilt:
+        "Diese Versionsgeschichte wurde aus den Dateien in Home Assistant aufgebaut. Ältere Versionen ohne eigene Datei stammen aus einer anderen Installation von HomeAce Studio (z. B. Preview) oder aus einer neu begonnenen Versionsgeschichte und sind hier nicht bekannt.",
+      /** Another app's frozen copies (Fund 118): one version or several, never a count. */
+      foreign:
+        "In Home Assistant liegt außerdem Version {numbers} dieser Blueprint aus einer anderen Installation von HomeAce Studio (z. B. Preview). Hier lässt sie sich nicht öffnen; die Automationen darauf laufen weiter. | In Home Assistant liegen außerdem die Versionen {numbers} dieser Blueprint aus einer anderen Installation von HomeAce Studio (z. B. Preview). Hier lassen sie sich nicht öffnen; die Automationen darauf laufen weiter.",
       compare: {
         ingredient: "Zutat",
         optional: "Vorgabe {fallback}",

@@ -2,11 +2,7 @@ import { BadRequestException, ConflictException, Inject, Injectable, Logger } fr
 
 import { apiError } from "src/common/api/api-response";
 import { refuseIfChangedInHa } from "src/common/api/save-guard";
-import {
-  blueprintPathInvalid,
-  blueprintRefused,
-  blueprintVersionInvalid,
-} from "../blueprint-errors";
+import { blueprintPathInvalid, blueprintVersionInvalid } from "../blueprint-errors";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { checkAdopt } from "../../core/blueprints/recipe/adopt";
 import type { Recipe } from "../../core/blueprints/recipe/recipe";
@@ -51,6 +47,7 @@ import {
   requireVersion,
 } from "./own-plan";
 import { historyOfFile } from "./history-of-file";
+import { foreignCopiesFor, foundCopyPaths, requireMainHistory } from "./own-main-history";
 import { OwnLocksService } from "./own-locks.service";
 import { acceptedOwn, acceptedOwnFor, requireFinished } from "./own-finished";
 import { requireStayOn } from "./own-stay-on";
@@ -140,6 +137,8 @@ export class OwnBlueprintsService {
             ...emptyOwnHistory({ domain, path }),
             ...(fromEntityId ? { fromEntityId } : {}),
             fileHash,
+            // Never begun by itself: copies found later never build it again (Fund 118)
+            isCreated: true,
           },
           recipe: checked.recipe,
           note: cleanNote(note),
@@ -513,58 +512,28 @@ export class OwnBlueprintsService {
         return;
       }
 
-      const copies = history ? copyPathsOf(history) : [];
+      // Copies found by their files go along too (Fund 118): another app froze them
+      const found = isOwnPath(ref.path) ? await foundCopyPaths(this.blueprints, ref) : [];
+      const copies = [...new Set([...(history ? copyPathsOf(history) : []), ...found])];
       const paths = [ref.path, ...copies];
-      const users = await Promise.all(
-        paths.map((path) => this.usersOn({ domain: ref.domain, path })),
-      );
+      const users = await Promise.all(paths.map((path) => this.usersOn({ ...ref, path })));
       // Also those standing still: they could be written again from its recipe (16.12., finding 18)
       requireNotInUse({ path: ref.path, count: users.flat().length });
       // Copies first, the history following each: whatever stops halfway leaves nothing behind unknown
       for (const copyPath of copies) await this.copies.remove({ ...ref, copyPath });
       await this.blueprints.delete(ref);
       this.snapshots.invalidate();
-      if (history) await this.histories.remove(ref);
+      if (history || found.length > 0) await this.histories.remove(ref);
       this.logger.log(
         `Deleted own blueprint ${ref.domain}/${ref.path} with ${copies.length} copies`,
       );
     });
   }
 
-  /**
-   * The history of an own main file. One made outside HomeAce, or before it kept versions, starts
-   * with its current content as version 1, written here: the GETs `/own/versions`, `/own/version`
-   * and `/own/behind` write the history file on their first call (docs/api.md, review 0.17 9b).
-   *
-   * @throws BadRequestException `BLUEPRINT_PATH_INVALID` for a path outside `homeace/` or a copy;
-   *   NotFoundException `BLUEPRINT_NOT_FOUND`; UnprocessableEntityException `BLUEPRINT_REFUSED`.
-   */
-  private async requireMainHistory(ref: BlueprintRef): Promise<OwnHistory> {
-    let history: OwnHistory | null = null;
-    if (isOwnPath(ref.path)) history = await historyOfFile(this.histories, ref);
-    if (!isOwnPath(ref.path) || (history && history.path !== ref.path)) {
-      throw blueprintPathInvalid(ref.path);
-    }
-    if (history) {
-      await this.blueprints.requireEntry(ref);
-      return history;
-    }
-
-    const { view, hash } = await this.blueprints.readFile(ref);
-    const { checked } = view;
-    if (!checked.isOk) throw blueprintRefused(checked.problems);
-    return this.histories.update({
-      ...ref,
-      change: (stored) =>
-        stored.versions.length > 0
-          ? stored
-          : addOwnVersion({
-              history: hash ? { ...stored, fileHash: hash } : stored,
-              recipe: checked.recipe,
-              note: "",
-              at: this.now(),
-            }),
-    });
+  /** The history of an own main file; frozen copies found without one (own-main-history.ts). */
+  private requireMainHistory(ref: BlueprintRef): Promise<OwnHistory> {
+    const { blueprints, histories, logger } = this;
+    return requireMainHistory({ blueprints, histories, logger, now: () => this.now() }, ref);
   }
 
   /**
@@ -647,6 +616,8 @@ export class OwnBlueprintsService {
       path: history.path,
       versions,
       isTrimmedForSize: history.isTrimmedForSize === true,
+      isRebuilt: history.isRebuilt === true,
+      foreignCopies: await foreignCopiesFor(this.blueprints, history),
       fileHash: writtenHash(history),
     };
   }

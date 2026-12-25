@@ -9,6 +9,7 @@ import type { ValueProblem } from "@/core/blueprints/form/formModel";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
 import type { OwnSaveAnswer, UpdatePlan, UpdatePlanRow } from "@/types/ownPlan";
+import type { ForeignCopies, OlderUser, VersionMark } from "@/types/versionMark";
 
 import { apiFetch, apiPost, apiSend } from "./api";
 
@@ -30,20 +31,6 @@ export type BlueprintSummary = BlueprintRef & {
   error: string | null;
 };
 
-/**
- * Which version of an own blueprint a file holds (E3 b): the newest for the main file, the frozen
- * one for a copy (`<name>_vN.yaml`).
- */
-export type VersionMark = {
-  number: number;
-  /** The newest version of that blueprint. */
-  latest: number;
-  /** Its main file; a copy names the file it was frozen from. */
-  mainPath: string;
-  /** The blueprint's name in its newest version. */
-  name: string;
-};
-
 /** A row of the list: the summary and the automations or scripts made from it. */
 export type BlueprintListRow = BlueprintSummary & {
   users: string[];
@@ -57,7 +44,7 @@ export type BlueprintListRow = BlueprintSummary & {
    * Set by the app on a main file with frozen copies: the users of those, with the version each
    * runs on (`users` then holds them too). The copies get no row of their own.
    */
-  older?: { entityId: string; number: number }[];
+  older?: OlderUser[];
 };
 
 export type CheckedBlueprint =
@@ -245,11 +232,14 @@ export const OWN_VERSION_SOURCE = { outside: "outside" } as const;
 /** The main file as HomeAce wrote it last; null when HA could not hand it back right after. */
 type OwnFile = { fileHash: string | null };
 
-export type OwnVersionsView = BlueprintRef & {
-  versions: OwnVersionRow[];
-  /** Older versions dropped out because all together grew too large. */
-  isTrimmedForSize: boolean;
-} & OwnFile;
+export type OwnVersionsView = BlueprintRef &
+  ForeignCopies & {
+    versions: OwnVersionRow[];
+    /** Older versions dropped out because all together grew too large. */
+    isTrimmedForSize: boolean;
+    /** Built from the frozen copies in HA (Fund 118): older versions without a file are not known. */
+    isRebuilt?: boolean;
+  } & OwnFile;
 
 export function fetchOwnVersions(ref: BlueprintRef): Promise<OwnVersionsView> {
   return apiFetch<OwnVersionsView>({ path: `/blueprints/own/versions?${refQuery(ref)}` });

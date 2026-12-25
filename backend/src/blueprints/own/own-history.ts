@@ -59,6 +59,18 @@ export type OwnHistory = {
   fileHash?: string;
   /** Versions dropped out because all together grew too large (the tab "Versionen" says so). */
   isTrimmedForSize?: boolean;
+  /**
+   * Built from the frozen copies found in HA, because this app had no history of the main file
+   * (Fund 118: the history of another installation, like the Preview, stays in that app). Versions
+   * without a copy of their own are not known here; the tab "Versionen" says so.
+   */
+  isRebuilt?: boolean;
+  /**
+   * Made in this app (`create`: "Neu", "Blueprint daraus machen"), so never begun by itself at a
+   * first look: never built again from copies found later, like one HA wrote after it gave no answer
+   * (Fund 85). Missing in histories from before 0.17.3; those made in the add-on name their user.
+   */
+  isCreated?: boolean;
 };
 
 /** What the list of own blueprints needs of a history, without the recipes. */
@@ -68,6 +80,8 @@ export type OwnHistoryIndex = {
   /** The name in its newest version. */
   name: string;
   versions: { number: number; copyPath?: string }[];
+  /** Begun by itself at a first look and never saved since ({@link isUntouchedHistory}). */
+  isUntouched?: boolean;
 };
 
 /** Versions without a frozen copy kept per blueprint; ones with a copy never drop out. */
@@ -202,7 +216,21 @@ export function indexOfHistory(history: OwnHistory): OwnHistoryIndex {
     versions: history.versions.map(({ number, copyPath }) =>
       copyPath ? { number, copyPath } : { number },
     ),
+    ...(isUntouchedHistory(history) ? { isUntouched: true } : {}),
   };
+}
+
+/**
+ * A history begun by itself at the first look at a file and never saved since: exactly one version,
+ * no note, no user, no copy, nothing from outside, not made from an automation, not built from
+ * copies (Fund 118). Only such a history may be kept aside or built again; one with a real save never.
+ */
+export function isUntouchedHistory(history: OwnHistory): boolean {
+  const [only, ...more] = history.versions;
+  if (!only || more.length > 0) return false;
+  const isPlain = only.note === "" && !only.user && !only.copyPath && !only.source;
+  const isBare = history.fromEntityId === undefined && history.isRebuilt !== true;
+  return isPlain && isBare && history.isCreated !== true && history.isTrimmedForSize !== true;
 }
 
 /** Marks version `number` as frozen in `copyPath`. */

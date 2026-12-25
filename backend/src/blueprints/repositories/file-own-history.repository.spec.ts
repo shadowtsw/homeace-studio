@@ -42,6 +42,8 @@ describe("FileOwnHistoryRepository", () => {
         path: "homeace/a.yaml",
         name: "Bad komplett",
         versions: [{ number: 1 }],
+        // Begun with no note, no user (Fund 118: may be built again from frozen copies)
+        isUntouched: true,
       },
     ]);
     await addVersion(repository, "homeace/a.yaml");
@@ -187,6 +189,50 @@ describe("FileOwnHistoryRepository", () => {
 
       expect(await repository.restart(keyOf("homeace/a.yaml"))).toBeNull();
       expect(await repository.restart(keyOf("homeace/none.yaml"))).toBeNull();
+      expect(await readdir(dir)).toEqual(before);
+    });
+  });
+
+  describe("keeping a readable history aside (Fund 118)", () => {
+    const fileOf = (path: string) =>
+      `automation-${Buffer.from(path).toString("base64url")}.json.gz`;
+    const day = () => new Date("2026-12-25T10:00:00Z");
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it("renames it to .orphan-<day>, never deletes it, and names it with the reason in the log", async () => {
+      const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+      const repository = new FileOwnHistoryRepository(dir, undefined, day);
+      await addVersion(repository, "homeace/bad_v6.yaml");
+      const before = await readFile(join(dir, fileOf("homeace/bad_v6.yaml")));
+      const kept = `${fileOf("homeace/bad_v6.yaml")}.orphan-2026-12-25`;
+
+      const name = await repository.putAside({
+        ...keyOf("homeace/bad_v6.yaml"),
+        isStale: () => true,
+        why: "begun for a frozen copy",
+      });
+
+      expect(name).toBe(kept);
+      expect(await readdir(dir)).toEqual([kept]);
+      expect(await readFile(join(dir, kept))).toEqual(before);
+      expect(await repository.read(keyOf("homeace/bad_v6.yaml"))).toBeNull();
+      expect(await repository.list("automation")).toEqual([]);
+      expect(String(warn.mock.calls[0]?.[0])).toContain("begun for a frozen copy");
+    });
+
+    it("touches nothing while it does not hold, or when there is none", async () => {
+      const repository = new FileOwnHistoryRepository(dir, undefined, day);
+      await addVersion(repository, "homeace/a.yaml");
+      const before = await readdir(dir);
+
+      const isStale = jest.fn(() => false);
+      expect(
+        await repository.putAside({ ...keyOf("homeace/a.yaml"), isStale, why: "x" }),
+      ).toBeNull();
+      expect(isStale).toHaveBeenCalledTimes(1);
+      const none = { ...keyOf("homeace/none.yaml"), isStale: () => true, why: "x" };
+      expect(await repository.putAside(none)).toBeNull();
       expect(await readdir(dir)).toEqual(before);
     });
   });

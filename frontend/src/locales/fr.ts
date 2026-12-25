@@ -2554,7 +2554,7 @@ const fr: MessageSchema = {
       restart: "Recommencer l’historique des versions",
       restartTitle: "Recommencer l’historique des versions ?",
       restartText:
-        "Le fichier endommagé reste à côté sous un nouveau nom, rien n’est supprimé. Le blueprint repart de son état actuel comme version 1 ; HomeAce n’affiche plus les anciennes versions ensuite. Les copies figées et les automatisations qui les utilisent continuent de fonctionner.",
+        "Le fichier endommagé reste à côté sous un nouveau nom, rien n’est supprimé. Le blueprint repart de son état actuel. HomeAce continue d’afficher les anciennes versions qui ont leur propre fichier dans Home Assistant, mais plus les autres. La numérotation reprend alors après la plus haute version conservée. Les copies figées et les automatisations qui les utilisent continuent de fonctionner.",
       restartConfirm: "Recommencer",
       restarted: "Historique des versions recommencé. Le fichier endommagé est conservé à côté.",
       restartedAlready: "Rien à faire : l'historique des versions a déjà été recommencé.",
@@ -2574,6 +2574,7 @@ const fr: MessageSchema = {
       olderGroup: "Sur des versions plus anciennes",
       moveTo: "Passer à la version {number} …",
       newerExists: ", la version {number} existe",
+      otherInstallation: "autre installation",
       filling:
         "Saisissez les valeurs manquantes pour la version {number}. Seul l’enregistrement fait passer l’automatisation.",
       fillingWhy:
@@ -2602,6 +2603,10 @@ const fr: MessageSchema = {
         "À l’enregistrement, la version {numbers} disparaît, car toutes les versions ensemble deviennent trop volumineuses. Les versions sur lesquelles tourne une automatisation restent. | À l’enregistrement, les versions {numbers} disparaissent, car toutes les versions ensemble deviennent trop volumineuses. Les versions sur lesquelles tourne une automatisation restent.",
       trimmed:
         "Des versions plus anciennes ont disparu, car toutes ensemble devenaient trop volumineuses. Les versions sur lesquelles tourne une automatisation restent.",
+      rebuilt:
+        "Cet historique des versions a été reconstitué à partir des fichiers dans Home Assistant. Les versions plus anciennes sans fichier propre proviennent d’une autre installation de HomeAce Studio (p. ex. l’aperçu) ou d’un historique des versions recommencé et ne sont pas connues ici.",
+      foreign:
+        "Home Assistant contient aussi la version {numbers} de ce blueprint, issue d’une autre installation de HomeAce Studio (p. ex. l’aperçu). Elle ne peut pas être ouverte ici ; les automatisations qui l’utilisent continuent de fonctionner. | Home Assistant contient aussi les versions {numbers} de ce blueprint, issues d’une autre installation de HomeAce Studio (p. ex. l’aperçu). Elles ne peuvent pas être ouvertes ici ; les automatisations qui les utilisent continuent de fonctionner.",
       compare: {
         ingredient: "Ingrédient",
         optional: "Par défaut {fallback}",
