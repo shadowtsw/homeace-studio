@@ -1516,7 +1516,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   main file changed outside HomeAce (kept before the next save); `isTrimmedForSize` is true once
   older versions dropped out because all together grew too large; `isRebuilt` is true for a history
   built from the frozen copies found in HA (0.17.3, Fund 118: another app such as the Preview keeps
-  the older ones); `isTimeUnknown: true` marks a version of such a built history (0.17.3, Fund 119):
+  the older ones); `isTimeUnknown: true` marks a version of such a built history, and version 1 of a
+  file this app sees first without copies (0.17.3, Fund 119):
   when it was saved is not known to this app (HA gives no file dates), its `at` is the moment of
   building and only keeps the order, the tab "Versionen" shows "Zeit unbekannt"; saves in this app never
   carry it; `foreignCopies` (`[{ number, path }]`, oldest first) are the frozen copies of this
@@ -1524,7 +1525,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   (another app froze them; read only, the tab "Versionen" names them; one more HA list call, empty
   when HA does not list the files now). `path` is the file in HA that holds the version (the main file for
   the newest, its frozen copy, or `null`), `users` the entity IDs running on it. An own blueprint made
-  elsewhere starts with its content as version 1, **written on this first read** (see the note below). `400 BLUEPRINT_PATH_INVALID` outside `homeace/` or
+  elsewhere starts with its content as version 1 (`isTimeUnknown: true`; one made by `POST …/own` has
+  its real time), **written on this first read** (see the note below). `400 BLUEPRINT_PATH_INVALID` outside `homeace/` or
   for a frozen copy, also one found by its file without a history (Fund 118).
 - `GET /api/blueprints/own/version?domain&path&number` → the recipe of that version (comparing,
   bringing back as a draft). `404 VERSION_NOT_FOUND`.

@@ -11,7 +11,7 @@ import type { VersionUser } from "../../versions/versions.model";
 export type OwnVersion = {
   /** Fixed: 1, 2, 3 …; never reused. */
   number: number;
-  /** When it was saved, ISO 8601; the moment of building for one with `isTimeUnknown`. */
+  /** When it was saved, ISO 8601; with `isTimeUnknown` the moment of building or first look. */
   at: string;
   /** What changed, in the user's words; plain text. */
   note: string;
@@ -23,9 +23,10 @@ export type OwnVersion = {
   /** "outside": the main file as found, changed outside HomeAce since the version before. */
   source?: OwnVersionSource;
   /**
-   * Built from a file in HA (`rebuiltHistory`, Fund 118 and 119): when it was saved is not known to
-   * this app (HA's API gives no file dates), so `at` is the moment of building, kept only for the
-   * order. The tab "Versionen" shows "Zeit unbekannt" instead. Saves in this app never set it.
+   * Taken from a file in HA this app never saw saved: built from frozen copies (`rebuiltHistory`,
+   * Fund 118) or version 1 at the first look at a file without copies (`own-main-history.ts`). When
+   * it was saved is not known (HA's API gives no file dates), so `at` is that moment, kept only for
+   * the order; the tab "Versionen" shows "Zeit unbekannt" (Fund 119). Saves here never set it.
    */
   isTimeUnknown?: true;
 };
@@ -132,6 +133,8 @@ export type AddOwnVersionOptions = {
   at: string;
   user?: VersionUser;
   source?: OwnVersionSource;
+  /** A file this app has never seen, taken as it is: when it was saved is not known (Fund 119). */
+  isTimeUnknown?: true;
 };
 
 /**
@@ -145,11 +148,13 @@ export function addOwnVersion({
   at,
   user,
   source,
+  isTimeUnknown,
 }: AddOwnVersionOptions): OwnHistory {
   const number = (latestVersion(history)?.number ?? 0) + 1;
   const version: OwnVersion = { number, at, note, recipe };
   if (user) version.user = user;
   if (source) version.source = source;
+  if (isTimeUnknown === true) version.isTimeUnknown = true;
 
   const versions = [...history.versions, version];
   let dropping = versions.length - MAX_OWN_VERSIONS;

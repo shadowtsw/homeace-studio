@@ -133,7 +133,12 @@ async function putAsideCopyHistories(
   }
 }
 
-/** Version 1 from the main file as it is. */
+/**
+ * Version 1 from the main file as it is, a file this app has never seen (made outside HomeAce, by
+ * another app without copies, or after a restart without copies): when it was saved is not known,
+ * `at` is the first look (`isTimeUnknown`, Fund 119). A blueprint made here has its history from
+ * `create`, with its real time.
+ */
 async function start(deps: MainHistoryDeps, ref: BlueprintRef): Promise<OwnHistory> {
   const { view, hash } = await deps.blueprints.readFile(ref);
   const { checked } = view;
@@ -148,6 +153,7 @@ async function start(deps: MainHistoryDeps, ref: BlueprintRef): Promise<OwnHisto
             recipe: checked.recipe,
             note: "",
             at: deps.now(),
+            isTimeUnknown: true,
           }),
   });
 }

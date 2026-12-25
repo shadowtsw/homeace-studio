@@ -1774,6 +1774,31 @@ describe("frozen copies found without a history (Fund 118)", () => {
     });
   });
 
+  it("knows no time for version 1 of a file seen first, nor for its later saves only the real one (Fund 119)", async () => {
+    const t = setup();
+    await write(t, MAIN, await t.recipe());
+
+    const view = await t.own.versions(ref);
+
+    expect(view.versions.map((row) => [row.number, row.isTimeUnknown])).toEqual([[1, true]]);
+    const update = { ...ref, stayOn: [], allowDrop: [], language: "de" as const };
+    const saved = await t.own.update({ ...update, recipe: await t.version2() });
+    expect(saved.versions.map((row) => [row.number, row.isTimeUnknown === true])).toEqual([
+      [1, true],
+      [2, false],
+    ]);
+  });
+
+  it("a blueprint made in this app has the real time of its version 1 (Fund 119)", async () => {
+    const t = setup();
+    await t.own.create({ recipe: await t.recipe(), note: "Erste Fassung" });
+
+    const view = await t.own.versions(ref);
+
+    expect(view.versions.map((row) => row.number)).toEqual([1]);
+    expect("isTimeUnknown" in view.versions[0]).toBe(false);
+  });
+
   it("never builds a history with a real save again; the copies only fold under it (test 6)", async () => {
     const t = setup();
     await t.own.create({ recipe: await t.recipe(), note: "Erste Fassung" });

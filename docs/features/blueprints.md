@@ -1127,7 +1127,11 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
     and its compare dialog show "Version 6 · Zeit unbekannt" (`blueprints.versions.timeUnknown`,
     `useOwnVersionTime`), also on the newest with "JETZT"; saves in this app have their real time.
     The history file takes the flag only as `true` or missing (`isHistoryOf`). Histories built by
-    test builds before Fund 119 have no flag and keep showing the time of building. Versions
+    test builds before Fund 119 have no flag and keep showing the time of building. The same holds
+    for version 1 of a main file this app sees first without copies (`start` in `own-main-history.ts`:
+    made outside HomeAce, by another app that froze nothing, or after a restart without copies); a
+    blueprint made here (`create`) has its real time (Leitstand 25.12., under the owner's decision for
+    Fund 119). Versions
     without a file of their own (the other app's 1–5) are not known and are not made up. A copy HA
     or the gate cannot read is left out and logged (its number still counts for the main file, as
     the list marks it); of two copies of one number (`_v6`, `_v6_2`) the first path counts, compared
@@ -1310,7 +1314,7 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   counter-review 235 finding 6: "Bad" at version 10 with a file only for version 3 goes on as
   version 4), and the hint
   `rebuilt` names "eine neu begonnene Versionsgeschichte" beside another installation. Without
-  copies the main file starts as version 1. A frozen copy (`<stem>_v<n>.yaml`, `isCopyNameOf`)
+  copies the main file starts as version 1, its time not known (`isTimeUnknown`, Fund 119). A frozen copy (`<stem>_v<n>.yaml`, `isCopyNameOf`)
   of a main file whose history cannot be read gets no history of its own meanwhile: it would stand
   apart from its blueprint for good (finding 6 v2; for a main file that simply has no history in
   this app, see "Each app keeps its own history" above); a new blueprint whose name would be such a copy
