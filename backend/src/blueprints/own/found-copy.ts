@@ -108,8 +108,9 @@ export type CopyVersion = { number: number; copyPath: string; recipe: Recipe };
 /**
  * The history of a main file built from its frozen copies (Fund 118): one version per copy with its
  * number and file, the main file as the newest with `number` (the highest copy + 1). Nothing is made
- * up: versions without a copy are not known, the times are those of building, no note, no user. A
- * fresh object, with the main file's hash as HA handed it back.
+ * up: versions without a copy are not known, no note, no user, and when each was saved is not known
+ * either (`isTimeUnknown`, Fund 119: `at` is the moment of building, only for the order). A fresh
+ * object, with the main file's hash as HA handed it back.
  */
 export function rebuiltHistory({
   domain,
@@ -124,9 +125,10 @@ export function rebuiltHistory({
   at: string;
   fileHash: string | null;
 }): OwnHistory {
+  const unknown = { at, note: "", isTimeUnknown: true } as const;
   const versions: OwnVersion[] = [...copies]
     .sort((a, b) => a.number - b.number)
-    .map(({ number, copyPath, recipe }) => ({ number, at, note: "", recipe, copyPath }));
-  versions.push({ number: main.number, at, note: "", recipe: main.recipe });
+    .map(({ number, copyPath, recipe }) => ({ number, ...unknown, recipe, copyPath }));
+  versions.push({ number: main.number, ...unknown, recipe: main.recipe });
   return { domain, path, versions, ...(fileHash ? { fileHash } : {}), isRebuilt: true };
 }

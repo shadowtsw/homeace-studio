@@ -64,7 +64,7 @@
           :key="item.number"
           :data-blueprint-version="item.number"
           :version="asVersion(item)"
-          :when="`${t('blueprints.versions.number', { number: item.number })} · ${whenOf(item.at)}`"
+          :when="`${t('blueprints.versions.number', { number: item.number })} · ${timeOf(item)}`"
           :between="null"
           :summary="item.note"
           :is-newest="item.number === newestNumber && !isChangedOutside"
@@ -83,7 +83,7 @@ import { useI18n } from "vue-i18n";
 
 import VersionRow from "@/components/versions/VersionRow.vue";
 import { outsideFileOf } from "@/composables/blueprints/useOutsideFile";
-import { useVersionLines } from "@/composables/versions/useVersionLines";
+import { useOwnVersionTime } from "@/composables/blueprints/useOwnVersionTime";
 import {
   OWN_VERSION_SOURCE,
   type BlueprintRef,
@@ -110,7 +110,8 @@ const emit = defineEmits<{ open: [number: number] }>();
 const { t, locale } = useI18n();
 const messages = useMessagesStore();
 const versions = useBlueprintVersionsStore();
-const { whenOf } = useVersionLines({ entry: ref(null) });
+// "Heute 12:51", or "Zeit unbekannt" for a version whose time this app does not know (Fund 119)
+const { timeOf } = useOwnVersionTime();
 const isRemoving = ref(false);
 
 const read = computed(() => versions.readOf(props.target));

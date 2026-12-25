@@ -24,6 +24,8 @@ export type OwnVersionRow = {
   users: string[];
   /** "outside": the main file as found, changed outside HomeAce. */
   source?: OwnVersionSource;
+  /** Built from a file in HA (Fund 119): when it was saved is not known, `at` is only the order. */
+  isTimeUnknown?: true;
 };
 
 /** A frozen copy another app froze: its version there and its file. */

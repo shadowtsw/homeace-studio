@@ -295,5 +295,33 @@ describe("frozen copies found without a history (Fund 118)", () => {
       expect(isHistoryOf({ ...built, isRebuilt: false }, null)).toBe(false);
       expect(isHistoryOf({ ...built, isCreated: 1 }, null)).toBe(false);
     });
+
+    it("marks every built version's time as unknown, the files take only `true` (Fund 119)", () => {
+      const built = rebuiltHistory({
+        domain: DOMAIN,
+        path: MAIN,
+        copies: [6, 7].map((number) => ({ number, copyPath: copyOf(number), recipe: RECIPE })),
+        main: { number: 8, recipe: RECIPE },
+        at,
+        fileHash: null,
+      });
+
+      expect(built.versions.map((item) => [item.number, item.at, item.isTimeUnknown])).toEqual([
+        [6, at, true],
+        [7, at, true],
+        [8, at, true],
+      ]);
+      const read = JSON.parse(JSON.stringify(built)) as OwnHistory;
+      expect(isHistoryOf(read, { domain: DOMAIN, path: MAIN })).toBe(true);
+      expect(read.versions.every((item) => item.isTimeUnknown === true)).toBe(true);
+      const withFlag = (isTimeUnknown: unknown) => ({
+        ...built,
+        versions: [{ ...built.versions[0], isTimeUnknown }, ...built.versions.slice(1)],
+      });
+      expect(isHistoryOf(withFlag(undefined), null)).toBe(true);
+      for (const wrong of [false, "true", 1, null, {}]) {
+        expect(isHistoryOf(withFlag(wrong), null)).toBe(false);
+      }
+    });
   });
 });

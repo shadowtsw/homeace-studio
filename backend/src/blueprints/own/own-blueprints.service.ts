@@ -54,6 +54,7 @@ import { requireStayOn } from "./own-stay-on";
 import { isRefusal, switchStaying } from "./own-switch";
 import { judgeUsers, planRowOf, type JudgedUser, type JudgeOptions } from "./own-users";
 import { requireNotInUse, usersOnFile } from "./own-in-use";
+import { versionRow } from "./own-version-row";
 import { BlueprintStandStillService } from "../stand-still.service";
 import {
   OWN_VERSION_SOURCE,
@@ -604,11 +605,7 @@ export class OwnBlueprintsService {
       history.versions.map(async (version): Promise<OwnVersionRow> => {
         const path = version === latest ? history.path : (version.copyPath ?? null);
         const users = path === null ? [] : await this.usersOn({ domain: history.domain, path });
-        const { number, at, note } = version;
-        const row: OwnVersionRow = { number, at, note, path, users };
-        if (version.user) row.user = version.user;
-        if (version.source) row.source = version.source;
-        return row;
+        return versionRow(version, { path, users });
       }),
     );
     return {
