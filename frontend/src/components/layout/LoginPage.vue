@@ -107,7 +107,7 @@ useEventListener(window, "pageshow", (event: PageTransitionEvent) => {
 
 .login-page__title {
   margin: 0;
-  font: 700 22px/1.2 var(--font-display);
+  font: 700 var(--font-size-22)/1.2 var(--font-display);
 }
 
 .login-page__text,
