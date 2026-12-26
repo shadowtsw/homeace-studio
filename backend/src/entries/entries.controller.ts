@@ -46,7 +46,7 @@ export class EntriesController {
 
   /** Whether the name in the entry's own file differs and HomeAce may write it ("Angleichen"). */
   @Get(":entityId/name-in-file")
-  nameInFile(@Param("entityId") entityId: string): Promise<NameInFileState> {
+  nameInFile(@Param("entityId", EntityIdPipe) entityId: string): Promise<NameInFileState> {
     return this.entriesService.nameInFile(entityId);
   }
 
