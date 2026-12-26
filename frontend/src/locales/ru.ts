@@ -1017,6 +1017,8 @@ const ru: MessageSchema = {
       before_offset: "Смещение",
       value_template: "Шаблон",
       event_type: "Тип события",
+      event_data: "Данные события",
+      context: "Контекст",
       state: "равно",
       after: "после",
       before: "до",

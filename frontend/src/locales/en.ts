@@ -1004,6 +1004,8 @@ const en: MessageSchema = {
       before_offset: "Offset",
       value_template: "Template",
       event_type: "Event type",
+      event_data: "Event data",
+      context: "Context",
       state: "is",
       after: "after",
       before: "before",

@@ -15,7 +15,7 @@
     ]"
     :data-path="path"
     :data-formula="formulaLook?.kind"
-    :title="formulaTitle"
+    :title="formulaTitle ?? cutTitle"
     v-bind="$attrs"
     @click="(event: MouseEvent) => emit('open', event)"
   >
@@ -29,7 +29,7 @@
       </span>
     </template>
     <FlowChipFormula v-else-if="formulaLook" :look="formulaLook" :text="text" />
-    <template v-else>{{ text }}<SameNameId :entity-id="sameNameId" /></template>
+    <template v-else>{{ shownText }}<SameNameId :entity-id="sameNameId" /></template>
   </component>
   <!-- Its own button next to the chip: the chip itself opens the editor -->
   <button
@@ -54,6 +54,8 @@ import FlowChipFormula from "./FlowChipFormula.vue";
 
 /** A long entity list shows this many names, the rest unfolds (owner 28.11., ~80 batteries). */
 const LIST_PREVIEW = 5;
+/** A text marked as to be cut (`isCut`) shows this many characters. */
+const CUT_LENGTH = 120;
 
 /**
  * One chip of a block: an entity, a value or a text in its sentence, a field at HA's default in the
@@ -73,6 +75,8 @@ const props = defineProps<{
   isEditable?: boolean;
   isMissing?: boolean;
   isGone?: boolean;
+  /** A long text is cut; the whole of it shows on hover. */
+  isCut?: boolean;
   /** The names of an entity list; more than five fold away. */
   items?: string[];
   /** The ID of its one entity, whose name another one has too: small and grey after the name. */
@@ -103,6 +107,12 @@ const shownItems = computed(() =>
     ? (props.items ?? []).slice(0, LIST_PREVIEW)
     : (props.items ?? []),
 );
+
+const isTooLong = computed(() => props.isCut === true && props.text.length > CUT_LENGTH);
+const shownText = computed(() =>
+  isTooLong.value ? `${props.text.slice(0, CUT_LENGTH)}…` : props.text,
+);
+const cutTitle = computed(() => (isTooLong.value ? props.text : undefined));
 
 /**
  * The formula itself on hover, since the chip shows words, or cuts a long one that has no window to

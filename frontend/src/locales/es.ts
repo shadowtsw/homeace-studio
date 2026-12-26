@@ -1021,6 +1021,8 @@ const es: MessageSchema = {
       before_offset: "Desfase",
       value_template: "Plantilla",
       event_type: "Tipo de evento",
+      event_data: "Datos del evento",
+      context: "Contexto",
       state: "es",
       after: "después de",
       before: "antes de",

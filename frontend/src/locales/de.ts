@@ -1032,6 +1032,8 @@ export default {
       before_offset: "Versatz",
       value_template: "Template",
       event_type: "Ereignistyp",
+      event_data: "Ereignis-Daten",
+      context: "Kontext",
       state: "ist",
       after: "nach",
       before: "vor",

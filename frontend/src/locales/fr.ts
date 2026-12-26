@@ -1028,6 +1028,8 @@ const fr: MessageSchema = {
       before_offset: "Décalage",
       value_template: "Modèle",
       event_type: "Type d'événement",
+      event_data: "Données d’événement",
+      context: "Contexte",
       state: "est",
       after: "après",
       before: "avant",

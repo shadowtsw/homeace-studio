@@ -18,6 +18,7 @@ import {
   type Raw,
 } from "./context";
 import { deviceBlock, isDeviceBlock } from "./devices";
+import { eventChips } from "./eventChips";
 import { MQTT_KEY, mqttEntry } from "./mqtt";
 import { OPTIONS_KEY, placeOfFields } from "./optionsPlace";
 import { TRIGGER_CONDITION } from "./triggerIds";
@@ -42,6 +43,9 @@ const CLASSIC_TRIGGER_FIELDS: Record<string, string[]> = {
   calendar: ["event", "offset"],
   geo_location: ["source", "zone", "event"],
 };
+
+/** The classic trigger kind that may also ask for data and a context of the event. */
+const EVENT_TRIGGER = "event";
 
 /** The one key of HA's list of triggers. */
 const TRIGGER_LIST_KEY = "triggers";
@@ -201,7 +205,14 @@ function placedBlock(options: Omit<ClassicBlockOptions, "place">): DisplayBlock 
   const place = placeOfFields({ raw, id });
   const isAskingForIds = kind === TRIGGER_CONDITION && place?.id !== id;
 
-  return place && !isAskingForIds ? classicBlock({ ...options, place }) : unknownBlock(options);
+  if (!place || isAskingForIds) return unknownBlock(options);
+
+  const block = classicBlock({ ...options, place });
+  // What narrows an event trigger has no editor yet: shown, so it does not read as "every event"
+  if (kind === EVENT_TRIGGER && options.section === "trigger") {
+    block.chips.push(...eventChips({ values: place.values, context: options.context }));
+  }
+  return block;
 }
 
 /** A template where HA takes one instead of a whole condition; `path` is where the text stands. */

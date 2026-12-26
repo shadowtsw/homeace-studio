@@ -67,6 +67,8 @@ const LABEL_KEYS = [
   "before_offset",
   "value_template",
   "event_type",
+  "event_data",
+  "context",
   "state",
   "after",
   "before",
