@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put } from "@
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { SavePlace } from "src/common/api/save-place.decorator";
+import { EntityIdPipe } from "src/common/pipes/entity-id.pipe";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { HaUser } from "../preferences/ha-user";
 import { HaUserParam } from "../preferences/ha-user.decorator";
@@ -35,7 +36,7 @@ export class BlueprintFlowsController {
   }
 
   @Get(":entityId/values")
-  values(@Param("entityId") entityId: string): Promise<BlueprintValues> {
+  values(@Param("entityId", EntityIdPipe) entityId: string): Promise<BlueprintValues> {
     return this.blueprintFlows.values(entityId);
   }
 
@@ -44,7 +45,7 @@ export class BlueprintFlowsController {
   @SavePlace()
   @ResponseMessage(MESSAGE_ID.blueprintValuesSaved)
   changeValues(
-    @Param("entityId") entityId: string,
+    @Param("entityId", EntityIdPipe) entityId: string,
     @Body() dto: ChangeBlueprintValuesDto,
     @HaUserParam() user: HaUser | undefined,
   ): Promise<SavedValues> {

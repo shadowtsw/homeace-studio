@@ -31,6 +31,9 @@ Home Assistant:
 
 - `helpers/`: the kinds of "Schalter als …" and which of them can be inverted (`switchAs.ts`).
 
+- `scenes/`: the most devices HomeAce Studio saves in one scene (`limits.ts`): the backend refuses more,
+  the editor says it before the click (0.18.0).
+
 - `schedules/`: the schedule helper (0.17): HA's week format, times, the editor's blocks in seconds of the
   week (over midnight, joined and split like HA stores them) and the check of a week HA would refuse.
 

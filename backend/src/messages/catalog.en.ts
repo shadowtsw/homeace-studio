@@ -49,6 +49,8 @@ export const CATALOG_EN: Catalog = {
     "In Home Assistant, an area of its own needs a name of its own. Give the entry a name, or set the area on the device in Home Assistant. Everything else is saved.",
   ENTRY_UPDATE_REFUSED: "Home Assistant did not accept this: {reason}",
   ENTITY_NOT_FOUND: "Home Assistant has no entity {entityId}.",
+  ENTITY_ID_MALFORMED:
+    "The address names no entity ID Home Assistant can have: only lowercase letters, digits and _ with one dot, at most 255 characters.",
   ENTITY_ENABLE_BLOCKED_DEVICE:
     "The device is disabled. As long as it is off, the entity stays off too; enable the device in Home Assistant first.",
   ENTITY_ENABLE_BLOCKED_INTEGRATION:
@@ -90,6 +92,7 @@ export const CATALOG_EN: Catalog = {
   LABEL_DELETED: "Label deleted.",
   LABEL_NAME_TAKEN: "The label “{name}” already exists.",
   LABEL_NOT_FOUND: "Home Assistant does not have this label (any more).",
+  TOO_MANY_LABELS: "At most {max} labels at once. Nothing was applied.",
 
   FOLDER_CREATED: "Folder created.",
   FOLDER_DELETED: "Folder removed.",
@@ -138,6 +141,10 @@ export const CATALOG_EN: Catalog = {
     "{entityId} cannot be edited here: the scene is not in scenes.yaml (e.g. it comes from a package).",
   SCENE_PREVIEW_SHOWN: "The devices show the scene now.",
   SCENE_RESTORED: "The devices are back to how they were.",
+  SCENE_TOO_MANY_DEVICES:
+    "A scene can have at most {max} devices in HomeAce Studio. Edit larger scenes in Home Assistant.",
+  SCENE_VALUES_INVALID:
+    "The scene has devices or values Home Assistant cannot take. Nothing was applied.",
   HELPER_DELETED: "Helper deleted.",
   FLOW_UNSUPPORTED: "{entityId} has no flow. Only automations and scripts have one.",
   FLOW_SAVED: "Flow saved in Home Assistant.",

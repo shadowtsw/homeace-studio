@@ -1454,6 +1454,11 @@ const es: MessageSchema = {
     open: "Falta por rellenar: {names}",
   },
   scene: {
+    limit: {
+      reason: "Como máximo {max} dispositivos en una escena.",
+      note: "Esta escena tiene {count} dispositivos; HomeAce Studio guarda como máximo {max}. Quita dispositivos o edita la escena en Home Assistant.",
+      label: "Demasiados dispositivos para guardar",
+    },
     drop: {
       add: "Suelta: el dispositivo entra en la escena con su estado actual",
       already: "Ya está en la escena",
@@ -3190,6 +3195,8 @@ const es: MessageSchema = {
     show: "Mostrar",
     hide: "Ocultar",
     renew: "Crear uno nuevo",
+    tokenForeign:
+      "Este token no lo creó HomeAce Studio y no abre nada. “Crear uno nuevo” crea uno válido.",
     canTitle: "La IA puede",
     can1: "leer carpetas y entradas: nombre, tipo, carpeta, área, etiquetas",
     can2: "proponer planes de carpetas",

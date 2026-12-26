@@ -9,7 +9,9 @@ Checklists for changes that touch several places. Feature-specific recipes are o
    `<feature>.constants.ts`) → HA implementation in `repositories/`. Register the module in
    `app.module.ts`.
 2. **DTO** with `class-validator` for every body. Validation errors come back as `VALIDATION_FAILED`
-   with `fields` on their own.
+   with `fields` on their own. A limit a user can run into gets words of its own: its constraint's
+   options from `withOwnMessage({ message, params })` (`common/pipes/validation-errors.ts`) make that
+   the error's message, e.g. `MaxLabels()` in `labels/max-labels.ts` for every list of label IDs.
 3. **Responses** go through the global envelope (`ResponseEnvelopeInterceptor`). Return the data, and
    throw `BadRequestException(apiError(MESSAGE_ID.x, { params }))` and friends for errors.
 4. **Message IDs** in `messages/message-ids.ts` plus a text in all five `catalog.*.ts`

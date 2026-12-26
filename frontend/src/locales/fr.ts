@@ -1469,6 +1469,11 @@ const fr: MessageSchema = {
     open: "Encore à remplir : {names}",
   },
   scene: {
+    limit: {
+      reason: "Au maximum {max} appareils dans une scène.",
+      note: "Cette scène compte {count} appareils ; HomeAce Studio en enregistre au maximum {max}. Retirez des appareils ou modifiez la scène dans Home Assistant.",
+      label: "Trop d'appareils pour enregistrer",
+    },
     drop: {
       add: "Relâcher : l'appareil rejoint la scène avec son état actuel",
       already: "Déjà dans la scène",
@@ -3233,6 +3238,8 @@ const fr: MessageSchema = {
     show: "Afficher",
     hide: "Masquer",
     renew: "En créer un nouveau",
+    tokenForeign:
+      "Ce jeton ne vient pas de HomeAce Studio et n’ouvre rien. « En créer un nouveau » en crée un valide.",
     canTitle: "L'IA peut",
     can1: "lire les dossiers et éléments : nom, type, dossier, pièce, étiquettes",
     can2: "proposer des plans de dossiers",

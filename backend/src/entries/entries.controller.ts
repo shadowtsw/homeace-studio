@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post } from 
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { SavePlace } from "src/common/api/save-place.decorator";
+import { EntityIdPipe } from "src/common/pipes/entity-id.pipe";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { AlignNamesDto } from "./dto/align-names.dto";
 import { MoveEntryDto } from "./dto/move-entry.dto";
@@ -26,7 +27,7 @@ export class EntriesController {
 
   /** Registry fields the list does not carry (aliases). */
   @Get(":entityId/details")
-  details(@Param("entityId") entityId: string): Promise<EntryDetails> {
+  details(@Param("entityId", EntityIdPipe) entityId: string): Promise<EntryDetails> {
     return this.entriesService.details(entityId);
   }
 
@@ -45,7 +46,7 @@ export class EntriesController {
 
   /** Whether the name in the entry's own file differs and HomeAce may write it ("Angleichen"). */
   @Get(":entityId/name-in-file")
-  nameInFile(@Param("entityId") entityId: string): Promise<NameInFileState> {
+  nameInFile(@Param("entityId", EntityIdPipe) entityId: string): Promise<NameInFileState> {
     return this.entriesService.nameInFile(entityId);
   }
 
@@ -58,7 +59,10 @@ export class EntriesController {
   @Patch(":entityId")
   @SavePlace({ onlyWith: ["name", "icon"] })
   @ResponseMessage(MESSAGE_ID.entryUpdated)
-  update(@Param("entityId") entityId: string, @Body() dto: UpdateEntryDto): Promise<Entry> {
+  update(
+    @Param("entityId", EntityIdPipe) entityId: string,
+    @Body() dto: UpdateEntryDto,
+  ): Promise<Entry> {
     return this.entriesService.update({ entityId, changes: dto });
   }
 
@@ -67,7 +71,7 @@ export class EntriesController {
   @SavePlace()
   @ResponseMessage(MESSAGE_ID.entryExtrasSaved)
   async updateExtras(
-    @Param("entityId") entityId: string,
+    @Param("entityId", EntityIdPipe) entityId: string,
     @Body() dto: UpdateExtrasDto,
   ): Promise<null> {
     await this.entriesService.updateExtras({ entityId, extras: dto });
@@ -79,7 +83,10 @@ export class EntriesController {
   @Post(":entityId/move")
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.entryMoved)
-  async move(@Param("entityId") entityId: string, @Body() dto: MoveEntryDto): Promise<null> {
+  async move(
+    @Param("entityId", EntityIdPipe) entityId: string,
+    @Body() dto: MoveEntryDto,
+  ): Promise<null> {
     await this.entriesService.moveToCategory({ entityId, categoryPath: dto.categoryPath });
 
     return null;
@@ -88,21 +95,21 @@ export class EntriesController {
   @Post(":entityId/run")
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.entryActionDone)
-  run(@Param("entityId") entityId: string): Promise<null> {
+  run(@Param("entityId", EntityIdPipe) entityId: string): Promise<null> {
     return this.act({ entityId, action: ENTRY_ACTION.run });
   }
 
   @Post(":entityId/turn-on")
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.entryActionDone)
-  turnOn(@Param("entityId") entityId: string): Promise<null> {
+  turnOn(@Param("entityId", EntityIdPipe) entityId: string): Promise<null> {
     return this.act({ entityId, action: ENTRY_ACTION.turnOn });
   }
 
   @Post(":entityId/turn-off")
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.entryActionDone)
-  turnOff(@Param("entityId") entityId: string): Promise<null> {
+  turnOff(@Param("entityId", EntityIdPipe) entityId: string): Promise<null> {
     return this.act({ entityId, action: ENTRY_ACTION.turnOff });
   }
 

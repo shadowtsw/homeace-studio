@@ -1,6 +1,6 @@
 import type { ValidationError } from "class-validator";
 
-import { createValidationException } from "./validation-errors";
+import { createValidationException, withOwnMessage } from "./validation-errors";
 
 describe("createValidationException", () => {
   it("creates VALIDATION_FAILED with nested field paths and constraint IDs", () => {
@@ -44,6 +44,49 @@ describe("createValidationException", () => {
 
     expect(response).toMatchObject({
       fields: [{ field: "email", message: "INVALID_VALUE" }],
+    });
+  });
+
+  it("gives the error a failed constraint's own message, also from a nested field", () => {
+    const own: unknown = withOwnMessage({
+      message: "TOO_MANY_LABELS",
+      params: { max: 50 },
+    }).context;
+    const errors: ValidationError[] = [
+      { property: "name", constraints: { isString: "x" } },
+      {
+        property: "changes",
+        children: [
+          {
+            property: "addLabelIds",
+            constraints: { arrayMaxSize: "x" },
+            contexts: { arrayMaxSize: own },
+          },
+        ],
+      },
+    ];
+
+    expect(createValidationException(errors).getResponse()).toEqual({
+      message: "TOO_MANY_LABELS",
+      params: { max: 50 },
+      fields: [
+        { field: "name", message: "IS_STRING" },
+        { field: "changes.addLabelIds", message: "INVALID_VALUE" },
+      ],
+    });
+  });
+
+  it("keeps the general message when the own one is no known message ID", () => {
+    const errors: ValidationError[] = [
+      {
+        property: "labelIds",
+        constraints: { arrayMaxSize: "x" },
+        contexts: { arrayMaxSize: { ownMessage: { message: "NOT_A_MESSAGE" } } },
+      },
+    ];
+
+    expect(createValidationException(errors).getResponse()).toMatchObject({
+      message: "VALIDATION_FAILED",
     });
   });
 });

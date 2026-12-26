@@ -1469,6 +1469,11 @@ export default {
     open: "Noch offen: {names}",
   },
   scene: {
+    limit: {
+      reason: "Höchstens {max} Geräte in einer Szene.",
+      note: "Diese Szene hat {count} Geräte, HomeAce Studio speichert höchstens {max}. Entferne Geräte oder bearbeite die Szene in Home Assistant.",
+      label: "Zu viele Geräte zum Speichern",
+    },
     drop: {
       add: "Loslassen: Gerät kommt in die Szene, mit seinem jetzigen Zustand",
       already: "Schon in der Szene",
@@ -3215,6 +3220,8 @@ export default {
     show: "Anzeigen",
     hide: "Verbergen",
     renew: "Neu erzeugen",
+    tokenForeign:
+      "Dieses Token stammt nicht von HomeAce Studio und öffnet nichts. „Neu erzeugen“ macht ein gültiges.",
     canTitle: "Die KI darf",
     can1: "Ordner und Einträge lesen: Name, Art, Ordner, Bereich, Labels",
     can2: "Ordner-Pläne vorschlagen",

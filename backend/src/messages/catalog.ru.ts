@@ -48,6 +48,8 @@ export const CATALOG_RU: Catalog = {
     "В Home Assistant своё пространство возможно только со своим названием. Дайте записи название или задайте пространство у устройства в Home Assistant. Остальное сохранено.",
   ENTRY_UPDATE_REFUSED: "Home Assistant не принял это: {reason}",
   ENTITY_NOT_FOUND: "В Home Assistant нет объекта {entityId}.",
+  ENTITY_ID_MALFORMED:
+    "В адресе нет ID объекта, который может быть в Home Assistant: только строчные латинские буквы, цифры и _ с одной точкой, не больше 255 символов.",
   ENTITY_ENABLE_BLOCKED_DEVICE:
     "Устройство отключено. Пока оно выключено, объект тоже остаётся выключенным; сначала включите устройство в Home Assistant.",
   ENTITY_ENABLE_BLOCKED_INTEGRATION:
@@ -94,6 +96,7 @@ export const CATALOG_RU: Catalog = {
   LABEL_DELETED: "Метка удалена.",
   LABEL_NAME_TAKEN: "Метка «{name}» уже существует.",
   LABEL_NOT_FOUND: "В Home Assistant нет (больше) такой метки.",
+  TOO_MANY_LABELS: "Не более {max} меток за раз. Ничего не применено.",
 
   FOLDER_CREATED: "Папка создана.",
   FOLDER_DELETED: "Папка удалена.",
@@ -144,6 +147,10 @@ export const CATALOG_RU: Catalog = {
     "{entityId} нельзя изменить здесь: сцены нет в scenes.yaml (например, она из пакета).",
   SCENE_PREVIEW_SHOWN: "Устройства сейчас показывают сцену.",
   SCENE_RESTORED: "Устройства вернулись в прежнее состояние.",
+  SCENE_TOO_MANY_DEVICES:
+    "В HomeAce Studio сцена может содержать не больше {max} устройств. Большие сцены редактируйте в Home Assistant.",
+  SCENE_VALUES_INVALID:
+    "В сцене есть устройства или значения, которые Home Assistant не может принять. Ничего не применено.",
   HELPER_DELETED: "Вспомогательный элемент удалён.",
   FLOW_UNSUPPORTED: "У {entityId} нет логики. Она есть только у автоматизаций и скриптов.",
   FLOW_SAVED: "Логика сохранена в Home Assistant.",

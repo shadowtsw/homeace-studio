@@ -342,3 +342,75 @@ describe("ScenesService: saving never overwrites a scene changed in HA meanwhile
     expect(valuesOf(view)).toEqual(dimmed(90));
   });
 });
+
+describe("ScenesService: what a save or preview sends is checked first (BE-17)", () => {
+  beforeAll(() => {
+    Logger.overrideLogger(false);
+  });
+
+  const SCENE = "scene.cozy_evening";
+  const valuesOf = (view: SceneView): Record<string, SceneValue> =>
+    Object.fromEntries(view.devices.map((item) => [item.entityId, item.values ?? {}]));
+  const TOO_MANY = Object.fromEntries(
+    Array.from({ length: 201 }, (_, index) => [`light.l${index}`, { state: "on" }]),
+  );
+
+  it("saves every scene of the demo home unchanged, as the editor loaded it", async () => {
+    const { service } = setup();
+
+    for (const entityId of ["scene.cozy_evening", "scene.nobody_home", "scene.terrace_barbecue"]) {
+      const loaded = valuesOf(await service.get(entityId));
+      const view = await service.save({ entityId, entities: loaded, base: loaded });
+      expect(valuesOf(view)).toEqual(loaded);
+    }
+  });
+
+  it("writes nothing when the save has too many devices or a key HA could not have", async () => {
+    const { service } = setup();
+    const before = valuesOf(await service.get(SCENE));
+
+    await expect(service.save({ entityId: SCENE, entities: TOO_MANY })).rejects.toMatchObject({
+      response: { message: "SCENE_TOO_MANY_DEVICES", params: { max: 200 } },
+    });
+    await expect(
+      service.save({ entityId: SCENE, entities: { "light.x": { state: "on" } }, base: { x: {} } }),
+    ).rejects.toMatchObject({ response: { message: "SCENE_VALUES_INVALID" } });
+    expect(valuesOf(await service.get(SCENE))).toEqual(before);
+  });
+
+  it("saves a scene HA has with more devices smaller, and refuses saving it as big", async () => {
+    const { service, fake } = setup();
+    const path = "config/scene/config/1723912301777";
+    const stored = fake.restGet(path) as Record<string, unknown>;
+    const big = Object.fromEntries(
+      Array.from({ length: 214 }, (_, index) => [`light.l${index}`, { state: "on" }]),
+    );
+    // Grown in HA's editor or scenes.yaml beyond what HomeAce saves
+    fake.restPost({ path, body: { ...stored, entities: big } });
+    const loaded = valuesOf(await service.get(SCENE));
+    expect(Object.keys(loaded)).toHaveLength(214);
+
+    await expect(
+      service.save({ entityId: SCENE, entities: loaded, base: loaded }),
+    ).rejects.toMatchObject({ response: { message: "SCENE_TOO_MANY_DEVICES" } });
+    const smaller = Object.fromEntries(Object.entries(loaded).slice(0, 200));
+    const view = await service.save({ entityId: SCENE, entities: smaller, base: loaded });
+
+    expect(Object.keys(valuesOf(view))).toEqual(Object.keys(smaller));
+  });
+
+  it("switches nothing when the preview has a value HA could not take", async () => {
+    const { service, stateOf } = setup();
+    const before = await stateOf("light.living_room");
+
+    const previewing = service.preview({
+      sceneId: SCENE,
+      entities: { "light.living_room": { state: "off" }, "light.Bad": { state: "on" } },
+    });
+
+    await expect(previewing).rejects.toMatchObject({
+      response: { message: "SCENE_VALUES_INVALID" },
+    });
+    expect(await stateOf("light.living_room")).toBe(before);
+  });
+});

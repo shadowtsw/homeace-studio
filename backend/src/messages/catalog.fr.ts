@@ -48,6 +48,8 @@ export const CATALOG_FR: Catalog = {
     "Dans Home Assistant, une pièce propre exige un nom propre. Donnez un nom à l'élément, ou définissez la pièce sur l'appareil dans Home Assistant. Tout le reste est enregistré.",
   ENTRY_UPDATE_REFUSED: "Home Assistant ne l'a pas accepté : {reason}",
   ENTITY_NOT_FOUND: "Home Assistant n'a pas d'entité {entityId}.",
+  ENTITY_ID_MALFORMED:
+    "L'adresse ne contient aucun ID d'entité possible dans Home Assistant : uniquement des minuscules, des chiffres et _ avec un point, 255 caractères au plus.",
   ENTITY_ENABLE_BLOCKED_DEVICE:
     "L'appareil est désactivé. Tant qu'il l'est, l'entité reste désactivée ; activez d'abord l'appareil dans Home Assistant.",
   ENTITY_ENABLE_BLOCKED_INTEGRATION:
@@ -94,6 +96,7 @@ export const CATALOG_FR: Catalog = {
   LABEL_DELETED: "Étiquette supprimée.",
   LABEL_NAME_TAKEN: "L'étiquette « {name} » existe déjà.",
   LABEL_NOT_FOUND: "Home Assistant n'a pas (ou plus) cette étiquette.",
+  TOO_MANY_LABELS: "Au maximum {max} étiquettes à la fois. Rien n'a été appliqué.",
 
   FOLDER_CREATED: "Dossier créé.",
   FOLDER_DELETED: "Dossier supprimé.",
@@ -143,6 +146,10 @@ export const CATALOG_FR: Catalog = {
     "{entityId} ne peut pas être modifiée ici : la scène n'est pas dans scenes.yaml (elle provient par ex. d'un package).",
   SCENE_PREVIEW_SHOWN: "Les appareils affichent maintenant la scène.",
   SCENE_RESTORED: "Les appareils sont revenus à leur état précédent.",
+  SCENE_TOO_MANY_DEVICES:
+    "Dans HomeAce Studio, une scène peut avoir au plus {max} appareils. Modifiez les scènes plus grandes dans Home Assistant.",
+  SCENE_VALUES_INVALID:
+    "La scène contient des appareils ou des valeurs que Home Assistant ne peut pas accepter. Rien n'a été appliqué.",
   HELPER_DELETED: "Entrée supprimée.",
   FLOW_UNSUPPORTED:
     "{entityId} n'a pas de déroulement. Seules les automatisations et les scripts en ont un.",

@@ -48,6 +48,8 @@ export const CATALOG_DE: Catalog = {
     "Ein eigener Bereich geht in Home Assistant nur mit einem eigenen Namen. Gib dem Eintrag einen Namen, oder setz den Bereich in Home Assistant am Gerät. Alles andere ist gespeichert.",
   ENTRY_UPDATE_REFUSED: "Home Assistant hat das nicht angenommen: {reason}",
   ENTITY_NOT_FOUND: "Die Entität {entityId} gibt es in Home Assistant nicht.",
+  ENTITY_ID_MALFORMED:
+    "Die Adresse nennt keine Entity-ID, die Home Assistant haben kann: nur Kleinbuchstaben, Ziffern und _ mit einem Punkt, höchstens 255 Zeichen.",
   ENTITY_ENABLE_BLOCKED_DEVICE:
     "Das Gerät ist deaktiviert. Solange es aus ist, bleibt auch die Entität aus; schalte zuerst das Gerät in Home Assistant ein.",
   ENTITY_ENABLE_BLOCKED_INTEGRATION:
@@ -94,6 +96,7 @@ export const CATALOG_DE: Catalog = {
   LABEL_DELETED: "Label gelöscht.",
   LABEL_NAME_TAKEN: "Das Label „{name}“ gibt es schon.",
   LABEL_NOT_FOUND: "Dieses Label gibt es in Home Assistant nicht (mehr).",
+  TOO_MANY_LABELS: "Höchstens {max} Labels auf einmal. Nichts wurde übernommen.",
 
   FOLDER_CREATED: "Ordner angelegt.",
   FOLDER_DELETED: "Ordner entfernt.",
@@ -144,6 +147,10 @@ export const CATALOG_DE: Catalog = {
     "{entityId} lässt sich hier nicht bearbeiten: Die Szene steht nicht in scenes.yaml (z. B. aus einem Package).",
   SCENE_PREVIEW_SHOWN: "Die Geräte zeigen jetzt die Szene.",
   SCENE_RESTORED: "Die Geräte sind wieder wie vorher.",
+  SCENE_TOO_MANY_DEVICES:
+    "Eine Szene kann in HomeAce Studio höchstens {max} Geräte haben. Größere Szenen bearbeitest du in Home Assistant.",
+  SCENE_VALUES_INVALID:
+    "Die Szene enthält Geräte oder Werte, die Home Assistant nicht annehmen kann. Nichts wurde übernommen.",
   HELPER_DELETED: "Helfer gelöscht.",
   FLOW_UNSUPPORTED: "{entityId} hat keinen Ablauf. Nur Automationen und Skripte haben einen.",
   FLOW_SAVED: "Ablauf in Home Assistant gespeichert.",

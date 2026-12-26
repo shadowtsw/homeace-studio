@@ -23,6 +23,8 @@ type SceneAutoSaveOptions = {
   /** Shared with saving by hand, so two saves never run at once. */
   isSaving: Ref<boolean>;
   isEditable: () => boolean;
+  /** Too many devices to save (useSceneLimit): the normal footer says why, nothing saves. */
+  isTooBig: () => boolean;
   /** What the scene sets now, in row order. */
   entities: () => SceneEntities;
   /** Saves what the scene sets now and takes over what HA saved; edits made meanwhile stay. */
@@ -46,7 +48,7 @@ type SceneAutoSaveOptions = {
  * before its first automatic save, also in HA.
  */
 export function useSceneAutoSave(options: SceneAutoSaveOptions) {
-  const { loadedId, saved, isDirty, isSaving, isEditable, entities } = options;
+  const { loadedId, saved, isDirty, isSaving, isEditable, isTooBig, entities } = options;
   const { send, showAnswer, onUndone, fail, showChangeInHa } = options;
   const { locale } = useI18n();
   const drafts = useDraftsStore();
@@ -56,7 +58,7 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
 
   /** A failed automatic save falls back to the normal footer, so the edits are not left hanging. */
   const hasFailed = ref(false);
-  const isAutoSave = computed(() => settings.isSceneAutoSave && !hasFailed.value);
+  const isAutoSave = computed(() => settings.isSceneAutoSave && !hasFailed.value && !isTooBig());
   /** "Alles rückgängig" of this scene: how it was before its first automatic save. */
   const undo = computed(() =>
     drafts.sceneUndo && drafts.sceneUndo.entityId === loadedId.value ? drafts.sceneUndo : null,

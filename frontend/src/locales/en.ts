@@ -1437,6 +1437,11 @@ const en: MessageSchema = {
     open: "Still missing: {names}",
   },
   scene: {
+    limit: {
+      reason: "At most {max} devices in a scene.",
+      note: "This scene has {count} devices; HomeAce Studio saves at most {max}. Remove devices or edit the scene in Home Assistant.",
+      label: "Too many devices to save",
+    },
     drop: {
       add: "Drop: the device joins the scene with its current state",
       already: "Already in the scene",
@@ -3159,6 +3164,8 @@ const en: MessageSchema = {
     show: "Show",
     hide: "Hide",
     renew: "Create new",
+    tokenForeign:
+      "This token was not made by HomeAce Studio and opens nothing. “Create new” makes a valid one.",
     canTitle: "The AI may",
     can1: "read folders and entries: name, kind, folder, area, labels",
     can2: "propose folder plans",

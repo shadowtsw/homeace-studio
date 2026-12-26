@@ -9,6 +9,7 @@ import {
 
 import { CATEGORY_SCOPE } from "../categories/categories.constants";
 import { apiError } from "../common/api/api-response";
+import { EntityIdPipe } from "../common/pipes/entity-id.pipe";
 import { entityIdsIn } from "../common/utils/entity-ids";
 import { ENTITY_ID } from "../core/entityId";
 import { isRecord } from "../common/utils/record";
@@ -129,7 +130,7 @@ export class LookupsController {
    * everywhere. 400 for anything that is no event entity ID, 404 when HA does not have it.
    */
   @Get("entities/:entityId/event-values")
-  async eventValues(@Param("entityId") entityId: string): Promise<EventValueHistory> {
+  async eventValues(@Param("entityId", EntityIdPipe) entityId: string): Promise<EventValueHistory> {
     if (!ENTITY_ID.test(entityId) || !entityId.startsWith(EVENT_PREFIX)) {
       throw new BadRequestException(
         apiError({

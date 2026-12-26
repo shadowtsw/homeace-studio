@@ -30,17 +30,24 @@
         <span v-else>
           <b>{{ t("scene.calm") }}</b> {{ t("scene.calmText") }}
         </span>
+        <!-- Too many devices: dimmed, a click says why (useBlockedReason); stopping always works -->
         <button
           type="button"
           class="btn btn--small"
-          :class="{ 'btn--primary': preview.isPreviewing }"
+          :class="{
+            'btn--primary': preview.isPreviewing,
+            'btn--dimmed': previewBlocked.isBlocked.value,
+          }"
           :disabled="order.length === 0 || busy.isBusy(BUSY_KEY.scenePreview(entry.entityId))"
           :aria-busy="busy.isBusy(BUSY_KEY.scenePreview(entry.entityId))"
-          @click="preview.togglePreview"
+          :aria-disabled="previewBlocked.isBlocked.value || undefined"
+          :title="previewBlocked.reason.value ?? undefined"
+          @click="previewBlocked.run(preview.togglePreview)"
         >
           <span class="mdi" :class="preview.isPreviewing ? 'mdi-stop' : 'mdi-eye-outline'" />
           {{ preview.isPreviewing ? t("scene.previewStop") : t("scene.preview") }}
         </button>
+        <MissingNote :labels="[]" :reason="previewBlocked.shown.value" data-blocked-reason />
       </div>
 
       <!-- Plain entities from the list can be dropped here; they join with their current state. -->
@@ -87,6 +94,7 @@
         :selected="order"
         :area-id="entry.area?.areaId ?? null"
         :is-technical-details-visible="isTechnicalDetailsVisible"
+        :blocked-by="limit.addBlocked"
         @pick="add"
       />
     </template>
@@ -97,7 +105,9 @@
       <SaveFooter
         v-if="isFooterShown"
         :is-saving="isSaving"
-        :note="hasRemoteChange ? t('save.remoteChanged') : null"
+        :label="limit.isTooBig && !isDirty ? t('scene.limit.label') : undefined"
+        :note="limit.note ?? (hasRemoteChange ? t('save.remoteChanged') : null)"
+        :blocked-by="limit.tooBig"
         :auto-status="autoSave.isAutoSave ? (isDirty ? 'pending' : 'saved') : null"
         :saved-at="autoSave.undo?.savedAt ?? null"
         :can-undo-all="autoSave.undo !== null"
@@ -113,8 +123,10 @@
 import { toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import MissingNote from "@/components/common/MissingNote.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
+import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSceneEditor } from "@/composables/scenes/useSceneEditor";
@@ -147,6 +159,7 @@ const {
   preview,
   autoSave,
   entityDrop,
+  limit,
   isFooterShown,
   change,
   takeCurrent,
@@ -155,6 +168,9 @@ const {
   save,
   discard,
 } = useSceneEditor({ entry: toRef(props, "entry") });
+
+/** Too many devices for a preview of the whole scene; stopping a running one always works. */
+const previewBlocked = useBlockedReason(() => (preview.isPreviewing ? null : limit.tooBig));
 </script>
 
 <style scoped>

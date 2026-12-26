@@ -71,6 +71,15 @@ Every request body has 100 KB at most (`API_BODY_LIMIT` in `main.ts`); beyond it
 `413 PAYLOAD_TOO_LARGE`. Client errors of the body parsers keep their status and are not logged as
 errors (`api-exception.filter.ts`).
 
+Every `:entityId` in a path (and `GET /api/scenes/device/:deviceId`, which names an entity) goes through
+`EntityIdPipe` (`common/pipes/entity-id.pipe.ts`, 0.18.0): anything HA could not have is
+`400 ENTITY_ID_MALFORMED` ("Die Adresse nennt keine Entity-ID, die Home Assistant haben kann …"), which
+repeats no value, and never reaches a service, a file name or HA. The rule is core `isPossibleEntityId`:
+lowercase letters, digits and `_` on both sides of one dot, at most 255 characters (HA's
+`MAX_LENGTH_STATE_ENTITY_ID`). It is wider than
+`ENTITY_ID` on purpose, since HA lets a domain start with a digit: a real ID is never refused. A unit
+test (`entity-id.pipe.spec.ts`) fails for a new route without the pipe.
+
 ## GET /api/entries
 
 All automations, scripts, scenes and helpers, sorted by name (case-insensitive).
@@ -160,6 +169,10 @@ Changes what HA keeps in its entity registry. Every field is optional; missing o
   (ignoring case).
 - `isHidden` / `isDisabled` set `hidden_by` / `disabled_by` to `user` or back to `null`. HA does not load
   a disabled entity, so it has no state until it is enabled again.
+- `areaId` (`null` for none) and `labelIds` follow the rules of plain entities (0.18.0): an ID of HA's
+  registry (`REGISTRY_ID` in `entities/dto/entity.dto.ts`, lowercase words or a ULID, at most 128
+  characters), else `400 VALIDATION_FAILED`; at most 50 labels (`LABELS_MAX`), else `400 TOO_MANY_LABELS`
+  with `params.max` ("Höchstens 50 Labels auf einmal. …"). HA writes label IDs without checking them.
 - `404 AREA_NOT_FOUND` for an area HA does not have (nothing is saved). An area of its own needs a name of
   its own in HA 2026.11 and newer: `400 ENTRY_AREA_NEEDS_NAME`, or `400 ENTRY_AREA_NEEDS_NAME_REST_SAVED`
   when the other changes went through without the refused one (a new area, or the name taken away while an
@@ -498,9 +511,12 @@ of a lock or an alarm panel.
   decides); `deviceEntityCount` counts the entities of the device that follow its area.
 - `PATCH /api/entities/:entityId` with any of `{ name, icon, areaId, labelIds, aliases, isHidden,
   isDisabled, deviceClass }` (`null` goes back to HA's) → `{ properties, reloadDelay, requiresRestart,
-  flowSetUp }`, message `ENTRY_UPDATED`. `flowSetUp` is `"done"` / `"doneAll"` / `"pending"` after an automation or
-  script was enabled here (the same set-up as `PATCH /api/entries/:entityId`, `entities/entity-enabling.ts`),
-  else `null`; a result of `POST /api/entities/bulk` carries it the same way. `deviceClass` only from `deviceClassChoices` (HA's groups: a door can become a
+  flowSetUp }`, message `ENTRY_UPDATED`. `flowSetUp` is `"done"` / `"doneAll"` / `"pending"` after an
+  automation or script was enabled here (the same set-up as `PATCH /api/entries/:entityId`,
+  `entities/entity-enabling.ts`), else `null`; a result of `POST /api/entities/bulk` carries it the same
+  way. More than 50 `labelIds` (here, and `addLabelIds` / `removeLabelIds` of the bulk change, and a new
+  flow's from a blueprint): `400 TOO_MANY_LABELS` with `params.max`. `deviceClass` only from
+  `deviceClassChoices` (HA's groups: a door can become a
   window, not a smoke detector). A new entity ID goes through `POST /api/entries/:entityId/rename`.
 - `PATCH /api/entities/:entityId/display` with `{ unit, precision }`: the unit only from `unitChoices`
   (sensors and numbers with a device class, HA's `*/device_class_convertible_units`; HA 2025.8 has no
@@ -963,7 +979,10 @@ gelöscht" could be kept (nothing is deleted then; same for `DELETE /api/scenes/
 
 ## AI access: GET/PUT /api/mcp · POST /api/mcp/token
 
-`GET` → `{ isEnabled, token, path: "/mcp", containerPort, hostPort, isAddon, isAvailable, lastConnection }`.
+`GET` → `{ isEnabled, token, path: "/mcp", containerPort, hostPort, isAddon, isAvailable, lastConnection,
+isTokenForeign }`. `isTokenForeign` (0.18.0) is true when the kept token is not in the form HomeAce makes
+(`hac_` + 32 characters of its alphabet, `hasMcpTokenForm`), e.g. typed into the overlay by hand: it
+opens nothing until `POST /api/mcp/token` makes a new one.
 `hostPort` is the host port the user mapped in the app's network settings (Supervisor
 `/addons/self/info`), null while none is set; outside the app it is the container port. `PUT`
 `{ isEnabled }` switches access on or off (`MCP_SAVED`; the first switch-on creates a token).
@@ -988,7 +1007,8 @@ when every operation is true afterwards, else `partial`. `reject` → `AI_PLAN_R
 ## MCP endpoint (own port 8098, not under /api)
 
 Streamable HTTP, stateless: `POST /mcp` with `Authorization: Bearer <token>`. `503` while switched
-off, `401` for a missing or wrong token, `405` for GET/DELETE, `413` above 1 MB. Tools:
+off, `401` for a missing or wrong token and for every request while the kept token is foreign (same
+answer, no reason), `405` for GET/DELETE, `413` above 1 MB. Tools:
 `list_folders`, `list_entries` (`folder`, `includeSubfolders`, `kind`), `propose_folder_plan`
 (`title`, `reasoning`, `operations` with `renameFolder` / `moveEntry`, at most 200; every problem is
 returned at once and nothing is saved; at most 10 open plans) and `get_plan_status` (`planId`).
@@ -1239,12 +1259,22 @@ devices to "photograph" them.
   started from (GET's `devices` as `{ entityId: values }`). When HA's differ (key order aside),
   `409 FLOW_CHANGED_IN_HA` (`params.entityId`) and nothing is written; name and icon do not count, a save
   keeps HA's. Saving again with HA's current values as `base` overwrites on purpose.
+- `entities` (save and preview) and `base` are checked before anything else (0.18.0,
+  `scenes/scene-entities.ts`) and copied into a fresh object: `entities` at most 200 devices
+  (`SCENE_MAX_DEVICES` in `core/scenes/limits.ts`, `base` has no limit: HA's scene can be bigger and is
+  saved smaller; else `400 SCENE_TOO_MANY_DEVICES` with `params.max`,
+  "… Größere Szenen bearbeitest du in Home
+  Assistant."), each key an entity ID HA can have, each value an object whose `state` is text, a number,
+  true/false or null (else `400 SCENE_VALUES_INVALID`, which names no value). Nothing is written or
+  switched then. Attributes stay as they are (HA keeps any; the body limit bounds them). Scenes the app
+  loads always pass.
 - `DELETE /api/scenes/:entityId` deletes a scene from scenes.yaml (`FLOW_DELETED`): its last config goes
   into the trash first ("Kürzlich gelöscht", 30 days, with its versions), its extras and an emptied
   folder go too. `400 SCENE_NOT_EDITABLE` outside scenes.yaml.
 - `POST /api/scenes/:entityId/preview` `{ entities }` shows values on the devices now (`scene.apply`,
   `SCENE_PREVIEW_SHOWN`). The first time a device is touched, the backend keeps its state.
-- `POST /api/scenes/:entityId/restore` `{ entityIds? }` applies the kept states again (all, or only the
+- `POST /api/scenes/:entityId/restore` `{ entityIds? }` (at most 200, each at most 255 characters)
+  applies the kept states again (all, or only the
   given devices, e.g. after trying one) and forgets them (`SCENE_RESTORED`). No snapshot scene is
   created in HA, so nothing extra shows up there.
 

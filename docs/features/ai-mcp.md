@@ -32,6 +32,13 @@ It never changes anything itself: the user reviews every plan in the UI and appl
 - Access is **off** until the user switches it on. Switching on the first time creates a token, and a new
   token invalidates the old one at once. While off, the server answers "off", and a wrong token gets 401
   with `WWW-Authenticate`.
+- **Only a token HomeAce made opens the access** (0.18.0, owner 17.12. on finding BE-12): a kept token
+  not in the form of `createMcpToken` (`hasMcpTokenForm`; typed into the overlay by hand, a broken file)
+  gets 401 for every request, the same answer as a wrong one. The compare stays constant-time and runs
+  every time. Not silent: the log says it once with the way out ("Settings → AI access → Create new"),
+  again after a new token; the dialog shows a warning line (`MissingNote`, `ai.tokenForeign`) above the
+  token row, whose "Neu erzeugen" is the way back. The switch stays as it was. No HomeAce version ever
+  wrote another form (unchanged since 0.9.0).
 - In the add-on, HA maps the port only when the user sets a host port (`8098/tcp` in the app's network
   options). The dialog reads the mapped port from the Supervisor.
 - The demo app has no AI access: the endpoint is never started, switching it on answers
