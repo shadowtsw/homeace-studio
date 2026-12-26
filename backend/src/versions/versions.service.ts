@@ -31,6 +31,7 @@ import {
   addVersion,
   applyRenames,
   closeOpenVersion,
+  entryNameOf,
   isOpen,
   nameVersion,
   sameConfig,
@@ -457,8 +458,9 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     await this.versions.update({
       ref,
       change: (history) =>
-        // HomeAce wrote since HA was read: that read may be the state it replaced (Fund 5)
-        this.grace.startedSince(ref, mark)
+        // HomeAce wrote since HA was read: that read may be the state it replaced (Fund 5); one no
+        // version holds yet stays (Session 247 Fund 1)
+        this.grace.dropsRead({ ref, mark, read: config, versions: history.versions })
           ? history
           : addVersion({
               history: withRef({ history, ref }),
@@ -506,7 +508,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
       await this.versions.update({
         ref,
         change: (history) => {
-          const name = nameOf(history.versions.at(-1)?.config) ?? ref.entityId;
+          const name = entryNameOf(history.versions.at(-1)?.config) ?? ref.entityId;
           const deleted = { at: new Date(this.now()).toISOString(), where, name };
           return { ...closeOpenVersion(history), deleted };
         },
@@ -565,9 +567,12 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     const ref = history.ref;
     const config = ref.kind === VERSION_KIND.script ? last.config : { ...last.config, id: ref.key };
     const refusal = await this.guard.forTrash({ kind: ref.kind, config });
-    await this.grace.during(ref, () => this.target.saveStoredConfig({ ref, config }));
+    const write = await this.grace.during(ref, () => this.target.saveStoredConfig({ ref, config }));
     const entityId = (await this.target.waitForEntityId(ref)) ?? ref.entityId;
     const restoredRef = { ...ref, entityId };
+    // Only narrows the grace (Fund 4); unread, it skips every reload for 15 s as before
+    const saved = await this.target.loadStoredConfig(restoredRef).catch(() => null);
+    if (saved) this.grace.keepSaved({ ref, write, saved });
 
     await this.versions.update({
       ref: restoredRef,
@@ -668,10 +673,4 @@ function withRef({ history, ref }: { history: VersionHistory; ref: VersionRef })
   const current: VersionHistory = { ...history, ref };
   delete current.deleted;
   return current;
-}
-
-/** The name a config gives its entry: `alias` (automations, scripts) or `name` (scenes). */
-function nameOf(config: Record<string, unknown> | undefined): string | null {
-  const name = config?.alias ?? config?.name;
-  return typeof name === "string" && name !== "" ? name : null;
 }

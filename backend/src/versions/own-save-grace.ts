@@ -1,10 +1,20 @@
 import { sameConfig } from "./version-history";
-import { versionKeyOf, type VersionRef } from "./versions.model";
+import { versionKeyOf, type Version, type VersionRef } from "./versions.model";
 
 /** How long a save in HomeAce Studio keeps the compare after HA's reload from calling it "outside". */
 export const OWN_SAVE_GRACE_MS = 15_000;
 
 type GraceKey = Pick<VersionRef, "kind" | "key">;
+
+type DropsReadOptions = {
+  ref: GraceKey;
+  /** From `mark`, taken before reading HA. */
+  mark: number;
+  /** What the compare read from HA. */
+  read: Record<string, unknown>;
+  /** The versions as they are now, in the queued change. */
+  versions: readonly Version[];
+};
 
 type Grace = {
   /** Epoch ms. */
@@ -82,6 +92,17 @@ export class OwnSaveGrace {
   startedSince(ref: GraceKey, mark: number): boolean {
     const grace = this.graces.get(versionKeyOf(ref));
     return grace !== undefined && grace.write > mark;
+  }
+
+  /**
+   * Whether a compare drops what it read from HA after the mark: an own write started since then
+   * and a version holds that config already. A read no version holds stays, as `outside`, better
+   * one version too many than a lost one: a writer without a version before ("Werte ändern" of a
+   * blueprint automation, the battery notification) may have replaced it (Session 247 Fund 1).
+   */
+  dropsRead({ ref, mark, read, versions }: DropsReadOptions): boolean {
+    if (!this.startedSince(ref, mark)) return false;
+    return versions.some((version) => sameConfig(version.config, read));
   }
 
   /**

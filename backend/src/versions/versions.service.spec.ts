@@ -472,6 +472,37 @@ describe("VersionsService", () => {
         [VERSION_SOURCE.homeace, 60],
       ]);
     });
+
+    // Session 247 Fund 1: a writer without a version before (the battery notification) overwrote it
+    it("an unseen change from outside that a compare read is never lost to an own save", async () => {
+      const { service, target, clock } = setup();
+      await service.list(FLUR.entityId);
+      clock.now = T0 + MINUTE;
+      target.configs.set(FLUR.key, flur(20));
+      const load = target.loadStoredConfig.bind(target);
+      const saving = { started: false };
+      jest.spyOn(target, "loadStoredConfig").mockImplementation(async (ref) => {
+        const config = await load(ref);
+        if (!saving.started) {
+          saving.started = true;
+          target.configs.set(FLUR.key, flur(60));
+          await service.recordSaved({ entityId: FLUR.entityId });
+        }
+        return config;
+      });
+
+      await service.compareAll(VERSION_SOURCE.outside);
+      clock.now += MINUTE;
+      await service.compareAll(VERSION_SOURCE.outside);
+
+      const view = await service.list(FLUR.entityId);
+      expect(view.versions.map((version) => [version.source, version.config.brightness])).toEqual([
+        [VERSION_SOURCE.base, 80],
+        [VERSION_SOURCE.homeace, 60],
+        [VERSION_SOURCE.outside, 20],
+        [VERSION_SOURCE.outside, 60],
+      ]);
+    });
   });
 
   it("compares the other entries when one history cannot be read", async () => {

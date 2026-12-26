@@ -86,4 +86,17 @@ describe("OwnSaveGrace", () => {
     expect(grace.startedSince(FLUR, grace.mark())).toBe(false);
     expect(grace.startedSince({ kind: "script", key: "1700" }, mark)).toBe(false);
   });
+
+  // Session 247 Fund 1: dropping a read no version holds would lose it
+  it("drops a read after a write only when a version holds it already", () => {
+    const { grace } = setUp();
+    const mark = grace.mark();
+    const base = { id: "v1", at: new Date(T0).toISOString(), source: "base" as const };
+    const versions = [{ ...base, config: SAVED }];
+
+    expect(grace.dropsRead({ ref: FLUR, mark, read: SAVED, versions })).toBe(false);
+    grace.start(FLUR);
+    expect(grace.dropsRead({ ref: FLUR, mark, read: SAVED, versions })).toBe(true);
+    expect(grace.dropsRead({ ref: FLUR, mark, read: CHANGED_IN_HA, versions })).toBe(false);
+  });
 });

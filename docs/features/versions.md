@@ -21,17 +21,18 @@ every save and deletes for good), so HomeAce Studio keeps the versions itself. T
   source closes it.
 - **Grace of an own save** (`versions/own-save-grace.ts`, the one place for it): for 15 s after an
   own save a reload that shows what HomeAce wrote never counts as outside. Once HomeAce read back
-  what HA stores after the write (`recordSaved`, bringing a version back: `keepSaved`), only that
-  config is skipped: someone changes the brightness of "Flur Licht" in HA's editor 5 s after the
-  save in HomeAce, and that is a version `outside`, which closes the open version, so the next save
-  in HomeAce never takes it in as its own (0.18, Session 218 Fund 4). While a write is still going
-  on, or after one whose result HomeAce does not read back (the trash; `writeAsOwn` until the
-  caller's `recordSaved`), every reload is skipped as before. A compare that read HA before an own
-  write started never keeps what it read (`mark`, `startedSince`): that is the state the write
-  replaced, and as the newest version it would stand after the save as `outside` until the next
-  compare added the saved state once more (Fund 5). Such a read is no loss: a compare a moment later
-  would not have seen it either, and the writers keep an unseen state themselves (the editor's
-  check for a change in HA, `keepVersionBefore`, `keepLatest` before bringing back).
+  what HA stores after the write (`recordSaved`, bringing a version back, bringing an entry back
+  from the trash: `keepSaved`), only that config is skipped: someone changes the brightness of
+  "Flur Licht" in HA's editor 5 s after the save in HomeAce, and that is a version `outside`, which
+  closes the open version, so the next save in HomeAce never takes it in as its own (0.18, Session
+  218 Fund 4, Session 247 Fund 2). While a write is still going on, or when nothing was read back
+  (`writeAsOwn` until the caller's `recordSaved`, a read-back that failed), every reload is skipped
+  as before. A compare that read HA before an own write started drops what it read when a version
+  holds that config already (`mark`, `dropsRead`): that is the state the write replaced, and as the
+  newest version it would stand after the save as `outside` until the next compare added the saved
+  state once more (Fund 5). A read no version holds stays as `outside`, even in that odd order: not
+  every writer keeps the state before ("Werte ändern" of a blueprint automation, the battery
+  notification), and one version too many beats a lost one (Session 247 Fund 1).
   Only a write starts that grace: one HA refuses (a number it would round, a config it does not
   take) ends it again, unless another write started a newer one meanwhile, and keeping the version
   before a write is no save (`keepCurrent`), so a refused write never hides a change from outside
