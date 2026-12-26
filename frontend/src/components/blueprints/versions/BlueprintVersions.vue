@@ -65,6 +65,7 @@
           :data-blueprint-version="item.number"
           :version="asVersion(item)"
           :when="`${t('blueprints.versions.number', { number: item.number })} · ${timeOf(item)}`"
+          :when-hint="hintOf(item)"
           :between="null"
           :summary="item.note"
           :is-newest="item.number === newestNumber && !isChangedOutside"
@@ -111,7 +112,7 @@ const { t, locale } = useI18n();
 const messages = useMessagesStore();
 const versions = useBlueprintVersionsStore();
 // "Heute 12:51", or "Zeit unbekannt" for a version whose time this app does not know (Fund 119)
-const { timeOf } = useOwnVersionTime();
+const { timeOf, hintOf } = useOwnVersionTime();
 const isRemoving = ref(false);
 
 const read = computed(() => versions.readOf(props.target));

@@ -27,7 +27,7 @@ const en: MessageSchema = {
     release:
       "Everything you use here goes into the release exactly as it is. The Preview only gets fixes and visual adjustments.",
     storage:
-      "What you change in automations, scripts, scenes and helpers goes straight into Home Assistant and applies everywhere. Favorites, notes and folder colors are kept by the Preview separately from the normal app.",
+      "What you change in automations, scripts, scenes and helpers goes straight into Home Assistant and applies everywhere. Favorites, notes, folder colors and the version history of automations, scripts, scenes and blueprints are kept by the Preview separately from the normal app.",
     feedback:
       "If you notice anything, feel free to report it via “Give feedback”. Thank you, and have fun with HomeAce Studio!",
     feedbackHint:
@@ -1004,6 +1004,8 @@ const en: MessageSchema = {
       before_offset: "Offset",
       value_template: "Template",
       event_type: "Event type",
+      event_data: "Event data",
+      context: "Context",
       state: "is",
       after: "after",
       before: "before",
@@ -2487,6 +2489,10 @@ const en: MessageSchema = {
     versions: {
       number: "Version {number}",
       timeUnknown: "Time unknown",
+      timeUnknownFile:
+        "This app does not know when this version was saved: it comes from a file in Home Assistant.",
+      timeUnknownOutside:
+        "This app does not know when this version was saved: it was changed outside HomeAce.",
       title: "Versions",
       keepNote: "Versions an automation runs on are always kept; of the others, the last {max}.",
       copyUnused: "Version {number} is no longer used. Its file is still in Home Assistant.",

@@ -40,10 +40,10 @@ import { PREFERENCES } from "@/constants/preferences";
 import { previewFeedbackUrl } from "@/utils/releaseChannel";
 
 /**
- * The text's edition. Raise it when the text changes (planned for 0.15), so the dot shows again on
+ * The text's edition. Raise it when the text changes, so the dot shows again on
  * every device that read the old one.
  */
-const NOTE_EDITION = "0.14";
+const NOTE_EDITION = "0.18";
 const PARAGRAPHS = ["welcome", "purpose", "release", "storage", "feedback"] as const;
 const FEEDBACK_URL = previewFeedbackUrl(__APP_VERSION__);
 

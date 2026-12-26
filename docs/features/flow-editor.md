@@ -184,6 +184,12 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   tag trigger are only shown. **Sentences** are typed one below the other, and not applied with punctuation
   (`sentence.ts`, HA's rules): only what every supported HA refuses counts, the rest HA says on saving. Braces in a
   sentence are a list of words, no template.
+- **Data and context of an event trigger** (`event_data`, `context`) narrow it and have no editor yet
+  (planned for 0.19): each is a chip without one (`toDisplayFlow/eventChips.ts`), every level and key in
+  words. A chip over 120 characters is cut and shows the whole text on hover (`isCut`); a formula among the
+  values does not turn such a chip into the one line of a formula chip. A blueprint names
+  its ingredients inside the text (`isSentence`). Nothing edits them, so a change of the event type, a
+  description or switching the block off keeps both.
 - **A list of triggers** (`{ triggers: […] }`, also in a wait) is a block with a branch. HA takes it only with this
   one key and not inside another one: with an alias, an ID or `enabled` the whole automation would be refused. So its
   menu has no "Deaktivieren" (`isAlwaysOn`), and what HA refuses stays unknown. HA's own menu does not add one, ours

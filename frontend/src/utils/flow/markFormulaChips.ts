@@ -10,7 +10,9 @@ import { isTemplate } from "./valueEditors";
 
 /** The formula a chip shows: its value when it edits a template, else its text when that is one. */
 function formulaOf(chip: BlockChip): string | null {
-  if (chip.kind === "entity") return null;
+  // A cut chip holds many values (the data of an event): a formula among them is one of them, and
+  // the formula's one line would hide the rest
+  if (chip.kind === "entity" || chip.isCut) return null;
 
   const value = chip.edit?.value;
   if (chip.edit?.editor.type === "template" && typeof value === "string") {

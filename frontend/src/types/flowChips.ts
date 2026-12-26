@@ -219,10 +219,12 @@ export type BlockChip = {
   /** The value is a formula (a template, 0.17 #7): how the chip reads it. */
   formulaLook?: FormulaLook;
   /**
-   * The text names blocks by their sentences ("Ausgelöst durch", G2): a blueprint names its places
-   * in it, instead of making the whole chip one place.
+   * The text names blocks by their sentences ("Ausgelöst durch", G2) or holds the data of an event:
+   * a blueprint names its places in it, instead of making the whole chip one place.
    */
   isSentence?: boolean;
+  /** A long text is shown cut, the whole of it on hover (the data of an event). */
+  isCut?: boolean;
   /** It stands for a whole part of its block, given as one formula (0.17.0, G3). */
   whole?: WholePart;
   /** HomeAce has no editor for this field yet (0.17.0, G7): only shown, with the reason below. */

@@ -27,7 +27,7 @@ export default {
     release:
       "Alles, was du hier nutzt, kommt genau so ins Release. In der Preview gibt es nur noch Fixes und optische Anpassungen.",
     storage:
-      "Was du an Automationen, Skripten, Szenen und Helfern änderst, landet direkt in Home Assistant und gilt überall. Favoriten, Notizen und Ordnerfarben merkt sich die Preview getrennt von der normalen App.",
+      "Was du an Automationen, Skripten, Szenen und Helfern änderst, landet direkt in Home Assistant und gilt überall. Favoriten, Notizen, Ordnerfarben und die Versionsgeschichte von Automationen, Skripten, Szenen und Blueprints merkt sich die Preview getrennt von der normalen App.",
     feedback:
       "Falls dir etwas auffällt, melde es gern über „Feedback geben“. Vielen Dank und viel Spaß mit HomeAce Studio!",
     feedbackHint:
@@ -1032,6 +1032,8 @@ export default {
       before_offset: "Versatz",
       value_template: "Template",
       event_type: "Ereignistyp",
+      event_data: "Ereignis-Daten",
+      context: "Kontext",
       state: "ist",
       after: "nach",
       before: "vor",
@@ -2531,6 +2533,10 @@ export default {
       number: "Version {number}",
       /** A version built from a file in HA: when it was saved is not known (Fund 119). */
       timeUnknown: "Zeit unbekannt",
+      timeUnknownFile:
+        "Diese App weiß nicht, wann diese Version gespeichert wurde: Sie stammt aus einer Datei in Home Assistant.",
+      timeUnknownOutside:
+        "Diese App weiß nicht, wann diese Version gespeichert wurde: Sie wurde außerhalb von HomeAce geändert.",
       title: "Versionen",
       keepNote:
         "Versionen, auf denen eine Automation läuft, bleiben immer; von den übrigen die letzten {max}.",

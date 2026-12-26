@@ -21,3 +21,12 @@ export type OwnVersionRow = {
   path: string | null;
   users: string[];
 };
+
+/** Stands in where a version is asked for that the list does not have. */
+export const BLANK_VERSION: OwnVersionRow = {
+  number: 0,
+  at: new Date(0).toISOString(),
+  note: "",
+  path: null,
+  users: [],
+};
