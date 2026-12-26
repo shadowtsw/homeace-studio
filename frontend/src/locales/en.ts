@@ -2395,6 +2395,21 @@ const en: MessageSchema = {
           "Looking for {word}. Home Assistant does not list these that way, but you can still pick them.",
         othersWhyMany:
           "Looking for {word}. Home Assistant does not list these that way, but you can still pick them.",
+        /** The line under the search when it found only another domain (0.18, owner 26.12.). */
+        otherKind: {
+          one: "“{name}” is {kind}, {wanted}.",
+          plain: "“{name}” is of another kind, {wanted}.",
+          more: "“{name}” and {count} more hit are of another kind, {wanted}. | “{name}” and {count} more hits are of another kind, {wanted}.",
+          wanted: "looking for {word}",
+          wantedMany: "looking for {word}",
+          field: "“{name}” does not fit “{field}”.",
+          fieldMore:
+            "“{name}” and {count} more hit do not fit “{field}”. | “{name}” and {count} more hits do not fit “{field}”.",
+        },
+        /** Under "Passt eigentlich nicht" when the value holds something of another domain (0.18). */
+        otherKindKept:
+          "A value with a warning sign is of another kind and is shown because it is already in. A click takes it out, and then it cannot be picked again.",
+        otherKindRow: "Another kind, does not fit here. A click takes it out.",
         // Above the list when a group is offered because of its members (0.17.3)
         groupsFit:
           "Groups are listed when all their members fit. Home Assistant itself does not offer them here.",

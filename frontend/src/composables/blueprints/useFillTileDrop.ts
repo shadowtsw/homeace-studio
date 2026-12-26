@@ -51,7 +51,7 @@ const REFUSAL_TEXT = {
   [TILE_REFUSAL.otherKind]: "drag.why.tileMisfit",
   [TILE_REFUSAL.noThing]: "drag.why.tileNoThing",
 } as const;
-/** Another kind: "Passt nicht zu „…“: gesucht ist ein Bewegungsmelder" where the field has a word (0.18). */
+/** Another domain: "Passt nicht zu „…“: gesucht ist ein Bewegungsmelder" where the field has a word (0.18). */
 const WANTED_TEXT = { one: "drag.why.tileMisfitWanted", many: "drag.why.tileMisfitWantedMany" };
 /** The open entry on a tile of its own values (A4, 0.17.2). */
 const SELF_TEXT = {
@@ -112,7 +112,7 @@ export function useFillTileDrop(places: TileDropPlaces): FillTileDrop {
     });
   }
 
-  /** Why not, in grey; another kind names what the field asks for when there is a word for it. */
+  /** Why not, in grey; another domain names what the field asks for when there is a word for it. */
   function refusalText(
     refusal: TileRefusal,
     ingredient: Ingredient | undefined,

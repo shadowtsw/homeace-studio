@@ -2436,6 +2436,21 @@ export default {
           "Gesucht ist {word}. Diese hier führt Home Assistant nicht so, auswählen geht trotzdem.",
         othersWhyMany:
           "Gesucht sind {word}. Diese hier führt Home Assistant nicht so, auswählen geht trotzdem.",
+        /** The line under the search when it found only another domain (0.18, owner 26.12.). */
+        otherKind: {
+          one: "„{name}“ ist {kind}, {wanted}.",
+          plain: "„{name}“ ist von anderer Art, {wanted}.",
+          more: "„{name}“ und {count} weiterer Treffer sind von anderer Art, {wanted}. | „{name}“ und {count} weitere Treffer sind von anderer Art, {wanted}.",
+          wanted: "gesucht ist {word}",
+          wantedMany: "gesucht sind {word}",
+          field: "„{name}“ passt nicht zu „{field}“.",
+          fieldMore:
+            "„{name}“ und {count} weiterer Treffer passen nicht zu „{field}“. | „{name}“ und {count} weitere Treffer passen nicht zu „{field}“.",
+        },
+        /** Under "Passt eigentlich nicht" when the value holds something of another domain (0.18). */
+        otherKindKept:
+          "Ein Wert mit Warndreieck ist von anderer Art und steht hier, weil er schon drin ist. Ein Klick nimmt ihn heraus, wieder wählen lässt er sich dann nicht.",
+        otherKindRow: "Andere Art, passt hier nicht. Ein Klick nimmt es heraus.",
         // Above the list when a group is offered because of its members (0.17.3)
         groupsFit:
           "Gruppen stehen dabei, wenn alle ihre Mitglieder passen. Home Assistant selbst bietet sie hier nicht an.",

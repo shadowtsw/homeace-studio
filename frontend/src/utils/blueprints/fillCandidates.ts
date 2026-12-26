@@ -5,7 +5,7 @@ import type { DeviceOption } from "@/services/blueprintsService";
 import type { BlockSection, EditorCatalog, EntityOption } from "@/types/editor";
 import { entityFit } from "@/utils/flow/entityBlocks";
 
-import { deviceFitOf, entityFitOf, rowFitOf } from "./fillFit";
+import { deviceFitOf, entityFitOf, rowFitOf, split } from "./fillFit";
 import {
   foldersInScope,
   inFolder,
@@ -35,6 +35,8 @@ export type FillRow = {
   isArea?: boolean;
   /** What a helper holds right now, for a value ("21 °C"). */
   state?: string;
+  /** Another domain the value holds already (0.18): ticked under "Passt eigentlich nicht", with a triangle. */
+  isOtherKind?: boolean;
 };
 
 export type FillCandidates = {
@@ -44,6 +46,8 @@ export type FillCandidates = {
   loose: FillRow[];
   /** The same kind of another class (`FIT.near`), where the navigation points; only on request. */
   others: FillRow[];
+  /** Another domain, where the navigation points (0.18): the line under the search names it. */
+  otherKind: FillRow[];
   /** Everything that fits, anywhere (for "Überall zeigen (n)"). */
   fitCount: number;
 };
@@ -55,6 +59,7 @@ export function candidatesFor({
   home,
   scope,
   search,
+  isKept,
 }: {
   ingredient: Ingredient;
   entities: readonly EntityOption[];
@@ -62,6 +67,8 @@ export function candidatesFor({
   home: HomeFacts;
   scope: FillScope;
   search: string;
+  /** What the value holds: a row of another domain stays then (see `split`). */
+  isKept?: (row: FillRow) => boolean;
 }): FillCandidates {
   const words = search.trim().toLocaleLowerCase();
   const named = (name: string): boolean => !words || name.toLocaleLowerCase().includes(words);
@@ -91,7 +98,7 @@ export function candidatesFor({
             : folderOf(device.deviceId).some((path) => inFolder(path, scope.path))),
         isLoose: device.areaId === null && folderOf(device.deviceId).every((path) => path === null),
       }));
-    return split(rows, scope);
+    return split(rows, scope, isKept);
   }
 
   const facts = new Map(home.entities.map((entity) => [entity.entityId, entity]));
@@ -109,7 +116,7 @@ export function candidatesFor({
       isHere: isInScope({ areaId: entity.areaId, folder: entity.categoryPath }, scope),
       isLoose: entity.areaId === null && entity.categoryPath === null,
     }));
-  return split(rows, scope);
+  return split(rows, scope, isKept);
 }
 
 /**
@@ -230,24 +237,6 @@ export function stepFitCountsFor({
       areaId: entity.areaId,
     })),
   );
-}
-
-/** The rows split by what fits and where the navigation points. */
-export function split(
-  rows: { row: FillRow; fits: boolean; isOther?: boolean; isHere: boolean; isLoose: boolean }[],
-  scope: FillScope,
-): FillCandidates {
-  const fitting = rows.filter((item) => item.fits);
-  return {
-    here: fitting.filter((item) => item.isHere).map((item) => item.row),
-    loose:
-      scope.kind === "all"
-        ? []
-        : fitting.filter((item) => !item.isHere && item.isLoose).map((item) => item.row),
-    // Another kind stands nowhere (0.18): only the same kind of another class is "Passt eigentlich nicht"
-    others: rows.filter((r) => !r.fits && !r.isOther && r.isHere).map((r) => r.row),
-    fitCount: fitting.length,
-  };
 }
 
 /** How many fitting things lie in a folder (with its subfolders) or an area; for the navigation. */

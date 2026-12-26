@@ -2421,6 +2421,21 @@ const es: MessageSchema = {
           "Se busca {word}. Home Assistant no las trata así, pero puedes elegirlas igualmente.",
         othersWhyMany:
           "Se buscan {word}. Home Assistant no las trata así, pero puedes elegirlas igualmente.",
+        /** The line under the search when it found only another domain (0.18, owner 26.12.). */
+        otherKind: {
+          one: "“{name}” es {kind}, {wanted}.",
+          plain: "“{name}” es de otro tipo, {wanted}.",
+          more: "“{name}” y {count} resultado más son de otro tipo, {wanted}. | “{name}” y {count} resultados más son de otro tipo, {wanted}.",
+          wanted: "se busca {word}",
+          wantedMany: "se buscan {word}",
+          field: "“{name}” no encaja en “{field}”.",
+          fieldMore:
+            "“{name}” y {count} resultado más no encajan en “{field}”. | “{name}” y {count} resultados más no encajan en “{field}”.",
+        },
+        /** Under "Passt eigentlich nicht" when the value holds something of another domain (0.18). */
+        otherKindKept:
+          "Un valor con triángulo de aviso es de otro tipo y aparece aquí porque ya está dentro. Un clic lo quita y después ya no se puede volver a elegir.",
+        otherKindRow: "Otro tipo, no encaja aquí. Un clic lo quita.",
         // Above the list when a group is offered because of its members (0.17.3)
         groupsFit:
           "Los grupos aparecen cuando todos sus miembros encajan. Home Assistant mismo no los ofrece aquí.",

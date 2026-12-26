@@ -135,13 +135,13 @@ describe("tileDropFor", () => {
     expect(marked(motion, entity("sensor.cpu"))).toEqual({ refusal: "otherKind" });
     expect(marked(motion, entity("light.a"))).toEqual({ refusal: "otherKind" });
     expect(drop(motion, entity("sensor.cpu"))).toEqual({ refusal: "otherKind" });
-    // A device of another integration is another kind too: a plug is no phone
-    expect(marked(phone, device("plug"))).toEqual({ refusal: "otherKind" });
+    // Another integration or maker is not another domain: a plug goes in "trotzdem" (owner 26.12.)
+    expect(marked(phone, device("plug"))).toMatchObject({ kind: "insert", isMisfit: true });
   });
 
   it("takes a device only on a device tile, and an entity never there", () => {
     expect(drop(phone, device("pixel"))).toEqual({ kind: "insert", value: "pixel" });
-    expect(drop(phone, device("plug"))).toEqual({ refusal: "otherKind" });
+    expect(drop(phone, device("plug"))).toEqual({ refusal: "misfit" });
     expect(drop(phone, entity("light.a"))).toEqual({ refusal: "misfit" });
     // A device ID never becomes the value of an entity field or of a value tile
     expect(drop(motion, device("pixel"))).toEqual({ refusal: "misfit" });

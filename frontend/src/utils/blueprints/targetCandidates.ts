@@ -15,13 +15,12 @@ import {
   candidatesFor,
   countsOf,
   fitCountsFor,
-  split,
   type FillCandidates,
   type FillRow,
   type FillScope,
   type FitCounts,
 } from "./fillCandidates";
-import { anyClassOf, deviceFitOf, entityFitOf, FIT, rowFitOf, type Fit } from "./fillFit";
+import { deviceFitOf, domainOnlyOf, entityFitOf, FIT, rowFitOf, split, type Fit } from "./fillFit";
 import { isInScope } from "./fillFolders";
 import type { ThingKind } from "./targetValue";
 
@@ -60,16 +59,16 @@ function asDeviceField<T extends Pick<Ingredient, "selector">>(ingredient: T): T
 
 /**
  * The areas with something that fits the target; null: every area (the target has no filter).
- * `isAnyClass`: with something of the same kind, of any class (`FIT.near`, 0.18).
+ * `isDomainOnly`: with something of the domain asked for, of any class or maker (`FIT.near`, 0.18).
  */
 function fittingAreaIds(
   ingredient: Pick<Ingredient, "selector">,
   home: HomeFacts,
-  isAnyClass = false,
+  isDomainOnly = false,
 ): Set<string> | null {
   const read = (selector: Ingredient["selector"]): ThingFilter => {
     const filter = readThingFilter(selector);
-    return isAnyClass ? anyClassOf(filter) : filter;
+    return isDomainOnly ? domainOnlyOf(filter) : filter;
   };
   const filter = read(ingredient.selector);
   if (filter.entities.length === 0 && filter.devices.length === 0) return null;
@@ -92,7 +91,7 @@ function targetDeviceFit(
   return deviceFitOf(device, readThingFilter(asDeviceField(ingredient).selector));
 }
 
-/** How an area fits: it has something that fits (`fitting`), or something of the same kind (`near`). */
+/** How an area fits: it has something that fits (`fitting`), or something of the domain asked for (`near`). */
 function areaFitIn(id: string, fitting: Set<string> | null, near: Set<string> | null): Fit {
   if (fitting?.has(id) ?? true) return FIT.fits;
   return near?.has(id) ? FIT.near : FIT.other;
@@ -133,6 +132,8 @@ type CandidateOptions = {
   home: HomeFacts;
   scope: FillScope;
   search: string;
+  /** What the value holds: a row of another domain stays then (`split`). */
+  isKept?: (row: FillRow) => boolean;
 };
 
 /** The areas as rows; an area lies in no folder and in its own area. */
@@ -142,6 +143,7 @@ function areaCandidates({
   home,
   scope,
   search,
+  isKept,
 }: CandidateOptions & { areas: readonly Area[] }): FillCandidates {
   const words = search.trim().toLocaleLowerCase();
   const fitting = fittingAreaIds(ingredient, home);
@@ -161,7 +163,7 @@ function areaCandidates({
       isHere: isInScope({ areaId: area.areaId, folder: null }, scope),
       isLoose: false,
     }));
-  return split(rows, scope);
+  return split(rows, scope, isKept);
 }
 
 function joined(parts: FillCandidates[]): FillCandidates {
@@ -169,6 +171,7 @@ function joined(parts: FillCandidates[]): FillCandidates {
     here: parts.flatMap((part) => part.here),
     loose: parts.flatMap((part) => part.loose),
     others: parts.flatMap((part) => part.others),
+    otherKind: parts.flatMap((part) => part.otherKind),
     fitCount: parts.reduce((sum, part) => sum + part.fitCount, 0),
   };
 }

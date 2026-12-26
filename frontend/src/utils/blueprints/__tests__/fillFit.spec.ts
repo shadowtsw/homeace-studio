@@ -13,8 +13,9 @@ import { tileDropFor, type TileDragged } from "../tileDrop";
 
 /**
  * Owner 25.12. (finding of 0.17.3-test1: a CPU sensor went into "Bewegungsmelder" with
- * "trotzdem"): "trotzdem" stays only for the same kind (domain) of another class; another kind
- * is refused everywhere and no longer stands under "Passt eigentlich nicht".
+ * "trotzdem") and 26.12.: only another domain is refused everywhere and no longer stands under
+ * "Passt eigentlich nicht". The same domain of another class, integration or maker goes in
+ * "trotzdem", with the warning at the tile.
  */
 
 const thing = (key: string, kind: string, options: object) =>
@@ -99,14 +100,15 @@ describe("how a thing fits (0.18)", () => {
     expect(entityFitOf(undefined, filter)).toBeNull();
   });
 
-  it("an integration the filter does not name is another kind, not another class", () => {
+  it("an integration the filter does not name is the same domain: near (owner 26.12.)", () => {
     const zha = {
       entities: [
         { domains: ["light"], deviceClasses: [], integrations: ["zha"], supportedFeatures: [] },
       ],
       devices: [],
     };
-    expect(entityFitOf(facts("light.mqtt"), zha)).toBe(FIT.other);
+    expect(entityFitOf(facts("light.mqtt"), zha)).toBe(FIT.near);
+    expect(entityFitOf(facts("sensor.cpu"), zha)).toBe(FIT.other);
   });
 
   it("a device is of the same kind when one of its entities is, of any class", () => {
@@ -145,7 +147,7 @@ describe("the list column offers no other kind (0.18)", () => {
     ]);
   });
 
-  it("an integration filter: a light of another integration is not offered", () => {
+  it("an integration filter: a light of another integration stands under the others", () => {
     const found = candidatesFor({
       ingredient: zhaLights,
       entities,
@@ -154,7 +156,8 @@ describe("the list column offers no other kind (0.18)", () => {
       scope: all,
       search: "",
     });
-    expect(ids(found.others)).toEqual([]);
+    expect(ids(found.others)).toEqual(["light.group", "light.mqtt"]);
+    expect(ids(found.otherKind)).toContain("sensor.cpu");
   });
 
   it("a device field and a target: devices and areas follow their entities", () => {
@@ -193,5 +196,65 @@ describe("dropping onto the marked tile (0.18)", () => {
     expect(marked(motionTarget, { kind: "device", id: "server" })).toEqual({
       refusal: "otherKind",
     });
+  });
+});
+
+describe("a device of another maker or integration (owner 26.12.)", () => {
+  it("is near, not another domain: the filter names no domain", () => {
+    const byMaker = {
+      entities: [],
+      devices: [
+        {
+          integrations: ["mobile_app"],
+          manufacturers: ["Google"],
+          models: [],
+          modelIds: [],
+          entities: [],
+        },
+      ],
+    };
+    const server = home.devices.find((item) => item.id === "server");
+    expect(deviceFitOf(server, byMaker)).toBe(FIT.near);
+  });
+});
+
+describe("a value of another domain set before (owner 26.12., 2a)", () => {
+  const all = scopeOf("__all");
+  const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
+  const listOf = (ingredient: Ingredient, kept: string[]) =>
+    thingCandidatesFor({
+      ingredient,
+      entities,
+      devices,
+      home,
+      areas,
+      scope: all,
+      search: "",
+      isKept: (row) => kept.includes(row.id),
+    });
+
+  it("stays ticked under „Passt eigentlich nicht“, marked as another domain", () => {
+    const { here, others, otherKind } = listOf(motion, ["sensor.cpu"]);
+    expect(ids(here)).toEqual(["binary_sensor.hall"]);
+    expect(others.find((row) => row.id === "sensor.cpu")).toMatchObject({ isOtherKind: true });
+    expect(others.filter((row) => row.isOtherKind)).toHaveLength(1);
+    expect(ids(otherKind)).not.toContain("sensor.cpu");
+  });
+
+  it("once taken out, it is gone from the rows and cannot be ticked again", () => {
+    const { others, otherKind } = listOf(motion, []);
+    expect(ids(others)).not.toContain("sensor.cpu");
+    expect(ids(otherKind)).toEqual(["sensor.cpu", "light.group", "light.mqtt"]);
+  });
+
+  it("a target keeps its area, device and entity of another domain the same way", () => {
+    const { others } = listOf(motionTarget, ["cellar", "server", "sensor.cpu"]);
+    const kept = others.filter((row) => row.isOtherKind);
+    expect(ids(kept)).toEqual(["cellar", "server", "sensor.cpu"]);
+  });
+
+  it("a kept value of the same domain is not marked: it is near anyway", () => {
+    const { others } = listOf(motion, ["binary_sensor.presence"]);
+    expect(others.find((row) => row.id === "binary_sensor.presence")?.isOtherKind).toBeUndefined();
   });
 });

@@ -60,6 +60,9 @@ export function useFillPick({
         devices: fillStore.devices,
         home: fillStore.home,
         areas: lookups.areas,
+        // A value of another domain set before stays ticked, so a click takes it out (owner 26.12.)
+        isKept: (row) =>
+          hasThing({ ingredient: item, value: value.value, id: row.id, kind: kindOfRow(row) }),
         ...where,
       });
     }

@@ -141,7 +141,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | A YAML field (point 6): text in the `CodeEditor`, check through the backend, what holds saving back | `components/blueprints/FillYamlField.vue` (in `BlueprintFillList`), `yamlTexts` / `yamlOpen` in `stores/blueprintFillStore.ts`; the editor: [layout.md → Consistency](../ui/layout.md#consistency) |
 | "Je nachdem" (D1): where it is offered, start rows, demo values, the try-out row | `utils/blueprints/conditionalValues.ts` |
 | "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts`, rows, menu and what is open in `composables/blueprints/useConditionalDraft.ts`, `useConditionalPopover.ts`, `useConditionalRequired.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
-| The list column "Passt zu: …" (A3 and A4), narrowed by the navigation; for a place for own steps: what becomes a step, click = end of the place, drag into it (Fund 21); a place without a lane says so (Fund 26) | `BlueprintFillList.vue` (what it offers, what is ticked and what a click does in `composables/blueprints/useFillPick.ts`, 0.17.3; with `FillListHelp.vue`: what the field asks for, its description and that groups are listed by their members; `FillOthersNote.vue`: the heading "Passt eigentlich nicht", its reason and why a group is there), `composables/blueprints/useSlotList.ts`, `FillListRow.vue` (`blockedWhy`), `utils/blueprints/fillCandidates.ts` (`stepCandidatesFor`), `utils/blueprints/fillFit.ts` (fits, the same kind of another class, another kind: 0.18), `stores/blueprintFillStore.ts` (`registerSlotEnd`, `registerTileEnd`, `appendToSlot`, `appendAtTile`, kept in `utils/blueprints/slotEnds.ts`: the lane first, the tile while the flow is folded, Fund 37), `SlotLane.vue`, `useFlowEntityDrop.ts` (`appendTo`, from `composables/dragDrop/useEntityChoices.ts`) |
+| The list column "Passt zu: …" (A3 and A4), narrowed by the navigation; for a place for own steps: what becomes a step, click = end of the place, drag into it (Fund 21); a place without a lane says so (Fund 26) | `BlueprintFillList.vue` (what it offers, what is ticked and what a click does in `composables/blueprints/useFillPick.ts`, 0.17.3; with `FillListHelp.vue`: what the field asks for, its description and that groups are listed by their members; `FillOthersNote.vue`: the heading "Passt eigentlich nicht", its reason and why a group is there), `composables/blueprints/useSlotList.ts`, `FillListRow.vue` (`blockedWhy`), `utils/blueprints/fillCandidates.ts` (`stepCandidatesFor`), `utils/blueprints/fillFit.ts` (fits, the same domain otherwise, another domain: 0.18; `split`), `FillOthersRows.vue` ("Passt eigentlich nicht" on request), `composables/blueprints/useOtherKindNote.ts` (the line for a search that found only another domain), `stores/blueprintFillStore.ts` (`registerSlotEnd`, `registerTileEnd`, `appendToSlot`, `appendAtTile`, kept in `utils/blueprints/slotEnds.ts`: the lane first, the tile while the flow is folded, Fund 37), `SlotLane.vue`, `useFlowEntityDrop.ts` (`appendTo`, from `composables/dragDrop/useEntityChoices.ts`) |
 | Value shapes (single, list), home facts | `utils/blueprints/fillValues.ts` |
 | The value of a target: one more or one less entity, device or area, its words (0.17.1; devices and areas 0.17.3, Fund 59) | `utils/blueprints/targetValue.ts` (`targetWith`, `targetWithout` by key; `targetRestOf`: what has no row); the rows of areas and devices, what fits and what a drop takes in `utils/blueprints/targetCandidates.ts`; the line naming the rest `composables/blueprints/useTargetRest.ts`; the words in every tile and place through `composables/blueprints/useThingText.ts`; a tile shows two names and "+ n", its hover hint (`title`, the same one as for every other tile text) names all of them, "ohne …" too, at most 20 per list then "+ n" (0.17.3, Fund 60: `thingText` with `isFull`, `FillValue`); what counts as empty: core `isEmptyFor` (`import/selectors.ts`), for all values at once `withoutEmptyValues` beside it |
 | Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue` (tile texts in `useValueTiles.ts`), `EntryFlowTab.vue`, `draftsStore.blueprintValues` (what is changed while the values are saved stays a draft: `sendBlueprintValues`) |
@@ -795,7 +795,7 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   HA's picker does not offer it. So an area whose only fitting thing is such a group fits a target
   too. An area or a device of the same kind and another class (a room with only a presence sensor for
   "Bewegungsmelder") stays under "Passt eigentlich nicht", on request, and the marked tile takes it
-  anyway; one of another kind stands nowhere (see "Another kind" below). **What has no row is named, never dropped:** floors, labels, what the
+  anyway; one of another domain stands nowhere (see "Another kind" below). **What has no row is named, never dropped:** floors, labels, what the
   target leaves out and IDs the home does not know stay in the value; a line over the rows says so:
   "Steht auch im Ziel, hier ohne eigene Zeile: Etage „Erdgeschoss“, Label „Nacht“. Es bleibt drin, bis
   du das Ziel mit „×“ an der Kachel leerst." (`useTargetRest`, with the flow's words for floor, label,
@@ -819,24 +819,38 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   `isMisfit`; the sign says "Loslassen: trotzdem in „…“ einsetzen / ersetzen / hinzufügen"). Every
   other tile refuses it as before ("Passt nicht zu „…“"), as does a device on an entity field and the
   other way round, "Ist schon in …", and a row the home does not know.
-  **Another kind (0.18, owner 25.12.; finding of 0.17.3-test1: a CPU sensor went into
+  **Another kind (0.18, owner 25.12. and 26.12.; finding of 0.17.3-test1: a CPU sensor went into
   "Bewegungsmelder" with "trotzdem", HA does not check the filter on saving and the automation never
-  runs):** "trotzdem" is only for the **same kind of another class**; the rule of 23.12. for groups
-  stays. One rule in `utils/blueprints/fillFit.ts`: a thing is `FIT.near` when it fits the filter
-  once every device class is left out (`anyClassOf`, on entity filters and on the entity filters of
-  a device filter), else `FIT.other`. Near: the same domain (and integration, where the filter names
-  one) with another class, such as presence for motion; a group without a class whose members are
-  not all of the class, or whose members HA does not show; a device with an entity of that domain of
-  another class; an area with such a thing. Another kind: another domain (`sensor.cpu`, a light
-  group), another integration than the filter names, a device of another integration, maker or
-  model, an area with nothing of the domain. A filter without a device class has no near at all.
-  Another kind stands nowhere in the list (not under "Passt eigentlich nicht" either: `rowFitOf`
-  gives `isOther`, `split` leaves it out) and every tile refuses it, the marked one too
+  runs):** only **another domain** is refused; the rule of 23.12. for groups stays. One rule in
+  `utils/blueprints/fillFit.ts`: a thing is `FIT.near` when it fits the filter once everything but
+  the domain is left out (`domainOnlyOf`: device class, integration and supported features of an
+  entity filter; integration, maker, model and the same on the entity filters of a device filter),
+  else `FIT.other`. Near: the same domain with another class (presence for motion), another
+  integration (an MQTT light for "Licht, nur ZHA"), a device of another maker or integration (a
+  Shelly plug for a "mobile_app" device); a group without a class whose members are not all of the
+  class, or whose members HA does not show; a device with an entity of that domain; an area with
+  such a thing. Near goes under "Passt eigentlich nicht" and into the marked tile "trotzdem", with
+  the triangle at the tile. Another kind: another domain (`sensor.cpu`, a light group), a device
+  without an entity of the domain asked for, an area with nothing of it. A filter that names no
+  domain and nothing else has no near at all.
+  Another kind stands nowhere in the list (`rowFitOf` gives `isOther`; `split`, in `fillFit.ts`,
+  puts it into `otherKind`, which shows no rows) and every tile refuses it, the marked one too
   (`thingDrop`, refusal `otherKind`). Its grey sign names what is asked for where the field has a
   word (`thingWordKey`): "Passt nicht zu „Motion sensor“: gesucht ist ein Bewegungsmelder" (a field
   of several: "gesucht sind Lampen"; `drag.why.tileMisfitWanted`, `tileMisfitWantedMany`), else
-  "Passt nicht zu „…“". The other refusals keep their words. A value of another kind set before keeps
-  its warning at the tile (triangle, `--warn`, below); saving still never depends on fitting.
+  "Passt nicht zu „…“". The other refusals keep their words. **A value of another domain set before
+  (owner 26.12., 2a)** keeps its warning at the tile (triangle, `--warn`, below) and stays in the
+  list as a **ticked** row under "Passt eigentlich nicht" with the same triangle (`FillRow.isOtherKind`,
+  `split` gets `isKept` from `useFillPick`: what the value holds; `FillOthersRows.vue`,
+  `FillListRow.vue`), and a sentence under the heading says why (`blueprints.fill.list.otherKindKept`).
+  A click takes only that value out; then its row is gone and it cannot be ticked again. "×" at the
+  tile still empties all. Saving still never depends on fitting. **A search that finds only another
+  domain (2b)** says so in the grey line under the search, styled like "Nicht gefiltert"
+  (`useOtherKindNote`, `data-fill-other-kind`): "„CPU Temperature“ ist ein Temperatursensor, gesucht
+  ist ein Bewegungsmelder."; several: "„…“ und 2 weitere Treffer sind von anderer Art, gesucht ist …"
+  (plural, ru three forms); a domain without a word: "ist von anderer Art"; a field without a word:
+  "„…“ passt nicht zu „Melder“." (`blueprints.fill.list.otherKind.*`). No line while the search is
+  empty or anything fitting is shown.
   **Every way that fills a thing tile** (sweep of 0.18) follows the rule: the click in the list (it
   shows only what may go in; `useFillPick`), dragging a row of the list or an entry or entity of the
   normal list onto any tile (`useFillTileDrop`), both while filling in (A3) and in a finished entry
@@ -845,7 +859,7 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   defaults but picks no thing, "Je nachdem" picks the entity of a condition, not the value, and a
   fixed value of an own blueprint is edited in the flow editor. Tests: `fillFit.spec.ts`,
   `tileDrop.spec.ts`, `targetCandidates.spec.ts`, `fillValues.spec.ts`,
-  `useFillTileDropMisfit.spec.ts`; click case 182. Under the heading "Passt
+  `useFillTileDropMisfit.spec.ts`, `useOtherKindNote.spec.ts`, `BlueprintFillListOtherKind.spec.ts`; click case 182. Under the heading "Passt
   eigentlich nicht" a quiet line gives the reason (`FillOthersNote.vue`: "Gesucht ist ein
   Bewegungsmelder. Diese hier führt Home Assistant nicht so, auswählen geht trotzdem."; "Gesucht
   sind Lampen. …" for a field of several; the word is `thingWordKey`). Where only "Entität" or

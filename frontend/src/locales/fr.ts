@@ -2455,6 +2455,21 @@ const fr: MessageSchema = {
           "On cherche {word}. Home Assistant ne les classe pas ainsi, mais vous pouvez quand même les choisir.",
         othersWhyMany:
           "On cherche {word}. Home Assistant ne les classe pas ainsi, mais vous pouvez quand même les choisir.",
+        /** The line under the search when it found only another domain (0.18, owner 26.12.). */
+        otherKind: {
+          one: "« {name} » est {kind}, {wanted}.",
+          plain: "« {name} » est d’un autre type, {wanted}.",
+          more: "« {name} » et {count} autre résultat sont d’un autre type, {wanted}. | « {name} » et {count} autres résultats sont d’un autre type, {wanted}.",
+          wanted: "on cherche {word}",
+          wantedMany: "on cherche {word}",
+          field: "« {name} » ne convient pas à « {field} ».",
+          fieldMore:
+            "« {name} » et {count} autre résultat ne conviennent pas à « {field} ». | « {name} » et {count} autres résultats ne conviennent pas à « {field} ».",
+        },
+        /** Under "Passt eigentlich nicht" when the value holds something of another domain (0.18). */
+        otherKindKept:
+          "Une valeur avec un triangle d’avertissement est d’un autre type et figure ici parce qu’elle y est déjà. Un clic la retire, ensuite elle ne peut plus être choisie.",
+        otherKindRow: "Autre type, ne convient pas ici. Un clic la retire.",
         // Above the list when a group is offered because of its members (0.17.3)
         groupsFit:
           "Les groupes figurent ici quand tous leurs membres conviennent. Home Assistant lui-même ne les propose pas ici.",

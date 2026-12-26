@@ -32,7 +32,7 @@ export const TILE_REFUSAL = {
   taken: "taken",
   /** It does not fit what the tile asks for (filter, a device for an entity, a helper of another kind). */
   misfit: "misfit",
-  /** A thing of another kind (`FIT.other`, 0.18): no tile takes it, the marked one neither. */
+  /** A thing of another domain (`FIT.other`, 0.18): no tile takes it, the marked one neither. */
   otherKind: "otherKind",
   /** The tile takes nothing from the list (a number without helpers, a text …). */
   noThing: "noThing",
@@ -42,7 +42,7 @@ export const TILE_REFUSAL = {
 export type TileRefusal = (typeof TILE_REFUSAL)[keyof typeof TILE_REFUSAL];
 
 /**
- * `isMisfit`: the same kind of another class (`FIT.near`), the marked tile takes it anyway (as a
+ * `isMisfit`: the same domain, another class, integration or maker (`FIT.near`), the marked tile takes it anyway (as a
  * click does).
  */
 export type TileDrop =
@@ -53,8 +53,8 @@ export type TileDrop =
  * not. Things go in like a click in the list (a single field takes it instead, a list adds it);
  * a value that can come from a helper takes the helper in the way the recipe uses it.
  * `isMarked`: it is the marked tile, the one the list belongs to. A click in the list puts in a
- * row of the same kind and another class ("Passt eigentlich nicht"), so that tile takes it by
- * dragging too (0.17-Fund 44); every other tile still refuses it. Another kind (a CPU sensor for
+ * row of the same domain ("Passt eigentlich nicht"), so that tile takes it by
+ * dragging too (0.17-Fund 44); every other tile still refuses it. Another domain (a CPU sensor for
  * "Bewegungsmelder") no tile takes (owner 25.12.): HA does not check it and the flow never runs.
  * `selfId`: the open entry (A4), which no tile takes; empty while filling in a new one (A3). A value
  * that names it already stays as it is.
@@ -109,7 +109,7 @@ function thingDrop({
 }): TileDrop {
   const { kind, id } = dragged;
   if (!takesKind(ingredient, kind)) return { refusal: TILE_REFUSAL.misfit };
-  // Only what the home has, and only the same kind: the marked tile takes another class, nothing else
+  // Only what the home has, of the same domain: the marked tile takes a near miss, nothing else
   const fit = thingFit({ ingredient, kind, id, home });
   if (fit === null) return { refusal: TILE_REFUSAL.misfit };
   if (fit === FIT.other) return { refusal: TILE_REFUSAL.otherKind };
