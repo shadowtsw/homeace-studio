@@ -88,13 +88,13 @@ const blueprintTitle = computed(() => {
 .entry-list-row__battery {
   flex: none;
   color: var(--warn);
-  font-size: 15px;
+  font-size: var(--font-size-15);
 }
 
 .entry-list-row__blueprint {
   flex: none;
   color: var(--faint);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .entry-list-row__unsaved {
@@ -109,6 +109,6 @@ const blueprintTitle = computed(() => {
 
 .entry-list-row__star {
   color: var(--kind-automation);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 </style>

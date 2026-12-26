@@ -222,9 +222,9 @@ const sheetBackdrop = useBackdropClose(() => {
   gap: 10px;
   margin-bottom: 12px;
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--accent-soft);
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
 .suggestions__live > .mdi {
@@ -270,18 +270,18 @@ const sheetBackdrop = useBackdropClose(() => {
 
 .suggestions__section-head h3 {
   margin: 0;
-  font: 700 15px/1.3 var(--font-display);
+  font: 700 var(--font-size-15)/1.3 var(--font-display);
 }
 
 .suggestions__section-head span {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .suggestions__sheet-scrim {
   position: fixed;
   inset: 0;
-  z-index: 108;
+  z-index: var(--layer-108);
   background: var(--scrim);
 }
 
@@ -310,7 +310,7 @@ const sheetBackdrop = useBackdropClose(() => {
 
 .suggestions__sheet-head h3 {
   margin: 0 auto 0 0;
-  font: 700 16px/1.3 var(--font-display);
+  font: 700 var(--font-size-16)/1.3 var(--font-display);
 }
 
 .suggestions__sheet-body {

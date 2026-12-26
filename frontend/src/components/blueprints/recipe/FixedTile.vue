@@ -51,7 +51,7 @@ const tile = ref<HTMLElement | null>(null);
   min-width: 0;
   padding: 8px 10px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--sunken);
   color: var(--fg);
   font: inherit;
@@ -79,7 +79,7 @@ const tile = ref<HTMLElement | null>(null);
   gap: 5px;
   min-width: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 600;
 }
 
@@ -92,7 +92,7 @@ const tile = ref<HTMLElement | null>(null);
 .fixed-tile__value {
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: 14px;
+  font-size: var(--font-size-14);
   font-weight: 600;
 }
 

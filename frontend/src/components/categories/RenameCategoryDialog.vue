@@ -156,14 +156,14 @@ onMounted(() => {
   gap: 6px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .rename-dialog__preview-title {
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;

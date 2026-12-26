@@ -62,14 +62,14 @@ const title = computed(() =>
   background: none;
   color: var(--accent);
   font: inherit;
-  font-size: 14.5px;
+  font-size: var(--font-size-14-5);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .folder-link .mdi {
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 /* A narrow column cuts the path with "…" instead of a letter */

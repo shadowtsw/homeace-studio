@@ -160,7 +160,7 @@ const { isDropOver, zone } = useEntryDropTarget({
 
 .area-node__main .mdi {
   color: var(--faint);
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .area-node__name {
@@ -172,7 +172,7 @@ const { isDropOver, zone } = useEntryDropTarget({
 
 .area-node__count {
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-variant-numeric: tabular-nums;
 }
 
@@ -228,7 +228,7 @@ const { isDropOver, zone } = useEntryDropTarget({
 .area-node__actions .row-menu-button {
   width: 26px;
   height: 26px;
-  font-size: 15px;
+  font-size: var(--font-size-15);
 }
 
 .area-node:hover .area-node__actions,

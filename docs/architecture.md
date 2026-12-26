@@ -159,7 +159,7 @@ frontend/src/
                          layer needs (quickMenu.ts, recipeCard.ts, schedules.ts, timeline.ts)
   constants/             kinds, filters, actions, layout, helpers, What's new
   i18n/, locales/        vue-i18n, de.ts is the schema                         features/i18n.md
-  styles/                tokens.css (theme Standard, light + dark), base.css (shared buttons)   features/themes.md
+  styles/                tokens.css (theme Standard, light + dark; font sizes, layers, radii), base.css (shared buttons)   features/themes.md
 ```
 
 - **Behind HA ingress** the app runs under a changing prefix (`/api/hassio_ingress/<token>/`). So Vite

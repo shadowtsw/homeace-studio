@@ -124,7 +124,7 @@ function applyTime(edge: Edge): void {
   flex: none;
   min-width: 22px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 700;
 }
 
@@ -135,7 +135,7 @@ function applyTime(edge: Edge): void {
   width: 30px;
   height: 34px;
   border: 1px solid var(--line-strong);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
   color: var(--fg);
   font-weight: 700;

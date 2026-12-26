@@ -149,12 +149,12 @@ const kindName = computed(() => {
   align-items: baseline;
   gap: 8px;
   margin: 0;
-  font: 700 15px/1.2 var(--font-display);
+  font: 700 var(--font-size-15)/1.2 var(--font-display);
 }
 
 .template-settings-view__title small {
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 500;
 }
 
@@ -176,13 +176,13 @@ const kindName = computed(() => {
 
 .template-settings-view__kind-value .mdi {
   color: var(--kind-helper);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .template-settings-view__card small,
 .template-settings-view__device {
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .template-settings-view__note {
@@ -194,7 +194,7 @@ const kindName = computed(() => {
   border-radius: 8px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.45;
 }
 
@@ -212,7 +212,7 @@ const kindName = computed(() => {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--sunken);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -225,7 +225,7 @@ const kindName = computed(() => {
   gap: 8px;
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 </style>

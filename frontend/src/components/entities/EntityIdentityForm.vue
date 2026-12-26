@@ -200,7 +200,7 @@ watch(
   border-radius: 8px;
   background: var(--warn-soft);
   color: var(--warn);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 /* The device's name in front of the entity's own part, in one frame like a field */
@@ -258,6 +258,6 @@ watch(
 .entity-identity__hint {
   flex: 1;
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 </style>

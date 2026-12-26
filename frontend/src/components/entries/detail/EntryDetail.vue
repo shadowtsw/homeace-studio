@@ -273,7 +273,7 @@ const hasProblemFinding = computed(() =>
 
 .entry-detail__empty .mdi {
   color: var(--faint);
-  font-size: 34px;
+  font-size: var(--font-size-34);
 }
 
 .entry-detail__body {

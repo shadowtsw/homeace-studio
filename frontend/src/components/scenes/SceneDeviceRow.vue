@@ -238,7 +238,7 @@ function change(next: Partial<SceneControls>): void {
   border-radius: 9px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .scene-row__name {
@@ -248,14 +248,14 @@ function change(next: Partial<SceneControls>): void {
 
 .scene-row__name b {
   display: block;
-  font-size: 14px;
+  font-size: var(--font-size-14);
 }
 
 .scene-row__name small {
   display: block;
   margin-top: 2px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .scene-row__name code {
@@ -271,7 +271,7 @@ function change(next: Partial<SceneControls>): void {
 .scene-row__tech {
   margin: 0 0 0 42px;
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .scene-row__extras {
@@ -283,7 +283,7 @@ function change(next: Partial<SceneControls>): void {
   border-radius: 8px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.45;
 }
 

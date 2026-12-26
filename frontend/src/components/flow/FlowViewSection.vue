@@ -110,7 +110,7 @@ defineProps<{
   border-radius: 999px;
   background: var(--section-color);
   color: var(--section-on);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 600;
   line-height: 1.4;
 }
@@ -142,17 +142,17 @@ defineProps<{
 
 .flow-view__keyword {
   padding: 6px 10px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--section-color);
   color: var(--section-on);
-  font: 700 12.5px/1 var(--font-display);
+  font: 700 var(--font-size-12-5)/1 var(--font-display);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
 .flow-view__head small {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .flow-view__blocks {
@@ -162,7 +162,7 @@ defineProps<{
 .flow-view__empty {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 @media (max-width: 820px) {

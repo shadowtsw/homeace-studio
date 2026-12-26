@@ -190,7 +190,7 @@ usePageScrollLock(() => menu.value !== null);
 
 .list-scope-tabs__menu {
   position: absolute;
-  z-index: 40;
+  z-index: var(--layer-40);
   display: grid;
   gap: 1px;
   min-width: 220px;
@@ -211,7 +211,7 @@ usePageScrollLock(() => menu.value !== null);
   background: none;
   color: var(--fg);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   text-align: left;
   cursor: pointer;
 }
@@ -222,12 +222,12 @@ usePageScrollLock(() => menu.value !== null);
 
 .list-scope-tabs__menu .mdi {
   color: var(--muted);
-  font-size: 16px;
+  font-size: var(--font-size-16);
 }
 
 .list-scope-tabs__menu small {
   display: block;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
 }
 </style>

@@ -175,7 +175,7 @@ onKeyStroke("Escape", () => {
 .sorting-window {
   position: fixed;
   inset: 0;
-  z-index: 105;
+  z-index: var(--layer-105);
   display: grid;
   place-items: center;
   padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
@@ -212,12 +212,12 @@ onKeyStroke("Escape", () => {
   align-items: center;
   gap: 8px;
   margin: 0;
-  font: 700 19px/1.2 var(--font-display);
+  font: 700 var(--font-size-19)/1.2 var(--font-display);
 }
 
 .sorting-window__title > .mdi {
   color: var(--accent);
-  font-size: 20px;
+  font-size: var(--font-size-20);
 }
 
 .sorting-window__body {

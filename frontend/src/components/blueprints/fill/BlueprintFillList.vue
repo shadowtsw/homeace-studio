@@ -347,7 +347,7 @@ const shown = (rows: FillRow[]): FillRow[] => rows.slice(0, LIMIT);
 
 .fill-list__head h2 {
   margin: 0;
-  font: 700 22px/1.15 var(--font-display);
+  font: 700 var(--font-size-22)/1.15 var(--font-display);
   letter-spacing: -0.015em;
 }
 
@@ -362,7 +362,7 @@ const shown = (rows: FillRow[]): FillRow[] => rows.slice(0, LIMIT);
   background: var(--accent-soft);
   color: var(--fg);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
   cursor: pointer;
 }
@@ -370,7 +370,7 @@ const shown = (rows: FillRow[]): FillRow[] => rows.slice(0, LIMIT);
 .fill-list__hint {
   margin: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .fill-list__nav-toggle {
@@ -395,14 +395,14 @@ const shown = (rows: FillRow[]): FillRow[] => rows.slice(0, LIMIT);
 .fill-list__filter {
   margin: 0 6px 6px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.5;
 }
 
 .fill-list__filter-show {
   padding: 1px 4px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--accent);
   font: inherit;

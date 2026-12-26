@@ -246,7 +246,7 @@ const canDuplicate = computed(() => canDuplicateEntry(props.entry));
   gap: 6px;
   min-width: 0;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -254,7 +254,7 @@ const canDuplicate = computed(() => canDuplicateEntry(props.entry));
 
 .entry-detail-header__title h1 {
   margin: 1px 0 2px;
-  font: 700 26px/1.15 var(--font-display);
+  font: 700 var(--font-size-26)/1.15 var(--font-display);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
@@ -275,7 +275,7 @@ const canDuplicate = computed(() => canDuplicateEntry(props.entry));
   gap: 8px;
   margin-right: 4px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   font-weight: 600;
 }
 
@@ -303,7 +303,7 @@ const canDuplicate = computed(() => canDuplicateEntry(props.entry));
   border-radius: 999px;
   background: var(--warn-soft);
   color: var(--warn);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   letter-spacing: 0.04em;
 }
 
@@ -318,7 +318,7 @@ const canDuplicate = computed(() => canDuplicateEntry(props.entry));
 .entry-detail-header__title-tools .icon-btn {
   width: 30px;
   height: 30px;
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .entry-detail-header__title:hover .entry-detail-header__title-tools,
@@ -334,6 +334,6 @@ const canDuplicate = computed(() => canDuplicateEntry(props.entry));
 
 .entry-detail-header__rename-input {
   height: 40px;
-  font: 700 22px/1.1 var(--font-display);
+  font: 700 var(--font-size-22)/1.1 var(--font-display);
 }
 </style>

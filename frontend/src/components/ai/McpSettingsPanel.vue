@@ -169,7 +169,7 @@ const connectionText = computed(() => {
 .mcp__intro {
   margin: 0;
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
 .mcp__steps {
@@ -204,7 +204,7 @@ const connectionText = computed(() => {
   border-radius: 50%;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   font-weight: 700;
 }
 
@@ -219,13 +219,13 @@ const connectionText = computed(() => {
 }
 
 .mcp__step b {
-  font-size: 14px;
+  font-size: var(--font-size-14);
 }
 
 .mcp__step small,
 .mcp__muted {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.45;
 }
 
@@ -234,7 +234,7 @@ const connectionText = computed(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .mcp__code {
@@ -243,7 +243,7 @@ const connectionText = computed(() => {
   border-radius: 9px;
   background: var(--fg);
   color: var(--bg);
-  font: 12px/1.5 var(--font-mono);
+  font: var(--font-size-12)/1.5 var(--font-mono);
   white-space: pre-wrap;
   word-break: break-all;
 }
@@ -260,10 +260,10 @@ const connectionText = computed(() => {
   min-width: 0;
   padding: 6px 9px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   word-break: break-all;
 }
 

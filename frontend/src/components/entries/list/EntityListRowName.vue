@@ -52,20 +52,20 @@ const { t } = useI18n();
   border-radius: 6px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 600;
 }
 
 .entity-list-row__mark {
   flex: none;
   color: var(--faint);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .entity-list-row__star {
   flex: none;
   color: var(--kind-automation);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 /* Only the name shortens; the marks after it stay visible. */

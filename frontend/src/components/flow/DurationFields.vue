@@ -84,7 +84,7 @@ const { t } = useI18n();
   display: grid;
   gap: 3px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   text-align: center;
 }
 </style>

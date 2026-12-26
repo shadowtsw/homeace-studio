@@ -26,7 +26,7 @@ const { noteOf, errorText } = useRunTexts();
   gap: 6px;
   margin: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .flow-block-run-note--err {
@@ -41,7 +41,7 @@ const { noteOf, errorText } = useRunTexts();
   height: 18px;
   border-radius: 50%;
   background: var(--sunken);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .flow-block-run-note--ok .flow-block-run-note__icon {

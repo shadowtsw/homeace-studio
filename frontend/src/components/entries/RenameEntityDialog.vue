@@ -206,14 +206,14 @@ function submit(): void {
   align-items: center;
   gap: 6px;
   margin: 0 0 8px;
-  font-size: 14px;
+  font-size: var(--font-size-14);
 }
 
 .rename__notes {
   margin: 0;
   padding-left: 18px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.5;
 }
 </style>

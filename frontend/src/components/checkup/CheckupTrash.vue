@@ -123,12 +123,12 @@ async function restore(item: TrashItem): Promise<void> {
   gap: 2px;
   min-width: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .checkup-trash__main b {
   color: var(--fg);
-  font-size: 14px;
+  font-size: var(--font-size-14);
 }
 
 .checkup-trash__days {
@@ -136,7 +136,7 @@ async function restore(item: TrashItem): Promise<void> {
   border-radius: 999px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
 }
 

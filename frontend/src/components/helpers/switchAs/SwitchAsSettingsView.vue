@@ -126,7 +126,7 @@ function openSwitch(): void {
 /* Like the headings of "Eigenschaften" (EntryProperties) */
 .switch-as-settings__title {
   margin: 0;
-  font: 700 15px/1.2 var(--font-display);
+  font: 700 var(--font-size-15)/1.2 var(--font-display);
 }
 
 .switch-as-settings__card {
@@ -141,7 +141,7 @@ function openSwitch(): void {
 
 .switch-as-settings__card small {
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .switch-as-settings__value {
@@ -154,7 +154,7 @@ function openSwitch(): void {
 .switch-as-settings__value .mdi,
 .switch-as-settings__link .mdi {
   color: var(--kind-helper);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 /* The hover of the link rows in "Abhängigkeiten", like a group's members */
@@ -192,7 +192,7 @@ function openSwitch(): void {
   border-radius: 8px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.45;
 }
 </style>

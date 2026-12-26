@@ -199,7 +199,7 @@ function olderText(finding: CheckupFinding): string {
 
 .checkup-banner__head .mdi {
   color: var(--warn);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .checkup-banner__item--gone .checkup-banner__head .mdi {
@@ -208,12 +208,12 @@ function olderText(finding: CheckupFinding): string {
 
 .checkup-banner p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .checkup-banner small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .checkup-banner__buttons {
@@ -225,7 +225,7 @@ function olderText(finding: CheckupFinding): string {
 .checkup-banner__buttons .btn {
   height: 30px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .checkup-banner__danger {

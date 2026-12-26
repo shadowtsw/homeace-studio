@@ -256,7 +256,7 @@ function submit(): void {
 
 .bulk-more__field small {
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.4;
 }
 
@@ -271,7 +271,7 @@ function submit(): void {
 .bulk-more__note {
   margin: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.45;
 }
 

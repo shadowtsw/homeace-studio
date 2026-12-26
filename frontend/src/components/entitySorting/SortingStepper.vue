@@ -51,7 +51,7 @@ function go(step: number): void {
   margin: 0 auto 0 8px;
   padding: 3px;
   list-style: none;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--sunken);
 }
 
@@ -62,11 +62,11 @@ function go(step: number): void {
   height: 30px;
   padding: 0 11px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--muted);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   font-weight: 600;
 }
 
@@ -89,7 +89,7 @@ function go(step: number): void {
   border-radius: 50%;
   background: var(--line);
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 700;
 }
 

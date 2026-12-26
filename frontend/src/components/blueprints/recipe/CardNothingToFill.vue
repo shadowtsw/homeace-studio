@@ -38,6 +38,6 @@ const hasIngredients = computed(() => props.recipe.ingredients.length > 0);
 .card-nothing-to-fill {
   margin: 8px 6px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 </style>

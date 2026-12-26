@@ -74,7 +74,7 @@ describe("HeadSymbol: the symbol tile in the head of a detail (0.17.3)", () => {
 
     expect(box).toMatch(TILE_BOX);
     expect(box).toContain("border-radius: 12px;");
-    expect(box).toContain("font-size: 26px;");
+    expect(box).toContain("font-size: var(--font-size-26);");
   });
 
   it("is the one tile of every detail head: no head draws a copy of its own", () => {

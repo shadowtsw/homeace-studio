@@ -190,7 +190,7 @@ usePageScrollLock(() => whatsNew.isOpen);
   position: absolute;
   right: 0;
   top: calc(100% + 6px);
-  z-index: 100;
+  z-index: var(--layer-100);
   display: flex;
   flex-direction: column;
   width: min(440px, calc(100vw - 24px));
@@ -213,13 +213,13 @@ usePageScrollLock(() => whatsNew.isOpen);
 
 .whats-new__head h2 {
   margin: 0;
-  font: 700 18px/1.25 var(--font-display);
+  font: 700 var(--font-size-18)/1.25 var(--font-display);
 }
 
 .whats-new__head p {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 /* Only the list scrolls; heading and buttons stay in view. */
@@ -244,19 +244,19 @@ usePageScrollLock(() => whatsNew.isOpen);
 .whats-new__item > .mdi {
   margin-top: 1px;
   color: var(--accent);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .whats-new__item b {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
 .whats-new__item small {
   display: block;
   margin-top: 1px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.45;
 }
 
@@ -266,7 +266,7 @@ usePageScrollLock(() => whatsNew.isOpen);
   border: 0;
   background: none;
   color: var(--accent);
-  font: 600 12.5px var(--font-body);
+  font: 600 var(--font-size-12-5) var(--font-body);
   cursor: pointer;
 }
 
@@ -277,7 +277,7 @@ usePageScrollLock(() => whatsNew.isOpen);
 .whats-new__more {
   margin: 4px 8px 2px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .whats-new__older {
@@ -288,7 +288,7 @@ usePageScrollLock(() => whatsNew.isOpen);
 
 .whats-new__older summary {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
   cursor: pointer;
 }
@@ -297,7 +297,7 @@ usePageScrollLock(() => whatsNew.isOpen);
   margin: 6px 0 0;
   padding-left: 18px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.5;
 }
 
@@ -314,7 +314,7 @@ usePageScrollLock(() => whatsNew.isOpen);
   align-items: center;
   gap: 4px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   text-decoration: none;
 }
 

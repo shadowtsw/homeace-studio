@@ -113,7 +113,7 @@ const rows = computed((): Row[] => {
 .rename-refs li {
   display: flex;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .rename-refs__counts {

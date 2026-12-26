@@ -62,8 +62,8 @@ function openPlan(planId: string): void {
 .mcp-rules > div {
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  font-size: 13px;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-13);
 }
 
 .mcp-rules b {
@@ -100,7 +100,7 @@ function openPlan(planId: string): void {
   gap: 10px;
   padding: 9px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   text-align: left;
   cursor: pointer;
@@ -113,14 +113,14 @@ function openPlan(planId: string): void {
 
 .mcp-plans__count {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .mcp-tech {
   margin: 0;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
 }
 
 @media (max-width: 820px) {

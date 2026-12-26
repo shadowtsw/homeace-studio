@@ -81,7 +81,7 @@ const { t } = useI18n();
   background: none;
   color: var(--faint);
   cursor: pointer;
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .category-tree-node__action:hover {
@@ -105,7 +105,7 @@ const { t } = useI18n();
 .category-tree-node__actions .row-menu-button {
   width: 22px;
   height: 22px;
-  font-size: 15px;
+  font-size: var(--font-size-15);
 }
 
 .category-tree-node__actions .category-tree-node__action {

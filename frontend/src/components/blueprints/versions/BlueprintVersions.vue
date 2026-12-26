@@ -193,7 +193,7 @@ async function remove(path: string): Promise<void> {
 .blueprint-versions__foot {
   margin: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .blueprint-versions__head {
@@ -204,7 +204,7 @@ async function remove(path: string): Promise<void> {
 }
 
 .blueprint-versions__head b {
-  font: 700 17px/1.2 var(--font-display);
+  font: 700 var(--font-size-17)/1.2 var(--font-display);
 }
 
 .blueprint-versions__trimmed {
@@ -213,7 +213,7 @@ async function remove(path: string): Promise<void> {
 
 .blueprint-versions__head small {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .blueprint-versions__list {
@@ -231,7 +231,7 @@ async function remove(path: string): Promise<void> {
   border-radius: 12px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .blueprint-versions__offer > span:nth-child(2) {

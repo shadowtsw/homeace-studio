@@ -83,7 +83,7 @@ usePageScrollLock();
 .version-dialog {
   position: fixed;
   inset: 0;
-  z-index: 110;
+  z-index: var(--layer-110);
   display: grid;
   place-items: center;
   padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px
@@ -111,14 +111,14 @@ usePageScrollLock();
 
 .version-dialog__head h2 {
   margin: 0 32px 4px 0;
-  font: 700 19px/1.25 var(--font-display);
+  font: 700 var(--font-size-19)/1.25 var(--font-display);
 }
 
 .version-dialog__head p,
 .version-dialog__bar {
   margin: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .version-dialog__x {
@@ -155,7 +155,7 @@ usePageScrollLock();
 :slotted(.version-dialog__keep) {
   margin: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .version-dialog__foot {

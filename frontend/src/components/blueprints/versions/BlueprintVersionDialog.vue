@@ -260,7 +260,7 @@ function restore(): void {
   border: 1px solid var(--line);
   border-radius: 12px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .version-dialog__sides > div {
@@ -287,7 +287,7 @@ function restore(): void {
   border-radius: 5px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 10.5px;
+  font-size: var(--font-size-10-5);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;

@@ -260,7 +260,7 @@ onKeyStroke("Escape", () => {
 .settings-window {
   position: fixed;
   inset: 0;
-  z-index: 110;
+  z-index: var(--layer-110);
   display: grid;
   place-items: center;
   padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px
@@ -308,7 +308,7 @@ onKeyStroke("Escape", () => {
 .settings-window__head h2 {
   flex: 1;
   margin: 0;
-  font: 700 20px/1.2 var(--font-display);
+  font: 700 var(--font-size-20)/1.2 var(--font-display);
 }
 
 /* List layout: "‹ back" · title in the middle · close, above a line like a phone's page head */
@@ -324,7 +324,7 @@ onKeyStroke("Escape", () => {
 .settings-window__head--list h2 {
   max-width: min(46vw, 420px);
   overflow: hidden;
-  font-size: 17px;
+  font-size: var(--font-size-17);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -348,7 +348,7 @@ onKeyStroke("Escape", () => {
 }
 
 .settings-window__back .mdi {
-  font-size: 22px;
+  font-size: var(--font-size-22);
 }
 
 .settings-window__back-name {
@@ -375,7 +375,7 @@ onKeyStroke("Escape", () => {
   padding: 10px 22px calc(10px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--line);
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .settings-window__foot span {
@@ -397,7 +397,7 @@ onKeyStroke("Escape", () => {
   gap: 8px;
   margin: 0 2px 14px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.45;
 }
 

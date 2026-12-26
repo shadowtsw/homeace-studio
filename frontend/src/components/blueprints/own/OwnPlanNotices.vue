@@ -44,7 +44,7 @@ defineProps<{
   border-radius: var(--radius-md);
   background: var(--warn-soft);
   color: var(--fg);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .plan-notices__note > .mdi {

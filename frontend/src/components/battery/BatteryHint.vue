@@ -82,13 +82,13 @@ function toBatteries(): void {
   border-radius: 12px;
   background: var(--warn-soft);
   color: var(--fg);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 
 .battery-hint > .mdi {
   color: var(--warn);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 </style>

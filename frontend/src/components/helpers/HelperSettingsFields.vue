@@ -240,7 +240,7 @@ const badOptions = computed(() =>
 .helper-settings__none {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .helper-settings__toggle {
@@ -249,7 +249,7 @@ const badOptions = computed(() =>
   gap: 8px;
   min-height: 36px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .helper-settings__option {

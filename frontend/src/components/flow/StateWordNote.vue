@@ -32,7 +32,7 @@ const emit = defineEmits<{ replace: [states: { from: string; to: string }] }>();
   margin: 0;
   overflow: auto;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }

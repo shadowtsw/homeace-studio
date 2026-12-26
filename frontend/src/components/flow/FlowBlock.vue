@@ -254,10 +254,10 @@ function openMenu(event: MouseEvent): void {
   width: 28px;
   height: 28px;
   margin-top: 1px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--section-soft);
   color: var(--section-color);
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .flow-block__sentence {
@@ -280,7 +280,7 @@ function openMenu(event: MouseEvent): void {
   width: 28px;
   height: 28px;
   margin: 1px -6px 0 -6px;
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 /* Folded: one line; only where the marks leave the summary less than this do they go below */
@@ -318,7 +318,7 @@ function openMenu(event: MouseEvent): void {
 .flow-block__over {
   margin: 0;
   color: var(--warn);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .flow-block__info {
@@ -331,7 +331,7 @@ function openMenu(event: MouseEvent): void {
   border-radius: 5px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 700;
 }
 

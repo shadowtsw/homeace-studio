@@ -141,6 +141,6 @@ async function takeTyped(): Promise<void> {
   margin-top: 4px;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 </style>

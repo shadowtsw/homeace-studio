@@ -191,6 +191,6 @@ function toggleLabel(labelId: string): void {
 .entry-edit__hint {
   flex: 1;
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 </style>

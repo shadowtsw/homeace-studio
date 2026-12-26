@@ -163,7 +163,7 @@ useEventListener(window, "resize", () => (isOpen.value = false));
 /* Fixed in the window; place() sets where and how big. Above the popover or dialog it opens from. */
 .entity-pick__panel {
   position: fixed;
-  z-index: 130;
+  z-index: var(--layer-130);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -183,7 +183,7 @@ useEventListener(window, "resize", () => (isOpen.value = false));
 
 .entity-pick__title {
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;

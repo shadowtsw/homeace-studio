@@ -97,7 +97,7 @@ const brokenTitle = computed(() =>
   border-radius: 999px;
   background: var(--warn-soft);
   color: var(--warn);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -110,7 +110,7 @@ const brokenTitle = computed(() =>
 /* More specific than the faint symbols of CategoryTreeSpecial (`:deep(.mdi)`), or the sign stays pale */
 .category-tree__special .category-tree__broken.mdi {
   color: var(--err);
-  font-size: 15px;
+  font-size: var(--font-size-15);
 }
 
 /* The same for the check of a clean check-up badge: it takes the badge's green (--ok) */
@@ -120,7 +120,7 @@ const brokenTitle = computed(() =>
 
 .category-tree__count {
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }

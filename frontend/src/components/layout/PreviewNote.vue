@@ -74,7 +74,7 @@ function open(): void {
   background: var(--accent-soft);
   color: var(--accent);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -110,7 +110,7 @@ function open(): void {
   border-radius: 8px;
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.45;
 }
 </style>

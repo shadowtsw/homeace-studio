@@ -128,9 +128,9 @@ const formulaTitle = computed(() => {
   gap: 5px;
   max-width: 100%;
   padding: 2px 9px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--sunken);
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
   font-weight: 600;
 }
 
@@ -154,7 +154,7 @@ button.flow-block-chip {
 
 .flow-block-chip__more {
   padding: 2px 4px;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 /* Names an entity HA no longer has (check-up): red. */
@@ -195,7 +195,7 @@ button.flow-block-chip {
   padding: 1px 7px;
   background: transparent;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 500;
 }
 
@@ -238,7 +238,7 @@ button.flow-block-chip--default:hover {
 
 .flow-block-chip__item {
   padding: 2px 9px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--section-soft, var(--sunken));
   box-shadow: inset 0 -2px 0
     color-mix(in srgb, var(--section-color, var(--line-strong)) 40%, transparent);
@@ -265,7 +265,7 @@ button.flow-block-chip--default:hover {
   flex: none;
   max-width: 220px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 500;
 }
 

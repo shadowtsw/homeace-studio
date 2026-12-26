@@ -75,7 +75,7 @@ defineExpose({ focus: () => input.value?.focus() });
 
 .conditional-value__arrow {
   color: var(--faint);
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .conditional-value__input {
@@ -90,6 +90,6 @@ defineExpose({ focus: () => input.value?.focus() });
 
 .conditional-value__unit {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 </style>

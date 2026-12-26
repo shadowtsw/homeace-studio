@@ -21,7 +21,7 @@ defineProps<{
 <style scoped>
 .name-notes {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .name-notes--running {

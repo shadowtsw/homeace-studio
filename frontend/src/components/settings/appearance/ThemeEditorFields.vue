@@ -63,7 +63,7 @@ const editor = useThemeEditorStore();
 .editor-fields__group {
   margin: 8px 0 2px;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -73,6 +73,6 @@ const editor = useThemeEditorStore();
   align-items: center;
   gap: 8px;
   margin-top: 10px;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 </style>

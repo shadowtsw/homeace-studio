@@ -87,7 +87,7 @@ const label = computed(() =>
 }
 
 .detail-fold-rail__chevron {
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .detail-fold-rail__icon {
@@ -96,8 +96,8 @@ const label = computed(() =>
   place-items: center;
   width: 26px;
   height: 26px;
-  border-radius: 7px;
-  font-size: 15px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-15);
 }
 
 .detail-fold-rail__icon--card {
@@ -112,7 +112,7 @@ const label = computed(() =>
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--fg);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   font-weight: 600;
 }
 

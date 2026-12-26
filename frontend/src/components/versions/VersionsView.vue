@@ -171,7 +171,7 @@ function betweenOf(version: Version): { from: string; to: string } | null {
 }
 
 .versions-view__head b {
-  font: 700 16px/1.2 var(--font-display);
+  font: 700 var(--font-size-16)/1.2 var(--font-display);
 }
 
 .versions-view__head small,
@@ -179,7 +179,7 @@ function betweenOf(version: Version): { from: string; to: string } | null {
 .versions-view__foot,
 .versions-view__empty {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .versions-view__spacer {
@@ -195,7 +195,7 @@ function betweenOf(version: Version): { from: string; to: string } | null {
   border: 1px dashed var(--accent);
   border-radius: 12px;
   background: var(--accent-soft);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .versions-view__open-text {

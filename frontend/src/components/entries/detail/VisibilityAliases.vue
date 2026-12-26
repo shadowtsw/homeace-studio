@@ -99,7 +99,7 @@ function add(): void {
   padding: 3px 4px 3px 10px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .visibility-aliases__alias button {

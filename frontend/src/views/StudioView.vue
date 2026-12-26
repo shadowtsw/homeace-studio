@@ -408,7 +408,7 @@ useStudioLoading();
     top: 0;
     bottom: 0;
     left: 0;
-    z-index: 60;
+    z-index: var(--layer-60);
     width: min(var(--w-nav), 86vw);
     padding-top: calc(14px + env(safe-area-inset-top, 0px));
     box-shadow: var(--shadow);
@@ -428,7 +428,7 @@ useStudioLoading();
     display: block;
     position: fixed;
     inset: 0;
-    z-index: 55;
+    z-index: var(--layer-55);
     background: var(--scrim);
   }
 }
@@ -463,7 +463,7 @@ useStudioLoading();
   .studio-view__detail {
     position: fixed;
     inset: 0;
-    z-index: 40;
+    z-index: var(--layer-40);
     padding-top: env(safe-area-inset-top, 0px);
     background: var(--bg);
     transform: translateX(102%);

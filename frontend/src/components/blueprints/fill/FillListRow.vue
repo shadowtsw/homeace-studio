@@ -193,7 +193,7 @@ const sub = computed(() => {
   border-radius: 6px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 600;
 }
 

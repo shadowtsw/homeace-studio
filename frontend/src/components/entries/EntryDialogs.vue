@@ -195,7 +195,7 @@ const deleteLabel = computed(() => {
 .entry-dialogs__note {
   margin: 12px 0 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 
@@ -208,6 +208,6 @@ const deleteLabel = computed(() => {
 .entry-dialogs__users {
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 </style>

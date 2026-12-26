@@ -55,7 +55,7 @@ const noteText = (note: AlwaysNote): string =>
   border-radius: 6px;
   background: color-mix(in srgb, var(--warn) 16%, transparent);
   color: var(--warn);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 700;
   line-height: 20px;
   white-space: nowrap;

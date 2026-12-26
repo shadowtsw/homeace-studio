@@ -189,7 +189,7 @@ provide(FLOW_EVENT_LINES, useEventCheckLines({ flow: displayFlow, isLane: true, 
 
 .slot-lane__blocks {
   gap: 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 /* While an entity is dragged: the lane lights up finely dashed, frame, tint and shadow under the pointer

@@ -333,7 +333,7 @@ onMounted(async () => {
 .chip-editor {
   --surface: var(--surface-raised);
   position: fixed;
-  z-index: 100;
+  z-index: var(--layer-100);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -352,7 +352,7 @@ onMounted(async () => {
 
 /* Opened from a dialog: above its scrim (DialogFrame lies at 110) */
 .chip-editor--over-dialog {
-  z-index: 120;
+  z-index: var(--layer-120);
 }
 
 /* Long menus: wide, two columns, and only the list scrolls (search and title stay). */
@@ -390,7 +390,7 @@ onMounted(async () => {
 .chip-editor__title {
   padding: 2px 2px 0;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;

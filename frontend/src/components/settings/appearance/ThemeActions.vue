@@ -170,7 +170,7 @@ async function deleteTheme(): Promise<void> {
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--sunken);
 }
 
@@ -182,7 +182,7 @@ async function deleteTheme(): Promise<void> {
 
 .theme-actions__text b {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -194,9 +194,9 @@ async function deleteTheme(): Promise<void> {
   gap: 8px;
   margin: 8px 0 0;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--warn-soft);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .theme-actions__weak .mdi {
@@ -209,6 +209,6 @@ async function deleteTheme(): Promise<void> {
 
 .theme-actions__text small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 </style>

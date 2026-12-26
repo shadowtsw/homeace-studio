@@ -234,7 +234,7 @@ function onText(event: Event): void {
   width: 100%;
   min-width: 0;
   height: 30px;
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
 /* The field gives way first (shrink 1000, down to 5.5em); the unit behind it never wraps */
@@ -254,7 +254,7 @@ function onText(event: Event): void {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 400;
 }
 
@@ -285,7 +285,7 @@ function onText(event: Event): void {
   background: var(--surface-2);
   color: var(--fg);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;

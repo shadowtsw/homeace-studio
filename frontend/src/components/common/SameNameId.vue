@@ -18,7 +18,7 @@ defineProps<{ entityId?: string | null }>();
 <style scoped>
 .same-name-id {
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 500;
 }
 </style>

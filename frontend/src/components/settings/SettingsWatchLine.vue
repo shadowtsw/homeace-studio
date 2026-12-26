@@ -30,12 +30,12 @@ const { t } = useI18n();
   gap: 8px;
   margin: 0 0 12px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .settings-watch .mdi {
   flex: none;
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .settings-watch a {

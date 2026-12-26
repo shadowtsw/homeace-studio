@@ -129,11 +129,11 @@ function toggleFormula(index: number): void {
   max-width: 100%;
   padding: 1px 8px;
   border: 1.5px dashed var(--line-strong);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: inherit;
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
   font-weight: 600;
   cursor: pointer;
 }
@@ -182,7 +182,7 @@ function toggleFormula(index: number): void {
   background: none;
   color: var(--accent);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -190,10 +190,10 @@ function toggleFormula(index: number): void {
 .flow-block__formula-text {
   flex: 0 0 100%;
   padding: 6px 8px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--sunken);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   white-space: pre-wrap;
 }
 

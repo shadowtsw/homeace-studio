@@ -36,10 +36,10 @@ const { t } = useI18n();
   height: 24px;
   padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--muted);
-  font-size: 16px;
+  font-size: var(--font-size-16);
   cursor: pointer;
 }
 
@@ -59,7 +59,7 @@ const { t } = useI18n();
     border-left: 1px solid var(--line);
     border-radius: 0 9px 9px 0;
     background: var(--surface-2);
-    font-size: 22px;
+    font-size: var(--font-size-22);
   }
 
   .tile-jump:hover,

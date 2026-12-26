@@ -108,7 +108,7 @@ const addText = computed(() => {
   min-height: 2.6em;
   margin: 0;
   color: var(--err);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   line-height: 1.3;
 }
 

@@ -254,7 +254,7 @@ watch(
 .helper-settings-view__tech {
   margin-bottom: -14px;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 500;
 }
 
@@ -267,7 +267,7 @@ watch(
   border-radius: 8px;
   background: var(--err-soft);
   color: var(--err);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.4;
 }
 
@@ -279,7 +279,7 @@ watch(
   gap: 8px;
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 </style>

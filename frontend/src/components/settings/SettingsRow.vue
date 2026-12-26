@@ -86,14 +86,14 @@ const scopeText = computed(() =>
 
 .settings-row__text b {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
 .settings-row__text small {
   display: block;
   margin-top: 2px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   line-height: 1.4;
 }
 
@@ -110,7 +110,7 @@ const scopeText = computed(() =>
 .settings-row__scope {
   margin-left: 4px;
   color: var(--faint);
-  font-size: 15px;
+  font-size: var(--font-size-15);
   font-weight: 400;
   cursor: help;
 }

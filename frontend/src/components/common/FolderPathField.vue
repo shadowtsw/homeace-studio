@@ -330,7 +330,7 @@ defineExpose({ input });
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 700;
   pointer-events: none;
   transform: translateY(-50%);
@@ -344,7 +344,7 @@ defineExpose({ input });
 .folder-path-field__suggestions,
 .folder-path-field__panel {
   position: fixed;
-  z-index: 130;
+  z-index: var(--layer-130);
 }
 
 .folder-path-field__suggestions {

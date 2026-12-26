@@ -29,7 +29,7 @@ defineProps<{
   grid-template-columns: minmax(0, 1fr) 64px minmax(70px, 34%);
   align-items: center;
   gap: 12px;
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
 .funnel-row__label {

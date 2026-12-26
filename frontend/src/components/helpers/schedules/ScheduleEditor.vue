@@ -196,7 +196,7 @@ function focusBlock(): void {
   gap: 6px 12px;
   margin-top: 6px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .schedule-editor__legend span {
@@ -216,7 +216,7 @@ function focusBlock(): void {
 .schedule-editor__hint {
   margin: 4px 0 0;
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   line-height: 1.45;
 }
 

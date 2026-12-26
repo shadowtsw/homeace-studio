@@ -228,7 +228,7 @@ function confirm(): void {
 .version-target__intro {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 
@@ -245,9 +245,9 @@ function confirm(): void {
   margin: 0;
   padding: 8px 10px;
   border: 1px solid var(--warn);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--warn-soft);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 
@@ -262,7 +262,7 @@ function confirm(): void {
 }
 
 .version-target__link {
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 /* The list takes the room between intro and changes; the dialog keeps its height */
@@ -312,7 +312,7 @@ function confirm(): void {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .version-target__main {
@@ -325,7 +325,7 @@ function confirm(): void {
 
 .version-target__main small {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.4;
 }
 
@@ -340,10 +340,10 @@ function confirm(): void {
 .version-target__changes {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--sunken);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 

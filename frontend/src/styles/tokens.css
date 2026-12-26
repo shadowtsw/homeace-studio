@@ -59,6 +59,55 @@
   --radius-md: 10px;
   --radius-lg: 14px;
 
+  /* #region Font sizes */
+  /*
+   * One token per size in use; the name carries the pixels (12.5px is --font-size-12-5). Styles
+   * take a size from here, never a free pixel value (guard: styles/__tests__/styleTokens.spec.ts).
+   */
+  --font-size-10: 10px;
+  --font-size-10-5: 10.5px;
+  --font-size-11: 11px;
+  --font-size-11-5: 11.5px;
+  --font-size-12: 12px;
+  --font-size-12-5: 12.5px;
+  --font-size-13: 13px;
+  --font-size-13-5: 13.5px;
+  --font-size-14: 14px;
+  --font-size-14-5: 14.5px;
+  --font-size-15: 15px;
+  --font-size-15-5: 15.5px;
+  --font-size-16: 16px;
+  --font-size-17: 17px;
+  --font-size-18: 18px;
+  --font-size-19: 19px;
+  --font-size-20: 20px;
+  --font-size-22: 22px;
+  --font-size-24: 24px;
+  --font-size-26: 26px;
+  --font-size-34: 34px;
+  /* #endregion Font sizes */
+
+  /* #region Layers */
+  /*
+   * What lies above what across the app, lowest first; the name carries the number. A z-index below
+   * 10 only orders the parts inside one component and stays a plain number.
+   */
+  --layer-20: 20; /* the list of SelectField, the popup of a scene row, the pane splitter */
+  --layer-30: 30; /* the menu for a new entry above the entry list */
+  --layer-40: 40; /* the menu of the list tabs; on phones the detail as a layer */
+  --layer-50: 50; /* the device picker of a scene */
+  --layer-55: 55; /* on narrow screens the scrim under the open navigation */
+  --layer-60: 60; /* on narrow screens the navigation as a drawer */
+  --layer-100: 100; /* popovers: chip editor, ingredient window, language menu, what is new */
+  --layer-105: 105; /* the sorting window */
+  --layer-108: 108; /* the scrim of a sheet inside the sorting window */
+  --layer-110: 110; /* dialogs: DialogFrame, settings window, version compare */
+  --layer-120: 120; /* above dialogs: quick menu, label picker, toasts, chip editor from a dialog */
+  --layer-130: 130; /* pickers that open from anywhere: entity, folder path, icon */
+  --layer-140: 140; /* the insert line of the flow while dragging */
+  --layer-1000: 1000; /* what follows the pointer: the drag ghost, the sign of the timeline */
+  /* #endregion Layers */
+
   color-scheme: light;
 }
 

@@ -202,7 +202,7 @@ function selectNode(path: string): void {
   justify-content: space-between;
   margin: 16px 6px 6px;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -219,7 +219,7 @@ function selectNode(path: string): void {
   background: none;
   color: var(--faint);
   cursor: pointer;
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .category-tree__add:hover {
@@ -235,7 +235,7 @@ function selectNode(path: string): void {
 
 .category-tree__count {
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }

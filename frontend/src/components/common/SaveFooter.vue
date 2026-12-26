@@ -122,7 +122,7 @@ function clickSave(): void {
 .save-footer--auto {
   padding-block: 9px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   box-shadow: none;
 }
 
@@ -133,11 +133,11 @@ function clickSave(): void {
 
 .save-footer__ok {
   color: var(--ok);
-  font-size: 16px;
+  font-size: var(--font-size-16);
 }
 
 .save-footer__spin {
-  font-size: 16px;
+  font-size: var(--font-size-16);
   animation: save-footer-spin 1.2s linear infinite;
 }
 
@@ -162,12 +162,12 @@ function clickSave(): void {
 
 .save-footer__text strong {
   color: var(--warn);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .save-footer__text small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .save-footer__missing {

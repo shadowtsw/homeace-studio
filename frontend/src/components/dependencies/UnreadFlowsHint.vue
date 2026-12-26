@@ -40,6 +40,6 @@ const failed = computed(() => namesOf(props.unread.filter((flow) => flow.isFaile
   gap: 6px;
   margin: 8px 2px 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 </style>

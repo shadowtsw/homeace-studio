@@ -52,7 +52,7 @@ const { t } = useI18n();
   gap: 6px;
   margin: 2px 0 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.45;
 }
 

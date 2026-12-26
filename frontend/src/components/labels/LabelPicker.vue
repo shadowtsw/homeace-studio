@@ -181,7 +181,7 @@ useCloseWhenFieldScrolls({
 <style scoped>
 .label-picker {
   position: fixed;
-  z-index: 120;
+  z-index: var(--layer-120);
   display: flex;
   flex-direction: column;
   width: min(340px, calc(100vw - 24px));
@@ -196,7 +196,7 @@ useCloseWhenFieldScrolls({
 .label-picker__title {
   padding: 4px 6px 8px;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -240,13 +240,13 @@ useCloseWhenFieldScrolls({
 .label-picker__pick small {
   margin-left: auto;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-variant-numeric: tabular-nums;
 }
 
 .label-picker__check {
   color: var(--faint);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .label-picker__check--on {
@@ -293,13 +293,13 @@ useCloseWhenFieldScrolls({
 .label-picker__create small {
   display: block;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
 }
 
 .label-picker__empty {
   margin: 10px 8px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .label-picker__done {
@@ -316,6 +316,6 @@ useCloseWhenFieldScrolls({
   padding: 8px 6px 2px;
   border-top: 1px solid var(--line);
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
 }
 </style>
