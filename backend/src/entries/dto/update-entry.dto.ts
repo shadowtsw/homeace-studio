@@ -8,6 +8,7 @@ import {
   MaxLength,
 } from "class-validator";
 
+import { IsPlainName } from "../../common/pipes/is-plain-name";
 import { REGISTRY_ID } from "../../entities/dto/entity.dto";
 import { HELPER_NAME_MAX_LENGTH, ICON_MAX_LENGTH } from "../../helpers/helpers.constants";
 import { MaxLabels } from "../../labels/max-labels";
@@ -21,9 +22,11 @@ const ALIASES_MAX = 20;
  * registry unchecked by HA, so their form and number are limited here.
  */
 export class UpdateEntryDto {
+  /** Goes into the entry's own file too (`alias` / `name`): no control character, no half pair. */
   @IsOptional()
   @IsString()
   @MaxLength(HELPER_NAME_MAX_LENGTH)
+  @IsPlainName()
   name?: string | null;
 
   @IsOptional()
@@ -39,7 +42,7 @@ export class UpdateEntryDto {
 
   @IsOptional()
   @IsArray()
-  @MaxLabels()
+  @MaxLabels({ forExisting: true })
   @IsString({ each: true })
   @Matches(REGISTRY_ID, { each: true })
   labelIds?: string[];

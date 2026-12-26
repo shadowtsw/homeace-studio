@@ -237,6 +237,47 @@ describe("EntriesService", () => {
     });
   });
 
+  describe("at most 50 labels per entry; one with more from HA may lose some (owner 27.12.)", () => {
+    const ids = (count: number) => Array.from({ length: count }, (_, index) => `label_${index}`);
+    const withLabels = (count: number) =>
+      entry({ labels: ids(count).map((labelId) => ({ labelId, name: labelId, color: null })) });
+
+    it("60 in HA, one taken away: saved", async () => {
+      const { service, update } = setup([withLabels(60)]);
+
+      await service.update({ entityId: "script.example", changes: { labelIds: ids(59) } });
+
+      expect(update).toHaveBeenCalledWith({
+        entityId: "script.example",
+        changes: expect.objectContaining({ labelIds: ids(59) }) as unknown,
+      });
+    });
+
+    it("60 in HA, one more: refused before anything is written, the name too", async () => {
+      const { service, update, write } = setup([withLabels(60)]);
+
+      const saving = service.update({
+        entityId: "script.example",
+        changes: { name: "Neu", labelIds: ids(61) },
+      });
+
+      await expect(saving).rejects.toMatchObject({
+        response: { message: "TOO_MANY_LABELS", params: { max: 50 } },
+      });
+      expect(write).not.toHaveBeenCalled();
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it("50 in HA, one more: refused", async () => {
+      const { service, update } = setup([withLabels(50)]);
+
+      await expect(
+        service.update({ entityId: "script.example", changes: { labelIds: ids(51) } }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(update).not.toHaveBeenCalled();
+    });
+  });
+
   describe("an entry without a name of its own (HA 2026.11 and newer: no area of its own)", () => {
     const entityId = "light.switch_as_light";
     const areaRule = new HaCommandError(

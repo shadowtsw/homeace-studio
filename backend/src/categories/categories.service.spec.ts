@@ -266,6 +266,19 @@ describe("CategoriesService", () => {
         "notInRegistry",
       ]);
     });
+
+    it("never writes a foreign value raw into the log: a line break cannot start a line", async () => {
+      const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+      const forged = "light.x\n[Nest] 1 - LOG [Fake] forged line";
+      categories.unregistered.add(forged);
+
+      await service.moveEntities([{ entityId: forged, targetPath: "Haus" }]);
+
+      const [line] = warn.mock.calls.map(([message]) => String(message));
+      expect(line).toContain("light.x");
+      expect(line).not.toContain("\n");
+      warn.mockRestore();
+    });
   });
 
   describe("moveEntitiesTo", () => {

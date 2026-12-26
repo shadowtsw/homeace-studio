@@ -30,7 +30,12 @@
       />
       <div class="label-picker__list" data-own-scroll>
         <div v-for="label in shown" :key="label.labelId" class="label-picker__row">
-          <button type="button" class="label-picker__pick" @click="emit('toggle', label.labelId)">
+          <button
+            type="button"
+            class="label-picker__pick"
+            v-bind="picking.dim(label.labelId)"
+            @click="pick(label.labelId)"
+          >
             <span class="mdi label-picker__check" :class="checkIcon(label.labelId)" />
             <LabelChip :label="label" />
             <small>{{ counts[label.labelId] ?? 0 }}</small>
@@ -48,7 +53,13 @@
         <p v-if="labels.length === 0 && !query.trim()" class="label-picker__empty">
           {{ t("labels.emptyList") }}
         </p>
-        <button v-if="canCreate" type="button" class="label-picker__create" @click="create">
+        <button
+          v-if="canCreate"
+          type="button"
+          class="label-picker__create"
+          v-bind="picking.dim(null)"
+          @click="create"
+        >
           <span class="mdi mdi-plus" />
           <span>
             {{ t("labels.create", { name: query.trim() }) }}
@@ -56,9 +67,7 @@
           </span>
         </button>
       </div>
-      <p class="label-picker__foot">
-        <span class="mdi mdi-information-outline" />{{ t("labels.footer") }}
-      </p>
+      <LabelPickerFoot :reason="picking.shown.value" />
       <!-- Clicking next to it closes too, but beginners look for a button. Ticks act at once, so "Fertig", not "Schließen". -->
       <div class="label-picker__done">
         <button type="button" class="btn" @click="emit('close')">{{ t("labels.done") }}</button>
@@ -74,12 +83,14 @@ import { useI18n } from "vue-i18n";
 
 import { useCloseWhenFieldScrolls } from "@/composables/panels/useCloseWhenFieldScrolls";
 import { useNoCoverPlacement } from "@/composables/panels/useNoCoverPlacement";
+import { useLabelPick } from "@/composables/labels/useLabelPick";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import type { LabelFields } from "@/services/labelsService";
 import type { Label } from "@/types/entry";
 
 import LabelChip from "./LabelChip.vue";
 import LabelEditForm from "./LabelEditForm.vue";
+import LabelPickerFoot from "./LabelPickerFoot.vue";
 
 const props = defineProps<{
   /** The label field it belongs to: the picker opens next to it and never covers it. */
@@ -91,6 +102,8 @@ const props = defineProps<{
   /** How many entries carry each label. */
   counts: Record<string, number>;
   isBusy: boolean;
+  /** Why a label (null: a new one) cannot be added; default: 50 ticked (useLabelPick). */
+  addBlockedBy?: (labelId: string | null) => string | null;
 }>();
 
 const emit = defineEmits<{
@@ -125,15 +138,21 @@ function checkIcon(labelId: string): string {
   return "mdi-checkbox-blank-outline";
 }
 
+// At the label limit a click that would add one says why; taking one away always works
+const picking = useLabelPick(props);
+const pick = (labelId: string) => picking.run(labelId, () => emit("toggle", labelId));
+
 /** Enter: the label with exactly this name is ticked, otherwise a new one is made. */
 function onEnter(): void {
-  if (exact.value) emit("toggle", exact.value.labelId);
+  if (exact.value) pick(exact.value.labelId);
   else if (canCreate.value) create();
 }
 
 function create(): void {
-  emit("create", query.value.trim());
-  query.value = "";
+  picking.run(null, () => {
+    emit("create", query.value.trim());
+    query.value = "";
+  });
 }
 
 // Ticking adds chips to the field; after each change the picker checks it still does not cover them
@@ -237,6 +256,12 @@ useCloseWhenFieldScrolls({
   cursor: pointer;
 }
 
+/* Adding at the label limit: dimmed like `.btn.btn--dimmed`, still clickable to say why. */
+.label-picker__pick.btn--dimmed,
+.label-picker__create.btn--dimmed {
+  opacity: 0.5;
+}
+
 .label-picker__pick small {
   margin-left: auto;
   color: var(--faint);
@@ -306,16 +331,5 @@ useCloseWhenFieldScrolls({
   display: flex;
   justify-content: flex-end;
   padding: 8px 2px 0;
-}
-
-.label-picker__foot {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 6px 0 0;
-  padding: 8px 6px 2px;
-  border-top: 1px solid var(--line);
-  color: var(--faint);
-  font-size: var(--font-size-11-5);
 }
 </style>

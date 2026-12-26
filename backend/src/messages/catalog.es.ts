@@ -46,6 +46,8 @@ export const CATALOG_ES: Catalog = {
     "En Home Assistant, un área propia necesita un nombre propio. Ponle un nombre a la entrada o asigna el área al dispositivo en Home Assistant.",
   ENTRY_AREA_NEEDS_NAME_REST_SAVED:
     "En Home Assistant, un área propia necesita un nombre propio. Ponle un nombre a la entrada o asigna el área al dispositivo en Home Assistant. Todo lo demás está guardado.",
+  ENTRY_NAME_CHARACTERS:
+    "El nombre contiene un carácter de control, como un tabulador, o medio carácter. Quítalo y guarda de nuevo.",
   ENTRY_UPDATE_REFUSED: "Home Assistant no lo ha aceptado: {reason}",
   ENTITY_NOT_FOUND: "Home Assistant no tiene la entidad {entityId}.",
   ENTITY_ID_MALFORMED:
@@ -94,7 +96,7 @@ export const CATALOG_ES: Catalog = {
   LABEL_DELETED: "Etiqueta eliminada.",
   LABEL_NAME_TAKEN: "La etiqueta “{name}” ya existe.",
   LABEL_NOT_FOUND: "Home Assistant no tiene (o ya no tiene) esta etiqueta.",
-  TOO_MANY_LABELS: "Como máximo {max} etiquetas a la vez. No se aplicó nada.",
+  TOO_MANY_LABELS: "Como máximo {max} etiquetas por entrada.",
 
   FOLDER_CREATED: "Carpeta creada.",
   FOLDER_DELETED: "Carpeta eliminada.",

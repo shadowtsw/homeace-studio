@@ -1600,6 +1600,7 @@ const ru: MessageSchema = {
     createSub: "и сразу назначить",
     emptyList: "Меток пока нет",
     footer: "Метки действуют во всём Home Assistant, также для устройств и пространств.",
+    full: "Не более {max} меток на запись.",
     edit: "Изменить «{name}»",
     add: "Метка",
     remove: "Убрать «{name}»",
