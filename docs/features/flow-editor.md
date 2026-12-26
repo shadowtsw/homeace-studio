@@ -186,7 +186,8 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   sentence are a list of words, no template.
 - **Data and context of an event trigger** (`event_data`, `context`) narrow it and have no editor yet
   (planned for 0.19): each is a chip without one (`toDisplayFlow/eventChips.ts`), every level and key in
-  words. A chip over 120 characters is cut and shows the whole text on hover (`isCut`). A blueprint names
+  words. A chip over 120 characters is cut and shows the whole text on hover (`isCut`); a formula among the
+  values does not turn such a chip into the one line of a formula chip. A blueprint names
   its ingredients inside the text (`isSentence`). Nothing edits them, so a change of the event type, a
   description or switching the block off keeps both.
 - **A list of triggers** (`{ triggers: […] }`, also in a wait) is a block with a branch. HA takes it only with this

@@ -5,6 +5,7 @@ import type { DisplayBlock, Flow } from "@/types/editor";
 import { recipeDisplayFlow } from "@/utils/blueprints/recipeFlow";
 
 import { applyFlowChange } from "../flowChanges";
+import { markFormulaChips } from "../markFormulaChips";
 import { toDisplayFlow, type FlowTexts } from "../toDisplayFlow";
 
 const texts: FlowTexts = {
@@ -68,6 +69,20 @@ describe("event triggers: data and context are shown (0.18)", () => {
 
     expect(chip?.text).toBe(`a: (b: (c: (d: ${"x".repeat(200)})))`);
     expect(chip?.isCut).toBe(true);
+  });
+
+  it("stays a cut text with a formula among the values, not one line of formula", () => {
+    const data = { command: "on", user: "{{ states('input_text.user') }}" };
+    const flow = { mode: "single", triggers: [triggerOf({ ...BUTTON, event_data: data })] };
+    const [block] = markFormulaChips({
+      flow: { ...flow, conditions: [], actions: [] } as never,
+      known: null,
+      names: {},
+    }).triggers;
+    const chip = block && chipOf(block, "Ereignis-Daten");
+
+    expect(chip?.formulaLook).toBeUndefined();
+    expect(chip?.text).toBe("command: on, user: {{ states('input_text.user') }}");
   });
 
   it("adds nothing for none, an empty mapping or another trigger", () => {
