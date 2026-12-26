@@ -6,11 +6,12 @@ import { createI18n } from "vue-i18n";
 
 import { CATEGORY_FILTER } from "@/constants/entries";
 import de from "@/locales/de";
-import type { BlueprintListRow, VersionMark } from "@/services/blueprintsService";
+import type { BlueprintListRow } from "@/services/blueprintsService";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { Entry } from "@/types/entry";
+import type { VersionMark } from "@/types/versionMark";
 
 import EntryBlueprintLink from "../EntryBlueprintLink.vue";
 
@@ -73,6 +74,7 @@ describe("EntryBlueprintLink: the chip „Aus Blueprint“ in the head of an ent
       "Aus Blueprint: Bewegungslicht · Version 12",
     );
     expect(wrapper.find(".entry-blueprint-link__newer").exists()).toBe(false);
+    expect(wrapper.find("[data-blueprint-link-foreign]").exists()).toBe(false);
     expect(wrapper.find("[data-blueprint-move-one]").exists()).toBe(false);
   });
 
@@ -100,6 +102,27 @@ describe("EntryBlueprintLink: the chip „Aus Blueprint“ in the head of an ent
       [ENTRY.entityId],
       { isFromEntry: true },
     );
+  });
+
+  it("on another app's copy (Fund 118): its version of another installation, never behind, no button", () => {
+    // Stable saved up to version 3, the Preview froze version 2 and 6: no history here knows them
+    for (const number of [2, 6]) {
+      const foreign = { ...versionOf(number, 3), isForeign: true };
+      const wrapper = mountLink([rowWith(foreign, `homeace/bewegungslicht_v${number}.yaml`)]);
+
+      expect(wrapper.get("[data-blueprint-link-version]").text()).toBe(`· Version ${number}`);
+      expect(wrapper.get("[data-blueprint-link-foreign]").text()).toBe("· andere Installation");
+      // A narrow column cuts "andere Installation" with "…" like "es gibt Version n": the tooltip
+      expect(wrapper.get("[data-blueprint-link]").attributes("title")).toBe(
+        `Aus Blueprint: Bewegungslicht · Version ${number} · andere Installation`,
+      );
+      expect(wrapper.get("[data-blueprint-link-foreign]").classes()).toEqual([
+        "entry-blueprint-link__foreign",
+      ]);
+      expect(wrapper.find(".entry-blueprint-link__newer").exists()).toBe(false);
+      expect(wrapper.find("[data-blueprint-move-one]").exists()).toBe(false);
+      wrapper.unmount();
+    }
   });
 
   it("while its values are filled in for the newer version: the note, no button", () => {

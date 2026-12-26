@@ -13,7 +13,8 @@ import {
  * "Versionsgeschichte neu beginnen" (review 16.12., finding 6 v2): the way out when the version file
  * of an own blueprint cannot be read. The file is never deleted: the repository keeps it aside as
  * `<name>.broken-<day>`; the next look at the versions or the next save starts a new history from
- * the main file as it is. Any own path below `homeace/` names a history, also one made outside
+ * the main file as it is, built from the old history's frozen copies still in HA if there are any
+ * (Fund 118, `own-main-history.ts`). Any own path below `homeace/` names a history, also one made outside
  * HomeAce with other characters (`homeace/My.Blueprint.yaml`, counter-review G11): the history's
  * file name is the path encoded by the repository, never the path itself, and the request's length
  * is bounded (`BlueprintRefQuery`).

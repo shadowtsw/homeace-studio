@@ -34,11 +34,18 @@ defineProps<{
   display: flex;
   align-items: center;
   gap: 9px;
-  height: 32px;
+  height: 30px;
   padding: 0 8px;
   border-radius: var(--radius-sm);
   color: var(--muted);
   cursor: pointer;
+}
+
+/* Same height as a folder row (30 px; the 2 px of air come from the grid gap), 38 px on touch */
+@media (pointer: coarse) {
+  .category-tree__special {
+    height: 38px;
+  }
 }
 
 .category-tree__special :deep(.mdi) {

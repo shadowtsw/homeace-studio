@@ -46,4 +46,5 @@ the token at once.
 
 HomeAce Studio has no database. Its own extras, such as folder colors, favorites, notes and versions,
 live in files in the add-on's config folder (`/addon_configs/<id>_homeace_studio/`), which is part of
-HA backups.
+HA backups. HomeAce Studio Preview keeps its own; switching between the two apps does not take them
+along.

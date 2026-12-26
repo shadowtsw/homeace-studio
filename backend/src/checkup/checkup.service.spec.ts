@@ -275,6 +275,23 @@ describe("olderVersionsOf", () => {
     ]);
   });
 
+  it("leaves another app's copy out (Fund 118): nothing here moves it on", async () => {
+    const asked: string[] = [];
+    const older = await olderVersionsOf(
+      {
+        automation: new Map([["homeace/bad_v2.yaml", { ...mark(2), isForeign: true as const }]]),
+        script: new Map(),
+      },
+      ({ path }) => {
+        asked.push(path);
+        return Promise.resolve(["automation.preview"]);
+      },
+    );
+
+    expect(asked).toEqual([]);
+    expect(older.size).toBe(0);
+  });
+
   it("leaves a copy out whose users cannot be read", async () => {
     const older = await olderVersionsOf(
       { automation: new Map([["homeace/bad_v1.yaml", mark(1)]]), script: new Map() },

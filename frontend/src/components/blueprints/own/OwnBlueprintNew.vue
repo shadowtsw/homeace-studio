@@ -190,16 +190,16 @@ const blockedBy = useOwnBlocked(current, nameCheck);
 // Another automation: nothing stays marked
 watch(
   () => current.value?.from.entityId,
-  () => {
-    marked.value = null;
-  },
+  () => (marked.value = null),
 );
 
 async function save(): Promise<void> {
   const draft = current.value;
   if (!draft || !required.check() || !(await allowsSave())) return;
   try {
+    const name = draft.recipe.name.trim();
     await own.save(draft, { note: isInHa.value ? noteText.value : "" });
+    toasts.show({ text: t("blueprints.own.savedToast", { blueprint: name }) });
   } catch (error) {
     toasts.show({
       text: messages.textFor({ error, fallback: t("blueprints.own.saveFailed") }),

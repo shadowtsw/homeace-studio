@@ -104,6 +104,22 @@ describe("useFromBlueprint (Aus Blueprint …)", () => {
     expect(items.filter((item) => item.heading).length).toBe(3);
   });
 
+  it("offers no frozen copy, also one found without a history (Fund 118)", async () => {
+    const { fromBlueprint } = setUp();
+    const blueprints = useBlueprintsStore();
+    const main = "homeace/xiaomi.yaml";
+    const mark = (number: number) => ({ number, latest: 9, mainPath: main, name: "Xiaomi" });
+    const copy = (number: number) =>
+      row(`homeace/xiaomi_v${number}.yaml`, {
+        name: `Xiaomi (Version ${number})`,
+        isOwn: true,
+        version: mark(number),
+      });
+    blueprints.allRows = [row(main, { name: "Xiaomi", isOwn: true, version: mark(9) }), copy(6)];
+    const menu = await openMenu(fromBlueprint, null);
+    expect((menu.current?.items ?? []).map((item) => item.label)).toEqual(["Xiaomi"]);
+  });
+
   it("fills the picked one in with the folder in the card Ort, then shows the detail", async () => {
     const { fromBlueprint, start, showDetail, showBlueprint } = setUp();
     fetchBlueprint.mockResolvedValue(okView as unknown as BlueprintView);

@@ -81,6 +81,14 @@ describe("a place that leaves „Wiederholen, solange“ without a condition (0.
     expect(tileText(wrapper, "bis")).not.toContain(ENDLESS);
   });
 
+  it("the line is a warning with the triangle, but no wrong value: no warning frame (finding 8)", () => {
+    const tile = setup(recipe(), {}).get('[data-tile="solange"]');
+
+    expect(tile.find(".recipe-tile__desc--warn .mdi-alert-outline").exists()).toBe(true);
+    expect(tile.classes()).not.toContain("recipe-tile--wrong");
+    expect(tile.classes()).not.toContain("recipe-tile--missing");
+  });
+
   it("says nothing once a condition is there, by the value or by the default", () => {
     const condition = [{ condition: "state", entity_id: "light.x", state: "on" }];
     expect(tileText(setup(recipe(), { solange: condition }), "solange")).not.toContain(ENDLESS);

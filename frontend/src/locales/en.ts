@@ -2079,6 +2079,7 @@ const en: MessageSchema = {
       },
       saveNew: "Save to HA",
       savedNew: "Blueprint “{blueprint}” saved. “{name}” keeps running as before.",
+      savedToast: "Blueprint “{blueprint}” saved.",
       adopted: "“{name}” now runs from the blueprint.",
       adopt: {
         automation: "Switch the automation to the blueprint …",
@@ -2485,6 +2486,7 @@ const en: MessageSchema = {
     },
     versions: {
       number: "Version {number}",
+      timeUnknown: "Time unknown",
       title: "Versions",
       keepNote: "Versions an automation runs on are always kept; of the others, the last {max}.",
       copyUnused: "Version {number} is no longer used. Its file is still in Home Assistant.",
@@ -2492,7 +2494,7 @@ const en: MessageSchema = {
       restart: "Start version history anew",
       restartTitle: "Start the version history anew?",
       restartText:
-        "The damaged file stays next to it under a new name, nothing is deleted. The blueprint starts with its current state as version 1; HomeAce no longer shows the older versions afterwards. Frozen copies and the automations on them keep running.",
+        "The damaged file stays next to it under a new name, nothing is deleted. The blueprint starts anew with its current state. HomeAce keeps showing older versions that have a file of their own in Home Assistant, the others no longer. The numbers then go on after the highest version kept. Frozen copies and the automations on them keep running.",
       restartConfirm: "Start anew",
       restarted: "Version history started anew. The damaged file is kept next to it.",
       restartedAlready: "Nothing to do: the version history was already started anew.",
@@ -2512,6 +2514,7 @@ const en: MessageSchema = {
       olderGroup: "On older versions",
       moveTo: "Move to version {number} …",
       newerExists: ", version {number} exists",
+      otherInstallation: "another installation",
       filling: "Fill in the missing values for version {number}. Only saving moves the automation.",
       fillingWhy: "For version {number}: {why}. Only saving moves the automation.",
       fillingRefused:
@@ -2536,6 +2539,10 @@ const en: MessageSchema = {
         "Saving drops version {numbers} because all versions together grow too large. Versions an automation runs on stay. | Saving drops versions {numbers} because all versions together grow too large. Versions an automation runs on stay.",
       trimmed:
         "Older versions were dropped because all of them together grew too large. Versions an automation runs on stay.",
+      rebuilt:
+        "This version history was built from the files in Home Assistant. Older versions without a file of their own come from another installation of HomeAce Studio (e.g. the Preview) or from a version history started anew and are not known here.",
+      foreign:
+        "Home Assistant also holds version {numbers} of this blueprint from another installation of HomeAce Studio (e.g. the Preview). It cannot be opened here; the automations on it keep running. | Home Assistant also holds versions {numbers} of this blueprint from another installation of HomeAce Studio (e.g. the Preview). They cannot be opened here; the automations on them keep running.",
       compare: {
         ingredient: "Ingredient",
         optional: "Default {fallback}",

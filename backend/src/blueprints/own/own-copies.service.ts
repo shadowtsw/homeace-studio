@@ -102,10 +102,11 @@ export class OwnCopiesService {
 
   /** The files HA lists, and the main files and frozen copies on record. */
   private async pathsOf(domain: BlueprintDomain) {
-    const [listed, histories] = await Promise.all([
-      this.blueprints.paths(domain),
+    const [summaries, histories] = await Promise.all([
+      this.blueprints.summaries(domain),
       this.histories.list(domain),
     ]);
+    const listed = new Set(summaries.map(({ path }) => path));
     const recorded = new Set<string>();
     for (const history of histories) {
       recorded.add(history.path);

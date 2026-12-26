@@ -24,7 +24,7 @@
             <b>{{ t("blueprints.versions.number", { number: previous.number }) }}</b>
           </template>
           <template v-else>
-            <b>{{ t("blueprints.versions.number", { number }) }}</b> · {{ whenOf(version.at) }}
+            <b>{{ t("blueprints.versions.number", { number }) }}</b> · {{ timeOf(version) }}
           </template>
         </div>
         <div class="version-dialog__right">
@@ -103,6 +103,7 @@ import VersionCompareRows from "@/components/versions/VersionCompareRows.vue";
 import VersionDialogFrame, { type CompareShow } from "@/components/versions/VersionDialogFrame.vue";
 import VersionPicker from "@/components/versions/VersionPicker.vue";
 import { useOwnVersionRecipes } from "@/composables/blueprints/useOwnVersionRecipes";
+import { useOwnVersionTime } from "@/composables/blueprints/useOwnVersionTime";
 import { useVersionLines } from "@/composables/versions/useVersionLines";
 import type { BlueprintDomain } from "@/core/blueprints/import/blueprintFormat";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
@@ -143,7 +144,8 @@ const show = ref<CompareShow>("sideBySide");
 const mode = ref<Mode>("view");
 
 const kind = computed(() => ({ kind: props.target.domain, entityId: "" }));
-const { linesFor, whenOf } = useVersionLines({ entry: kind });
+const { linesFor } = useVersionLines({ entry: kind });
+const { timeOf } = useOwnVersionTime();
 
 const index = computed(() => props.view.versions.findIndex((item) => item.number === props.number));
 const blank: OwnVersionRow = {
@@ -228,10 +230,8 @@ const pickerVersions = computed<Version[]>(() =>
     config: {},
   })),
 );
-function labelOf(item: Pick<Version, "at" | "name">): string {
-  const number = (item as Version).id;
-  return t("blueprints.versions.number", { number });
-}
+const labelOf = (item: Pick<Version, "at" | "name">) =>
+  t("blueprints.versions.number", { number: (item as Version).id });
 
 const title = computed(() =>
   mode.value === "prev"
@@ -239,7 +239,7 @@ const title = computed(() =>
     : t("blueprints.versions.number", { number: props.number }),
 );
 const subtitle = computed(() =>
-  [props.name, whenOf(version.value.at), version.value.user?.name, version.value.note]
+  [props.name, timeOf(version.value), version.value.user?.name, version.value.note]
     .filter((part) => part)
     .join(" · "),
 );
