@@ -31,7 +31,7 @@ const es: MessageSchema = {
     release:
       "Todo lo que usas aquí llega tal cual a la versión publicada. La vista previa solo recibe correcciones y ajustes visuales.",
     storage:
-      "Lo que cambies en automatizaciones, scripts, escenas y ayudantes va directamente a Home Assistant y vale en todas partes. Los favoritos, las notas y los colores de carpetas los guarda la vista previa por separado de la aplicación normal.",
+      "Lo que cambies en automatizaciones, scripts, escenas y ayudantes va directamente a Home Assistant y vale en todas partes. Los favoritos, las notas, los colores de carpetas y el historial de versiones de automatizaciones, scripts, escenas y blueprints los guarda la vista previa por separado de la aplicación normal.",
     feedback:
       "Si notas algo, coméntalo con “Dar tu opinión”. ¡Muchas gracias y que disfrutes de HomeAce Studio!",
     feedbackHint:

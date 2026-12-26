@@ -27,7 +27,7 @@ export default {
     release:
       "Alles, was du hier nutzt, kommt genau so ins Release. In der Preview gibt es nur noch Fixes und optische Anpassungen.",
     storage:
-      "Was du an Automationen, Skripten, Szenen und Helfern änderst, landet direkt in Home Assistant und gilt überall. Favoriten, Notizen und Ordnerfarben merkt sich die Preview getrennt von der normalen App.",
+      "Was du an Automationen, Skripten, Szenen und Helfern änderst, landet direkt in Home Assistant und gilt überall. Favoriten, Notizen, Ordnerfarben und die Versionsgeschichte von Automationen, Skripten, Szenen und Blueprints merkt sich die Preview getrennt von der normalen App.",
     feedback:
       "Falls dir etwas auffällt, melde es gern über „Feedback geben“. Vielen Dank und viel Spaß mit HomeAce Studio!",
     feedbackHint:
