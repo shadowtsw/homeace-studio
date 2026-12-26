@@ -64,6 +64,11 @@ export type VersionRef = {
   entityId: string;
 };
 
+/** The one key of an entry's versions: kind and storage key, whatever its entity ID is now. */
+export function versionKeyOf({ kind, key }: Pick<VersionRef, "kind" | "key">): string {
+  return `${kind}:${key}`;
+}
+
 /** What `VersionsService.recordSaved` takes. */
 export type RecordSavedOptions = {
   entityId: string;

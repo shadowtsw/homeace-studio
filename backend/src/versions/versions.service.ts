@@ -31,6 +31,7 @@ import {
   addVersion,
   applyRenames,
   closeOpenVersion,
+  entryNameOf,
   isOpen,
   nameVersion,
   sameConfig,
@@ -52,6 +53,7 @@ import {
 import {
   VERSION_KIND,
   VERSION_SOURCE,
+  versionKeyOf,
   type DeletedWhere,
   type EntityRename,
   type RecordSavedOptions,
@@ -156,9 +158,10 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
       const ref = await this.target.resolveRef(entityId);
       if (!ref) return false;
 
-      this.grace.start(ref);
+      const write = this.grace.start(ref);
       const stored = await this.target.loadStoredConfig(ref);
       if (!stored) return false;
+      this.grace.keepSaved({ ref, write, saved: stored });
 
       await this.versions.update({
         ref,
@@ -187,7 +190,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
    */
   async writeAsOwn({ entityId, write }: { entityId: string; write: () => Promise<void> }) {
     const ref = await this.target.resolveRef(entityId);
-    return ref ? this.grace.during(ref, write) : write();
+    await (ref ? this.grace.during(ref, write) : write());
   }
 
   /**
@@ -351,8 +354,10 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     const before = await this.target.loadStoredConfig(ref);
     if (before) await this.keepLatest({ ref, config: before });
 
-    await this.grace.during(ref, () => this.target.saveStoredConfig({ ref, config: toSave }));
+    const save = () => this.target.saveStoredConfig({ ref, config: toSave });
+    const write = await this.grace.during(ref, save);
     const savedConfig = (await this.target.loadStoredConfig(ref)) ?? toSave;
+    this.grace.keepSaved({ ref, write, saved: savedConfig });
 
     const history = await this.versions.update({
       ref,
@@ -394,9 +399,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     }, RELOAD_SETTLE_MS);
   }
 
-  private async runCompare(
-    source: typeof VERSION_SOURCE.outside | typeof VERSION_SOURCE.offline,
-  ): Promise<void> {
+  private async runCompare(source: CompareSource): Promise<void> {
     try {
       const since = await this.versions.readLastSeen();
       const refs = await this.target.listRefs();
@@ -432,13 +435,12 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     since,
   }: {
     ref: VersionRef;
-    source: typeof VERSION_SOURCE.outside | typeof VERSION_SOURCE.offline;
+    source: CompareSource;
     since: string | null;
   }): Promise<boolean> {
-    if (this.grace.isActive(ref)) return false;
-
+    const mark = this.grace.mark();
     const config = await this.target.loadStoredConfig(ref);
-    if (!config) return false;
+    if (!config || this.grace.covers(ref, config)) return false;
 
     const stored = await this.versions.read(ref);
     const newest = stored?.versions.at(-1);
@@ -456,14 +458,18 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     await this.versions.update({
       ref,
       change: (history) =>
-        addVersion({
-          history: withRef({ history, ref }),
-          config,
-          source: firstSource,
-          now: this.now(),
-          newId: randomUUID,
-          since: offlineSince ?? undefined,
-        }),
+        // HomeAce wrote since HA was read: that read may be the state it replaced (Fund 5); one no
+        // version holds yet stays (Session 247 Fund 1)
+        this.grace.dropsRead({ ref, mark, read: config, versions: history.versions })
+          ? history
+          : addVersion({
+              history: withRef({ history, ref }),
+              config,
+              source: firstSource,
+              now: this.now(),
+              newId: randomUUID,
+              since: offlineSince ?? undefined,
+            }),
     });
     return !isFirst;
   }
@@ -502,7 +508,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
       await this.versions.update({
         ref,
         change: (history) => {
-          const name = nameOf(history.versions.at(-1)?.config) ?? ref.entityId;
+          const name = entryNameOf(history.versions.at(-1)?.config) ?? ref.entityId;
           const deleted = { at: new Date(this.now()).toISOString(), where, name };
           return { ...closeOpenVersion(history), deleted };
         },
@@ -561,9 +567,12 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     const ref = history.ref;
     const config = ref.kind === VERSION_KIND.script ? last.config : { ...last.config, id: ref.key };
     const refusal = await this.guard.forTrash({ kind: ref.kind, config });
-    await this.grace.during(ref, () => this.target.saveStoredConfig({ ref, config }));
+    const write = await this.grace.during(ref, () => this.target.saveStoredConfig({ ref, config }));
     const entityId = (await this.target.waitForEntityId(ref)) ?? ref.entityId;
     const restoredRef = { ...ref, entityId };
+    // Only narrows the grace (Fund 4); unread, it skips every reload for 15 s as before
+    const saved = await this.target.loadStoredConfig(restoredRef).catch(() => null);
+    if (saved) this.grace.keepSaved({ ref, write, saved });
 
     await this.versions.update({
       ref: restoredRef,
@@ -598,8 +607,8 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
 
   /** Histories of entries HA no longer lists (deleted ones, or ones HA did not report). */
   private async missingHistories(refs: readonly VersionRef[]): Promise<VersionHistory[]> {
-    const known = new Set(refs.map(refId));
-    const missing = (await this.versions.listKeys()).filter((key) => !known.has(refId(key)));
+    const known = new Set(refs.map(versionKeyOf));
+    const missing = (await this.versions.listKeys()).filter((key) => !known.has(versionKeyOf(key)));
     // A broken file only costs its own entry, not the whole trash or the compare.
     const histories = await Promise.all(
       missing.map((key) =>
@@ -664,14 +673,4 @@ function withRef({ history, ref }: { history: VersionHistory; ref: VersionRef })
   const current: VersionHistory = { ...history, ref };
   delete current.deleted;
   return current;
-}
-
-function refId(ref: Pick<VersionRef, "kind" | "key">): string {
-  return `${ref.kind}:${ref.key}`;
-}
-
-/** The name a config gives its entry: `alias` (automations, scripts) or `name` (scenes). */
-function nameOf(config: Record<string, unknown> | undefined): string | null {
-  const name = config?.alias ?? config?.name;
-  return typeof name === "string" && name !== "" ? name : null;
 }

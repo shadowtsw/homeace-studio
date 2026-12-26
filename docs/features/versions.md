@@ -18,14 +18,28 @@ every save and deletes for good), so HomeAce Studio keeps the versions itself. T
   off, found by the compare on start; `since` = the last compare), `restore` (brought back; `fromTrash`
   when the whole entry came back). `ai` is reserved.
 - **Open version:** saves in HomeAce within 10 minutes (`OPEN_VERSION_MS`) join one version; any other
-  source closes it. For 15 s after an own save a reload never counts as outside
-  (`versions/own-save-grace.ts`, the one place for it). Only a write starts that grace: one HA
-  refuses (a number it would round, a config it does not take) ends it again, unless another write
-  started a newer one meanwhile, and keeping the version before a write is no save (`keepCurrent`),
-  so a refused write never hides a change from outside that follows (0.17.3, Session 217, probe
-  `5-writers`). Writes in several steps run under the grace from the first step on
-  (`writeAsOwn`): moving onto a blueprint saves three times (`editor/blueprint-rebuild.ts`), and a
-  compare in between would keep a step as `outside` (Session 218 Fund 2).
+  source closes it.
+- **Grace of an own save** (`versions/own-save-grace.ts`, the one place for it): for 15 s after an
+  own save a reload that shows what HomeAce wrote never counts as outside. Once HomeAce read back
+  what HA stores after the write (`recordSaved`, bringing a version back, bringing an entry back
+  from the trash: `keepSaved`), only that config is skipped: someone changes the brightness of
+  "Flur Licht" in HA's editor 5 s after the save in HomeAce, and that is a version `outside`, which
+  closes the open version, so the next save in HomeAce never takes it in as its own (0.18, Session
+  218 Fund 4, Session 247 Fund 2). While a write is still going on, or when nothing was read back
+  (`writeAsOwn` until the caller's `recordSaved`, a read-back that failed), every reload is skipped
+  as before. A compare that read HA before an own write started drops what it read when a version
+  holds that config already (`mark`, `dropsRead`): that is the state the write replaced, and as the
+  newest version it would stand after the save as `outside` until the next compare added the saved
+  state once more (Fund 5). A read no version holds stays as `outside`, even in that odd order: not
+  every writer keeps the state before ("Werte ändern" of a blueprint automation, the battery
+  notification), and one version too many beats a lost one (Session 247 Fund 1).
+  Only a write starts that grace: one HA refuses (a number it would round, a config it does not
+  take) ends it again, unless another write started a newer one meanwhile, and keeping the version
+  before a write is no save (`keepCurrent`), so a refused write never hides a change from outside
+  that follows (0.17.3, Session 217, probe `5-writers`). Writes in several steps run under the grace
+  from the first step on (`writeAsOwn`): moving onto a blueprint saves three times
+  (`editor/blueprint-rebuild.ts`), and a compare in between would keep a step as `outside`
+  (Session 218 Fund 2).
 - **The version before a write the user did not edit:** where HomeAce writes an entry on its own (the
   name of a rename, "Angleichen", "Alle angleichen"; moving a flow onto a blueprint version; "Die
   letzten 20 merken" in the run history, `TracesService.keepRuns`; the new entity ID of "Verweise

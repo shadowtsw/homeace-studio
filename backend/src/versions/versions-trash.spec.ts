@@ -99,6 +99,29 @@ describe("VersionsService trash", () => {
     expect(view.versions.at(-1)).toMatchObject({ source: VERSION_SOURCE.restore, fromTrash: true });
   });
 
+  // Session 247 Fund 2: the grace after bringing back covers only what HA stores (Session 218 Fund 4)
+  it("a change in HA's editor right after bringing an entry back is outside", async () => {
+    const { service, ha, clock } = setup();
+    await service.list(COFFEE.entityId);
+    const ref = await service.prepareDelete(COFFEE.entityId);
+    ha.remove(COFFEE);
+    if (ref) await service.markDeleted({ ref, where: "homeace" });
+
+    clock.now = T0 + DAY_MS;
+    await service.restoreFromTrash({ kind: "automation", key: "1800" });
+    clock.now += 5_000;
+    ha.configs.set(COFFEE.key, { id: "1800", alias: "Kaffeemaschine früh", actions: [] });
+    await service.compareAll(VERSION_SOURCE.outside);
+
+    const view = await service.list(COFFEE.entityId);
+    expect(view.versions.map((version) => version.source)).toEqual([
+      VERSION_SOURCE.base,
+      VERSION_SOURCE.restore,
+      VERSION_SOURCE.outside,
+    ]);
+    expect(view.versions.at(-1)?.config.alias).toBe("Kaffeemaschine früh");
+  });
+
   it("brings an entry back even when the restore guard would hold it back, with why (Fund 80)", async () => {
     const { service, ha, guard } = setup();
     await service.list(COFFEE.entityId);
