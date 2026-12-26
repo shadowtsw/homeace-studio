@@ -71,6 +71,8 @@ export const MESSAGE_ID = {
   entryIdCircle: "ENTRY_ID_CIRCLE",
   entryAreaNeedsName: "ENTRY_AREA_NEEDS_NAME",
   entryAreaNeedsNameRestSaved: "ENTRY_AREA_NEEDS_NAME_REST_SAVED",
+  /** A name with a control character or half a character pair (400, IsPlainName). */
+  entryNameCharacters: "ENTRY_NAME_CHARACTERS",
   entryUpdateRefused: "ENTRY_UPDATE_REFUSED",
   entityNotFound: "ENTITY_NOT_FOUND",
   /** An entity ID in the address that HA could not have (400, EntityIdPipe); repeats no value. */
@@ -109,7 +111,7 @@ export const MESSAGE_ID = {
   labelDeleted: "LABEL_DELETED",
   labelNameTaken: "LABEL_NAME_TAKEN",
   labelNotFound: "LABEL_NOT_FOUND",
-  /** A list of more labels than LABELS_MAX in one request (400, params `max`). */
+  /** More labels on one entry than LABELS_MAX and than it has in HA now (400, params `max`). */
   tooManyLabels: "TOO_MANY_LABELS",
 
   // Folders (empty folders of the tree)

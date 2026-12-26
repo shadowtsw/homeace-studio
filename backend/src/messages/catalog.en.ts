@@ -52,6 +52,8 @@ export const CATALOG_EN: Catalog = {
     "In Home Assistant, an area of its own needs a name of its own. Give the entry a name, or set the area on the device in Home Assistant.",
   ENTRY_AREA_NEEDS_NAME_REST_SAVED:
     "In Home Assistant, an area of its own needs a name of its own. Give the entry a name, or set the area on the device in Home Assistant. Everything else is saved.",
+  ENTRY_NAME_CHARACTERS:
+    "The name contains a control character, such as a tab, or half a character. Remove it and save again.",
   ENTRY_UPDATE_REFUSED: "Home Assistant did not accept this: {reason}",
   ENTITY_NOT_FOUND: "Home Assistant has no entity {entityId}.",
   ENTITY_ID_MALFORMED:
@@ -97,7 +99,7 @@ export const CATALOG_EN: Catalog = {
   LABEL_DELETED: "Label deleted.",
   LABEL_NAME_TAKEN: "The label “{name}” already exists.",
   LABEL_NOT_FOUND: "Home Assistant does not have this label (any more).",
-  TOO_MANY_LABELS: "At most {max} labels at once. Nothing was applied.",
+  TOO_MANY_LABELS: "At most {max} labels per entry.",
 
   FOLDER_CREATED: "Folder created.",
   FOLDER_DELETED: "Folder removed.",

@@ -51,6 +51,8 @@ export const CATALOG_FR: Catalog = {
     "Dans Home Assistant, une pièce propre exige un nom propre. Donnez un nom à l'élément, ou définissez la pièce sur l'appareil dans Home Assistant.",
   ENTRY_AREA_NEEDS_NAME_REST_SAVED:
     "Dans Home Assistant, une pièce propre exige un nom propre. Donnez un nom à l'élément, ou définissez la pièce sur l'appareil dans Home Assistant. Tout le reste est enregistré.",
+  ENTRY_NAME_CHARACTERS:
+    "Le nom contient un caractère de contrôle, comme une tabulation, ou un demi-caractère. Supprimez-le et enregistrez à nouveau.",
   ENTRY_UPDATE_REFUSED: "Home Assistant ne l'a pas accepté : {reason}",
   ENTITY_NOT_FOUND: "Home Assistant n'a pas d'entité {entityId}.",
   ENTITY_ID_MALFORMED:
@@ -101,7 +103,7 @@ export const CATALOG_FR: Catalog = {
   LABEL_DELETED: "Étiquette supprimée.",
   LABEL_NAME_TAKEN: "L'étiquette « {name} » existe déjà.",
   LABEL_NOT_FOUND: "Home Assistant n'a pas (ou plus) cette étiquette.",
-  TOO_MANY_LABELS: "Au maximum {max} étiquettes à la fois. Rien n'a été appliqué.",
+  TOO_MANY_LABELS: "Au maximum {max} étiquettes par entrée.",
 
   FOLDER_CREATED: "Dossier créé.",
   FOLDER_DELETED: "Dossier supprimé.",

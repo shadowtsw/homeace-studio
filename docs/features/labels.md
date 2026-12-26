@@ -23,6 +23,7 @@ icon, delete). The UI sides are in [../ui/detail.md](../ui/detail.md) (propertie
 | API (create, update, delete, usage) | `backend/src/labels/labels.controller.ts`, `labels.service.ts` |
 | Who uses a label (entries, entities, devices, areas, flows as target) | `backend/src/labels/label-usage.ts` |
 | Limits (name length, icon and colour patterns) | `backend/src/labels/labels.constants.ts` |
+| At most 50 labels per entry (one with more from HA may lose some, never grow) | `core/labels/limits.ts`, backend `labels/max-labels.ts` (`requireLabelsFit`), frontend `composables/labels/useLabelLimit.ts`, the picker's clicks `useLabelPick.ts`, its last line `components/labels/LabelPickerFoot.vue` |
 | HA colour names → CSS, free colour for a new label | `frontend/src/utils/labelColors.ts` |
 | Calls | `frontend/src/services/labelsService.ts` |
 | Busy state, delete in two steps, reload | `frontend/src/stores/labelsStore.ts` |
@@ -42,6 +43,12 @@ icon, delete). The UI sides are in [../ui/detail.md](../ui/detail.md) (propertie
 - **Bulk bar ("Label"):** a tick acts at once on all ticked entries. When all of them carry the label, it
   is removed from all; otherwise it is added to those without it (`toggleOnEntries`). The picker shows
   "on all" as a tick, "on some" as a dash.
+- **At most 50 labels per entry** (0.18.0, owner 27.12.2026): at 50 the picker dims every row that
+  would add a label and "anlegen" (`useLabelPick`, `useBlockedReason`); a click shows "Höchstens 50
+  Labels pro Eintrag." in place of the footer line, so the picker keeps its size. Taking a label away
+  always works, also on one that got more than 50 in HA. In the bulk bar a row is dimmed when one of the
+  ticked entries that lacks the label is full (`addBlockedBy`); one entry's picker (the forms, a new
+  flow) counts its ticked labels by itself. The server checks again (`TOO_MANY_LABELS`).
 
 ## Picker placement
 

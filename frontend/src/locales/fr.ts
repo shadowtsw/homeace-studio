@@ -1662,6 +1662,7 @@ const fr: MessageSchema = {
     emptyList: "Pas encore d'étiquettes",
     footer:
       "Les étiquettes valent pour tout Home Assistant, aussi pour les appareils et les pièces.",
+    full: "Au maximum {max} étiquettes par entrée.",
     edit: "Modifier « {name} »",
     add: "Étiquette",
     remove: "Retirer « {name} »",

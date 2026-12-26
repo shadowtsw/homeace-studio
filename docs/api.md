@@ -92,7 +92,18 @@ repeats no value, and never reaches a service, a file name or HA. The rule is co
 lowercase letters, digits and `_` on both sides of one dot, at most 255 characters (HA's
 `MAX_LENGTH_STATE_ENTITY_ID`). It is wider than
 `ENTITY_ID` on purpose, since HA lets a domain start with a digit: a real ID is never refused. A unit
-test (`entity-id.pipe.spec.ts`) fails for a new route without the pipe.
+test (`entity-id.pipe.spec.ts`) reads every `@Param(…)` and every `:name` in a route path of every
+controller (0.18.0, Session 255): an `entityId` (and the scene `deviceId`) must go through the pipe, as a
+class, as `new EntityIdPipe()` or among several pipes; every other path parameter (`:areaId`,
+`:labelId`, `:planId` …) must be listed there with what checks it instead, and `@Param()` without a name
+is refused. A new route without the pipe or with an ID under a new name fails the test.
+
+Entity IDs in a request **body** follow the same rule with `@IsPossibleEntityId()`
+(`common/pipes/is-possible-entity-id.ts`): `POST /api/entity-sorting/moves` and `/undo`,
+`POST /api/scenes/:entityId/restore`, `POST /api/blueprints/flows/running` and `stayOn` of
+`PUT /api/blueprints/own`; anything else is `400 VALIDATION_FAILED` with the field. Text from outside in
+a log line (folder names, an AI plan's title and client, an entity ID of a failed move) is quoted with
+`logText` (`common/utils/log-text.ts`), so a line break cannot start a line of its own.
 
 ## GET /api/entries
 
@@ -159,7 +170,9 @@ Changes what HA keeps in its entity registry. Every field is optional; missing o
   reloads it like after any save there. Left as it is: flows and scenes from other YAML files, a flow
   with a number HomeAce could only save rounded, config-entry helpers (group, template,
   "Schalter als …": HA keeps no other name for them). A blank name leaves the config alone. Refused
-  there, nothing is changed.
+  there, nothing is changed. A name with a control character (a tab, a line break, an escape) or half a
+  character pair is refused before anything is written: `400 ENTRY_NAME_CHARACTERS` ("Der Name enthält
+  ein Steuerzeichen …", `IsPlainName` in `common/pipes/is-plain-name.ts`, 0.18.0).
 - `isDisabled: false` on an automation or script that was disabled sets it up at once (0.17.3,
   Fund 112): HA does that only when it reloads, until then the entity is "unavailable" and
   `automation/config` / `script/config` do not know it. After the registry write HomeAce calls
@@ -185,8 +198,13 @@ Changes what HA keeps in its entity registry. Every field is optional; missing o
   a disabled entity, so it has no state until it is enabled again.
 - `areaId` (`null` for none) and `labelIds` follow the rules of plain entities (0.18.0): an ID of HA's
   registry (`REGISTRY_ID` in `entities/dto/entity.dto.ts`, lowercase words or a ULID, at most 128
-  characters), else `400 VALIDATION_FAILED`; at most 50 labels (`LABELS_MAX`), else `400 TOO_MANY_LABELS`
-  with `params.max` ("Höchstens 50 Labels auf einmal. …"). HA writes label IDs without checking them.
+  characters), else `400 VALIDATION_FAILED`. HA writes label IDs without checking them. At most 50
+  labels per entry (`LABELS_MAX`, core `labels/limits.ts`), or not more than it has in HA now (read from
+  HA, never from the request): one that got 60 in HA can lose labels here but never gain one (owner
+  27.12.2026). Else `400 TOO_MANY_LABELS` with `params.max` ("Höchstens 50 Labels pro Eintrag."),
+  checked before anything is written (`requireLabelsFit` in `labels/max-labels.ts`); the request itself
+  carries at most 1,000 label IDs (`LABEL_LIST_REQUEST_MAX`). The label picker dims adding at 50 and
+  says the same before the click (`useLabelLimit`).
 - `404 AREA_NOT_FOUND` for an area HA does not have (nothing is saved). An area of its own needs a name of
   its own in HA 2026.11 and newer: `400 ENTRY_AREA_NEEDS_NAME`, or `400 ENTRY_AREA_NEEDS_NAME_REST_SAVED`
   when the other changes went through without the refused one (a new area, or the name taken away while an
@@ -528,8 +546,10 @@ of a lock or an alarm panel.
   flowSetUp }`, message `ENTRY_UPDATED`. `flowSetUp` is `"done"` / `"doneAll"` / `"pending"` after an
   automation or script was enabled here (the same set-up as `PATCH /api/entries/:entityId`,
   `entities/entity-enabling.ts`), else `null`; a result of `POST /api/entities/bulk` carries it the same
-  way. More than 50 `labelIds` (here, and `addLabelIds` / `removeLabelIds` of the bulk change, and a new
-  flow's from a blueprint): `400 TOO_MANY_LABELS` with `params.max`. `deviceClass` only from
+  way. Labels follow the rule of `PATCH /api/entries/:entityId`: at most 50 per entity, or not more than
+  it has in HA now, else `400 TOO_MANY_LABELS` with `params.max`. The bulk change checks the list each
+  entity would have after `addLabelIds` / `removeLabelIds` on its own: a full one gets that result,
+  the others are changed. A new flow from a blueprint takes at most 50. `deviceClass` only from
   `deviceClassChoices` (HA's groups: a door can become a
   window, not a smoke detector). A new entity ID goes through `POST /api/entries/:entityId/rename`.
 - `PATCH /api/entities/:entityId/display` with `{ unit, precision }`: the unit only from `unitChoices`
@@ -1086,7 +1106,8 @@ The tool computes its proposals in the browser; the backend serves the data and 
 - `POST /moves` `{ runId, moves: [{ entityId, categoryPath }] }` (at most 100) moves one batch and
   answers per entity `[{ entityId, status, from }]` with `status` `moved`, `unchanged`, `notInRegistry`
   or `failed` (`ENTITY_SORTING_MOVED`). A new `runId` starts a new last run; batches with the same one
-  add to it.
+  add to it. Each `entityId` (here and in `/undo`) must be an entity ID HA can have
+  (`@IsPossibleEntityId`, 0.18.0), else `400 VALIDATION_FAILED`.
 - `POST /undo` `{ runId, entityIds }` (at most 100) moves them back to `from`; an entity whose folder
   changed since the run is left alone (`changed`). Done ones leave the run, an empty run is gone
   (`ENTITY_SORTING_UNDONE`). A `runId` that is not the last run: 404 `ENTITY_SORTING_RUN_NOT_FOUND`.
@@ -1483,6 +1504,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 - `POST /api/blueprints/flows` `{ domain, path, name, icon?, categoryPath?, areaId?, labelIds?, values,
   isOn? }` makes an automation or script from an installed blueprint (`FLOW_CREATED`, 201) →
   `{ entityId, warnings, isPlaced, isLeftOn }` (`isPlaced`: icon, area and labels were set).
+  `areaId` and `labelIds` are IDs of HA's registry as for `PATCH /api/entries/:entityId` (`REGISTRY_ID`,
+  else `400 VALIDATION_FAILED`, 0.18.0), at most 50 labels (`400 TOO_MANY_LABELS`).
   `isOn: false` ("Gleich einschalten" off) switches a new automation off in the same request, like a
   duplicate; scripts ignore it. `isLeftOn`: HA did not switch it off, it runs. `values`: input key → value; only the blueprint's inputs, plain JSON, no `!input` key,
   at most 20 deep and 5,000 parts (`400 BLUEPRINT_VALUES_INVALID`, `params.input` and one problem

@@ -51,6 +51,8 @@ export const CATALOG_DE: Catalog = {
     "Ein eigener Bereich geht in Home Assistant nur mit einem eigenen Namen. Gib dem Eintrag einen Namen, oder setz den Bereich in Home Assistant am Gerät.",
   ENTRY_AREA_NEEDS_NAME_REST_SAVED:
     "Ein eigener Bereich geht in Home Assistant nur mit einem eigenen Namen. Gib dem Eintrag einen Namen, oder setz den Bereich in Home Assistant am Gerät. Alles andere ist gespeichert.",
+  ENTRY_NAME_CHARACTERS:
+    "Der Name enthält ein Steuerzeichen, etwa einen Tabulator, oder ein halbes Zeichen. Entferne es und speichere noch einmal.",
   ENTRY_UPDATE_REFUSED: "Home Assistant hat das nicht angenommen: {reason}",
   ENTITY_NOT_FOUND: "Die Entität {entityId} gibt es in Home Assistant nicht.",
   ENTITY_ID_MALFORMED:
@@ -101,7 +103,7 @@ export const CATALOG_DE: Catalog = {
   LABEL_DELETED: "Label gelöscht.",
   LABEL_NAME_TAKEN: "Das Label „{name}“ gibt es schon.",
   LABEL_NOT_FOUND: "Dieses Label gibt es in Home Assistant nicht (mehr).",
-  TOO_MANY_LABELS: "Höchstens {max} Labels auf einmal. Nichts wurde übernommen.",
+  TOO_MANY_LABELS: "Höchstens {max} Labels pro Eintrag.",
 
   FOLDER_CREATED: "Ordner angelegt.",
   FOLDER_DELETED: "Ordner entfernt.",

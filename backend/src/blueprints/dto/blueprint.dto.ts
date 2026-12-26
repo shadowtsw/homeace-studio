@@ -15,9 +15,11 @@ import {
 } from "class-validator";
 
 import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants";
+import { IsPossibleEntityId } from "../../common/pipes/is-possible-entity-id";
 import { IsWellFormedText } from "../../common/pipes/is-well-formed-text";
 import type { BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
 import { FLOW_NAME_MAX_LENGTH } from "../../editor/editor.constants";
+import { REGISTRY_ID } from "../../entities/dto/entity.dto";
 import { ICON_MAX_LENGTH } from "../../helpers/helpers.constants";
 import { MaxLabels } from "../../labels/max-labels";
 import {
@@ -56,8 +58,6 @@ export class YamlValueDto {
   @IsWellFormedText()
   text!: string;
 }
-
-const ID_MAX_LENGTH = 100;
 
 /** Values of a blueprint flow: input key → value. Checked by `cleanValues` and `buildForm`. */
 export class BlueprintValuesDto {
@@ -103,16 +103,18 @@ export class CreateFromBlueprintDto extends BlueprintValuesDto {
   @MaxLength(ICON_MAX_LENGTH)
   icon?: string | null;
 
+  /** An ID of HA's registry, as for `PATCH /api/entries/:entityId` (UpdateEntryDto). */
   @IsOptional()
   @IsString()
-  @MaxLength(ID_MAX_LENGTH)
+  @Matches(REGISTRY_ID)
   areaId?: string | null;
 
+  /** IDs of HA's registry; HA writes label IDs without checking them. Something new: at most 50. */
   @IsOptional()
   @IsArray()
   @MaxLabels()
   @IsString({ each: true })
-  @MaxLength(ID_MAX_LENGTH, { each: true })
+  @Matches(REGISTRY_ID, { each: true })
   labelIds?: string[];
 
   /** "Gleich einschalten": false switches a new automation off in the same request (not scripts). */
@@ -206,6 +208,7 @@ export class UpdateOwnBlueprintDto extends OwnPlanDto {
   @ArrayMaxSize(STAY_ON_MAX)
   @IsString({ each: true })
   @MaxLength(ENTITY_ID_MAX_LENGTH, { each: true })
+  @IsPossibleEntityId({ each: true })
   stayOn!: string[];
 
   /** The UI language, for the texts of a frozen copy. */
@@ -223,6 +226,7 @@ export class RunningFlowsDto {
   @ArrayMaxSize(RUNNING_MAX)
   @IsString({ each: true })
   @MaxLength(ENTITY_ID_MAX_LENGTH, { each: true })
+  @IsPossibleEntityId({ each: true })
   entityIds!: string[];
 }
 

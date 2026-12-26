@@ -51,6 +51,8 @@ export const CATALOG_RU: Catalog = {
     "В Home Assistant своё пространство возможно только со своим названием. Дайте записи название или задайте пространство у устройства в Home Assistant.",
   ENTRY_AREA_NEEDS_NAME_REST_SAVED:
     "В Home Assistant своё пространство возможно только со своим названием. Дайте записи название или задайте пространство у устройства в Home Assistant. Остальное сохранено.",
+  ENTRY_NAME_CHARACTERS:
+    "Название содержит управляющий символ, например табуляцию, или половину символа. Удалите его и сохраните ещё раз.",
   ENTRY_UPDATE_REFUSED: "Home Assistant не принял это: {reason}",
   ENTITY_NOT_FOUND: "В Home Assistant нет объекта {entityId}.",
   ENTITY_ID_MALFORMED:
@@ -101,7 +103,7 @@ export const CATALOG_RU: Catalog = {
   LABEL_DELETED: "Метка удалена.",
   LABEL_NAME_TAKEN: "Метка «{name}» уже существует.",
   LABEL_NOT_FOUND: "В Home Assistant нет (больше) такой метки.",
-  TOO_MANY_LABELS: "Не более {max} меток за раз. Ничего не применено.",
+  TOO_MANY_LABELS: "Не более {max} меток на запись.",
 
   FOLDER_CREATED: "Папка создана.",
   FOLDER_DELETED: "Папка удалена.",

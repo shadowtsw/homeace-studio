@@ -1641,6 +1641,7 @@ const es: MessageSchema = {
     createSub: "y asignarla enseguida",
     emptyList: "Todavía no hay etiquetas",
     footer: "Las etiquetas valen para todo Home Assistant, también para dispositivos y áreas.",
+    full: "Como máximo {max} etiquetas por entrada.",
     edit: "Editar “{name}”",
     add: "Etiqueta",
     remove: "Quitar “{name}”",

@@ -34,6 +34,10 @@ Home Assistant:
 - `scenes/`: the most devices HomeAce Studio saves in one scene (`limits.ts`): the backend refuses more,
   the editor says it before the click (0.18.0).
 
+- `labels/`: the most labels HomeAce Studio gives one entry or entity (`limits.ts`, 0.18.0): an entry
+  with more from HA may lose labels but never grow; the backend refuses, the label picker says it
+  before the click.
+
 - `schedules/`: the schedule helper (0.17): HA's week format, times, the editor's blocks in seconds of the
   week (over midnight, joined and split like HA stores them) and the check of a week HA would refuse.
 

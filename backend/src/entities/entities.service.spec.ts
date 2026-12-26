@@ -32,6 +32,24 @@ function setup() {
   return { ha, overlay, service: new EntitiesService(ha, overlay, flowSetUpStub()) };
 }
 
+const labelIds = (count: number) => Array.from({ length: count }, (_, index) => `label_${index}`);
+
+/** A home with 61 more labels; the entities named carry the first `count` of them. */
+function setupWithLabels(countOf: Record<string, number>) {
+  const home = createDemoHome();
+  home.entities.push(...EXTRA);
+  home.labels.push(
+    ...labelIds(61).map((label_id) => ({ label_id, name: label_id, icon: null, color: null })),
+  );
+  for (const entity of home.entities) {
+    const count = countOf[entity.entityId];
+    if (count !== undefined) entity.labels = labelIds(count);
+  }
+  const ha = new DemoHaConnectionService(new FakeHa(home));
+
+  return { ha, service: new EntitiesService(ha, new MemoryOverlayRepository({}), flowSetUpStub()) };
+}
+
 async function registryEntry(ha: HaConnectionService, entityId: string) {
   return ha.call<HaEntityRegistryEntry>({
     type: HA_COMMAND.entityRegistryGet,
@@ -109,6 +127,21 @@ describe("EntitiesService", () => {
         hidden_by: "user",
         aliases: [null, "PV"],
       });
+    });
+
+    it("at most 50 labels; one with 60 from HA may lose one but not gain one", async () => {
+      const { ha, service } = setupWithLabels({ [SOLAR]: 60, [DOOR]: 50 });
+
+      await expect(
+        service.update({ entityId: SOLAR, changes: { labelIds: labelIds(61) } }),
+      ).rejects.toMatchObject({ response: { message: "TOO_MANY_LABELS", params: { max: 50 } } });
+      await expect(
+        service.update({ entityId: DOOR, changes: { labelIds: labelIds(51) } }),
+      ).rejects.toMatchObject({ response: { message: "TOO_MANY_LABELS" } });
+      expect((await registryEntry(ha, SOLAR)).labels).toHaveLength(60);
+
+      await service.update({ entityId: SOLAR, changes: { labelIds: labelIds(59) } });
+      expect((await registryEntry(ha, SOLAR)).labels).toEqual(labelIds(59));
     });
 
     it("refuses an area of its own without a name of its own, and keeps the rest", async () => {
@@ -409,6 +442,35 @@ describe("EntitiesService", () => {
       expect(results.every((result) => result.isOk)).toBe(true);
       expect((await registryEntry(ha, SOLAR)).labels).toEqual(["energy"]);
       expect((await registryEntry(ha, DOOR)).labels).toContain("energy");
+    });
+
+    it("at most 50 labels per entity, each on its own; one with more from HA may lose some", async () => {
+      const { ha, service } = setupWithLabels({ [SOLAR]: 60, [DOOR]: 50 });
+
+      const added = await service.updateMany({
+        entityIds: [SOLAR, DOOR, NO_OWN_NAME],
+        changes: { addLabelIds: ["label_60"] },
+      });
+
+      const refusedFor = (entityId: string) => ({
+        entityId,
+        isOk: false,
+        message: "TOO_MANY_LABELS",
+        params: { max: 50 },
+      });
+      expect(added).toEqual([
+        refusedFor(SOLAR),
+        refusedFor(DOOR),
+        { entityId: NO_OWN_NAME, isOk: true },
+      ]);
+      expect((await registryEntry(ha, SOLAR)).labels).toHaveLength(60);
+
+      const removed = await service.updateMany({
+        entityIds: [SOLAR],
+        changes: { removeLabelIds: ["label_0"] },
+      });
+      expect(removed).toEqual([{ entityId: SOLAR, isOk: true }]);
+      expect((await registryEntry(ha, SOLAR)).labels).toHaveLength(59);
     });
 
     it("goes on after a refusal and says why for each", async () => {
