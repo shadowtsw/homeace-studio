@@ -208,7 +208,7 @@ import ConditionalDialog from "./conditional/ConditionalDialog.vue";
 import FillValue from "./fill/FillValue.vue";
 import NewerHaNote from "./import/NewerHaNote.vue";
 import RecipeView from "./recipe/RecipeView.vue";
-import type { TileNote } from "./recipe/RecipeTile.vue";
+import type { TileNote } from "@/types/recipeCard";
 
 /** "Kein Bereich" in the area field (SelectField takes strings). */
 const NONE = "";

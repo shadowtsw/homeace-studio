@@ -6,7 +6,7 @@ import {
   FLOW_FOLDS,
   FLOW_RUN_STATES,
   FLOW_TRIGGER_THINGS,
-} from "@/components/flow/flowEditing";
+} from "@/composables/flow/flowEditing";
 import type { useFlowBlockDrop } from "@/composables/dragDrop/useFlowBlockDrop";
 import type { useFlowDrops } from "@/composables/dragDrop/useFlowDrops";
 import type { DisplayFlow } from "@/types/editor";

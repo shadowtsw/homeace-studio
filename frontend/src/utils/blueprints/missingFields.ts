@@ -1,5 +1,5 @@
 import { valueAt } from "@/core/blueprints/import/tree";
-import type { OwnDraft } from "@/stores/ownBlueprintStore";
+import type { OwnDraft } from "@/types/ownDraft";
 import type { BlockChip, ConfigPath, DisplayBlock, DisplayFlow } from "@/types/editor";
 import { editorForSelector } from "@/utils/flow/valueEditors";
 

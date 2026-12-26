@@ -38,7 +38,7 @@ import {
 import type { UpdatePlan } from "@/types/ownPlan";
 import { FLOW_MODES, type ConfigPath, type FlowChange } from "@/types/editor";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
-import { makeFailedText } from "@/utils/blueprints/makeFailedText";
+import { makeFailedText } from "@/composables/blueprints/makeFailedText";
 import { modeOf } from "@/utils/blueprints/ownChanges";
 import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
 import { FLOW_OP, opOf } from "@/utils/blueprints/flowOps";

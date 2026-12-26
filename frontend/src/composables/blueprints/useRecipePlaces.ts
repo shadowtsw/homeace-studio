@@ -1,7 +1,7 @@
 import { computed, nextTick, onScopeDispose, ref, watch, type ComputedRef, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { RecipeZone } from "@/components/blueprints/recipe/RecipeCard.vue";
+import type { RecipeZone } from "@/types/recipeCard";
 import type { TileWindow } from "@/composables/blueprints/useTileWindow";
 import {
   DRAG_KIND,
@@ -26,7 +26,7 @@ import { useContextMenuStore } from "@/stores/contextMenuStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { flashElement } from "@/utils/flash";
-import { placeMenu } from "@/utils/blueprints/placeMenu";
+import { placeMenu } from "@/composables/blueprints/placeMenu";
 import { hasDifferentValues } from "@/utils/blueprints/reopenPlace";
 import { moveByOne, moveToIndex, placeAt, type TileLine } from "@/utils/blueprints/tileOrder";
 import * as placeId from "@/utils/blueprints/placeId";

@@ -6,8 +6,9 @@ import { createI18n } from "vue-i18n";
 
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
+import type { TileNote, TileTone } from "@/types/recipeCard";
 
-import RecipeTile, { type TileNote, type TileTone } from "../RecipeTile.vue";
+import RecipeTile from "../RecipeTile.vue";
 
 const ingredient = {
   key: "motion",

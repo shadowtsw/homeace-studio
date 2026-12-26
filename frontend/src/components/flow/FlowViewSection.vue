@@ -37,12 +37,12 @@
 
 <script setup lang="ts">
 import type { DropSign } from "@/composables/dragDrop/useFlowEntityDrop";
+import { dropClass } from "@/composables/flow/flowEditing";
 import type { FlowSection } from "@/composables/flow/useFlowSections";
 import { dropKey } from "@/utils/flow/dropTargets";
 
 import AddBlockButton from "./AddBlockButton.vue";
 import FlowBlock from "./FlowBlock.vue";
-import { dropClass } from "./flowEditing";
 
 /** One section of a flow ("Wenn", "Und nur wenn", "Dann" or a script's sequence) with its blocks. */
 defineProps<{

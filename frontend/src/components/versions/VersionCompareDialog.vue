@@ -90,11 +90,11 @@ import { useToastStore } from "@/stores/toastStore";
 import { VERSION_LIMITS } from "@/constants/versions";
 import { useVersionsStore } from "@/stores/versionsStore";
 import type { Entry } from "@/types/entry";
-import { alignLines } from "@/utils/versions/compareLines";
+import { alignLines, type CompareShow } from "@/utils/versions/compareLines";
 
 import VersionCompareHead from "./VersionCompareHead.vue";
 import VersionCompareRows from "./VersionCompareRows.vue";
-import VersionDialogFrame, { type CompareShow } from "./VersionDialogFrame.vue";
+import VersionDialogFrame from "./VersionDialogFrame.vue";
 import VersionPicker from "./VersionPicker.vue";
 import VersionRestoreNotes from "./VersionRestoreNotes.vue";
 

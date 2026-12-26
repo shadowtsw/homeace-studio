@@ -55,23 +55,7 @@ import PopoverClose from "@/components/common/PopoverClose.vue";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
 import { useCloseWhenAnchorMoves } from "@/composables/panels/useCloseWhenAnchorMoves";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
-
-/** One line of the menu; a note explains why something is not offered. */
-export type QuickMenuItem = {
-  id: string;
-  label: string;
-  sub?: string;
-  icon?: string;
-  /** Indentation for nested targets (a branch inside "Dann"). */
-  depth?: number;
-  isNote?: boolean;
-  /** A heading above this line: a new group starts here. */
-  heading?: string;
-  /** Shown but not possible now; `sub` says why. */
-  isDisabled?: boolean;
-  /** Deletes something: in the error color. */
-  isDanger?: boolean;
-};
+import type { QuickMenuItem } from "@/types/quickMenu";
 
 const props = defineProps<{
   anchor: HTMLElement;

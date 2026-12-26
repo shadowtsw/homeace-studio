@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computed, defineComponent, h, provide, ref } from "vue";
 import { createI18n } from "vue-i18n";
 
+import { RECIPE_MARKS, type RecipeMarks } from "@/composables/blueprints/recipeMarks";
+import { FLOW_HA_PAGE } from "@/composables/flow/flowEditing";
 import type { BlockExtras } from "@/composables/flow/useFlowPopover";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import de from "@/locales/de";
@@ -13,8 +15,6 @@ import type { EditorCatalog, FlowChange } from "@/types/editor";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
 import { toDisplayFlow } from "@/utils/flow/toDisplayFlow";
 
-import { RECIPE_MARKS, type RecipeMarks } from "../../blueprints/recipe/recipeMarks";
-import { FLOW_HA_PAGE } from "../flowEditing";
 import FlowView from "../FlowView.vue";
 
 vi.mock("@/services/iconPacksService", () => ({ haWindow: vi.fn<() => Window | null>() }));

@@ -50,12 +50,13 @@ import AddBlockButton from "@/components/flow/AddBlockButton.vue";
 import ChipEditorPopover from "@/components/flow/ChipEditorPopover.vue";
 import FlowBlock from "@/components/flow/FlowBlock.vue";
 import FlowInsertLine from "@/components/flow/FlowInsertLine.vue";
+import { RECIPE_MARKS, SLOT_STEPS } from "@/composables/blueprints/recipeMarks";
 import {
   FLOW_EDITING,
   FLOW_EVENT_LINES,
   FLOW_FOLDS,
   FLOW_RUN_STATES,
-} from "@/components/flow/flowEditing";
+} from "@/composables/flow/flowEditing";
 import { useLaneFlow } from "@/composables/blueprints/useLaneFlow";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useFlowBlockDrop } from "@/composables/dragDrop/useFlowBlockDrop";
@@ -73,8 +74,6 @@ import { laneIdPrefix } from "@/utils/blueprints/slotSteps";
 import { selfKindOf } from "@/utils/blueprints/slotTileDrop";
 import { dropKey } from "@/utils/flow/dropTargets";
 import { entityIdsInFlow } from "@/utils/flow/entityIdsInFlow";
-
-import { RECIPE_MARKS, SLOT_STEPS } from "./recipeMarks";
 
 /**
  * The own steps of one place of a blueprint (0.17 point 6, dummy A3/A4): the app's flow editor on

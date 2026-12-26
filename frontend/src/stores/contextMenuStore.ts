@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
-import type { QuickMenuItem } from "@/components/common/QuickMenu.vue";
+import type { QuickMenuItem } from "@/types/quickMenu";
 
 /** What the one context menu shows and does; built per element by `useStudioContextMenu`. */
 export type ContextMenuModel = {

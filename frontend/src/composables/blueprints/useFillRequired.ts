@@ -1,6 +1,6 @@
 import { nextTick, onScopeDispose, watch } from "vue";
 
-import type { TileTone } from "@/components/blueprints/recipe/RecipeTile.vue";
+import type { TileTone } from "@/types/recipeCard";
 import { useRequiredFields, type Focusable } from "@/composables/forms/useRequiredFields";
 import { FIELD_STATE, type FormField } from "@/core/blueprints/form/formModel";
 import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe/recipe";

@@ -23,7 +23,7 @@ import type {
   EntityDisplayChanges,
   EntityProperties,
 } from "@/types/entity";
-import { bulkToast, enabledFlowToast } from "@/utils/entries/enabledToast";
+import { bulkToast, enabledFlowToast } from "@/composables/actions/enabledToast";
 import { chunked } from "@/utils/list";
 
 /** The backend changes at most this many entities per request (docs/api.md → Entities). */

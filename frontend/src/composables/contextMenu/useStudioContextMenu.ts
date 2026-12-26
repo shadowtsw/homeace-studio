@@ -1,7 +1,7 @@
 import { nextTick } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { QuickMenuItem } from "@/components/common/QuickMenu.vue";
+import type { QuickMenuItem } from "@/types/quickMenu";
 import type { useCategoryActions } from "@/composables/actions/useCategoryActions";
 import type { useCreateActions } from "@/composables/actions/useCreateActions";
 import type { useEntityActions } from "@/composables/actions/useEntityActions";
@@ -31,7 +31,7 @@ import {
   canDeleteBlueprint,
   canMakeBlueprintOf,
 } from "@/utils/blueprints/blueprintList";
-import { placeMenu } from "@/utils/blueprints/placeMenu";
+import { placeMenu } from "@/composables/blueprints/placeMenu";
 import { CONTEXT_KIND, parseContextKey } from "@/utils/contextMenu";
 import {
   canDelete,

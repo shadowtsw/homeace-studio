@@ -33,14 +33,14 @@
 import { computed, inject } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { RECIPE_MARKS } from "@/composables/blueprints/recipeMarks";
+import { FLOW_HA_PAGE } from "@/composables/flow/flowEditing";
 import { useKeptTexts } from "@/composables/flow/useKeptTexts";
 import type { DisplayBlock } from "@/types/editor";
 import { deviceHintKey } from "@/utils/flow/deviceHint";
 
-import { RECIPE_MARKS } from "../blueprints/recipe/recipeMarks";
 import EntryHaLink from "../entries/detail/EntryHaLink.vue";
 import EventCheckLine from "./EventCheckLine.vue";
-import { FLOW_HA_PAGE } from "./flowEditing";
 
 const JSON_INDENT = 2;
 

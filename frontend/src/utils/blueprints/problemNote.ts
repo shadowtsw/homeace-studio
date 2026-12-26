@@ -1,5 +1,5 @@
-import type { TileNote } from "@/components/blueprints/recipe/RecipeTile.vue";
 import { VALUE_PROBLEM } from "@/core/blueprints/form/formModel";
+import type { TileNote } from "@/types/recipeCard";
 
 type Translate = (key: string) => string;
 

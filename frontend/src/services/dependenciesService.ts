@@ -1,16 +1,6 @@
+import type { DependencyRole } from "@/constants/dependencies";
+
 import { apiFetch } from "./api";
-
-/** What a flow does with an entity, in display order. */
-export type DependencyRole = "trigger" | "condition" | "action" | "member" | "value" | "call";
-
-export const DEPENDENCY_ROLES: readonly DependencyRole[] = [
-  "trigger",
-  "condition",
-  "action",
-  "member",
-  "value",
-  "call",
-];
 
 /** An automation, script, scene or group that uses an entity. */
 export type DependencyUser = { entityId: string; name: string; roles: DependencyRole[] };

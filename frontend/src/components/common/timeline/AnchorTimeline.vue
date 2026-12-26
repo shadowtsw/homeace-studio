@@ -102,14 +102,13 @@ import { computed, ref } from "vue";
 
 import { useTimelineLabels, type ShownPiece } from "@/composables/timeline/useTimelineLabels";
 import { useTimelinePointer } from "@/composables/timeline/useTimelinePointer";
-
 import type {
   TimelineDropLook,
   TimelineItem,
   TimelinePoint,
   TimelineRow,
   TimelineSign,
-} from "./timelineTypes";
+} from "@/types/timeline";
 
 /**
  * The time line with anchors (new pattern, 0.17.0; docs/ui/layout.md → Consistency): rows with the

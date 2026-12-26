@@ -1,7 +1,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { QuickMenuItem } from "@/components/common/QuickMenu.vue";
+import type { QuickMenuItem } from "@/types/quickMenu";
 import type { BlueprintListRow } from "@/services/blueprintsService";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";

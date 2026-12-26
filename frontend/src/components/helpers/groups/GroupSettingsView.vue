@@ -85,7 +85,7 @@ import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useGroupRequiredFields } from "@/composables/groups/useGroupRequiredFields";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { DETAIL_TAB } from "@/constants/entries";
-import { type GroupSettings } from "@/constants/groupHelpers";
+import type { GroupSettings } from "@/constants/groupHelpers";
 import { ApiError, isChangedInHa } from "@/services/api";
 import { fetchGroup, saveGroup, type GroupView } from "@/services/groupHelpersService";
 import { useEntriesStore } from "@/stores/entriesStore";

@@ -30,6 +30,7 @@ import {
   SCHEDULE_EDIT_SCOPE,
   type ScheduleEditScope,
 } from "@/constants/schedules";
+import type { ScheduleEditorProblem } from "@/types/schedules";
 
 /**
  * The week editor of a schedule (dummy v82, owner 10.12.2026): blocks in seconds of the week, which
@@ -37,33 +38,6 @@ import {
  * extras. Plain state without the DOM, so every rule is tested in useScheduleEditor.spec.ts; the
  * components (ScheduleEditor, AnchorTimeline) only draw it and pass gestures in.
  */
-
-/** Why something did not happen; the components say it in the user's language. */
-export type ScheduleEditorProblem = {
-  code:
-    | "order"
-    | "tooLong"
-    | "overlap"
-    | "startAfterEnd"
-    | "badTime"
-    | "tooManyBlocks"
-    | "noHour"
-    | "dayNotFree"
-    | "extraKey"
-    | "extraReserved"
-    | "extraTaken"
-    | "extraNumber"
-    | "extraText"
-    | "tooManyExtras";
-  /** The block an overlap hits. */
-  hit?: ScheduleBlock;
-  /** The extra concerned. */
-  key?: string;
-  /** The day concerned (0 = Monday). */
-  day?: number;
-  /** "start" / "end": the time field to mark. */
-  field?: "start" | "end";
-};
 
 /** What a press on the time line means. */
 export type ScheduleDragMode = "move" | "start" | "end" | "draw";

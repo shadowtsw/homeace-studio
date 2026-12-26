@@ -17,7 +17,7 @@
 <script setup lang="ts">
 import { computed, inject } from "vue";
 
-import { FLOW_EDITING, FLOW_EVENT_LINES } from "./flowEditing";
+import { FLOW_EDITING, FLOW_EVENT_LINES } from "@/composables/flow/flowEditing";
 
 /**
  * The line under an event trigger of an entity that sends values (0.17.0, Fund 18), and in an

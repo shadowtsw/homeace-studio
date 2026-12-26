@@ -68,6 +68,11 @@ later the dry-run engine and templates) lives once in `core/`, see `core/README.
    build their copy, so core code must pass the stricter rules of both (the backend's type-aware
    ESLint, the frontend's `noUncheckedIndexedAccess`).
 
+The same check keeps two files alike that exist once per side: `frontend/scripts/check-imports.mjs`
+and `backend/scripts/check-imports.mjs` (the import rules, see
+[architecture.md](architecture.md#import-rules)). Each side runs its own copy from its own folder,
+so there is no shared place for them: change both.
+
 ## Data from outside (a file, pasted text, a link)
 
 Security first: check it like a theme import does ([features/themes.md](features/themes.md#import)).

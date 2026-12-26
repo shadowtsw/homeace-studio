@@ -3,7 +3,6 @@ import { readBlueprint } from "../../core/blueprints/import/readBlueprint";
 import { substitute } from "../../core/blueprints/form/substitute";
 import { isRecord, own } from "../../core/blueprints/import/tree";
 import { HaCommandError } from "../../ha/ha-command.error";
-import { DEMO_BLUEPRINTS } from "../demo-blueprints";
 import type { FakeHaData } from "./data";
 import { loadError, showLoaded } from "./loading";
 import { requireBlueprintRoom } from "./limits";
@@ -19,19 +18,6 @@ const BLUEPRINT_ERROR = {
 
 const SUFFIX = ".yaml";
 const RELATED_SUFFIX = "_blueprint";
-
-/** Blueprint files by domain and path, read from the demo's own YAML. */
-export function seedBlueprints(): Map<FlowKind, Map<string, Payload>> {
-  const files = new Map<FlowKind, Map<string, Payload>>([
-    ["automation", new Map()],
-    ["script", new Map()],
-  ]);
-  for (const { domain, path, yaml } of DEMO_BLUEPRINTS) {
-    const read = readHaYaml(yaml);
-    if (read.isOk && isRecord(read.tree)) files.get(domain)?.set(path, read.tree);
-  }
-  return files;
-}
 
 function filesOf(ha: FakeHaData, payload: Payload): Map<string, Payload> {
   const kind = flowKindOf(payload.domain);

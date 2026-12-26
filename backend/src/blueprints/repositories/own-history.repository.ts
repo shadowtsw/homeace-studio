@@ -51,6 +51,3 @@ export interface OwnHistoryRepository {
    */
   putAside(options: PutAsideOptions): Promise<string | null>;
 }
-
-export { FileOwnHistoryRepository } from "./file-own-history.repository";
-export { MemoryOwnHistoryRepository } from "./memory-own-history.repository";

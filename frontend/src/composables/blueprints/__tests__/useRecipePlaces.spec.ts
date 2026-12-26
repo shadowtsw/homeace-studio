@@ -9,7 +9,7 @@ import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
 import type { OwnDraft } from "@/stores/ownBlueprintStore";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
-import { placeMenu } from "@/utils/blueprints/placeMenu";
+import { placeMenu } from "@/composables/blueprints/placeMenu";
 
 import {
   DRAG_KIND,

@@ -129,7 +129,8 @@ jobs:
           node-version: 22
       # frontend/src/core/ and backend/src/core/ are copies of core/ (shared code such as the check of
       # an imported theme). The frontend and backend jobs test and build the copies; this step makes
-      # sure both copies are the same as core/, so the browser and the backend check alike.
+      # sure both copies are the same as core/, so the browser and the backend check alike. It also
+      # compares the two copies of scripts/check-imports.mjs (the import rules of each side).
       - run: node scripts/check-core-copies.mjs
 
   file-sizes:

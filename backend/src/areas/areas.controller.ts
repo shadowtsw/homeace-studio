@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Param, Patch, Post } from "@nestjs/common";
 
 import { ResponseMessage } from "../common/api/response-message.decorator";
 import { SavePlace } from "../common/api/save-place.decorator";
-import type { Area } from "../lookups/lookups.controller";
+import type { Area } from "../lookups/lookups.model";
 import { MESSAGE_ID } from "../messages/message-ids";
 import { AreasService } from "./areas.service";
 import { CreateAreaDto } from "./dto/create-area.dto";

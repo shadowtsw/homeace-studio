@@ -109,15 +109,6 @@ export const unlabeled = (chips: BlockChip[]): BlockChip[] =>
 export const join = (path: string, part: string | number): string =>
   `${path}${PATH_SEPARATOR}${part}`;
 
-export type KeyInOptions = {
-  raw: Raw;
-  keys: string[];
-};
-
-/** The first of these keys the config uses; the first one when none is set. */
-export const keyIn = ({ raw, keys }: KeyInOptions): string =>
-  keys.find((key) => key in raw) ?? keys[0] ?? "";
-
 export type AddTargetOptions = {
   section: BlockSection;
   path: string;

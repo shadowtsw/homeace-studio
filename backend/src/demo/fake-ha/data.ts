@@ -11,7 +11,7 @@ import type {
 } from "../../ha/ha.types";
 import { DEMO_EVENT_DELAY_MS, DEMO_LIMITS } from "../demo.constants";
 import type { DemoEntity, DemoHome } from "../demo-home";
-import { seedBlueprints } from "./blueprints";
+import { seedBlueprints } from "./blueprint-seed";
 import type { GroupEntry, GroupFlow } from "./groups";
 import type { DemoRun } from "./runs";
 import type { TemplateEntry } from "./template-helpers";

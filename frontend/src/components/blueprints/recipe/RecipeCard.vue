@@ -204,16 +204,14 @@ import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import { useCardFolds } from "@/composables/blueprints/useCardFolds";
 import { CARD_VIEW, useCardNarrowing } from "@/composables/blueprints/useCardNarrowing";
 import { vDropZone, type DropZone } from "@/composables/dragDrop/useDragSession";
+import type { RecipeZone, TileNote, TileTone } from "@/types/recipeCard";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 
 import CardNarrowSwitch from "./CardNarrowSwitch.vue";
 import CardNothingChanged from "./CardNothingChanged.vue";
 import CardNothingToFill from "./CardNothingToFill.vue";
 import FixedTile from "./FixedTile.vue";
-import RecipeTile, { type TileNote, type TileTone } from "./RecipeTile.vue";
-
-/** The three drop places of an own blueprint's card. */
-export type RecipeZone = "required" | "optional" | "fixed";
+import RecipeTile from "./RecipeTile.vue";
 
 /**
  * The recipe card (0.17, dummy version 74): what a blueprint needs, what can be plugged in, and its

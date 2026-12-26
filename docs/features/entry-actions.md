@@ -31,7 +31,7 @@ geladen."; when HA refused the one automation and all were reloaded (`flowSetUp:
 the scripts' sentence for automations: "Aktiviert. Home Assistant hat dafür seine Automationen neu
 geladen." (after several: "Dabei hat Home Assistant alle Automationen neu geladen."); when HA did not
 load it (`flowSetUp: "pending"`), an error toast says to reload in HA
-(`utils/entries/enabledToast.ts`). No hint before the click and no "Läuft gerade": measured, no reload
+(`composables/actions/enabledToast.ts`). No hint before the click and no "Läuft gerade": measured, no reload
 ends a run of another flow. Every way that enables goes through one of two routes, both set up:
 
 | Way | Route |

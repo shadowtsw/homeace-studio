@@ -26,10 +26,9 @@ import { inject } from "vue";
 import { useI18n } from "vue-i18n";
 
 import InlineNameInput from "@/components/common/InlineNameInput.vue";
+import { FLOW_EDITING } from "@/composables/flow/flowEditing";
 import { DESCRIPTION_MAX_LENGTH } from "@/core/flow/descriptions";
 import type { DisplayBlock } from "@/types/editor";
-
-import { FLOW_EDITING } from "./flowEditing";
 
 defineProps<{
   block: DisplayBlock;

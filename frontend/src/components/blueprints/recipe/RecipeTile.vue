@@ -61,32 +61,19 @@
 import { computed, inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { SLOT_STEPS, TILE_PLACES } from "@/composables/blueprints/recipeMarks";
 import { useDragSession } from "@/composables/dragDrop/useDragSession";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe/recipe";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import type { TileNote, TileTone } from "@/types/recipeCard";
 import { isEndlessLoopPlace } from "@/utils/blueprints/endlessLoop";
 import { selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
 import * as placeId from "@/utils/blueprints/placeId";
 
-import { SLOT_STEPS, TILE_PLACES } from "./recipeMarks";
 import SlotTileChoices from "./SlotTileChoices.vue";
 import TileJump from "./TileJump.vue";
-
-/** How a tile is framed while filling in: a value missing, or one that does not fit. */
-export type TileTone = "missing" | "wrong";
-
-/** A line under the value while filling in, in place of the author's words. */
-export type TileNote = {
-  text: string;
-  isWarning: boolean;
-  /**
-   * The warning sign before the line: every warning line has it (a value that does not fit, a
-   * "Wiederholen, solange" without a condition). The frame comes from the tone `wrong` alone.
-   */
-  icon?: string;
-};
 
 /** An icon per field kind, the way the flow view marks values. */
 const FIELD_ICON: Record<string, string> = {

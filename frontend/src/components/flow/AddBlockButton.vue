@@ -8,9 +8,8 @@
 import { inject } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { FLOW_EDITING } from "@/composables/flow/flowEditing";
 import type { AddTarget } from "@/types/editor";
-
-import { FLOW_EDITING } from "./flowEditing";
 
 /**
  * "+ Auslöser", "+ Bedingung" or "+ Aktion" at the end of a list opens the type picker. With a

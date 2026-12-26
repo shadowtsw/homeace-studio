@@ -9,7 +9,7 @@ import { Logger } from "@nestjs/common";
 import type { Recipe } from "../../core/blueprints/recipe/recipe";
 import { addOwnVersion } from "../own/own-history";
 import { OwnHistoryBrokenError } from "../own/own-history-broken.error";
-import { FileOwnHistoryRepository } from "./own-history.repository";
+import { FileOwnHistoryRepository } from "./file-own-history.repository";
 
 const RECIPE = { name: "Bad komplett" } as Recipe;
 const keyOf = (path: string) => ({ domain: "automation" as const, path });

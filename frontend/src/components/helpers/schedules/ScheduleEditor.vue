@@ -37,7 +37,7 @@ import { computed, nextTick, toRef, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AnchorTimeline from "@/components/common/timeline/AnchorTimeline.vue";
-import type { TimelinePoint } from "@/components/common/timeline/timelineTypes";
+import type { TimelinePoint } from "@/types/timeline";
 import { useScheduleEditor } from "@/composables/schedules/useScheduleEditor";
 import { useScheduleNow } from "@/composables/schedules/useScheduleNow";
 import { useScheduleTimeline } from "@/composables/schedules/useScheduleTimeline";

@@ -55,6 +55,7 @@ import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useBackdropClose } from "@/composables/panels/useBackdropClose";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import type { SegmentedOption } from "@/types/segmented";
+import { COMPARE_SHOWS, type CompareShow } from "@/utils/versions/compareLines";
 
 /**
  * The frame both compare dialogs share (automations and own blueprints): fixed size, head with
@@ -62,9 +63,6 @@ import type { SegmentedOption } from "@/types/segmented";
  * the footer. Above the body the dialog puts its picker and sides; body and footer are its own.
  */
 defineOptions({ inheritAttrs: false });
-
-const SHOWS = ["sideBySide", "changesOnly"] as const;
-export type CompareShow = (typeof SHOWS)[number];
 
 defineProps<{ title: string; subtitle: string; diffCount: number }>();
 const emit = defineEmits<{ close: [] }>();
@@ -74,7 +72,7 @@ const show = defineModel<CompareShow>("show", { required: true });
 
 const { t } = useI18n();
 const showOptions = computed<SegmentedOption<CompareShow>[]>(() =>
-  SHOWS.map((option) => ({ value: option, label: t(`versions.compare.${option}`) })),
+  COMPARE_SHOWS.map((option) => ({ value: option, label: t(`versions.compare.${option}`) })),
 );
 onKeyStroke("Escape", () => emit("close"));
 // Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)

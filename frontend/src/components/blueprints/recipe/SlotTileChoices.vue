@@ -17,6 +17,7 @@
 import { inject, nextTick, onBeforeUnmount, ref } from "vue";
 
 import ChipEditorPopover from "@/components/flow/ChipEditorPopover.vue";
+import { SLOT_STEPS } from "@/composables/blueprints/recipeMarks";
 import { useLaneFlow } from "@/composables/blueprints/useLaneFlow";
 import { useEntityChoices } from "@/composables/dragDrop/useEntityChoices";
 import { useFlowPopover } from "@/composables/flow/useFlowPopover";
@@ -24,8 +25,6 @@ import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { flashElement } from "@/utils/flash";
 import { dropKey } from "@/utils/flow/dropTargets";
-
-import { SLOT_STEPS } from "./recipeMarks";
 
 /**
  * The tile of a place for own steps as the end of its place (0.17.0, Fund 36, owner 17.12.: „das nervt
