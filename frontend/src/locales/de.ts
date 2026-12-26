@@ -2533,6 +2533,10 @@ export default {
       number: "Version {number}",
       /** A version built from a file in HA: when it was saved is not known (Fund 119). */
       timeUnknown: "Zeit unbekannt",
+      timeUnknownFile:
+        "Diese App weiß nicht, wann diese Version gespeichert wurde: Sie stammt aus einer Datei in Home Assistant.",
+      timeUnknownOutside:
+        "Diese App weiß nicht, wann diese Version gespeichert wurde: Sie wurde außerhalb von HomeAce geändert.",
       title: "Versionen",
       keepNote:
         "Versionen, auf denen eine Automation läuft, bleiben immer; von den übrigen die letzten {max}.",

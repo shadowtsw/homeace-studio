@@ -6,7 +6,7 @@
       </span>
       <span class="version-row__main">
         <span class="version-row__when">
-          {{ when }}
+          <HintedText :text="when" :hint="whenHint" />
           <span v-if="version.name" class="version-row__name">
             <span class="mdi mdi-pin-outline" />„{{ version.name }}“
           </span>
@@ -23,7 +23,9 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import HintedText from "@/components/common/HintedText.vue";
 import type { Version, VersionSource } from "@/services/versionsService";
+import type { TextHint } from "@/types/textHint";
 
 const SOURCE_ICONS: Record<VersionSource, string> = {
   base: "mdi-flag-outline",
@@ -38,6 +40,8 @@ const props = defineProps<{
   version: Version;
   /** "Heute 20:00" */
   when: string;
+  /** Why a word of `when` stands there, on hover. */
+  whenHint?: TextHint;
   /** The window of a change while HomeAce Studio was not running, already formatted. */
   between: { from: string; to: string } | null;
   summary: string;

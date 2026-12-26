@@ -2489,6 +2489,10 @@ const en: MessageSchema = {
     versions: {
       number: "Version {number}",
       timeUnknown: "Time unknown",
+      timeUnknownFile:
+        "This app does not know when this version was saved: it comes from a file in Home Assistant.",
+      timeUnknownOutside:
+        "This app does not know when this version was saved: it was changed outside HomeAce.",
       title: "Versions",
       keepNote: "Versions an automation runs on are always kept; of the others, the last {max}.",
       copyUnused: "Version {number} is no longer used. Its file is still in Home Assistant.",

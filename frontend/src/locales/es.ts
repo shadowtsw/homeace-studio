@@ -2515,6 +2515,10 @@ const es: MessageSchema = {
     versions: {
       number: "Versión {number}",
       timeUnknown: "Hora desconocida",
+      timeUnknownFile:
+        "Esta aplicación no sabe cuándo se guardó esta versión: procede de un archivo de Home Assistant.",
+      timeUnknownOutside:
+        "Esta aplicación no sabe cuándo se guardó esta versión: se modificó fuera de HomeAce.",
       title: "Versiones",
       keepNote:
         "Las versiones en las que funciona una automatización se guardan siempre; de las demás, las últimas {max}.",

@@ -2549,6 +2549,10 @@ const fr: MessageSchema = {
     versions: {
       number: "Version {number}",
       timeUnknown: "Heure inconnue",
+      timeUnknownFile:
+        "Cette application ne sait pas quand cette version a été enregistrée : elle provient d’un fichier dans Home Assistant.",
+      timeUnknownOutside:
+        "Cette application ne sait pas quand cette version a été enregistrée : elle a été modifiée en dehors de HomeAce.",
       title: "Versions",
       keepNote:
         "Les versions sur lesquelles tourne une automatisation sont toujours gardées ; des autres, les {max} dernières.",
