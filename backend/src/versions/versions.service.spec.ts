@@ -300,10 +300,9 @@ describe("VersionsService", () => {
     clock.now = T0 + MINUTE;
     target.configs.set(FLUR.key, { id: "1700", alias: "Flur", brightness: 60 });
     await service.recordSaved({ entityId: FLUR.entityId });
-    // Changed in HA's editor right after; the compare after its reload still counts it as own save
+    // Changed in HA's editor right after; the compare after its reload has not run yet
     clock.now = T0 + MINUTE + 5_000;
     target.configs.set(FLUR.key, { id: "1700", alias: "Flur", brightness: 20 });
-    await service.compareAll(VERSION_SOURCE.outside);
 
     const result = await service.restore({
       entityId: FLUR.entityId,
@@ -378,6 +377,101 @@ describe("VersionsService", () => {
       VERSION_SOURCE.base,
       VERSION_SOURCE.outside,
     ]);
+  });
+
+  describe("grace of an own save (Session 218 Fund 4 and 5)", () => {
+    const flur = (brightness: number) => ({ id: "1700", alias: "Flur", brightness });
+
+    it("a change in HA's editor right after a save is outside and never goes into the next save", async () => {
+      const { service, target, clock } = setup();
+      await service.list(FLUR.entityId);
+
+      clock.now = T0 + MINUTE;
+      target.configs.set(FLUR.key, flur(60));
+      await service.recordSaved({ entityId: FLUR.entityId });
+      clock.now += 5_000;
+      target.configs.set(FLUR.key, flur(20));
+      await service.compareAll(VERSION_SOURCE.outside);
+      clock.now += 5_000;
+      target.configs.set(FLUR.key, flur(70));
+      await service.recordSaved({ entityId: FLUR.entityId });
+
+      const view = await service.list(FLUR.entityId);
+      expect(view.versions.map((version) => [version.source, version.config.brightness])).toEqual([
+        [VERSION_SOURCE.base, 80],
+        [VERSION_SOURCE.homeace, 60],
+        [VERSION_SOURCE.outside, 20],
+        [VERSION_SOURCE.homeace, 70],
+      ]);
+    });
+
+    it("the reload of an own save stays HomeAce's while its version is being written", async () => {
+      const { service, target, repository, clock } = setup();
+      await service.list(FLUR.entityId);
+      const update = repository.update.bind(repository);
+      jest.spyOn(repository, "update").mockImplementationOnce(async (options) => {
+        await service.compareAll(VERSION_SOURCE.outside);
+        return update(options);
+      });
+
+      clock.now = T0 + MINUTE;
+      target.configs.set(FLUR.key, flur(60));
+      await service.recordSaved({ entityId: FLUR.entityId });
+
+      const view = await service.list(FLUR.entityId);
+      expect(view.versions.map((version) => version.source)).toEqual([
+        VERSION_SOURCE.base,
+        VERSION_SOURCE.homeace,
+      ]);
+    });
+
+    it("after bringing a version back, a change in HA's editor is outside", async () => {
+      const { service, target, clock } = setup();
+      const first = await service.list(FLUR.entityId);
+      clock.now = T0 + MINUTE;
+      target.configs.set(FLUR.key, flur(60));
+      await service.recordSaved({ entityId: FLUR.entityId });
+
+      clock.now = T0 + 2 * MINUTE;
+      await service.restore({ entityId: FLUR.entityId, versionId: first.versions[0].id });
+      clock.now += 5_000;
+      target.configs.set(FLUR.key, flur(20));
+      await service.compareAll(VERSION_SOURCE.outside);
+
+      const view = await service.list(FLUR.entityId);
+      expect(view.versions.at(-1)).toMatchObject({
+        source: VERSION_SOURCE.outside,
+        config: { brightness: 20 },
+      });
+    });
+
+    it("a compare that read HA before an own save never puts the old state after it", async () => {
+      const { service, target, clock } = setup();
+      await service.list(FLUR.entityId);
+      const load = target.loadStoredConfig.bind(target);
+      const saving = { started: false };
+      // The compare reads 80, then HomeAce saves 60 before the compare keeps what it read
+      jest.spyOn(target, "loadStoredConfig").mockImplementation(async (ref) => {
+        const config = await load(ref);
+        if (!saving.started) {
+          saving.started = true;
+          target.configs.set(FLUR.key, flur(60));
+          await service.recordSaved({ entityId: FLUR.entityId });
+        }
+        return config;
+      });
+
+      clock.now = T0 + MINUTE;
+      await service.compareAll(VERSION_SOURCE.outside);
+      clock.now += MINUTE;
+      await service.compareAll(VERSION_SOURCE.outside);
+
+      const view = await service.list(FLUR.entityId);
+      expect(view.versions.map((version) => [version.source, version.config.brightness])).toEqual([
+        [VERSION_SOURCE.base, 80],
+        [VERSION_SOURCE.homeace, 60],
+      ]);
+    });
   });
 
   it("compares the other entries when one history cannot be read", async () => {
