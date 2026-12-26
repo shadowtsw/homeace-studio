@@ -11,6 +11,7 @@ import {
   CATEGORY_SCOPES,
   type CategoryScope,
 } from "./categories.constants";
+import { logText } from "../common/utils/log-text";
 import { ENTITY_MOVE_STATUS, type EntityMoveResult } from "../entity-sorting/entity-sorting.model";
 import { moveSortingPaths } from "../entity-sorting/sorting-memory";
 import { HaCommandError } from "../ha/ha-command.error";
@@ -37,15 +38,9 @@ export type EntityMove = {
 
 type PlannedRename = { scope: CategoryScope; categoryId: string; newName: string };
 
-export type MoveEntityOptions = {
-  entityId: string;
-  targetPath: string | null;
-};
+export type MoveEntityOptions = { entityId: string; targetPath: string | null };
 
-export type RenameOptions = {
-  from: string;
-  to: string;
-};
+export type RenameOptions = { from: string; to: string };
 
 export type CleanUpOptions = {
   scope: CategoryScope;
@@ -181,7 +176,7 @@ export class CategoriesService {
       } catch (error) {
         const isMissing = error instanceof HaCommandError && error.code === HA_ERROR_CODE.notFound;
 
-        this.logger.warn(`Could not move ${move.entityId}: ${String(error)}`);
+        this.logger.warn(`Could not move ${logText(move.entityId)}: ${String(error)}`);
         result(isMissing ? ENTITY_MOVE_STATUS.notInRegistry : ENTITY_MOVE_STATUS.failed);
       }
     }
@@ -233,7 +228,9 @@ export class CategoriesService {
       entitySorting: moveSortingPaths({ memory: overlay.entitySorting, movePath }),
     }));
 
-    this.logger.log(`Renamed "${source}" to "${target}" (${renames.length} categories)`);
+    // Folder names the user typed: quoted, so a line break cannot start a log line
+    const count = renames.length;
+    this.logger.log(`Renamed ${logText(source)} to ${logText(target)} (${count} categories)`);
 
     return renames.length;
   }
@@ -301,7 +298,7 @@ export class CategoriesService {
       ...overlay,
       ownedCategoryIds: [...overlay.ownedCategoryIds, created.categoryId],
     }));
-    this.logger.log(`Created category "${path}" in scope "${scope}"`);
+    this.logger.log(`Created category ${logText(path)} in scope "${scope}"`);
 
     return created.categoryId;
   }

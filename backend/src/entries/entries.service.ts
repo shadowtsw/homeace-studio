@@ -8,6 +8,7 @@ import { FlowSetUp } from "../editor/flow-set-up";
 import { FlowWriteGate } from "../editor/flow-write-gate";
 import { HaCommandError } from "../ha/ha-command.error";
 import { HA_ERROR_CODE } from "../ha/ha.constants";
+import { requireLabelsFit } from "../labels/max-labels";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import {
@@ -136,13 +137,21 @@ export class EntriesService {
    * @returns The entry as HA now has it; `flowSetUp` says what the reload came to.
    * @throws NotFoundException `AREA_NOT_FOUND`; older HA versions would keep an area that is gone.
    * @throws BadRequestException `ENTRY_AREA_NEEDS_NAME` (`…_REST_SAVED` when the other changes went
-   *   through) for an area of its own without a name of its own; `ENTRY_UPDATE_REFUSED` with HA's reason.
+   *   through) for an area of its own without a name of its own; `ENTRY_UPDATE_REFUSED` with HA's reason;
+   *   `TOO_MANY_LABELS` for more than 50 labels and more than it has now (`requireLabelsFit`).
    */
   async update({ entityId, changes }: UpdateOptions): Promise<Entry> {
     const entry = await this.requireRegistered(entityId);
     const wanted = normalizeChanges(changes);
 
     await this.requireArea(wanted.areaId);
+    // Before anything is written: one with more labels from HA may lose some, never grow
+    if (wanted.labelIds) {
+      requireLabelsFit({
+        next: wanted.labelIds,
+        current: entry.labels.map((label) => label.labelId),
+      });
+    }
 
     const write = async (): Promise<void> => {
       // The config first: refused there, nothing has changed yet

@@ -10,12 +10,13 @@ import {
 } from "class-validator";
 
 import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants";
+import { IsPossibleEntityId } from "../../common/pipes/is-possible-entity-id";
 import { KEY_MAX_LENGTH, MAX_MOVES_PER_BATCH } from "../entity-sorting.constants";
 
 export class SortingMoveDto {
+  /** Goes to HA (`categories.assign`) and into a log line when it fails: only an entity ID. */
   @IsString()
-  @IsNotEmpty()
-  @MaxLength(KEY_MAX_LENGTH)
+  @IsPossibleEntityId()
   entityId!: string;
 
   /** Target folder; null takes the entity out of its folder. */
@@ -49,6 +50,6 @@ export class SortingUndoDto {
   @IsArray()
   @ArrayMaxSize(MAX_MOVES_PER_BATCH)
   @IsString({ each: true })
-  @MaxLength(KEY_MAX_LENGTH, { each: true })
+  @IsPossibleEntityId({ each: true })
   entityIds!: string[];
 }

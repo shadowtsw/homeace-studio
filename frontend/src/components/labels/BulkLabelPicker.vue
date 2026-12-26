@@ -6,6 +6,7 @@
     :partial-ids="bulkLabels.some"
     :counts="labelActions.counts.value"
     :is-busy="labelActions.isBusy.value"
+    :add-blocked-by="addBlockedBy"
     @toggle="(labelId) => labelActions.toggleOnEntries({ labelId, entityIds: [...entityIds] })"
     @create="createBulkLabel"
     @update="(labelId, fields) => void labelActions.update({ labelId, fields })"
@@ -18,6 +19,7 @@
 import { computed } from "vue";
 
 import { useLabelActions } from "@/composables/actions/useLabelActions";
+import { useLabelLimit } from "@/composables/labels/useLabelLimit";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { Label } from "@/types/entry";
@@ -52,6 +54,17 @@ const bulkLabels = computed(() => {
 
   return { all, some };
 });
+
+const labelLimit = useLabelLimit();
+
+/** A label cannot go to all of them while one that lacks it has 50 already; taking away works. */
+function addBlockedBy(labelId: string | null): string | null {
+  const wanted = new Set(props.entityIds);
+  const labelIdsOf = entriesStore.entries
+    .filter((entry) => wanted.has(entry.entityId))
+    .map((entry) => entry.labels.map((label) => label.labelId));
+  return labelLimit.blockedForAny({ labelId, labelIdsOf });
+}
 
 /** A new label goes to every ticked entry at once. */
 async function createBulkLabel(name: string): Promise<void> {

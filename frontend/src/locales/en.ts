@@ -1585,6 +1585,7 @@ const en: MessageSchema = {
     createSub: "and give it right away",
     emptyList: "No labels yet",
     footer: "Labels apply to all of Home Assistant, also to devices and areas.",
+    full: "At most {max} labels per entry.",
     edit: "Edit “{name}”",
     add: "Label",
     remove: "Remove “{name}”",

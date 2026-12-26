@@ -58,7 +58,7 @@ export class UpdateEntityDto {
 
   @IsOptional()
   @IsArray()
-  @MaxLabels()
+  @MaxLabels({ forExisting: true })
   @Matches(REGISTRY_ID, { each: true })
   labelIds?: string[];
 
@@ -134,13 +134,13 @@ export class BulkEntityChangesDto {
 
   @IsOptional()
   @IsArray()
-  @MaxLabels()
+  @MaxLabels({ forExisting: true })
   @Matches(REGISTRY_ID, { each: true })
   addLabelIds?: string[];
 
   @IsOptional()
   @IsArray()
-  @MaxLabels()
+  @MaxLabels({ forExisting: true })
   @Matches(REGISTRY_ID, { each: true })
   removeLabelIds?: string[];
 

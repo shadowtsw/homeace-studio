@@ -22,9 +22,10 @@ import type {
   HaEntitiesEvent,
   HaEntityRegistryEntry,
   HaEntityRegistryUpdateResult,
-  HaLabel,
   HaState,
 } from "../ha/ha.types";
+import { requireLabelsFit } from "../labels/max-labels";
+import { requireKnownLabels } from "../labels/require-labels";
 import { MESSAGE_ID, type MessageId } from "../messages/message-ids";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
@@ -154,7 +155,8 @@ export class EntitiesService {
    *
    * @throws BadRequestException `ENTRY_NOT_IN_REGISTRY`, `ENTITY_ENABLE_BLOCKED_*` (device or
    *   integration off), `ENTITY_ENABLE_NO_EFFECT` (HA said yes and did nothing),
-   *   `ENTITY_DEVICE_CLASS_NOT_OFFERED`, `ENTRY_AREA_NEEDS_NAME(_REST_SAVED)`, `ENTRY_UPDATE_REFUSED`.
+   *   `ENTITY_DEVICE_CLASS_NOT_OFFERED`, `ENTRY_AREA_NEEDS_NAME(_REST_SAVED)`, `ENTRY_UPDATE_REFUSED`,
+   *   `TOO_MANY_LABELS` for more than 50 labels and more than it has now (`requireLabelsFit`).
    * @throws NotFoundException `ENTITY_NOT_FOUND`, `AREA_NOT_FOUND`, `LABEL_NOT_FOUND`.
    */
   async update({
@@ -424,6 +426,8 @@ export class EntitiesService {
       if (changes.areaId) await this.requireArea(changes.areaId);
       if (changes.labelIds) await this.requireLabels(changes.labelIds);
     }
+    // For each entity on its own, also of several: one with more from HA may lose some, never grow
+    if (changes.labelIds) requireLabelsFit({ next: changes.labelIds, current: entry.labels });
 
     if (changes.isDisabled === false) {
       const by = flagBy(entry.disabled_by);
@@ -654,16 +658,9 @@ export class EntitiesService {
     }
   }
 
-  /** HA leaves unknown labels out without a word; here they are refused. */
-  private async requireLabels(labelIds: string[]): Promise<void> {
-    if (labelIds.length === 0) return;
-
-    const labels = await this.ha.call<HaLabel[]>({ type: HA_COMMAND.labelRegistryList });
-    const known = new Set(labels.map((label) => label.label_id));
-
-    if (labelIds.some((labelId) => !known.has(labelId))) {
-      throw new NotFoundException(apiError({ message: MESSAGE_ID.labelNotFound }));
-    }
+  /** HA leaves unknown labels out without a word; here they are refused (LABEL_NOT_FOUND). */
+  private requireLabels(labelIds: string[]): Promise<void> {
+    return requireKnownLabels({ ha: this.ha, labelIds });
   }
 }
 

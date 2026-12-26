@@ -5,6 +5,7 @@ import { ConflictException, Inject, Injectable, Logger, NotFoundException } from
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID, type MessageId } from "src/messages/message-ids";
 import { CategoriesService } from "../categories/categories.service";
+import { logText } from "../common/utils/log-text";
 import { EntriesService } from "../entries/entries.service";
 import { LiveService } from "../live/live.service";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
@@ -91,8 +92,10 @@ export class AiPlansService {
       ...current,
       aiPlans: keepRecent([plan, ...current.aiPlans]),
     }));
+    // Title and client name come from the AI: quoted, so a line break cannot start a log line
+    const from = client === null ? "unknown" : logText(client);
     this.logger.log(
-      `Plan "${plan.title}" with ${operations.length} operations from ${client ?? "unknown"}`,
+      `Plan ${logText(plan.title)} with ${operations.length} operations from ${from}`,
     );
     this.live.notify();
 

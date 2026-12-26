@@ -1617,6 +1617,7 @@ export default {
     createSub: "und gleich vergeben",
     emptyList: "Noch keine Labels",
     footer: "Labels gelten in ganz Home Assistant, auch für Geräte und Bereiche.",
+    full: "Höchstens {max} Labels pro Eintrag.",
     edit: "„{name}“ bearbeiten",
     add: "Label",
     remove: "„{name}“ entfernen",
