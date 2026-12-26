@@ -1,10 +1,13 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common";
 
+import { DisabledFlowFiles } from "../editor/disabled-flow-files";
+import { filledOf } from "../editor/disabled-stored";
 import { EDITOR_REPOSITORY } from "../editor/editor.constants";
 import { FLOW_KIND, type FlowKind } from "../editor/editor.model";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import type { Entry } from "../entries/entry.model";
 import { EntriesService } from "../entries/entries.service";
+import { NameInFileService } from "../entries/names/name-in-file.service";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import type { HaArea, HaDevice, HaEntityRegistryEntry, HaState } from "../ha/ha.types";
@@ -27,8 +30,31 @@ export type HomeSnapshot = {
   registry: HaEntityRegistryEntry[];
   devices: HaDevice[];
   areas: HaArea[];
-  /** Config of every automation and script that could be read, by entity ID. */
+  /** Config of every automation and script HA has set up and could hand out, by entity ID. */
   configs: ReadonlyMap<string, unknown>;
+  /**
+   * What HA would run of the automations and scripts disabled in HA (registry `disabled_by`), read
+   * from their files (0.17.3, Fund 111; see `shownOfDisabled`): HA does not set them up, so they
+   * are not in `configs`. Whoever reads them does so on purpose: the dependencies and the entity ID
+   * references do, the check-up does not ({@link withDisabled}).
+   */
+  disabledConfigs: ReadonlyMap<string, unknown>;
+  /**
+   * The same flows as their files have them (`DisabledFlowFiles`), a blueprint not filled in: who
+   * asks which blueprint a disabled flow runs on reads it here, not the file a second time.
+   */
+  disabledStored: ReadonlyMap<string, Record<string, unknown>>;
+  /**
+   * The automations and scripts disabled in HA that no file HA hands out has (a package, another
+   * YAML file; 0.17.3, Fund 116), by entity ID: HomeAce cannot read what they use. Who lists users
+   * says so instead of leaving them out without a word (`unreadFlowsOf`).
+   */
+  disabledUnread: readonly string[];
+  /**
+   * Those whose file HA did not hand out this time (time limit, answer too large, an error of HA):
+   * not read either, but not "in no file"; only HA's answer "not found" says that.
+   */
+  disabledFailed: readonly string[];
   /** Newest run of every automation and script HA kept runs of, by entity ID. */
   lastRuns: ReadonlyMap<string, LastRun>;
 };
@@ -39,6 +65,13 @@ const FLOW_KINDS: readonly FlowKind[] = [FLOW_KIND.automation, FLOW_KIND.script]
 type RunningRead = { generation: number; snapshot: Promise<HomeSnapshot> };
 
 const ignore = (): undefined => undefined;
+
+/** The flow configs of a snapshot with those of the flows disabled in HA, for who counts them too. */
+export function withDisabled(
+  snapshot: Pick<HomeSnapshot, "configs" | "disabledConfigs">,
+): ReadonlyMap<string, unknown> {
+  return new Map([...snapshot.configs, ...snapshot.disabledConfigs]);
+}
 
 /** Reads entries, states, registry and every flow config from HA, shared for a short while. */
 @Injectable()
@@ -59,6 +92,8 @@ export class HomeSnapshotService implements OnModuleInit {
     @Inject(EDITOR_REPOSITORY) private readonly editor: EditorRepository,
     @Inject(SNAPSHOT_CLOCK) private readonly clock: () => number,
     private readonly live: LiveService,
+    private readonly names: NameInFileService,
+    private readonly disabledFiles: DisabledFlowFiles,
   ) {}
 
   /**
@@ -67,6 +102,10 @@ export class HomeSnapshotService implements OnModuleInit {
    */
   onModuleInit(): void {
     this.live.eachChange$.subscribe(() => this.invalidate());
+    // HA may answer before it reloaded the entry: a name HomeAce wrote counts at once (0.17.3)
+    this.names.written$.subscribe(() => this.invalidate());
+    // The file of a flow disabled in HA may have changed: no state and no registry event says so
+    this.disabledFiles.changed$.subscribe(() => this.invalidate());
   }
 
   invalidate(): void {
@@ -129,24 +168,29 @@ export class HomeSnapshotService implements OnModuleInit {
       this.ha.call<HaArea[]>({ type: HA_COMMAND.areaRegistryList }),
       this.loadTraces(),
     ]);
-    const flows = entries.filter((entry) => (FLOW_KINDS as readonly string[]).includes(entry.kind));
+    const registered = new Map(registry.map((entry) => [entry.entity_id, entry]));
+    const flows = entries
+      .filter((entry) => (FLOW_KINDS as readonly string[]).includes(entry.kind))
+      .map((entry) => ({ kind: entry.kind as FlowKind, entityId: entry.entityId }));
+    // Only the registry tells who is disabled in HA, never a state
+    const isDisabled = (flow: { entityId: string }): boolean =>
+      Boolean(registered.get(flow.entityId)?.disabled_by);
     const configs = new Map<string, unknown>();
 
-    await Promise.all(
-      flows.map(async (entry) => {
-        try {
-          configs.set(
-            entry.entityId,
-            await this.editor.loadConfig({
-              kind: entry.kind as FlowKind,
-              entityId: entry.entityId,
-            }),
-          );
-        } catch {
-          // A flow HA cannot hand out (e.g. broken YAML) is simply left out.
-        }
-      }),
-    );
+    const [, disabled] = await Promise.all([
+      Promise.all(
+        flows
+          .filter((flow) => !isDisabled(flow))
+          .map(async (flow) => {
+            try {
+              configs.set(flow.entityId, await this.editor.loadConfig(flow));
+            } catch {
+              // A flow HA cannot hand out (e.g. broken YAML) is simply left out.
+            }
+          }),
+      ),
+      this.readDisabled(registry),
+    ]);
 
     return {
       at: now,
@@ -156,8 +200,42 @@ export class HomeSnapshotService implements OnModuleInit {
       devices,
       areas,
       configs,
+      disabledConfigs: disabled.shown,
+      disabledStored: disabled.stored,
+      disabledUnread: flows
+        .filter((flow) => isDisabled(flow) && !disabled.stored.has(flow.entityId))
+        .filter((flow) => !disabled.failed.has(flow.entityId))
+        .map((flow) => flow.entityId),
+      disabledFailed: flows
+        .filter((flow) => isDisabled(flow) && disabled.failed.has(flow.entityId))
+        .map((flow) => flow.entityId),
       lastRuns: lastRunsOf({ traces, registry }),
     };
+  }
+
+  /**
+   * The flows disabled in HA: as their files have them (kept while the files stay as they are, see
+   * `DisabledFlowFiles`), and as HA would run them (a blueprint filled in with its values; where HA
+   * cannot fill it, the stored one). One whose file does not have it (a package, another YAML
+   * file) is left out; one HA did not hand out is in `failed`.
+   */
+  private async readDisabled(registry: readonly HaEntityRegistryEntry[]): Promise<{
+    stored: Map<string, Record<string, unknown>>;
+    shown: Map<string, unknown>;
+    failed: ReadonlySet<string>;
+  }> {
+    const { stored, failed } = await this.disabledFiles.filesOf(registry);
+    const shown = await Promise.all(
+      [...stored].map(async ([entityId, config]) => {
+        const kind = entityId.startsWith(`${FLOW_KIND.script}.`)
+          ? FLOW_KIND.script
+          : FLOW_KIND.automation;
+        const filled = await filledOf(this.editor, { kind, stored: config });
+        return [entityId, filled ?? config] as const;
+      }),
+    );
+
+    return { stored, shown: new Map(shown), failed: new Set(failed) };
   }
 
   /** The runs of every automation and script; HA lists them one domain at a time. */

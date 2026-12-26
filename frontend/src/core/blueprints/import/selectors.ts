@@ -1,6 +1,7 @@
 // Copied from core/blueprints/import/selectors.ts by scripts/sync-core.mjs. Edit it there and run the script.
 import { FIELD_KIND, type FieldKind, type Selector } from "./blueprintFormat";
-import { isRecord, own, type Raw } from "./tree";
+import { classFits } from "./groupClasses";
+import { isEmptyValue, isRecord, own, type Raw } from "./tree";
 
 /**
  * HA's selectors (46 in 2026.12) grouped by the field HomeAce shows for them. Every selector not
@@ -66,6 +67,45 @@ export function fieldOf(selector: Selector): FieldKind {
 /** Whether HA's field takes a list (`multiple: true`; a target always can). */
 export function isMultiple(selector: Selector): boolean {
   return selector.kind === "target" || own(selector.options, "multiple") === true;
+}
+
+/** The keys a target names things by: one ID or a list each. */
+export const TARGET_KEYS = ["entity_id", "device_id", "area_id", "floor_id", "label_id"] as const;
+
+/** A target that names nothing: none of its keys holds an ID (`{ entity_id: [] }`). */
+export function isEmptyTarget(target: Raw): boolean {
+  return TARGET_KEYS.every((key) => isEmptyValue(own(target, key)));
+}
+
+/**
+ * Whether a value gives an input of this selector nothing: the rule for every value
+ * (`isEmptyValue`), and a target only when it names nothing. One with just a label or a floor is
+ * filled in.
+ */
+export function isEmptyFor({ selector, value }: { selector: Selector; value: unknown }): boolean {
+  if (isEmptyValue(value)) return true;
+  return selector.kind === "target" && isRecord(value) && isEmptyTarget(value);
+}
+
+/**
+ * The values without empty ones (null, "", [], {}, and a target that names nothing), as HomeAce
+ * stores them for HA: the same rule as the form's, so a tile never says "default" while HA is sent
+ * something else (0.17.1, counter-review finding 6).
+ */
+export function withoutEmptyValues({
+  values,
+  inputs,
+}: {
+  values: Raw;
+  /** Undefined while the blueprint cannot be read. */
+  inputs: readonly { key: string; selector: Selector }[] | undefined;
+}): Raw {
+  const selectorOf = new Map(inputs?.map((input) => [input.key, input.selector]));
+  const isEmpty = (key: string, value: unknown): boolean => {
+    const selector = selectorOf.get(key);
+    return selector ? isEmptyFor({ selector, value }) : isEmptyValue(value);
+  };
+  return Object.fromEntries(Object.entries(values).filter(([key, value]) => !isEmpty(key, value)));
 }
 
 // ---- Filters -----------------------------------------------------------------------------------
@@ -166,6 +206,12 @@ export type EntityFacts = {
   deviceId: string | null;
   /** Its own area, else its device's; null when it belongs to none. */
   areaId?: string | null;
+  /**
+   * A group only: the device classes of the members HA runs, through groups inside it (one without
+   * a class of its own); an entry is null for a member without a class. Null: HA shows no members
+   * right now. Left out for everything that is no group.
+   */
+  memberClasses?: readonly (string | null)[] | null;
 };
 
 /** One device of the home as a filter needs it. */
@@ -191,7 +237,7 @@ const domainOf = (entityId: string): string => entityId.split(".")[0] ?? "";
 export function matchesEntityFilter(entity: EntityFacts, filter: EntityFilter): boolean {
   return (
     allows(filter.domains, domainOf(entity.entityId)) &&
-    allows(filter.deviceClasses, entity.deviceClass) &&
+    classFits(entity, filter.deviceClasses) &&
     allows(filter.integrations, entity.integration)
   );
 }

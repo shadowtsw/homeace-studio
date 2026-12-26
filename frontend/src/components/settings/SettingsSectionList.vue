@@ -156,7 +156,7 @@ if (!ai.mcp) {
 
 .settings-sections__icon {
   color: var(--muted);
-  font-size: 20px;
+  font-size: var(--font-size-20);
 }
 
 .settings-sections__text {
@@ -173,7 +173,7 @@ if (!ai.mcp) {
 .settings-sections__text small {
   overflow: hidden;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -183,7 +183,7 @@ if (!ai.mcp) {
   border-radius: 999px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -200,6 +200,6 @@ if (!ai.mcp) {
 
 .settings-sections__chevron {
   color: var(--faint);
-  font-size: 20px;
+  font-size: var(--font-size-20);
 }
 </style>

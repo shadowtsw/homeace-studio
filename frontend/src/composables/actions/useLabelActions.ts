@@ -22,11 +22,12 @@ export function useLabelActions() {
   const toasts = useToastStore();
   const messages = useMessagesStore();
 
-  const fail = (error: unknown): void =>
+  function fail(error: unknown): void {
     toasts.show({
       text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
       tone: "error",
     });
+  }
 
   /** How many entries carry each label, for the numbers in the picker. */
   const counts = computed(() => {

@@ -1,4 +1,4 @@
-import { MemoryOwnHistoryRepository } from "./own-history.repository";
+import { MemoryOwnHistoryRepository } from "./memory-own-history.repository";
 
 const keyOf = (path: string) => ({ domain: "automation" as const, path });
 

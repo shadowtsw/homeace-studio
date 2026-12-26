@@ -11,6 +11,7 @@ import { OwnHistoryBrokenError } from "src/blueprints/own/own-history-broken.err
 import { DemoLimitError } from "src/demo/demo-limit.error";
 import { HaAnswerTooLargeError } from "src/ha/ha-answer-too-large.error";
 import { HaTimeoutError } from "src/ha/ha-timeout.error";
+import { HaUnreachableError } from "src/ha/ha-unreachable.error";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { ApiExceptionFilter } from "./api-exception.filter";
 import { apiError } from "./api-response";
@@ -151,6 +152,32 @@ describe("ApiExceptionFilter", () => {
     expect(logError).not.toHaveBeenCalled();
     expect(logWarn).toHaveBeenCalledTimes(1);
     logError.mockRestore();
+    logWarn.mockRestore();
+  });
+
+  it("answers HA gone in the middle (restart) with 503 HA_UNREACHABLE, a warning (Fund 85 c)", () => {
+    const logError = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    const logWarn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+    const { status, body } = captureResponse(new HaUnreachableError("Home Assistant disconnected"));
+
+    expect(status).toBe(503);
+    expect(body).toEqual({ message: MESSAGE_ID.haUnreachable, error: true, data: null });
+    expect(logError).not.toHaveBeenCalled();
+    expect(logWarn).toHaveBeenCalledTimes(1);
+    logError.mockRestore();
+    logWarn.mockRestore();
+  });
+
+  it("says to save again when HA dropped away under a save place (Session 146 point 4)", () => {
+    const logWarn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    const gone = new HaUnreachableError("Home Assistant disconnected");
+    gone.isWhileSaving = true;
+
+    const { status, body } = captureResponse(gone);
+
+    expect(status).toBe(503);
+    expect(body).toEqual({ message: MESSAGE_ID.haUnreachableSaving, error: true, data: null });
     logWarn.mockRestore();
   });
 

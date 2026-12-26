@@ -107,7 +107,7 @@ function areaIcon(value: string): string {
   border-radius: 8px;
   background: none;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
   cursor: pointer;
 }
@@ -130,7 +130,7 @@ function areaIcon(value: string): string {
   border: 0;
   background: none;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -145,7 +145,7 @@ function areaIcon(value: string): string {
   overflow-y: auto;
   padding: 8px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 
@@ -158,7 +158,7 @@ function areaIcon(value: string): string {
   border-radius: 999px;
   background: var(--surface);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   cursor: pointer;
 }
 
@@ -171,6 +171,15 @@ function areaIcon(value: string): string {
   border-color: var(--fg);
   background: var(--fg);
   color: var(--bg);
+}
+
+/* Chosen stays chosen under the pointer: the plain :hover above would turn the text to the
+   background colour of the filled pill; the ring is the hover feedback. */
+.entity-picker__chip--on:hover {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+  box-shadow: 0 0 0 2px var(--line-strong);
 }
 
 .entity-picker__chip small {

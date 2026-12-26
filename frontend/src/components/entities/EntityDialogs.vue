@@ -20,6 +20,7 @@
         />
       </div>
     </template>
+    <UnreadFlowsHint :unread="dependencies.unreadOf(entityActions.disabling.value.entityId)" />
   </ConfirmDialog>
   <DeviceAreaDialog
     v-if="entityActions.deviceAreaOf.value"
@@ -62,6 +63,7 @@ import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import DependencyUserRow from "@/components/dependencies/DependencyUserRow.vue";
+import UnreadFlowsHint from "@/components/dependencies/UnreadFlowsHint.vue";
 import SwitchAsDialog from "@/components/helpers/switchAs/SwitchAsDialog.vue";
 import type { useEntityActions } from "@/composables/actions/useEntityActions";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
@@ -118,6 +120,6 @@ const switchAsUsers = computed(() => {
 .entity-dialogs__users {
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 </style>

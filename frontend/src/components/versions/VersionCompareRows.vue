@@ -100,7 +100,7 @@ const signClass = (row: LineRow): string =>
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 12px;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .compare-rows__right {
@@ -152,7 +152,7 @@ const signClass = (row: LineRow): string =>
 .compare-rows__kw {
   min-width: 46px;
   color: var(--section-color, var(--muted));
-  font-size: 10.5px;
+  font-size: var(--font-size-10-5);
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -182,7 +182,7 @@ const signClass = (row: LineRow): string =>
   display: none;
   min-width: 46px;
   color: var(--faint);
-  font-size: 10px;
+  font-size: var(--font-size-10);
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -190,7 +190,7 @@ const signClass = (row: LineRow): string =>
 .compare-list {
   display: grid;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .compare-list b {

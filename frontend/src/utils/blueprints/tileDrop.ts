@@ -1,18 +1,20 @@
 import type { HomeFacts } from "@/core/blueprints/form/formModel";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
-import { deviceFits, entityFits, readThingFilter } from "@/core/blueprints/import/selectors";
+import { isEmptyFor, isMultiple } from "@/core/blueprints/import/selectors";
 import { isEmptyValue } from "@/core/blueprints/import/tree";
 
-import { isPickable, takesDevices, thingIds, withThing } from "./fillValues";
+import { hasThing, isPickable, withThing } from "./fillValues";
 import { helperIdOf, helperUseOf, helperValue } from "./helperValues";
+import { takesKind, thingFit } from "./targetCandidates";
+import { holdsMatchWord, type ThingKind } from "./targetValue";
 
 /**
  * A row of the fill list dropped onto a tile (0.17-Fund 2): the same value a click in the list
  * gives, only onto the tile under the pointer instead of the marked one.
  */
 
-/** What is dragged: an entity of the list, or a device (by its device ID). */
-export type TileDragged = { kind: "entity" | "device"; id: string };
+/** What is dragged: an entity of the list, a device (by its device ID) or an area of a target (Fund 59). */
+export type TileDragged = { kind: ThingKind; id: string };
 
 export const TILE_DROP = {
   /** The tile was empty. */
@@ -31,15 +33,24 @@ export const TILE_REFUSAL = {
   misfit: "misfit",
   /** The tile takes nothing from the list (a number without helpers, a text …). */
   noThing: "noThing",
+  /** It is the open automation or script itself (0.17.2). */
+  self: "self",
 } as const;
 export type TileRefusal = (typeof TILE_REFUSAL)[keyof typeof TILE_REFUSAL];
 
-export type TileDrop = { kind: TileDropKind; value: unknown } | { refusal: TileRefusal };
+/** `isMisfit`: the thing does not fit the filter, the marked tile takes it anyway (as a click does). */
+export type TileDrop =
+  { kind: TileDropKind; value: unknown; isMisfit?: boolean } | { refusal: TileRefusal };
 
 /**
  * What dropping `dragged` onto the tile of `ingredient` does: the new value and its kind, or why
  * not. Things go in like a click in the list (a single field takes it instead, a list adds it);
  * a value that can come from a helper takes the helper in the way the recipe uses it.
+ * `isMarked`: it is the marked tile, the one the list belongs to. A click in the list puts in a
+ * row that does not fit the filter ("Passt eigentlich nicht"), so that tile takes it by dragging
+ * too (0.17-Fund 44); every other tile still refuses it.
+ * `selfId`: the open entry (A4), which no tile takes; empty while filling in a new one (A3). A value
+ * that names it already stays as it is.
  *
  * @example tileDropFor({ ingredient: motion, recipe, value: undefined, home, dragged: { kind: "entity", id: "binary_sensor.hall" } })
  *   // { kind: "insert", value: "binary_sensor.hall" }
@@ -50,14 +61,19 @@ export function tileDropFor({
   value,
   home,
   dragged,
+  isMarked = false,
+  selfId = "",
 }: {
   ingredient: Ingredient;
   recipe: Recipe;
   value: unknown;
   home: HomeFacts;
   dragged: TileDragged;
+  isMarked?: boolean;
+  selfId?: string;
 }): TileDrop {
-  if (isPickable(ingredient)) return thingDrop({ ingredient, value, home, dragged });
+  if (selfId !== "" && dragged.id === selfId) return { refusal: TILE_REFUSAL.self };
+  if (isPickable(ingredient)) return thingDrop({ ingredient, value, home, dragged, isMarked });
 
   const use = helperUseOf({ recipe, ingredient });
   if (!use) return { refusal: TILE_REFUSAL.noThing };
@@ -76,27 +92,30 @@ function thingDrop({
   value,
   home,
   dragged,
+  isMarked,
 }: {
   ingredient: Ingredient;
   value: unknown;
   home: HomeFacts;
   dragged: TileDragged;
+  isMarked: boolean;
 }): TileDrop {
-  const wantsDevice = takesDevices(ingredient);
-  if (wantsDevice !== (dragged.kind === "device")) return { refusal: TILE_REFUSAL.misfit };
+  const { kind, id } = dragged;
+  if (!takesKind(ingredient, kind)) return { refusal: TILE_REFUSAL.misfit };
+  // Only what the home has: the marked tile takes a row that does not fit, never one from nowhere
+  const isFitting = thingFit({ ingredient, kind, id, home });
+  if (isFitting === null) return { refusal: TILE_REFUSAL.misfit };
+  if (!isFitting && !isMarked) return { refusal: TILE_REFUSAL.misfit };
+  const flag = isFitting ? {} : { isMisfit: true };
 
-  const filter = readThingFilter(ingredient.selector);
-  const isFitting = wantsDevice
-    ? home.devices.some((device) => device.id === dragged.id && deviceFits(device, filter))
-    : home.entities.some((entity) => entity.entityId === dragged.id && entityFits(entity, filter));
-  if (!isFitting) return { refusal: TILE_REFUSAL.misfit };
-
-  const ids = thingIds(value);
-  if (ids.includes(dragged.id)) return { refusal: TILE_REFUSAL.taken };
-  const next = withThing({ ingredient, value, id: dragged.id });
-  if (ids.length === 0) return { kind: TILE_DROP.insert, value: next };
+  if (hasThing({ ingredient, value, id, kind })) return { refusal: TILE_REFUSAL.taken };
+  const { selector } = ingredient;
+  // An entity takes HA's `all` or `none` out, which stand only alone (Fund 102): the sign says so
+  const isAdded = isMultiple(selector) && !(kind === "entity" && holdsMatchWord(value));
+  const filledKind = isAdded ? TILE_DROP.add : TILE_DROP.replace;
   return {
-    kind: thingIds(next).length > ids.length ? TILE_DROP.add : TILE_DROP.replace,
-    value: next,
+    kind: isEmptyFor({ selector, value }) ? TILE_DROP.insert : filledKind,
+    value: withThing({ ingredient, value, id, kind }),
+    ...flag,
   };
 }

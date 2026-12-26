@@ -15,9 +15,7 @@
       <small v-if="finding.kind === 'unused'">{{ t("checkup.banner.unusedNote") }}</small>
       <div class="checkup-banner__buttons">
         <button
-          v-if="
-            finding.kind === 'standStill' && finding.blueprint?.reason === 'needsInput' && hasFlow
-          "
+          v-if="finding.kind === 'standStill' && asksValue(finding.blueprint?.reason) && hasFlow"
           class="btn btn--primary"
           type="button"
           @click="emit('showFlow')"
@@ -75,9 +73,10 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 
+import { useStillText } from "@/composables/texts/useStillText";
 import { useRunTexts } from "@/composables/texts/useRunTexts";
 
-import type { CheckupFinding, CheckupKind } from "@/services/checkupService";
+import type { CheckupFinding, CheckupKind, StandStillReason } from "@/services/checkupService";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { relativeTime } from "@/utils/runs/relativeTime";
 
@@ -105,10 +104,15 @@ const KIND_ICON: Record<CheckupKind, string> = {
   unused: "mdi-cancel",
   stale: "mdi-clock-outline",
   behind: "mdi-arrow-up-bold-circle-outline",
+  nameInFile: "mdi-rename-outline",
 };
+
+/** A value is what is wrong: one is missing, or a trigger reads one that has a helper here. */
+const asksValue = (reason?: StandStillReason) => reason === "needsInput" || reason === "fixedOnly";
 
 const { t, locale } = useI18n();
 const { errorText } = useRunTexts();
+const stillText = useStillText();
 const busy = useBusyStore();
 
 function text(finding: CheckupFinding): string {
@@ -116,12 +120,7 @@ function text(finding: CheckupFinding): string {
 
   switch (finding.kind) {
     case "standStill":
-      return finding.blueprint
-        ? t(`checkup.banner.standStill.${finding.blueprint.reason}`, {
-            name: finding.blueprint.name,
-            path: finding.blueprint.path,
-          })
-        : t("checkup.hints.standStill");
+      return stillText(finding.blueprint, "banner", finding.isOn);
     case "gone":
       return t("checkup.banner.gone", { ids: finding.refs.map((ref) => ref.entityId).join(", ") });
     case "unavailable": {
@@ -150,6 +149,9 @@ function text(finding: CheckupFinding): string {
     }
     case "behind":
       return olderText(finding);
+    // No banner of its own (the name field offers "Angleichen"); here for completeness
+    case "nameInFile":
+      return t("checkup.rows.nameInFile", { alias: finding.fileName ?? "" });
   }
 }
 
@@ -179,6 +181,8 @@ function olderText(finding: CheckupFinding): string {
   border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line));
   border-radius: 12px;
   background: var(--warn-soft);
+  /* A long entity ID breaks instead of widening the whole details column (Fund 49) */
+  overflow-wrap: anywhere;
 }
 
 .checkup-banner__item--gone {
@@ -195,7 +199,7 @@ function olderText(finding: CheckupFinding): string {
 
 .checkup-banner__head .mdi {
   color: var(--warn);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .checkup-banner__item--gone .checkup-banner__head .mdi {
@@ -204,12 +208,12 @@ function olderText(finding: CheckupFinding): string {
 
 .checkup-banner p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .checkup-banner small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .checkup-banner__buttons {
@@ -221,7 +225,7 @@ function olderText(finding: CheckupFinding): string {
 .checkup-banner__buttons .btn {
   height: 30px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .checkup-banner__danger {

@@ -85,7 +85,7 @@ import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useGroupRequiredFields } from "@/composables/groups/useGroupRequiredFields";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { DETAIL_TAB } from "@/constants/entries";
-import { type GroupSettings } from "@/constants/groupHelpers";
+import type { GroupSettings } from "@/constants/groupHelpers";
 import { ApiError, isChangedInHa } from "@/services/api";
 import { fetchGroup, saveGroup, type GroupView } from "@/services/groupHelpersService";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -142,9 +142,7 @@ const isDirty = computed(
 /** HA has other settings than when the edits started. */
 const hasRemoteChange = computed(() => {
   const kept = loadedId.value ? groupDrafts.edits[loadedId.value] : undefined;
-  if (!kept || !view.value) return false;
-
-  return !sameGroupSettings(kept.base, view.value.settings);
+  return kept && view.value ? !sameGroupSettings(kept.base, view.value.settings) : false;
 });
 const groupFields = useTemplateRef("groupFields");
 /** The "Typ" of a sensor group: "*", and marked on a click on "In HA speichern" while empty. */
@@ -204,7 +202,7 @@ async function load(): Promise<void> {
   hasError.value = false;
 
   try {
-    // An answer asked before a save of this group ended asks again: it may carry the old settings
+    // Waits for a save of this group that still runs: HA has the old settings until it ends
     const loaded = await loadOrder.load({ entityId, fetch: () => fetchGroup(entityId) });
     // Another entry may have been opened meanwhile.
     if (entityId !== props.entry.entityId) return;
@@ -230,13 +228,13 @@ async function save(): Promise<void> {
   if (!draft.value || !required.check()) return;
 
   const { entityId, name } = props.entry;
-  const members = draft.value.members;
-  const again = showAgain.value.filter((id) => !members.includes(id));
+  const settings = plainCopy(draft.value);
+  const again = showAgain.value.filter((id) => !settings.members.includes(id));
   isSaving.value = true;
   circle.value = null;
+  const sending = groupDrafts.sendEdit({ entityId, again });
 
   try {
-    const settings = draft.value;
     // What the form shows as HA's; after the footer's note the user saves over it on purpose
     const base = view.value?.settings;
     const saved = await loadOrder.save({
@@ -244,7 +242,7 @@ async function save(): Promise<void> {
       send: () => saveGroup({ entityId, settings, showAgain: again, base }),
     });
     groupDrafts.noteView({ entityId, view: saved });
-    groupDrafts.dropEdit(entityId);
+    const isEditedOn = sending.saved(saved.settings);
     const names = again.map((id) => nameOf(id) ?? id).join(", ");
     toasts.show({
       text: again.length
@@ -254,9 +252,10 @@ async function save(): Promise<void> {
     // Saving takes a moment: another group opened meanwhile never shows this group's answer
     if (entityId !== props.entry.entityId) return;
     view.value = saved;
-    draft.value = plainCopy(saved.settings);
-    showAgain.value = [];
+    if (!isEditedOn) draft.value = plainCopy(saved.settings);
+    showAgain.value = [...(groupDrafts.edits[entityId]?.showAgain ?? [])];
   } catch (error) {
+    sending.failed();
     const path = error instanceof ApiError ? error.data?.params?.path : undefined;
     const isStillOpen = entityId === props.entry.entityId;
     if (isStillOpen && error instanceof ApiError && error.messageId === CONTAINS_ITSELF && path) {
@@ -353,7 +352,7 @@ onBeforeUnmount(() => openGroup.hide(openGroupToken));
   margin: 0;
   padding: 8px 10px;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.45;
 }
 
@@ -374,7 +373,7 @@ onBeforeUnmount(() => openGroup.hide(openGroupToken));
   gap: 8px;
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 </style>

@@ -115,6 +115,8 @@ export const HA_COMMAND = {
   blueprintSave: "blueprint/save",
   /** Deletes a blueprint file; refused while it is in use. */
   blueprintDelete: "blueprint/delete",
+  /** Whether HA would load these `triggers`, `conditions`, `actions`; writes nothing. */
+  validateConfig: "validate_config",
 } as const;
 
 /** REST paths (below `/api`) of the files behind HA's automation and script editors. */

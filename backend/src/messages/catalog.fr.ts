@@ -12,6 +12,9 @@ export const CATALOG_FR: Catalog = {
   INTERNAL_ERROR: "Une erreur inattendue s'est produite.",
   HA_TIMEOUT:
     "Home Assistant n'a pas répondu à temps. Rechargez pour voir si cela a quand même fonctionné.",
+  HA_UNREACHABLE: "Home Assistant était brièvement injoignable. Réessayez.",
+  HA_UNREACHABLE_SAVING:
+    "Home Assistant était brièvement injoignable. Une partie est peut-être déjà enregistrée. Enregistrez à nouveau.",
   HA_ANSWER_TOO_LARGE:
     "La réponse de Home Assistant est trop volumineuse (plus de {maxMb} Mo), HomeAce n'ouvre donc pas ce déroulement. Modifiez-le directement dans Home Assistant.",
   HA_ANSWER_TOO_LARGE_GENERAL:
@@ -65,8 +68,12 @@ export const CATALOG_FR: Catalog = {
     "{entityId} provient du YAML sans unique_id et ne peut pas être placé dans une catégorie.",
   ENTRY_MOVED: "Déplacé.",
   ENTRY_UPDATED: "Enregistré.",
+  ENTRY_NAMES_ALIGNED: "Noms dans les fichiers alignés.",
   ENTRY_ACTION_DONE: "Terminé.",
   ENTRY_ACTION_UNSUPPORTED: "« {action} » ne fonctionne pas pour {entityId}.",
+  ENTRY_ALREADY_RUNNING: "« {name} » est déjà en cours et n'a pas été relancé.",
+  ENTRY_NOT_STARTED:
+    "« {name} » n'a pas été lancé. La raison se trouve dans le journal de Home Assistant.",
   ENTRY_EXTRAS_SAVED: "Enregistré.",
 
   CATEGORY_PATH_INVALID:
@@ -150,6 +157,8 @@ export const CATALOG_FR: Catalog = {
   FLOW_CHANGED_IN_HA:
     "{entityId} a été modifié entre-temps dans Home Assistant. Rien n'a été enregistré ; enregistrer à nouveau écrase cette modification.",
   FLOW_GONE: "{entityId} n'existe plus dans Home Assistant.",
+  FLOW_DISABLED_ELSEWHERE:
+    "{entityId} est désactivé dans Home Assistant et ne se trouve ni dans automations.yaml ni dans scripts.yaml. HomeAce ne peut le lire qu'une fois activé.",
   FLOW_NOT_EDITABLE:
     "{entityId} ne peut pas être modifié ni supprimé ici. Home Assistant ne le conserve pas dans automations.yaml ou scripts.yaml (il provient par ex. d'un package ou d'un blueprint).",
   NUMBER_NOT_EXACT:
@@ -210,7 +219,7 @@ export const CATALOG_FR: Catalog = {
   BLUEPRINT_BUSY: "D'autres blueprints sont en cours de vérification. Réessayez dans un instant.",
   BLUEPRINT_PATH_INVALID: "« {path} » ne convient pas comme nom de fichier.",
   BLUEPRINT_EXISTS: "« {path} » existe déjà.",
-  BLUEPRINT_INVALID: "Home Assistant n'accepte pas ce blueprint : {reason}",
+  BLUEPRINT_INVALID: "Home Assistant n’accepte pas ce blueprint : {reason}",
   BLUEPRINT_IN_USE: "« {path} » est encore utilisé et ne peut pas être supprimé.",
   BLUEPRINT_SAVED: "Blueprint enregistré.",
   BLUEPRINT_DELETED: "Blueprint supprimé.",
@@ -242,6 +251,40 @@ export const CATALOG_FR: Catalog = {
     "Le fichier de ce blueprint a été modifié en dehors de HomeAce et ne peut plus être lu. Rien n'a été enregistré ; veuillez revérifier : enregistrer l'écrase.",
   BLUEPRINT_ON_OTHER_VERSION:
     "« {entityId} » tourne désormais sur une autre version de ce blueprint, par exemple après un enregistrement dans une autre fenêtre. Rien n’a été enregistré ; veuillez revérifier et enregistrer.",
+  BLUEPRINT_UNFINISHED:
+    "Une étape du déroulement n’est pas encore remplie ({step}). Home Assistant ne chargerait aucune automatisation avec elle. Rien n’a été enregistré.",
+  BLUEPRINT_VERSION_UNFINISHED:
+    "Une étape du blueprint « {name} » n’est pas encore remplie ({step}). D’ici là, Home Assistant ne charge rien de ce qui en est issu. Remplissez-la dans le blueprint et enregistrez-le.",
+  BLUEPRINT_FOREIGN_UNFINISHED:
+    "Une étape du blueprint « {name} » n’est pas encore remplie ({step}). D’ici là, Home Assistant ne charge rien de ce qui en est issu. Il vient de l’extérieur et ne peut pas être modifié dans HomeAce : récupérez une version complète là d’où il vient et remplacez l’ancien par celle-ci (« Récupérer un blueprint »).",
+  BLUEPRINT_VALUE_FIXED_ONLY:
+    "« {name} » a besoin ici d’une valeur fixe : un déclencheur du blueprint la lit, et Home Assistant n’y calcule ni entrée ni formule. Rien n’a été enregistré.",
+  BLUEPRINT_RUN_MAX_INVALID:
+    "« {name} » fixe le nombre maximal d’exécutions à {value}. Home Assistant exige un nombre entier d’au moins 2 et ne l’exécute pas ainsi. Rien n’a été enregistré.",
+  BLUEPRINT_RUN_MODE_INVALID:
+    "« {name} » fixe le mode à « {value} ». Home Assistant ne connaît que single, restart, queued et parallel et ne l’exécute pas ainsi. Rien n’a été enregistré.",
+  BLUEPRINT_RUN_MAX_EXCEEDED_INVALID:
+    "« {name} » fixe le message en cas de trop d’exécutions (max_exceeded) à « {value} ». Home Assistant ne connaît que silent, critical, fatal, error, warning, warn, info, debug et notset et ne l’exécute pas ainsi. Rien n’a été enregistré.",
+  BLUEPRINT_TRACE_INVALID:
+    "« {name} » donne « {value} » pour les exécutions conservées (trace). Home Assistant n’y accepte que stored_traces, un nombre entier à partir de 0, et ne l’exécute pas ainsi. Rien n’a été enregistré.",
+  BLUEPRINT_INITIAL_STATE_INVALID:
+    "« {name} » fixe l’état au démarrage de Home Assistant (initial_state) à « {value} ». Home Assistant demande activé ou désactivé (true/false, on/off, yes/no, 1/0) et ne l’exécute pas ainsi. Rien n’a été enregistré.",
+  BLUEPRINT_ICON_INVALID:
+    "« {name} » fixe l’icône (icon) à « {value} ». Home Assistant demande la forme préfixe:nom sans espace, comme mdi:home, et ne l’exécute pas ainsi. Rien n’a été enregistré.",
+  BLUEPRINT_FIELDS_INVALID:
+    "« {name} » donne « {value} » dans les champs du script (fields). Home Assistant n’accepte par champ que name, description, example, default, advanced, required et un selector d’un seul type, et ne l’exécute pas ainsi. Rien n’a été enregistré.",
+  BLUEPRINT_TRIGGER_NAME_UNKNOWN:
+    "Un déclencheur lit « {name} » ({step}). Home Assistant ne le connaît pas au moment du déclenchement, aucune automatisation de ce blueprint ne démarrerait. Rien n’a été enregistré.",
+  BLUEPRINT_REPLACE_STILL:
+    "Avec la nouvelle version, {entityId} serait à l’arrêt, et la boîte de dialogue ne l’a pas indiqué. Rien n’a été remplacé. Rouvrez « Remplacer l’actuel … », elle l’indiquera alors.",
+  BLUEPRINT_NOT_CHECKED:
+    "Home Assistant n’a pas répondu ; impossible donc de vérifier si les automatisations fonctionnent avec la nouvelle version. Rien n’a été enregistré ; réessayez dans un instant.",
+  BLUEPRINT_GOES_ALONG_REFUSED:
+    "Avec la nouvelle version, « {entityId} » s’arrêterait. Home Assistant la refuse : {reason}. Rien n’a été enregistré ; veuillez revérifier et enregistrer.",
+  BLUEPRINT_CANNOT_STAY:
+    "« {entityId} » ne peut pas rester sur la version actuelle. Home Assistant la refuse : {reason}. Rien n’a été enregistré ; veuillez revérifier et enregistrer.",
+  BLUEPRINT_SWITCH_REFUSED:
+    "Home Assistant n'accepte pas « {entityId} » sur la copie de la version précédente : {reason}. La nouvelle version n’est pas enregistrée, tout continue comme avant.",
   HELPER_NOT_DELETABLE:
     "{entityId} ne peut pas être supprimé ici. Pour l'instant, supprimez les entrées de type modèle et groupe dans Home Assistant.",
 };

@@ -60,9 +60,9 @@
           'scene-editor__list--drop-over': entityDrop.isDropOver.value,
         }"
       >
-        <!-- Steps aside while the chip at the pointer says the same -->
+        <!-- Only under the pointer; the card at the pointer says the same words in the same colour -->
         <span
-          v-if="entityDrop.sign.value && !entityDrop.isPointerOver.value"
+          v-if="entityDrop.sign.value && entityDrop.isPointerOver.value"
           class="scene-editor__drop-sign"
           :class="{ 'scene-editor__drop-sign--no': !entityDrop.sign.value.isOk }"
         >
@@ -78,6 +78,7 @@
           :value="draft[id] ?? {}"
           :is-trying="preview.trying.has(id)"
           :is-technical-details-visible="isTechnicalDetailsVisible"
+          :is-double-name="lookups.doubleNameIds.has(id)"
           :temperature-unit="view?.temperatureUnit"
           @change="(value) => change({ id, value })"
           @try="preview.tryDevice(id)"
@@ -127,6 +128,7 @@ import SaveFooter from "@/components/common/SaveFooter.vue";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSceneEditor } from "@/composables/scenes/useSceneEditor";
 import type { Entry } from "@/types/entry";
 
@@ -140,6 +142,8 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const busy = useBusyStore();
+/** Two devices of the scene with one name: their rows show the entity ID (0.17.3). */
+const lookups = useLookupsStore();
 
 const {
   view,
@@ -182,11 +186,11 @@ const previewBlocked = useBlockedReason(() => (preview.isPreviewing ? null : lim
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .scene-editor__bar > span:not(.mdi) {
@@ -216,14 +220,15 @@ const previewBlocked = useBlockedReason(() => (preview.isPreviewing ? null : lim
 
 /* While an entity is dragged: the list lights up, or steps back with the reason. */
 .scene-editor__list--drop-ok {
-  outline: 2px dashed var(--kind-scene);
+  outline: 1px dashed color-mix(in srgb, var(--kind-scene) var(--drop-fit-share), transparent);
   outline-offset: 6px;
   border-radius: 12px;
 }
 
 .scene-editor__list--drop-over {
-  outline-style: solid;
-  background: var(--kind-scene-soft);
+  outline: 2px solid var(--kind-scene);
+  background: color-mix(in srgb, var(--kind-scene) var(--drop-here-tint), transparent);
+  box-shadow: var(--drop-here-shadow);
 }
 
 .scene-editor__list--drop-no > .scene-row {
@@ -243,7 +248,7 @@ const previewBlocked = useBlockedReason(() => (preview.isPreviewing ? null : lim
   border-radius: 999px;
   background: var(--kind-scene);
   color: #fff;
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 600;
 }
 
@@ -260,14 +265,14 @@ const previewBlocked = useBlockedReason(() => (preview.isPreviewing ? null : lim
   gap: 8px;
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .scene-editor__readonly {
   margin: 0;
   padding-left: 20px;
   color: var(--fg);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.6;
 }
 </style>

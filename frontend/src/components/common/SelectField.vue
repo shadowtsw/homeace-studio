@@ -237,7 +237,7 @@ defineExpose({ focus });
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
-  z-index: 20;
+  z-index: var(--layer-20);
   min-width: 100%;
   max-width: min(420px, 90vw);
   max-height: 280px;
@@ -246,7 +246,7 @@ defineExpose({ focus });
   overflow: auto;
   list-style: none;
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: var(--shadow);
 }
@@ -263,7 +263,7 @@ defineExpose({ focus });
   min-height: 30px;
   padding: 4px 10px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   white-space: nowrap;
   cursor: pointer;
 }

@@ -2,9 +2,22 @@ import { INPUT_TAG } from "../import/blueprintFormat";
 import { copyTree, isInputRef, isRecord, type Raw } from "../import/tree";
 
 /**
- * The steps of a place for own steps (0.17-Fund 15): which steps may become one, and steps filled
- * with an automation's values.
+ * The steps of a place for own steps (0.17-Fund 15): how they are read, which steps may become one,
+ * and steps filled with an automation's values.
  */
+
+/** An entry that holds nothing: `- ` in YAML, or a text of blanks. */
+const isNothing = (item: unknown): boolean =>
+  item === undefined || item === null || (typeof item === "string" && item.trim() === "");
+
+/**
+ * The steps of a place's value or default as a list: HA takes one step alone, too. An entry that is
+ * no mapping stays as it is: among conditions HA takes a formula as a plain text (`"{{ … }}"`), and
+ * the next change saves this list, so what is left out here is gone (Session 110, finding 1).
+ */
+export function listOfSteps(value: unknown): unknown[] {
+  return (Array.isArray(value) ? value : [value]).filter((item) => !isNothing(item));
+}
 
 /**
  * Steps that would run differently as a place for own steps (review 16.12., finding 7). A place is

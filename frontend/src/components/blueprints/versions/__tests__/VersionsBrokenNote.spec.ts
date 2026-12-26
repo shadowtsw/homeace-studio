@@ -14,10 +14,14 @@ import { useToastStore } from "@/stores/toastStore";
 
 import BlueprintVersions from "../BlueprintVersions.vue";
 
-vi.mock("@/services/ownHistoryService", async (original) => ({
-  ...(await original<object>()),
-  restartOwnVersions: vi.fn<() => Promise<string | null>>(() => Promise.resolve("kept")),
-}));
+vi.mock("@/services/ownHistoryService", async (original) => {
+  const actual = await original<object>();
+
+  return {
+    ...actual,
+    restartOwnVersions: vi.fn<() => Promise<string | null>>(() => Promise.resolve("kept")),
+  };
+});
 
 const target = { domain: "automation", path: "homeace/bad.yaml" } as const;
 const FILE = "automation-aG9tZWFjZS9iYWQueWFtbA.json.gz";

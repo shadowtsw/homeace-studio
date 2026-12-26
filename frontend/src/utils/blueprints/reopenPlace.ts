@@ -1,6 +1,6 @@
 import { valueAt } from "@/core/blueprints/import/tree";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
-import type { OwnDraft } from "@/stores/ownBlueprintStore";
+import type { OwnDraft } from "@/types/ownDraft";
 
 type Earlier = [key: string, fixed: OwnDraft["was"][string]];
 

@@ -1,7 +1,7 @@
 # HomeAce Studio Demo
 
 Try HomeAce Studio before you let it touch your home. The demo shows an invented home with folders,
-automations, scripts, scenes and helpers, and everything works: move, rename, edit, create, delete.
+automations, scripts, blueprints, scenes and helpers, and everything works: move, rename, edit, create, delete.
 
 ## Nothing reaches your Home Assistant
 

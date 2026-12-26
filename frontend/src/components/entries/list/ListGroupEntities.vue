@@ -7,6 +7,7 @@
     :key="entity.entityId"
     :entity="entity"
     :is-technical-details-visible="settings.isTechnicalDetailsVisible"
+    :is-double-name="lookups.doubleNameIds.has(entity.entityId)"
     :is-area-shown="isAreaShown"
     :is-checked="studio.checkedEntityIds.has(entity.entityId)"
     :is-check-active="studio.checkedEntityIds.size > 0"
@@ -22,7 +23,11 @@
     class="list-group-entities__more"
     @click="emit('more')"
   >
-    {{ t("list.moreEntities", { count: hiddenCount }) }}
+    {{
+      hiddenOpenName
+        ? t("list.moreEntitiesWithOpen", { count: hiddenCount, name: hiddenOpenName })
+        : t("list.moreEntities", { count: hiddenCount })
+    }}
   </button>
 </template>
 
@@ -30,6 +35,7 @@
 import { useI18n } from "vue-i18n";
 
 import { useEntityExtrasStore } from "@/stores/entityExtrasStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { EntityOption } from "@/types/editor";
@@ -42,6 +48,8 @@ defineProps<{
   entities: EntityOption[];
   /** Entities of the group not shown yet ("Weitere … anzeigen"). */
   hiddenCount: number;
+  /** The open entity, when its row is among the hidden ones: the button names it. */
+  hiddenOpenName: string | null;
   /** The group has entries too; a line then separates the entities from them. */
   hasEntries: boolean;
   /** No area column while an area is selected (they all share it). */
@@ -60,6 +68,7 @@ const { t } = useI18n();
 const studio = useStudioStore();
 const settings = useSettingsStore();
 const extras = useEntityExtrasStore();
+const lookups = useLookupsStore();
 </script>
 
 <style scoped>
@@ -70,7 +79,7 @@ const extras = useEntityExtrasStore();
   gap: 6px;
   margin: 8px 10px 2px 16px;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -81,11 +90,11 @@ const extras = useEntityExtrasStore();
   margin: 4px 0 8px 26px;
   padding: 4px 8px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--accent);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
   cursor: pointer;
 }

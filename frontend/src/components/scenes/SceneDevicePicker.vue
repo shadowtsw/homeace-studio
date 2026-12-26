@@ -45,6 +45,7 @@
 </template>
 
 <script setup lang="ts">
+import { ENTITY_WINDOW } from "@/constants/pickerWindows";
 import { onClickOutside, useEventListener } from "@vueuse/core";
 import { ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
@@ -71,7 +72,7 @@ const emit = defineEmits<{ pick: [deviceId: string] }>();
 /** Device kinds a scene editor offers to add; others can be in a scene and stay as they are. */
 const SCENE_DOMAINS = ["light", "switch", "cover", "climate", "fan", "media_player"];
 /** Size of the picker and its distance to the button and the window edges. */
-const PANEL = { width: 460, height: 460, gap: 6, margin: 12 };
+const PANEL = { ...ENTITY_WINDOW, gap: 6, margin: 12 };
 
 const { t } = useI18n();
 const lookups = useLookupsStore();
@@ -155,7 +156,7 @@ useEventListener(window, "resize", () => (isOpen.value = false));
 /* Fixed in the window; place() sets where and how big. */
 .scene-device-picker__panel {
   position: fixed;
-  z-index: 50;
+  z-index: var(--layer-50);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -175,7 +176,7 @@ useEventListener(window, "resize", () => (isOpen.value = false));
 
 .scene-device-picker__title {
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;

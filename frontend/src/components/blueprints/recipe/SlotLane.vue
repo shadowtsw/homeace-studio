@@ -3,7 +3,7 @@
        move by dragging (0.17.0, Fund 14) -->
   <div
     v-drop-zone="drops.zone"
-    class="slot-lane"
+    class="slot-lane flow-stack"
     :class="{ 'slot-lane--drop': dropSign?.isOk }"
     :data-drop-section="add?.section"
     :data-slot-lane="slotKey"
@@ -11,7 +11,7 @@
     <div
       v-if="add"
       ref="blocksEl"
-      class="slot-lane__blocks"
+      class="slot-lane__blocks flow-stack"
       :class="{ 'slot-lane__blocks--drop': drops.hoverKey.value === dropKey(add) }"
       :data-drop-key="dropKey(add)"
     >
@@ -38,19 +38,7 @@
     />
 
     <!-- Where a dragged step would go -->
-    <Teleport to="body">
-      <div
-        v-if="blockDrop.line.value"
-        class="flow-insert-line"
-        aria-hidden="true"
-        data-insert-line
-        :style="{
-          left: `${blockDrop.line.value.left}px`,
-          top: `${blockDrop.line.value.top}px`,
-          width: `${blockDrop.line.value.width}px`,
-        }"
-      />
-    </Teleport>
+    <FlowInsertLine :line="blockDrop.line.value" />
   </div>
 </template>
 
@@ -61,12 +49,14 @@ import { useI18n } from "vue-i18n";
 import AddBlockButton from "@/components/flow/AddBlockButton.vue";
 import ChipEditorPopover from "@/components/flow/ChipEditorPopover.vue";
 import FlowBlock from "@/components/flow/FlowBlock.vue";
+import FlowInsertLine from "@/components/flow/FlowInsertLine.vue";
+import { RECIPE_MARKS, SLOT_STEPS } from "@/composables/blueprints/recipeMarks";
 import {
   FLOW_EDITING,
   FLOW_EVENT_LINES,
   FLOW_FOLDS,
   FLOW_RUN_STATES,
-} from "@/components/flow/flowEditing";
+} from "@/composables/flow/flowEditing";
 import { useLaneFlow } from "@/composables/blueprints/useLaneFlow";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useFlowBlockDrop } from "@/composables/dragDrop/useFlowBlockDrop";
@@ -74,6 +64,7 @@ import { useFlowDrops } from "@/composables/dragDrop/useFlowDrops";
 import { useFlowEntityDrop } from "@/composables/dragDrop/useFlowEntityDrop";
 import { useBlockDescription } from "@/composables/flow/useBlockDescription";
 import { useEventCheckLines } from "@/composables/flow/useEventCheckLines";
+import { useFlowBranches } from "@/composables/flow/useFlowBranches";
 import { useFlowFolds } from "@/composables/flow/useFlowFolds";
 import { useFlowPopover } from "@/composables/flow/useFlowPopover";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
@@ -83,8 +74,6 @@ import { laneIdPrefix } from "@/utils/blueprints/slotSteps";
 import { selfKindOf } from "@/utils/blueprints/slotTileDrop";
 import { dropKey } from "@/utils/flow/dropTargets";
 import { entityIdsInFlow } from "@/utils/flow/entityIdsInFlow";
-
-import { RECIPE_MARKS, SLOT_STEPS } from "./recipeMarks";
 
 /**
  * The own steps of one place of a blueprint (0.17 point 6, dummy A3/A4): the app's flow editor on
@@ -97,44 +86,31 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const { ingredient, catalog, displayFlow, blocks, add, blockId, setSteps } = useLaneFlow({
-  slotKey: () => props.slotKey,
-  slots: inject(SLOT_STEPS, null),
-});
+const { laneId, ingredient, catalog, displayFlow, idFlow, blocks, add, blockId, setSteps } =
+  useLaneFlow({
+    slotKey: () => props.slotKey,
+    slots: inject(SLOT_STEPS, null),
+  });
 
 function onChange(change: FlowChange): void {
-  folds.follow(change);
+  // First: it keeps the folds of a deleted step for "Rückgängig"
   setSteps(change);
+  folds.follow(change);
 }
 
 // Folding and descriptions like in the flow (0.17.0, Funde 16/17), kept apart from the flow around
-const parentFolds = inject(FLOW_FOLDS, null);
-const folds = useFlowFolds({
-  flowId: computed(() => `${parentFolds?.flowId.value ?? "lane"}#${props.slotKey}`),
-  flow: displayFlow,
-  idPrefix: laneIdPrefix(props.slotKey),
-});
+const folds = useFlowFolds({ flowId: laneId, idPrefix: laneIdPrefix(props.slotKey) });
 const { describingId, startDescribing, describe, stopDescribing } = useBlockDescription({
   send: onChange,
 });
 
-const {
-  openEdit,
-  openEditor,
-  openMenu,
-  openAddMenu,
-  openBlockMenu,
-  openTypePicker,
-  closeAndEmit,
-  close,
-  apply,
-  applyArea,
-} = useFlowPopover({
+const { openEdit, openMenu, blockMenus, closeAndEmit, close, apply, applyArea } = useFlowPopover({
   catalog,
   isTechnicalDetailsVisible: computed(() => props.isTechnicalDetailsVisible),
   onChange,
   onDescribe: startDescribing,
   onMoveTo: (options) => blockDrop.openMoveMenu(options),
+  flow: idFlow,
 });
 
 const isEditable = ref(true);
@@ -156,14 +132,14 @@ const entityDrop = useFlowEntityDrop({
 });
 
 // A click on a row of the list column puts the entity at the end, like dropping it there (Fund 21);
-// so does letting go on the place's tile, its menu then at the tile (Fund 26)
+// a drop on the place's tile, or a click while the flow is folded, goes to the tile (Fund 36, 37)
 const blocksEl = ref<HTMLElement | null>(null);
 const lookups = useLookupsStore();
-const forgetEnd = fillStore.registerSlotEnd(props.slotKey, (entityId, anchor) => {
+const forgetEnd = fillStore.registerSlotEnd(props.slotKey, (entityId) => {
   const entity = lookups.entities.find((item) => item.entityId === entityId);
   const list = blocksEl.value;
   if (!entity || !list || !add.value) return;
-  entityDrop.appendTo({ entity, listKey: dropKey(add.value), list, anchor });
+  entityDrop.appendTo({ entity, listKey: dropKey(add.value), list });
 });
 onBeforeUnmount(forgetEnd);
 // Its own steps move within the place, by dragging or "Verschieben nach …" (0.17.0, Fund 14)
@@ -177,6 +153,8 @@ const blockDrop = useFlowBlockDrop({
   blockId,
 });
 const drops = useFlowDrops({ entityDrop, blockDrop });
+// Options and "Sonst" of its own "Auswählen" and "Wenn / Dann" steps, as in the flow (Fund 39)
+const branches = useFlowBranches({ openMenu, emitChange: closeAndEmit });
 const dropSign = computed(() => (add.value ? drops.signFor(add.value.section) : null));
 
 const usedEntityIds = computed(() => (displayFlow.value ? entityIdsInFlow(displayFlow.value) : []));
@@ -189,10 +167,7 @@ provide(
 );
 provide(FLOW_EDITING, {
   isEditable,
-  openEditor,
-  openAddMenu,
-  openBlockMenu,
-  openTypePicker,
+  ...blockMenus,
   dropHoverKey: drops.hoverKey,
   dropOpenKeys: drops.openKeys,
   pressBlock: blockDrop.press,
@@ -200,6 +175,8 @@ provide(FLOW_EDITING, {
   describingId,
   describe,
   stopDescribing,
+  addBranch: branches.addBranch,
+  openBranchMenu: branches.openBranchMenu,
 });
 provide(FLOW_FOLDS, folds);
 provide(FLOW_EVENT_LINES, useEventCheckLines({ flow: displayFlow, isLane: true, blockId }));
@@ -207,25 +184,24 @@ provide(FLOW_EVENT_LINES, useEventCheckLines({ flow: displayFlow, isLane: true, 
 
 <style scoped>
 .slot-lane {
-  display: grid;
   gap: 8px;
 }
 
 .slot-lane__blocks {
-  display: grid;
   gap: 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
-/* While an entity is dragged: the lane lights up, solid under the pointer (as a flow's sections) */
+/* While an entity is dragged: the lane lights up finely dashed, frame, tint and shadow under the pointer
+   (as a flow's sections, shared numbers in styles/dropTarget.css) */
 .slot-lane--drop > .slot-lane__blocks {
-  outline: 2px dashed var(--section-color);
+  outline: 1px dashed color-mix(in srgb, var(--section-color) var(--drop-fit-share), transparent);
   outline-offset: 4px;
-  background: color-mix(in srgb, var(--section-soft) 60%, transparent);
 }
 
 .slot-lane--drop > .slot-lane__blocks--drop {
-  outline-style: solid;
-  background: var(--section-soft);
+  outline: 2px solid var(--section-color);
+  background: color-mix(in srgb, var(--section-color) var(--drop-here-tint), transparent);
+  box-shadow: var(--drop-here-shadow);
 }
 </style>

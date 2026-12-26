@@ -13,7 +13,7 @@ import {
   slotKeyOfStep,
   unmakeSlot,
 } from "../ownEdit";
-import { withValues } from "../placeSteps";
+import { listOfSteps, withValues } from "../placeSteps";
 import {
   blueprintTree,
   fillRecipe,
@@ -71,6 +71,21 @@ function throughGate(recipe: Recipe): Recipe {
   if (!checked.isOk) throw new Error(`refused: ${JSON.stringify(checked)}`);
   return recipeFromBlueprint(checked.blueprint);
 }
+
+describe("the steps of a place's value (Session 110, finding 1)", () => {
+  const step = { action: "script.x" };
+
+  it("keeps every entry that says something, also what HomeAce does not know", () => {
+    expect(listOfSteps([step, "{{ a }} ", 3, [step]])).toEqual([step, "{{ a }} ", 3, [step]]);
+    expect(listOfSteps("{{ a }}")).toEqual(["{{ a }}"]);
+    expect(listOfSteps(step)).toEqual([step]);
+  });
+
+  it("leaves only empty entries out", () => {
+    expect(listOfSteps([null, step, "", " \n", undefined])).toEqual([step]);
+    for (const nothing of [undefined, null, "", []]) expect(listOfSteps(nothing)).toEqual([]);
+  });
+});
 
 describe("makeSlot (B: empty)", () => {
   it("puts a place where the step stood, optional with HA's empty default", () => {
@@ -295,6 +310,14 @@ describe("unmakeSlot", () => {
       ],
     };
     expect(defaultSteps(recipe.ingredients[0]!)).toEqual([{ action: "script.y" }]);
+    // A formula as text is a condition to HA: it belongs to the default (Session 110, finding 1)
+    const formula = "{{ is_state('sun.sun', 'above_horizon') }}\n";
+    const night = { condition: "state", entity_id: "input_boolean.night", state: "off" };
+    expect(defaultSteps({ ...recipe.ingredients[0]!, default: [formula, night] })).toEqual([
+      formula,
+      night,
+    ]);
+    expect(defaultSteps({ ...recipe.ingredients[0]!, default: formula })).toEqual([formula]);
     const back = unmakeSlot(recipe, { listPath: "actions.0.then", index: 0 });
     if (!back.isOk) throw new Error(back.problem);
     expect(valueAt(back.recipe.flow, "actions.0.then")).toEqual([{ action: "script.y" }]);

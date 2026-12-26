@@ -1,6 +1,8 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 
 import { apiError } from "../common/api/api-response";
+import type { FlowSetUpResult } from "../editor/editor.model";
+import { FlowSetUp } from "../editor/flow-set-up";
 import { applyExtras } from "../entries/entry-extras";
 import type { EntryChanges } from "../entries/entry.model";
 import {
@@ -26,6 +28,7 @@ import type {
 import { MESSAGE_ID, type MessageId } from "../messages/message-ids";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
+import { afterEnable, wasEnabled, withFlowSetUps } from "./entity-enabling";
 import {
   deviceClassChoices,
   domainOf,
@@ -71,6 +74,8 @@ export type BulkEntityResult = {
   /** Set when it did not work, or worked differently (the device's area). */
   message?: MessageId;
   params?: Record<string, string | number>;
+  /** An automation or script was enabled: what HA's reload for it came to. */
+  flowSetUp?: FlowSetUpResult;
 };
 
 /** After enabling: when it is there. */
@@ -80,6 +85,8 @@ export type EntityUpdateResult = {
   reloadDelay: number | null;
   /** HA has to restart (or reload the YAML) before it is there. */
   requiresRestart: boolean;
+  /** An automation or script was enabled: what HA's reload for it came to (`FlowSetUp`). */
+  flowSetUp: FlowSetUpResult | null;
 };
 
 export type DeviceAreaResult = {
@@ -110,6 +117,7 @@ export class EntitiesService {
   constructor(
     private readonly ha: HaConnectionService,
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
+    private readonly flowSetUp: FlowSetUp,
   ) {}
 
   /**
@@ -161,9 +169,9 @@ export class EntitiesService {
 
     await this.checkChanges({ entry, changes: wanted });
     const result = await this.save({ entityId, changes: wanted });
-    checkEnabled({ wanted, result });
 
     return {
+      flowSetUp: await afterEnable({ entry, wanted, result, flowSetUp: this.flowSetUp }),
       properties: await this.properties(result?.entity_entry.entity_id ?? entityId),
       reloadDelay: result?.reload_delay ?? null,
       requiresRestart: result?.require_restart === true,
@@ -267,7 +275,7 @@ export class EntitiesService {
   /**
    * The same change for several entities, one after the other: each gets its own result, a refusal
    * does not stop the rest. Labels are added or taken away, never replaced. Devices are changed once
-   * each when `useDeviceArea` is set.
+   * each when `useDeviceArea` is set. Flows enabled here are set up together (`withFlowSetUps`).
    */
   async updateMany({
     entityIds,
@@ -287,6 +295,7 @@ export class EntitiesService {
     const deviceNames = createDeviceContext(devices);
     const deviceById = new Map(devices.map((device) => [device.id, device]));
     const movedDevices = new Set<string>();
+    const enabled = new Set<string>();
     const results: BulkEntityResult[] = [];
     const extrasFor: string[] = [];
 
@@ -299,13 +308,14 @@ export class EntitiesService {
         changes,
         deviceName: device ? deviceNames.nameOf(device) : null,
         movedDevices,
+        enabled,
       });
       results.push(result);
       if (result.isOk || result.message === MESSAGE_ID.entryNotInRegistry) extrasFor.push(entityId);
     }
 
     await this.saveManyExtras({ entityIds: extrasFor, changes });
-    return results;
+    return withFlowSetUps({ flowSetUp: this.flowSetUp, enabled, results });
   }
 
   private async updateOne({
@@ -314,12 +324,14 @@ export class EntitiesService {
     changes,
     deviceName,
     movedDevices,
+    enabled,
   }: {
     entityId: string;
     entry: HaEntityRegistryEntry | undefined;
     changes: BulkEntityChanges;
     deviceName: string | null;
     movedDevices: Set<string>;
+    enabled: Set<string>;
   }): Promise<BulkEntityResult> {
     const registryChanges = toRegistryChanges({ entry, changes });
     if (!registryChanges) return { entityId, isOk: true };
@@ -341,7 +353,7 @@ export class EntitiesService {
         // Its own area goes, so it follows the device
         await this.checkChanges({ entry, changes: rest, hasCheckedAreaAndLabels: true });
         const result = await this.save({ entityId, changes: { ...rest, areaId: null } });
-        checkEnabled({ wanted: rest, result });
+        if (wasEnabled({ entry, wanted: rest, result })) enabled.add(entityId);
         return {
           entityId,
           isOk: true,
@@ -353,7 +365,7 @@ export class EntitiesService {
       // Area and labels were checked once for all in updateMany
       await this.checkChanges({ entry, changes: registryChanges, hasCheckedAreaAndLabels: true });
       const result = await this.save({ entityId, changes: registryChanges });
-      checkEnabled({ wanted: registryChanges, result });
+      if (wasEnabled({ entry, wanted: registryChanges, result })) enabled.add(entityId);
       return { entityId, isOk: true };
     } catch (error) {
       return { entityId, isOk: false, ...messageOf(error) };
@@ -478,10 +490,8 @@ export class EntitiesService {
     entityId: string;
     changes: EntityChanges;
   }): Promise<HaEntityRegistryUpdateResult> {
-    const aliases =
-      changes.aliases === undefined
-        ? undefined
-        : [...(await this.namePlaceholders(entityId)), ...changes.aliases];
+    const placeholders = changes.aliases ? await this.namePlaceholders(entityId) : [];
+    const aliases = changes.aliases && [...placeholders, ...changes.aliases];
     // Only fields that are set go to HA; undefined means "leave as it is"
     const fields = {
       name: changes.name,
@@ -700,18 +710,6 @@ function toRegistryChanges({
   if (changes.deviceClass !== undefined) result.deviceClass = changes.deviceClass;
 
   return hasChanges(result) ? result : null;
-}
-
-/** "ok" does not mean it worked: HA 2026.11+ answers yes when the device is off and does nothing. */
-function checkEnabled({
-  wanted,
-  result,
-}: {
-  wanted: EntityChanges;
-  result: HaEntityRegistryUpdateResult | null;
-}): void {
-  if (wanted.isDisabled !== false || !result) return;
-  if (result.entity_entry?.disabled_by) throw badRequest(MESSAGE_ID.entityEnableNoEffect);
 }
 
 function notFound(entityId: string): NotFoundException {

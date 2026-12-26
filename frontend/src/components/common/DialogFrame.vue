@@ -1,5 +1,5 @@
 <template>
-  <div class="dialog-frame" role="presentation" @click.self="emit('close')">
+  <div class="dialog-frame" role="presentation" v-bind="backdrop">
     <form
       class="dialog-frame__panel"
       :class="{
@@ -24,6 +24,7 @@
 <script setup lang="ts">
 import { onKeyStroke } from "@vueuse/core";
 
+import { useBackdropClose } from "@/composables/panels/useBackdropClose";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 
 defineProps<{
@@ -39,7 +40,12 @@ const emit = defineEmits<{
   submit: [];
 }>();
 
-onKeyStroke("Escape", () => emit("close"));
+// Not when a field inside used Escape itself, e.g. the code editor closing its search (Fund 108)
+onKeyStroke("Escape", (event) => {
+  if (!event.defaultPrevented) emit("close");
+});
+// Only a press that began on the backdrop closes: marking text and letting go outside stays open
+const backdrop = useBackdropClose(() => emit("close"));
 // Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)
 usePageScrollLock();
 </script>
@@ -48,7 +54,7 @@ usePageScrollLock();
 .dialog-frame {
   position: fixed;
   inset: 0;
-  z-index: 110;
+  z-index: var(--layer-110);
   display: grid;
   place-items: center;
   padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px
@@ -70,7 +76,7 @@ usePageScrollLock();
 
 .dialog-frame__panel h2 {
   margin: 0;
-  font: 700 20px/1.2 var(--font-display);
+  font: 700 var(--font-size-20)/1.2 var(--font-display);
 }
 
 /* The buttons stay in view in every dialog; long contents scroll above them. */

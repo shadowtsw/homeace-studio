@@ -221,11 +221,8 @@ export class HelpersService {
   }: UpdateSettingsOptions): Promise<HelperSettingsView> {
     const helper = await this.requireStorageHelper(entityId);
     // Someone else changed the helper since the form loaded it (HA's dialog, another tab)
-    refuseIfChangedInHa({
-      entityId,
-      base,
-      current: helperSettingsOf({ type: helper.type, item: helper.stored }),
-    });
+    const current = helperSettingsOf({ type: helper.type, item: helper.stored });
+    refuseIfChangedInHa({ entityId, base, current, sent: { ...current, ...settings } });
     const payload = this.checked(() =>
       buildUpdatePayload({ type: helper.type, stored: helper.stored, settings }),
     );

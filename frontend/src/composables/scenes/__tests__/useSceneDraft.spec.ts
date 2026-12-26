@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 
 describe("useSceneDraft: back to a scene while it saves (0.16.3, Session 27)", () => {
-  it("asks again when the load answered the values from before the save", async () => {
+  it("waits for the save, so HA's values from before it never show", async () => {
     const scope = effectScope();
     const scene = scope.run(() => useSceneDraft({ sceneId: () => "scene.abend" }))!;
     const order = useLoadOrderStore();
@@ -45,18 +45,18 @@ describe("useSceneDraft: back to a scene while it saves (0.16.3, Session 27)", (
       send: () => new Promise<SceneView>((resolve) => (endSave = resolve)),
     });
     const loading = scene.load();
+    await flushPromises();
+    expect(fetchScene).not.toHaveBeenCalled();
     endSave(sceneWith("off"));
     await saving;
 
-    // HA's values from before the save arrive late; the load asks again and shows "off"
-    answers[0]?.(sceneWith("on"));
     await flushPromises();
-    answers[1]?.(sceneWith("off"));
+    answers[0]?.(sceneWith("off"));
     await loading;
 
     expect(scene.saved.value).toEqual({ "light.flur": { state: "off" } });
     expect(scene.entities()).toEqual({ "light.flur": { state: "off" } });
-    expect(fetchScene).toHaveBeenCalledTimes(2);
+    expect(fetchScene).toHaveBeenCalledTimes(1);
     scope.stop();
   });
 

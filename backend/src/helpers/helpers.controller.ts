@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Query } from "@nestjs/common";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
+import { SavePlace } from "src/common/api/save-place.decorator";
 import { EntityIdPipe } from "src/common/pipes/entity-id.pipe";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { CreateHelperDto } from "./dto/create-helper.dto";
@@ -25,6 +26,7 @@ export class HelpersController {
   ) {}
 
   @Post()
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.helperCreated)
   create(@Body() dto: CreateHelperDto): Promise<{ entityId: string }> {
     return this.helpersService.create(dto);
@@ -43,6 +45,7 @@ export class HelpersController {
   }
 
   @Post("groups")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.helperCreated)
   createGroup(@Body() dto: CreateGroupDto): Promise<{ entityId: string }> {
     return this.groupHelpers.create({
@@ -55,6 +58,7 @@ export class HelpersController {
 
   /** Shows a switch as a light, cover … (HA's `switch_as_x`); HA hides the switch. */
   @Post("switch-as")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.helperCreated)
   createSwitchAs(@Body() dto: CreateSwitchAsDto): Promise<{ entityId: string | null }> {
     return this.switchAs.create({
@@ -72,6 +76,7 @@ export class HelpersController {
   }
 
   @Post("templates")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.helperCreated)
   createTemplate(@Body() dto: CreateTemplateDto): Promise<{ entityId: string }> {
     return this.templateHelpers.create({
@@ -88,6 +93,7 @@ export class HelpersController {
   }
 
   @Put(":entityId/settings")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.helperSettingsSaved)
   updateSettings(
     @Param("entityId", EntityIdPipe) entityId: string,
@@ -107,6 +113,7 @@ export class HelpersController {
   }
 
   @Put(":entityId/group")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.helperSettingsSaved)
   updateGroup(
     @Param("entityId", EntityIdPipe) entityId: string,
@@ -127,6 +134,7 @@ export class HelpersController {
   }
 
   @Put(":entityId/template")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.helperSettingsSaved)
   updateTemplate(
     @Param("entityId", EntityIdPipe) entityId: string,

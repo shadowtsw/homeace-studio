@@ -103,7 +103,7 @@ const enableBlock = computed((): string | null => {
   display: block;
   margin-top: 2px;
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   line-height: 1.4;
 }
 
@@ -116,7 +116,7 @@ const enableBlock = computed((): string | null => {
   align-items: center;
   gap: 10px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   cursor: pointer;
 }
 </style>

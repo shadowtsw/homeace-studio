@@ -39,9 +39,15 @@ export function scrollDistanceTo({
   return place.top + place.height / 2 - (freeTop + free / 2);
 }
 
+type ScrollToPlaceOptions = {
+  behavior?: ScrollBehavior;
+  /** Leaves the page where it is when the place already stands fully in the free area. */
+  isOnlyWhenHidden?: boolean;
+};
+
 export function scrollToPlace(
   target: Element,
-  { behavior = "smooth" }: { behavior?: ScrollBehavior } = {},
+  { behavior = "smooth", isOnlyWhenHidden = false }: ScrollToPlaceOptions = {},
 ): void {
   const parent = scrollParentOf(target);
   const scroller = parent ?? document.scrollingElement;
@@ -52,11 +58,14 @@ export function scrollToPlace(
   const top = box && parent ? box.top + parent.clientTop : 0;
   const height = parent ? parent.clientHeight : window.innerHeight;
   const rect = target.getBoundingClientRect();
-  const distance = scrollDistanceTo({
-    place: { top: rect.top, height: rect.height },
-    freeTop: top + pixels(style?.scrollPaddingTop ?? ""),
-    freeBottom: top + height - pixels(style?.scrollPaddingBottom ?? ""),
-  });
+  const freeTop = top + pixels(style?.scrollPaddingTop ?? "");
+  const freeBottom = top + height - pixels(style?.scrollPaddingBottom ?? "");
+  const isInView = rect.top >= freeTop && rect.top + rect.height <= freeBottom;
+  if (isOnlyWhenHidden && isInView) return;
+  const place = { top: rect.top, height: rect.height };
 
-  scroller.scrollTo({ top: scroller.scrollTop + distance, behavior });
+  scroller.scrollTo({
+    top: scroller.scrollTop + scrollDistanceTo({ place, freeTop, freeBottom }),
+    behavior,
+  });
 }

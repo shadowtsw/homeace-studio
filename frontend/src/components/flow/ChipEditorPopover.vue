@@ -6,18 +6,18 @@
       :class="{
         'chip-editor--sheet': isNarrow,
         'chip-editor--wide': isWide,
-        'chip-editor--ways': isWide && variants.length > 0,
-        'chip-editor--values': !isWide && editor.type === 'values',
+        'chip-editor--values': !isWide && (editor.type === 'values' || isTriggerIds),
+        'chip-editor--noted': Boolean(note || edit.liveNote),
         'chip-editor--rows': !isWide && editor.type === 'rows',
         'chip-editor--formula': !isWide && editor.type === 'template',
         'chip-editor--menu': isLongMenu,
         'chip-editor--over-dialog': isOverDialog,
       }"
-      :style="positionStyle"
+      :style="[positionStyle, sizeStyle]"
       role="dialog"
       :aria-label="edit.title"
       data-own-scroll
-      @keydown.esc.stop="emit('close')"
+      @keydown.esc.stop="(event: KeyboardEvent) => !event.defaultPrevented && emit('close')"
     >
       <div class="chip-editor__head">
         <div class="chip-editor__title">{{ edit.title }}</div>
@@ -46,6 +46,18 @@
         @pick-area="pickArea"
       />
 
+      <!-- "Ausgelöst durch": the triggers by their sentences, or another ID (0.17.0, G2) -->
+      <TriggerIdChoices
+        v-else-if="isTriggerIds"
+        v-model:typed="typed"
+        class="chip-editor__fill"
+        :options="listOptions ?? []"
+        :selected="selected"
+        @pick="pick"
+        @add="addTyped"
+        @enter="enterTyped"
+      />
+
       <ChoiceList
         v-else-if="listOptions"
         :options="listOptions"
@@ -55,35 +67,23 @@
         @pick="pick"
       />
 
-      <template v-else-if="editor.type === 'duration'">
-        <SegmentedControl
-          v-if="directions.length > 0"
-          v-model="direction"
-          class="chip-editor__direction"
-          :options="directions"
-          :label="edit.title"
-        />
-        <div class="chip-editor__duration">
-          <label v-for="part in durationParts" :key="part">
-            <input
-              v-model.number="duration[part]"
-              class="field-input"
-              type="number"
-              min="0"
-              :disabled="isDurationOff"
-              @keydown.enter="applyInput"
-            />
-            <span>{{ t(`flow.units.${part}`) }}</span>
-          </label>
-        </div>
-      </template>
+      <DurationFields
+        v-else-if="editor.type === 'duration'"
+        v-model:duration="duration"
+        v-model:direction="direction"
+        :parts="durationParts"
+        :directions="directions"
+        :label="edit.title"
+        :is-off="isDurationOff"
+        @enter="applyInput"
+      />
 
       <ValuesEditor
         v-else-if="editor.type === 'values'"
         v-model:typed="typed"
         :items="chosen"
         :empty-text="isAny && editor.hasAny ? t('flow.anyState') : t('flow.edit.noValues')"
-        :is-single="isSingle"
+        :editor="editor"
         @toggle="toggleValue"
         @add="addTyped"
         @enter="enterTyped"
@@ -104,12 +104,12 @@
         @enter="applyInput"
       />
 
-      <!-- A formula: the formula window with HA's "Ergebnis jetzt" (0.17 #7) -->
       <FormulaEditor
         v-else-if="editor.type === 'template'"
         v-model="text"
         class="chip-editor__fill"
         :is-technical-details-visible="isTechnicalDetailsVisible"
+        :variables="edit.variables"
         is-autofocus
       />
 
@@ -153,40 +153,16 @@
       <!-- What the popover's size leaves over, so the buttons stay at its end -->
       <div v-if="isSpaced" class="chip-editor__space" />
 
-      <!-- On a blueprint's recipe page: why a state offers no setting (R36-6) -->
-      <p v-if="note" class="chip-editor__keep" data-chip-note>{{ note }}</p>
-      <!-- Why "Entfernen" is grey, said before the click (the last limit of a numeric state) -->
-      <p
-        v-if="canRemove && edit.keepReason"
-        id="chip-editor-keep-why"
-        class="chip-editor__keep"
-        data-keep-reason
-      >
-        {{ keepText }}
-      </p>
-      <div v-if="canRemove || needsApply" class="chip-editor__buttons">
-        <button
-          v-if="canRemove"
-          type="button"
-          class="btn"
-          :disabled="Boolean(edit.keepReason)"
-          :title="edit.keepReason ? keepText : undefined"
-          :aria-describedby="edit.keepReason ? 'chip-editor-keep-why' : undefined"
-          data-chip-remove
-          @click="emit('apply', undefined, edit.path)"
-        >
-          {{ t("flow.edit.remove") }}
-        </button>
-        <button
-          v-if="needsApply"
-          type="button"
-          class="btn btn--primary"
-          :disabled="problem !== null"
-          @click="applyInput"
-        >
-          {{ t("flow.edit.apply") }}
-        </button>
-      </div>
+      <ChipEditorButtons
+        :edit="edit"
+        :note="note"
+        :values="[...selected, typed, String(text)]"
+        :can-remove="canRemove"
+        :needs-apply="needsApply"
+        :is-blocked="problem !== null"
+        @remove="emit('apply', undefined, edit.path)"
+        @apply="applyInput"
+      />
     </div>
   </Teleport>
 </template>
@@ -200,17 +176,22 @@ import PopoverClose from "@/components/common/PopoverClose.vue";
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useChipEditorValue } from "@/composables/flow/useChipEditorValue";
 import { useTimeUnitWords } from "@/composables/texts/useTimeUnitWords";
+import { useChipEditorSize } from "@/composables/flow/useChipEditorSize";
 import { useAnchoredPlacement } from "@/composables/panels/useAnchoredPlacement";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { ChipEdit, ConfigPath } from "@/types/editor";
 import { shownUnit } from "@/utils/timeUnit";
 
+import ChipEditorButtons from "./ChipEditorButtons.vue";
 import ChipEditorSuggestions from "./ChipEditorSuggestions.vue";
 import ChoiceList from "./ChoiceList.vue";
+import { SEARCH_FROM } from "./choiceSearch";
+import DurationFields from "./DurationFields.vue";
 import EntityPicker from "./EntityPicker.vue";
 import FormulaEditor from "./FormulaEditor.vue";
 import RowsEditor from "./RowsEditor.vue";
+import TriggerIdChoices from "./TriggerIdChoices.vue";
 import ValuesEditor from "./ValuesEditor.vue";
 
 const props = defineProps<{
@@ -240,9 +221,6 @@ const { t } = useI18n();
 const unitWords = useTimeUnitWords();
 const lookups = useLookupsStore();
 
-/** Lists get a search field from this length on. */
-const SEARCH_FROM = 8;
-
 const popover = ref<HTMLElement | null>(null);
 const firstInput = ref<HTMLInputElement | HTMLTextAreaElement | null>(null);
 /** On phones the editor is a sheet at the bottom instead of a popover. */
@@ -257,7 +235,6 @@ const {
   isLongMenu,
   isMultiline,
   isMultiple,
-  isSingle,
   selected,
   text,
   duration,
@@ -293,9 +270,8 @@ const {
   onClose: () => emit("close"),
 });
 
-/** Why "Entfernen" is grey (R36-6): HA saves no numeric state without a limit. */
-const keepText = computed(() => (props.edit.keepReason ? t("flow.edit.keepLastLimit") : ""));
-
+/** "Ausgelöst durch" picks triggers by their sentences (0.17.0, G2). */
+const isTriggerIds = computed(() => editor.value.type === "choice" && editor.value.isTriggerIds);
 const isSpaced = computed(
   () => isWide.value && editor.value.type !== "entity" && editor.value.type !== "rows",
 );
@@ -305,6 +281,7 @@ usePageScrollLock();
 
 // A click on the chip itself reopens the editor (FlowView handles it), so it is not "outside".
 onClickOutside(popover, () => emit("close"), { ignore: [toRef(props, "anchor")] });
+const sizeStyle = useChipEditorSize(props, editor, { isNarrow, isWide, isTriggerIds });
 const { place, positionStyle } = useAnchoredPlacement({
   panel: popover,
   anchor: toRef(props, "anchor"),
@@ -315,7 +292,6 @@ onMounted(async () => {
   // The entity list, where this editor needs it
   const current = editor.value;
   const isAboutStates = current.type === "values" && current.stateOf !== undefined;
-
   if (isWide.value || isAboutStates) void lookups.loadEntities();
 
   // Next to the chip, then ready to type
@@ -330,17 +306,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-/* The entity picker: one fixed height, so opening a criterion does not change the size. */
-.chip-editor--wide {
-  width: 440px;
-  height: min(460px, 75vh);
-}
-
-/* Several values or rows: fixed too, so a chosen state or another row moves nothing. */
-.chip-editor--values {
-  height: min(380px, 75vh);
-}
-
+/* Rows: a fixed height, so another row moves nothing (values and entity: sizeStyle, constants/pickerWindows.ts). */
 .chip-editor--rows {
   height: min(250px, 75vh);
 }
@@ -367,7 +333,7 @@ onMounted(async () => {
 .chip-editor {
   --surface: var(--surface-raised);
   position: fixed;
-  z-index: 100;
+  z-index: var(--layer-100);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -386,21 +352,13 @@ onMounted(async () => {
 
 /* Opened from a dialog: above its scrim (DialogFrame lies at 110) */
 .chip-editor--over-dialog {
-  z-index: 120;
-}
-
-/* A number or an entity: room for the picker from the start, so changing over moves nothing. */
-.chip-editor--ways {
-  height: min(400px, 75vh);
+  z-index: var(--layer-120);
 }
 
 /* Long menus: wide, two columns, and only the list scrolls (search and title stay). */
 .chip-editor--menu {
-  display: flex;
-  flex-direction: column;
   width: 520px;
   max-height: min(640px, 82vh);
-  overflow: hidden;
 }
 
 .chip-editor--menu :deep(.choice-list) {
@@ -430,8 +388,9 @@ onMounted(async () => {
 }
 
 .chip-editor__title {
+  padding: 2px 2px 0;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -441,10 +400,6 @@ onMounted(async () => {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-}
-
-.chip-editor__title {
-  padding: 2px 2px 0;
 }
 
 .chip-editor__row {
@@ -458,31 +413,10 @@ onMounted(async () => {
   font-weight: 600;
 }
 
-/* One column per field: three, or four with days. */
-.chip-editor__duration {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-
-.chip-editor__direction,
 .chip-editor__variants {
   justify-self: start;
   align-self: flex-start;
   max-width: 100%;
-}
-
-.chip-editor__duration input:disabled {
-  opacity: 0.45;
-}
-
-.chip-editor__duration label {
-  display: grid;
-  gap: 3px;
-  color: var(--muted);
-  font-size: 12px;
-  text-align: center;
 }
 
 .chip-editor__area {
@@ -521,19 +455,5 @@ onMounted(async () => {
   flex: 1 1 auto;
   min-height: 0;
   max-height: none;
-}
-
-.chip-editor__keep {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.4;
-  text-align: right;
-}
-
-.chip-editor__buttons {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
 }
 </style>

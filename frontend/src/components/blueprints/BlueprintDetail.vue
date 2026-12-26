@@ -18,6 +18,7 @@
       >
         <span class="mdi mdi-arrow-left" />
       </button>
+      <BlueprintHeadSymbol :row="row" />
       <div class="blueprint-detail__titles">
         <div class="blueprint-detail__kicker">{{ t(`blueprints.detail.kind.${row.domain}`) }}</div>
         <h1>{{ row.name }}</h1>
@@ -40,7 +41,8 @@
         v-if="canUse"
         class="btn btn--primary blueprint-detail__use"
         type="button"
-        aria-busy="false"
+        :disabled="fillStore.isStarting"
+        :aria-busy="fillStore.isStarting"
         data-blueprint-use
         @click="use"
       >
@@ -192,18 +194,7 @@
 
       <!-- An own blueprint with changes: the save line of the app (0.17 scene E) -->
       <div v-if="ownDraft && own.isDirty(ownDraft)" class="blueprint-detail__footer">
-        <!-- Said before saving (owner 10.12.): what happens to the file changed outside, what drops -->
-        <div v-if="footerNotices.length > 0" class="blueprint-detail__notices">
-          <p
-            v-for="notice in footerNotices"
-            :key="notice.kind"
-            class="blueprint-detail__note blueprint-detail__note--warn"
-            :data-own-notice="notice.kind"
-          >
-            <span class="mdi" :class="notice.icon" />
-            <span>{{ notice.text }}</span>
-          </p>
-        </div>
+        <OwnPlanNotices :notices="footerNotices" />
         <SaveFooter
           :is-saving="own.isSaving || isPlanning"
           :label="saveLabel"
@@ -237,6 +228,7 @@
       :view="versionsView"
       :number="openVersion"
       :can-restore="ownDraft !== null"
+      :outside-recipe="outsideFile?.recipe ?? null"
       @pick="(number) => (openVersion = number)"
       @close="openVersion = null"
       @restore="restoreVersion"
@@ -255,6 +247,7 @@ import { useI18n } from "vue-i18n";
 
 import MissingNote from "@/components/common/MissingNote.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
+import { useOutsideFile } from "@/composables/blueprints/useOutsideFile";
 import { useOwnSave } from "@/composables/blueprints/useOwnSave";
 import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
@@ -276,10 +269,12 @@ import {
   sourceHost,
 } from "@/utils/blueprints/blueprintList";
 
+import BlueprintHeadSymbol from "./BlueprintHeadSymbol.vue";
 import BlueprintUsers from "./BlueprintUsers.vue";
 import BlueprintVersionDialog from "./versions/BlueprintVersionDialog.vue";
 import BlueprintVersions from "./versions/BlueprintVersions.vue";
 import OwnIdentityCard from "./own/OwnIdentityCard.vue";
+import OwnPlanNotices from "./own/OwnPlanNotices.vue";
 import RecipeView from "./recipe/RecipeView.vue";
 import VersionTargetDialog from "./versions/VersionTargetDialog.vue";
 
@@ -292,9 +287,7 @@ const LONG_DESCRIPTION = 200;
  * One blueprint in the detail column (0.17 scenes A1 and A2): where it comes from, "Verwenden",
  * the tabs "Zutaten und Ablauf" and "Benutzt von". A file HA cannot load says why instead.
  */
-defineProps<{
-  isTechnicalDetailsVisible: boolean;
-}>();
+defineProps<{ isTechnicalDetailsVisible: boolean }>();
 
 const emit = defineEmits<{
   /** Phones: back to the list. */
@@ -393,28 +386,31 @@ const {
   askSave,
   saveDraft,
 } = useOwnSave({ ownDraft, row, currentNumber, marked });
+// The main file changed outside HomeAce: "Jetzt" in the version dialog is the file (Fund 96)
+const { outsideFile, restoreInto } = useOutsideFile({
+  row,
+  view: versionsView,
+  ownDraft,
+  openVersion,
+});
 
 /** "Version N zurückholen …": a draft with its content; saving makes it the next version. */
-function restoreVersion({ number, recipe }: { number: number; recipe: Recipe }): void {
-  const draft = ownDraft.value;
-  if (!draft) return;
-  own.restoreInto(draft, { recipe, number });
+function restoreVersion(restored: { number: number; recipe: Recipe }): void {
+  restoreInto(restored);
   openVersion.value = null;
   activeTab.value = "recipe";
 }
 
 function discardDraft(): void {
-  if (ownDraft.value) own.discard(ownDraft.value);
+  if (ownDraft.value) void own.discardToHa(ownDraft.value);
   marked.value = null;
 }
 
 const isLongDescription = computed(() => (row.value?.description.length ?? 0) > LONG_DESCRIPTION);
+/** What the file says once it is read: the checked recipe, else nothing. */
+const checked = computed(() => (read.value?.status === "ok" ? read.value.view.checked : null));
 const canUse = computed(
-  () =>
-    row.value !== null &&
-    !isUnusable(row.value) &&
-    read.value?.status === "ok" &&
-    read.value.view.checked.isOk,
+  () => row.value !== null && !isUnusable(row.value) && checked.value?.isOk === true,
 );
 
 const canShare = computed(() => canUse.value && row.value?.isOwn === true);
@@ -423,9 +419,8 @@ const isOwnDirty = computed(() => Boolean(ownDraft.value && own.isDirty(ownDraft
 /** "Teilen": the share page for the saved state (never a draft: the button waits for saving). */
 function openShare(): void {
   const current = row.value;
-  const checked = read.value?.status === "ok" ? read.value.view.checked : null;
-  if (!current || !checked?.isOk || isOwnDirty.value) return;
-  share.start(current, sharedText(plainCopy(checked.recipe)));
+  if (!current || !checked.value?.isOk || isOwnDirty.value) return;
+  share.start(current, sharedText(plainCopy(checked.value.recipe)));
 }
 
 // "Zur Zutat machen" on the share page: back here, on the recipe, at the place (question 3)
@@ -445,11 +440,10 @@ watch(
 /** "Verwenden": fill it in to a new automation or script (scene A3), in place of this page. */
 async function use(): Promise<void> {
   const current = row.value;
-  const checked = read.value?.status === "ok" ? read.value.view.checked : null;
-  if (!current || !checked?.isOk) return;
+  if (!current || !checked.value?.isOk) return;
   await fillStore.start({
     target: { domain: current.domain, path: current.path },
-    recipe: checked.recipe,
+    recipe: checked.value.recipe,
     blueprintName: current.name,
     categoryPath: null,
     areaId: null,
@@ -506,12 +500,12 @@ const originLine = computed(() => {
 
 .blueprint-detail__titles {
   flex: 1;
-  min-width: 0;
+  min-width: 180px;
 }
 
 .blueprint-detail__kicker {
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -519,7 +513,7 @@ const originLine = computed(() => {
 
 .blueprint-detail__head h1 {
   margin: 2px 0 4px;
-  font: 700 24px/1.15 var(--font-display);
+  font: 700 var(--font-size-24)/1.15 var(--font-display);
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
 }
@@ -527,7 +521,7 @@ const originLine = computed(() => {
 .blueprint-detail__head p {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 /* Under the head's buttons, why "Teilen" waits (dummy version 85) */
@@ -579,7 +573,7 @@ const originLine = computed(() => {
   border-radius: 999px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-variant-numeric: tabular-nums;
 }
 
@@ -614,7 +608,7 @@ const originLine = computed(() => {
   background: none;
   color: var(--accent);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -629,25 +623,7 @@ const originLine = computed(() => {
   border-radius: var(--radius-md);
   background: var(--sunken);
   color: var(--muted);
-  font-size: 13px;
-}
-
-.blueprint-detail__notices {
-  display: grid;
-  gap: 6px;
-  padding: 10px 28px 0;
-  border-top: 1px solid var(--line);
-  background: var(--surface);
-}
-
-.blueprint-detail__note--warn {
-  border-color: var(--warn);
-  background: var(--warn-soft);
-  color: var(--fg);
-}
-
-.blueprint-detail__note--warn > .mdi {
-  color: var(--warn);
+  font-size: var(--font-size-13);
 }
 
 .blueprint-detail__note--err {
@@ -664,7 +640,7 @@ const originLine = computed(() => {
   display: block;
   margin-top: 4px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   overflow-wrap: anywhere;
 }
 
@@ -687,11 +663,6 @@ const originLine = computed(() => {
 
   .blueprint-detail__tabs {
     padding: 0 16px;
-  }
-
-  .blueprint-detail__notices {
-    padding-right: 16px;
-    padding-left: 16px;
   }
 }
 </style>

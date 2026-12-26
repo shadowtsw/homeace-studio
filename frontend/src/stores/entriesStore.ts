@@ -2,7 +2,7 @@ import { defineStore } from "pinia";
 import { ref } from "vue";
 
 import { renameCategory as renameCategoryRequest } from "@/services/categoriesService";
-import { ENTRY_ACTION, STATE_OFF, STATE_ON, type EntryAction } from "@/constants/entries";
+import { SWITCHED_STATE, type EntryAction } from "@/constants/entries";
 import {
   fetchEntries,
   moveEntry as moveEntryRequest,
@@ -21,13 +21,7 @@ import {
   type NewHelper,
 } from "@/services/helpersService";
 import { deleteScene as deleteSceneRequest } from "@/services/scenesService";
-import type { Entry, EntryChanges } from "@/types/entry";
-
-/** The state a switch shows at once; "Ausführen" has none and waits for HA. */
-const SWITCHED_STATE: Partial<Record<EntryAction, string>> = {
-  [ENTRY_ACTION.turnOn]: STATE_ON,
-  [ENTRY_ACTION.turnOff]: STATE_OFF,
-};
+import type { Entry, EntryChanges, FlowSetUp } from "@/types/entry";
 
 /**
  * An entry HomeAce takes away itself: deleted (`opens`: what shows in its place, e.g. the switch of a
@@ -224,15 +218,21 @@ export const useEntriesStore = defineStore("entries", () => {
     );
   }
 
-  /** Changes name, icon, area or labels in HA. Errors go to the caller. */
+  /**
+   * Changes name, icon, area, labels, hidden or disabled in HA. Errors go to the caller.
+   *
+   * @returns After enabling an automation or script: what Home Assistant's reload for it came to.
+   */
   async function updateEntry({
     entityId,
     changes,
   }: {
     entityId: string;
     changes: EntryChanges;
-  }): Promise<void> {
-    replaceEntry(await updateEntryRequest({ entityId, changes }));
+  }): Promise<FlowSetUp | null> {
+    const { flowSetUp = null, ...entry } = await updateEntryRequest({ entityId, changes });
+    replaceEntry(entry);
+    return flowSetUp;
   }
 
   /**

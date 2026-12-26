@@ -169,10 +169,10 @@ async function take(): Promise<void> {
   min-height: 220px;
   padding: 10px 12px;
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--fg);
-  font: 12.5px/1.5 var(--font-mono);
+  font: var(--font-size-12-5)/1.5 var(--font-mono);
   resize: vertical;
 }
 
@@ -182,19 +182,19 @@ async function take(): Promise<void> {
   gap: 8px;
   margin: 0;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--err-soft);
   color: var(--fg);
 }
 
 .theme-import__error .mdi {
   color: var(--err);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .theme-import__title {
   margin: 0;
-  font: 700 17px/1.25 var(--font-display);
+  font: 700 var(--font-size-17)/1.25 var(--font-display);
 }
 
 .theme-import__previews {
@@ -209,7 +209,7 @@ async function take(): Promise<void> {
   gap: 6px;
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .theme-import__actions {

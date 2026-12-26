@@ -85,7 +85,7 @@ function choose(value: string): void {
 
 .group-kind-field small {
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   line-height: 1.4;
 }
 </style>

@@ -37,7 +37,7 @@ import { computed, nextTick, toRef, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AnchorTimeline from "@/components/common/timeline/AnchorTimeline.vue";
-import type { TimelinePoint } from "@/components/common/timeline/timelineTypes";
+import type { TimelinePoint } from "@/types/timeline";
 import { useScheduleEditor } from "@/composables/schedules/useScheduleEditor";
 import { useScheduleNow } from "@/composables/schedules/useScheduleNow";
 import { useScheduleTimeline } from "@/composables/schedules/useScheduleTimeline";
@@ -196,7 +196,7 @@ function focusBlock(): void {
   gap: 6px 12px;
   margin-top: 6px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .schedule-editor__legend span {
@@ -216,7 +216,7 @@ function focusBlock(): void {
 .schedule-editor__hint {
   margin: 4px 0 0;
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   line-height: 1.45;
 }
 

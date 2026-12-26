@@ -2,6 +2,7 @@ import { computed, reactive, ref, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { EntityOption } from "@/types/editor";
+import { isMatchWord } from "@/utils/flow/entityMatch";
 import {
   CRITERIA_KEYS,
   NO_AREA,
@@ -29,6 +30,17 @@ export type EntityPickerInput = {
   areaId: string | null;
   /** Action targets can take a whole area ("all lights in the living room"). */
   canPickArea: boolean;
+};
+
+/** A picked ID without an entity behind it: HA's word for every or no entity, or one that is gone. */
+export type HeldRow = {
+  id: string;
+  name: string;
+  /** The grey line under the name: why the row is there. */
+  note: string;
+  icon: string;
+  /** The look of a row for something gone (red); "" for a word of HA. */
+  rowClass: string;
 };
 
 type UseEntityPickerOptions = {
@@ -119,9 +131,31 @@ export function useEntityPicker({ picker, query }: UseEntityPickerOptions) {
       : t("picker.plural.other"),
   );
 
-  /** Picked entities HA no longer has, so they can still be seen and removed. */
-  const goneIds = computed(() =>
-    picker.selected.filter((id) => !picker.entities.some((entity) => entity.entityId === id)),
+  /**
+   * Picked IDs without an entity, so they can still be seen and removed: HA's words for every and
+   * no entity in the app's words, saying before the click that a pick beside them replaces them
+   * (Fund 64, owner 21.12.), and entities HA no longer has.
+   */
+  const heldRows = computed((): HeldRow[] =>
+    picker.selected
+      .filter((id) => !picker.entities.some((entity) => entity.entityId === id))
+      .map((id) =>
+        isMatchWord(id)
+          ? {
+              id,
+              name: t(`picker.matchWords.${id.toLowerCase()}`),
+              note: t("picker.alone"),
+              icon: "mdi-select-all",
+              rowClass: "",
+            }
+          : {
+              id,
+              name: id,
+              note: t("picker.gone"),
+              icon: "mdi-link-variant-off",
+              rowClass: "entity-picker__row--gone",
+            },
+      ),
   );
 
   function isAllowed({ domain, deviceClass }: EntityOption): boolean {
@@ -172,7 +206,7 @@ export function useEntityPicker({ picker, query }: UseEntityPickerOptions) {
     areaName,
     areaTarget,
     pluralKinds,
-    goneIds,
+    heldRows,
     toggleOpen,
     toggleCriterion,
     resetCriteria,

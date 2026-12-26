@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Post, Put, Query } from "@nestjs/common";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
+import { SavePlace } from "src/common/api/save-place.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { CreateFolderDto } from "./dto/create-folder.dto";
 import { SetFolderColorDto } from "./dto/set-folder-color.dto";
@@ -36,6 +37,7 @@ export class FoldersController {
   }
 
   @Post()
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.folderCreated)
   async create(@Body() dto: CreateFolderDto): Promise<{ path: string }> {
     const path = await this.foldersService.create(dto.path);

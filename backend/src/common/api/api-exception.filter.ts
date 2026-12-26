@@ -12,6 +12,7 @@ import { OwnHistoryBrokenError } from "src/blueprints/own/own-history-broken.err
 import { DemoLimitError } from "src/demo/demo-limit.error";
 import { HaAnswerTooLargeError } from "src/ha/ha-answer-too-large.error";
 import { HaTimeoutError } from "src/ha/ha-timeout.error";
+import { HaUnreachableError } from "src/ha/ha-unreachable.error";
 import { HA_FLOW_ANSWER_MAX_BYTES } from "src/ha/ha.constants";
 import { isKnownMessageId } from "src/messages/catalog";
 import { MESSAGE_ID, type MessageId } from "src/messages/message-ids";
@@ -47,6 +48,19 @@ export class ApiExceptionFilter implements ExceptionFilter {
       this.logger.warn(exception.message);
       const answer: ApiResponse = { message: MESSAGE_ID.haTimeout, error: true, data: null };
       response.status(HttpStatus.GATEWAY_TIMEOUT).json(answer);
+      return;
+    }
+
+    // HA restarts or is gone (Fund 85 c): not our error either. Under a save place a sent request
+    // may have been done, and a save of several steps its first ones: that text says to save again;
+    // everything else (start, delete, on/off, reading) says to try again (Session 146 point 4)
+    if (exception instanceof HaUnreachableError) {
+      this.logger.warn(exception.message);
+      const message = exception.isWhileSaving
+        ? MESSAGE_ID.haUnreachableSaving
+        : MESSAGE_ID.haUnreachable;
+      const answer: ApiResponse = { message, error: true, data: null };
+      response.status(HttpStatus.SERVICE_UNAVAILABLE).json(answer);
       return;
     }
 

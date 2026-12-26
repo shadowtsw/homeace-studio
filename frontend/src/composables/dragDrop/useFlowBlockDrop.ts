@@ -168,12 +168,10 @@ export function useFlowBlockDrop(options: FlowBlockDropOptions) {
     point: DropPoint;
     list: HTMLElement;
   }): DropStatus {
-    const { dropKey, dropAlt } = list.dataset;
-    const candidates = [dropKey, dropAlt]
-      .map((key) => targetOf(key))
-      .filter((target): target is DropTarget => target !== undefined);
-    const target = candidates.find((item) => item.section === block.section);
-    const root = candidates[0]?.root ?? null;
+    // Each list is its own element, also the conditions and the actions of an option (Fund 40)
+    const listTarget = targetOf(list.dataset.dropKey);
+    const target = listTarget?.section === block.section ? listTarget : undefined;
+    const root = listTarget?.root ?? null;
     const isOverSelf = point.element.closest(`[data-block-id="${CSS.escape(block.id)}"]`) !== null;
 
     // Another kind: why not, or that a dashed list inside takes it
@@ -182,7 +180,7 @@ export function useFlowBlockDrop(options: FlowBlockDropOptions) {
       const hasOpenInside = [...list.querySelectorAll<HTMLElement>("[data-drop-key]")].some(
         (inner) => openKeys.value.has(inner.dataset.dropKey ?? ""),
       );
-      const kind = candidates[0]?.section ?? root;
+      const kind = listTarget?.section ?? root;
       if (hasOpenInside || !kind) return refuse(t("flow.drop.sign.inside"), root);
       return refuse(whyKind(block, kind), root);
     }
@@ -222,7 +220,7 @@ export function useFlowBlockDrop(options: FlowBlockDropOptions) {
       const list = point.element.closest<HTMLElement>("[data-drop-key]");
       if (list) return overList({ block, point, list });
 
-      // The head of a section: its own sign speaks, or says in grey why not
+      // The head of a section: it says in grey why not, or nothing where the block fits
       const sectionElement = point.element.closest<HTMLElement>("[data-drop-section]");
       const section = (sectionElement?.dataset.dropSection as BlockSection | undefined) ?? null;
       const sign = section ? signFor(section) : null;

@@ -1,5 +1,6 @@
 import { HaRestError, HaRestService } from "./ha-rest.service";
 import { HaTimeoutError } from "./ha-timeout.error";
+import { HaUnreachableError } from "./ha-unreachable.error";
 
 const ENDPOINT = {
   restUrl: "http://ha.local:8123/api",
@@ -91,10 +92,30 @@ describe("HaRestService", () => {
     await expect(result).rejects.toBeInstanceOf(HaTimeoutError);
   });
 
-  it("hands on other failures unchanged", async () => {
+  // Fund 85 c: HA restarting in the middle of a save was "500 INTERNAL_ERROR"
+  it("says HA is unreachable when the request is refused or dropped, with the cause", async () => {
     const refused = new TypeError("fetch failed");
     fetchMock.mockRejectedValue(refused);
 
-    await expect(service.get("config/x")).rejects.toBe(refused);
+    const result = service.get("config/x");
+
+    await expect(result).rejects.toBeInstanceOf(HaUnreachableError);
+    await expect(result).rejects.toMatchObject({ cause: refused });
+  });
+
+  it("says HA is unreachable when the Supervisor's proxy answers that HA is not up", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("502: Bad Gateway", { status: 502 }));
+    fetchMock.mockResolvedValueOnce(answer(503, { message: "starting" }));
+
+    await expect(
+      service.post({ path: "config/automation/config/1", body: {} }),
+    ).rejects.toBeInstanceOf(HaUnreachableError);
+    await expect(service.get("config/x")).rejects.toBeInstanceOf(HaUnreachableError);
+  });
+
+  it("keeps HA's other error answers as they are", async () => {
+    fetchMock.mockResolvedValue(answer(500, { message: "Boom" }));
+
+    await expect(service.get("config/x")).rejects.toBeInstanceOf(HaRestError);
   });
 });

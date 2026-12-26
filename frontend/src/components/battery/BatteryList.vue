@@ -146,7 +146,7 @@ function groupTitle(key: string): string {
   gap: 8px;
   margin: 6px 2px 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -171,14 +171,14 @@ function groupTitle(key: string): string {
 .battery-list__foot {
   margin: 8px 2px 0;
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .battery-list__unwatched,
 .battery-list__note {
   margin: 4px 2px 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .battery-list__toggle {

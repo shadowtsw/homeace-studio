@@ -56,6 +56,8 @@ export const SUB_PAGE_SECTION: Record<SettingsSubPage, SettingsTab> = {
   themeEditor: SETTINGS_TAB.appearance,
 };
 
+/** The tutorial site (English): every step as a short clip. Linked from "Über HomeAce" and "Gut zu wissen". */
+export const TUTORIAL_URL = "https://shadowtsw.github.io/homeace-studio/";
 /** Where users report a bug or suggest an idea. */
 export const ISSUES_URL = "https://github.com/shadowtsw/homeace-studio/issues";
 /** The maker's GitHub profile, for the signature under "Über HomeAce". */

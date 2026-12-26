@@ -5,20 +5,21 @@ import { asRecord } from "@/utils/record";
 import { CLASSIC_ICON, iconForKey, iconForSection } from "../blockIcons";
 import { parsePath } from "../configPath";
 import { genericBlock, unknownBlock } from "./blocks";
-import { addableClassic, classicDefaults, missingChips, valueChips } from "./classicChips";
+import { addableClassic, classicDefaults } from "./classicChips";
+import { classicValues } from "./classicValues";
 import {
   addTarget,
   asText,
   baseBlock,
   join,
   KEY_SEPARATOR,
-  keyIn,
   listBlocks,
   unlabeled,
   type BlockListOptions,
   type BlockOptions,
 } from "./context";
 import { deviceBlock, isDeviceAction } from "./devices";
+import { dataKeyOf } from "./keptParts";
 import { entityChip } from "./targetChips";
 import { actionTemplateOf, templateActionBlock } from "./templateAction";
 import { conditionBlock, conditionBlocks, groupOf, triggerBlocks } from "./triggers";
@@ -43,6 +44,7 @@ export function actionBlocks({ value, path, context }: BlockListOptions): Displa
   return listBlocks({
     value,
     path,
+    context,
     build: ({ raw, id }) => actionBlock({ raw: asRecord(raw), id, context }),
   });
 }
@@ -62,7 +64,7 @@ function actionBlock({ raw, id, context }: BlockOptions): DisplayBlock {
       section: "action",
       key: service,
       raw,
-      valuesKey: keyIn({ raw, keys: ["data", "data_template"] }),
+      valuesKey: dataKeyOf(raw),
       id,
       context,
     });
@@ -96,57 +98,69 @@ function structuralBlock({ raw, id, context }: BlockOptions): DisplayBlock | nul
 
   if ("delay" in raw) {
     const block = make("delay");
-    block.chips = unlabeled(valueChips({ raw, fields: ["delay"], kind: "delay", id, context }));
+    block.chips = unlabeled(classicValues({ raw, fields: ["delay"], kind: "delay", id, context }));
     return block;
   }
 
+  /** "Sonst" of a Wenn (`else`) or of "Auswählen" (`default`): its branch, else offered to add. */
+  const fallback = (key: "else" | "default") => {
+    const path = [...parsePath(id), key];
+    if (!raw[key]) return { branches: [], adds: [{ kind: "fallback", path } as const] };
+    const shown = branch({ label: key, section: "action", key });
+    return { branches: [{ ...shown, place: { kind: "fallback", path } as const }], adds: [] };
+  };
+
   if ("if" in raw) {
     const block = make("if");
-    const elseBranches = raw.else
-      ? [branch({ label: "else", section: "action", key: "else" })]
-      : [];
+    const otherwise = fallback("else");
     block.branches = [
       branch({ label: "if", section: "condition", key: "if" }),
       branch({ label: "thenBranch", section: "action", key: "then" }),
-      ...elseBranches,
+      ...otherwise.branches,
     ];
+    block.branchAdds = otherwise.adds;
     return block;
   }
 
   if ("choose" in raw) {
     const block = make("choose");
-    const options = asList(raw.choose).map((option, index): DisplayBranch => {
-      const optionPath = join(join(id, "choose"), index);
-      const conditionsPath = join(optionPath, "conditions");
-      const sequencePath = join(optionPath, "sequence");
-      const conditions = conditionBlocks({
-        value: asRecord(option).conditions,
-        path: conditionsPath,
-        context,
-      });
-      const sequence = actionBlocks({
-        value: asRecord(option).sequence,
-        path: sequencePath,
-        context,
-      });
-
-      return {
-        label: `${texts.labels.option ?? "option"} ${index + 1}`,
-        blocks: [...conditions, ...sequence],
-        add: [
-          addTarget({ section: "condition", path: conditionsPath }),
-          addTarget({ section: "action", path: sequencePath }),
-        ],
-      };
-    });
-    const fallback = raw.default
-      ? [branch({ label: "default", section: "action", key: "default" })]
-      : [];
-    block.branches = [...options, ...fallback];
+    const otherwise = fallback("default");
+    const options = asList(raw.choose);
+    const count = options.length;
+    const optionOf = (option: unknown, at: number) =>
+      optionBranch({ option, id: join(join(id, "choose"), at), context, at, count });
+    block.branches = [...options.map(optionOf), ...otherwise.branches];
+    const listPath = [...parsePath(id), "choose"];
+    block.branchAdds = [{ kind: "option", listPath, number: count + 1 }, ...otherwise.adds];
     return block;
   }
 
   return loopOrWaitBlock({ raw, id, context, make, branch });
+}
+
+type OptionOptions = Omit<BlockOptions, "raw"> & { option: unknown; at: number; count: number };
+
+/**
+ * An option of "Auswählen": its conditions and its actions, each a list with a heading of its own,
+ * so a drop goes where it is aimed (0.17.0, Fund 40); its place lets its ⋮ move or remove it.
+ */
+function optionBranch({ option, id, context, at, count }: OptionOptions): DisplayBranch {
+  const { labels } = context.texts;
+  const lists = [
+    { section: "condition", key: "conditions", label: labels.optionConditions ?? "conditions" },
+    { section: "action", key: "sequence", label: labels.optionActions ?? "actions" },
+  ] as const;
+  return {
+    label: `${labels.option ?? "option"} ${at + 1}`,
+    blocks: lists.flatMap(({ section, key }) =>
+      LIST_BUILDERS[section]({ value: asRecord(option)[key], path: join(id, key), context }),
+    ),
+    add: lists.map(({ section, key, label }) => ({
+      ...addTarget({ section, path: join(id, key) }),
+      label,
+    })),
+    place: { kind: "option", listPath: parsePath(id).slice(0, -1), index: at, count },
+  };
 }
 
 type LoopOrWaitBlockOptions = BlockOptions & {
@@ -180,7 +194,7 @@ function loopOrWaitBlock({
         };
       },
     );
-    block.chips = valueChips({
+    block.chips = classicValues({
       raw: repeat,
       fields: ["count", "for_each"],
       kind: "repeat",
@@ -209,7 +223,7 @@ function loopOrWaitBlock({
     const block = make("wait");
     const isWaitingForTrigger = "wait_for_trigger" in raw;
     const wait = { raw, kind: "wait", id, context };
-    block.chips = valueChips({
+    block.chips = classicValues({
       ...wait,
       fields: ["wait_template", "timeout", "continue_on_timeout"],
     });
@@ -234,11 +248,8 @@ function loopOrWaitBlock({
     const block = make("stop");
     const stop = { raw, kind: "stop", id, context };
     block.chips = [
-      ...unlabeled([
-        ...valueChips({ ...stop, fields: ["stop"] }),
-        ...missingChips({ ...stop, fields: ["stop"] }),
-      ]),
-      ...valueChips({ ...stop, fields: ["error", "response_variable"] }),
+      ...unlabeled(classicValues({ ...stop, fields: ["stop"], required: ["stop"] })),
+      ...classicValues({ ...stop, fields: ["error", "response_variable"] }),
     ];
     block.defaults = classicDefaults({ ...stop, fields: ["error"] });
     block.addable = addableClassic({ ...stop, fields: ["response_variable"] });
@@ -249,13 +260,13 @@ function loopOrWaitBlock({
     const kind = "set_conversation_response";
     const block = make(kind);
     const response = { raw, fields: [kind], kind, id, context };
-    block.chips = unlabeled([...valueChips(response), ...missingChips(response)]);
+    block.chips = unlabeled(classicValues({ ...response, required: [kind] }));
     return block;
   }
 
   if ("event" in raw) {
     const block = make("event");
-    block.chips = unlabeled(valueChips({ raw, fields: ["event"], kind: "event", id, context }));
+    block.chips = unlabeled(classicValues({ raw, fields: ["event"], kind: "event", id, context }));
     return block;
   }
 

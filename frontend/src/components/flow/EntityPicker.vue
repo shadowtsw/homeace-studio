@@ -25,19 +25,19 @@
     </p>
 
     <div class="entity-picker__list">
-      <template v-if="goneIds.length">
+      <template v-if="heldRows.length">
         <button
-          v-for="id in goneIds"
-          :key="id"
+          v-for="row in heldRows"
+          :key="row.id"
           type="button"
-          class="entity-picker__row entity-picker__row--gone"
-          :class="{ 'entity-picker__row--on': selected.includes(id) }"
-          @click="emit('pick', id)"
+          class="entity-picker__row"
+          :class="[row.rowClass, { 'entity-picker__row--on': selected.includes(row.id) }]"
+          @click="emit('pick', row.id)"
         >
-          <span class="mdi mdi-link-variant-off" />
+          <span class="mdi" :class="row.icon" />
           <span class="entity-picker__main">
-            <b>{{ id }}</b>
-            <small>{{ t("picker.gone") }}</small>
+            <b>{{ row.name }}</b>
+            <small>{{ row.note }}</small>
           </span>
         </button>
       </template>
@@ -66,25 +66,13 @@
             <EntityPickerRow
               v-for="entity in group.entities"
               :key="entity.entityId"
-              :entity="entity"
-              :label="rowLabel({ entity, where: 'card', deviceEntityCounts: deviceCounts })"
-              :is-selected="selected.includes(entity.entityId)"
-              :is-technical-details-visible="isTechnicalDetailsVisible"
+              v-bind="rowProps(entity, 'card')"
               @pick="emit('pick', $event)"
             />
           </div>
           <EntityPickerRow
             v-else
-            :entity="group.entities[0]!"
-            :label="
-              rowLabel({
-                entity: group.entities[0]!,
-                where: 'list',
-                deviceEntityCounts: deviceCounts,
-              })
-            "
-            :is-selected="selected.includes(group.entities[0]!.entityId)"
-            :is-technical-details-visible="isTechnicalDetailsVisible"
+            v-bind="rowProps(group.entities[0]!)"
             @pick="emit('pick', $event)"
           />
         </template>
@@ -100,11 +88,8 @@
         <EntityPickerRow
           v-for="entity in results.slice(0, MAX_ROWS)"
           :key="entity.entityId"
-          :entity="entity"
-          :label="rowLabel({ entity, where: 'list', deviceEntityCounts: deviceCounts })"
+          v-bind="rowProps(entity)"
           :place="entity.areaName ?? t('picker.noArea')"
-          :is-selected="selected.includes(entity.entityId)"
-          :is-technical-details-visible="isTechnicalDetailsVisible"
           @pick="emit('pick', $event)"
         />
         <p v-if="results.length > MAX_ROWS" class="entity-picker__empty">
@@ -121,11 +106,8 @@
           <EntityPickerRow
             v-for="entity in suggested"
             :key="entity.entityId"
-            :entity="entity"
-            :label="rowLabel({ entity, where: 'list', deviceEntityCounts: deviceCounts })"
+            v-bind="rowProps(entity)"
             :place="entity.areaName ?? t('picker.noArea')"
-            :is-selected="selected.includes(entity.entityId)"
-            :is-technical-details-visible="isTechnicalDetailsVisible"
             @pick="emit('pick', $event)"
           />
         </template>
@@ -140,6 +122,7 @@ import { onMounted, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useEntityPicker } from "@/composables/flow/useEntityPicker";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityOption } from "@/types/editor";
 import { rowLabel } from "@/utils/entities/entityPicker";
 
@@ -174,6 +157,7 @@ const emit = defineEmits<{
 const MAX_ROWS = 60;
 
 const { t } = useI18n();
+const lookups = useLookupsStore();
 const searchInput = useTemplateRef("searchInput");
 const query = ref("");
 const {
@@ -190,11 +174,25 @@ const {
   areaName,
   areaTarget,
   pluralKinds,
-  goneIds,
+  heldRows,
   toggleOpen,
   toggleCriterion,
   resetCriteria,
 } = useEntityPicker({ picker: props, query });
+
+/**
+ * What every row gets: its label by where it stands (inside a device card only the function), and
+ * whether another entity of the home has its full name, so the row shows its ID (0.17.3).
+ */
+function rowProps(entity: EntityOption, where: "card" | "list" = "list") {
+  return {
+    entity,
+    label: rowLabel({ entity, where, deviceEntityCounts: deviceCounts.value }),
+    isSelected: props.selected.includes(entity.entityId),
+    isTechnicalDetailsVisible: props.isTechnicalDetailsVisible,
+    isDoubleName: lookups.doubleNameIds.has(entity.entityId),
+  };
+}
 
 onMounted(() => searchInput.value?.focus({ preventScroll: true }));
 </script>
@@ -218,7 +216,7 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
   border-radius: 8px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .entity-picker__list {
@@ -232,7 +230,7 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
 .entity-picker__heading {
   padding: 6px 8px 4px;
   color: var(--faint);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -242,7 +240,7 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
   overflow: hidden;
   margin: 2px 0 6px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .entity-picker__device-name {
@@ -251,7 +249,7 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
   gap: 8px;
   padding: 7px 10px;
   background: var(--surface-2);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 700;
 }
 
@@ -264,7 +262,8 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 10px;
+  margin-top: 2px;
+  padding: 7px 10px;
   border: 0;
   border-radius: 8px;
   background: none;
@@ -278,7 +277,8 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
 }
 
 .entity-picker__row--on,
-.entity-picker__row--on:hover {
+.entity-picker__row--on:hover,
+.entity-picker__row--on:focus-visible {
   background: var(--accent-soft);
 }
 
@@ -308,14 +308,14 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
 
 .entity-picker__main small {
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
 }
 
 .entity-picker__empty {
   margin: 0;
   padding: 14px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   text-align: center;
 }
 </style>

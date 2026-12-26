@@ -112,7 +112,7 @@ function confirmDrop(): void {
   border-radius: 12px;
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .version-head__cell {
@@ -139,7 +139,7 @@ function confirmDrop(): void {
   border-radius: 5px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 10.5px;
+  font-size: var(--font-size-10-5);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -152,7 +152,7 @@ function confirmDrop(): void {
   gap: 6px 8px;
   margin: 0 8px 8px;
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--warn-soft);
   color: var(--fg);
   line-height: 1.4;

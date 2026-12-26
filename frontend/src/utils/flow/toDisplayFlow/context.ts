@@ -9,8 +9,13 @@ import type {
 import { asList } from "@/utils/list";
 
 import { parsePath } from "../configPath";
+import type { MatchWords } from "../entityMatch";
+import { enabledStateOf } from "../enabledState";
 import type { FormatTexts } from "../formatValue";
 import type { AttributeText, StateText } from "../stateWords";
+import type { ThresholdTexts } from "../threshold";
+import { withKeptItem } from "./keptParts";
+import type { TriggerIdTexts } from "./triggerIds";
 
 /** Texts the converter needs; filled from the locale files by the caller. */
 export type FlowTexts = FormatTexts & {
@@ -28,6 +33,12 @@ export type FlowTexts = FormatTexts & {
   entity: string;
   /** HA's "unknown entity", for device blocks whose entity HA does not have. */
   unknownEntity?: string;
+  /** HA's threshold in words (0.17.0, G7); without them it reads like any other value. */
+  threshold?: ThresholdTexts;
+  /** The IDs of the triggers (0.17.0, G2); without them "Ausgelöst durch" names the IDs as before. */
+  triggerIds?: TriggerIdTexts;
+  /** HA's `all` and `none` of an `entity_id` in the app's words (Session 140); else as they are. */
+  matchWords?: MatchWords;
 };
 
 /** What device blocks name, and HA's words for them. */
@@ -59,6 +70,16 @@ export type Context = {
   /** The IDs of the automation's triggers, for conditions that ask which one it was. */
   triggerIds: string[];
   devices: DeviceContext;
+  /**
+   * Places of an own blueprint still without a value (`ToDisplayFlowOptions.missingPaths`): `null`
+   * stands there, and the flow asks for it as for a field that is not set.
+   */
+  missingPaths: ReadonlySet<string>;
+  /**
+   * A recipe's marker of an ingredient (`ToDisplayFlowOptions.isPlace`): in a part of a value
+   * (`delay: {hours: 1, minutes: !input x}`) it gets a chip of its own (Fund 91).
+   */
+  isPlace: (value: unknown) => boolean;
 };
 
 /** One list of blocks in the config: its value and where it sits (`id` style, "actions.2.then"). */
@@ -88,15 +109,6 @@ export const unlabeled = (chips: BlockChip[]): BlockChip[] =>
 export const join = (path: string, part: string | number): string =>
   `${path}${PATH_SEPARATOR}${part}`;
 
-export type KeyInOptions = {
-  raw: Raw;
-  keys: string[];
-};
-
-/** The first of these keys the config uses; the first one when none is set. */
-export const keyIn = ({ raw, keys }: KeyInOptions): string =>
-  keys.find((key) => key in raw) ?? keys[0] ?? "";
-
 export type AddTargetOptions = {
   section: BlockSection;
   path: string;
@@ -110,6 +122,7 @@ export const addTarget = ({ section, path }: AddTargetOptions): AddTarget => ({
 export type ListBlocksOptions = {
   value: unknown;
   path: string;
+  context: Context;
   /** Builds the block of one list item; `id` is the item's place in the config. */
   build: (item: { raw: unknown; id: string }) => DisplayBlock;
 };
@@ -118,14 +131,13 @@ export type ListBlocksOptions = {
  * Builds the blocks of one list and tells each where it sits, for moving, duplicating and
  * deleting. HA allows a single item instead of a list; it counts as a list of one.
  */
-export function listBlocks({ value, path, build }: ListBlocksOptions): DisplayBlock[] {
+export function listBlocks({ value, path, context, build }: ListBlocksOptions): DisplayBlock[] {
   const items = asList(value);
   const listPath = parsePath(path);
 
   return items.map((raw, index) => {
-    const block = build({ raw, id: join(path, index) });
-    block.position = { listPath, index, count: items.length };
-    return block;
+    const block = withKeptItem({ block: build({ raw, id: join(path, index) }), raw, context });
+    return { ...block, position: { listPath, index, count: items.length } };
   });
 }
 
@@ -138,8 +150,11 @@ export type BaseBlockOptions = {
 };
 
 export function baseBlock({ section, icon, title, id, raw }: BaseBlockOptions): DisplayBlock {
-  // The user's own words for the block (HA's "Umbenennen"), as one line of text
-  const description = typeof raw.alias === "string" ? raw.alias.trim() : "";
+  // The user's own words for the block (HA's "Umbenennen"), as one line of text; HA reads a number
+  // (`alias: 2024`) as text too
+  const { alias } = raw;
+  const description =
+    typeof alias === "string" || typeof alias === "number" ? `${alias}`.trim() : "";
 
   return {
     id,
@@ -151,7 +166,7 @@ export function baseBlock({ section, icon, title, id, raw }: BaseBlockOptions): 
     branches: [],
     // Set by listBlocks; every block comes from a list.
     position: { listPath: [], index: 0, count: 1 },
-    isDisabled: raw.enabled === false,
+    isDisabled: enabledStateOf(raw.enabled) === "off",
     addable: [],
     isUnknown: false,
     raw,

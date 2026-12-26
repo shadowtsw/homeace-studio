@@ -4,6 +4,7 @@ import { ref } from "vue";
 import { i18n } from "@/i18n";
 import { ApiError, NO_ANSWER_ERROR_ID } from "@/services/api";
 import { fetchMessageCatalog } from "@/services/messagesService";
+import { withStepTitle } from "@/utils/blueprints/stepParam";
 import { fillPlaceholders } from "@/utils/text";
 
 /**
@@ -23,7 +24,7 @@ export const useMessagesStore = defineStore("messages", () => {
   }
 
   /**
-   * Text for an error, with placeholders like {path} filled in.
+   * Text for an error, with placeholders like {path} filled in; a step as its block's title.
    */
   function textFor({ error, fallback }: { error: unknown; fallback: string }): string {
     if (!(error instanceof ApiError)) return fallback;
@@ -32,7 +33,8 @@ export const useMessagesStore = defineStore("messages", () => {
 
     const template = catalog.value[error.messageId];
 
-    return template ? fillPlaceholders({ template, params: error.data?.params ?? {} }) : fallback;
+    const params = withStepTitle(error.data?.params ?? {});
+    return template ? fillPlaceholders({ template, params }) : fallback;
   }
 
   return { catalog, load, textFor };

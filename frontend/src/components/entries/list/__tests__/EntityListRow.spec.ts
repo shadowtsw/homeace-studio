@@ -45,6 +45,7 @@ function row(item: EntityOption) {
     props: {
       entity: item,
       isTechnicalDetailsVisible: false,
+      isDoubleName: false,
       isAreaShown: true,
       isChecked: false,
       isCheckActive: false,
@@ -149,6 +150,7 @@ describe("EntityListRow: a disabled entity can be dragged (0.17.0, Fund 8)", () 
       props: {
         entity: entity("light.keller", true),
         isTechnicalDetailsVisible: false,
+        isDoubleName: false,
         isAreaShown: true,
         isChecked: false,
         isCheckActive: false,
@@ -179,6 +181,7 @@ describe("EntityListRow: a tick box that cannot tick says why (0.17.0, Fund 19)"
       props: {
         entity: { ...entity("light.yaml_lamp"), isInRegistry: false },
         isTechnicalDetailsVisible: false,
+        isDoubleName: false,
         isAreaShown: true,
         isChecked: false,
         isCheckActive: false,
@@ -203,6 +206,7 @@ describe("EntityListRow: a tick box that cannot tick says why (0.17.0, Fund 19)"
       props: {
         entity: entity("light.lamp"),
         isTechnicalDetailsVisible: false,
+        isDoubleName: false,
         isAreaShown: true,
         isChecked: false,
         isCheckActive: false,
@@ -215,5 +219,51 @@ describe("EntityListRow: a tick box that cannot tick says why (0.17.0, Fund 19)"
     await wrapper.get(".entity-list-row__check").trigger("click");
 
     expect(wrapper.emitted("check")?.[0]).toEqual(["light.lamp", false]);
+  });
+});
+
+describe("EntityListRow: same name twice (0.17.3)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  function secondLine(flags: { isDoubleName: boolean; isTechnicalDetailsVisible?: boolean }) {
+    const item = { ...entity("sensor.mitte_temperatur_2"), deviceName: "Thermostat Mitte" };
+    const wrapper = mount(EntityListRow, {
+      props: {
+        entity: item,
+        isTechnicalDetailsVisible: false,
+        isAreaShown: true,
+        isChecked: false,
+        isCheckActive: false,
+        isSelected: false,
+        isFavorite: false,
+        ...flags,
+      },
+      global: { plugins: [i18n()] },
+    });
+
+    return wrapper.get(".entity-list-row__sub");
+  }
+
+  it("shows the ID in the second line without technical details, as they would", () => {
+    const double = secondLine({ isDoubleName: true });
+    const technical = secondLine({ isDoubleName: false, isTechnicalDetailsVisible: true });
+
+    expect(double.text()).toBe("sensor.mitte_temperatur_2");
+    expect(double.find(".mono").exists()).toBe(true);
+    expect(double.html()).toBe(technical.html());
+  });
+
+  it("shows it once with technical details on as well", () => {
+    const line = secondLine({ isDoubleName: true, isTechnicalDetailsVisible: true });
+
+    expect(line.findAll(".mono")).toHaveLength(1);
+    expect(line.text()).toBe("sensor.mitte_temperatur_2");
+  });
+
+  it("keeps the device in the second line for a name of its own", () => {
+    const line = secondLine({ isDoubleName: false });
+
+    expect(line.text()).toBe("Thermostat Mitte");
+    expect(line.find(".mono").exists()).toBe(false);
   });
 });

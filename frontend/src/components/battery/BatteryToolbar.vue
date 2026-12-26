@@ -175,7 +175,7 @@ function countOf(option: BatteryQuick): number {
 .battery-bar__select {
   width: auto;
   height: 32px;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .battery-bar__btn {
@@ -189,7 +189,7 @@ function countOf(option: BatteryQuick): number {
   background: var(--surface);
   color: var(--fg);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
   cursor: pointer;
 }

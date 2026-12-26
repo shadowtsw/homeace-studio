@@ -1,6 +1,6 @@
 import { onScopeDispose, ref } from "vue";
 
-import type { TimelinePoint } from "@/components/common/timeline/timelineTypes";
+import type { TimelinePoint } from "@/types/timeline";
 import { DRAG_START_PX } from "@/composables/dragDrop/useDragSession";
 
 /**

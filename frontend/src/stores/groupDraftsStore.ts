@@ -3,6 +3,17 @@ import { computed, ref } from "vue";
 
 import { NEW_GROUP_ID, type GroupKind, type GroupSettings } from "@/constants/groupHelpers";
 import type { GroupView } from "@/services/groupHelpersService";
+import {
+  copyIn,
+  dropFrom,
+  idCountsIn,
+  moveIn,
+  renameIdIn,
+  sendDraft,
+  type Draft,
+  type EntityIdMove,
+  type SentDraft,
+} from "@/utils/drafts";
 import { sameGroupSettings, type GroupMisfit } from "@/utils/groupHelpers";
 import {
   addNewGroupMember,
@@ -15,11 +26,13 @@ import {
 } from "@/utils/newGroupDraft";
 import { plainCopy } from "@/utils/plainCopy";
 
+import { useLookupsStore } from "./lookupsStore";
+
 /**
  * Unsaved edits of a group in HA. `base` is what HA had when the edits started; `showAgain` holds
  * members taken out of a group that hides them, which HA should show again.
  */
-type GroupEdit = { base: GroupSettings; value: GroupSettings; showAgain: string[] };
+type GroupEdit = Draft<GroupSettings> & { showAgain: string[] };
 
 type KeepEditOptions = {
   entityId: string;
@@ -34,6 +47,7 @@ type KeepEditOptions = {
  * closing.
  */
 export const useGroupDraftsStore = defineStore("groupDrafts", () => {
+  const lookups = useLookupsStore();
   const newGroup = ref<NewGroupDraft | null>(null);
   const edits = ref<Record<string, GroupEdit>>({});
   /** The groups as last read from HA, for the delete dialog ("Mitglieder verstecken"). */
@@ -102,26 +116,84 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
 
   /** Keeps the edits; edited back to what HA has, nothing is left to save. */
   function keepEdit({ entityId, saved, value, showAgain }: KeepEditOptions): void {
-    const rest = { ...edits.value };
-    delete rest[entityId];
+    const kept = edits.value[entityId];
 
-    if (sameGroupSettings(value, saved)) {
-      edits.value = rest;
+    if (!kept?.isSending && sameGroupSettings(value, saved)) {
+      dropEdit(entityId);
       return;
     }
 
-    const base = edits.value[entityId]?.base ?? plainCopy(saved);
+    const base = kept?.base ?? plainCopy(saved);
     edits.value = {
-      ...rest,
-      [entityId]: { base, value: plainCopy(value), showAgain: [...showAgain] },
+      ...edits.value,
+      [entityId]: { ...kept, base, value: plainCopy(value), showAgain: [...showAgain] },
     };
   }
 
-  /** Saved or thrown away: nothing left to keep. */
+  /** Thrown away: nothing left to keep. */
   function dropEdit(entityId: string): void {
-    const rest = { ...edits.value };
-    delete rest[entityId];
-    edits.value = rest;
+    edits.value = dropFrom(edits.value, entityId);
+  }
+
+  /** The group has a new entity ID ("Entity-ID ändern"): its edits go along (Fund 106). */
+  function moveEdit(move: EntityIdMove): void {
+    edits.value = moveIn(edits.value, move);
+    views.value = moveIn(views.value, move);
+    copyNotes.value = moveIn(copyNotes.value, move);
+  }
+
+  /**
+   * The group was duplicated with its edits (owner 22.12.). The copy leaves out members HA does not
+   * have (`GroupHelpersService.copy`), so its edits do too. Members to show again stay with the
+   * original: they are still in it, and it hides them.
+   */
+  function copyEdit(copy: EntityIdMove): void {
+    const missing = views.value[copy.from]?.missing ?? [];
+    const kept = (settings: GroupSettings): GroupSettings => ({
+      ...settings,
+      members: settings.members.filter((member) => !missing.includes(member)),
+    });
+    edits.value = copyIn(edits.value, copy, (edit) => ({
+      ...edit,
+      base: kept(edit.base),
+      value: kept(edit.value),
+      showAgain: [],
+    }));
+  }
+
+  /**
+   * A member got a new entity ID with "Verweise" (Frage 3): the edits name the new one, like the
+   * backend rewrote the group helpers in HA, members to show again too.
+   */
+  function renameIdInEdits(move: EntityIdMove): void {
+    edits.value = renameIdIn(edits.value, move);
+  }
+
+  /**
+   * The edits go to HA, with the members it shows `again`: what is edited until it answers stays
+   * (`sendDraft`). Once HA has them, the entity list is read again: what a group counts as in a
+   * blueprint (the device classes of its members) comes with it, and nothing else brings it while
+   * no blueprint values are open (0.17.3).
+   */
+  function sendEdit({
+    entityId,
+    again,
+  }: {
+    entityId: string;
+    again: readonly string[];
+  }): SentDraft<GroupSettings> {
+    const sending = sendDraft({ drafts: edits, entityId, isSame: sameGroupSettings });
+
+    return {
+      ...sending,
+      saved: (saved) => {
+        const isEditedOn = sending.saved(saved);
+        const kept = edits.value[entityId];
+        if (kept) kept.showAgain = kept.showAgain.filter((id) => !again.includes(id));
+        void lookups.loadEntities(true);
+        return isEditedOn;
+      },
+    };
   }
 
   function noteView({ entityId, view }: { entityId: string; view: GroupView }): void {
@@ -133,9 +205,7 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
   }
 
   function forgetCopyNote(entityId: string): void {
-    const rest = { ...copyNotes.value };
-    delete rest[entityId];
-    copyNotes.value = rest;
+    copyNotes.value = dropFrom(copyNotes.value, entityId);
   }
 
   return {
@@ -154,6 +224,11 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
     removeNewMember,
     keepEdit,
     dropEdit,
+    moveEdit,
+    copyEdit,
+    renameIdInEdits,
+    editIdCounts: (entityId: string) => idCountsIn(edits.value, entityId),
+    sendEdit,
     noteView,
     noteCopy,
     forgetCopyNote,

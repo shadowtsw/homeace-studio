@@ -24,6 +24,7 @@
         />
       </div>
     </template>
+    <UnreadFlowsHint :unread="dependencies.unreadOf(entryActions.deletingEntry.value.entityId)" />
     <p v-if="isHidingGroup" class="entry-dialogs__note">{{ t("group.deleteShows") }}</p>
     <p v-if="switchAsBack !== ''" class="entry-dialogs__note" data-switch-as-back>
       {{ switchAsBack }}
@@ -66,7 +67,15 @@
         />
       </div>
     </template>
+    <UnreadFlowsHint :unread="dependencies.unreadOf(entryActions.disablingEntry.value.entityId)" />
   </ConfirmDialog>
+  <DuplicateDialog
+    v-if="entryActions.duplicating.value"
+    :name="entryActions.duplicating.value.entry.name"
+    :is-busy="entryActions.isBusy.value"
+    @cancel="entryActions.cancelDuplicate"
+    @choose="(withEdits) => entryActions.confirmDuplicate({ withEdits })"
+  />
   <RenameEntityDialog
     v-if="entryActions.renamingId.value"
     :entry="entryActions.renamingId.value.entry"
@@ -86,6 +95,7 @@ import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import DependencyUserRow from "@/components/dependencies/DependencyUserRow.vue";
+import UnreadFlowsHint from "@/components/dependencies/UnreadFlowsHint.vue";
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
 import { useSwitchAsBack } from "@/composables/switchAs/useSwitchAsBack";
 import { fetchGroup } from "@/services/groupHelpersService";
@@ -95,9 +105,13 @@ import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { goesToTrash } from "@/utils/entries/entryActions";
 
+import DuplicateDialog from "./DuplicateDialog.vue";
 import RenameEntityDialog from "./RenameEntityDialog.vue";
 
-/** Asking before an entry is deleted or disabled (naming who still uses it), and a new entity ID. */
+/**
+ * Asking before an entry is deleted or disabled (naming who still uses it, and the disabled flows
+ * HomeAce could not read), before one with unsaved edits is duplicated, and a new entity ID.
+ */
 const props = defineProps<{
   entryActions: ReturnType<typeof useEntryActions>;
 }>();
@@ -181,7 +195,7 @@ const deleteLabel = computed(() => {
 .entry-dialogs__note {
   margin: 12px 0 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 
@@ -194,6 +208,6 @@ const deleteLabel = computed(() => {
 .entry-dialogs__users {
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 </style>

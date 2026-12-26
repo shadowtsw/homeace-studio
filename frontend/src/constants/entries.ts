@@ -15,6 +15,9 @@ export const ENTRY_KINDS: readonly EntryKind[] = [
   ENTRY_KIND.helper,
 ];
 
+/** The kinds HA runs as flows: a reload of their file ends a run in progress. */
+export const FLOW_KINDS: readonly string[] = [ENTRY_KIND.automation, ENTRY_KIND.script];
+
 export const ENTRY_KIND_ICON: Record<EntryKind, string> = {
   automation: "mdi-robot-outline",
   script: "mdi-script-text-outline",
@@ -115,6 +118,12 @@ export const DELETABLE_SCENE_DOMAINS: readonly string[] = ["scene"];
 /** HA state of a switched-on automation or input_boolean. */
 export const STATE_ON = "on";
 export const STATE_OFF = "off";
+
+/** The state a switch shows at once; "Ausführen" has none and waits for HA. */
+export const SWITCHED_STATE: Partial<Record<EntryAction, string>> = {
+  [ENTRY_ACTION.turnOn]: STATE_ON,
+  [ENTRY_ACTION.turnOff]: STATE_OFF,
+};
 
 /** What "Neu" in the list can create; a group starts as a draft in the detail column. */
 export const NEW_ENTRY_KIND = {

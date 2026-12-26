@@ -15,14 +15,15 @@ import {
   timeValue,
   typedValue,
 } from "@/utils/flow/editValue";
+import { inputStepOf, inputTypeOf } from "@/utils/flow/inputField";
 import { stateSuggestions } from "@/utils/flow/stateSuggestions";
 import { hasPunctuation } from "@/utils/flow/sentence";
-import { NO_STATES, stateOfWord } from "@/utils/flow/stateWords";
-import { toggleItem } from "@/utils/list";
+import { togglePick } from "@/utils/flow/entityMatch";
 
 import { useAttributeChoices } from "./useAttributeChoices";
 import { useDurationInput } from "./useDurationInput";
 import { useRowsInput } from "./useRowsInput";
+import { useTypedMeaning } from "./useTypedMeaning";
 import { useValuesInput } from "./useValuesInput";
 
 /** Editors whose value is chosen from something; the others have a field to type into. */
@@ -30,7 +31,6 @@ const PICKING: ValueEditor["type"][] = ["entity", "area", "choice", "boolean", "
 /** Menus without a config path ("Aktion hinzufügen") from this length get the wide two-column form. */
 const LONG_MENU = 8;
 const LINE_BREAK = /[\r\n]/;
-const SENSOR_PREFIX = "sensor.";
 
 type UseChipEditorValueOptions = {
   edit: Ref<ChipEdit>;
@@ -56,6 +56,7 @@ export function useChipEditorValue({
   const attributeText = useAttributeText();
   const stateText = useStateText();
   const stateWords = useStateWords();
+  const typedMeaning = useTypedMeaning();
 
   // The way the value is given, where there are several: a number, or an entity's
   const variantKey = ref(edit.value.variant ?? "");
@@ -190,42 +191,13 @@ export function useChipEditorValue({
 
   /** Who types the word of a state means the state, unless what they typed may be the state itself. */
   function meaningOf(input: string): string {
-    if (suggestions.value.some((option) => option.value === input)) return input;
-
-    const reads = (text: string): boolean => text.toLowerCase() === input.toLowerCase();
-    const offered = suggestions.value.find((option) => reads(option.label));
-    const of = editor.value.type === "values" ? editor.value.stateOf : undefined;
-    if (!of) return offered?.value ?? input;
-
-    const none = NO_STATES.find((state) => reads(stateText({ state, of })));
-    const isSensor = of.entityIds.some((entityId) => entityId.startsWith(SENSOR_PREFIX));
-    // Other states are HA's own; a sensor's state and the value of an attribute can be any text
-    const isFree = of.attribute !== undefined || isSensor;
-    const known = isFree ? null : stateOfWord({ word: input, of, lookup: stateWords.value });
-
-    return offered?.value ?? none ?? known ?? input;
+    return typedMeaning({ input, editor: editor.value, offers: suggestions.value }) ?? input;
   }
 
   const isOn = (value: string): boolean => selected.value.includes(value);
 
-  const inputType = computed(() => {
-    const type = editor.value.type;
-
-    if (type === "number") return "number";
-    if (type === "time") return "time";
-    if (type === "date") return "date";
-
-    return "text";
-  });
-
-  const inputStep = computed(() => {
-    const current = editor.value;
-
-    if (current.type === "time") return 1;
-    if (current.type === "number") return current.step ?? "any";
-
-    return undefined;
-  });
+  const inputType = computed(() => inputTypeOf(editor.value));
+  const inputStep = computed(() => inputStepOf(editor.value));
 
   const rowsAtStart = [...rows.value];
   /** Why HA would refuse what is typed; shown instead of applying it. What was there before may stay. */
@@ -258,7 +230,7 @@ export function useChipEditorValue({
 
   function pick(value: string): void {
     if (isMultiple.value) {
-      selected.value = toggleItem({ items: selected.value, item: value });
+      selected.value = togglePick({ items: selected.value, item: value, type: editor.value.type });
       return;
     }
 
@@ -320,8 +292,11 @@ export function useChipEditorValue({
       const isTyped = current.input === "text";
       return listValue({ selected: rowValues(current.input), original: edit.value.value, isTyped });
     }
-    if (isMultiple.value)
+    if (isMultiple.value) {
+      // "Andere ID …" of "Ausgelöst durch": what still stands in its field counts as well
+      addTyped();
       return listValue({ selected: selected.value, original: edit.value.value });
+    }
     if (current.type === "number") return numberValue(text.value);
     if (current.type === "time") return timeValue(text.value);
     if (current.type === "duration") return durationValue();
@@ -347,7 +322,6 @@ export function useChipEditorValue({
     isLongMenu,
     isMultiline,
     isMultiple,
-    isSingle,
     selected,
     text,
     duration,

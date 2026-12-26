@@ -54,28 +54,11 @@
           <p v-if="shownWhen" class="ingredient-window__why" data-window-visible>
             <span class="mdi mdi-eye-outline" /> {{ shownWhen }}
           </p>
-          <label class="ingredient-window__field">
-            <span class="field-label">{{ t("blueprints.own.name") }}</span>
-            <input
-              ref="nameInput"
-              class="field-input"
-              :value="ingredient.name"
-              maxlength="200"
-              data-window-name
-              @change="(event) => emit('words', { name: inputText(event) || ingredient!.name })"
-            />
-          </label>
-          <label class="ingredient-window__field">
-            <span class="field-label">{{ t("blueprints.own.description") }}</span>
-            <input
-              class="field-input"
-              :value="ingredient.description"
-              :placeholder="t('blueprints.own.optionalWord')"
-              maxlength="500"
-              data-window-description
-              @change="(event) => emit('words', { description: inputText(event) })"
-            />
-          </label>
+          <IngredientWords
+            :ingredient="ingredient"
+            :is-name-focused="isNameFocused"
+            @words="(words) => emit('words', words)"
+          />
         </template>
         <!-- One line kept for a hint, so the window never jumps -->
         <small class="ingredient-window__hint" :class="{ 'is-warn': hint?.isWarning }">{{
@@ -147,7 +130,7 @@
 
 <script setup lang="ts">
 import { onClickOutside, useMediaQuery } from "@vueuse/core";
-import { computed, nextTick, onMounted, ref, toRef } from "vue";
+import { computed, ref, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import PopoverClose from "@/components/common/PopoverClose.vue";
@@ -166,6 +149,7 @@ import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { shownWhenText } from "@/utils/blueprints/visibleText";
 
 import FillValue from "../fill/FillValue.vue";
+import IngredientWords from "./IngredientWords.vue";
 
 /**
  * The window of a tile (0.17, dummy version 70/71). Read-only for a blueprint one only looks at:
@@ -218,7 +202,6 @@ const lookups = useLookupsStore();
 const flowTexts = useFlowTexts();
 const tagHint = useTagHint();
 const panel = ref<HTMLElement | null>(null);
-const nameInput = ref<HTMLInputElement | null>(null);
 const isNarrow = useMediaQuery("(max-width: 560px)");
 
 const isRequired = computed(() => props.ingredient?.role === INGREDIENT_ROLE.required);
@@ -303,19 +286,6 @@ const placesLine = computed(() => {
   );
 });
 
-function inputText(event: Event): string {
-  return (event.target as HTMLInputElement).value.trim();
-}
-
-onMounted(() => {
-  if (props.isNameFocused) {
-    void nextTick(() => {
-      nameInput.value?.focus();
-      nameInput.value?.select();
-    });
-  }
-});
-
 // A click on the tile itself opens it again (the page does that), so it is not "outside"
 onClickOutside(panel, () => emit("close"), {
   ignore: [toRef(props, "anchor"), ".quick-menu", ".chip-editor"],
@@ -333,7 +303,7 @@ const { positionStyle } = useAnchoredPlacement({
 /* Lifts off the card: a lighter ground in the dark and the accent frame of its tile (version 71) */
 .ingredient-window {
   position: fixed;
-  z-index: 100;
+  z-index: var(--layer-100);
   display: grid;
   gap: 8px;
   width: 340px;
@@ -363,7 +333,7 @@ const { positionStyle } = useAnchoredPlacement({
 }
 
 .ingredient-window__title {
-  font-size: 15px;
+  font-size: var(--font-size-15);
   font-weight: 700;
 }
 
@@ -372,7 +342,7 @@ const { positionStyle } = useAnchoredPlacement({
   align-items: center;
   gap: 8px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .ingredient-window__badge {
@@ -380,7 +350,7 @@ const { positionStyle } = useAnchoredPlacement({
   border-radius: 999px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
 }
 
@@ -394,7 +364,7 @@ const { positionStyle } = useAnchoredPlacement({
   grid-template-columns: auto 1fr;
   gap: 2px 10px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .ingredient-window__facts dt {
@@ -410,7 +380,7 @@ const { positionStyle } = useAnchoredPlacement({
 .ingredient-window__desc,
 .ingredient-window__why {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   white-space: pre-line;
 }
 
@@ -428,15 +398,10 @@ const { positionStyle } = useAnchoredPlacement({
   color: var(--warn);
 }
 
-.ingredient-window__field {
-  display: grid;
-  gap: 4px;
-}
-
 .ingredient-window__hint {
   min-height: 1.4em;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .ingredient-window__hint.is-warn {
@@ -446,7 +411,7 @@ const { positionStyle } = useAnchoredPlacement({
 .ingredient-window__key {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .ingredient-window__places {
@@ -456,7 +421,7 @@ const { positionStyle } = useAnchoredPlacement({
   padding-top: 6px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .ingredient-window__places > span {

@@ -13,7 +13,7 @@ import {
   type RecipeProblem,
 } from "./recipe";
 import { THING_SELECTORS } from "../import/selectors";
-import { slotLockOf, type SlotLock } from "./placeSteps";
+import { listOfSteps, slotLockOf, type SlotLock } from "./placeSteps";
 // `withValues` lives with the other rules for a place's steps; its old import stays valid
 export { withValues } from "./placeSteps";
 import {
@@ -382,10 +382,8 @@ export function ingredientsUsedBy(recipe: Recipe, steps: unknown): Ingredient[] 
 }
 
 /** The steps a place's default holds: HA takes one step alone, too. */
-export function defaultSteps(ingredient: Ingredient): Raw[] {
-  const value = ingredient.default;
-  if (Array.isArray(value)) return copyTree(value.filter(isRecord));
-  return isRecord(value) ? [copyTree(value)] : [];
+export function defaultSteps(ingredient: Ingredient): unknown[] {
+  return copyTree(listOfSteps(ingredient.default));
 }
 
 export type NewSlot = {
@@ -402,7 +400,7 @@ export type NewSlot = {
 
 /** A change of a place for own steps: the recipe, the place's key, the steps that went or came. */
 export type SlotChange =
-  | { isOk: true; recipe: Recipe; key: string; steps: Raw[] }
+  | { isOk: true; recipe: Recipe; key: string; steps: unknown[] }
   | { isOk: false; problem: RecipeProblem | SlotLock };
 
 /**
@@ -464,7 +462,7 @@ export function makeSlot(recipe: Recipe, wanted: NewSlot): SlotChange {
   return {
     isOk: true,
     key,
-    steps: copyTree(steps) as Raw[],
+    steps: copyTree(steps),
     recipe: { ...recipe, flow, ingredients: [...recipe.ingredients, ingredient] },
   };
 }

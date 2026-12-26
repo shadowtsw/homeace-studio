@@ -1,5 +1,6 @@
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import type { BlueprintListRow, BlueprintRef } from "@/services/blueprintsService";
+import type { OlderUser } from "@/types/versionMark";
 
 /** The groups of the blueprint list, in this order (dummy version 36). */
 export const BLUEPRINT_GROUP = {
@@ -135,23 +136,23 @@ export function isFrozenCopy(row: Pick<BlueprintListRow, "path" | "version">): b
 
 /**
  * The list as it shows (dummy version 73, E3 d): a frozen copy has no row of its own; its users count
- * for its blueprint, in `older` with the version each runs on. A copy whose main file is gone keeps
- * its row.
+ * for its blueprint, in `older` with the version each runs on (and `isForeign` on another app's copy,
+ * Fund 118). A copy whose main file is gone keeps its row.
  */
 export function foldCopies(rows: readonly BlueprintListRow[]): BlueprintListRow[] {
   const mains = new Map(
     rows.filter((row) => !isFrozenCopy(row)).map((row) => [blueprintKey(row), row]),
   );
-  const older = new Map<string, { entityId: string; number: number }[]>();
+  const older = new Map<string, OlderUser[]>();
   const folded = new Set<BlueprintListRow>();
   for (const row of rows) {
     if (!row.version || !isFrozenCopy(row)) continue;
     const key = blueprintKey({ domain: row.domain, path: row.version.mainPath });
     if (!mains.has(key)) continue;
-    const number = row.version.number;
+    const { number, isForeign } = row.version;
     older.set(key, [
       ...(older.get(key) ?? []),
-      ...row.users.map((entityId) => ({ entityId, number })),
+      ...row.users.map((entityId) => ({ entityId, number, ...(isForeign ? { isForeign } : {}) })),
     ]);
     folded.add(row);
   }

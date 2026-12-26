@@ -3,8 +3,19 @@ import { Inject, Injectable, Logger, type OnModuleDestroy } from "@nestjs/common
 import { requireWholeCharacters } from "src/common/utils/half-character";
 import { HaAnswerTooLargeError } from "./ha-answer-too-large.error";
 import { HaCommandError } from "./ha-command.error";
+import type {
+  HaCallOptions,
+  HaEventHandler,
+  HaMessage,
+  HaSnapshotOptions,
+  HaSubscribeOptions,
+  PendingRequest,
+  SnapshotWaiter,
+} from "./ha-connection.types";
 import type { HaEndpoint } from "./ha-endpoint";
+import { errorOfRefusal } from "./ha-starting";
 import { HaTimeoutError } from "./ha-timeout.error";
+import { HaUnreachableError } from "./ha-unreachable.error";
 import {
   HA_ANSWER_MAX_BYTES,
   HA_COMMAND,
@@ -16,31 +27,6 @@ import {
   HA_UNKNOWN_ERROR_CODE,
 } from "./ha.constants";
 import type { HaEvent } from "./ha.types";
-
-type HaMessage = {
-  type: string;
-  id?: number;
-  success?: boolean;
-  result?: unknown;
-  error?: { code?: string; message?: string };
-  event?: HaEvent;
-  ha_version?: string;
-  message?: string;
-};
-
-type PendingRequest = {
-  type: string;
-  maxAnswerBytes: number;
-  resolve: (result: unknown) => void;
-  reject: (error: Error) => void;
-  timer: NodeJS.Timeout;
-};
-
-type SnapshotWaiter = {
-  type: string;
-  deliver: (event: unknown) => void;
-  fail: (error: Error) => void;
-};
 
 /**
  * HA writes the id first in every answer and event (`{"id":12,"type":"result",…}`), so the head
@@ -55,34 +41,19 @@ const MAX_LOGGED_TOO_LARGE = 100;
 /** Logged for a message without a readable id. */
 const UNKNOWN_SENDER = "unknown";
 
-export type HaEventHandler = (event: HaEvent) => void;
-
-export type HaCallOptions = {
-  type: string;
-  payload?: Record<string, unknown>;
-  /**
-   * Larger answers are dropped unparsed and the call fails with HaAnswerTooLargeError
-   * (HA_ANSWER_MAX_BYTES when omitted; HA_FLOW_ANSWER_MAX_BYTES for one flow or blueprint).
-   */
-  maxAnswerBytes?: number;
-};
-
-export type HaSnapshotOptions = {
-  type: string;
-  payload?: Record<string, unknown>;
-};
-
-export type HaSubscribeOptions = {
-  eventType: string;
-  handler: HaEventHandler;
-};
+export type {
+  HaCallOptions,
+  HaEventHandler,
+  HaSnapshotOptions,
+  HaSubscribeOptions,
+} from "./ha-connection.types";
 
 /**
  * One shared WebSocket connection to Home Assistant, used by every module.
  *
  * - Commands: `call()` connects lazily and resolves with the command's result.
- * - Events: `subscribe()` listens to an event type. Subscriptions survive disconnects: after a
- *   drop the service reconnects on its own (every few seconds) and subscribes again.
+ * - Events: `subscribe()` listens to an event type. Subscriptions survive disconnects: the next
+ *   connection (a command's, else its own after a few seconds) subscribes again before all else.
  *
  * Uses the WebSocket built into Node 22+, so no extra package is needed.
  */
@@ -103,6 +74,8 @@ export class HaConnectionService implements OnModuleDestroy {
   private socket: WebSocket | null = null;
   private connection: Promise<void> | null = null;
   private reconnectTimer: NodeJS.Timeout | null = null;
+  /** HA has lost the subscriptions (a drop, or one failed): the next connection sends them again. */
+  private isResubscribeDue = false;
   private isShuttingDown = false;
   private nextId = 1;
 
@@ -209,10 +182,9 @@ export class HaConnectionService implements OnModuleDestroy {
     const handlers = this.handlersByEventType.get(eventType) ?? [];
     this.handlersByEventType.set(eventType, [...handlers, handler]);
 
-    // HA needs one subscription per event type; further handlers share it.
-    if (handlers.length === 0) {
-      void this.sendSubscription(eventType);
-    }
+    // HA needs one subscription per event type; further handlers share it. When they are lost, it
+    // goes with the others.
+    if (handlers.length === 0 && !this.isResubscribeDue) void this.sendSubscription(eventType);
   }
 
   /**
@@ -254,6 +226,7 @@ export class HaConnectionService implements OnModuleDestroy {
       this.connection = null;
       throw error;
     }
+    this.resubscribeAll();
   }
 
   /** Resolves once HA has accepted the token. */
@@ -266,11 +239,13 @@ export class HaConnectionService implements OnModuleDestroy {
         this.handleMessage({ raw: String(event.data), onLoggedIn: resolve, onLoginFailed: reject });
       });
       socket.addEventListener("error", () => {
-        reject(new Error(`Cannot reach Home Assistant at ${this.endpoint.websocketUrl}`));
+        reject(
+          new HaUnreachableError(`Cannot reach Home Assistant at ${this.endpoint.websocketUrl}`),
+        );
       });
       socket.addEventListener("close", () => {
         // After a successful login this reject is a no-op; it only matters if HA hangs up during login.
-        reject(new Error("Home Assistant closed the connection during login"));
+        reject(new HaUnreachableError("Home Assistant closed the connection during login"));
         this.handleClose();
       });
     });
@@ -393,47 +368,66 @@ export class HaConnectionService implements OnModuleDestroy {
     });
   }
 
-  /** @returns Whether HA accepted the subscription; on failure a reconnect is scheduled. */
-  private async sendSubscription(eventType: string): Promise<boolean> {
+  /** On failure all subscriptions are sent again (`scheduleReconnect`). */
+  private async sendSubscription(eventType: string): Promise<void> {
     try {
       await this.call({ type: HA_COMMAND.subscribeEvents, payload: { event_type: eventType } });
-      return true;
     } catch (error) {
       this.logger.warn(`Subscribing to "${eventType}" failed: ${String(error)}`);
       this.scheduleReconnect();
-      return false;
     }
   }
 
+  /** The subscriptions are lost: the next connection sends them, a timer makes one if none comes. */
   private scheduleReconnect(): void {
-    const hasSubscriptions = this.handlersByEventType.size > 0;
-
-    if (this.isShuttingDown || this.reconnectTimer || !hasSubscriptions) return;
+    if (this.isShuttingDown || this.handlersByEventType.size === 0) return;
+    this.isResubscribeDue = true;
+    if (this.reconnectTimer) return;
 
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
-      void this.resubscribeAll();
+      void this.ensureConnected().then(
+        () => this.resubscribeAll(),
+        () => this.scheduleReconnect(),
+      );
     }, HA_RECONNECT_DELAY_MS);
   }
 
-  /** Sends every subscription again; stops at the first failure, which schedules the next try. */
-  private async resubscribeAll(): Promise<void> {
-    for (const eventType of this.handlersByEventType.keys()) {
-      const isSubscribed = await this.sendSubscription(eventType);
+  /**
+   * Sends every subscription again when they are lost, all at once and before anything else on the
+   * connection: HA handles a connection's messages in order, so a command that reconnected (before
+   * the timer did) is heard, e.g. the start of a run (Session 126, finding 3; docs/api.md).
+   */
+  private resubscribeAll(): void {
+    if (!this.isResubscribeDue) return;
+    this.isResubscribeDue = false;
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
 
-      if (!isSubscribed) return;
-    }
-
-    this.logger.log("Event subscriptions restored");
-    for (const handler of this.restoredHandlers) handler();
+    const answers = [...this.handlersByEventType.keys()].map((eventType) =>
+      this.request({
+        id: this.nextId++,
+        type: HA_COMMAND.subscribeEvents,
+        payload: { event_type: eventType },
+        maxAnswerBytes: HA_ANSWER_MAX_BYTES,
+      }),
+    );
+    void Promise.all(answers).then(
+      () => {
+        this.logger.log("Event subscriptions restored");
+        for (const handler of this.restoredHandlers) handler();
+      },
+      (error: unknown) => {
+        this.logger.warn(`Subscribing again failed: ${String(error)}`);
+        this.scheduleReconnect();
+      },
+    );
   }
 
   private settleRequest(message: HaMessage): void {
     const request = message.id === undefined ? undefined : this.pending.get(message.id);
 
-    if (!request || message.id === undefined) {
-      return;
-    }
+    if (!request || message.id === undefined) return;
 
     clearTimeout(request.timer);
     this.pending.delete(message.id);
@@ -444,15 +438,18 @@ export class HaConnectionService implements OnModuleDestroy {
     }
 
     const code = message.error?.code ?? HA_UNKNOWN_ERROR_CODE;
-    request.reject(new HaCommandError(code, message.error?.message ?? code));
+    const error = new HaCommandError(code, message.error?.message ?? code);
+    const askConfig = (): Promise<unknown> => this.call({ type: HA_COMMAND.getConfig });
+    // "Unknown command" may only mean that HA is still starting: then it is "not reachable"
+    void errorOfRefusal({ error, type: request.type, askConfig }).then(request.reject, () =>
+      request.reject(error),
+    );
   }
 
   private failRequest({ id, error }: { id: number; error: Error }): void {
     const request = this.pending.get(id);
 
-    if (!request) {
-      return;
-    }
+    if (!request) return;
 
     clearTimeout(request.timer);
     this.pending.delete(id);
@@ -466,7 +463,7 @@ export class HaConnectionService implements OnModuleDestroy {
 
     const openRequestIds = [...this.pending.keys()];
     openRequestIds.forEach((id) =>
-      this.failRequest({ id, error: new Error("Home Assistant disconnected") }),
+      this.failRequest({ id, error: new HaUnreachableError("Home Assistant disconnected") }),
     );
 
     if (wasConnected && !this.isShuttingDown) {
@@ -477,10 +474,7 @@ export class HaConnectionService implements OnModuleDestroy {
   }
 
   private send(payload: Record<string, unknown>): void {
-    if (!this.socket) {
-      throw new Error("Not connected to Home Assistant");
-    }
-
+    if (!this.socket) throw new HaUnreachableError("Not connected to Home Assistant");
     this.socket.send(JSON.stringify(payload));
   }
 }

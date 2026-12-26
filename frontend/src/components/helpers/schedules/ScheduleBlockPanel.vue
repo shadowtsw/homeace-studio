@@ -236,7 +236,7 @@ const haPartsText = computed(() =>
 
 .schedule-panel p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 
@@ -249,17 +249,17 @@ const haPartsText = computed(() =>
 .schedule-panel__head h4 {
   flex: 1;
   margin: 0;
-  font: 700 15px/1.25 var(--font-display);
+  font: 700 var(--font-size-15)/1.25 var(--font-display);
 }
 
 .schedule-panel__faint {
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.45;
 }
 
 .schedule-panel p.schedule-panel__faint {
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .schedule-panel__problem {
@@ -267,7 +267,7 @@ const haPartsText = computed(() =>
 }
 
 .schedule-panel p.schedule-panel__problem {
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .schedule-panel__sum {
@@ -282,6 +282,6 @@ const haPartsText = computed(() =>
 }
 
 .schedule-panel p.schedule-panel__ha {
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 </style>

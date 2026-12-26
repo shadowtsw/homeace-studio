@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ScheduleBlock } from "@/core/schedules/scheduleBlocks";
-import type { ScheduleEditorProblem } from "@/composables/schedules/useScheduleEditor";
+import type { ScheduleEditorProblem } from "@/types/schedules";
 
 import {
   dataText,

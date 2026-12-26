@@ -9,7 +9,7 @@ describe("standStillOf", () => {
     script: {},
   };
 
-  it("names a missing file, a broken file and a fine blueprint that asks for more", () => {
+  it("names a missing file, a broken file and a file HA can read", () => {
     const flows = [
       { entityId: "automation.a", domain: "automation" as const, path: "gone/washer.yaml" },
       { entityId: "automation.b", domain: "automation" as const, path: "demo/broken.yaml" },
@@ -20,7 +20,7 @@ describe("standStillOf", () => {
     expect(standStillOf({ flows, lists }).map((item) => item.reason)).toEqual([
       STAND_STILL_REASON.missing,
       STAND_STILL_REASON.broken,
-      STAND_STILL_REASON.needsInput,
+      STAND_STILL_REASON.unknown,
       STAND_STILL_REASON.missing,
     ]);
   });

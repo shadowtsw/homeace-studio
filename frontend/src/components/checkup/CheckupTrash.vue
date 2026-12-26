@@ -34,6 +34,7 @@
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useTrashRestoredText } from "@/composables/versions/useTrashRestoredText";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import { restoreFromTrash, type TrashItem } from "@/services/versionsService";
 import { useCheckupStore } from "@/stores/checkupStore";
@@ -57,6 +58,7 @@ const checkup = useCheckupStore();
 const entries = useEntriesStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
+const restoredText = useTrashRestoredText();
 
 const busyKey = ref<string | null>(null);
 
@@ -70,18 +72,11 @@ async function restore(item: TrashItem): Promise<void> {
   busyKey.value = item.key;
   try {
     const back = await restoreFromTrash({ kind: item.kind, key: item.key });
-    // HA may give the entry a new entity ID; references elsewhere still use the old one.
-    const text =
-      back.entityId === item.entityId
-        ? t("versions.trash.restored", { name: back.name })
-        : t("versions.trash.restoredNewId", {
-            name: back.name,
-            entityId: back.entityId,
-            before: item.entityId,
-          });
-    toasts.show({ text });
+    // HA may give the entry a new entity ID; references elsewhere still use the old one. One that
+    // would not run as it is says so at once, and the check-up names it (Fund 80)
+    toasts.show(restoredText(back, item.entityId));
     await entries.load();
-    await checkup.loadTrash();
+    await (back.still ? Promise.all([checkup.loadTrash(), checkup.load()]) : checkup.loadTrash());
     emit("select", back.entityId);
   } catch (error) {
     toasts.show({
@@ -128,12 +123,12 @@ async function restore(item: TrashItem): Promise<void> {
   gap: 2px;
   min-width: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .checkup-trash__main b {
   color: var(--fg);
-  font-size: 14px;
+  font-size: var(--font-size-14);
 }
 
 .checkup-trash__days {
@@ -141,7 +136,7 @@ async function restore(item: TrashItem): Promise<void> {
   border-radius: 999px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
 }
 

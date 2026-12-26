@@ -72,6 +72,7 @@
           v-if="isOpen(group) && group.entities.length > 0"
           :entities="shownEntities(group)"
           :hidden-count="group.entities.length - shownEntities(group).length"
+          :hidden-open-name="hiddenOpenName(group)"
           :has-entries="group.entries.length > 0"
           :is-area-shown="!areaView"
           @select="(entityId) => emit('select', entityId)"
@@ -121,6 +122,7 @@ import { useI18n } from "vue-i18n";
 
 import GroupDraftRow from "@/components/helpers/groups/GroupDraftRow.vue";
 import { useDockRoom } from "@/composables/entryList/useDockRoom";
+import { useDraftHere } from "@/composables/entryList/useDraftHere";
 import { useListArrowKeys } from "@/composables/entryList/useListArrowKeys";
 import { useListGroups } from "@/composables/entryList/useListGroups";
 import { useListTicking } from "@/composables/entryList/useListTicking";
@@ -128,9 +130,6 @@ import type { MenuOpening } from "@/composables/blueprints/useFromBlueprint";
 import { useListTitle } from "@/composables/entryList/useListTitle";
 import {
   CATEGORY_FILTER,
-  CATEGORY_SEPARATOR,
-  ENTRY_KIND,
-  SCOPE_ALL,
   type EntryAction,
   type ListScope,
   type NewEntryKind,
@@ -229,34 +228,29 @@ const isRealCategory = computed(() => !isSpecialCategory(studio.category));
 const isSearching = computed(() => studio.search.trim() !== "");
 const hasEntities = computed(() => props.entities.length > 0);
 /** The group not in HA yet shows where a helper in its folder would. */
-const isDraftHere = computed(() => {
-  const draft = groupDrafts.newGroup;
-  if (!draft) return false;
-  if (!studio.scopes.some((scope) => scope === SCOPE_ALL || scope === ENTRY_KIND.helper))
-    return false;
-  const search = studio.search.trim().toLowerCase();
-  if (search && !draft.name.toLowerCase().includes(search)) return false;
-
-  const folder = draft.categoryPath.trim();
-  if (studio.category === CATEGORY_FILTER.all) return true;
-  if (studio.category === CATEGORY_FILTER.uncategorized) return folder === "";
-  if (!isRealCategory.value) return false;
-  return folder === studio.category || folder.startsWith(studio.category + CATEGORY_SEPARATOR);
-});
+const isDraftHere = useDraftHere(isRealCategory);
 /** The row whose name is being edited in place. */
 const renamingId = computed(() =>
   studio.renaming?.place === "list" ? studio.renaming.entityId : null,
 );
 
-const { groups, isOpen, toggleGroup, shownEntities, showMoreEntities, openEntries, openEntities } =
-  useListGroups({
-    entries: toRef(props, "entries"),
-    entities: toRef(props, "entities"),
-    category,
-    selectedEntityId,
-    isSearching,
-    search: computed(() => studio.search.trim()),
-  });
+const {
+  groups,
+  isOpen,
+  toggleGroup,
+  shownEntities,
+  hiddenOpenName,
+  showMoreEntities,
+  openEntries,
+  openEntities,
+} = useListGroups({
+  entries: toRef(props, "entries"),
+  entities: toRef(props, "entities"),
+  category,
+  selectedEntityId,
+  isSearching,
+  search: computed(() => studio.search.trim()),
+});
 const { title, groupLabel } = useListTitle({
   category,
   areaView: toRef(props, "areaView"),
@@ -303,7 +297,7 @@ function searchEverywhere(scopes: ListScope[] | null): void {
   bottom: 10px;
   left: 10px;
   z-index: 5;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: var(--shadow);
 }
@@ -313,10 +307,10 @@ function searchEverywhere(scopes: ListScope[] | null): void {
   gap: 8px;
   margin: 12px 6px;
   padding: 9px 11px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--sunken);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.45;
 }
 

@@ -4,9 +4,15 @@ import { createDemoHome, type DemoEntity } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
 import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
+import { DisabledFlowFiles } from "../editor/disabled-flow-files";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
+import { flowSetUpStub } from "../editor/flow-set-up.stub";
+import { nameInFileStub } from "../entries/names/name-in-file.stub";
+import { FlowWriteGate } from "../editor/flow-write-gate";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
+import { FlowRunsService } from "../entries/runs/flow-runs.service";
+import { HaFlowRunRepository } from "../entries/runs/ha-flow-run.repository";
 import { GroupsService } from "../groups/groups.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import { LiveService } from "../live/live.service";
@@ -29,11 +35,32 @@ function setupWith(extra: DemoEntity[] = []) {
   const ha = new DemoHaConnectionService(fake);
   const overlay = new MemoryOverlayRepository({});
   const categories = new CategoriesService(new HaCategoriesRepository(ha), overlay);
-  const entries = new EntriesService(new HaEntriesRepository(ha), overlay, categories);
+  const entries = new EntriesService(
+    new HaEntriesRepository(ha),
+    overlay,
+    categories,
+    new FlowRunsService(new HaFlowRunRepository(ha)),
+    nameInFileStub(),
+    new FlowWriteGate(),
+    flowSetUpStub(),
+  );
   const editor = new HaEditorRepository(ha, new DemoHaRestService(fake));
-  const snapshots = new HomeSnapshotService(entries, ha, editor, () => 0, new LiveService(ha));
+  const snapshots = new HomeSnapshotService(
+    entries,
+    ha,
+    editor,
+    () => 0,
+    new LiveService(ha),
+    nameInFileStub(),
+    new DisabledFlowFiles(editor, ha),
+  );
 
-  return { service: new DependenciesService(snapshots, new GroupsService(ha)), snapshots, ha };
+  return {
+    service: new DependenciesService(snapshots, new GroupsService(ha)),
+    snapshots,
+    ha,
+    editor,
+  };
 }
 
 const setup = () => setupWith().service;
@@ -115,6 +142,64 @@ describe("DependenciesService", () => {
 
     expect(index.has("light.outside")).toBe(false);
     expect(index.has("scene.terrace_barbecue")).toBe(true);
+  });
+
+  // Fund 111, seen on HA 2026.12.3: a helper used by a disabled flow said "Wird benutzt von 0"
+  describe("with a flow disabled in HA", () => {
+    const SCRIPT = "script.terrace_evening_mood";
+    const HELPER = "input_number.terrace_brightness";
+
+    async function setupDisabled() {
+      const setup = setupWith();
+      await setup.ha.call({
+        type: HA_COMMAND.entityRegistryUpdate,
+        payload: { entity_id: SCRIPT, disabled_by: "user" },
+      });
+      // The fake HA never sets up a disabled flow and so does not hand it out, like the real one
+      return setup;
+    }
+
+    it("still names it among the users of what it uses", async () => {
+      const { service } = await setupDisabled();
+      const result = await service.forEntity(HELPER);
+
+      expect(result.usedBy.map((user) => [user.entityId, user.roles])).toContainEqual([
+        SCRIPT,
+        ["value"],
+      ]);
+    });
+
+    it("still lists what it uses itself", async () => {
+      const { service } = await setupDisabled();
+      const result = await service.forEntity(SCRIPT);
+
+      expect(result.uses.map((use) => use.entityId)).toContain(HELPER);
+    });
+
+    it("keeps it out of the index of the area view and the sorting tool, as before", async () => {
+      const { service, snapshots } = await setupDisabled();
+
+      expect(service.indexOf(await snapshots.get()).has(SCRIPT)).toBe(false);
+    });
+  });
+
+  // Fund 116, measured on HA 2026.12.3: an automation from a package that is disabled in HA was
+  // missing among the users without a word; HomeAce cannot read it, and now says that
+  it("names the disabled flows it could not read, whatever entity is asked about", async () => {
+    const pack: DemoEntity = {
+      entityId: "automation.s154_pack",
+      name: "S154 Pack",
+      state: "unavailable",
+      platform: "automation",
+      uniqueId: "s154_pack",
+      isDisabled: true,
+    };
+    const { service } = setupWith([pack]);
+
+    const unread = [{ entityId: pack.entityId, name: pack.name }];
+    expect((await service.forEntity("input_number.terrace_brightness")).unread).toEqual(unread);
+    expect((await service.forEntity(pack.entityId)).unread).toEqual([]);
+    expect((await setup().forEntity("input_number.terrace_brightness")).unread).toEqual([]);
   });
 
   it("knows which scripts call another one", async () => {

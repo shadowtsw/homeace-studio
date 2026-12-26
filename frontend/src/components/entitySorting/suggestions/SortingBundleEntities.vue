@@ -12,9 +12,7 @@
         @change="sorting.toggleExcluded(entity.entityId)"
       />
       {{ entity.name }}
-      <code v-if="settings.isTechnicalDetailsVisible" class="bundle-row__id">{{
-        entity.entityId
-      }}</code>
+      <code v-if="isIdShown(entity.entityId)" class="bundle-row__id">{{ entity.entityId }}</code>
       <span v-if="entity === bundle.main && bundle.entities.length > 1" class="bundle-row__tag">
         {{ t("entitySorting.suggestions.main") }}
       </span>
@@ -35,6 +33,7 @@
 import { useI18n } from "vue-i18n";
 
 import { useEntitySortingStore } from "@/stores/entitySortingStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import type { SortingEntity } from "@/types/entitySorting";
 import { entityTarget } from "@/utils/entitySorting/compute";
@@ -48,6 +47,10 @@ const props = defineProps<{
 const { t } = useI18n();
 const sorting = useEntitySortingStore();
 const settings = useSettingsStore();
+const lookups = useLookupsStore();
+/** With "Technische Details", and always for a name another active entity has too (0.17.3). */
+const isIdShown = (entityId: string): boolean =>
+  settings.isTechnicalDetailsVisible || lookups.doubleNameIds.has(entityId);
 
 function ownTargetOf(entity: SortingEntity): string | null {
   return sorting.home
@@ -67,7 +70,7 @@ function ownTargetOf(entity: SortingEntity): string | null {
   border: 1px solid var(--line-strong);
   border-radius: 5px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 600;
 }
 
@@ -84,7 +87,7 @@ function ownTargetOf(entity: SortingEntity): string | null {
   align-items: center;
   gap: 8px;
   padding: 3px 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .bundle-row__entity--out {
@@ -95,12 +98,12 @@ function ownTargetOf(entity: SortingEntity): string | null {
 .bundle-row__id {
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
 }
 
 .bundle-row__own {
   color: var(--accent);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 600;
 }
 </style>

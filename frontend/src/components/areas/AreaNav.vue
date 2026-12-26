@@ -111,7 +111,7 @@ const { t } = useI18n();
   justify-content: space-between;
   margin: 16px 6px 6px;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -128,7 +128,7 @@ const { t } = useI18n();
   background: none;
   color: var(--faint);
   cursor: pointer;
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .area-nav__add:hover {
@@ -142,10 +142,10 @@ const { t } = useI18n();
   gap: 9px;
   margin: 2px 2px 12px;
   padding: 10px 10px 10px 11px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--accent-soft);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.4;
 }
 
@@ -153,13 +153,13 @@ const { t } = useI18n();
   display: block;
   margin-bottom: 1px;
   color: var(--fg);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .area-nav__tidy-icon {
   margin-top: 1px;
   color: var(--accent);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .area-nav__tidy-buttons {
@@ -169,7 +169,7 @@ const { t } = useI18n();
 .area-nav__tidy-buttons .btn {
   height: 28px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .area-nav__list {
@@ -183,7 +183,7 @@ const { t } = useI18n();
 .area-nav__note {
   margin: 4px 8px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .area-nav__hint {
@@ -191,7 +191,7 @@ const { t } = useI18n();
   gap: 6px;
   margin: 14px 6px 0;
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   line-height: 1.45;
 }
 </style>

@@ -10,6 +10,8 @@ import { GroupsService } from "../groups/groups.service";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import { HomeSnapshotService, type HomeSnapshot } from "../snapshot/home-snapshot.service";
+import { unreadFlowsOf, type UnreadFlow } from "../snapshot/unread-flows";
+import { NamesInFilesService } from "./names-in-files.service";
 import { normalizeNotifyRecord } from "../battery/battery-notify-options";
 import {
   analyzeCheckup,
@@ -32,6 +34,11 @@ function isWatcherFinding(finding: CheckupFinding, watcher: string | undefined):
 
 export type CheckupOverview = {
   findings: CheckupFinding[];
+  /**
+   * Automations and scripts disabled in HA that HomeAce could not read (`unreadFlowsOf`): a helper
+   * the card calls unused may be used by one of them, so the card names them (0.17.3).
+   */
+  unread: UnreadFlow[];
   ignoredCount: number;
   checkedAt: string;
 };
@@ -48,7 +55,8 @@ export async function olderVersionsOf(
   const older = new Map<string, OlderVersion>();
   const copies = (Object.keys(marks) as BlueprintDomain[]).flatMap((domain) =>
     [...marks[domain]]
-      .filter(([, mark]) => mark.number < mark.latest)
+      // Another app's copy (Fund 118) is no older version of this one: nothing here moves it on
+      .filter(([, mark]) => mark.number < mark.latest && mark.isForeign !== true)
       .map(([path, mark]) => ({ domain, path, mark })),
   );
   const users = await Promise.all(
@@ -79,6 +87,7 @@ export class CheckupService {
     private readonly standStill: BlueprintStandStillService,
     private readonly marks: OwnVersionMarksService,
     private readonly blueprints: BlueprintsService,
+    private readonly namesInFiles: NamesInFilesService,
   ) {}
 
   async overview(): Promise<CheckupOverview> {
@@ -92,6 +101,7 @@ export class CheckupService {
       findings: all.filter(
         (finding) => !ignored.has(finding.key) && !isWatcherFinding(finding, watcher),
       ),
+      unread: unreadFlowsOf(snapshot),
       ignoredCount: ignored.size,
       checkedAt: new Date(snapshot.at).toISOString(),
     };
@@ -131,12 +141,14 @@ export class CheckupService {
           .map((entry) => entry.unique_id),
       ),
       configs: snapshot.configs,
+      disabledConfigs: snapshot.disabledConfigs,
       groupMembers: new Set(groupHelpersOf(snapshot).flatMap((helper) => helper.memberIds)),
       lastRuns: snapshot.lastRuns,
       createdAt: createdTimes(snapshot.registry),
       now: new Date(snapshot.at),
       ignored: new Set(),
       standStill,
+      namesInFiles: await this.namesInFiles.differing(snapshot).catch(() => new Map()),
       olderVersions: marks
         ? await olderVersionsOf(marks, (ref) => this.blueprints.users(ref))
         : new Map(),

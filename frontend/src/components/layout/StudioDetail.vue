@@ -60,6 +60,7 @@
     :entry-actions="entryActions"
     :back-label="trail.backLabel ?? checkupBackLabel ?? blueprintBackLabel"
     @back="onBack"
+    @show-folder="(path) => emit('showFolder', path)"
     @open="(entityId) => jumpFromDependencies(entityId)"
   />
   <EntryDetail
@@ -159,7 +160,6 @@ const emit = defineEmits<{
   back: [];
   /** Open another entry (from the dependencies). */
   select: [entityId: string];
-  /** Show the open entry's folder in the list; null: "Ohne Kategorie". */
   showFolder: [path: string | null];
 }>();
 

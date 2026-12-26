@@ -12,11 +12,20 @@ import {
 } from "./blueprints";
 import { categoryList, createCategory, deleteCategory, renameCategory } from "./categories";
 import { createData, type FakeHaData } from "./data";
-import { deleteFlow, flowConfigOf, getTrace, listTraces, readFlow, saveFlow } from "./flows";
+import {
+  deleteFlow,
+  flowConfigOf,
+  getTrace,
+  keepConfigsOfRuns,
+  listTraces,
+  readFlow,
+  saveFlow,
+} from "./flows";
 import { deleteConfigEntryPath, isConfigEntryPath, postConfigEntryFlow, seedGroup } from "./groups";
 import { seedTemplate } from "./template-helpers";
 import { helperCommand } from "./helpers";
 import { historyDuringPeriod } from "./history";
+import { validateConfig } from "./loading";
 import { renderDemoTemplate } from "./templates";
 import { createLabel, deleteLabel, updateLabel } from "./labels";
 import {
@@ -30,6 +39,7 @@ import {
 } from "./registry";
 import { deleteScene, readScene, saveScene } from "./scenes";
 import { callService } from "./services";
+import { demoNamesAnswer } from "../../blueprints/repositories/names-question";
 import { TEMPLATES_HA_COMMAND } from "../../templates/templates.constants";
 import { DEMO_HA_VERSION } from "../demo.constants";
 import { ERROR_CODE, text, type EventHandler, type Payload } from "./shared";
@@ -80,6 +90,7 @@ export class FakeHa {
       seedGroup({ ha: this.ha, entity });
       seedTemplate({ ha: this.ha, entity });
     }
+    keepConfigsOfRuns(this.ha);
     this.ha.isSeeded = true;
   }
 
@@ -184,6 +195,8 @@ export class FakeHa {
         return substituteBlueprint({ ha, payload });
       case HA_COMMAND.blueprintSave:
         return saveBlueprint({ ha, payload });
+      case HA_COMMAND.validateConfig:
+        return validateConfig({ ha, payload });
       case HA_COMMAND.blueprintDelete:
         return deleteBlueprint({ ha, payload });
       case HA_COMMAND.searchRelated:
@@ -203,8 +216,11 @@ export class FakeHa {
         return structuredClone(this.ha.home.conditions);
       case HA_COMMAND.subscribeEntities:
         return structuredClone(entitiesEvent({ ha: this.ha, entityIds: payload.entity_ids }));
-      case TEMPLATES_HA_COMMAND.renderTemplate:
+      case TEMPLATES_HA_COMMAND.renderTemplate: {
+        const names = demoNamesAnswer(text(payload.template), payload.variables);
+        if (names !== null) return { result: names, listeners: {} };
         return renderDemoTemplate({ template: text(payload.template), states: this.ha.states });
+      }
       default:
         throw new HaCommandError(ERROR_CODE.unknownCommand, `Unknown command ${type}`);
     }

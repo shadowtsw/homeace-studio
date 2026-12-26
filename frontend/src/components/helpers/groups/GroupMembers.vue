@@ -10,9 +10,9 @@
     }"
   >
     <span v-if="hasLabel" class="field-label">{{ t("group.members") }}</span>
-    <!-- Steps aside while the chip at the pointer says the same -->
+    <!-- Only while the pointer is over it (the chip at the pointer says the same) -->
     <span
-      v-if="canDrop && drop.sign.value && !drop.isPointerOver.value"
+      v-if="canDrop && drop.sign.value && drop.isPointerOver.value"
       class="group-members__sign"
       :class="{ 'group-members__sign--no': !drop.sign.value.isOk }"
     >
@@ -305,7 +305,7 @@ onMounted(() => void lookups.loadEntities());
   gap: 8px;
   padding: 7px 8px 7px 10px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 
@@ -316,7 +316,7 @@ onMounted(() => void lookups.loadEntities());
 
 .group-members__icon {
   color: var(--kind-helper);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .group-members__row--missing .group-members__icon,
@@ -335,7 +335,7 @@ onMounted(() => void lookups.loadEntities());
   margin: -4px 0 -4px -6px;
   padding: 4px 6px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: none;
   color: inherit;
   font: inherit;
@@ -358,7 +358,7 @@ onMounted(() => void lookups.loadEntities());
 .group-members__main small {
   overflow: hidden;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -371,7 +371,7 @@ onMounted(() => void lookups.loadEntities());
 
 .group-members__ask p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 
@@ -389,9 +389,9 @@ onMounted(() => void lookups.loadEntities());
   margin: 0;
   padding: 14px 12px;
   border: 1px dashed var(--line-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 
@@ -405,30 +405,30 @@ onMounted(() => void lookups.loadEntities());
   border-radius: 8px;
   background: var(--err-soft);
   color: var(--err);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.4;
 }
 
 .group-members__hint {
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   line-height: 1.4;
 }
 
 /* While an entity is dragged: the members light up, or step back with the reason (as scenes). */
 .group-members--drop-ok {
-  outline: 2px dashed var(--kind-helper);
+  outline: 1px dashed color-mix(in srgb, var(--kind-helper) var(--drop-fit-share), transparent);
   outline-offset: 6px;
   border-radius: 12px;
 }
 
 .group-members--drop-over {
-  outline-style: solid;
-  background: var(--kind-helper-soft);
+  outline: 2px solid var(--kind-helper);
+  background: color-mix(in srgb, var(--kind-helper) var(--drop-here-tint), transparent);
+  box-shadow: var(--drop-here-shadow);
 }
 
-.group-members--drop-no > .group-members__list,
-.group-members--drop-no > .group-members__empty {
+.group-members--drop-no > :is(.group-members__list, .group-members__empty) {
   opacity: 0.4;
 }
 
@@ -445,7 +445,7 @@ onMounted(() => void lookups.loadEntities());
   border-radius: 999px;
   background: var(--kind-helper);
   color: #fff;
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 600;
 }
 

@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div class="version-dialog" role="presentation" @click.self="emit('close')">
+    <div class="version-dialog" role="presentation" v-bind="backdrop">
       <section
         v-bind="$attrs"
         class="version-dialog__panel"
@@ -10,7 +10,7 @@
       >
         <header class="version-dialog__head">
           <h2>{{ title }}</h2>
-          <p>{{ subtitle }}</p>
+          <p><HintedText :text="subtitle" :hint="subtitleHint" /></p>
           <button
             class="icon-btn version-dialog__x"
             type="button"
@@ -47,13 +47,17 @@
 </template>
 
 <script setup lang="ts">
+import HintedText from "@/components/common/HintedText.vue";
+import type { TextHint } from "@/types/textHint";
 import { onKeyStroke } from "@vueuse/core";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
+import { useBackdropClose } from "@/composables/panels/useBackdropClose";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import type { SegmentedOption } from "@/types/segmented";
+import { COMPARE_SHOWS, type CompareShow } from "@/utils/versions/compareLines";
 
 /**
  * The frame both compare dialogs share (automations and own blueprints): fixed size, head with
@@ -62,16 +66,21 @@ import type { SegmentedOption } from "@/types/segmented";
  */
 defineOptions({ inheritAttrs: false });
 
-const SHOWS = ["sideBySide", "changesOnly"] as const;
-export type CompareShow = (typeof SHOWS)[number];
-
-defineProps<{ title: string; subtitle: string; diffCount: number }>();
+defineProps<{
+  title: string;
+  subtitle: string;
+  /** Why a word of the subtitle stands there, on hover. */
+  subtitleHint?: TextHint;
+  diffCount: number;
+}>();
 const emit = defineEmits<{ close: [] }>();
+// Only a press that began on the backdrop closes: marking text and letting go outside stays open
+const backdrop = useBackdropClose(() => emit("close"));
 const show = defineModel<CompareShow>("show", { required: true });
 
 const { t } = useI18n();
 const showOptions = computed<SegmentedOption<CompareShow>[]>(() =>
-  SHOWS.map((option) => ({ value: option, label: t(`versions.compare.${option}`) })),
+  COMPARE_SHOWS.map((option) => ({ value: option, label: t(`versions.compare.${option}`) })),
 );
 onKeyStroke("Escape", () => emit("close"));
 // Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)
@@ -82,7 +91,7 @@ usePageScrollLock();
 .version-dialog {
   position: fixed;
   inset: 0;
-  z-index: 110;
+  z-index: var(--layer-110);
   display: grid;
   place-items: center;
   padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px
@@ -110,14 +119,14 @@ usePageScrollLock();
 
 .version-dialog__head h2 {
   margin: 0 32px 4px 0;
-  font: 700 19px/1.25 var(--font-display);
+  font: 700 var(--font-size-19)/1.25 var(--font-display);
 }
 
 .version-dialog__head p,
 .version-dialog__bar {
   margin: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .version-dialog__x {
@@ -154,7 +163,7 @@ usePageScrollLock();
 :slotted(.version-dialog__keep) {
   margin: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .version-dialog__foot {

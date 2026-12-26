@@ -3,7 +3,7 @@
     class="settings-window"
     :class="{ 'settings-window--with-side': isSidePhoneShown }"
     role="presentation"
-    @click.self="closeWindow()"
+    v-bind="backdrop"
   >
     <section
       ref="panel"
@@ -104,6 +104,7 @@ import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
+import { useBackdropClose } from "@/composables/panels/useBackdropClose";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import {
   PHONE_PREVIEW_SIDE_MEDIA_QUERY,
@@ -152,7 +153,6 @@ const whatsNew = useWhatsNewStore();
 const panel = useTemplateRef("panel");
 const body = useTemplateRef("body");
 
-/** The section the body shows; null is the list of sections (list layout only). */
 /** The phone preview stands beside the window when the editor asks for it and there is room. */
 const isWide = useMediaQuery(PHONE_PREVIEW_SIDE_MEDIA_QUERY);
 const isSidePhoneShown = computed(
@@ -246,10 +246,10 @@ function openWhatsNew(): void {
 }
 
 onMounted(() => panel.value?.focus());
-// Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)
+// The page behind stands still (Fund 6); only a press that began on the backdrop closes (Fund 34)
 usePageScrollLock();
-// A confirmation inside the window ("Theme löschen?", "Änderungen verwerfen?") closes on its own
-// Escape; the window and the editor's draft stay. Its DOM is still there when this runs.
+const backdrop = useBackdropClose(closeWindow);
+// A confirmation inside the window closes on its own Escape; the window and the draft stay.
 onKeyStroke("Escape", () => {
   if (panel.value?.querySelector(OPEN_CONFIRMATION)) return;
   closeWindow();
@@ -260,7 +260,7 @@ onKeyStroke("Escape", () => {
 .settings-window {
   position: fixed;
   inset: 0;
-  z-index: 110;
+  z-index: var(--layer-110);
   display: grid;
   place-items: center;
   padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px
@@ -308,7 +308,7 @@ onKeyStroke("Escape", () => {
 .settings-window__head h2 {
   flex: 1;
   margin: 0;
-  font: 700 20px/1.2 var(--font-display);
+  font: 700 var(--font-size-20)/1.2 var(--font-display);
 }
 
 /* List layout: "‹ back" · title in the middle · close, above a line like a phone's page head */
@@ -324,7 +324,7 @@ onKeyStroke("Escape", () => {
 .settings-window__head--list h2 {
   max-width: min(46vw, 420px);
   overflow: hidden;
-  font-size: 17px;
+  font-size: var(--font-size-17);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -348,7 +348,7 @@ onKeyStroke("Escape", () => {
 }
 
 .settings-window__back .mdi {
-  font-size: 22px;
+  font-size: var(--font-size-22);
 }
 
 .settings-window__back-name {
@@ -375,7 +375,7 @@ onKeyStroke("Escape", () => {
   padding: 10px 22px calc(10px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--line);
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .settings-window__foot span {
@@ -397,7 +397,7 @@ onKeyStroke("Escape", () => {
   gap: 8px;
   margin: 0 2px 14px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.45;
 }
 

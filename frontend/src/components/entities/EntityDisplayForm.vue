@@ -243,7 +243,7 @@ async function save(): Promise<void> {
   display: flex;
   gap: 8px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .entity-display__preview {
@@ -252,7 +252,7 @@ async function save(): Promise<void> {
 
 .entity-display__warn {
   padding: 9px 11px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--warn-soft);
   color: var(--warn);
 }
@@ -268,6 +268,6 @@ async function save(): Promise<void> {
 .entity-display__hint {
   flex: 1;
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 </style>

@@ -210,7 +210,7 @@ function toggleBundle(key: string): void {
 
 .group-card__title .mdi {
   color: var(--faint);
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .group-card__title small {
@@ -229,14 +229,14 @@ function toggleBundle(key: string): void {
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 700;
   white-space: nowrap;
 }
 
 .group-card__meta {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-variant-numeric: tabular-nums;
 }
 
@@ -270,7 +270,7 @@ function toggleBundle(key: string): void {
 .group-card__hints {
   margin-left: auto;
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 /* As small as the plain arrow it replaces, so the head keeps its height */

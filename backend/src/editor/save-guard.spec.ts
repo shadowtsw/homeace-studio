@@ -1,5 +1,6 @@
 import { ConflictException } from "@nestjs/common";
 
+import { HaUnreachableError } from "src/ha/ha-unreachable.error";
 import { EditorService } from "./editor.service";
 import { OWN_SAVE_WINDOW_MS } from "./own-saves";
 import type { EditorRepository } from "./repositories/editor.repository";
@@ -187,6 +188,47 @@ describe("EditorService save guard (FLOW_CHANGED_IN_HA)", () => {
         service.saveFlow({ entityId: ENTITY, config: V4, base: V3, now: 2000 }),
       ).rejects.toMatchObject(refused);
     });
+  });
+});
+
+describe("EditorService save guard: HA already holds what is sent (Session 146, list point 1)", () => {
+  it("saves again after a save that reached HA while its answer was lost", async () => {
+    const { service, ha } = setup();
+    const repository = (service as unknown as { editor: { saveConfig: jest.Mock } }).editor;
+    // HA writes and loads the flow, then drops away before it answers
+    repository.saveConfig.mockImplementationOnce(({ config }: { config: typeof V2 }) => {
+      ha.saved.push(config);
+      ha.shown = config;
+      return Promise.reject(new HaUnreachableError("Home Assistant disconnected"));
+    });
+
+    await expect(
+      service.saveFlow({ entityId: ENTITY, config: V2, base: V1, now: 0 }),
+    ).rejects.toBeInstanceOf(HaUnreachableError);
+    // The editor still starts from v1: "save again" must not be answered "changed in HA"
+    await service.saveFlow({ entityId: ENTITY, config: V2, base: V1, now: 1000 });
+
+    expect(ha.saved).toEqual([V2, V2]);
+  });
+
+  it("the id the server sets does not count: the editor may send the flow without it", async () => {
+    const { service, ha } = setup();
+    ha.shown = V2;
+    const withoutId = { alias: V2.alias, description: V2.description, triggers: V2.triggers };
+
+    await service.saveFlow({ entityId: ENTITY, config: withoutId, base: V1, now: 0 });
+
+    expect(ha.saved).toEqual([V2]);
+  });
+
+  it("still refuses when HA holds something else than what is sent", async () => {
+    const { service, ha } = setup();
+    ha.shown = version("changed in HA's editor");
+
+    await expect(
+      service.saveFlow({ entityId: ENTITY, config: V2, base: V1, now: 0 }),
+    ).rejects.toMatchObject(refused);
+    expect(ha.saved).toEqual([]);
   });
 });
 

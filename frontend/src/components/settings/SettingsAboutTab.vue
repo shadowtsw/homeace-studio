@@ -13,6 +13,11 @@
         <span class="mdi mdi-open-in-new" />{{ t("settings.toolOpen") }}
       </a>
     </SettingsRow>
+    <SettingsRow :title="t('settings.tutorial')" :hint="t('settings.tutorialHint')">
+      <a class="btn" :href="TUTORIAL_URL" target="_blank" rel="noopener noreferrer">
+        <span class="mdi mdi-open-in-new" />{{ t("settings.toolOpen") }}
+      </a>
+    </SettingsRow>
     <SettingsRow :title="t('settings.issues')" :hint="t('settings.issuesHint')">
       <a class="btn" :href="ISSUES_URL" target="_blank" rel="noopener noreferrer">
         <span class="mdi mdi-open-in-new" />{{ t("settings.toolOpen") }}
@@ -54,7 +59,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { AUTHOR_URL, ISSUES_URL } from "@/constants/settings";
+import { AUTHOR_URL, ISSUES_URL, TUTORIAL_URL } from "@/constants/settings";
 import { RELEASES_URL } from "@/constants/whatsNew";
 import { usePreferencesStore } from "@/stores/preferencesStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -92,7 +97,7 @@ const haUserText = computed(() => {
 .settings-about__signature {
   margin: 18px 0 4px;
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   text-align: center;
 }
 

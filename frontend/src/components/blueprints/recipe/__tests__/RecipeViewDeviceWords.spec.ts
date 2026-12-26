@@ -11,11 +11,15 @@ import type { DeviceWords } from "@/types/editor";
 
 import RecipeView from "../RecipeView.vue";
 
-vi.mock("@/services/editorService", async (original) => ({
-  ...(await original<object>()),
-  fetchCatalog: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
-  fetchDeviceWords: vi.fn<() => Promise<DeviceWords>>(),
-}));
+vi.mock("@/services/editorService", async (original) => {
+  const actual = await original<object>();
+
+  return {
+    ...actual,
+    fetchCatalog: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
+    fetchDeviceWords: vi.fn<() => Promise<DeviceWords>>(),
+  };
+});
 
 const ingredient = (key: string, kind: string, field = kind) =>
   ({

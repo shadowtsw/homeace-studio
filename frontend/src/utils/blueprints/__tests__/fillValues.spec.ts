@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import type { Ingredient } from "@/core/blueprints/recipe/recipe";
+import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import type { DeviceOption } from "@/services/blueprintsService";
 import type { EntityOption } from "@/types/editor";
 
 import { candidatesFor, fitCountsFor, scopeOf } from "../fillCandidates";
 import {
-  durationText,
+  firstOpenKey,
   homeFactsOf,
-  parseDuration,
+  FULL_NAMES_MAX,
   thingText,
   selectOptions,
   thingIds,
@@ -47,7 +47,7 @@ describe("fillValues", () => {
   it("reads the IDs of every value shape HA stores", () => {
     expect(thingIds("light.a")).toEqual(["light.a"]);
     expect(thingIds(["light.a", 3, "light.b"])).toEqual(["light.a", "light.b"]);
-    expect(thingIds({ entity_id: ["light.a"], device_id: "d1" })).toEqual(["light.a", "d1"]);
+    expect(thingIds({ entity_id: ["light.a"], device_id: "d1" })).toEqual(["light.a"]);
     expect(thingIds(undefined)).toEqual([]);
   });
 
@@ -81,15 +81,6 @@ describe("fillValues", () => {
     ]);
   });
 
-  it("writes and reads durations", () => {
-    expect(durationText({ minutes: 5 })).toBe("0:05:00");
-    expect(durationText({ hours: 1, seconds: 90 })).toBe("1:01:30");
-    expect(parseDuration("0:05:00")).toEqual({ hours: 0, minutes: 5, seconds: 0 });
-    expect(parseDuration("90")).toEqual({ hours: 0, minutes: 0, seconds: 90 });
-    expect(parseDuration("5 min")).toBeNull();
-    expect(parseDuration("1:2:3:4")).toBeNull();
-  });
-
   it("groups the entities of a device into the device's facts", () => {
     const home = homeFactsOf({
       entities: [entity("sensor.a", { deviceId: "d1", integration: "zha" })],
@@ -109,6 +100,24 @@ describe("fillValues", () => {
     });
     expect(home.devices[0]?.entities.map((item) => item.entityId)).toEqual(["sensor.a"]);
     expect(home.entities[0]?.integration).toBe("zha");
+  });
+
+  it("hands on the classes of a group's members, and leaves the field out for the rest (0.17.3)", () => {
+    const home = homeFactsOf({
+      entities: [
+        entity("binary_sensor.group", { memberClasses: ["motion", null] }),
+        entity("binary_sensor.silent", { memberClasses: null }),
+        entity("binary_sensor.plain"),
+      ],
+      devices: [],
+      areaIds: [],
+    });
+    const factOf = (entityId: string) => home.entities.find((item) => item.entityId === entityId);
+
+    expect(factOf("binary_sensor.group")?.memberClasses).toEqual(["motion", null]);
+    expect(factOf("binary_sensor.silent")?.memberClasses).toBeNull();
+    expect(factOf("binary_sensor.silent")).toHaveProperty("memberClasses");
+    expect(factOf("binary_sensor.plain")).not.toHaveProperty("memberClasses");
   });
 });
 
@@ -180,23 +189,138 @@ describe("fillCandidates", () => {
   });
 });
 
+describe("groups in the fill list (0.17.3)", () => {
+  const motion = ingredient({
+    kind: "entity",
+    options: { filter: { domain: "binary_sensor", device_class: "motion" } },
+  });
+  const entities = [
+    entity("binary_sensor.hall", { deviceClass: "motion", areaId: "hall" }),
+    entity("binary_sensor.fitting_group", { areaId: "hall", memberClasses: ["motion"] }),
+    entity("binary_sensor.mixed_group", {
+      areaId: "hall",
+      memberClasses: ["motion", "occupancy"],
+    }),
+    entity("binary_sensor.silent_group", { areaId: "hall", memberClasses: null }),
+    entity("binary_sensor.loose_group", { memberClasses: ["motion"] }),
+  ];
+  const devices: DeviceOption[] = [];
+  const home = homeFactsOf({ entities, devices, areaIds: ["hall"] });
+
+  it("a group whose members all fit is offered with what fits, the others only on request", () => {
+    const found = candidatesFor({
+      ingredient: motion,
+      entities,
+      devices,
+      home,
+      scope: { kind: "area", areaId: "hall" },
+      search: "",
+    });
+
+    expect(found.here.map((row) => row.id)).toEqual([
+      "binary_sensor.hall",
+      "binary_sensor.fitting_group",
+    ]);
+    expect(found.loose.map((row) => row.id)).toEqual(["binary_sensor.loose_group"]);
+    expect(found.others.map((row) => row.id)).toEqual([
+      "binary_sensor.mixed_group",
+      "binary_sensor.silent_group",
+    ]);
+    expect(found.fitCount).toBe(3);
+  });
+
+  it("… and counts in the navigation", () => {
+    const counts = fitCountsFor({ ingredient: motion, entities, devices, home });
+
+    expect(counts.total).toBe(3);
+    expect([counts.area("hall"), counts.area(null)]).toEqual([2, 1]);
+  });
+});
+
 describe("thingText", () => {
   const names = { "light.a": "Licht Keller", "light.b": "Licht Flur" };
-  const more = (count: number): string => `+ ${count}`;
+  const words = {
+    names,
+    targetNames: { floors: {}, labels: {} },
+    more: (count: number): string => `+ ${count}`,
+    except: (left: string): string => `except ${left}`,
+  };
 
   it("names one or two things, an unknown ID as it is", () => {
-    expect(thingText({ value: "light.a", names, more })).toBe("Licht Keller");
-    expect(thingText({ value: ["light.a", "light.x"], names, more })).toBe("Licht Keller, light.x");
+    expect(thingText({ value: "light.a", ...words })).toBe("Licht Keller");
+    expect(thingText({ value: ["light.a", "light.x"], ...words })).toBe("Licht Keller, light.x");
   });
 
   it("names two and counts the rest", () => {
-    expect(thingText({ value: ["light.a", "light.b", "light.c", "light.d"], names, more })).toBe(
+    expect(thingText({ value: ["light.a", "light.b", "light.c", "light.d"], ...words })).toBe(
       "Licht Keller, Licht Flur + 2",
     );
   });
 
+  it("names every one for the hint on hovering (Fund 60)", () => {
+    const value = ["light.a", "light.b", "light.c", "light.d"];
+
+    expect(thingText({ value, isFull: true, ...words })).toBe(
+      "Licht Keller, Licht Flur, light.c, light.d",
+    );
+    expect(thingText({ value, ...words })).toBe("Licht Keller, Licht Flur + 2");
+  });
+
+  it("names areas, devices and what a target leaves out in full too", () => {
+    const value = {
+      area_id: ["a1", "a2"],
+      device_id: "d1",
+      exclude: { entity_id: ["light.a", "light.b", "light.c"] },
+    };
+    const named = {
+      ...words,
+      names: { ...names, a1: "Küche", a2: "Flur", d1: "Gerät", "light.c": "Licht Bad" },
+    };
+
+    expect(thingText({ value, ...named })).toBe(
+      "Gerät, Küche + 1, except Licht Keller, Licht Flur + 1",
+    );
+    expect(thingText({ value, isFull: true, ...named })).toBe(
+      "Gerät, Küche, Flur, except Licht Keller, Licht Flur, Licht Bad",
+    );
+  });
+
+  it("stops a very long list at the cap and counts the rest", () => {
+    const ids = Array.from({ length: FULL_NAMES_MAX + 7 }, (_, index) => `light.n${index}`);
+    const named = Object.fromEntries(ids.map((id, index) => [id, `L${index}`]));
+    const text = thingText({ value: ids, isFull: true, ...words, names: named });
+
+    expect(text.endsWith(`L${FULL_NAMES_MAX - 1} + 7`)).toBe(true);
+    expect(text.split(", ")).toHaveLength(FULL_NAMES_MAX);
+  });
+
   it("is empty for none", () => {
-    expect(thingText({ value: [], names, more })).toBe("");
-    expect(thingText({ value: undefined, names, more })).toBe("");
+    expect(thingText({ value: [], ...words })).toBe("");
+    expect(thingText({ value: undefined, ...words })).toBe("");
+  });
+});
+
+describe("firstOpenKey", () => {
+  const recipeOf = (...ingredients: Ingredient[]) =>
+    ({ ingredients, sections: [], flow: {} }) as unknown as Recipe;
+
+  it("names the first required ingredient that is still empty", () => {
+    const first = ingredient({ kind: "entity", options: {} }, { key: "motion" });
+    const second = ingredient({ kind: "entity", options: {} }, { key: "light" });
+    const optional = ingredient(
+      { kind: "entity", options: {} },
+      { key: "extra", role: "optional" },
+    );
+
+    expect(firstOpenKey({ recipe: recipeOf(optional, first, second), values: {} })).toBe("motion");
+    expect(
+      firstOpenKey({ recipe: recipeOf(first, second), values: { motion: "binary_sensor.a" } }),
+    ).toBe("light");
+    expect(
+      firstOpenKey({
+        recipe: recipeOf(first, second),
+        values: { motion: "binary_sensor.a", light: "light.a" },
+      }),
+    ).toBeNull();
   });
 });

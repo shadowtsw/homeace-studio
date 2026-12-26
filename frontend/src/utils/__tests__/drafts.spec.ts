@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dropFrom, keepIn, type Draft } from "../drafts";
+import { copyIn, dropFrom, isSameConfig, keepIn, moveIn, type Draft } from "../drafts";
 
 type Settings = { state: string };
 
@@ -57,6 +57,26 @@ describe("keepIn", () => {
   });
 });
 
+describe("isSameConfig", () => {
+  it("does not count the order of keys, at any depth", () => {
+    const first = { alias: "A", actions: [{ delay: 1, alias: "wait" }], mode: "single" };
+    const second = { mode: "single", alias: "A", actions: [{ alias: "wait", delay: 1 }] };
+
+    expect(isSameConfig(first, second)).toBe(true);
+  });
+
+  it("counts the order of a list, a value and a key more", () => {
+    expect(isSameConfig({ actions: [1, 2] }, { actions: [2, 1] })).toBe(false);
+    expect(isSameConfig({ alias: "A" }, { alias: "B" })).toBe(false);
+    expect(isSameConfig({ alias: "A" }, { alias: "A", mode: "single" })).toBe(false);
+    expect(isSameConfig({ alias: "A" }, { alias: "A", mode: null })).toBe(false);
+  });
+
+  it("takes a key set to undefined as missing", () => {
+    expect(isSameConfig({ alias: "A", mode: undefined }, { alias: "A" })).toBe(true);
+  });
+});
+
 describe("dropFrom", () => {
   it("gives a new object without the entry", () => {
     const drafts = { "sensor.a": 1, "sensor.b": 2 };
@@ -65,5 +85,41 @@ describe("dropFrom", () => {
     expect(rest).toEqual({ "sensor.b": 2 });
     expect(rest).not.toBe(drafts);
     expect(drafts).toEqual({ "sensor.a": 1, "sensor.b": 2 });
+  });
+});
+
+describe("moveIn (Fund 106)", () => {
+  const draft: Draft<number> = { base: 1, value: 2 };
+
+  it("puts the draft under the new entity ID and nothing under the old one", () => {
+    expect(moveIn({ "a.x": draft, "a.z": draft }, { from: "a.x", to: "a.y" })).toEqual({
+      "a.y": draft,
+      "a.z": draft,
+    });
+  });
+
+  it("answers the same object when the entry has no draft", () => {
+    const drafts = { "a.z": draft };
+
+    expect(moveIn(drafts, { from: "a.x", to: "a.y" })).toBe(drafts);
+  });
+});
+
+describe("copyIn (Frage 1, „Duplizieren“ with the edits)", () => {
+  const draft: Draft<number> = { base: 1, value: 2 };
+
+  it("puts a copy of the draft under the copy and keeps the original's", () => {
+    const drafts = copyIn({ "a.x": draft }, { from: "a.x", to: "a.y" }, (kept) => ({
+      ...kept,
+      value: 3,
+    }));
+
+    expect(drafts).toEqual({ "a.x": draft, "a.y": { base: 1, value: 3 } });
+  });
+
+  it("answers the same object when the entry has no draft", () => {
+    const drafts = { "a.z": draft };
+
+    expect(copyIn(drafts, { from: "a.x", to: "a.y" })).toBe(drafts);
   });
 });

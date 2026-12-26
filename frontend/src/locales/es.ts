@@ -31,7 +31,7 @@ const es: MessageSchema = {
     release:
       "Todo lo que usas aquí llega tal cual a la versión publicada. La vista previa solo recibe correcciones y ajustes visuales.",
     storage:
-      "Lo que cambies en automatizaciones, scripts, escenas y ayudantes va directamente a Home Assistant y vale en todas partes. Los favoritos, las notas y los colores de carpetas los guarda la vista previa por separado de la aplicación normal.",
+      "Lo que cambies en automatizaciones, scripts, escenas y ayudantes va directamente a Home Assistant y vale en todas partes. Los favoritos, las notas, los colores de carpetas y el historial de versiones de automatizaciones, scripts, escenas y blueprints los guarda la vista previa por separado de la aplicación normal.",
     feedback:
       "Si notas algo, coméntalo con “Dar tu opinión”. ¡Muchas gracias y que disfrutes de HomeAce Studio!",
     feedbackHint:
@@ -101,7 +101,7 @@ const es: MessageSchema = {
       },
       whereStored: {
         title: "Qué se guarda dónde",
-        text: "Lo que ajustas a propósito te sigue a todos tus dispositivos: idioma, tema y temas propios, detalles técnicos, etiquetas en la lista, guardar escenas automáticamente, ejecuciones guardadas, detalles al abrir una entrada.",
+        text: "Lo que ajustas a propósito te sigue a todos tus dispositivos: idioma, tema y temas propios, detalles técnicos, etiquetas en la lista, “Ocultar desactivadas”, “Ocultar lo que no encaja”, guardar escenas automáticamente, ejecuciones guardadas, detalles al abrir una entrada.",
         more: "El brillo se queda en este dispositivo, porque depende de él, y también lo que HomeAce recuerda por sí solo: ancho de columnas, detalles plegados, carpetas o áreas, filtros elegidos. Si abres HomeAce sin pasar por Home Assistant, todo se aplica solo en este dispositivo. Los ajustes de las baterías valen para toda la casa: umbral, reglas, tipos de batería y “No vigilar”. Los guarda HomeAce y están incluidos en las copias de seguridad de Home Assistant.",
       },
       filters: {
@@ -395,6 +395,11 @@ const es: MessageSchema = {
     allChangesHint: "El registro completo de cambios en GitHub.",
     issues: "Informar de un error o proponer una idea",
     issuesHint: "En GitHub.",
+    tutorial: "Guía con vídeos cortos",
+    tutorialHint: "En inglés, se abre en el navegador",
+    /** The line on top of "Gut zu wissen"; {link} is the tutorial site's name, a link. */
+    watchInstead: "¿Prefieres verlo? El {link} muestra cada paso en un vídeo corto (en inglés).",
+    watchInsteadLink: "sitio de tutoriales",
     previewFeedback: "Opiniones sobre la vista previa",
     previewFeedbackHint:
       "¿Qué has notado? Abre un formulario preparado en GitHub con la versión ya indicada. La aplicación no envía nada.",
@@ -464,6 +469,12 @@ const es: MessageSchema = {
     default: "Color predeterminado",
     inherit: "Como la carpeta superior",
   },
+  duplicate: {
+    title: "Duplicar “{name}”",
+    text: "Esta entrada tiene cambios sin guardar. ¿Deben ir a la copia?",
+    without: "Sin los cambios",
+    with: "Con los cambios",
+  },
   delete: {
     title: {
       helper: "¿Eliminar el ayudante?",
@@ -502,6 +513,69 @@ const es: MessageSchema = {
       last: " (el último: {values})",
       more: { button: "Comprobar otra tecla …", other: "Comprobar otro valor …" },
       first: { button: "Comprobar una tecla …", other: "Comprobar un valor …" },
+      idKept: "El ID todavía dice «{old}». Una fórmula lo lee, así que se queda.",
+      idKeptShared:
+        "El ID todavía dice «{old}». Otro desencadenante tiene el mismo ID, así que se queda.",
+    },
+    triggerId: {
+      quoted: "«{text}»",
+      has: "ID «{id}»",
+      gets: "recibe el ID «{id}»",
+      place:
+        "Cada uno elige los desencadenantes de este lugar, por eso aquí no puede recibir un ID.",
+      other: "Otro ID …",
+      orphan: "Ningún desencadenante tiene este ID",
+      none: "Ningún desencadenante tiene el ID «{id}»",
+      follow:
+        "1 condición «Desencadenado por» lo sigue. | {count} condiciones «Desencadenado por» lo siguen.",
+      usedBy:
+        "Lo usa 1 condición «Desencadenado por». | Lo usan {count} condiciones «Desencadenado por».",
+      formulaKeeps:
+        "Una fórmula lee el ID: allí {ids} se queda como está. | Una fórmula lee los ID: allí {ids} se quedan como están.",
+      inDefaults:
+        "El valor predeterminado de {names} pregunta por este ID. | Los valores predeterminados de {names} preguntan por este ID.",
+      ownStepsElsewhere:
+        "Los pasos propios en {names} no se actualizan: si una automatización de este blueprint pregunta allí por este ID, dejan de ejecutarse.",
+      /** Own steps of automations in places of an own blueprint, by name (Session 140). */
+      ownAsks:
+        "{names} pregunta por «{id}» en {places}. Después, estos pasos dejan de ejecutarse. | {names} preguntan por «{id}» en {places}. Después, estos pasos dejan de ejecutarse.",
+      ownReads:
+        "Una fórmula de {names} en {places} lee el ID del desencadenante. Comprueba allí si necesita «{id}». | Fórmulas de {names} en {places} leen el ID del desencadenante. Comprueba allí si necesitan «{id}».",
+      andMore: "{names} y 1 más | {names} y {count} más",
+      taken:
+        "{names} ya tiene este ID. Las condiciones valen entonces para ambos. | {names} ya tienen este ID. Las condiciones valen entonces para todos.",
+    },
+    /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
+    kept: {
+      /** Under a block: {parts} is "el objetivo", "los datos" or both. The second two where nothing else of it can be changed. */
+      formula: "Una fórmula define {parts}.",
+      input: "El ingrediente «{name}» define {parts}.",
+      formulaOnly: "Solo lectura: una fórmula define {parts}.",
+      inputOnly: "Solo lectura: el ingrediente «{name}» define {parts}.",
+      target: "el objetivo",
+      data: "los datos",
+      options: "las opciones",
+      both: "{first} y {second}",
+      /** Under the grey "Desactivar" and "Descripción" of the block menu. */
+      enabledFormula: "Una fórmula determina si este bloque está activo.",
+      enabledInput: "El ingrediente «{name}» determina si este bloque está activo.",
+      shortForm:
+        "Este bloque está escrito en YAML en su forma corta, que no tiene sitio para ello.",
+      /** Added to these lines, except in a blueprint's own flow. */
+      inHa: "Se cambia en Home Assistant.",
+    },
+    /** HA's threshold (0.17.0, G7): how it reads, and why HomeAce does not set it. */
+    threshold: {
+      above: "por encima de {value}",
+      below: "por debajo de {value}",
+      between: "entre {from} y {to}",
+      outside: "fuera de {from} a {to}",
+      any: "cualquier cambio",
+    },
+    /** A field HomeAce has no editor for: under the grey type in "+ Desencadenante" and under a block. */
+    lock: {
+      threshold: "El umbral se ajusta en Home Assistant.",
+      thresholdOwnBlueprint: "El umbral todavía no se puede cambiar aquí.",
     },
     scriptStart: {
       title: "Iniciar script sin esperar",
@@ -644,6 +718,8 @@ const es: MessageSchema = {
     unknownHint: "HomeAce Studio aún no conoce este bloque. Se mantiene sin cambios al guardar.",
     templateActionHint: "Solo lectura: qué acción es solo se sabe al ejecutarla.",
     deviceHint: "Solo lectura: los bloques de dispositivo se cambian en Home Assistant.",
+    deviceTriggerHint:
+      "Solo lectura: los bloques de dispositivo se cambian en Home Assistant. Aquí solo se asigna el ID.",
     /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
     unknownEntity: "Entidad desconocida",
     editHint: "Toca un valor para cambiarlo. No se guarda nada hasta que eliges “Guardar en HA”.",
@@ -682,6 +758,32 @@ const es: MessageSchema = {
       describeTooLong:
         "Como máximo {max} caracteres, ahora {count}. Intro lo acepta cuando sea más corto.",
     },
+    /** After "Löschen" of a block, an option or "Sonst" (0.17.1); the button is `toast.undo`. */
+    undo: {
+      deleted: "Eliminado",
+      tooLate:
+        "Ya no se puede deshacer: el flujo ha cambiado desde entonces. Se queda como está ahora.",
+    },
+    branch: {
+      menuLabel: "Menú de «{name}»",
+      addOption: "Opción {number}",
+      addFallback: "Si no",
+      removeWith: "Con {count} bloque dentro. | Con {count} bloques dentro.",
+      removeLast:
+        "Una opción se queda: sin opción, «Elegir» no elige nada. El ⋮ del bloque lo elimina entero.",
+      leadNoCondition: "Sin condición",
+      leadNoActiveCondition: "Sin condición activa",
+      leadEmpty: "Vacío",
+      leadNothingActive: "Nada activo dentro",
+      alwaysOption: "{lead}: Home Assistant siempre toma esta opción.",
+      alwaysOptionBlocks:
+        "{lead}: Home Assistant siempre toma esta opción. Lo que viene después nunca se ejecuta.",
+      alwaysIf: "{lead}: «Entonces» siempre se ejecuta.",
+      alwaysIfElse: "{lead}: «Entonces» siempre se ejecuta, «Si no» nunca.",
+      alwaysWhile: "{lead}: Home Assistant repite 10.000 veces y luego interrumpe la ejecución.",
+      emptyGroupNever: "{lead}: nunca se cumple.",
+      emptyGroupMet: "{lead}: cuenta como cumplido.",
+    },
     move: {
       title: "Mover «{name}»",
       atEnd: "Al final de …",
@@ -713,6 +815,13 @@ const es: MessageSchema = {
       more: "+ {count} más | + {count} más",
       missing: "Falta el valor",
       gone: "Usa lo que ya no existe",
+      alwaysWhile: "Bucle sin condición",
+      emptyGroupNever: "Vacío: nunca se cumple",
+      emptyGroupMet: "Vacío: se cumple",
+      /** The same with conditions inside that are all disabled. */
+      alwaysWhileActive: "Bucle sin condición activa",
+      emptyGroupNeverActive: "Nada activo: nunca se cumple",
+      emptyGroupMetActive: "Nada activo: se cumple",
     },
     mode: {
       automation: "Si se desencadena de nuevo mientras se ejecuta:",
@@ -729,6 +838,8 @@ const es: MessageSchema = {
     },
     edit: {
       apply: "Aplicar",
+      changedInHa:
+        "No se aplicó: el flujo se cambió mientras tanto en Home Assistant. Vuelve a abrir ese punto.",
       remove: "Quitar",
       search: "Buscar …",
       nothingFound: "Sin resultados",
@@ -802,6 +913,7 @@ const es: MessageSchema = {
       no: "falso",
       emptyResult: "(vacío)",
       emptyFormula: "Todavía no hay fórmula.",
+      fromInputs: "se sabe solo en la automatización, depende de {names}.",
       error: "Error:",
       warning: "Aviso:",
       notNow: "No disponible ahora mismo. Guardar funciona igualmente.",
@@ -812,6 +924,11 @@ const es: MessageSchema = {
       didYouMean: "¿Quisiste decir {name} ({id})?",
       replace: "Reemplazar",
       hint: "Home Assistant lo calcula tras una breve pausa al escribir, solo lectura. No se conmuta nada y solo tú ves el resultado.",
+      fixedOnly:
+        "Un desencadenante lee {names}: entonces solo sirve un valor fijo, ningún ayudante ni fórmula. | Un desencadenante lee {names}: entonces solo sirven valores fijos, ningún ayudante ni fórmula.",
+      /** A thing of this home in a blueprint's formula (0.17.3, Fund 95). */
+      fixedThing:
+        "{names} está fijo en la fórmula: cada automatización de este blueprint lee exactamente este dispositivo. Para un dispositivo por automatización, usa un ingrediente. | {names} están fijos en la fórmula: cada automatización de este blueprint lee exactamente estos dispositivos. Para un dispositivo por automatización, usa ingredientes.",
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     variants: {
@@ -904,6 +1021,8 @@ const es: MessageSchema = {
       before_offset: "Desfase",
       value_template: "Plantilla",
       event_type: "Tipo de evento",
+      event_data: "Datos del evento",
+      context: "Contexto",
       state: "es",
       after: "después de",
       before: "antes de",
@@ -914,6 +1033,8 @@ const es: MessageSchema = {
       thenBranch: "Entonces",
       else: "Si no",
       option: "Opción",
+      optionConditions: "Condiciones",
+      optionActions: "Acciones",
       default: "Si no",
       count: "Número",
       while: "mientras",
@@ -945,7 +1066,13 @@ const es: MessageSchema = {
       calendar_event: "Evento",
       set_conversation_response: "Respuesta",
       no_response: "vacía",
+      enabled: "Activo si",
+      whole_target: "Objetivo",
+      whole_data: "Datos",
+      whole_options: "Opciones",
     },
+    disabledElsewhere:
+      "Esta entrada está desactivada en Home Assistant y no está en automations.yaml ni en scripts.yaml (por ejemplo, en un paquete). Mientras esté desactivada, Home Assistant no la entrega, así que HomeAce no puede mostrarla. Actívala y su flujo aparecerá aquí, solo para leer.",
   },
   helper: {
     new: "Nuevo ayudante",
@@ -996,7 +1123,7 @@ const es: MessageSchema = {
       maximum: "Máximo (opcional)",
       restore: "Reinicio",
       restoreHint: "Restaurar el valor tras un reinicio",
-      duration: "Duración (hh:mm:ss)",
+      duration: "Duración",
       timerRestore: "Reinicio",
       timerRestoreHint: "Restaurar un temporizador en marcha",
     },
@@ -1308,7 +1435,7 @@ const es: MessageSchema = {
       optionsTwice: "Cada opción solo puede aparecer una vez.",
       dateOrTime: "Fecha, hora o ambas: al menos una debe estar activada.",
       minimumMaximum: "El mínimo no puede ser mayor que el máximo.",
-      duration: "Indica la duración como hh:mm:ss, p. ej. 00:05:00.",
+      duration: "Indica la duración en horas, minutos y segundos enteros, como máximo 99 horas.",
     },
   },
   save: {
@@ -1317,6 +1444,7 @@ const es: MessageSchema = {
     save: "Guardar en HA",
     saving: "Guardando …",
     remoteChanged: "Se cambió mientras tanto en Home Assistant. Guardar lo sobrescribe.",
+    runningNote: "En marcha. Guardar interrumpe la ejecución; lo que vendría después ya no ocurre.",
     autoPending: "Se guardará solo en un momento …",
     autoSaved: "Guardado automáticamente · {time}",
     undoAll: "Deshacer todo",
@@ -1661,6 +1789,7 @@ const es: MessageSchema = {
   },
   list: {
     moreEntities: "Mostrar {count} más",
+    moreEntitiesWithOpen: "Mostrar {count} más (entre ellas «{name}»)",
     noEntitiesHere:
       "Todavía no hay entidades en esta carpeta. Las demás esperan en “Sin categoría”: arrástralas a una carpeta del árbol.",
     rename: "Renombrar (doble clic o F2)",
@@ -1669,6 +1798,8 @@ const es: MessageSchema = {
     waitForMove: "Esperando a que termine el traslado",
     movingInto: "Moviéndose a “{path}”. Enseguida queda libre.",
     movingOut: "Saliendo de su carpeta. Enseguida queda libre.",
+    movingIntoArea: "Recibiendo el área “{name}”. Enseguida queda libre.",
+    movingOutArea: "Perdiendo su área propia. Enseguida queda libre.",
     bulk: "Entradas seleccionadas",
     checkedCount: "{count} seleccionadas",
     checkedEntities: "1 entidad seleccionada | {count} entidades seleccionadas",
@@ -1779,6 +1910,16 @@ const es: MessageSchema = {
     yes: "Sí",
     no: "No",
     none: "–",
+    nameStaysInFile:
+      "No está en automations.yaml ni en scripts.yaml: al renombrar solo cambia el nombre en Home Assistant, el archivo YAML conserva «{alias}».",
+    nameStaysInFileNumber:
+      "Un número muy grande sin comillas impide que HomeAce Studio escriba el archivo: al renombrar solo cambia el nombre en Home Assistant, el archivo YAML conserva «{alias}».",
+    nameStaysInYaml:
+      "Al renombrar solo cambia el nombre en Home Assistant, el archivo YAML conserva «{alias}».",
+    nameInFile: "El archivo todavía dice «{alias}».",
+    nameAlign: "Igualar",
+    nameRunningRename: "En marcha: renombrar interrumpe la ejecución",
+    nameRunningAlign: "En marcha: igualar interrumpe la ejecución",
     notInRegistry:
       "Esta entidad viene de YAML sin unique_id. No se le pueden asignar carpeta, etiquetas ni área.",
     categoryPlaceholder: "p. ej. Casa/Terraza",
@@ -1899,11 +2040,16 @@ const es: MessageSchema = {
       settingsHint: "puedes dejarlo así | puedes dejar los {count} así",
       search: "Buscar en los ajustes",
       noMatch: "Ningún ajuste coincide con la búsqueda.",
-      mine: "Solo los míos",
-      mineHint: "Solo lo que esta entrada ha fijado, lo que cambias y lo que no encaja",
-      noneMine:
-        "Aquí no hay nada fijado, en todas partes valen los valores predeterminados. Desactiva «Solo los míos» para verlo todo.",
+      viewLabel: "Vista",
+      all: "Todos",
+      changed: "Modificados",
+      changedHint:
+        "Solo lo que esta entrada fija por sí misma, aunque coincida con el valor predeterminado. Además, lo que estás cambiando ahora y lo que no encaja.",
+      nothingChanged: "Nada modificado, aquí vale el valor predeterminado.",
+      showAll: "Mostrar todos",
       nothing: "ninguno",
+      nothingToFill: "Este blueprint no tiene nada que rellenar.",
+      nothingVisible: "Ahora mismo no hay nada que rellenar visible.",
     },
     window: {
       required: "Obligatorio",
@@ -1960,6 +2106,7 @@ const es: MessageSchema = {
       },
       saveNew: "Guardar en HA",
       savedNew: "Blueprint «{blueprint}» guardado. «{name}» sigue funcionando como antes.",
+      savedToast: "Blueprint «{blueprint}» guardado.",
       adopted: "«{name}» ahora funciona desde el blueprint.",
       adopt: {
         automation: "Cambiar la automatización al blueprint …",
@@ -2052,6 +2199,8 @@ const es: MessageSchema = {
       },
       droppedWithStep: "{names} se fue con el paso.",
       removeNote: "También desaparece {names}. | También desaparecen {names}.",
+      removeAsked:
+        "El valor predeterminado de {names} pregunta por su ID: después ningún desencadenante lo tiene. | Los valores predeterminados de {names} preguntan por su ID: después ningún desencadenante lo tiene.",
       newIngredient: "Nuevo ingrediente",
       newIngredientSub: "Obligatorio: cada automatización conecta su propio dispositivo",
       whichIngredient: "¿Qué ingrediente para «{what}»?",
@@ -2093,6 +2242,7 @@ const es: MessageSchema = {
         keepNo:
           "Aquí no es posible: los pasos usan {names}, y un valor por defecto no puede leer ningún ingrediente",
         keepMissing: "Posible cuando el valor fijo de estos pasos esté rellenado",
+        keepUnfinished: "Posible cuando estos pasos estén rellenados",
         made: "«{name}» es ahora un lugar para tus propios pasos, como ingrediente en «{group}».",
         madeEmpty: "Por defecto: vacío, así que ahí no pasa nada.",
         madeKeep: "Si se deja vacío, recibe {steps}.",
@@ -2108,6 +2258,8 @@ const es: MessageSchema = {
         backDoneEmpty:
           "Lugar «{name}» quitado. Su valor por defecto estaba vacío, ahí ya no hay nada.",
         leftEmpty: "Si se deja vacío: {steps}",
+        /** A step of a place with its target (0.17.3, Fund 98): „Einschalten · Wohnzimmer“. */
+        stepWithTarget: "{title} · {things}",
         andMore: "{steps} y 1 más | {steps} y {count} más",
         name: {
           button: "Botón {number} {press}",
@@ -2122,7 +2274,18 @@ const es: MessageSchema = {
       changes: "1 cambio | {count} cambios",
       save: "Guardar en HA",
       blockedMissing: "Aún falta 1 valor fijo. | Aún faltan {count} valores fijos.",
+      blockedUnfinished: "«{name}» aún no está rellenado en el flujo.",
+      blockedUnfinishedMany:
+        "1 paso del flujo aún no está rellenado. | {count} pasos del flujo aún no están rellenados.",
+      blockedUnfinishedPlace:
+        "«{name}» aún no está rellenado en el valor predeterminado de «{place}».",
+      blockedUnknownName:
+        "El desencadenante «{step}» lee «{name}». Home Assistant no lo conoce al desencadenarse, así que la automatización nunca arrancaría.",
+      nameHintEmpty: "Home Assistant no conoce «{name}» al desencadenarse; allí cuenta como vacío.",
+      nameHintFails:
+        "Home Assistant no conoce «{name}» al desencadenarse. Si un desencadenante llega a ese punto, falla allí.",
       saved: "Blueprint guardado.",
+      savedUnchanged: "Ya guardado como versión {number}.",
       saveFailed: "No se pudo guardar.",
       change: {
         added: "«{name}» es nuevo",
@@ -2153,6 +2316,12 @@ const es: MessageSchema = {
           value: "Valor cambiado en el flujo",
           slot: "Lugar para tus propios pasos creado",
           unslot: "Lugar convertido de nuevo en pasos fijos",
+          optionAdded: "Opción añadida",
+          optionMoved: "Opción movida",
+          optionDuplicated: "Opción duplicada",
+          optionRemoved: "Opción eliminada",
+          fallbackAdded: "«Si no» añadido",
+          fallbackRemoved: "«Si no» eliminado",
         },
       },
     },
@@ -2160,6 +2329,7 @@ const es: MessageSchema = {
       slot: "Lugar para tus propios pasos: {name}",
       formula: "ƒ Fórmula de",
       formulaText: "Texto",
+      formulaChange: "Cambiar",
     },
     fill: {
       kicker: "Nuevo desde el blueprint «{name}»",
@@ -2172,11 +2342,10 @@ const es: MessageSchema = {
       steps: "1 paso | {count} pasos",
       on: "encendido",
       off: "apagado",
-      durationHint: "Horas:minutos:segundos, por ejemplo 0:05:00",
-      durationUnit: "h:mm:ss",
       fixedAgain: "De nuevo un valor fijo",
       fromHelper: "de «{name}»",
       helperNow: "del ayudante, ahora {state}",
+      endlessLoopLead: "Sin condición",
       clear: "Vaciar {name}",
       more: "+ {count}",
       missing: "todavía falta",
@@ -2208,6 +2377,7 @@ const es: MessageSchema = {
         outOfRange: "fuera del rango previsto",
         notAnOption: "ninguna de las opciones",
         wrongType: "no encaja con el tipo de valor",
+        notADuration: "no es una duración que Home Assistant pueda leer, por ejemplo 0:05:00",
       },
       wrongNote: "Aviso en {names}: Home Assistant lo acepta de todos modos.",
       notInHa: "Todavía no está en Home Assistant",
@@ -2230,6 +2400,8 @@ const es: MessageSchema = {
         fits: "Encaja con: {name}",
         unmark: "Quitar filtro",
         pick: "Haz clic en un ingrediente y la lista muestra lo que puede ir dentro.",
+        ingredients: "Ingredientes",
+        canStay: "puede quedarse así",
         default: "Predeterminado",
         search: "Buscar",
         more: "… y {count} más. La búsqueda acota.",
@@ -2238,14 +2410,30 @@ const es: MessageSchema = {
         nothingAtAll: "No tienes nada de esto.",
         everywhere: "Mostrar en todas partes ({count})",
         loose: "No pertenece a ninguna habitación",
+        /** Heading of things in no folder in the fill list, with their area (0.17.1, Fund 53). */
+        groupNoFolder: "{name} · sin carpeta",
         /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
-        narrowHint: "Elegir un área a la izquierda acota la lista.",
+        narrowHint: "Elegir una carpeta o un área a la izquierda acota la lista.",
         filteredArea: "Filtrado: área “{name}”",
         filteredFolder: "Filtrado: carpeta “{name}”",
         notFiltered: "Sin filtrar",
         showEverywhere: "Mostrar en todas partes",
         others: "En realidad no encaja",
         showOthers: "Mostrar también lo que no encaja",
+        othersWhyPlain:
+          "Home Assistant no las considera adecuadas, pero puedes elegirlas igualmente.",
+        othersWhy:
+          "Se busca {word}. Home Assistant no las trata así, pero puedes elegirlas igualmente.",
+        othersWhyMany:
+          "Se buscan {word}. Home Assistant no las trata así, pero puedes elegirlas igualmente.",
+        // Above the list when a group is offered because of its members (0.17.3)
+        groupsFit:
+          "Los grupos aparecen cuando todos sus miembros encajan. Home Assistant mismo no los ofrece aquí.",
+        // Under "Passt eigentlich nicht" when a group is there because of a member
+        groupsMisfit: "Un grupo aparece aquí cuando no todos sus miembros encajan.",
+        // Under "Passt eigentlich nicht" when a group is there because nothing is left in it
+        groupsEmpty:
+          "Un grupo también aparece aquí cuando no tiene miembros o todos están eliminados o desactivados.",
         helperHint:
           "Un ayudante puede sustituir a un valor fijo: entonces cuenta lo que tenga en ese momento.",
         fixedOnly: "Aquí solo sirve un valor fijo. Escríbelo en la tarjeta de la derecha.",
@@ -2254,6 +2442,10 @@ const es: MessageSchema = {
         slot: "Un clic lo añade al final de «{name}» en la secuencia de abajo, o arrastra la fila al hueco.",
         unused: "«{name}» no se usa en el flujo.",
         device: "Dispositivo",
+        area: "Área",
+        targetWord: "En el objetivo: {word} ({alone}).",
+        targetRest:
+          "También en el objetivo, sin fila propia aquí: {names}. Se queda hasta que vacíes el objetivo con “×” en la tarjeta.",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {
           automation: "esta automatización",
@@ -2327,6 +2519,11 @@ const es: MessageSchema = {
     },
     versions: {
       number: "Versión {number}",
+      timeUnknown: "Hora desconocida",
+      timeUnknownFile:
+        "Esta aplicación no sabe cuándo se guardó esta versión: procede de un archivo de Home Assistant.",
+      timeUnknownOutside:
+        "Esta aplicación no sabe cuándo se guardó esta versión: se modificó fuera de HomeAce.",
       title: "Versiones",
       keepNote:
         "Las versiones en las que funciona una automatización se guardan siempre; de las demás, las últimas {max}.",
@@ -2335,7 +2532,7 @@ const es: MessageSchema = {
       restart: "Empezar de nuevo el historial de versiones",
       restartTitle: "¿Empezar de nuevo el historial de versiones?",
       restartText:
-        "El archivo dañado se queda al lado con un nombre nuevo, no se borra nada. El blueprint empieza con su estado actual como versión 1; después HomeAce ya no muestra las versiones anteriores. Las copias congeladas y las automatizaciones que las usan siguen funcionando.",
+        "El archivo dañado se queda al lado con un nombre nuevo, no se borra nada. El blueprint empieza de nuevo con su estado actual. HomeAce sigue mostrando las versiones anteriores que tienen archivo propio en Home Assistant, las demás ya no. La numeración continúa entonces tras la versión más alta conservada. Las copias congeladas y las automatizaciones que las usan siguen funcionando.",
       restartConfirm: "Empezar de nuevo",
       restarted: "Historial de versiones empezado de nuevo. El archivo dañado se guarda al lado.",
       restartedAlready: "Nada que hacer: el historial de versiones ya se empezó de nuevo.",
@@ -2345,6 +2542,9 @@ const es: MessageSchema = {
       foot: "Cada guardado da un número nuevo. Si una automatización funciona con una versión más antigua, esa versión queda en Home Assistant como archivo de blueprint propio y funciona también sin HomeAce.",
       restore: "Recuperar la versión {number} …",
       restored: "Versión {number} recuperada",
+      changedOutside: "El archivo se cambió fuera de HomeAce.",
+      restoreOutside:
+        "El archivo se cambió fuera de HomeAce. Recuperar lo devuelve a la versión {number}.",
       madeFrom: "hecho a partir de tu automatización «{name}»",
       savedStay:
         "Guardado. 1 automatización se queda en la versión anterior. | Guardado. {count} automatizaciones se quedan en la versión anterior.",
@@ -2352,8 +2552,14 @@ const es: MessageSchema = {
       olderGroup: "En versiones más antiguas",
       moveTo: "Pasar a la versión {number} …",
       newerExists: ", existe la versión {number}",
+      otherInstallation: "otra instalación",
       filling:
         "Rellena los valores que faltan para la versión {number}. Solo al guardar pasa la automatización.",
+      fillingWhy: "Para la versión {number}: {why}. Solo al guardar pasa la automatización.",
+      fillingRefused:
+        "Home Assistant no acepta así los valores para la versión {number} ({reason}). Solo al guardar pasa la automatización.",
+      fillingCheck:
+        "Revisa los valores para la versión {number}. Solo al guardar pasa la automatización.",
       fillSave: "Guardar y pasar",
       runningNote:
         "En marcha. Guardar interrumpe la ejecución; lo que vendría después ya no ocurre.",
@@ -2364,6 +2570,7 @@ const es: MessageSchema = {
         "La versión {numbers} ya no se usa; su archivo sigue en Home Assistant. | Las versiones {numbers} ya no se usan; sus archivos siguen en Home Assistant.",
       copyRemoved:
         "Archivo quitado. La versión se queda en la pestaña «Versiones». | {count} archivos quitados. Las versiones se quedan en la pestaña «Versiones».",
+      unchanged: "Sin cambios desde la versión {number}. Guardar no crea una versión nueva.",
       outsideChanged:
         "El archivo se cambió fuera de HomeAce. Ese estado es ahora la versión {outside}; tu cambio será la versión {next}. Las automatizaciones que se quedan en la versión anterior conservan la versión {outside}.",
       outsideUnreadable:
@@ -2372,6 +2579,10 @@ const es: MessageSchema = {
         "Al guardar se elimina la versión {numbers}, porque todas las versiones juntas ocupan demasiado. Las versiones en las que funciona una automatización se quedan. | Al guardar se eliminan las versiones {numbers}, porque todas las versiones juntas ocupan demasiado. Las versiones en las que funciona una automatización se quedan.",
       trimmed:
         "Se eliminaron versiones antiguas porque todas juntas ocupaban demasiado. Las versiones en las que funciona una automatización se quedan.",
+      rebuilt:
+        "Este historial de versiones se reconstruyó a partir de los archivos de Home Assistant. Las versiones anteriores sin archivo propio vienen de otra instalación de HomeAce Studio (p. ej., la vista previa) o de un historial de versiones empezado de nuevo y aquí no se conocen.",
+      foreign:
+        "En Home Assistant también está la versión {numbers} de este blueprint, de otra instalación de HomeAce Studio (p. ej., la vista previa). Aquí no se puede abrir; las automatizaciones que la usan siguen funcionando. | En Home Assistant también están las versiones {numbers} de este blueprint, de otra instalación de HomeAce Studio (p. ej., la vista previa). Aquí no se pueden abrir; las automatizaciones que las usan siguen funcionando.",
       compare: {
         ingredient: "Ingrediente",
         optional: "Por defecto {fallback}",
@@ -2401,12 +2612,28 @@ const es: MessageSchema = {
           "{names}: los pasos propios de aquí ya no se ejecutan en la versión {number}. Sin marcar, se queda en su versión.",
         lostStepsMove:
           "{names}: la versión {number} ya no tiene los pasos propios de aquí; al cambiar se pierden. El estado anterior queda en las versiones de la automatización.",
+        lostAsksSave:
+          "{names}: los pasos propios aquí preguntan por {ids}. En la versión {number} ningún desencadenante tiene este ID, así que dejan de ejecutarse. Sin marcar, se queda en su versión.",
+        lostAsksMove:
+          "{names}: los pasos propios aquí preguntan por {ids}. En la versión {number} ningún desencadenante tiene este ID, así que tras cambiar dejan de ejecutarse. El estado anterior queda en las versiones de la automatización.",
         emptiedStepsSave:
           "{names}: la versión {number} tiene un hueco vacío donde ahora hay pasos fijos. Ya no se ejecutan ahí. Sin marcar, se queda en su versión.",
         emptiedStepsMove:
           "{names}: la versión {number} tiene un hueco vacío donde ahora hay pasos fijos. Tras cambiar ya no se ejecutan hasta que pongas los tuyos ahí. El estado anterior queda en las versiones de la automatización.",
         runningSave: "En marcha: guardar interrumpe la ejecución",
         runningMove: "En marcha: pasar interrumpe la ejecución",
+        unknownKind:
+          "{names}: tipo desconocido (según Home Assistant {version}). Puede que Home Assistant lo rechace. | {names}: tipos desconocidos (según Home Assistant {version}). Puede que Home Assistant los rechace.",
+        stillUnfinished: "Parada porque la versión {from} está sin terminar; por eso pasa también.",
+        stillRefused:
+          "Parada porque Home Assistant no carga aquí la versión {from}; por eso pasa también.",
+        stillAfterMissing: "Seguirá parada hasta que rellenes allí {names}",
+        stillAfterRefused:
+          "Seguirá parada: Home Assistant no carga aquí la versión {number} ({reason})",
+        refused:
+          "Se queda en la versión {from}: Home Assistant no cargaría aquí la versión {number} ({reason})",
+        refusedWhy: "Se queda en la versión {from}: {why}",
+        stillAfterWhy: "Seguirá parada: {why}",
         fits: "Encaja",
         now: "ahora versión {number}",
         moveNone: "Ninguna elegida",
@@ -2414,6 +2641,24 @@ const es: MessageSchema = {
         saveNone: "Guardar, todas se quedan en la versión {from}",
         saveFor: "Guardar para {count} de {total}",
       },
+    },
+    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79 and 93). */
+    why: {
+      runMax:
+        "{name} da {value} como número máximo de ejecuciones, Home Assistant exige un número entero desde 2",
+      runMode:
+        "{name} da el modo «{value}», Home Assistant solo conoce single, restart, queued y parallel",
+      fixedOnly:
+        "{name} necesita aquí un valor fijo, porque un desencadenante lo lee; ahí Home Assistant no calcula ayudantes ni fórmulas",
+      runMaxExceeded:
+        "{name} fija el aviso por demasiadas ejecuciones en «{value}», Home Assistant solo conoce silent, critical, fatal, error, warning, warn, info, debug y notset",
+      trace:
+        "{name} da «{value}» en las ejecuciones guardadas, Home Assistant solo admite ahí stored_traces, un número entero desde 0",
+      initialState:
+        "{name} fija el estado al arrancar en «{value}», Home Assistant pide activado o desactivado (true/false, on/off, yes/no, 1/0)",
+      icon: "{name} fija el icono en «{value}», Home Assistant pide la forma prefijo:nombre sin espacios, como mdi:home",
+      fields:
+        "{name} da «{value}» en los campos del script, Home Assistant solo admite por campo name, description, example, default, advanced, required y un selector de un solo tipo",
     },
     values: {
       loading: "Cargando valores …",
@@ -2426,6 +2671,7 @@ const es: MessageSchema = {
       save: "Guardar en HA",
       saved: "Guardado en HA.",
       awake: "Guardado, vuelve a funcionar.",
+      savedOnVersion: "Guardado, en la versión {number}.",
       backToList: "Volver a la lista",
     },
     import: {
@@ -2538,7 +2784,14 @@ const es: MessageSchema = {
       },
       replaceTitle: "¿Reemplazar el blueprint actual?",
       replaceText:
-        "{count} entrada lo usa y después funcionará con la nueva versión. Si la nueva pide algo que falta, se queda parada hasta que lo rellenes. | {count} entradas lo usan y después funcionarán con la nueva versión. Si la nueva pide algo que falta, se quedan paradas hasta que lo rellenes.",
+        "{count} entrada lo usa y después funcionará con la nueva versión. Lo que dice Home Assistant: | {count} entradas lo usan y después funcionarán con la nueva versión. Lo que dice Home Assistant:",
+      replaceMissing: "Quedará parada hasta que rellenes allí {names}",
+      replaceRefused: "Quedará parada: Home Assistant no carga aquí la nueva versión ({reason})",
+      replaceWhy: "Quedará parada: {why}",
+      replaceLostAsks:
+        "{names}: los pasos propios aquí preguntan por {ids}. En la nueva versión ningún desencadenante tiene este ID, así que dejan de ejecutarse tras reemplazar.",
+      replaceGoesOn: "Reemplazar sigue siendo posible; la revisión las nombra después.",
+      replaceRunning: "En marcha: reemplazar interrumpe la ejecución",
       replaceTextUnused: "La versión actual se sobrescribe. Ninguna entrada la usa.",
       replace: "Reemplazar",
       replaceAsk: "Reemplazar el actual …",
@@ -2546,6 +2799,11 @@ const es: MessageSchema = {
       save: "Guardar en HA",
       saved: "«{name}» está guardado.",
       replaced: "«{name}» está reemplazado.",
+      replaceLostSteps:
+        "{names}: la nueva versión ya no tiene los pasos propios de aquí, así que dejan de ejecutarse tras reemplazar.",
+      replaceUnused: "{names}: el valor propio de aquí ya no tiene efecto en la nueva versión",
+      replaceOldUnread:
+        "HomeAce no puede leer el archivo actual: comprueba tú mismo si los pasos propios de aquí siguen ejecutándose tras reemplazar.",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {
@@ -2658,6 +2916,10 @@ const es: MessageSchema = {
       weather: "pronósticos del tiempo",
       remote: "mandos a distancia",
       entity: "entidades",
+      device: "dispositivos",
+      area: "áreas",
+      floor: "plantas",
+      label: "etiquetas",
     },
     thingCount: {
       binary_sensor: "{count} sensor de encendido/apagado | {count} sensores de encendido/apagado",
@@ -2985,6 +3247,9 @@ const es: MessageSchema = {
     tileInsert: "Suelta: poner en “{name}”",
     tileReplace: "Suelta: reemplazar en “{name}”",
     tileAdd: "Suelta: añadir a “{name}”",
+    tileInsertAnyway: "Suelta: poner igualmente en “{name}”",
+    tileReplaceAnyway: "Suelta: reemplazar igualmente en “{name}”",
+    tileAddAnyway: "Suelta: añadir igualmente a “{name}”",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Suelta: rellenar, va a “{name}”",
     why: {
@@ -2992,15 +3257,25 @@ const es: MessageSchema = {
       sortLevel: "Solo entre carpetas del mismo nivel",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "Un dispositivo solo cabe en una tarjeta",
+      areaOnlyTile: "Un área solo cabe en una tarjeta",
       /** A blueprint anywhere but on a folder. */
       blueprintOnlyFolder: "Un blueprint solo va sobre una carpeta",
       /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */
       blockOnlyFlow: "Un bloque se queda en su flujo",
+      /** A tile of an own blueprint anywhere but on its groups (0.17.3). */
+      tileOnlyGroup: "Una tarjeta solo va a un grupo de su blueprint",
       tileTaken: "Ya está en “{name}”",
       tileMisfit: "No encaja en “{name}”",
       tileNoThing: "“{name}” no admite nada de la lista",
+      /** The open entry on a tile of its own values (0.17.2). */
+      tileSelf: {
+        automation: "Es esta misma automatización.",
+        script: "Es este mismo script.",
+      },
       moving: "Esperando: hay un traslado en curso",
       alreadyIn: "Ya está en “{name}” | Las {count} ya están en “{name}”",
+      /** Dropped on "Ohne Bereich" (0.17.1, Fund 48): nothing to take away. */
+      noOwnArea: "No tiene área propia | Ninguna de las {count} tiene área propia",
     },
   },
   move: {
@@ -3224,6 +3499,21 @@ const es: MessageSchema = {
     allFineText: "Nada apunta al vacío, ningún ayudante olvidado.",
     hidden: "{count} ocultos",
     showHidden: "Mostrar de nuevo",
+    /** The card "Name in der Datei weicht ab" (0.17.3, question 4b). */
+    names: {
+      alignAll: "Igualar todos ({count})",
+      progress: "{done} de {total} …",
+      summary: "{done} igualados, {rest} no. Las filas dicen por qué.",
+      lost: "Interrumpido, {count} igualados. Lo que aún difiere está abajo.",
+      outcome: {
+        changed: "No igualado: el nombre o el archivo cambió entretanto",
+        kept: "No igualado: HomeAce Studio no escribe este archivo",
+        failed: "No igualado: Home Assistant lo rechazó o no respondió",
+        notTried: "No intentado: Home Assistant ya no estaba disponible",
+        unanswered: "No igualado: no llegó respuesta",
+        noVersion: "No igualado: no se pudo guardar la versión anterior",
+      },
+    },
     ignore: "Ocultar",
     ignoreTitle: "Ocultar, no volver a informar",
     new: "Nuevo",
@@ -3240,6 +3530,7 @@ const es: MessageSchema = {
       stale: "Sin actividad en 30 días o nunca ejecutado",
       trash: "Se guardan 30 días, con versiones",
       behind: "Blueprint propio, versión más antigua",
+      nameInFile: "El archivo aún dice el nombre antiguo",
     },
     kinds: {
       standStill: "Está parada",
@@ -3249,10 +3540,11 @@ const es: MessageSchema = {
       unused: "No se usa en ningún sitio",
       stale: "Inactiva desde hace mucho",
       behind: "Versión más antigua",
+      nameInFile: "El nombre en el archivo es distinto",
     },
     hints: {
       standStill:
-        "Home Assistant no puede ejecutar estas automatizaciones y scripts porque su blueprint falta, está roto o ahora pide algo nuevo.",
+        "Home Assistant no puede ejecutar estas automatizaciones y scripts porque su blueprint falta, está roto o sin terminar, ahora pide algo nuevo o Home Assistant rechaza los valores.",
       gone: "Usa un dispositivo que ya no existe en Home Assistant, así que no se ejecuta, o solo en parte.",
       unavailable:
         "Usa un dispositivo que ahora mismo no está disponible (batería vacía, sin conexión).",
@@ -3262,12 +3554,19 @@ const es: MessageSchema = {
       stale: "Sin desencadenarse desde hace más de 30 días, o nunca. ¿Todavía hace falta?",
       behind:
         "Funciona con una versión más antigua de tu blueprint propio. Está permitido; puedes pasarla cuando quieras.",
+      nameInFile:
+        "Renombrado antes de que HomeAce Studio escribiera también el nombre en el archivo: el archivo (en los ayudantes, el almacenamiento de Home Assistant) aún dice el nombre antiguo, que Home Assistant muestra también en sus propias pantallas y en las copias. «Igualar» solo escribe el nombre; Home Assistant recarga la entrada. Las automatizaciones, scripts y escenas reciben una versión. Home Assistant reescribe el archivo al hacerlo: los comentarios que hayas escrito en él a mano se pierden, como en cada guardado a través de Home Assistant.",
     },
     rows: {
       standStill: {
         missing: "Falta el blueprint «{name}»",
         broken: "El blueprint «{name}» está roto",
         needsInput: "El blueprint «{name}» ahora pide algo nuevo",
+        unfinished: "En el blueprint «{name}», «{step}» aún está sin rellenar",
+        refused: "Home Assistant rechaza lo que resulta aquí del blueprint «{name}»",
+        fixedOnly:
+          "Un desencadenante del blueprint «{name}» lee «{detail}», que aquí tiene un ayudante: nunca se inicia",
+        unknown: "Home Assistant no lo carga con el blueprint «{name}»",
       },
       gone: "Usa lo que ya no existe:",
       unavailable: "No disponible:",
@@ -3277,6 +3576,7 @@ const es: MessageSchema = {
       lastRun: "Última vez {time}",
       off: "apagada",
       behind: "Blueprint «{name}»: versión {number}, existe la versión {latest}",
+      nameInFile: "El archivo aún dice «{alias}»",
     },
     banner: {
       standStill: {
@@ -3286,6 +3586,16 @@ const es: MessageSchema = {
           "Home Assistant no ejecuta esto: no puede cargar el archivo del blueprint «{name}» ({path}).",
         needsInput:
           "Home Assistant no ejecuta esto: el blueprint «{name}» ahora pide algo que aquí falta. Rellénalo y guarda, y volverá a funcionar.",
+        unfinished:
+          "Home Assistant no ejecuta esto: en el blueprint «{name}», «{step}» aún está sin rellenar. En cuanto el paso esté rellenado y guardado allí, volverá a funcionar.",
+        refused:
+          "Home Assistant no ejecuta esto: rechaza lo que resulta del blueprint «{name}» con los valores de aquí ({detail}). Revisa aquí los valores y los pasos propios.",
+        fixedOnly:
+          "Home Assistant nunca inicia esto, aunque esté activado: un desencadenante del blueprint «{name}» lee «{detail}», y ahí Home Assistant no calcula ningún ayudante ni ninguna fórmula. Introduce un valor fijo para «{detail}» y guarda; entonces vuelve a funcionar.",
+        fixedOnlyOff:
+          "Está desactivado y tampoco arrancaría nunca al activarlo: un desencadenante del blueprint «{name}» lee «{detail}», y ahí Home Assistant no calcula ningún ayudante ni ninguna fórmula. Introduce un valor fijo para «{detail}» y guarda; entonces vuelve a arrancar en cuanto esté activado.",
+        unknown:
+          "Home Assistant no ejecuta esto: no lo ha cargado con el blueprint «{name}». El motivo está en el registro de Home Assistant.",
       },
       fillIn: "Rellenar valor",
       gone: "Este flujo usa {ids}. Home Assistant ya no lo tiene; el flujo lo marca en rojo.",
@@ -3327,6 +3637,8 @@ const es: MessageSchema = {
     allInArea: "Todos: {kinds} · {area}",
     allInAreaHint: "También los que se añadan más tarde",
     gone: "Ya no existe en Home Assistant",
+    matchWords: { all: "Todas las entidades", none: "Ninguna entidad" },
+    alone: "solo va sola, otra selección la sustituye",
     states: { unavailable: "no disponible", unknown: "desconocido" },
     kinds: {
       light: "Luz",
@@ -3429,6 +3741,12 @@ const es: MessageSchema = {
       deleted: "Área “{name}” eliminada",
       assigned: "Una entrada está ahora en {name} | {count} entradas están ahora en {name}",
       unassigned: "Una entrada ya no tiene área propia | {count} entradas ya no tienen área propia",
+      alreadyIn: "“{name}” ya está en {area}",
+      alreadyNone: "“{name}” no tiene área propia",
+      allAlreadyIn: "1 ya está en {area} | Las {count} ya están en {area}",
+      allAlreadyNone: "1 no tiene área propia | Ninguna de las {count} tiene área propia",
+      alreadyThere: "1 ya estaba allí | {count} ya estaban allí",
+      alreadyThereNone: "1 ya no tenía área propia | {count} ya no tenían área propia",
     },
     deleteDialog: {
       title: "¿Eliminar el área “{name}”?",
@@ -3494,10 +3812,13 @@ const es: MessageSchema = {
     none: "Ninguna automatización, script, escena ni grupo usa este ID.",
     withReferences:
       "Renombrar también un sitio en {where} | Renombrar también {count} sitios en {where}",
+    runningRow: "En marcha: renombrar interrumpe la ejecución",
     inFlows: "un flujo | {count} flujos",
     inGroups: "un grupo | {count} grupos",
     inBoth: "{flows} y {groups}",
     places: "un sitio | {count} sitios",
+    draftPlaces: "un sitio en cambios sin guardar | {count} sitios en cambios sin guardar",
+    withDrafts: "Cambiar también en los cambios sin guardar",
     manual: "cámbialo tú mismo (no está en automations.yaml / scripts.yaml)",
     manualScene: "Escena o grupo: cámbialo tú mismo",
     otherTitle: "Qué más ocurre",
@@ -3512,7 +3833,22 @@ const es: MessageSchema = {
     doneWith:
       "El ID de entidad es ahora {id}, una referencia actualizada | El ID de entidad es ahora {id}, {count} referencias actualizadas",
     skipped:
-      "Una entrada todavía nombra el ID antiguo; cámbiala tú mismo | {count} entradas todavía nombran el ID antiguo; cámbialas tú mismo",
+      "{names} todavía nombra el ID antiguo; cámbialo tú mismo | {names} todavía nombran el ID antiguo; cámbialos tú mismo",
+    manualBlueprint:
+      "un sitio en el blueprint {name}: cámbialo allí tú mismo | {count} sitios en el blueprint {name}: cámbialos allí tú mismo",
+    skippedFailed:
+      "{names} todavía nombra el ID antiguo: Home Assistant rechazó el cambio allí. Cámbialo tú mismo. | {names} todavía nombran el ID antiguo: Home Assistant rechazó el cambio allí. Cámbialos tú mismo.",
+    skippedUnreachable:
+      "{names} todavía nombra el ID antiguo: ya no se podía contactar con Home Assistant. Cámbialo tú mismo. | {names} todavía nombran el ID antiguo: ya no se podía contactar con Home Assistant. Cámbialos tú mismo.",
+    skippedBlueprint:
+      "{names} todavía nombra el ID antiguo: está en {blueprints}. Cámbialo allí tú mismo. | {names} todavía nombran el ID antiguo: está en {blueprints}. Cámbialo allí tú mismo.",
+    skippedBlueprintWhere: "el blueprint {names} | los blueprints {names}",
+    andMore: "{names} y uno más | {names} y {count} más",
+    searching: "Todavía se están buscando las referencias.",
+    searchFailed:
+      "La búsqueda de las referencias ha fallado. Al cambiar el ID, HomeAce Studio vuelve a buscarlas y también las reescribe.",
+    renamedCheck:
+      "El ID de entidad es ahora “{id}”. Algunas referencias no se pudieron actualizar; compruébalas.",
   },
   visibility: {
     title: "Visibilidad y voz",
@@ -3553,6 +3889,10 @@ const es: MessageSchema = {
         "Todavía no hay ninguna ejecución guardada. La próxima vez que se desencadene la automatización, aquí verás qué pasó.",
       script:
         "Todavía no hay ninguna ejecución guardada. La próxima vez que se inicie el script, aquí verás qué pasó.",
+      automationDisabled:
+        "No hay ninguna ejecución guardada. La automatización está desactivada: Home Assistant no la inicia hasta que la vuelvas a activar.",
+      scriptDisabled:
+        "No hay ninguna ejecución guardada. El script está desactivado: Home Assistant no lo inicia hasta que lo vuelvas a activar.",
     },
     keep: {
       automation: "Home Assistant guarda las últimas {count} ejecuciones de esta automatización.",
@@ -3563,12 +3903,26 @@ const es: MessageSchema = {
     showOnFlow: "Mostrar en el flujo",
     keepMore: "Guardar las últimas {count}",
     keepMoreHint: "Añade trace: stored_traces a la configuración; no cambia nada más.",
+    keepRunning: "En marcha: guardar interrumpe la ejecución",
     kept: "Home Assistant guarda ahora las últimas {count} ejecuciones",
     overlay: {
       title: "Ejecución {when}",
       text: "Los bloques muestran qué pasó en ella.",
+      placesOpen:
+        "Donde un bloque no muestra nada, la ejecución no se puede asignar con seguridad: es un lugar o viene después de uno.",
+      noFit:
+        "Los bloques no muestran nada: Home Assistant ejecuta algo distinto de lo que el blueprint muestra aquí. Por eso la ejecución no se puede asignar con seguridad.",
       toHistory: "Al historial",
       hide: "Ocultar",
+    },
+    configAtRun: {
+      older:
+        "El flujo ha cambiado desde esta ejecución. Por eso ya no se puede mostrar qué hizo cada bloque en ella.",
+      unknown:
+        "Home Assistant no indica cómo era el flujo en esta ejecución. Por eso no se puede mostrar qué hizo cada bloque en ella.",
+      /** Unsaved edits of the blocks: the run is not put on them (0.17.3). */
+      unsaved:
+        "El flujo tiene cambios sin guardar. Por eso no se puede mostrar qué hizo cada bloque en esta ejecución.",
     },
     took: "tardó {duration}",
     runningSince: "todavía en marcha",
@@ -3632,6 +3986,26 @@ const es: MessageSchema = {
       other: "Home Assistant dice: {error}",
     },
   },
+  /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */
+  stateWord: {
+    /** Under the field of a state window: a typed text that is no state, and what there is instead. */
+    savedAs: "Se guarda tal cual: “{text}”.",
+    thingKnows: "{thing} solo conoce {states}.",
+    onlyThese: "Aquí solo son posibles {states}.",
+    seeSuggestions: "Lo que es posible aquí está en {suggestions}.",
+    statesUnknown: "HomeAce no sabe qué estados son posibles aquí.",
+    /** "Unbekannt" typed at a sensor, whose state could be that very word as well. */
+    savedAsState: "Se guarda como “{state}”, así llama Home Assistant a “{text}”.",
+    /** A stored word that stands for a state, and the link that puts the state in its place. */
+    notState: "Home Assistant no conoce “{text}” como estado.",
+    replace: "Sustituir por “{word}” ({state})",
+    /** A run whose two words read alike: the second one is a text, or both are other states. */
+    failedText: "No cumplida: era “{value}” ({raw}), se buscaba el texto “{wanted}”",
+    failedRaw: "No cumplida: era “{value}” ({raw}), se buscaba: “{wanted}” ({wantedRaw})",
+    /** The sign when a tile of an own blueprint is dragged over its flow. */
+    tileToFlow:
+      "Las tarjetas solo van a un grupo de arriba. Un ingrediente entra en el flujo con “+”.",
+  },
   deps: {
     uses: "Usa",
     usedBy: "Usado por",
@@ -3678,6 +4052,11 @@ const es: MessageSchema = {
     deleteWarning:
       "Todavía se usa. Estas entradas apuntarán entonces al vacío; los flujos aparecerán en la revisión:",
     deleteAnyway: "Eliminar de todos modos",
+    unread:
+      "No leído: {names}. Home Assistant no entrega las automatizaciones y scripts desactivados fuera de automations.yaml / scripts.yaml; comprueba tú mismo si usan esto.",
+    unreadMore: "{names} y uno más | {names} y {count} más",
+    readFailed:
+      "No leído: {names}. Home Assistant no respondió a tiempo o informó de un error al leerlos; comprueba tú mismo si usan esto.",
   },
   toast: {
     storedTracesFailed: "Creado, pero no se pudo fijar el número de ejecuciones guardadas.",
@@ -3701,15 +4080,41 @@ const es: MessageSchema = {
     undo: "Deshacer",
     undone: "Deshecho",
     renamedEntry: "Renombrado como “{name}”",
+    renamedKeepsFile: "Renombrado. El archivo YAML mantiene “{alias}”.",
+    renamedRunStopped: "Renombrado. La ejecución en curso se interrumpió.",
+    nameAligned: "Nombre igualado en el archivo: «{name}»",
+    nameAlignChanged: "No igualado: el nombre o el archivo cambió entretanto.",
+    nameAlignKept: "No igualado: HomeAce Studio no escribe este archivo.",
+    nameAlignNoVersion: "No igualado: no se pudo guardar la versión anterior.",
+    namesAligned: "{count} nombre igualado | {count} nombres igualados",
     duplicated: "Copia creada, con carpeta, etiquetas y área",
     duplicatedHelper:
       "Copia creada, con ajustes, carpeta, etiquetas y área. Su valor empieza de nuevo.",
     duplicatedOff:
       "Copia creada, con carpeta, etiquetas y área. Está apagada para que nada se ejecute dos veces.",
+    duplicatedWithEdits: "Los cambios están en la copia, aún sin guardar.",
+    duplicatedEditsFailed: "Copia creada, pero sin los cambios sin guardar: no se pudieron pasar.",
     renamedFolder: "“{from}” ahora es “{to}”",
     orderSaved: "Orden guardado, solo en HomeAce Studio",
     orderReset: "Carpetas de nuevo en orden alfabético",
     disabled: "“{name}” desactivado",
+    enabledFlow: {
+      automation: "Activada. Home Assistant ha recargado la automatización para ello.",
+      script: "Activado. Home Assistant ha recargado sus scripts para ello.",
+      automationAll: "Activada. Home Assistant ha recargado sus automatizaciones para ello.",
+    },
+    enabledFlowPending: {
+      automation:
+        "Activada, pero Home Assistant aún no ha cargado la automatización. Recarga las automatizaciones en Home Assistant y estará ahí.",
+      script:
+        "Activado, pero Home Assistant aún no ha cargado el script. Recarga los scripts en Home Assistant y estará ahí.",
+    },
+    enabledFlows:
+      "Home Assistant ha recargado para ello las automatizaciones y los scripts activados.",
+    enabledFlowsPending:
+      "Activado, pero Home Assistant aún no lo ha cargado: {names}. Recarga las automatizaciones y los scripts en Home Assistant.",
+    enabledFlowsAll: "Home Assistant ha recargado todas las automatizaciones para ello.",
+    enabledFlowsMore: "{names} y uno más | {names} y {count} más",
     findingIgnored: "No se volverá a informar",
     movedMany: "Una entrada movida a {path} | {count} entradas movidas a {path}",
     movedOutMany: "Una entrada sacada de su carpeta | {count} entradas sacadas de sus carpetas",
@@ -4085,8 +4490,9 @@ const es: MessageSchema = {
       daysLeft: "queda 1 día | quedan {count} días",
       restore: "Restaurar",
       restored: "«{name}» ha vuelto, creado de nuevo en Home Assistant.",
-      restoredNewId:
-        "«{name}» ha vuelto. Home Assistant le dio un ID nuevo: {entityId} (antes {before}).",
+      restoredNewId: "Home Assistant le dio un ID nuevo: {entityId} (antes {before}).",
+      restoredFixedOnly:
+        "Recuperado. «{name}» solo arranca cuando introduzcas un valor fijo para «{detail}».",
     },
     summary: {
       fromTrash: "recuperada de la papelera",
@@ -4138,6 +4544,7 @@ const es: MessageSchema = {
       noDiffs: "Sin diferencias.",
       restoreKeep:
         "El estado actual se queda como versión propia, así que siempre puedes deshacer la recuperación.",
+      runningRestore: "En marcha: recuperar interrumpe la ejecución",
       cancel: "Cancelar",
       restoreConfirm: "Confirmar recuperación",
       back: "Volver a «versión ↔ ahora»",

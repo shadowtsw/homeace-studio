@@ -22,7 +22,7 @@
         <RecipeView
           v-model:marked="marked"
           :recipe="current.recipe"
-          :flow-id="`new:${current.from.entityId}`"
+          :flow-id="ownFlowId(current)"
           :is-technical-details-visible="isTechnicalDetailsVisible"
           :draft="isSaved ? null : current"
         />
@@ -30,11 +30,12 @@
     </div>
 
     <div class="own-new__footer">
+      <OwnPlanNotices v-if="!isSaved" :notices="nameNotices" />
       <SaveFooter
         v-if="!isSaved"
         :is-saving="own.isSaving"
-        :label="t('blueprints.fill.notInHa')"
-        :note="saveNote"
+        :label="isInHa ? changesLabel : t('blueprints.fill.notInHa')"
+        :note="isInHa ? changesNote : saveNote"
         :blocked-by="blockedBy"
         :save-label="t('blueprints.own.saveNew')"
         :discard-label="t('blueprints.fill.discard')"
@@ -42,7 +43,7 @@
         :open-labels="required.openLabels.value"
         data-own-save
         @save="save"
-        @discard="isLeaving = true"
+        @discard="isInHa ? own.discardToHa(current) : (isLeaving = true)"
       />
       <!-- Saved: the automation stays as it was; switching it over is offered, never done by itself -->
       <div v-else class="own-new__saved" role="status" data-own-saved>
@@ -116,16 +117,18 @@ import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import MissingNote from "@/components/common/MissingNote.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useOwnAdopt } from "@/composables/blueprints/useOwnAdopt";
+import { useOwnBlocked } from "@/composables/blueprints/useOwnBlocked";
+import { useOwnChangeWords } from "@/composables/blueprints/useOwnChangeWords";
+import { useOwnNewLeave } from "@/composables/blueprints/useOwnNewLeave";
+import { useOwnNewNames } from "@/composables/blueprints/useOwnNewNames";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
-import { ownSourceUrl } from "@/core/blueprints/recipe/identity";
-import { CATEGORY_FILTER } from "@/constants/entries";
-import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
-import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
+import { ownFlowId } from "@/utils/blueprints/ownFlowId";
 
 import OwnIdentityCard from "./OwnIdentityCard.vue";
+import OwnPlanNotices from "./OwnPlanNotices.vue";
 import OwnSkippedNote from "./OwnSkippedNote.vue";
 import RecipeView from "../recipe/RecipeView.vue";
 
@@ -146,13 +149,10 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const own = useOwnBlueprintStore();
-const blueprints = useBlueprintsStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
-const studio = useStudioStore();
 const identity = useTemplateRef("identity");
 const marked = ref<string | null>(null);
-const isLeaving = ref(false);
 
 const current = computed(() => own.fresh);
 // Switching over after saving, and what the save line says about it before (G14 review, H3)
@@ -164,6 +164,15 @@ const title = computed(() => {
   return name === "" ? t("blueprints.own.noName") : name;
 });
 const isSaved = computed(() => Boolean(current.value?.savedAs));
+/** Saved, also when changed on meanwhile: the save line is then the one of any own blueprint. */
+const isInHa = computed(() => Boolean(current.value?.target));
+const isKept = computed(() => isSaved.value || isInHa.value);
+const { isLeaving, leave, drop, done, openBlueprint } = useOwnNewLeave({
+  draft: current,
+  isKept,
+  back: (entityId) => emit("back", entityId),
+});
+const { noteText, changesNote, changesLabel } = useOwnChangeWords(current);
 
 const required = useRequiredFields(() => [
   {
@@ -174,59 +183,29 @@ const required = useRequiredFields(() => [
   },
 ]);
 
-const blockedBy = computed(() => {
-  const count = current.value?.missing.length ?? 0;
-  if (count > 0) return t("blueprints.own.blockedMissing", { count }, count);
-  return current.value && ownSourceUrl(current.value.recipe.sourceUrl) === null
-    ? t("blueprints.own.sourceInvalid")
-    : null;
-});
+// A trigger formula reading a name HA does not know there: greyed out before the click (Fund 86)
+const { check: nameCheck, notices: nameNotices, allowsSave } = useOwnNewNames(current);
+const blockedBy = useOwnBlocked(current, nameCheck);
 
 // Another automation: nothing stays marked
 watch(
   () => current.value?.from.entityId,
-  () => {
-    marked.value = null;
-  },
+  () => (marked.value = null),
 );
 
 async function save(): Promise<void> {
   const draft = current.value;
-  if (!draft || !required.check()) return;
+  if (!draft || !required.check() || !(await allowsSave())) return;
   try {
-    await own.save(draft);
+    const name = draft.recipe.name.trim();
+    await own.save(draft, { note: isInHa.value ? noteText.value : "" });
+    toasts.show({ text: t("blueprints.own.savedToast", { blueprint: name }) });
   } catch (error) {
     toasts.show({
       text: messages.textFor({ error, fallback: t("blueprints.own.saveFailed") }),
       tone: "error",
     });
   }
-}
-
-function leave(): void {
-  if (isSaved.value) done();
-  else isLeaving.value = true;
-}
-
-function drop(): void {
-  isLeaving.value = false;
-  done();
-}
-
-function done(): void {
-  const entityId = current.value?.from.entityId ?? "";
-  own.dropFresh();
-  emit("back", entityId);
-}
-
-/** The new blueprint under "Blueprints → Eigene". */
-function openBlueprint(): void {
-  const target = current.value?.savedAs;
-  if (!target) return;
-  own.dropFresh();
-  blueprints.pick(target);
-  studio.selectCategory(CATEGORY_FILTER.blueprints);
-  studio.selectEntry(null);
 }
 </script>
 
@@ -248,7 +227,7 @@ function openBlueprint(): void {
 .own-new__kicker {
   margin-top: 6px;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -256,7 +235,7 @@ function openBlueprint(): void {
 
 .own-new__head h1 {
   margin: 2px 0 4px;
-  font: 700 24px/1.15 var(--font-display);
+  font: 700 var(--font-size-24)/1.15 var(--font-display);
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
 }
@@ -264,7 +243,7 @@ function openBlueprint(): void {
 .own-new__head p {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .own-new__scroll {
@@ -295,13 +274,13 @@ function openBlueprint(): void {
 
 .own-new__saved > .mdi {
   color: var(--ok);
-  font-size: 20px;
+  font-size: var(--font-size-20);
 }
 
 .own-new__saved-text {
   flex: 1;
   min-width: 200px;
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
 /* Like the running line of the version dialogs: the warn colour, no box of its own */
@@ -311,7 +290,7 @@ function openBlueprint(): void {
   align-items: center;
   margin: 10px 0 0;
   color: var(--warn);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 @media (max-width: 820px) {

@@ -55,7 +55,7 @@ const color = computed(() => labelColorCss(props.label.color) ?? "var(--line-str
   border-radius: 999px;
   background: color-mix(in srgb, var(--label-color) 18%, var(--sunken));
   color: var(--fg);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 500;
   line-height: 1.5;
   white-space: nowrap;
@@ -63,7 +63,7 @@ const color = computed(() => labelColorCss(props.label.color) ?? "var(--line-str
 
 .label-chip__icon {
   color: var(--label-color);
-  font-size: 14px;
+  font-size: var(--font-size-14);
 }
 
 .label-chip__dot {

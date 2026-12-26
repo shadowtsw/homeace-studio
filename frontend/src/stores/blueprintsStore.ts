@@ -91,7 +91,8 @@ export const useBlueprintsStore = defineStore("blueprints", () => {
   const pending = new Map<string, Promise<void>>();
 
   /**
-   * Reads the blueprint as a recipe once; `force` reads it again. While a read runs, a caller
+   * Reads the blueprint as a recipe once; `force` reads it again, and the page keeps what it shows
+   * until the answer (it is being worked on after saving). While a read runs, a caller
    * waits for it, so `readOf` afterwards holds its answer (a blueprint dropped onto a folder).
    */
   async function read(target: BlueprintRef, { force = false } = {}): Promise<void> {
@@ -101,7 +102,7 @@ export const useBlueprintsStore = defineStore("blueprints", () => {
     const known = reads.value[key];
     if (!force && known && known.status !== "error") return;
 
-    reads.value = { ...reads.value, [key]: { status: "loading" } };
+    if (known?.status !== "ok") reads.value = { ...reads.value, [key]: { status: "loading" } };
     const reading = fetchBlueprint(target)
       .then((view) => {
         reads.value = { ...reads.value, [key]: { status: "ok", view } };

@@ -173,7 +173,7 @@ usePageScrollLock();
 <style scoped>
 .icon-picker {
   position: fixed;
-  z-index: 130;
+  z-index: var(--layer-130);
   display: flex;
   flex-direction: column;
   width: min(440px, calc(100vw - 24px));
@@ -188,7 +188,7 @@ usePageScrollLock();
 .icon-picker__title {
   padding: 2px 4px 8px;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -202,7 +202,7 @@ usePageScrollLock();
   border-radius: 9px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.4;
 }
 
@@ -228,7 +228,7 @@ usePageScrollLock();
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   cursor: pointer;
 }
 
@@ -261,7 +261,7 @@ usePageScrollLock();
   border-radius: 9px;
   background: none;
   color: var(--fg);
-  font-size: 22px;
+  font-size: var(--font-size-22);
   cursor: pointer;
 }
 
@@ -281,7 +281,7 @@ usePageScrollLock();
   margin: 0;
   padding: 10px 6px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .icon-picker__foot {
@@ -299,12 +299,12 @@ usePageScrollLock();
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: 20px;
+  font-size: var(--font-size-20);
 }
 
 .icon-picker__selected code {
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--font-size-12);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -395,4 +395,44 @@ describe("entity options", () => {
       isInRegistry: false,
     });
   });
+  it("gives a group the device classes of its members, for blueprint filters (0.17.3)", () => {
+    const options = toEntityOptions({
+      states: [
+        {
+          entity_id: "binary_sensor.hall",
+          state: "off",
+          attributes: { device_class: "motion" },
+        },
+        { entity_id: "binary_sensor.plain", state: "off", attributes: {} },
+        {
+          entity_id: "binary_sensor.motion_group",
+          state: "off",
+          attributes: { entity_id: ["binary_sensor.hall", "binary_sensor.deleted"] },
+        },
+        {
+          entity_id: "binary_sensor.with_plain",
+          state: "off",
+          attributes: { entity_id: ["binary_sensor.plain"] },
+        },
+        { entity_id: "binary_sensor.silent_group", state: "unavailable", attributes: {} },
+      ],
+      registry: [
+        registry("binary_sensor.motion_group", { platform: "group" }),
+        registry("binary_sensor.with_plain", { platform: "group" }),
+        registry("binary_sensor.silent_group", { platform: "group" }),
+      ],
+      devices: [],
+      areas: [],
+      labels: [],
+      entityCategories: [],
+    });
+    const optionOf = (entityId: string) => options.find((item) => item.entityId === entityId);
+
+    expect(optionOf("binary_sensor.motion_group")?.memberClasses).toEqual(["motion"]);
+    expect(optionOf("binary_sensor.with_plain")?.memberClasses).toEqual([null]);
+    expect(optionOf("binary_sensor.silent_group")?.memberClasses).toBeNull();
+    // No group: the key is left out
+    expect(optionOf("binary_sensor.hall")).not.toHaveProperty("memberClasses");
+    expect(optionOf("binary_sensor.plain")).not.toHaveProperty("memberClasses");
+  });
 });

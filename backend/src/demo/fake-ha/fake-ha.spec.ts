@@ -140,4 +140,36 @@ describe("FakeHa (demo mode)", () => {
     fake.call({ type: "counter/delete", payload: { counter_id: created.id } });
     expect(stateOf("counter.coffee_cups")).toBeUndefined();
   });
+
+  it("gives a new entity the name a deleted one with the same key was given, once, like HA", () => {
+    const fake = new FakeHa(createDemoHome());
+    const path = HA_REST_PATH.scriptConfig + "evening_mood_kopie";
+    const saveScript = (): HaEntityRegistryEntry | undefined => {
+      fake.restPost({ path, body: { alias: "Evening mood (Kopie)", sequence: [] } });
+      return registry(fake).find((entry) => entry.unique_id === "evening_mood_kopie");
+    };
+    const friendlyName = (entityId: string): unknown =>
+      (fake.call({ type: HA_COMMAND.getStates }) as HaState[]).find(
+        (state) => state.entity_id === entityId,
+      )?.attributes.friendly_name;
+
+    const first = saveScript();
+    fake.call({
+      type: HA_COMMAND.entityRegistryUpdate,
+      payload: { entity_id: first?.entity_id, name: "Evening bright" },
+    });
+    fake.restDelete(path);
+    const again = saveScript();
+
+    expect(again).toMatchObject({ name: "Evening bright", original_name: "Evening mood (Kopie)" });
+    expect(friendlyName(again?.entity_id ?? "")).toBe("Evening bright");
+
+    // Taken back once: deleted without a name of its own, the next one starts without one
+    fake.call({
+      type: HA_COMMAND.entityRegistryUpdate,
+      payload: { entity_id: again?.entity_id, name: null },
+    });
+    fake.restDelete(path);
+    expect(saveScript()?.name).toBeNull();
+  });
 });

@@ -129,7 +129,7 @@ const tickedText = computed(
 .sorting-footer__info {
   margin-right: auto;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 @media (max-width: 640px) {

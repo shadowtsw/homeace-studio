@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Put, Query } from "@nestjs/common";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
+import { SavePlace } from "src/common/api/save-place.decorator";
 import { EntityIdPipe } from "src/common/pipes/entity-id.pipe";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { HaUser } from "../preferences/ha-user";
@@ -40,6 +41,7 @@ export class EditorController {
 
   /** Replaces the whole config; PUT because the client always sends the complete flow. */
   @Put("flows/:entityId")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.flowSaved)
   save(
     @HaUserParam() user: HaUser | undefined,

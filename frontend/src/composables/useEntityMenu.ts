@@ -1,7 +1,7 @@
 import { nextTick, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { QuickMenuItem } from "@/components/common/QuickMenu.vue";
+import type { QuickMenuItem } from "@/types/quickMenu";
 import { useContextMenuStore, type ContextMenuModel } from "@/stores/contextMenuStore";
 import { useEventValuesStore } from "@/stores/eventValuesStore";
 import type {

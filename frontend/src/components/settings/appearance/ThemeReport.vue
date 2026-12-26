@@ -33,9 +33,9 @@ const { reportText } = useThemeTexts();
   gap: 4px;
   margin: 0;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--sunken);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.4;
   list-style: none;
 }
@@ -47,7 +47,7 @@ const { reportText } = useThemeTexts();
 }
 
 .theme-report .mdi {
-  font-size: 15px;
+  font-size: var(--font-size-15);
 }
 
 .theme-report__line--ok .mdi {

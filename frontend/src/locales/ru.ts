@@ -30,7 +30,7 @@ const ru: MessageSchema = {
     release:
       "Всё, чем вы пользуетесь здесь, попадёт в релиз именно в таком виде. В превью бывают только исправления и визуальные доработки.",
     storage:
-      "Изменения в автоматизациях, скриптах, сценах и вспомогательных элементах сразу попадают в Home Assistant и действуют везде. Избранное, заметки и цвета папок превью хранит отдельно от обычного приложения.",
+      "Изменения в автоматизациях, скриптах, сценах и вспомогательных элементах сразу попадают в Home Assistant и действуют везде. Избранное, заметки, цвета папок и историю версий автоматизаций, скриптов, сцен и проектов превью хранит отдельно от обычного приложения.",
     feedback:
       "Если что-то заметите, сообщите, пожалуйста, через «Оставить отзыв». Большое спасибо и приятной работы с HomeAce Studio!",
     feedbackHint:
@@ -100,7 +100,7 @@ const ru: MessageSchema = {
       },
       whereStored: {
         title: "Что где хранится",
-        text: "То, что вы настраиваете сами, следует за вами на все устройства: язык, тема и свои темы, технические детали, метки в списке, автосохранение сцен, хранение запусков, подробности при открытии записи.",
+        text: "То, что вы настраиваете сами, следует за вами на все устройства: язык, тема и свои темы, технические детали, метки в списке, «Скрыть отключённые», «Скрыть неподходящие», автосохранение сцен, хранение запусков, подробности при открытии записи.",
         more: "Яркость остаётся на этом устройстве, потому что зависит от него, как и то, что HomeAce запоминает сам: ширина колонок, свёрнутые детали, папки или пространства, выбранные фильтры. Если открыть HomeAce не через Home Assistant, всё действует только на этом устройстве. Настройки батарей действуют для всего дома: порог, правила, типы батарей и «Не отслеживать». Они хранятся в HomeAce и входят в резервные копии Home Assistant.",
       },
       filters: {
@@ -392,6 +392,12 @@ const ru: MessageSchema = {
     allChangesHint: "Полный список изменений на GitHub.",
     issues: "Сообщить об ошибке или предложить идею",
     issuesHint: "На GitHub.",
+    tutorial: "Руководство с короткими видео",
+    tutorialHint: "На английском, откроется в браузере",
+    /** The line on top of "Gut zu wissen"; {link} is the tutorial site's name, a link. */
+    watchInstead:
+      "Лучше посмотреть? {link} показывает каждое действие в коротком видео (на английском).",
+    watchInsteadLink: "Страница с уроками",
     previewFeedback: "Отзыв о превью",
     previewFeedbackHint:
       "Что вы заметили? Откроется готовая форма на GitHub, версия уже указана. Из приложения ничего не отправляется.",
@@ -461,6 +467,12 @@ const ru: MessageSchema = {
     default: "Цвет по умолчанию",
     inherit: "Как у родительской папки",
   },
+  duplicate: {
+    title: "Дублировать «{name}»",
+    text: "У записи есть несохранённые изменения. Перенести их в копию?",
+    without: "Без изменений",
+    with: "С изменениями",
+  },
   delete: {
     title: {
       helper: "Удалить вспомогательный элемент?",
@@ -499,6 +511,67 @@ const ru: MessageSchema = {
       last: " (последнее: {values})",
       more: { button: "Проверить другую кнопку …", other: "Проверить другое значение …" },
       first: { button: "Проверить кнопку …", other: "Проверить значение …" },
+      idKept: "ID всё ещё называет «{old}». Его читает формула, поэтому он остаётся.",
+      idKeptShared:
+        "ID всё ещё называет «{old}». У другого триггера тот же ID, поэтому он остаётся.",
+    },
+    triggerId: {
+      quoted: "«{text}»",
+      has: "ID «{id}»",
+      gets: "получит ID «{id}»",
+      place: "Триггеры в этом месте каждый выбирает сам, поэтому ID здесь ему дать нельзя.",
+      other: "Другой ID …",
+      orphan: "Ни у одного триггера нет этого ID",
+      none: "Ни у одного триггера нет ID «{id}»",
+      follow:
+        "{count} условие «Сработал триггер» обновится вместе с ним. | {count} условия «Сработал триггер» обновятся вместе с ним. | {count} условий «Сработал триггер» обновятся вместе с ним.",
+      usedBy:
+        "Используется в {count} условии «Сработал триггер». | Используется в {count} условиях «Сработал триггер». | Используется в {count} условиях «Сработал триггер».",
+      formulaKeeps:
+        "ID читает формула: там {ids} останется как есть. | ID читает формула: там {ids} останутся как есть. | ID читает формула: там {ids} останутся как есть.",
+      inDefaults:
+        "Этот ID нужен в значении по умолчанию {names}. | Этот ID нужен в значениях по умолчанию {names}. | Этот ID нужен в значениях по умолчанию {names}.",
+      ownStepsElsewhere:
+        "Свои шаги в {names} не обновятся: если автоматизация из этого проекта спрашивает там этот ID, они больше не выполняются.",
+      /** Own steps of automations in places of an own blueprint, by name (Session 140). */
+      ownAsks:
+        "{names} спрашивает в {places} «{id}». После этого эти шаги больше не выполняются. | {names} спрашивают в {places} «{id}». После этого эти шаги больше не выполняются. | {names} спрашивают в {places} «{id}». После этого эти шаги больше не выполняются.",
+      ownReads:
+        "Формула {names} в {places} читает ID триггера. Проверьте там, нужен ли ей «{id}». | Формулы {names} в {places} читают ID триггера. Проверьте там, нужен ли им «{id}». | Формулы {names} в {places} читают ID триггера. Проверьте там, нужен ли им «{id}».",
+      andMore: "{names} и ещё {count} | {names} и ещё {count} | {names} и ещё {count}",
+      taken:
+        "Такой ID уже есть у {names}. Условия тогда действуют для обоих. | Такой ID уже есть у {names}. Условия тогда действуют для всех. | Такой ID уже есть у {names}. Условия тогда действуют для всех.",
+    },
+    /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
+    kept: {
+      /** Under a block: {parts} is "цель", "данные" or both. The second two where nothing else of it can be changed. */
+      formula: "Формула задаёт {parts}.",
+      input: "Ингредиент «{name}» задаёт {parts}.",
+      formulaOnly: "Только чтение: формула задаёт {parts}.",
+      inputOnly: "Только чтение: ингредиент «{name}» задаёт {parts}.",
+      target: "цель",
+      data: "данные",
+      options: "параметры",
+      both: "{first} и {second}",
+      /** Under the grey "Отключить" and "Описание" of the block menu. */
+      enabledFormula: "Активен ли блок, определяет формула.",
+      enabledInput: "Активен ли блок, определяет ингредиент «{name}».",
+      shortForm: "Блок записан в YAML в краткой форме, места для этого там нет.",
+      /** Added to these lines, except in a blueprint's own flow. */
+      inHa: "Изменить можно в Home Assistant.",
+    },
+    /** HA's threshold (0.17.0, G7): how it reads, and why HomeAce does not set it. */
+    threshold: {
+      above: "выше {value}",
+      below: "ниже {value}",
+      between: "от {from} до {to}",
+      outside: "вне диапазона от {from} до {to}",
+      any: "любое изменение",
+    },
+    /** A field HomeAce has no editor for: under the grey type in "+ Триггер" and under a block. */
+    lock: {
+      threshold: "Порог настраивается в Home Assistant.",
+      thresholdOwnBlueprint: "Порог пока нельзя изменить здесь.",
     },
     scriptStart: {
       title: "Запустить скрипт без ожидания",
@@ -643,6 +716,8 @@ const ru: MessageSchema = {
     templateActionHint:
       "Только чтение: какое это действие, становится известно только при выполнении.",
     deviceHint: "Только чтение: блоки устройств меняются в Home Assistant.",
+    deviceTriggerHint:
+      "Только чтение: блоки устройств меняются в Home Assistant. Здесь задаётся только ID.",
     /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
     unknownEntity: "неизвестный объект",
     editHint:
@@ -682,6 +757,31 @@ const ru: MessageSchema = {
       describeTooLong:
         "Не больше {max} символов, сейчас {count}. Enter примет, когда станет короче.",
     },
+    /** After "Löschen" of a block, an option or "Sonst" (0.17.1); the button is `toast.undo`. */
+    undo: {
+      deleted: "Удалено",
+      tooLate: "Отменить уже нельзя: логика с тех пор изменилась. Она останется такой, как сейчас.",
+    },
+    branch: {
+      menuLabel: "Меню «{name}»",
+      addOption: "Вариант {number}",
+      addFallback: "Иначе",
+      removeWith: "Внутри {count} блок. | Внутри {count} блока. | Внутри {count} блоков.",
+      removeLast:
+        "Один вариант остаётся: без вариантов «Выбор» ничего не выбирает. Весь блок удаляет его ⋮.",
+      leadNoCondition: "Нет условия",
+      leadNoActiveCondition: "Нет активного условия",
+      leadEmpty: "Пусто",
+      leadNothingActive: "Внутри нет активного",
+      alwaysOption: "{lead}: Home Assistant всегда берёт этот вариант.",
+      alwaysOptionBlocks:
+        "{lead}: Home Assistant всегда берёт этот вариант. Всё, что после него, никогда не выполняется.",
+      alwaysIf: "{lead}: «То» выполняется всегда.",
+      alwaysIfElse: "{lead}: «То» выполняется всегда, «Иначе» никогда.",
+      alwaysWhile: "{lead}: Home Assistant повторяет 10 000 раз и затем прерывает запуск.",
+      emptyGroupNever: "{lead}: никогда не выполняется.",
+      emptyGroupMet: "{lead}: считается выполненным.",
+    },
     move: {
       title: "Переместить «{name}»",
       atEnd: "В конец …",
@@ -711,6 +811,13 @@ const ru: MessageSchema = {
       more: "+ ещё {count} | + ещё {count} | + ещё {count}",
       missing: "Нет значения",
       gone: "Использует то, чего больше нет",
+      alwaysWhile: "Цикл без условия",
+      emptyGroupNever: "Пусто: никогда не выполняется",
+      emptyGroupMet: "Пусто: выполняется",
+      /** The same with conditions inside that are all disabled. */
+      alwaysWhileActive: "Цикл без активного условия",
+      emptyGroupNeverActive: "Ничего активного: никогда не выполняется",
+      emptyGroupMetActive: "Ничего активного: выполняется",
     },
     mode: {
       automation: "Если сработает снова, пока выполняется:",
@@ -727,6 +834,8 @@ const ru: MessageSchema = {
     },
     edit: {
       apply: "Применить",
+      changedInHa:
+        "Не применено: тем временем логику изменили в Home Assistant. Откройте это место ещё раз.",
       remove: "Убрать",
       search: "Поиск …",
       nothingFound: "Ничего не найдено",
@@ -800,6 +909,7 @@ const ru: MessageSchema = {
       no: "ложь",
       emptyResult: "(пусто)",
       emptyFormula: "Формулы пока нет.",
+      fromInputs: "станет известен только в автоматизации, он зависит от {names}.",
       error: "Ошибка:",
       warning: "Предупреждение:",
       notNow: "Сейчас недоступно. Сохранить всё равно можно.",
@@ -810,6 +920,11 @@ const ru: MessageSchema = {
       didYouMean: "Вы имели в виду {name} ({id})?",
       replace: "Заменить",
       hint: "Home Assistant вычисляет после короткой паузы в наборе, только чтение. Ничего не переключается, и результат видите только вы.",
+      fixedOnly:
+        "Триггер читает {names}: тогда подходит только постоянное значение, без вспомогательного элемента и формулы. | Триггер читает {names}: тогда подходят только постоянные значения, без вспомогательных элементов и формул. | Триггер читает {names}: тогда подходят только постоянные значения, без вспомогательных элементов и формул.",
+      /** A thing of this home in a blueprint's formula (0.17.3, Fund 95). */
+      fixedThing:
+        "{names} жёстко задан в формуле: каждая автоматизация из этого проекта читает именно это устройство. Чтобы у каждой автоматизации было своё устройство, используйте ингредиент. | {names} жёстко заданы в формуле: каждая автоматизация из этого проекта читает именно эти устройства. Чтобы у каждой автоматизации было своё устройство, используйте ингредиенты. | {names} жёстко заданы в формуле: каждая автоматизация из этого проекта читает именно эти устройства. Чтобы у каждой автоматизации было своё устройство, используйте ингредиенты.",
     },
     units: { days: "д", hours: "ч", minutes: "мин", seconds: "с", milliseconds: "мс" },
     variants: {
@@ -902,6 +1017,8 @@ const ru: MessageSchema = {
       before_offset: "Смещение",
       value_template: "Шаблон",
       event_type: "Тип события",
+      event_data: "Данные события",
+      context: "Контекст",
       state: "равно",
       after: "после",
       before: "до",
@@ -912,6 +1029,8 @@ const ru: MessageSchema = {
       thenBranch: "То",
       else: "Иначе",
       option: "Вариант",
+      optionConditions: "Условия",
+      optionActions: "Действия",
       default: "Иначе",
       count: "Количество",
       while: "пока",
@@ -943,7 +1062,13 @@ const ru: MessageSchema = {
       calendar_event: "Событие",
       set_conversation_response: "Ответ",
       no_response: "пусто",
+      enabled: "Активен, если",
+      whole_target: "Цель",
+      whole_data: "Данные",
+      whole_options: "Параметры",
     },
+    disabledElsewhere:
+      "Эта запись отключена в Home Assistant и находится не в automations.yaml или scripts.yaml (например, в пакете). Пока она отключена, Home Assistant её не выдаёт, поэтому HomeAce не может её показать. Включите её, и её логика появится здесь, только для чтения.",
   },
   helper: {
     new: "Новый вспомогательный элемент",
@@ -994,7 +1119,7 @@ const ru: MessageSchema = {
       maximum: "Максимум (необязательно)",
       restore: "Перезапуск",
       restoreHint: "Восстанавливать значение после перезапуска",
-      duration: "Длительность (чч:мм:сс)",
+      duration: "Длительность",
       timerRestore: "Перезапуск",
       timerRestoreHint: "Восстанавливать запущенный таймер",
     },
@@ -1306,7 +1431,7 @@ const ru: MessageSchema = {
       optionsTwice: "Каждый вариант может встречаться только один раз.",
       dateOrTime: "Дата, время или и то и другое: хотя бы что-то одно должно быть включено.",
       minimumMaximum: "Минимум не может быть больше максимума.",
-      duration: "Укажите длительность в формате чч:мм:сс, например 00:05:00.",
+      duration: "Укажите длительность в целых часах, минутах и секундах, не больше 99 часов.",
     },
   },
   save: {
@@ -1315,6 +1440,8 @@ const ru: MessageSchema = {
     save: "Сохранить в HA",
     saving: "Сохранение …",
     remoteChanged: "Тем временем изменено в Home Assistant. Сохранение это перезапишет.",
+    runningNote:
+      "Сейчас выполняется. Сохранение прерывает запуск; то, что шло бы дальше, уже не произойдёт.",
     autoPending: "Скоро сохранится само …",
     autoSaved: "Сохранено автоматически · {time}",
     undoAll: "Отменить всё",
@@ -1662,6 +1789,7 @@ const ru: MessageSchema = {
   },
   list: {
     moreEntities: "Показать ещё {count}",
+    moreEntitiesWithOpen: "Показать ещё {count} (среди них «{name}»)",
     noEntitiesHere:
       "В этой папке пока нет объектов. Остальные ждут в «Без категории»: перетащите их на папку в дереве.",
     rename: "Переименовать (двойной щелчок или F2)",
@@ -1670,6 +1798,8 @@ const ru: MessageSchema = {
     waitForMove: "Ждёт завершения перемещения",
     movingInto: "Перемещается в «{path}». Скоро снова доступно.",
     movingOut: "Убирается из папки. Скоро снова доступно.",
+    movingIntoArea: "Получает пространство «{name}». Скоро снова доступно.",
+    movingOutArea: "Теряет своё пространство. Скоро снова доступно.",
     bulk: "Выбранные записи",
     checkedCount: "Выбрано: {count}",
     checkedEntities: "Выбран {count} объект | Выбрано {count} объекта | Выбрано {count} объектов",
@@ -1783,6 +1913,16 @@ const ru: MessageSchema = {
     yes: "Да",
     no: "Нет",
     none: "–",
+    nameStaysInFile:
+      "Не находится в automations.yaml или scripts.yaml: переименование меняет только имя в Home Assistant, в файле YAML остаётся «{alias}».",
+    nameStaysInFileNumber:
+      "Из-за очень большого числа без кавычек HomeAce Studio не записывает файл: переименование меняет только имя в Home Assistant, в файле YAML остаётся «{alias}».",
+    nameStaysInYaml:
+      "Переименование меняет только имя в Home Assistant, в файле YAML остаётся «{alias}».",
+    nameInFile: "В файле всё ещё «{alias}».",
+    nameAlign: "Выровнять",
+    nameRunningRename: "Сейчас выполняется: переименование прервёт запуск",
+    nameRunningAlign: "Сейчас выполняется: выравнивание прервёт запуск",
     notInRegistry:
       "Этот объект задан в YAML без unique_id. Папку, метки и пространство для него задать нельзя.",
     categoryPlaceholder: "например, Дом/Терраса",
@@ -1907,11 +2047,16 @@ const ru: MessageSchema = {
         "можно оставить {count} как есть | можно оставить все {count} как есть | можно оставить все {count} как есть",
       search: "Искать в настройках",
       noMatch: "Ни одна настройка не подходит к поиску.",
-      mine: "Только мои",
-      mineHint: "Только то, что задано в этой записи, что ты меняешь и что не подходит",
-      noneMine:
-        "Здесь ничего не задано, везде действуют значения по умолчанию. Отключи «Только мои», чтобы увидеть всё.",
+      viewLabel: "Вид",
+      all: "Все",
+      changed: "Изменённые",
+      changedHint:
+        "Только то, что эта запись задаёт сама, даже если оно совпадает со значением по умолчанию. Плюс то, что ты сейчас меняешь, и то, что не подходит.",
+      nothingChanged: "Ничего не изменено, здесь действует значение по умолчанию.",
+      showAll: "Показать все",
       nothing: "нет",
+      nothingToFill: "В этом проекте нечего заполнять.",
+      nothingVisible: "Сейчас нет видимых полей для заполнения.",
     },
     window: {
       required: "Обязательно",
@@ -1968,6 +2113,7 @@ const ru: MessageSchema = {
       },
       saveNew: "Сохранить в HA",
       savedNew: "Проект «{blueprint}» сохранён. «{name}» работает как раньше.",
+      savedToast: "Проект «{blueprint}» сохранён.",
       adopted: "«{name}» теперь работает из проекта.",
       adopt: {
         automation: "Перевести автоматизацию на проект …",
@@ -2061,6 +2207,8 @@ const ru: MessageSchema = {
       droppedWithStep: "Вместе с шагом пропало: {names}.",
       removeNote:
         "Вместе с ним пропадёт: {names}. | Вместе с ним пропадут: {names}. | Вместе с ним пропадут: {names}.",
+      removeAsked:
+        "Его ID нужен в значении по умолчанию {names}: после этого ни у одного триггера его нет. | Его ID нужен в значениях по умолчанию {names}: после этого ни у одного триггера его нет. | Его ID нужен в значениях по умолчанию {names}: после этого ни у одного триггера его нет.",
       newIngredient: "Новый ингредиент",
       newIngredientSub: "Обязательно: каждая автоматизация подключает своё устройство",
       whichIngredient: "Какой ингредиент для «{what}»?",
@@ -2102,6 +2250,7 @@ const ru: MessageSchema = {
         keepNo:
           "Здесь нельзя: шаги используют {names}, а значение по умолчанию не может читать ингредиент",
         keepMissing: "Можно, когда заданное значение в этих шагах будет заполнено",
+        keepUnfinished: "Можно, когда эти шаги будут заполнены",
         made: "«{name}» теперь место для своих шагов, как ингредиент в «{group}».",
         madeEmpty: "По умолчанию: пусто, там ничего не происходит.",
         madeKeep: "Если оставить пустым, получит {steps}.",
@@ -2117,6 +2266,8 @@ const ru: MessageSchema = {
         backDoneEmpty:
           "Место «{name}» убрано. Его значение по умолчанию было пустым, там теперь ничего нет.",
         leftEmpty: "Если пусто: {steps}",
+        /** A step of a place with its target (0.17.3, Fund 98): „Einschalten · Wohnzimmer“. */
+        stepWithTarget: "{title} · {things}",
         andMore: "{steps} и ещё {count} | {steps} и ещё {count} | {steps} и ещё {count}",
         name: {
           button: "Кнопка {number} {press}",
@@ -2132,7 +2283,18 @@ const ru: MessageSchema = {
       save: "Сохранить в HA",
       blockedMissing:
         "Не хватает {count} заданного значения. | Не хватает {count} заданных значений. | Не хватает {count} заданных значений.",
+      blockedUnfinished: "Шаг «{name}» в сценарии ещё не заполнен.",
+      blockedUnfinishedMany:
+        "В сценарии ещё не заполнен {count} шаг. | В сценарии ещё не заполнены {count} шага. | В сценарии ещё не заполнены {count} шагов.",
+      blockedUnfinishedPlace: "Шаг «{name}» в значении по умолчанию «{place}» ещё не заполнен.",
+      blockedUnknownName:
+        "Триггер «{step}» читает «{name}». В момент срабатывания Home Assistant этого не знает, поэтому автоматизация никогда не запустится.",
+      nameHintEmpty:
+        "В момент срабатывания Home Assistant не знает «{name}», там это считается пустым.",
+      nameHintFails:
+        "В момент срабатывания Home Assistant не знает «{name}». Если триггер дойдёт до этого места, он там завершится ошибкой.",
       saved: "Проект сохранён.",
+      savedUnchanged: "Уже сохранено как версия {number}.",
       saveFailed: "Сохранить не удалось.",
       change: {
         added: "«{name}» новое",
@@ -2163,6 +2325,12 @@ const ru: MessageSchema = {
           value: "Значение в ходе изменено",
           slot: "Создано место для своих шагов",
           unslot: "Место снова стало постоянными шагами",
+          optionAdded: "Вариант добавлен",
+          optionMoved: "Вариант перемещён",
+          optionDuplicated: "Вариант продублирован",
+          optionRemoved: "Вариант удалён",
+          fallbackAdded: "«Иначе» добавлено",
+          fallbackRemoved: "«Иначе» удалено",
         },
       },
     },
@@ -2170,6 +2338,7 @@ const ru: MessageSchema = {
       slot: "Место для своих шагов: {name}",
       formula: "ƒ Формула из",
       formulaText: "Текст",
+      formulaChange: "Изменить",
     },
     fill: {
       kicker: "Новое из проекта «{name}»",
@@ -2182,11 +2351,10 @@ const ru: MessageSchema = {
       steps: "{count} шаг | {count} шага | {count} шагов",
       on: "вкл.",
       off: "выкл.",
-      durationHint: "Часы:минуты:секунды, например 0:05:00",
-      durationUnit: "ч:мм:сс",
       fixedAgain: "Снова постоянное значение",
       fromHelper: "из «{name}»",
       helperNow: "из вспомогательного элемента, сейчас {state}",
+      endlessLoopLead: "Без условия",
       clear: "Очистить {name}",
       more: "+ {count}",
       missing: "ещё не заполнено",
@@ -2217,6 +2385,7 @@ const ru: MessageSchema = {
         outOfRange: "вне предусмотренного диапазона",
         notAnOption: "ни один из вариантов",
         wrongType: "не подходит к типу значения",
+        notADuration: "не длительность, которую читает Home Assistant, например 0:05:00",
       },
       wrongNote: "Замечание к {names}: Home Assistant всё равно примет это.",
       notInHa: "Ещё не в Home Assistant",
@@ -2239,6 +2408,8 @@ const ru: MessageSchema = {
         fits: "Подходит к: {name}",
         unmark: "Снять фильтр",
         pick: "Нажми на ингредиент, и список покажет, что туда подходит.",
+        ingredients: "Ингредиенты",
+        canStay: "можно оставить как есть",
         default: "По умолчанию",
         search: "Поиск",
         more: "… и ещё {count}. Поиск сужает список.",
@@ -2247,14 +2418,28 @@ const ru: MessageSchema = {
         nothingAtAll: "У тебя такого нет.",
         everywhere: "Показать везде ({count})",
         loose: "Не относится ни к одной комнате",
+        /** Heading of things in no folder in the fill list, with their area (0.17.1, Fund 53). */
+        groupNoFolder: "{name} · без папки",
         /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
-        narrowHint: "Выбор пространства слева сужает список.",
+        narrowHint: "Выбор папки или пространства слева сужает список.",
         filteredArea: "Фильтр: пространство «{name}»",
         filteredFolder: "Фильтр: папка «{name}»",
         notFiltered: "Без фильтра",
         showEverywhere: "Показать везде",
         others: "На самом деле не подходит",
         showOthers: "Показать и то, что не подходит",
+        othersWhyPlain: "Home Assistant не считает эти подходящими, но выбрать их всё равно можно.",
+        othersWhy: "Нужно: {word}. Home Assistant ведёт эти иначе, но выбрать их всё равно можно.",
+        othersWhyMany:
+          "Нужно: {word}. Home Assistant ведёт эти иначе, но выбрать их всё равно можно.",
+        // Above the list when a group is offered because of its members (0.17.3)
+        groupsFit:
+          "Группы показаны, если подходят все их участники. Сам Home Assistant их здесь не предлагает.",
+        // Under "Passt eigentlich nicht" when a group is there because of a member
+        groupsMisfit: "Группа стоит здесь, если подходят не все её участники.",
+        // Under "Passt eigentlich nicht" when a group is there because nothing is left in it
+        groupsEmpty:
+          "Группа стоит здесь и тогда, когда в ней нет участников или все они удалены или отключены.",
         helperHint:
           "Вместо постоянного значения можно взять вспомогательный элемент: тогда действует то, что в нём в этот момент.",
         fixedOnly: "Здесь подходит только постоянное значение. Введи его в плитку справа.",
@@ -2263,6 +2448,10 @@ const ru: MessageSchema = {
         slot: "Щелчок добавляет шаг в конец «{name}» в ходе ниже, или перетащите строку в это место.",
         unused: "«{name}» не используется в ходе.",
         device: "Устройство",
+        area: "Пространство",
+        targetWord: "В цели: {word} ({alone}).",
+        targetRest:
+          "Тоже в цели, но без своей строки здесь: {names}. Остаётся, пока ты не очистишь цель через «×» на плитке.",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {
           automation: "эта автоматизация",
@@ -2337,6 +2526,11 @@ const ru: MessageSchema = {
     },
     versions: {
       number: "Версия {number}",
+      timeUnknown: "Время неизвестно",
+      timeUnknownFile:
+        "Это приложение не знает, когда была сохранена эта версия: она взята из файла в Home Assistant.",
+      timeUnknownOutside:
+        "Это приложение не знает, когда была сохранена эта версия: она изменена вне HomeAce.",
       title: "Версии",
       keepNote:
         "Версии, на которых работает автоматизация, хранятся всегда; из остальных — последние {max}.",
@@ -2345,7 +2539,7 @@ const ru: MessageSchema = {
       restart: "Начать историю версий заново",
       restartTitle: "Начать историю версий заново?",
       restartText:
-        "Повреждённый файл останется рядом под новым именем, ничего не удаляется. Проект начнётся с текущего состояния как версия 1; более старые версии HomeAce после этого не показывает. Замороженные копии и автоматизации на них продолжают работать.",
+        "Повреждённый файл останется рядом под новым именем, ничего не удаляется. Проект начнётся заново с текущего состояния. HomeAce и дальше показывает более старые версии, у которых есть собственный файл в Home Assistant, остальные — больше нет. Нумерация затем продолжится после самой высокой сохранённой версии. Замороженные копии и автоматизации на них продолжают работать.",
       restartConfirm: "Начать заново",
       restarted: "История версий начата заново. Повреждённый файл сохранён рядом.",
       restartedAlready: "Ничего делать не нужно: история версий уже начата заново.",
@@ -2355,6 +2549,9 @@ const ru: MessageSchema = {
       foot: "Каждое сохранение даёт новый номер. Если автоматизация работает на более старой версии, эта версия лежит в Home Assistant отдельным файлом проекта и работает и без HomeAce.",
       restore: "Вернуть версию {number} …",
       restored: "Версия {number} возвращена",
+      changedOutside: "Файл был изменён вне HomeAce.",
+      restoreOutside:
+        "Файл был изменён вне HomeAce. После возврата в нём снова будет версия {number}.",
       madeFrom: "сделано из твоей автоматизации «{name}»",
       savedStay:
         "Сохранено. {count} автоматизация остаётся на прежней версии. | Сохранено. {count} автоматизации остаются на прежней версии. | Сохранено. {count} автоматизаций остаются на прежней версии.",
@@ -2362,8 +2559,14 @@ const ru: MessageSchema = {
       olderGroup: "На старых версиях",
       moveTo: "Перевести на версию {number} …",
       newerExists: ", есть версия {number}",
+      otherInstallation: "другая установка",
       filling:
         "Впиши недостающие значения для версии {number}. Автоматизация переходит только при сохранении.",
+      fillingWhy: "Для версии {number}: {why}. Автоматизация переходит только при сохранении.",
+      fillingRefused:
+        "Home Assistant не принимает такие значения для версии {number} ({reason}). Автоматизация переходит только при сохранении.",
+      fillingCheck:
+        "Проверь значения для версии {number}. Автоматизация переходит только при сохранении.",
       fillSave: "Сохранить и перевести",
       runningNote:
         "Сейчас выполняется. Сохранение прерывает запуск; то, что шло бы дальше, уже не произойдёт.",
@@ -2374,6 +2577,7 @@ const ru: MessageSchema = {
         "Версия {numbers} больше не используется; её файл ещё лежит в Home Assistant. | Версии {numbers} больше не используются; их файлы ещё лежат в Home Assistant. | Версии {numbers} больше не используются; их файлы ещё лежат в Home Assistant.",
       copyRemoved:
         "{count} файл удалён. Версии остаются на вкладке «Версии». | {count} файла удалено. Версии остаются на вкладке «Версии». | {count} файлов удалено. Версии остаются на вкладке «Версии».",
+      unchanged: "Нет изменений с версии {number}. Сохранение не создаёт новую версию.",
       outsideChanged:
         "Файл был изменён вне HomeAce. Это состояние теперь версия {outside}, твоё изменение станет версией {next}. Автоматизации, которые остаются на прежней версии, сохраняют версию {outside}.",
       outsideUnreadable:
@@ -2382,6 +2586,10 @@ const ru: MessageSchema = {
         "При сохранении удаляется версия {numbers}, потому что все версии вместе становятся слишком большими. Версии, на которых работает автоматизация, остаются. | При сохранении удаляются версии {numbers}, потому что все версии вместе становятся слишком большими. Версии, на которых работает автоматизация, остаются. | При сохранении удаляются версии {numbers}, потому что все версии вместе становятся слишком большими. Версии, на которых работает автоматизация, остаются.",
       trimmed:
         "Старые версии удалены, потому что все вместе стали слишком большими. Версии, на которых работает автоматизация, остаются.",
+      rebuilt:
+        "Эта история версий восстановлена по файлам в Home Assistant. Более старые версии без собственного файла пришли из другой установки HomeAce Studio (например, превью) или из истории версий, начатой заново, и здесь неизвестны.",
+      foreign:
+        "В Home Assistant есть также версия {numbers} этого проекта из другой установки HomeAce Studio (например, превью). Здесь её нельзя открыть; автоматизации на ней продолжают работать. | В Home Assistant есть также версии {numbers} этого проекта из другой установки HomeAce Studio (например, превью). Здесь их нельзя открыть; автоматизации на них продолжают работать. | В Home Assistant есть также версии {numbers} этого проекта из другой установки HomeAce Studio (например, превью). Здесь их нельзя открыть; автоматизации на них продолжают работать.",
       compare: {
         ingredient: "Ингредиент",
         optional: "По умолчанию {fallback}",
@@ -2411,12 +2619,28 @@ const ru: MessageSchema = {
           "{names}: свои шаги здесь в версии {number} больше не выполняются. Без галочки она остаётся на своей версии.",
         lostStepsMove:
           "{names}: в версии {number} больше нет своих шагов отсюда, при переводе они пропадут. Прежнее состояние остаётся в версиях автоматизации.",
+        lostAsksSave:
+          "{names}: свои шаги здесь спрашивают {ids}. В версии {number} ни у одного триггера нет этого ID, они больше не выполняются. Без отметки она остаётся на своей версии.",
+        lostAsksMove:
+          "{names}: свои шаги здесь спрашивают {ids}. В версии {number} ни у одного триггера нет этого ID, после перевода они больше не выполняются. Прежнее состояние остаётся в версиях автоматизации.",
         emptiedStepsSave:
           "{names}: в версии {number} пустое место там, где сейчас стоят постоянные шаги. Они там больше не выполняются. Без галочки она остаётся на своей версии.",
         emptiedStepsMove:
           "{names}: в версии {number} пустое место там, где сейчас стоят постоянные шаги. После перевода они не выполняются, пока вы не вставите туда свои. Прежнее состояние остаётся в версиях автоматизации.",
         runningSave: "Сейчас выполняется: сохранение прервёт запуск",
         runningMove: "Сейчас выполняется: перевод прервёт запуск",
+        unknownKind:
+          "{names}: неизвестный вид (по состоянию Home Assistant {version}). Home Assistant может его отклонить. | {names}: неизвестные виды (по состоянию Home Assistant {version}). Home Assistant может их отклонить. | {names}: неизвестные виды (по состоянию Home Assistant {version}). Home Assistant может их отклонить.",
+        stillUnfinished: "Стоит, потому что версия {from} не закончена. Поэтому переходит тоже.",
+        stillRefused:
+          "Стоит, потому что Home Assistant не загружает здесь версию {from}. Поэтому переходит тоже.",
+        stillAfterMissing: "Будет стоять и после этого, пока ты не заполнишь там {names}",
+        stillAfterRefused:
+          "Будет стоять и после этого: Home Assistant не загружает здесь версию {number} ({reason})",
+        refused:
+          "Остаётся на версии {from}: Home Assistant не загрузил бы здесь версию {number} ({reason})",
+        refusedWhy: "Остаётся на версии {from}: {why}",
+        stillAfterWhy: "Будет стоять и после этого: {why}",
         fits: "Подходит",
         now: "сейчас версия {number}",
         moveNone: "Ничего не выбрано",
@@ -2424,6 +2648,23 @@ const ru: MessageSchema = {
         saveNone: "Сохранить, все остаются на версии {from}",
         saveFor: "Сохранить для {count} из {total}",
       },
+    },
+    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79 and 93). */
+    why: {
+      runMax: "{name} даёт максимум запусков {value}, Home Assistant требует целое число от 2",
+      runMode:
+        "{name} даёт режим «{value}», Home Assistant знает только single, restart, queued и parallel",
+      fixedOnly:
+        "{name} здесь нужно постоянное значение, потому что его читает триггер; вспомогательные элементы и формулы Home Assistant там не вычисляет",
+      runMaxExceeded:
+        "{name} задаёт сообщение при слишком многих запусках «{value}», Home Assistant знает только silent, critical, fatal, error, warning, warn, info, debug и notset",
+      trace:
+        "{name} даёт «{value}» для сохраняемых запусков, Home Assistant принимает там только stored_traces, целое число от 0",
+      initialState:
+        "{name} задаёт состояние при запуске «{value}», Home Assistant требует вкл. или выкл. (true/false, on/off, yes/no, 1/0)",
+      icon: "{name} задаёт значок «{value}», Home Assistant требует вид префикс:имя без пробелов, например mdi:home",
+      fields:
+        "{name} даёт «{value}» в полях скрипта, Home Assistant принимает для каждого поля только name, description, example, default, advanced, required и selector ровно одного вида",
     },
     values: {
       loading: "Значения загружаются …",
@@ -2436,6 +2677,7 @@ const ru: MessageSchema = {
       save: "Сохранить в HA",
       saved: "Сохранено в HA.",
       awake: "Сохранено, она снова работает.",
+      savedOnVersion: "Сохранено, в версии {number}.",
       backToList: "Назад к списку",
     },
     import: {
@@ -2546,7 +2788,15 @@ const ru: MessageSchema = {
       },
       replaceTitle: "Заменить текущий проект?",
       replaceText:
-        "{count} запись использует его и потом будет работать с новой версией. Если новая потребует то, чего нет, запись встанет, пока ты это не заполнишь. | {count} записи используют его и потом будут работать с новой версией. Если новая потребует то, чего нет, они встанут, пока ты это не заполнишь. | {count} записей используют его и потом будут работать с новой версией. Если новая потребует то, чего нет, они встанут, пока ты это не заполнишь.",
+        "{count} запись использует его и потом будет работать с новой версией. Что говорит Home Assistant: | {count} записи используют его и потом будут работать с новой версией. Что говорит Home Assistant: | {count} записей используют его и потом будут работать с новой версией. Что говорит Home Assistant:",
+      replaceMissing: "Потом будет стоять, пока ты не заполнишь там {names}",
+      replaceRefused:
+        "Потом будет стоять: Home Assistant не загружает здесь новую версию ({reason})",
+      replaceWhy: "Потом будет стоять: {why}",
+      replaceLostAsks:
+        "{names}: свои шаги здесь спрашивают {ids}. В новой версии ни у одного триггера нет этого ID, после замены они больше не выполняются.",
+      replaceGoesOn: "Заменить всё равно можно; проверка потом их назовёт.",
+      replaceRunning: "Сейчас выполняется: замена прервёт запуск",
       replaceTextUnused: "Текущая версия будет перезаписана. Ни одна запись её не использует.",
       replace: "Заменить",
       replaceAsk: "Заменить текущий …",
@@ -2554,6 +2804,11 @@ const ru: MessageSchema = {
       save: "Сохранить в HA",
       saved: "«{name}» сохранён.",
       replaced: "«{name}» заменён.",
+      replaceLostSteps:
+        "{names}: в новой версии больше нет своих шагов отсюда, после замены они больше не выполняются.",
+      replaceUnused: "{names}: своё значение здесь в новой версии больше не действует",
+      replaceOldUnread:
+        "HomeAce не может прочитать текущий файл: проверь самостоятельно, выполняются ли свои шаги здесь после замены.",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {
@@ -2666,6 +2921,10 @@ const ru: MessageSchema = {
       weather: "прогнозы погоды",
       remote: "пульты",
       entity: "сущности",
+      device: "устройства",
+      area: "пространства",
+      floor: "этажи",
+      label: "метки",
     },
     thingCount: {
       binary_sensor:
@@ -3000,6 +3259,9 @@ const ru: MessageSchema = {
     tileInsert: "Отпустите: вставить в «{name}»",
     tileReplace: "Отпустите: заменить в «{name}»",
     tileAdd: "Отпустите: добавить в «{name}»",
+    tileInsertAnyway: "Отпустите: всё равно вставить в «{name}»",
+    tileReplaceAnyway: "Отпустите: всё равно заменить в «{name}»",
+    tileAddAnyway: "Отпустите: всё равно добавить в «{name}»",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Отпустите: заполнить, попадёт в «{name}»",
     why: {
@@ -3007,15 +3269,26 @@ const ru: MessageSchema = {
       sortLevel: "Только между папками одного уровня",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "Устройство подходит только в плитку",
+      areaOnlyTile: "Пространство подходит только в плитку",
       /** A blueprint anywhere but on a folder. */
       blueprintOnlyFolder: "Проект можно бросить только на папку",
       /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */
       blockOnlyFlow: "Блок остаётся в своём сценарии",
+      /** A tile of an own blueprint anywhere but on its groups (0.17.3). */
+      tileOnlyGroup: "Плитку можно бросить только в группу её проекта",
       tileTaken: "Уже в «{name}»",
       tileMisfit: "Не подходит к «{name}»",
       tileNoThing: "«{name}» ничего не берёт из списка",
+      /** The open entry on a tile of its own values (0.17.2). */
+      tileSelf: {
+        automation: "Это сама эта автоматизация.",
+        script: "Это сам этот скрипт.",
+      },
       moving: "Ожидание: идёт перемещение",
       alreadyIn: "Уже в «{name}» | Все {count} уже в «{name}» | Все {count} уже в «{name}»",
+      /** Dropped on "Ohne Bereich" (0.17.1, Fund 48): nothing to take away. */
+      noOwnArea:
+        "Нет своего пространства | Ни у одной из {count} нет своего пространства | Ни у одной из {count} нет своего пространства",
     },
   },
   move: {
@@ -3239,6 +3512,21 @@ const ru: MessageSchema = {
     allFineText: "Нет ссылок в пустоту и забытых вспомогательных элементов.",
     hidden: "Скрыто: {count}",
     showHidden: "Показать снова",
+    /** The card "Name in der Datei weicht ab" (0.17.3, question 4b). */
+    names: {
+      alignAll: "Выровнять все ({count})",
+      progress: "{done} из {total} …",
+      summary: "Выровнено: {done}, не выровнено: {rest}. Причина указана в строках.",
+      lost: "Прервано, выровнено: {count}. Что ещё отличается, показано ниже.",
+      outcome: {
+        changed: "Не выровнено: имя или файл тем временем изменились",
+        kept: "Не выровнено: HomeAce Studio не записывает этот файл",
+        failed: "Не выровнено: Home Assistant отказал или не ответил",
+        notTried: "Не выполнялось: Home Assistant стал недоступен",
+        unanswered: "Не выровнено: ответ не пришёл",
+        noVersion: "Не выровнено: не удалось сохранить версию до этого",
+      },
+    },
     ignore: "Скрыть",
     ignoreTitle: "Скрыть и больше не сообщать",
     new: "Новое",
@@ -3255,6 +3543,7 @@ const ru: MessageSchema = {
       stale: "30 дней тишины или ни разу не запускалось",
       trash: "Хранятся 30 дней вместе с версиями",
       behind: "Свой проект, старая версия",
+      nameInFile: "В файле всё ещё старое имя",
     },
     kinds: {
       standStill: "Стоит",
@@ -3264,10 +3553,11 @@ const ru: MessageSchema = {
       unused: "Нигде не используется",
       stale: "Давно не запускалось",
       behind: "Старая версия",
+      nameInFile: "Имя в файле отличается",
     },
     hints: {
       standStill:
-        "Home Assistant не может выполнять эти автоматизации и скрипты, потому что их проекта нет, он повреждён или теперь требует что-то новое.",
+        "Home Assistant не может выполнять эти автоматизации и скрипты, потому что их проекта нет, он повреждён или не закончен, теперь требует что-то новое или Home Assistant отклоняет значения.",
       gone: "Использует устройство, которого больше нет в Home Assistant, поэтому не работает или работает частично.",
       unavailable: "Использует устройство, которое сейчас недоступно (села батарейка, не в сети).",
       failed: "Последний запуск прервался с ошибкой. В истории видно, где и почему.",
@@ -3275,12 +3565,19 @@ const ru: MessageSchema = {
         "Ни одна автоматизация и ни один скрипт не использует этот элемент. Панели HomeAce Studio не проверяет.",
       stale: "Не срабатывала больше 30 дней или ни разу. Она ещё нужна?",
       behind: "Работает на старой версии твоего проекта. Это допустимо; переведи, когда захочешь.",
+      nameInFile:
+        "Переименовано до того, как HomeAce Studio стал записывать имя и в файл: в файле (у вспомогательных элементов — в хранилище Home Assistant) всё ещё старое имя, которое Home Assistant показывает и в своём интерфейсе, и в копиях. «Выровнять» записывает туда только имя; Home Assistant при этом перезагружает запись. Автоматизации, скрипты и сцены получают версию. Home Assistant при этом переписывает файл: комментарии, которые вы вписали в него вручную, пропадают, как при любом сохранении через Home Assistant.",
     },
     rows: {
       standStill: {
         missing: "Проекта «{name}» нет",
         broken: "Проект «{name}» повреждён",
         needsInput: "Проект «{name}» теперь требует что-то новое",
+        unfinished: "В проекте «{name}» ещё не заполнено «{step}»",
+        refused: "Home Assistant отклоняет то, что здесь даёт проект «{name}»",
+        fixedOnly:
+          "Триггер проекта «{name}» читает «{detail}», а здесь для этого стоит вспомогательный элемент: никогда не запускается",
+        unknown: "Home Assistant не загружает это с проектом «{name}»",
       },
       gone: "Использует то, чего больше нет:",
       unavailable: "Недоступно:",
@@ -3290,6 +3587,7 @@ const ru: MessageSchema = {
       lastRun: "Последний раз {time}",
       off: "выключено",
       behind: "Проект «{name}»: версия {number}, есть версия {latest}",
+      nameInFile: "В файле всё ещё «{alias}»",
     },
     banner: {
       standStill: {
@@ -3299,6 +3597,16 @@ const ru: MessageSchema = {
           "Home Assistant это не выполняет: он не может загрузить файл проекта «{name}» ({path}).",
         needsInput:
           "Home Assistant это не выполняет: проект «{name}» теперь требует то, чего здесь нет. Заполни и сохрани, тогда всё снова заработает.",
+        unfinished:
+          "Home Assistant это не выполняет: в проекте «{name}» ещё не заполнено «{step}». Когда шаг будет там заполнен и сохранён, всё снова заработает.",
+        refused:
+          "Home Assistant это не выполняет: он отклоняет то, что даёт проект «{name}» со значениями отсюда ({detail}). Проверь здесь значения и свои шаги.",
+        fixedOnly:
+          "Home Assistant никогда это не запускает, хотя оно включено: триггер проекта «{name}» читает «{detail}», а там Home Assistant не вычисляет ни вспомогательные элементы, ни формулы. Введи для «{detail}» постоянное значение и сохрани, тогда оно снова заработает.",
+        fixedOnlyOff:
+          "Выключено и не запустится никогда, даже если включить: триггер проекта «{name}» читает «{detail}», а там Home Assistant не вычисляет ни вспомогательные элементы, ни формулы. Введи для «{detail}» постоянное значение и сохрани, тогда оно снова запустится, как только будет включено.",
+        unknown:
+          "Home Assistant это не выполняет: он не загрузил это с проектом «{name}». Причина есть в журнале Home Assistant.",
       },
       fillIn: "Заполнить значение",
       gone: "Эта логика использует {ids}. В Home Assistant этого больше нет; в логике это отмечено красным.",
@@ -3340,6 +3648,8 @@ const ru: MessageSchema = {
     allInArea: "Все {kinds} · {area}",
     allInAreaHint: "И те, что добавятся позже",
     gone: "Больше нет в Home Assistant",
+    matchWords: { all: "Все объекты", none: "Ни одного объекта" },
+    alone: "стоит только отдельно, другой выбор заменяет его",
     states: { unavailable: "недоступно", unknown: "неизвестно" },
     kinds: {
       light: "Освещение",
@@ -3444,6 +3754,14 @@ const ru: MessageSchema = {
         "{count} запись теперь в пространстве {name} | {count} записи теперь в пространстве {name} | {count} записей теперь в пространстве {name}",
       unassigned:
         "У {count} записи больше нет своего пространства | У {count} записей больше нет своего пространства | У {count} записей больше нет своего пространства",
+      alreadyIn: "«{name}» уже в {area}",
+      alreadyNone: "У «{name}» нет своего пространства",
+      allAlreadyIn: "{count} уже в {area} | Все {count} уже в {area} | Все {count} уже в {area}",
+      allAlreadyNone:
+        "У {count} нет своего пространства | Ни у одной из {count} нет своего пространства | Ни у одной из {count} нет своего пространства",
+      alreadyThere: "{count} уже был там | {count} уже были там | {count} уже были там",
+      alreadyThereNone:
+        "У {count} уже не было своего пространства | У {count} уже не было своего пространства | У {count} уже не было своего пространства",
     },
     deleteDialog: {
       title: "Удалить пространство «{name}»?",
@@ -3512,11 +3830,15 @@ const ru: MessageSchema = {
     none: "Ни одна автоматизация, скрипт, сцена или группа не использует этот ID.",
     withReferences:
       "Заодно исправить {count} место ({where}) | Заодно исправить {count} места ({where}) | Заодно исправить {count} мест ({where})",
+    runningRow: "Сейчас выполняется: переименование прервёт запуск",
     inFlows:
       "автоматизаций и скриптов: {count} | автоматизаций и скриптов: {count} | автоматизаций и скриптов: {count}",
     inGroups: "групп: {count} | групп: {count} | групп: {count}",
     inBoth: "{flows}, {groups}",
     places: "{count} место | {count} места | {count} мест",
+    draftPlaces:
+      "{count} место в несохранённых изменениях | {count} места в несохранённых изменениях | {count} мест в несохранённых изменениях",
+    withDrafts: "Переименовать и в несохранённых изменениях",
     manual: "исправьте сами (не в automations.yaml / scripts.yaml)",
     manualScene: "Сцена или группа: исправьте сами",
     otherTitle: "Что ещё произойдёт",
@@ -3531,7 +3853,21 @@ const ru: MessageSchema = {
     doneWith:
       "ID объекта теперь {id}, исправлена {count} ссылка | ID объекта теперь {id}, исправлены {count} ссылки | ID объекта теперь {id}, исправлено {count} ссылок",
     skipped:
-      "В {count} записи остался старый ID, исправьте его сами | В {count} записях остался старый ID, исправьте его сами | В {count} записях остался старый ID, исправьте его сами",
+      "В записи {names} остался старый ID, исправьте его сами | В записях {names} остался старый ID, исправьте его сами | В записях {names} остался старый ID, исправьте его сами",
+    manualBlueprint:
+      "{count} место в проекте {name}: исправьте там сами | {count} места в проекте {name}: исправьте там сами | {count} мест в проекте {name}: исправьте там сами",
+    skippedFailed:
+      "В записи {names} остался старый ID: Home Assistant отклонил изменение. Исправьте его сами. | В записях {names} остался старый ID: Home Assistant отклонил изменение. Исправьте его сами. | В записях {names} остался старый ID: Home Assistant отклонил изменение. Исправьте его сами.",
+    skippedUnreachable:
+      "В записи {names} остался старый ID: Home Assistant был уже недоступен. Исправьте его сами. | В записях {names} остался старый ID: Home Assistant был уже недоступен. Исправьте его сами. | В записях {names} остался старый ID: Home Assistant был уже недоступен. Исправьте его сами.",
+    skippedBlueprint:
+      "В записи {names} остался старый ID: он указан в {blueprints}. Исправьте его там сами. | В записях {names} остался старый ID: он указан в {blueprints}. Исправьте его там сами. | В записях {names} остался старый ID: он указан в {blueprints}. Исправьте его там сами.",
+    skippedBlueprintWhere: "проекте {names} | проектах {names} | проектах {names}",
+    andMore: "{names} и ещё {count} | {names} и ещё {count} | {names} и ещё {count}",
+    searching: "Ссылки ещё ищутся.",
+    searchFailed:
+      "Поиск ссылок не удался. При изменении ID HomeAce Studio ищет их ещё раз и тоже исправляет.",
+    renamedCheck: "ID объекта теперь «{id}». Не все ссылки удалось исправить, проверьте их.",
   },
   visibility: {
     title: "Видимость и голос",
@@ -3573,6 +3909,10 @@ const ru: MessageSchema = {
         "Сохранённых запусков пока нет. Когда автоматизация сработает в следующий раз, здесь будет видно, что произошло.",
       script:
         "Сохранённых запусков пока нет. Когда скрипт запустится в следующий раз, здесь будет видно, что произошло.",
+      automationDisabled:
+        "Сохранённых запусков нет. Автоматизация отключена: Home Assistant не запускает её, пока вы её снова не включите.",
+      scriptDisabled:
+        "Сохранённых запусков нет. Скрипт отключён: Home Assistant не запускает его, пока вы его снова не включите.",
     },
     keep: {
       automation: "Home Assistant хранит последние запуски этой автоматизации, не больше {count}.",
@@ -3583,12 +3923,26 @@ const ru: MessageSchema = {
     showOnFlow: "Показать в логике",
     keepMore: "Хранить до {count}",
     keepMoreHint: "Добавляет в конфигурацию trace: stored_traces, больше ничего не меняется.",
+    keepRunning: "Сейчас выполняется: изменение прервёт запуск",
     kept: "Теперь Home Assistant хранит до {count} последних запусков",
     overlay: {
       title: "Запуск {when}",
       text: "Блоки показывают, что в нём произошло.",
+      placesOpen:
+        "Где блок ничего не показывает, запуск нельзя сопоставить наверняка: это место или блок стоит после него.",
+      noFit:
+        "Блоки ничего не показывают: Home Assistant выполняет не то, что показывает здесь проект. Поэтому запуск нельзя сопоставить наверняка.",
       toHistory: "К истории",
       hide: "Скрыть",
+    },
+    configAtRun: {
+      older:
+        "После этого запуска логика изменилась. Поэтому уже нельзя показать, что в нём сделал каждый блок.",
+      unknown:
+        "Home Assistant не сообщает, какой была логика при этом запуске. Поэтому нельзя показать, что в нём сделал каждый блок.",
+      /** Unsaved edits of the blocks: the run is not put on them (0.17.3). */
+      unsaved:
+        "В логике есть несохранённые изменения. Поэтому нельзя показать, что сделал каждый блок при этом запуске.",
     },
     took: "длился {duration}",
     runningSince: "ещё выполняется",
@@ -3652,6 +4006,26 @@ const ru: MessageSchema = {
       other: "Home Assistant сообщает: {error}",
     },
   },
+  /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */
+  stateWord: {
+    /** Under the field of a state window: a typed text that is no state, and what there is instead. */
+    savedAs: "Сохранится как есть: «{text}».",
+    thingKnows: "{thing} знает только {states}.",
+    onlyThese: "Здесь возможны только {states}.",
+    seeSuggestions: "Что здесь возможно, указано в разделе {suggestions}.",
+    statesUnknown: "HomeAce не знает, какие состояния здесь возможны.",
+    /** "Unbekannt" typed at a sensor, whose state could be that very word as well. */
+    savedAsState: "Сохранится как «{state}»: так Home Assistant называет «{text}».",
+    /** A stored word that stands for a state, and the link that puts the state in its place. */
+    notState: "Home Assistant не знает «{text}» как состояние.",
+    replace: "Заменить на «{word}» ({state})",
+    /** A run whose two words read alike: the second one is a text, or both are other states. */
+    failedText: "Не выполнено: было «{value}» ({raw}), нужен текст «{wanted}»",
+    failedRaw: "Не выполнено: было «{value}» ({raw}), нужно: «{wanted}» ({wantedRaw})",
+    /** The sign when a tile of an own blueprint is dragged over its flow. */
+    tileToFlow:
+      "Плитки можно бросить только в группу выше. Ингредиент попадает в сценарий через «+».",
+  },
   deps: {
     uses: "Использует",
     usedBy: "Используется в",
@@ -3702,6 +4076,11 @@ const ru: MessageSchema = {
     deleteWarning:
       "Ещё используется. Эти записи будут ссылаться в пустоту; автоматизации и скрипты появятся в проверке:",
     deleteAnyway: "Всё равно удалить",
+    unread:
+      "Не прочитано: {names}. Home Assistant не выдаёт отключённые автоматизации и скрипты вне automations.yaml / scripts.yaml; проверьте сами, используют ли они это.",
+    unreadMore: "{names} и ещё {count} | {names} и ещё {count} | {names} и ещё {count}",
+    readFailed:
+      "Не прочитано: {names}. Home Assistant не ответил вовремя или сообщил об ошибке при чтении; проверьте сами, используют ли они это.",
   },
   toast: {
     storedTracesFailed: "Создано, но число хранимых запусков задать не удалось.",
@@ -3726,15 +4105,41 @@ const ru: MessageSchema = {
     undo: "Отменить",
     undone: "Отменено",
     renamedEntry: "Переименовано в «{name}»",
+    renamedKeepsFile: "Переименовано. В файле YAML остаётся «{alias}».",
+    renamedRunStopped: "Переименовано. Текущий запуск прерван.",
+    nameAligned: "Имя в файле выровнено: «{name}»",
+    nameAlignChanged: "Не выровнено: имя или файл тем временем изменились.",
+    nameAlignKept: "Не выровнено: HomeAce Studio не записывает этот файл.",
+    nameAlignNoVersion: "Не выровнено: не удалось сохранить версию до этого.",
+    namesAligned: "Выровнено {count} имя | Выровнено {count} имени | Выровнено {count} имён",
     duplicated: "Копия создана, с папкой, метками и пространством",
     duplicatedHelper:
       "Копия создана: с настройками, папкой, метками и пространством. Её значение начинается заново.",
     duplicatedOff:
       "Копия создана, с папкой, метками и пространством. Она выключена, чтобы ничего не срабатывало дважды.",
+    duplicatedWithEdits: "Изменения перенесены в копию, но ещё не сохранены.",
+    duplicatedEditsFailed:
+      "Копия создана, но без несохранённых изменений: их не удалось перенести.",
     renamedFolder: "«{from}» теперь называется «{to}»",
     orderSaved: "Порядок сохранён, только в HomeAce Studio",
     orderReset: "Папки снова по алфавиту",
     disabled: "Отключено: «{name}»",
+    enabledFlow: {
+      automation: "Включено. Home Assistant для этого перезагрузил автоматизацию.",
+      script: "Включено. Home Assistant для этого перезагрузил свои скрипты.",
+      automationAll: "Включено. Home Assistant для этого перезагрузил свои автоматизации.",
+    },
+    enabledFlowPending: {
+      automation:
+        "Включено, но Home Assistant ещё не загрузил автоматизацию. Перезагрузите автоматизации в Home Assistant, и она появится.",
+      script:
+        "Включено, но Home Assistant ещё не загрузил скрипт. Перезагрузите скрипты в Home Assistant, и он появится.",
+    },
+    enabledFlows: "Home Assistant для этого перезагрузил включённые автоматизации и скрипты.",
+    enabledFlowsPending:
+      "Включено, но Home Assistant ещё не загрузил: {names}. Перезагрузите автоматизации и скрипты в Home Assistant.",
+    enabledFlowsAll: "Home Assistant для этого перезагрузил все автоматизации.",
+    enabledFlowsMore: "{names} и ещё {count} | {names} и ещё {count} | {names} и ещё {count}",
     findingIgnored: "Больше не будет показываться",
     movedMany:
       "{count} запись перемещена в {path} | {count} записи перемещены в {path} | {count} записей перемещено в {path}",
@@ -4114,8 +4519,9 @@ const ru: MessageSchema = {
       daysLeft: "остался {count} день | осталось {count} дня | осталось {count} дней",
       restore: "Восстановить",
       restored: "«{name}» снова на месте, заново создано в Home Assistant.",
-      restoredNewId:
-        "«{name}» снова на месте. Home Assistant выдал новый ID: {entityId} (раньше {before}).",
+      restoredNewId: "Home Assistant выдал новый ID: {entityId} (раньше {before}).",
+      restoredFixedOnly:
+        "Восстановлено. «{name}» запустится, только когда вы введёте постоянное значение для «{detail}».",
     },
     summary: {
       fromTrash: "восстановлено из корзины",
@@ -4167,6 +4573,7 @@ const ru: MessageSchema = {
       noDiffs: "Отличий нет.",
       restoreKeep:
         "Текущее состояние остаётся отдельной версией, так что восстановление всегда можно отменить.",
+      runningRestore: "Сейчас выполняется: восстановление прервёт запуск",
       cancel: "Отмена",
       restoreConfirm: "Подтвердить восстановление",
       back: "Назад к «версия ↔ сейчас»",

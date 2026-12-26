@@ -1,8 +1,5 @@
-import {
-  DEPENDENCY_ROLES,
-  type DependencyRole,
-  type DependencyUse,
-} from "@/services/dependenciesService";
+import { DEPENDENCY_ROLES, type DependencyRole } from "@/constants/dependencies";
+import type { DependencyUse } from "@/services/dependenciesService";
 import type { EntryKind } from "@/types/entry";
 
 export type RoleGroup = { role: DependencyRole; uses: DependencyUse[] };

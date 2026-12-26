@@ -148,7 +148,7 @@ const statusRows = computed((): DetailRow[] => {
 
 .entry-properties__section h3 {
   margin: 0 0 10px;
-  font: 700 15px/1.2 var(--font-display);
+  font: 700 var(--font-size-15)/1.2 var(--font-display);
 }
 
 .entry-properties__card {

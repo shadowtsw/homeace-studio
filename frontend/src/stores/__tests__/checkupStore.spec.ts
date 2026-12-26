@@ -5,10 +5,14 @@ import { ignoreFinding, type CheckupFinding } from "@/services/checkupService";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 
-vi.mock("@/services/checkupService", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/services/checkupService")>()),
-  ignoreFinding: vi.fn<() => Promise<void>>(),
-}));
+vi.mock("@/services/checkupService", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/services/checkupService")>();
+
+  return {
+    ...actual,
+    ignoreFinding: vi.fn<() => Promise<void>>(),
+  };
+});
 
 const KEY = "stale:automation.a";
 
@@ -51,5 +55,21 @@ describe("checkupStore.ignore", () => {
     expect(useBusyStore().isBusy(BUSY_KEY.ignoreFinding(KEY))).toBe(false);
     expect(checkup.findings).toHaveLength(1);
     expect(checkup.ignoredCount).toBe(0);
+  });
+});
+
+describe("checkupStore: a name in the file that differs (0.17.3, question 4b)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it('counts on "Durchsicht" but has no banner: the name field offers it already', () => {
+    const checkup = useCheckupStore();
+    checkup.findings = [
+      { key: "nameInFile:script.a", kind: "nameInFile", entityId: "script.a" } as CheckupFinding,
+      { key: "behind:script.a", kind: "behind", entityId: "script.a" } as CheckupFinding,
+    ];
+
+    expect(checkup.count).toBe(1);
+    expect(checkup.countOf("nameInFile")).toBe(1);
+    expect(checkup.findingsFor("script.a")).toEqual([]);
   });
 });

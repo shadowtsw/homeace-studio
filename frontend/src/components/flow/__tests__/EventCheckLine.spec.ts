@@ -3,10 +3,10 @@ import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import { computed, ref } from "vue";
 
+import { FLOW_EDITING, FLOW_EVENT_LINES } from "@/composables/flow/flowEditing";
 import type { EventCheckLine as Line } from "@/composables/flow/useEventCheckLines";
 
 import EventCheckLine from "../EventCheckLine.vue";
-import { FLOW_EDITING, FLOW_EVENT_LINES } from "../flowEditing";
 
 function setup({ line, isEditable = true }: { line: Line | null; isEditable?: boolean }) {
   const lines = new Map(line ? [["triggers.0", line]] : []);

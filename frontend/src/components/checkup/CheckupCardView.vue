@@ -31,6 +31,13 @@
         <CheckupTrash v-else-if="card === CHECKUP_TRASH" @select="(id) => emit('select', id)" />
 
         <template v-else>
+          <CheckupNamesBar
+            v-if="card === 'nameInFile' && findings.length"
+            v-bind="{ count: findings.length, isRunning: names.isRunning.value }"
+            :progress="names.progress.value"
+            :notice="names.notice.value"
+            @align-all="names.align(findings)"
+          />
           <div v-for="finding in findings" :key="finding.key" class="checkup-card__row">
             <span class="checkup-card__icon" :class="`kind-${finding.entryKind}`">
               <span class="mdi" :class="ENTRY_KIND_ICON[finding.entryKind]" />
@@ -38,6 +45,10 @@
             <span class="checkup-card__main">
               <b>{{ finding.name }}</b>
               <span class="checkup-card__why">{{ reason(finding) }}</span>
+              <CheckupNameNotes
+                :outcome="names.outcomeText(finding.entityId)"
+                :running="names.runningText(finding.entityId)"
+              />
               <span v-if="finding.refs.length" class="checkup-card__refs">
                 <span
                   v-for="ref in finding.refs"
@@ -60,6 +71,17 @@
                 t("blueprints.versions.moveTo", { number: finding.older.latest })
               }}
             </button>
+            <button
+              v-if="finding.kind === 'nameInFile'"
+              class="btn btn--sm"
+              type="button"
+              :disabled="names.isRunning.value"
+              :aria-busy="names.isBusy(finding.entityId)"
+              data-checkup-align
+              @click="names.align([finding])"
+            >
+              <span class="mdi mdi-rename-outline" />{{ t("detail.nameAlign") }}
+            </button>
             <button class="btn btn--sm" type="button" @click="emit('select', finding.entityId)">
               <span class="mdi mdi-open-in-new" />{{ t("checkup.open") }}
             </button>
@@ -76,6 +98,8 @@
             </button>
           </div>
 
+          <!-- "Unbenutzt" is only what HomeAce could read: the disabled flows it could not are named -->
+          <UnreadFlowsHint v-if="card === 'unused' && findings.length" :unread="checkup.unread" />
           <p v-if="!findings.length" class="checkup-card__empty">
             <span class="mdi mdi-check-circle-outline" />{{ t("checkup.cardEmpty") }}
           </p>
@@ -106,6 +130,9 @@ import { useI18n } from "vue-i18n";
 import BatteryList from "@/components/battery/BatteryList.vue";
 import BatteryNotifyControl from "@/components/battery/BatteryNotifyControl.vue";
 import BatteryToolbar from "@/components/battery/BatteryToolbar.vue";
+import UnreadFlowsHint from "@/components/dependencies/UnreadFlowsHint.vue";
+import { useCheckupNames } from "@/composables/checkup/useCheckupNames";
+import { useCheckupReason } from "@/composables/texts/useCheckupReason";
 import { CHECKUP_BATTERY, CHECKUP_TRASH, type CheckupCard } from "@/constants/checkup";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import type { CheckupFinding } from "@/services/checkupService";
@@ -114,9 +141,10 @@ import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
-import { cardTitleKey } from "@/utils/checkup/cards";
-import { relativeTime } from "@/utils/runs/relativeTime";
+import { cardHintKey, cardTitleKey } from "@/utils/checkup/cards";
 
+import CheckupNameNotes from "./CheckupNameNotes.vue";
+import CheckupNamesBar from "./CheckupNamesBar.vue";
 import CheckupTrash from "./CheckupTrash.vue";
 
 /**
@@ -135,7 +163,8 @@ const emit = defineEmits<{
   back: [];
 }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const reason = useCheckupReason();
 const checkup = useCheckupStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
@@ -143,47 +172,9 @@ const busy = useBusyStore();
 const versions = useBlueprintVersionsStore();
 
 const title = computed(() => t(cardTitleKey(props.card)));
-const hint = computed(() => {
-  if (props.card === CHECKUP_BATTERY) return t("battery.hint");
-  return props.card === CHECKUP_TRASH ? t("versions.trash.hint") : t(`checkup.hints.${props.card}`);
-});
+const hint = computed(() => t(cardHintKey(props.card)));
 const findings = computed(() => checkup.findings.filter((finding) => finding.kind === props.card));
-
-function reason(finding: CheckupFinding): string {
-  const since = (iso: string): string =>
-    relativeTime({ iso, now: new Date(), locale: locale.value });
-
-  switch (finding.kind) {
-    case "standStill":
-      return finding.blueprint
-        ? t(`checkup.rows.standStill.${finding.blueprint.reason}`, { name: finding.blueprint.name })
-        : t("checkup.kinds.standStill");
-    case "gone":
-      return t("checkup.rows.gone");
-    case "unavailable":
-      return t("checkup.rows.unavailable");
-    case "failed":
-      return finding.failedAt
-        ? t("checkup.rows.failed", { time: since(finding.failedAt) })
-        : t("checkup.kinds.failed");
-    case "unused":
-      return t("checkup.rows.unused");
-    case "stale": {
-      const when = finding.lastTriggered
-        ? t("checkup.rows.lastRun", { time: since(finding.lastTriggered) })
-        : t("checkup.rows.never");
-      return finding.isOn ? when : `${when} · ${t("checkup.rows.off")}`;
-    }
-    case "behind":
-      return finding.older
-        ? t("checkup.rows.behind", {
-            number: finding.older.number,
-            name: finding.older.name,
-            latest: finding.older.latest,
-          })
-        : t("checkup.kinds.behind");
-  }
-}
+const names = useCheckupNames(() => (props.card === "nameInFile" ? findings.value : []));
 
 /** "Auf Version N umstellen …" for this one: the same dialog as on the blueprint (E3 c). */
 function moveOn(finding: CheckupFinding): void {
@@ -243,7 +234,7 @@ async function restore(): Promise<void> {
 
 .checkup-card__kicker {
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -251,14 +242,14 @@ async function restore(): Promise<void> {
 
 .checkup-card__head h1 {
   margin: 2px 0 4px;
-  font: 700 24px/1.15 var(--font-display);
+  font: 700 var(--font-size-24)/1.15 var(--font-display);
   letter-spacing: -0.015em;
 }
 
 .checkup-card__head p {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .checkup-card__body {
@@ -306,7 +297,7 @@ async function restore(): Promise<void> {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .checkup-card__main {
@@ -318,7 +309,7 @@ async function restore(): Promise<void> {
 
 .checkup-card__why {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .checkup-card__refs {
@@ -333,7 +324,7 @@ async function restore(): Promise<void> {
   border-radius: 999px;
   background: var(--warn-soft);
   color: var(--warn);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -354,7 +345,7 @@ async function restore(): Promise<void> {
 
 .checkup-card__empty .mdi {
   color: var(--ok);
-  font-size: 20px;
+  font-size: var(--font-size-20);
 }
 
 .checkup-card__hidden {
@@ -364,7 +355,7 @@ async function restore(): Promise<void> {
   gap: 6px;
   margin: 10px 4px 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 @media (max-width: 820px) {

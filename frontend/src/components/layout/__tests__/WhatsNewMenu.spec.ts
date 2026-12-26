@@ -16,8 +16,10 @@ import WhatsNewMenu from "../WhatsNewMenu.vue";
 // everything it uses is made inside)
 vi.mock("@/constants/whatsNew", async (importOriginal) => {
   const text = (value: string) => ({ de: value, en: value, fr: value, es: value, ru: value });
+  const actual = await importOriginal<typeof import("@/constants/whatsNew")>();
+
   return {
-    ...(await importOriginal<typeof import("@/constants/whatsNew")>()),
+    ...actual,
     WHATS_NEW: [
       {
         version: "0.14.0",

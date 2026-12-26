@@ -32,6 +32,6 @@ import { TemplateHelpersService } from "./templates/template-helpers.service";
     { provide: TEMPLATE_HELPERS_REPOSITORY, useClass: HaTemplateHelpersRepository },
     { provide: ENTITY_LOOKUP_WAIT, useValue: wait },
   ],
-  exports: [HelpersService, GroupHelpersService, TemplateHelpersService],
+  exports: [HelpersService, GroupHelpersService, TemplateHelpersService, HELPER_REPOSITORY],
 })
 export class HelpersModule {}

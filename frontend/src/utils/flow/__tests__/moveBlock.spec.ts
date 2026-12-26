@@ -40,6 +40,22 @@ const config = (): Record<string, unknown> => ({
   ],
 });
 
+describe("a place that cannot take the block (review of Session 110, finding 6)", () => {
+  const blocked = (): Record<string, unknown> => ({
+    actions: [{ choose: ["{{ options }}"] }, { repeat: "{{ repeat }}" }, { delay: 5 }],
+  });
+
+  it.each([
+    ["an option that is a text", ["actions", 0, "choose", 0, "sequence"]],
+    ["a repeat that is a text", ["actions", 1, "repeat", "sequence"]],
+  ])("%s: the block stays where it was", (_name, listPath) => {
+    const before = blocked();
+    const change = moveTo([["actions"], 2], [listPath, 0]);
+
+    expect(applyFlowChange({ config: before, change })).toEqual(blocked());
+  });
+});
+
 describe("landingOf", () => {
   it("counts a place further down its own list one less, since the block left it", () => {
     expect(landingOf(moveTo([["actions"], 0], [["actions"], 3]))).toEqual({

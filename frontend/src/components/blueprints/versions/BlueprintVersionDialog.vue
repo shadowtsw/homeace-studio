@@ -3,6 +3,7 @@
     v-model:show="show"
     :title="title"
     :subtitle="subtitle"
+    :subtitle-hint="hintOf(version)"
     :diff-count="diffCount"
     data-blueprint-version-dialog
     @close="emit('close')"
@@ -24,7 +25,8 @@
             <b>{{ t("blueprints.versions.number", { number: previous.number }) }}</b>
           </template>
           <template v-else>
-            <b>{{ t("blueprints.versions.number", { number }) }}</b> · {{ whenOf(version.at) }}
+            <b>{{ t("blueprints.versions.number", { number }) }}</b> ·
+            <HintedText :text="timeOf(version)" :hint="hintOf(version)" />
           </template>
         </div>
         <div class="version-dialog__right">
@@ -34,7 +36,11 @@
           </template>
           <template v-else>
             <b>{{ t("versions.compare.now") }}</b> ·
-            {{ t("blueprints.versions.number", { number: newest.number }) }}
+            {{
+              outsideRecipe
+                ? t("versions.source.outside")
+                : t("blueprints.versions.number", { number: newest.number })
+            }}
             <span class="version-dialog__now">{{ t("versions.compare.nowTag") }}</span>
           </template>
         </div>
@@ -69,11 +75,18 @@
           <span class="mdi mdi-compare-horizontal" />{{ t("versions.compare.withPrevious") }}
         </button>
         <span class="version-dialog__spacer" />
+        <!-- Changed outside HomeAce: bringing a version back sets the file to it (Fund 96) -->
+        <span
+          v-if="canRestore && outsideRecipe && diffCount"
+          class="version-dialog__keep"
+          data-blueprint-version-outside
+          >{{ t("blueprints.versions.restoreOutside", { number }) }}</span
+        >
         <button
           v-if="canRestore"
           class="btn btn--primary"
           type="button"
-          :disabled="!diffCount || isNewest || !recipeOf(number)"
+          :disabled="!diffCount || (isNewest && !outsideRecipe) || !recipeOf(number)"
           data-blueprint-version-restore
           @click="restore"
         >
@@ -85,24 +98,23 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import HintedText from "@/components/common/HintedText.vue";
 import VersionCompareRows from "@/components/versions/VersionCompareRows.vue";
-import VersionDialogFrame, { type CompareShow } from "@/components/versions/VersionDialogFrame.vue";
+import VersionDialogFrame from "@/components/versions/VersionDialogFrame.vue";
 import VersionPicker from "@/components/versions/VersionPicker.vue";
+import { useOwnVersionRecipes } from "@/composables/blueprints/useOwnVersionRecipes";
+import { useOwnVersionTime } from "@/composables/blueprints/useOwnVersionTime";
 import { useVersionLines } from "@/composables/versions/useVersionLines";
 import type { BlueprintDomain } from "@/core/blueprints/import/blueprintFormat";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
-import {
-  fetchOwnVersion,
-  type BlueprintRef,
-  type OwnVersionRow,
-  type OwnVersionsView,
-} from "@/services/blueprintsService";
+import type { BlueprintRef, OwnVersionsView } from "@/services/blueprintsService";
 import type { Version } from "@/services/versionsService";
+import { BLANK_VERSION } from "@/types/ownVersion";
 import { ingredientLines, namedFlow, placeNamesOf } from "@/utils/blueprints/recipeVersionLines";
-import { alignLines, type VersionLine } from "@/utils/versions/compareLines";
+import { alignLines, type CompareShow, type VersionLine } from "@/utils/versions/compareLines";
 
 type Mode = "view" | "prev";
 
@@ -118,6 +130,11 @@ const props = defineProps<{
   number: number;
   /** An own blueprint HomeAce can edit: it offers to bring a version back. */
   canRestore: boolean;
+  /**
+   * The main file now, when it was changed outside HomeAce since it wrote it last (0.17.3, Fund
+   * 96): "Jetzt" is the file, and the newest version can be brought back too. Else null.
+   */
+  outsideRecipe?: Recipe | null;
 }>();
 
 const emit = defineEmits<{
@@ -131,19 +148,13 @@ const show = ref<CompareShow>("sideBySide");
 const mode = ref<Mode>("view");
 
 const kind = computed(() => ({ kind: props.target.domain, entityId: "" }));
-const { linesFor, whenOf } = useVersionLines({ entry: kind });
+const { linesFor } = useVersionLines({ entry: kind });
+const { timeOf, hintOf } = useOwnVersionTime();
 
 const index = computed(() => props.view.versions.findIndex((item) => item.number === props.number));
-const blank: OwnVersionRow = {
-  number: 0,
-  at: new Date(0).toISOString(),
-  note: "",
-  path: null,
-  users: [],
-};
-const version = computed(() => props.view.versions[index.value] ?? blank);
+const version = computed(() => props.view.versions[index.value] ?? BLANK_VERSION);
 const previous = computed(() => props.view.versions[index.value - 1] ?? null);
-const newest = computed(() => props.view.versions.at(-1) ?? blank);
+const newest = computed(() => props.view.versions.at(-1) ?? BLANK_VERSION);
 const isNewest = computed(() => version.value.number === newest.value.number);
 
 watch(
@@ -151,42 +162,25 @@ watch(
   () => (mode.value = "view"),
 );
 
-// Each version's recipe is read once while the dialog is open
-const recipes = reactive(new Map<number, Recipe | "loading" | "error">());
-function recipeOf(number: number): Recipe | null {
-  const known = recipes.get(number);
-  return known && known !== "loading" && known !== "error" ? known : null;
-}
-watch(
-  () => [props.number, previous.value?.number, newest.value.number],
-  (numbers) => {
-    for (const number of numbers) {
-      if (typeof number !== "number" || number < 1 || recipes.has(number)) continue;
-      recipes.set(number, "loading");
-      fetchOwnVersion(props.target, number).then(
-        (recipe) => recipes.set(number, recipe),
-        () => recipes.set(number, "error"),
-      );
-    }
-  },
-  { immediate: true },
-);
-
 const needed = computed(() =>
   mode.value === "prev" && previous.value
     ? [previous.value.number, props.number]
     : [props.number, newest.value.number],
 );
-const isLoading = computed(() => needed.value.some((number) => recipes.get(number) === "loading"));
-const loadError = computed(() => needed.value.some((number) => recipes.get(number) === "error"));
+const { recipeOf, isLoading, loadError } = useOwnVersionRecipes({
+  target: () => props.target,
+  wanted: () => [props.number, previous.value?.number, newest.value.number],
+  needed,
+});
 
 function valueText(value: unknown): string {
   if (value === undefined || value === null || value === "") return t("blueprints.card.nothing");
   return typeof value === "object" ? JSON.stringify(value) : String(value);
 }
 
-function linesOf(number: number): VersionLine[] {
-  const recipe = recipeOf(number);
+function linesOf(number: number, { isNow = false } = {}): VersionLine[] {
+  // "Jetzt" is the file when it was changed outside HomeAce, not the newest version (Fund 96)
+  const recipe = (isNow && props.outsideRecipe) || recipeOf(number);
   if (!recipe) return [];
   const words = {
     title: t("blueprints.versions.compare.ingredient"),
@@ -203,7 +197,8 @@ function linesOf(number: number): VersionLine[] {
 const rows = computed(() => {
   const [older, newer] = needed.value;
   if (older === undefined || newer === undefined) return [];
-  return alignLines({ older: linesOf(older), newer: linesOf(newer) });
+  const isNow = mode.value === "view";
+  return alignLines({ older: linesOf(older), newer: linesOf(newer, { isNow }) });
 });
 const diffCount = computed(() => rows.value.filter((row) => row.change !== "same").length);
 
@@ -232,10 +227,8 @@ const pickerVersions = computed<Version[]>(() =>
     config: {},
   })),
 );
-function labelOf(item: Pick<Version, "at" | "name">): string {
-  const number = (item as Version).id;
-  return t("blueprints.versions.number", { number });
-}
+const labelOf = (item: Pick<Version, "at" | "name">) =>
+  t("blueprints.versions.number", { number: (item as Version).id });
 
 const title = computed(() =>
   mode.value === "prev"
@@ -243,7 +236,7 @@ const title = computed(() =>
     : t("blueprints.versions.number", { number: props.number }),
 );
 const subtitle = computed(() =>
-  [props.name, whenOf(version.value.at), version.value.user?.name, version.value.note]
+  [props.name, timeOf(version.value), version.value.user?.name, version.value.note]
     .filter((part) => part)
     .join(" · "),
 );
@@ -264,7 +257,7 @@ function restore(): void {
   border: 1px solid var(--line);
   border-radius: 12px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .version-dialog__sides > div {
@@ -291,7 +284,7 @@ function restore(): void {
   border-radius: 5px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 10.5px;
+  font-size: var(--font-size-10-5);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;

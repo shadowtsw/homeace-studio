@@ -1,6 +1,6 @@
 import { ref } from "vue";
 
-import type { SaveMarkState } from "@/components/common/SaveStatusMark.vue";
+import type { SaveMarkState } from "@/types/saveMark";
 
 /** How long the ✓ stays after saving. */
 export const SAVED_MARK_MS = 1000;

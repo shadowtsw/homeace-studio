@@ -221,7 +221,7 @@ function submit(): void {
 
 .area-tidy__group-head .mdi {
   color: var(--faint);
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .area-tidy__group-head small {
@@ -235,7 +235,7 @@ function submit(): void {
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 700;
 }
 
@@ -258,7 +258,7 @@ function submit(): void {
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  font-size: 16px;
+  font-size: var(--font-size-16);
 }
 
 .area-tidy__main {
@@ -270,7 +270,7 @@ function submit(): void {
 .area-tidy__main small {
   overflow: hidden;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

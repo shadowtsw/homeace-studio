@@ -128,6 +128,8 @@ export const TEST_DATA = {
     main: "homeace/ha_check_adopt.yaml",
     automation: { id: "3004", name: "Check adopt" },
   },
+  /** An automation and a script that run long, for "Ausführen" (0.17.2); removed after each check. */
+  runs: { id: "ha_check_run", name: "Check run", longRunS: 60 },
   /** A script and an automation that wait, for "Läuft gerade" (0.17 package 6); removed after. */
   running: {
     script: { key: "ha_check_running", name: "Check running script" },

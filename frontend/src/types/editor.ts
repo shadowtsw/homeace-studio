@@ -1,3 +1,12 @@
+import type { AddTarget, BlockPosition, BranchAdd, DisplayBranch } from "./flowBranches";
+import type { BlockChip, ChipEdit, TriggerIdUse } from "./flowChips";
+
+// Where a block stands and what its branches are (0.17.0, Fund 39), named here as well
+export type * from "./flowBranches";
+// The chips of a block and their editors (0.17.0, G2: their own file)
+export type * from "./flowChips";
+export type * from "./stateSources";
+
 /** Mirrors `backend/src/editor/editor.model.ts`. */
 
 export type CatalogField = {
@@ -31,20 +40,6 @@ export type EditorCatalog = {
   attributes?: StateWords;
   /** HA's version ("2026.12.0"), for words of HA's page that HA changed with a release. */
   haVersion?: string;
-};
-
-/** Whose state a value is. */
-export type StateSource = {
-  entityIds: string[];
-  /** The kinds of entities it can be, where none are named (a whole area). */
-  domains?: string[];
-  /**
-   * Where to look for things not known by ID, one list each like an entity's: an empty ingredient
-   * of a blueprint, by its selector (`["binary_sensor.moisture", "binary_sensor"]`).
-   */
-  places?: string[][];
-  /** It is the value of this attribute, not the state. */
-  attribute?: string;
 };
 
 export type FlowKind = "automation" | "script";
@@ -92,6 +87,12 @@ export type EntityOption = {
   /** HA's device class ("motion", "door" …), or null. */
   deviceClass: string | null;
   /**
+   * A group only, for blueprint filters: the device classes of the members HA runs, through groups
+   * inside it (one without a class of its own); an entry is null for a member without a class.
+   * Null: HA shows no members right now. Left out for everything that is no group.
+   */
+  memberClasses?: (string | null)[] | null;
+  /**
    * Event entities only: what the last event was ("2_short_release"); the state is when it came.
    * Left out before the first event (finding 11).
    */
@@ -130,176 +131,16 @@ export type EntityOption = {
   scriptKey?: string;
 };
 
-/** Whose attribute a value is. */
-export type AttributeSource = {
-  entityIds: string[];
-  /** Attributes HA does not offer there. */
-  hidden: string[];
-};
-
 export type BlockSection = "trigger" | "condition" | "action";
 
 /** Where a value sits in the config, e.g. ["actions", 2, "data", "brightness_pct"]. */
 export type ConfigPath = (string | number)[];
 
-export type ChoiceOption = {
-  value: string;
-  label: string;
-  /** Second line, e.g. the technical key. */
-  sub?: string;
-  /** The second line is plain text (where a list goes), not a technical key in mono. */
-  isSubPlain?: boolean;
-  /** mdi class shown before the label, for menus. */
-  icon?: string;
-  /** Shown in red, e.g. "Löschen". */
-  isDanger?: boolean;
-  /** A heading above this option: a new group starts here. Gone while the user searches. */
-  heading?: string;
-  /** A line to read, not to pick (like the notes of the context menu). */
-  isNote?: boolean;
-  /** Shown in grey and not to be picked; `sub` says why. */
-  isDisabled?: boolean;
-};
-
-/** How a duration may be negative: "offset" is before or after something, "signed" plus or minus. */
-export type DurationSign = "offset" | "signed";
-
-export type DurationKind = {
-  /** The value may be negative, and how the editor asks for it. */
-  sign?: DurationSign;
-  /** With a field for days, where HA's editor has one (an offset to a calendar event). */
-  hasDays?: boolean;
-  /** With a field for milliseconds, where HA's editor has one ("Warten") or the value needs it. */
-  hasMilliseconds?: boolean;
-  /** A new one is written as text ("-00:05:00"), where HA's editor takes nothing else. */
-  isText?: boolean;
-};
-
-/** How a value is edited; derived from HA's selector or, for classic blocks, from the field. */
-export type ValueEditor =
-  | {
-      type: "entity";
-      domains: string[];
-      isMultiple: boolean;
-      /** Action targets only: where an area goes instead ("all lights in the living room"). */
-      areaPath?: ConfigPath;
-      /** Of these domains only one device class, e.g. of all sensors only timestamps. */
-      deviceClasses?: Record<string, string>;
-    }
-  | { type: "area"; isMultiple: boolean }
-  | { type: "number"; min?: number; max?: number; step?: number; unit?: string }
-  | { type: "boolean" }
-  | { type: "choice"; options: ChoiceOption[]; isMultiple: boolean }
-  | ({ type: "duration" } & DurationKind)
-  | { type: "time" }
-  | { type: "date" }
-  | { type: "text"; isMultiline: boolean }
-  | { type: "template" }
-  /** One or several values, picked from suggestions or typed: states, the IDs of triggers. */
-  | {
-      type: "values";
-      /** The values are states: suggested, and shown in HA's words. */
-      stateOf?: StateSource;
-      /** Never suggests these, though an entity may be in them ("unavailable"). */
-      hiddenStates?: string[];
-      /** Suggests only what the entities say they can be: an action with anything else fails. */
-      isOwnOnly?: boolean;
-      /** The value is an attribute of these entities, shown by HA's name; those they have are suggested. */
-      attributeOf?: AttributeSource;
-      /** Suggests these. */
-      suggestions?: string[];
-      /** Names of values that are IDs (tags); shown instead of them, and typing one is enough. */
-      names?: Record<string, string>;
-      /** Also offers HA's "any state": `null` in the config, and never together with others. */
-      hasAny?: boolean;
-      /** Exactly one value; another one takes its place. */
-      isSingle?: boolean;
-    }
-  /** One or several values, typed one below the other: times, event types. */
-  | {
-      type: "rows";
-      input: "text" | "time";
-      /** Names of the values that are entities (a helper among the times); those are not typed. */
-      names: Record<string, string>;
-      /** Sentences for Assist: without punctuation, HA refuses it. */
-      isSentence?: boolean;
-    };
-
 /**
- * One way to give a value, where HA has several: a number or the value of an entity, a time or a
- * helper's, a state or everything but that state.
+ * Why a block is only shown (`DisplayBlock.readOnly`); each says so in a line of its own.
+ * `wholePart`: formulas stand for whole parts of it, and nothing is left beside them to change.
  */
-export type EditVariant = {
-  key: string;
-  label: string;
-  editor: ValueEditor;
-  /** Where the value goes; `not_to` instead of `to` for "everything but". */
-  path: ConfigPath;
-};
-
-/** What clicking a chip edits: one value at one place in the config. */
-export type ChipEdit = {
-  path: ConfigPath;
-  /** Shown above the editor, e.g. "Helligkeit". */
-  title: string;
-  editor: ValueEditor;
-  /** The value now; undefined for a field that is not set yet. */
-  value: unknown;
-  /**
-   * What HA takes while the field is not set. The editor starts with it, and leaves the field alone
-   * when nothing was changed.
-   */
-  fallback?: unknown;
-  /** Optional fields can be removed again; required ones only changed. */
-  isRemovable: boolean;
-  /**
-   * Removing is refused before the click, and why (greyed out with the reason): the last limit of a
-   * numeric state, HA saves none without one (R36-6, 0.17.0).
-   */
-  keepReason?: "lastLimit";
-  /** All ways to give this value, and which one it is now; `editor` and `path` are those of that one. */
-  variants?: EditVariant[];
-  variant?: string;
-  /** The value is only a part of what the config gets at `path` (an offset next to its helper). */
-  wrap?: (value: unknown) => unknown;
-};
-
-/** One piece of a block sentence: an entity, a named value, or plain text. */
-export type BlockChip = {
-  kind: "entity" | "value" | "text";
-  /** Field name for values, e.g. "Für mindestens"; absent for entities and text. */
-  label?: string;
-  text: string;
-  /** The names of an entity list, so a long one can show the first few and fold the rest. */
-  items?: string[];
-  /** Set when the value can be edited; read-only chips have none. */
-  edit?: ChipEdit;
-  /** A required value is not set yet; the chip shows the field name and asks for it. */
-  isMissing?: boolean;
-  /** Names an entity HA no longer has (check-up); shown in red. */
-  isGone?: boolean;
-  /** A place of a blueprint ingredient (0.17): its key; the chip shows the ingredient. */
-  input?: string;
-  /** A formula of a blueprint: the ingredients it reads, by key. */
-  formula?: string[];
-  /** The value is a formula (a template, 0.17 #7): how the chip reads it. */
-  formulaLook?: FormulaLook;
-};
-
-/**
- * How a formula chip reads (0.17 #7): one of the two simple patterns as words ("Wert von [X]",
- * "[X] ist an"), or the formula itself. Red when it names an entity HA does not have.
- */
-export type FormulaLook = {
-  kind: "value" | "on" | "off" | "formula";
-  /** The entity's name, for the two patterns. */
-  name?: string;
-  /** Names an entity HA does not have (from the lookups, without asking HA). */
-  hasUnknown: boolean;
-};
-
-/** Why a block is only shown (`DisplayBlock.readOnly`); each says so in a line of its own. */
-export type ReadOnlyReason = "device" | "templateAction";
+export type ReadOnlyReason = "device" | "templateAction" | "wholePart";
 
 /** A block as the flow view shows it; built from HA config by `toDisplayFlow`. */
 export type DisplayBlock = {
@@ -321,23 +162,30 @@ export type DisplayBlock = {
   isDisabled: boolean;
   /** HA takes nothing beside its list (a list of triggers), so it cannot be disabled. */
   isAlwaysOn?: boolean;
+  /** Whether it is active is a formula (0.17.0, G3): shown in the quiet line, changed only in HA. */
+  enabledChip?: BlockChip;
+  /**
+   * Its item in the list is no mapping (0.17.0, G3): the short form of a template condition, a list
+   * of steps in a list. It has no room for `enabled` and `alias`, and HomeAce does not rewrite it.
+   */
+  isShortForm?: boolean;
   /**
    * The user's own words for the block (0.17.0, Fund 17): HA's `alias`, which HA's editor calls
    * "Umbenennen". Shown in the head and in the folded line.
    */
   description?: string;
-  /**
-   * HA takes no `alias` here: a list of triggers (only its one key) and the short form of a
-   * template condition (a plain string).
-   */
+  /** HA takes no `alias` here: a list of triggers has only its one key. */
   isWithoutDescription?: boolean;
+  /** A trigger's ID (0.17.0, G2): in the quiet line under its sentence, also where it is only read. */
+  idChip?: BlockChip;
   /** Optional fields that are not set yet, offered behind a "+" chip. */
   addable: ChipEdit[];
   /** HomeAce Studio does not know this kind of block; it is kept as it is. */
   isUnknown: boolean;
   /**
    * Shown, but its values cannot be changed here, and why: a device block (changed in HA), an action
-   * named by a template (known only when it runs). Moving, deleting and the like still work.
+   * named by a template (known only when it runs), a whole part that is a formula. Moving, deleting
+   * and the like still work.
    */
   readOnly?: ReadOnlyReason;
   /** The block's own config, e.g. for the technical view. */
@@ -354,23 +202,17 @@ export type DisplayBlock = {
    * device that stays in it and does nothing, since HA acts on the entity alone.
    */
   deviceBesideEntity?: string;
-};
-
-export type BlockPosition = { listPath: ConfigPath; index: number; count: number };
-
-/** A list new blocks can be added to, e.g. the "then" actions of an if. */
-export type AddTarget = { section: BlockSection; listPath: ConfigPath };
-
-export type DisplayBranch = {
-  label: string;
-  blocks: DisplayBlock[];
-  /** Lists of this branch that take new blocks (a choose option has conditions and actions). */
-  add: AddTarget[];
+  /** Branches the block can get (0.17.0, Fund 39): one more option of "Auswählen", or "Sonst". */
+  branchAdds?: BranchAdd[];
 };
 
 /** One change to a flow; the editor store applies it to the draft with `applyFlowChange`. */
 export type FlowChange =
-  | { type: "set"; path: ConfigPath; value: unknown }
+  /**
+   * `isBranch`: "Sonst" goes as a whole (`value` is undefined), so "Rückgängig" is offered.
+   * `name`: what it is called on the page, here and in `remove`, for "„…“ gelöscht" (0.17.2).
+   */
+  | { type: "set"; path: ConfigPath; value: unknown; isBranch?: boolean; name?: string }
   | { type: "insert"; listPath: ConfigPath; item: unknown }
   | { type: "move"; listPath: ConfigPath; from: number; to: number }
   /**
@@ -383,11 +225,26 @@ export type FlowChange =
       to: { listPath: ConfigPath; index: number };
     }
   | { type: "duplicate"; listPath: ConfigPath; index: number }
-  | { type: "remove"; listPath: ConfigPath; index: number }
+  | { type: "remove"; listPath: ConfigPath; index: number; name?: string }
+  /** "Rückgängig" after "Löschen" (0.17.1): the removed block or option back at its place. */
+  | { type: "putBack"; listPath: ConfigPath; index: number; item: unknown }
   | { type: "toggle"; listPath: ConfigPath; index: number };
 
+/**
+ * Why HomeAce cannot set a field of HA's catalog (0.17.0, G7): `threshold` (above, below, between; a
+ * number or an entity) has no editor here yet.
+ */
+export type FieldLock = "threshold";
+
 /** A block type offered when adding: a catalog key ("zone.entered") or a hand-made kind ("delay"). */
-export type BlockType = { key: string; label: string; icon: string; isClassic: boolean };
+export type BlockType = {
+  key: string;
+  label: string;
+  icon: string;
+  isClassic: boolean;
+  /** It cannot do without such a field: listed in grey with the reason, not to be picked. */
+  lock?: FieldLock;
+};
 
 /** How a running flow reacts when it is started again (HA's `mode`). */
 export const FLOW_MODES = ["single", "restart", "queued", "parallel"] as const;
@@ -401,4 +258,6 @@ export type DisplayFlow = {
   actions: DisplayBlock[];
   /** Where new top-level blocks go (the keys the config really uses). */
   add: { triggers: AddTarget; conditions: AddTarget; actions: AddTarget };
+  /** Where trigger IDs are used besides these blocks; only in a flow with triggers. */
+  triggerIdUse?: TriggerIdUse;
 };

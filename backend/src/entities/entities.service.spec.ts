@@ -7,6 +7,8 @@ import type { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import type { HaDevice, HaEntityRegistryEntry, HaState } from "../ha/ha.types";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
+import type { FlowSetUp } from "../editor/flow-set-up";
+import { flowSetUpStub } from "../editor/flow-set-up.stub";
 import { EntitiesService } from "./entities.service";
 
 /** Named like its device "Terrace light": no area of its own since HA 2026.11. */
@@ -27,7 +29,7 @@ function setup() {
   const ha = new DemoHaConnectionService(new FakeHa(home));
   const overlay = new MemoryOverlayRepository({});
 
-  return { ha, overlay, service: new EntitiesService(ha, overlay) };
+  return { ha, overlay, service: new EntitiesService(ha, overlay, flowSetUpStub()) };
 }
 
 async function registryEntry(ha: HaConnectionService, entityId: string) {
@@ -200,9 +202,40 @@ describe("EntitiesService", () => {
       const snapshot = jest.fn(() => Promise.resolve({ a: {} }));
       const ha = { call, snapshot } as unknown as HaConnectionService;
       const overlay = new MemoryOverlayRepository({}) as OverlayRepository;
+      const afterEnabled = jest.fn().mockResolvedValue("done");
+      const flowSetUp = { afterEnabled } as unknown as FlowSetUp;
 
-      return { call, service: new EntitiesService(ha, overlay) };
+      return { call, afterEnabled, service: new EntitiesService(ha, overlay, flowSetUp) };
     }
+
+    it("lets HA set up an automation that was disabled (Fund 112), one or several", async () => {
+      const FLOW = "automation.flur";
+      const { afterEnabled, service } = withRegistry(
+        { entity_id: FLOW, disabled_by: "user" },
+        { disabled_by: null },
+      );
+
+      const result = await service.update({ entityId: FLOW, changes: { isDisabled: false } });
+
+      expect(afterEnabled).toHaveBeenCalledWith(FLOW);
+      expect(result.flowSetUp).toBe("done");
+    });
+
+    it("reloads nothing when the entity was not disabled or HA did not enable it", async () => {
+      const wasOn = withRegistry({ disabled_by: null }, { disabled_by: null });
+      const result = await wasOn.service.update({
+        entityId: SOLAR,
+        changes: { isDisabled: false },
+      });
+      const noEffect = withRegistry({ disabled_by: "user" }, { disabled_by: "device" });
+      await noEffect.service
+        .update({ entityId: SOLAR, changes: { isDisabled: false } })
+        .catch(() => null);
+
+      expect(result.flowSetUp).toBeNull();
+      expect(wasOn.afterEnabled).not.toHaveBeenCalled();
+      expect(noEffect.afterEnabled).not.toHaveBeenCalled();
+    });
 
     it("says so before asking HA", async () => {
       const { call, service } = withRegistry({ disabled_by: "device" }, {});
@@ -278,6 +311,7 @@ describe("EntitiesService", () => {
       const service = new EntitiesService(
         { call, snapshot } as unknown as HaConnectionService,
         new MemoryOverlayRepository({}),
+        flowSetUpStub(),
       );
 
       const properties = await service.updateDisplay({ entityId: SOLAR, changes: { unit: "kW" } });
@@ -341,6 +375,28 @@ describe("EntitiesService", () => {
   });
 
   describe("updateMany", () => {
+    // Fund 5 of the counter-review of Session 149: each enabled flow was reloaded and waited for alone
+    it("sets up the automations it enabled together, once at the end", async () => {
+      const { ha, overlay } = setup();
+      const afterEnabled = jest.fn();
+      const afterEnabledMany = jest.fn((ids: string[]) =>
+        Promise.resolve(new Map(ids.map((id) => [id, "done"]))),
+      );
+      const flowSetUp = { afterEnabled, afterEnabledMany } as unknown as FlowSetUp;
+      const service = new EntitiesService(ha, overlay, flowSetUp);
+      const flows = ["automation.terrace_light_on_motion", "automation.retract_awning_in_wind"];
+      await service.updateMany({ entityIds: flows, changes: { isDisabled: true } });
+
+      const results = await service.updateMany({
+        entityIds: [flows[0], SOLAR, flows[1]],
+        changes: { isDisabled: false },
+      });
+
+      expect(afterEnabledMany.mock.calls).toEqual([[[]], [flows]]);
+      expect(afterEnabled).not.toHaveBeenCalled();
+      expect(results.map((result) => result.flowSetUp)).toEqual(["done", undefined, "done"]);
+    });
+
     it("adds and takes away labels, never replaces them", async () => {
       const { ha, service } = setup();
       await service.update({ entityId: SOLAR, changes: { labelIds: ["weather"] } });
@@ -433,6 +489,7 @@ describe("EntitiesService", () => {
         snapshot: jest.fn(() => Promise.resolve({ a: {} })),
       } as unknown as HaConnectionService,
       new MemoryOverlayRepository({}),
+      flowSetUpStub(),
     );
 
     await expect(

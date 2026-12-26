@@ -6,6 +6,7 @@
   >
     <aside class="recipe-view__card" :aria-label="t('blueprints.card.label')">
       <RecipeCard
+        ref="card"
         :recipe="recipe"
         :form="form"
         :marked="marked"
@@ -55,7 +56,6 @@
         :is-editable="isAuthoring"
         :is-technical-details-visible="isTechnicalDetailsVisible"
         :catalog="catalog"
-        :show-block-id="shownBlock"
         :area-id="null"
         :remove-note="isAuthoring ? removeNote : undefined"
         :block-extras="blockExtras"
@@ -98,47 +98,45 @@
       :is-name-focused="tileWindow.isNameFocused"
       @step="step"
       @close="tileWindow = null"
-      @mode="(mode) => applyMode(tileWindow?.id ?? '', mode)"
-      @words="(words) => draft && marked && own.editWords(draft, { key: marked, ...words })"
-      @default="(value) => draft && marked && own.setDefault(draft, marked, value)"
+      @mode="(mode) => applyMode(windowId, mode)"
+      @words="(words) => draft && own.editWords(draft, { key: windowKey, ...words })"
+      @default="(value) => draft && own.setDefault(draft, windowKey, value)"
       @edit-value="editFixedValue"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, provide, ref, toRef, watch } from "vue";
+import { computed, provide, ref, toRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import FlowView from "@/components/flow/FlowView.vue";
+import { RECIPE_MARKS, SLOT_STEPS, TILE_PLACES } from "@/composables/blueprints/recipeMarks";
 import { useFillTileDrop } from "@/composables/blueprints/useFillTileDrop";
 import { useRecipeFlow } from "@/composables/blueprints/useRecipeFlow";
 import { useOwnSlots } from "@/composables/blueprints/useOwnSlots";
 import { useFlowSection } from "@/composables/blueprints/useFlowSection";
 import { useRecipeFlowEdit } from "@/composables/blueprints/useRecipeFlowEdit";
-import { useRecipePlaces, type TileWindow } from "@/composables/blueprints/useRecipePlaces";
+import { useRecipePlaces } from "@/composables/blueprints/useRecipePlaces";
 import { useRecipeShow } from "@/composables/blueprints/useRecipeShow";
 import { useRecipeTiles } from "@/composables/blueprints/useRecipeTiles";
+import { useTileWindow } from "@/composables/blueprints/useTileWindow";
 import { useStepWords } from "@/composables/blueprints/useStepWords";
-import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { buildForm, type HomeFacts } from "@/core/blueprints/form/formModel";
-import { defaultSteps, fixLockOf } from "@/core/blueprints/recipe/ownEdit";
+import { fixLockOf } from "@/core/blueprints/recipe/ownEdit";
 import { formInputsOf } from "@/core/blueprints/form/prefill";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
-import { fixedPlacesIn } from "@/utils/blueprints/ownPlaces";
+import type { TileNote, TileTone } from "@/types/recipeCard";
 import { hasDifferentValues } from "@/utils/blueprints/reopenPlace";
 import type { ShareTarget } from "@/utils/blueprints/shareBits";
-import { plainCopy } from "@/utils/plainCopy";
-import { scrollToPlace } from "@/utils/scrollToPlace";
+import { stepsOfPlaces } from "@/utils/blueprints/slotSteps";
 import * as placeId from "@/utils/blueprints/placeId";
 
 import IngredientWindow from "./IngredientWindow.vue";
 import RecipeCard from "./RecipeCard.vue";
-import type { TileNote, TileTone } from "./RecipeTile.vue";
 import SlotLane from "./SlotLane.vue";
-import { RECIPE_MARKS, SLOT_STEPS, TILE_PLACES } from "./recipeMarks";
 
 /**
  * A recipe as one page (0.17 scene A2, owner 07.12.): the recipe card on the left, the flow on the
@@ -168,7 +166,7 @@ const props = defineProps<{
    * the list column shows what can go in. No window.
    */
   isFilling?: boolean;
-  /** A finished entry: whether a value is its own ("Nur meine" of a large blueprint). */
+  /** A finished entry: whether a value is its own ("Geändert" of a large blueprint). */
   isMine?: (key: string) => boolean;
   /** An own blueprint being edited; its `recipe` is the one shown. */
   draft?: OwnDraft | null;
@@ -181,26 +179,29 @@ const marked = defineModel<string | null>("marked", { default: null });
 
 const emit = defineEmits<{
   /** Own steps of a place changed while filling in (0.17 point 6); undefined leaves it out. */
-  "set-value": [key: string, value: Record<string, unknown>[] | undefined];
+  "set-value": [key: string, value: unknown[] | undefined];
 }>();
 
-defineSlots<{
-  value?: (props: { ingredient: Ingredient }) => unknown;
-}>();
+defineSlots<{ value?: (props: { ingredient: Ingredient }) => unknown }>();
 
 const { t } = useI18n();
 const own = useOwnBlueprintStore();
 const root = ref<HTMLElement | null>(null);
+const card = ref<InstanceType<typeof RecipeCard> | null>(null);
 const flowView = ref<InstanceType<typeof FlowView> | null>(null);
 /** The marked fixed value (its path); never together with a marked ingredient. */
 const markedFixed = ref<string | null>(null);
-/** The window at a tile: `in:<key>` or `fx:<path>`. */
-const tileWindow = ref<TileWindow | null>(null);
+/** The window at a tile (`in:<key>` or `fx:<path>`); it follows its tile into another group. */
+const { tileWindow, openWindowAt, showTileAt } = useTileWindow({
+  root,
+  reveal: (id) => card.value?.reveal(id),
+});
 
 const isAuthoring = computed(() => Boolean(props.draft));
-const { displayFlow, catalog, places } = useRecipeFlow(toRef(props, "recipe"), {
+const { displayFlow, catalog, places, fixedPlaces } = useRecipeFlow(toRef(props, "recipe"), {
   placeText: (key) => props.valueText?.(key) ?? null,
   ingredientValue: (key) => props.values?.[key],
+  draft: () => props.draft,
 });
 
 const form = computed(() =>
@@ -217,28 +218,29 @@ const form = computed(() =>
 defineExpose({ form, goTo });
 
 const byKey = computed(() => new Map(props.recipe.ingredients.map((item) => [item.key, item])));
-const fixedPlaces = computed(() => (displayFlow.value ? fixedPlacesIn(displayFlow.value) : []));
 const fixedByPath = computed(() => new Map(fixedPlaces.value.map((item) => [item.path, item])));
-const windowIngredient = computed(() => {
-  const id = tileWindow.value?.id ?? "";
-  return placeId.isIngredient(id) ? (byKey.value.get(placeId.keyOf(id)) ?? null) : null;
-});
-const windowFixed = computed(() => {
-  const id = tileWindow.value?.id ?? "";
-  return placeId.isFixed(id) ? (fixedByPath.value.get(placeId.keyOf(id)) ?? null) : null;
-});
+/** What is changed in the window goes to the place it shows, whatever is marked by then. */
+const windowId = computed(() => tileWindow.value?.id ?? "");
+const windowKey = computed(() => placeId.keyOf(windowId.value));
+const windowIngredient = computed(() =>
+  placeId.isIngredient(windowId.value) ? (byKey.value.get(windowKey.value) ?? null) : null,
+);
+const windowFixed = computed(() =>
+  placeId.isFixed(windowId.value) ? (fixedByPath.value.get(windowKey.value) ?? null) : null,
+);
 const show = useRecipeShow({
   root,
   marked,
   markedFixed,
   places,
   blockOfFixed: (path) => fixedByPath.value.get(path)?.blockId ?? null,
+  openAround: (blockId) => openAround(blockId),
 });
 const {
   placeIndex,
   shownStep,
   markedPlaces,
-  shownBlock,
+  currentBlock,
   hasPlace,
   showIngredient,
   showFixed,
@@ -253,13 +255,10 @@ const { openTile, jumpToTile, openFixedTile, pickPlace, pickFixed } = useRecipeT
   show,
 });
 // Filling in: rows of the list onto a tile (0.17-Fund 2), the tile of a place to its place (Fund 26)
-const tileDrop = useFillTileDrop({ places, showForDrop: show.showForDrop });
-const { stepCount, isFlowShown, toggleFlow, openFlow } = useFlowSection({
+const tileDrop = useFillTileDrop({ places });
+const { stepCount, isFlowShown, toggleFlow, openAround } = useFlowSection({
+  flowId: () => props.flowId,
   flow: displayFlow,
-  pointedAt: shownBlock,
-});
-watch([marked, markedFixed], ([key, path]) => {
-  if (key || path) shownStep.value = null;
 });
 
 /**
@@ -281,36 +280,20 @@ function goTo(target: ShareTarget): void {
     marked.value = null;
     markedFixed.value = null;
     tileWindow.value = null;
-    openFlow();
     showStep(target.blockId);
   }
 }
 
-function isFixedMissing(path: string): boolean {
-  return props.draft?.missing.includes(path) ?? false;
-}
+/** A fixed value of the draft that still has no value. */
+const isFixedMissing = (path: string): boolean => props.draft?.missing.includes(path) ?? false;
 
 // Another blueprint: nothing stays marked
-watch(
-  () => props.flowId,
-  () => {
-    markedFixed.value = null;
-    tileWindow.value = null;
-    shownStep.value = null;
-  },
-);
-
-/** Opens the window at the tile of a place, once the card shows it. */
-function openWindowAt(id: string, { isNameFocused = false } = {}): void {
-  void nextTick(() => {
-    const key = CSS.escape(placeId.keyOf(id));
-    const attribute = placeId.isIngredient(id) ? "data-tile" : "data-fixed-tile";
-    const anchor = root.value?.querySelector<HTMLElement>(`[${attribute}="${key}"]`);
-    if (!anchor) return;
-    scrollToPlace(anchor, { behavior: "instant" });
-    tileWindow.value = { id, anchor, isNameFocused };
-  });
-}
+const unmark = (): void => {
+  markedFixed.value = null;
+  tileWindow.value = null;
+  shownStep.value = null;
+};
+watch(() => props.flowId, unmark);
 
 // An own blueprint: where a place gets its value (window, dragging, context menu)
 const {
@@ -329,12 +312,14 @@ const {
   markedFixed,
   tileWindow,
   openWindowAt,
+  showTileAt,
   isFixedMissing,
 });
 
 // The flow editor on an own blueprint (scene E2)
 const { onFlowChange, removeNote, askThing, editFixedValue } = useRecipeFlowEdit({
   draft: () => props.draft,
+  flowId: () => props.flowId,
   recipe: () => props.recipe,
   root,
   flowView,
@@ -347,12 +332,7 @@ const { onFlowChange, removeNote, askThing, editFixedValue } = useRecipeFlowEdit
 });
 
 // Places for own steps of an own blueprint: made from steps, added, fixed again (0.17-Fund 15)
-const slotDefaults = (): unknown[] =>
-  props.recipe.ingredients
-    .filter((item) => item.field === FIELD_KIND.slot)
-    // Plain copies: the recipe is reactive, and the core copies with structuredClone
-    .flatMap((item) => defaultSteps(plainCopy(item)));
-const stepWords = useStepWords(slotDefaults);
+const stepWords = useStepWords(() => stepsOfPlaces(props.recipe.ingredients, props.values));
 const { extras: blockExtras } = useOwnSlots({
   draft: () => props.draft,
   recipe: () => props.recipe,
@@ -363,19 +343,9 @@ const { extras: blockExtras } = useOwnSlots({
   words: stepWords,
 });
 
-/** "Leer gelassen: „…““: what a place for own steps runs when nothing is set (0.17-Fund 15, C). */
-function slotDefaultText(key: string): string | null {
-  const ingredient = byKey.value.get(key);
-  if (ingredient?.field !== FIELD_KIND.slot) return null;
-  const steps = defaultSteps(plainCopy(ingredient));
-  return steps.length > 0
-    ? t("blueprints.own.slot.leftEmpty", { steps: stepWords.stepsText(steps) })
-    : null;
-}
-
 provide(RECIPE_MARKS, {
   marked,
-  currentBlock: show.currentBlock,
+  currentBlock,
   pick: pickPlace,
   nameOf: (key) => byKey.value.get(key)?.name ?? key,
   valueText: (key) => props.valueText?.(key) ?? null,
@@ -394,12 +364,15 @@ provide(RECIPE_MARKS, {
     return props.isFilling && props.values ? SlotLane : undefined;
   },
 });
-provide(TILE_PLACES, { has: hasPlace, jump: jumpToTile });
+provide(TILE_PLACES, { has: hasPlace, jump: jumpToTile, recipe: () => props.recipe });
 provide(SLOT_STEPS, {
+  flowId: () => props.flowId,
   valueOf: (key) => props.values?.[key],
   set: (key, steps) => emit("set-value", key, steps),
   ingredientOf: (key) => byKey.value.get(key) ?? null,
-  defaultText: slotDefaultText,
+  defaultText: (key) => stepWords.leftEmptyText(byKey.value.get(key)),
+  stepsText: (key, value, isAll) => stepWords.placeText(byKey.value.get(key), value, isAll),
+  triggersAround: () => displayFlow.value?.triggers ?? [],
 });
 </script>
 
@@ -424,14 +397,14 @@ provide(SLOT_STEPS, {
   background: none;
   color: var(--fg);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-14);
   font-weight: 700;
   cursor: pointer;
 }
 
 .recipe-view__fold small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 400;
 }
 

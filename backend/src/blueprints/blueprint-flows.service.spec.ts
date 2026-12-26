@@ -1,20 +1,33 @@
-import { BadRequestException, Logger, UnprocessableEntityException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  Logger,
+  UnprocessableEntityException,
+} from "@nestjs/common";
 
 import { DEMO_HA_VERSION } from "../demo/demo.constants";
 import { createDemoHome } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
+import { FIELD_KIND } from "../core/blueprints/import/blueprintFormat";
+import type { Recipe } from "../core/blueprints/recipe/recipe";
 import type { EditorService } from "../editor/editor.service";
+import { FlowWriteGate } from "../editor/flow-write-gate";
 import type { FlowsService } from "../editor/flows.service";
 import type { EntriesService } from "../entries/entries.service";
+import { HaTimeoutError } from "../ha/ha-timeout.error";
+import { HaUnreachableError } from "../ha/ha-unreachable.error";
 import { HA_COMMAND, HA_REST_PATH } from "../ha/ha.constants";
 import type { HaEntityRegistryEntry } from "../ha/ha.types";
 import { HomeFactsService } from "../lookups/home-facts.service";
 import { BlueprintFlowsService } from "./blueprint-flows.service";
 import { BlueprintsService } from "./blueprints.service";
+import { FlowCheckService } from "./flow-check.service";
 import { runCheck } from "./check/blueprint-check";
 import { BlueprintCheckerService } from "./check/blueprint-checker.service";
 import { HaBlueprintRepository } from "./repositories/ha-blueprint.repository";
+import { MemoryOwnHistoryRepository } from "./repositories/memory-own-history.repository";
+import { OwnLocksService } from "./own/own-locks.service";
 
 const PATH = "demo/light_on_motion.yaml";
 const MOTION = "binary_sensor.terrace_motion";
@@ -44,10 +57,33 @@ function setup() {
     flows as unknown as FlowsService,
     editor as unknown as EditorService,
     entries as unknown as EntriesService,
-    repository,
+    new FlowCheckService(repository),
+    new OwnLocksService(
+      new MemoryOwnHistoryRepository(),
+      editor as unknown as EditorService,
+      new FlowWriteGate(),
+    ),
   );
   return { ha, rest: new DemoHaRestService(fake), service, flows, editor, entries, repository };
 }
+
+/** A recipe whose only ingredients are places for own steps, by key and selector. */
+const placesRecipe = (places: Record<string, string>): Recipe =>
+  ({
+    domain: "automation",
+    sections: [],
+    flow: {},
+    ingredients: Object.entries(places).map(([key, kind]) => ({
+      key,
+      name: key,
+      description: "",
+      selector: { kind, options: {} },
+      field: FIELD_KIND.slot,
+      role: "optional",
+      section: null,
+      default: [],
+    })),
+  }) as unknown as Recipe;
 
 async function errorOf(run: Promise<unknown>): Promise<unknown> {
   try {
@@ -59,6 +95,106 @@ async function errorOf(run: Promise<unknown>): Promise<unknown> {
 }
 
 describe("BlueprintFlowsService", () => {
+  it("saves a formula as text in a place for conditions, not in one for steps (Session 110)", async () => {
+    const { service, editor } = setup();
+    jest
+      .spyOn(service, "recipeOf")
+      .mockResolvedValue(placesRecipe({ only_if: "condition", after: "action" }));
+    const formula = "{{ is_state('sun.sun', 'above_horizon') }}";
+    const night = { condition: "state", entity_id: "input_boolean.night", state: "off" };
+    const change = (values: Record<string, unknown>) =>
+      service.changeValues({ entityId: "automation.x", values });
+
+    await change({ only_if: [night, formula] });
+    expect(editor.saveBlueprintInput).toHaveBeenCalledWith(
+      expect.objectContaining({ input: { only_if: [night, formula] } }),
+    );
+    expect(await errorOf(change({ after: [formula] }))).toBeInstanceOf(BadRequestException);
+  });
+
+  it("refuses a helper's value a trigger reads, by making and by changing it (0.17.2, Fund 77)", async () => {
+    const { service, editor, flows } = setup();
+    const read = placesRecipe({ limit: "number" });
+    const [limit] = read.ingredients;
+    limit.field = FIELD_KIND.number;
+    limit.bridges = [{ variable: "limit", isTriggerVariable: true }];
+    jest.spyOn(service, "recipeOf").mockResolvedValue(read);
+    const values = { limit: "{{ states('input_number.x') | float(0) }}" };
+    const refused = { message: "BLUEPRINT_VALUE_FIXED_ONLY", params: { name: "limit" } };
+
+    const changed = await errorOf(service.changeValues({ entityId: "automation.x", values }));
+    expect(changed).toMatchObject({ status: 422, response: refused });
+    const made = await errorOf(
+      service.create({ domain: "automation", path: PATH, name: "New", values }),
+    );
+    expect(made).toMatchObject({ status: 422, response: refused });
+    expect(editor.saveBlueprintInput).not.toHaveBeenCalled();
+    expect(flows.create).not.toHaveBeenCalled();
+
+    await service.changeValues({ entityId: "automation.x", values: { limit: 30 } });
+    expect(editor.saveBlueprintInput).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a max HA does not take before anything is made or saved (0.17.3, Fund 79)", async () => {
+    const { service, editor, flows } = setup();
+    const read = placesRecipe({ runs: "number" });
+    const [runs] = read.ingredients;
+    runs.field = FIELD_KIND.number;
+    read.flow = { triggers: [], actions: [], mode: "queued", max: { "!input": "runs" } };
+    jest.spyOn(service, "recipeOf").mockResolvedValue(read);
+    const refused = {
+      message: "BLUEPRINT_RUN_MAX_INVALID",
+      params: { name: "runs", value: "1" },
+    };
+
+    const made = service.create({
+      domain: "automation",
+      path: PATH,
+      name: "New",
+      values: { runs: 1 },
+    });
+    expect(await errorOf(made)).toMatchObject({ status: 422, response: refused });
+    const changed = service.changeValues({ entityId: "automation.x", values: { runs: 1 } });
+    expect(await errorOf(changed)).toMatchObject({ status: 422, response: refused });
+    expect(flows.create).not.toHaveBeenCalled();
+    expect(editor.saveBlueprintInput).not.toHaveBeenCalled();
+
+    await service.changeValues({ entityId: "automation.x", values: { runs: 2 } });
+    expect(editor.saveBlueprintInput).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes a helper when the automation's own trigger_variables replace the blueprint's (0.17.3, Fund 87)", async () => {
+    const { service, editor } = setup();
+    const read = placesRecipe({ limit: "number" });
+    const [limit] = read.ingredients;
+    limit.field = FIELD_KIND.number;
+    limit.bridges = [{ variable: "limit", isTriggerVariable: true }];
+    jest.spyOn(service, "recipeOf").mockResolvedValue(read);
+    // Written by hand into the automation's YAML: HA takes it in place of the blueprint's
+    const stored = { use_blueprint: { path: PATH, input: {} }, trigger_variables: { limit: 40 } };
+    editor.getBlueprintUse.mockResolvedValue({ kind: "automation", path: PATH, input: {}, stored });
+    const values = { limit: "{{ states('input_number.x') | float(0) }}" };
+
+    await service.changeValues({ entityId: "automation.x", values });
+    expect(editor.saveBlueprintInput).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves out a target that names nothing, so HA takes the default the tile shows (0.17.1)", async () => {
+    const { service, editor } = setup();
+    const places = placesRecipe({ extra: "target", more: "target" });
+    for (const item of places.ingredients) item.field = FIELD_KIND.thing;
+    jest.spyOn(service, "recipeOf").mockResolvedValue(places);
+
+    await service.changeValues({
+      entityId: "automation.x",
+      values: { extra: { entity_id: [] }, more: { label_id: "deko" } },
+    });
+
+    expect(editor.saveBlueprintInput).toHaveBeenCalledWith(
+      expect.objectContaining({ input: { more: { label_id: "deko" } } }),
+    );
+  });
+
   it("creates a blueprint automation with icon, folder, area and labels; a lamp as sensor only warns", async () => {
     const { service, flows, entries } = setup();
 
@@ -202,12 +338,13 @@ describe("BlueprintFlowsService", () => {
   it("changes the values of a blueprint flow (A4), checked like new ones", async () => {
     const { service, editor } = setup();
 
-    const warnings = await service.changeValues({
+    const saved = await service.changeValues({
       entityId: "automation.terrace",
       values: { motion: MOTION, light: LIGHT, wait: 30 },
     });
 
-    expect(warnings).toEqual([]);
+    // No own blueprint: no version to name
+    expect(saved).toEqual({ warnings: [], path: expect.any(String) as string, version: null });
     expect(editor.saveBlueprintInput).toHaveBeenCalledWith({
       entityId: "automation.terrace",
       input: { motion: MOTION, light: LIGHT, wait: 30 },
@@ -217,6 +354,85 @@ describe("BlueprintFlowsService", () => {
       service.changeValues({ entityId: "automation.terrace", values: { motion: MOTION } }),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
   });
+
+  it("refuses values changed in HA since the page loaded them, as flows do (Fund 65)", async () => {
+    const { service, editor } = setup();
+    const inHa = { motion: MOTION, light: LIGHT, wait: 30 };
+    editor.getBlueprintUse.mockResolvedValue({ kind: "automation", path: PATH, input: inHa });
+    const values = { ...inHa, wait: 45 };
+
+    // Someone saved 30 in HA meanwhile: nothing is written, the page is told so
+    const refused = await errorOf(
+      service.changeValues({ entityId: "automation.terrace", values, base: { ...inHa, wait: 20 } }),
+    );
+    expect(refused).toBeInstanceOf(ConflictException);
+    expect((refused as ConflictException).getResponse()).toEqual({
+      message: "FLOW_CHANGED_IN_HA",
+      params: { entityId: "automation.terrace" },
+    });
+    expect(editor.saveBlueprintInput).not.toHaveBeenCalled();
+
+    // HA's values in another key order are the same values; without a base it overwrites
+    const reordered = { wait: 30, light: LIGHT, motion: MOTION };
+    await service.changeValues({ entityId: "automation.terrace", values, base: reordered });
+    await service.changeValues({ entityId: "automation.terrace", values });
+    expect(editor.saveBlueprintInput).toHaveBeenCalledTimes(2);
+  });
+
+  // Session 146, list point 1: the first save reached HA, only its answer was lost
+  it("saves values again that HA already holds, though the page started from others", async () => {
+    const { service, editor } = setup();
+    const inHa = { motion: MOTION, light: LIGHT, wait: 45 };
+    editor.getBlueprintUse.mockResolvedValue({ kind: "automation", path: PATH, input: inHa });
+    const base = { ...inHa, wait: 20 };
+
+    // A key HA does not store goes while checking: what is compared is what HA would hold
+    const values = { wait: 45, light: LIGHT, motion: MOTION };
+    await service.changeValues({ entityId: "automation.terrace", values, base });
+
+    expect(editor.saveBlueprintInput).toHaveBeenCalledTimes(1);
+  });
+
+  it("values changed in HA win over values that do not pass the check", async () => {
+    const { service, editor } = setup();
+    const inHa = { motion: MOTION, light: LIGHT, wait: 30 };
+    editor.getBlueprintUse.mockResolvedValue({ kind: "automation", path: PATH, input: inHa });
+
+    const refused = await errorOf(
+      service.changeValues({
+        entityId: "automation.terrace",
+        values: { motion: MOTION },
+        base: { ...inHa, wait: 20 },
+      }),
+    );
+
+    expect(refused).toBeInstanceOf(ConflictException);
+    expect(editor.saveBlueprintInput).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["away", new HaUnreachableError("Home Assistant is not connected")],
+    ["too slow", new HaTimeoutError("the home")],
+  ])(
+    "values changed in HA, and HA %s while checking: that is said, not a change",
+    async (_, gone) => {
+      const { service, editor } = setup();
+      const inHa = { motion: MOTION, light: LIGHT, wait: 30 };
+      editor.getBlueprintUse.mockResolvedValue({ kind: "automation", path: PATH, input: inHa });
+      jest.spyOn(service, "checkValues").mockRejectedValue(gone);
+
+      const failed = await errorOf(
+        service.changeValues({
+          entityId: "automation.terrace",
+          values: { ...inHa, wait: 45 },
+          base: { ...inHa, wait: 20 },
+        }),
+      );
+
+      expect(failed).toBe(gone);
+      expect(editor.saveBlueprintInput).not.toHaveBeenCalled();
+    },
+  );
 
   it("checks the descriptions of own steps in a place again; HA's own and the blueprint's stay (finding 11)", async () => {
     const { service, editor, flows } = setup();

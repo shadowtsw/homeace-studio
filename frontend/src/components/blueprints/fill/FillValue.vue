@@ -55,7 +55,7 @@
         :data-fill-input="ingredient.key"
         @input="onNumber"
       />
-      <span v-if="unit" class="fill-value__unit">{{ unit }}</span>
+      <span v-if="unit" class="fill-value__unit" :title="unit">{{ unit }}</span>
     </template>
 
     <template v-else-if="ingredient.field === FIELD_KIND.boolean">
@@ -80,41 +80,35 @@
       />
     </template>
 
-    <template v-else-if="ingredient.field === FIELD_KIND.duration">
-      <input
-        class="field-input fill-value__input fill-value__input--short"
-        :value="durationText(shown)"
-        placeholder="0:05:00"
-        :aria-label="ingredient.name"
-        :title="t('blueprints.fill.durationHint')"
-        :data-fill-input="ingredient.key"
-        @change="onDuration"
-      />
-      <span class="fill-value__unit">{{ t("blueprints.fill.durationUnit") }}</span>
-    </template>
+    <!-- A duration: in words, a click opens the flow's fields (Fund 76); else as its text below -->
+    <FillDuration
+      v-else-if="durationEditor"
+      v-bind="{ ingredient, value, text, placeholder, isGiven, isRequired }"
+      :editor="durationEditor"
+      @update="(next) => emit('update', next)"
+    />
 
-    <template
-      v-else-if="ingredient.field === FIELD_KIND.text || ingredient.field === FIELD_KIND.formula"
-    >
+    <template v-else-if="isFreeText">
       <input
         class="field-input fill-value__input"
-        :class="{ 'fill-value__input--code': ingredient.field === FIELD_KIND.formula }"
+        :class="{ 'fill-value__input--code': ingredient.field !== FIELD_KIND.text }"
         :value="typeof shown === 'string' ? shown : ''"
         :aria-label="ingredient.name"
         :data-fill-input="ingredient.key"
         autocomplete="off"
         @input="onText"
+        @focus="isTyping = true"
+        @blur="isTyping = false"
       />
     </template>
 
     <!-- Things and choices come from the list column; the tile shows what was taken -->
     <template v-else>
-      <span
+      <FillValueName
         class="fill-value__text"
         :class="{ 'fill-value__text--none': !text }"
-        :title="text || placeholder"
-        >{{ text || placeholder }}</span
-      >
+        v-bind="{ text, fullText, placeholder, sameNameId }"
+      />
       <!-- Own steps leave one by one in the flow ("⋮" → Löschen), never all with one click -->
       <button
         v-if="isGiven && ingredient.field !== FIELD_KIND.slot"
@@ -143,29 +137,24 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject } from "vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { DOMAIN_ICON } from "@/constants/domainIcons";
-import { useFlowTexts } from "@/composables/texts/useFlowTexts";
+import { useFillDuration } from "@/composables/blueprints/useFillDuration";
+import { useFillValueText } from "@/composables/blueprints/useFillValueText";
 import { useTimeUnitWords } from "@/composables/texts/useTimeUnitWords";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe/recipe";
-import {
-  durationText,
-  numberOption,
-  parseDuration,
-  selectOptions,
-  thingText,
-  unitOf,
-} from "@/utils/blueprints/fillValues";
+import { numberOption, unitOf } from "@/utils/blueprints/fillValues";
 import { useConditionalStore } from "@/stores/conditionalStore";
 import { conditionalOf } from "@/utils/blueprints/conditionalValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
-import { isEmptyValue } from "@/core/blueprints/import/tree";
-import { selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
-import { SLOT_STEPS } from "../recipe/recipeMarks";
+import { isEmptyFor } from "@/core/blueprints/import/selectors";
+
+import FillDuration from "./FillDuration.vue";
+import FillValueName from "./FillValueName.vue";
 
 /** The value line of a tile while filling in (0.17 scene A3, dummy version 74). */
 const props = defineProps<{
@@ -185,14 +174,20 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const conditionalStore = useConditionalStore();
-const flowTexts = useFlowTexts();
 
 const isRequired = computed(() => props.ingredient.role === INGREDIENT_ROLE.required);
-const isGiven = computed(() => !isEmptyValue(props.value));
-/** The page's places for own steps (RecipeView), for what an empty one runs. */
-const slots = inject(SLOT_STEPS, null);
+const isGiven = computed(
+  () => !isEmptyFor({ selector: props.ingredient.selector, value: props.value }),
+);
 /** What the field shows: the value, else the default. */
 const shown = computed(() => (isGiven.value ? props.value : props.ingredient.default));
+const { text, fullText, sameNameId, placeholder, defaultText } = useFillValueText({
+  ingredient: () => props.ingredient,
+  names: () => props.names,
+  isGiven,
+  isRequired,
+  shown,
+});
 const unitWords = useTimeUnitWords();
 const unit = computed(() => unitOf(props.ingredient, unitWords.value));
 const helperId = computed(() => helperIdOf({ field: props.ingredient.field, value: props.value }));
@@ -200,61 +195,22 @@ const conditional = computed(() => conditionalOf(props.value));
 const helperIcon = computed(
   () => DOMAIN_ICON[helperId.value?.split(".")[0] ?? ""] ?? "mdi-shape-outline",
 );
-
-const text = computed(() => {
-  if (props.ingredient.field === FIELD_KIND.select && typeof shown.value === "string") {
-    const option = selectOptions(props.ingredient).find((item) => item.value === shown.value);
-    if (option) return option.label;
-  }
-  if (!isGiven.value && isRequired.value) return "";
-  // A place left empty runs its default steps: say which (0.17-Fund 15, C)
-  if (props.ingredient.field === FIELD_KIND.slot && !isGiven.value) {
-    const left = slots?.defaultText?.(props.ingredient.key);
-    if (left) return left;
-  }
-  if (props.ingredient.field === FIELD_KIND.thing && isGiven.value) {
-    return thingText({
-      value: shown.value,
-      names: props.names,
-      more: (count) => t("blueprints.fill.more", { count }),
-    });
-  }
-  return valueText({
-    ingredient: props.ingredient,
-    value: shown.value,
-    entityNames: props.names,
-    texts: flowTexts.value,
-    ownSteps: (count) => t("blueprints.fill.ownSteps", { count }, count),
-    yamlLines: (count) => t("blueprints.fill.yamlLines", { count }, count),
-  });
+const { durationEditor, isDurationText, isTyping } = useFillDuration({
+  ingredient: () => props.ingredient,
+  shown,
+});
+/** Typed as text: a text, a formula, a duration the fields cannot hold ("5 min", a formula). */
+const isFreeText = computed(() => {
+  const { field } = props.ingredient;
+  return field === FIELD_KIND.text || field === FIELD_KIND.formula || isDurationText.value;
 });
 
-const placeholder = computed(() =>
-  isRequired.value ? t("blueprints.fill.missing") : t(selectorWordKey(props.ingredient)),
-);
-
 /** Typed right in the tile; things and choices come from the list and are cleared with "×". */
-const isTyped = computed(() =>
-  (
-    [
-      FIELD_KIND.number,
-      FIELD_KIND.boolean,
-      FIELD_KIND.time,
-      FIELD_KIND.duration,
-      FIELD_KIND.text,
-      FIELD_KIND.formula,
-    ] as string[]
-  ).includes(props.ingredient.field),
-);
-const defaultText = computed(() =>
-  valueText({
-    ingredient: props.ingredient,
-    value: props.ingredient.default,
-    entityNames: props.names,
-    texts: flowTexts.value,
-  }),
-);
-
+const isTyped = computed(() => {
+  const { number, boolean, time, duration, text, formula } = FIELD_KIND;
+  const fields: string[] = [number, boolean, time, duration, text, formula];
+  return fields.includes(props.ingredient.field);
+});
 function onNumber(event: Event): void {
   const raw = (event.target as HTMLInputElement).value;
   emit("update", raw === "" ? undefined : Number(raw));
@@ -263,12 +219,6 @@ function onNumber(event: Event): void {
 function onText(event: Event): void {
   const raw = (event.target as HTMLInputElement).value;
   emit("update", raw === "" ? undefined : raw);
-}
-
-/** A duration HomeAce cannot read stays as typed, so the tile warns instead of losing it. */
-function onDuration(event: Event): void {
-  const raw = (event.target as HTMLInputElement).value;
-  emit("update", raw.trim() === "" ? undefined : (parseDuration(raw) ?? raw));
 }
 </script>
 
@@ -284,11 +234,14 @@ function onDuration(event: Event): void {
   width: 100%;
   min-width: 0;
   height: 30px;
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
+/* The field gives way first (shrink 1000, down to 5.5em); the unit behind it never wraps */
 .fill-value__input--short {
-  width: 9em;
+  flex: 0 1000 9em;
+  width: auto;
+  min-width: 5.5em;
 }
 
 .fill-value__input--code {
@@ -296,8 +249,12 @@ function onDuration(event: Event): void {
 }
 
 .fill-value__unit {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 400;
 }
 
@@ -328,7 +285,7 @@ function onDuration(event: Event): void {
   background: var(--surface-2);
   color: var(--fg);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;

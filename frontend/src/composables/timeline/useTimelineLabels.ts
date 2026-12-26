@@ -1,6 +1,6 @@
 import { onMounted, onScopeDispose, ref, type Ref } from "vue";
 
-import type { TimelineItem, TimelinePiece } from "@/components/common/timeline/timelineTypes";
+import type { TimelineItem, TimelinePiece } from "@/types/timeline";
 
 /** The anchors sit half outside the item; the label keeps this much room at each side. */
 const LABEL_PADDING_PX = 20;

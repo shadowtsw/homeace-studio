@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { Subject } from "rxjs";
 
 import { HaConnectionService } from "../../ha/ha-connection.service";
 import { HaRestService } from "../../ha/ha-rest.service";
@@ -13,9 +14,12 @@ import type {
   LoadStoredConfigOptions,
   SaveConfigOptions,
   DeleteConfigOptions,
+  FillBlueprintOptions,
   FindEntityIdOptions,
   LoadCategoryIdOptions,
   LoadDeviceWordsOptions,
+  ReloadFlowsOptions,
+  StoredRef,
 } from "./editor.repository";
 
 const TRANSLATION_CATEGORY = {
@@ -41,8 +45,13 @@ const REST_PATH: Record<FlowKind, string> = {
   [FLOW_KIND.script]: HA_REST_PATH.scriptConfig,
 };
 
+/** `automation.reload` / `script.reload`. */
+const FLOW_RELOAD_SERVICE = "reload";
+
 @Injectable()
 export class HaEditorRepository implements EditorRepository {
+  readonly storedWritten$ = new Subject<StoredRef>();
+
   constructor(
     private readonly ha: HaConnectionService,
     private readonly rest: HaRestService,
@@ -84,6 +93,31 @@ export class HaEditorRepository implements EditorRepository {
     });
 
     return result.config;
+  }
+
+  async fillBlueprint({
+    kind,
+    path,
+    input,
+  }: FillBlueprintOptions): Promise<Record<string, unknown>> {
+    const answer = await this.ha.call<{ substituted_config: Record<string, unknown> }>({
+      type: HA_COMMAND.blueprintSubstitute,
+      payload: { domain: kind, path, input },
+      maxAnswerBytes: HA_FLOW_ANSWER_MAX_BYTES,
+    });
+
+    return answer.substituted_config;
+  }
+
+  async reloadFlows({ kind, uniqueId }: ReloadFlowsOptions): Promise<void> {
+    await this.ha.call({
+      type: HA_COMMAND.callService,
+      payload: {
+        domain: kind,
+        service: FLOW_RELOAD_SERVICE,
+        ...(uniqueId ? { service_data: { id: uniqueId } } : {}),
+      },
+    });
   }
 
   loadStates(): Promise<HaState[]> {
@@ -132,11 +166,20 @@ export class HaEditorRepository implements EditorRepository {
   }
 
   async saveConfig({ kind, key, config }: SaveConfigOptions): Promise<void> {
-    await this.rest.post({ path: REST_PATH[kind] + encodeURIComponent(key), body: config });
+    try {
+      await this.rest.post({ path: REST_PATH[kind] + encodeURIComponent(key), body: config });
+    } finally {
+      // Also after an error: a request that ran into the time limit may have been written
+      this.storedWritten$.next({ kind, key });
+    }
   }
 
-  deleteConfig({ kind, key }: DeleteConfigOptions): Promise<void> {
-    return this.rest.delete(REST_PATH[kind] + encodeURIComponent(key));
+  async deleteConfig({ kind, key }: DeleteConfigOptions): Promise<void> {
+    try {
+      await this.rest.delete(REST_PATH[kind] + encodeURIComponent(key));
+    } finally {
+      this.storedWritten$.next({ kind, key });
+    }
   }
 
   async findEntityId({ kind, key }: FindEntityIdOptions): Promise<string | null> {

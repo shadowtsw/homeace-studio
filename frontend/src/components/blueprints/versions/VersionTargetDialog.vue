@@ -24,10 +24,20 @@
       </p>
     </div>
     <p v-if="rows && rows.length > 1" class="version-target__all">
-      <button type="button" class="text-link version-target__link" data-version-all @click="pickAll">
+      <button
+        type="button"
+        class="text-link version-target__link"
+        data-version-all
+        @click="pickAll"
+      >
         {{ t("blueprints.versions.target.all") }}
       </button>
-      <button type="button" class="text-link version-target__link" data-version-none @click="picked.clear()">
+      <button
+        type="button"
+        class="text-link version-target__link"
+        data-version-none
+        @click="pickNone"
+      >
         {{ t("blueprints.versions.target.none") }}
       </button>
     </p>
@@ -104,29 +114,24 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, watch } from "vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import DialogFrame from "@/components/common/DialogFrame.vue";
+import { useTargetHintText, type HintText } from "@/composables/blueprints/useTargetHintText";
+import { useTargetPicks } from "@/composables/blueprints/useTargetPicks";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import { useEntriesStore } from "@/stores/entriesStore";
 import type { EntryKind } from "@/types/entry";
-import {
-  startPicks,
-  TARGET_HINT,
-  type PlanNotice,
-  type TargetHint,
-  type TargetRow,
-} from "@/utils/blueprints/versionTargets";
-
-/** HA marks an automation or script it cannot set up as unavailable. */
-const UNAVAILABLE = "unavailable";
+import { userStateKey } from "@/utils/blueprints/ownUsers";
+import type { PlanNotice, TargetRow } from "@/utils/blueprints/versionTargets";
 
 /**
  * "Für welche Automationen soll Version N gelten?" (0.17 package 6, dummy versions 70, 72, 73).
  * Saving a new version (`save`): the picked ones run it, the others stay on the version so far.
  * Moving on later (`move`, E3 c): the picked ones move onto version N. A row with a missing required
- * value is never picked, so nothing stands still; while moving, "Wert eintragen …" opens it.
+ * value is never picked, so nothing stands still; while moving, "Wert eintragen …" opens it. One that
+ * stands still now always goes along when saving (0.17.2, Fund 74).
  */
 const props = defineProps<{
   mode: "save" | "move";
@@ -157,17 +162,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const entriesStore = useEntriesStore();
-const picked = reactive(new Set<string>());
-
-// The rows arrive after the plan; every row that can be is picked at the start
-watch(
-  () => props.rows,
-  (rows) => {
-    picked.clear();
-    for (const id of startPicks(rows ?? [])) picked.add(id);
-  },
-  { immediate: true },
-);
+// Ticked at the start what can be; rows read again in the open dialog keep the ticks set
+const { picked, toggle, pickAll, pickNone } = useTargetPicks(() => props.rows);
 
 const intro = computed(() =>
   props.mode === "save"
@@ -181,87 +177,28 @@ const changesTitle = computed(() =>
     : t("blueprints.versions.target.changes"),
 );
 
-const quoted = (names: string[]) =>
-  names.map((name) => t("blueprints.own.quoted", { name })).join(", ");
-
-type HintText = { kind: TargetHint["kind"]; tone: "ok" | "warn" | "muted"; text: string };
-
-function hintText(hint: TargetHint): HintText {
-  switch (hint.kind) {
-    case TARGET_HINT.missing:
-      return {
-        kind: hint.kind,
-        tone: "warn",
-        text: t("blueprints.versions.target.missing", { names: quoted(hint.names) }),
-      };
-    case TARGET_HINT.unused:
-      return {
-        kind: hint.kind,
-        tone: "muted",
-        text: t("blueprints.versions.target.unused", {
-          names: quoted(hint.names),
-          number: props.number,
-        }),
-      };
-    case TARGET_HINT.lostSteps:
-      // Saving keeps the steps stored without effect; moving leaves them behind (a version keeps
-      // the state before)
-      return {
-        kind: hint.kind,
-        tone: "warn",
-        text: t(
-          props.mode === "save"
-            ? "blueprints.versions.target.lostStepsSave"
-            : "blueprints.versions.target.lostStepsMove",
-          { names: quoted(hint.names), number: props.number },
-        ),
-      };
-    case TARGET_HINT.emptiedSteps:
-      // A new empty place where the version it runs on has fixed steps (0.17-Fund 15)
-      return {
-        kind: hint.kind,
-        tone: "warn",
-        text: t(
-          props.mode === "save"
-            ? "blueprints.versions.target.emptiedStepsSave"
-            : "blueprints.versions.target.emptiedStepsMove",
-          { names: quoted(hint.names), number: props.number },
-        ),
-      };
-    case TARGET_HINT.running:
-      return {
-        kind: hint.kind,
-        tone: "warn",
-        text:
-          props.mode === "save"
-            ? t("blueprints.versions.target.runningSave")
-            : t("blueprints.versions.target.runningMove"),
-      };
-    default:
-      return { kind: hint.kind, tone: "ok", text: t("blueprints.versions.target.fits") };
-  }
-}
-
+const hintText = useTargetHintText();
 type ShownRow = TargetRow & { name: string; kind: EntryKind; sub: string; texts: HintText[] };
 
 const shown = computed<ShownRow[]>(() => {
+  const { mode, number } = props;
   const byId = new Map(entriesStore.entries.map((entry) => [entry.entityId, entry]));
   return (props.rows ?? [])
     .map((row): ShownRow => {
       const entry = byId.get(row.entityId);
       const kind: EntryKind = row.entityId.startsWith("script.") ? "script" : "automation";
       const parts = [entry?.categoryPath ?? t("blueprints.users.noFolder")];
-      if (props.mode === "move") {
+      if (mode === "move") {
         parts.push(t("blueprints.versions.target.now", { number: row.from }));
       }
-      if (entry?.state === "off") parts.push(t("blueprints.users.off"));
-      if (entry?.state === UNAVAILABLE) parts.push(t("blueprints.users.still"));
+      const state = userStateKey(entry);
+      if (state) parts.push(t(state));
       return {
         ...row,
         name: entry?.name ?? row.entityId,
         kind: entry?.kind ?? kind,
         sub: parts.join(" · "),
-        texts: row.hints.map(hintText),
+        texts: row.hints.map((hint) => hintText(hint, { mode, number, from: row.from })),
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -280,15 +217,6 @@ const confirmLabel = computed(() => {
     : t("blueprints.versions.target.saveFor", { count, total });
 });
 
-function toggle(entityId: string): void {
-  if (picked.has(entityId)) picked.delete(entityId);
-  else picked.add(entityId);
-}
-
-function pickAll(): void {
-  for (const row of props.rows ?? []) if (row.canPick) picked.add(row.entityId);
-}
-
 function confirm(): void {
   if (props.isBusy || !props.rows) return;
   if (props.mode === "move" && picked.size === 0) return;
@@ -300,7 +228,7 @@ function confirm(): void {
 .version-target__intro {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 
@@ -317,9 +245,9 @@ function confirm(): void {
   margin: 0;
   padding: 8px 10px;
   border: 1px solid var(--warn);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--warn-soft);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 
@@ -334,7 +262,7 @@ function confirm(): void {
 }
 
 .version-target__link {
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 /* The list takes the room between intro and changes; the dialog keeps its height */
@@ -384,7 +312,7 @@ function confirm(): void {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .version-target__main {
@@ -397,7 +325,7 @@ function confirm(): void {
 
 .version-target__main small {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.4;
 }
 
@@ -412,10 +340,10 @@ function confirm(): void {
 .version-target__changes {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--sunken);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 

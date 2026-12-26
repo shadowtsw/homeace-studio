@@ -1,9 +1,16 @@
-import type { BlueprintDomain, GateProblem, GateTexts } from "@/core/blueprints/import/blueprintFormat";
+import type {
+  BlueprintDomain,
+  GateProblem,
+  GateTexts,
+} from "@/core/blueprints/import/blueprintFormat";
 import type { FlowActions } from "@/core/blueprints/import/flowActions";
 import type { Look } from "@/core/blueprints/import/haveALook";
 import type { ValueProblem } from "@/core/blueprints/form/formModel";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
+import type { OwnSaveAnswer, UpdatePlan, UpdatePlanRow } from "@/types/ownPlan";
+import type { OwnVersionRow } from "@/types/ownVersion";
+import type { ForeignCopies, OlderUser, VersionMark } from "@/types/versionMark";
 
 import { apiFetch, apiPost, apiSend } from "./api";
 
@@ -25,20 +32,6 @@ export type BlueprintSummary = BlueprintRef & {
   error: string | null;
 };
 
-/**
- * Which version of an own blueprint a file holds (E3 b): the newest for the main file, the frozen
- * one for a copy (`<name>_vN.yaml`).
- */
-export type VersionMark = {
-  number: number;
-  /** The newest version of that blueprint. */
-  latest: number;
-  /** Its main file; a copy names the file it was frozen from. */
-  mainPath: string;
-  /** The blueprint's name in its newest version. */
-  name: string;
-};
-
 /** A row of the list: the summary and the automations or scripts made from it. */
 export type BlueprintListRow = BlueprintSummary & {
   users: string[];
@@ -52,7 +45,7 @@ export type BlueprintListRow = BlueprintSummary & {
    * Set by the app on a main file with frozen copies: the users of those, with the version each
    * runs on (`users` then holds them too). The copies get no row of their own.
    */
-  older?: { entityId: string; number: number }[];
+  older?: OlderUser[];
 };
 
 export type CheckedBlueprint =
@@ -134,17 +127,16 @@ export function fetchBlueprintValues(entityId: string): Promise<BlueprintFlowVal
   });
 }
 
-export function saveBlueprintValues({
-  entityId,
-  values,
-}: {
-  entityId: string;
-  values: Raw;
-}): Promise<ValueWarning[]> {
-  return apiSend<ValueWarning[]>({
+/** `base`: the values the edits started from; HA's differ → 409 `FLOW_CHANGED_IN_HA` (Fund 65). */
+type ValuesToSave = { entityId: string; values: Raw; base?: Raw };
+/** The file the values are on now, its version of an own blueprint or null (Fund 81). */
+export type SavedValues = { warnings: ValueWarning[]; path: string; version: number | null };
+
+export function saveBlueprintValues({ entityId, ...body }: ValuesToSave): Promise<SavedValues> {
+  return apiSend<SavedValues>({
     method: "PUT",
     path: `/blueprints/flows/${encodeURIComponent(entityId)}/values`,
-    body: { values },
+    body,
   });
 }
 
@@ -181,28 +173,11 @@ export function checkYamlValue(text: string): Promise<YamlValueCheck> {
   return apiPost<YamlValueCheck>({ path: "/blueprints/yaml-value", body: { text } });
 }
 
-export function importBlueprint(options: {
-  text: string;
-  path: string;
-  allowOverride: boolean;
-  sourceUrl: string | null;
-}): Promise<BlueprintSummary> {
-  return apiPost<BlueprintSummary>({
-    path: "/blueprints/import",
-    body: {
-      text: options.text,
-      path: options.path,
-      allowOverride: options.allowOverride,
-      ...(options.sourceUrl ? { sourceUrl: options.sourceUrl } : {}),
-    },
-  });
-}
-
 // ---- Own blueprints (0.17 scenes B and E) ----------------------------------------------------
 
 /**
- * Saves a recipe as a new own blueprint (`homeace/<name>.yaml`, version 1) → its list row.
- * `fromEntityId`: the automation it was made from; only that one may be switched onto it later.
+ * Saves a recipe as a new own blueprint (`homeace/<name>.yaml`, version 1) → its list row and the
+ * file's hash. `fromEntityId`: the automation it was made from; only that one may switch onto it.
  */
 export function createOwnBlueprint({
   recipe,
@@ -212,17 +187,14 @@ export function createOwnBlueprint({
   recipe: Recipe;
   note?: string;
   fromEntityId?: string;
-}): Promise<BlueprintListRow> {
-  return apiPost<BlueprintListRow>({
+}): Promise<BlueprintListRow & OwnFile> {
+  return apiPost<BlueprintListRow & OwnFile>({
     path: "/blueprints/own",
     body: { recipe, note, ...(fromEntityId ? { fromEntityId } : {}) },
   });
 }
 
-/**
- * The next version of an own blueprint. `stayOn`: automations that keep the version so far (the
- * dialog "Für welche Automationen soll Version N gelten?" fills it); empty: all move on.
- */
+/** The next version of an own blueprint. `stayOn`: automations that keep the version so far. */
 export function saveOwnBlueprint({
   target,
   ...rest
@@ -237,32 +209,25 @@ export function saveOwnBlueprint({
   /** The plan said the file cannot be read and saving overwrites it (`isUnreadable`). */
   allowUnreadable: boolean;
   language: string;
-}): Promise<OwnVersionsView> {
+}): Promise<OwnVersionsView & OwnSaveAnswer> {
   const body = { domain: target.domain, path: target.path, ...rest };
-  return apiSend<OwnVersionsView>({ method: "PUT", path: "/blueprints/own", body });
+  return apiSend<OwnVersionsView & OwnSaveAnswer>({ method: "PUT", path: "/blueprints/own", body });
 }
 
-/** One version as the tab "Versionen" lists it (E3 a). */
-export type OwnVersionRow = {
-  number: number;
-  at: string;
-  /** The save line's words of that save; plain text. */
-  note: string;
-  user?: { id: string; name: string };
-  /** `outside`: the state of a main file changed outside HomeAce, kept before the next save. */
-  source?: typeof OWN_VERSION_SOURCE.outside;
-  /** The file in HA that holds it: the main file for the newest, its frozen copy, or null. */
-  path: string | null;
-  users: string[];
-};
+// One version as the tab "Versionen" lists it (E3 a), in its own file
+export { OWN_VERSION_SOURCE, type OwnVersionRow } from "@/types/ownVersion";
 
-export const OWN_VERSION_SOURCE = { outside: "outside" } as const;
+/** The main file as HomeAce wrote it last; null when HA could not hand it back right after. */
+type OwnFile = { fileHash: string | null };
 
-export type OwnVersionsView = BlueprintRef & {
-  versions: OwnVersionRow[];
-  /** Older versions dropped out because all together grew too large. */
-  isTrimmedForSize: boolean;
-};
+export type OwnVersionsView = BlueprintRef &
+  ForeignCopies & {
+    versions: OwnVersionRow[];
+    /** Older versions dropped out because all together grew too large. */
+    isTrimmedForSize: boolean;
+    /** Built from the frozen copies in HA (Fund 118): older versions without a file are not known. */
+    isRebuilt?: boolean;
+  } & OwnFile;
 
 export function fetchOwnVersions(ref: BlueprintRef): Promise<OwnVersionsView> {
   return apiFetch<OwnVersionsView>({ path: `/blueprints/own/versions?${refQuery(ref)}` });
@@ -275,37 +240,18 @@ export function fetchOwnVersion(ref: BlueprintRef, number: number): Promise<Reci
   });
 }
 
-/** What a new version means for one automation: required values it lacks, own ones without use. */
-export type UpdatePlanRow = { entityId: string; missing: string[]; unused: string[] };
-
 /**
- * Before saving the next version; saves nothing. `rows`: one per automation on the main file.
- * `next`: the number it gets. `outside`: the number the file state gets when the main file was
- * changed outside HomeAce, else null. `dropping`: versions that drop out because all together would
- * grow too large.
+ * `note`: the save line's words as saving sends them; they count towards the size. `checkFlows`: HA
+ * says whether it would load each automation (for the dialog, not while typing).
  */
-export type UpdatePlan = {
-  rows: UpdatePlanRow[];
-  next: number;
-  outside: number | null;
-  dropping: number[];
-  /** The version the main file holds now; automations that stay keep this one. */
-  current: number;
-  /** The recipe the main file holds now: "Was sich ändert" compares with it when it moved on. */
-  currentRecipe: Recipe | null;
-  /** The main file's hash now; a draft read at another one is based on an older state. */
-  fileHash: string | null;
-  /** Changed outside HomeAce so that it cannot be read: saving overwrites it (review 16.12., 16). */
-  isUnreadable: boolean;
-};
-
-/** `note`: the save line's words as saving sends them; they count towards the size. */
 export function planOwnVersion(
   ref: BlueprintRef,
   recipe: Recipe,
   note: string,
+  checkFlows = false,
 ): Promise<UpdatePlan> {
-  return apiPost<UpdatePlan>({ path: "/blueprints/own/plan", body: { ...ref, recipe, note } });
+  const body = { ...ref, recipe, note, ...(checkFlows ? { checkFlows } : {}) };
+  return apiPost<UpdatePlan>({ path: "/blueprints/own/plan", body });
 }
 
 /** An automation on an older version (frozen copy), against the newest. */
@@ -324,15 +270,13 @@ export function fetchRunning(entityIds: string[]): Promise<string[]> {
 /** "Auf Version N umstellen": `unusedCopy` is a frozen copy nobody uses any more. */
 export type MovedFlow = { warnings: ValueWarning[]; unusedCopy: string | null };
 
-/** Puts an automation on an own blueprint onto a newer version, with the values for it. */
-export function moveToVersion(options: {
-  entityId: string;
-  number: number;
-  values: Raw;
-}): Promise<MovedFlow> {
+type MoveOptions = { entityId: string; number: number; values: Raw; base?: Raw };
+/** Puts an automation onto a newer version of its own blueprint; `base` as for values (Fund 65). */
+export function moveToVersion(options: MoveOptions): Promise<MovedFlow> {
+  const { entityId, base, ...body } = options;
   return apiPost<MovedFlow>({
-    path: `/blueprints/flows/${encodeURIComponent(options.entityId)}/move`,
-    body: { number: options.number, values: options.values },
+    path: `/blueprints/flows/${encodeURIComponent(entityId)}/move`,
+    body: base ? { ...body, base } : body,
   });
 }
 

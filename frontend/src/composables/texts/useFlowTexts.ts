@@ -1,6 +1,7 @@
 import { computed, type ComputedRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useTriggerIdTexts } from "@/composables/texts/useTriggerIdTexts";
 import type { OptionText } from "@/utils/flow/formatValue";
 import type { FlowTexts } from "@/utils/flow/toDisplayFlow";
 import { BEHAVIORS } from "@/utils/flow/valueEditors";
@@ -66,6 +67,8 @@ const LABEL_KEYS = [
   "before_offset",
   "value_template",
   "event_type",
+  "event_data",
+  "context",
   "state",
   "after",
   "before",
@@ -76,6 +79,8 @@ const LABEL_KEYS = [
   "thenBranch",
   "else",
   "option",
+  "optionConditions",
+  "optionActions",
   "default",
   "count",
   "while",
@@ -107,6 +112,10 @@ const LABEL_KEYS = [
   "update_type",
   "source",
   "calendar_event",
+  "enabled",
+  "whole_target",
+  "whole_data",
+  "whole_options",
 ];
 
 /** The ways to give a value with a name in `flow.variants`. */
@@ -142,6 +151,7 @@ const CHOICE_KEYS = [
 /** The texts `toDisplayFlow` needs, in the current UI language. */
 export function useFlowTexts(): ComputedRef<FlowTexts> {
   const { t, locale } = useI18n();
+  const triggerIds = useTriggerIdTexts();
 
   /** What "each", "any" … of one mode are called, and what they mean. */
   function behaviorTexts(mode: string): Record<string, OptionText> {
@@ -182,5 +192,12 @@ export function useFlowTexts(): ComputedRef<FlowTexts> {
     anyState: t("flow.anyState"),
     entity: t("flow.entity"),
     unknownEntity: t("flow.unknownEntity"),
+    threshold: {
+      one: ({ kind, value }) => t(`flow.threshold.${kind}`, { value }),
+      two: ({ kind, from, to }) => t(`flow.threshold.${kind}`, { from, to }),
+      any: t("flow.threshold.any"),
+    },
+    triggerIds,
+    matchWords: { all: t("picker.matchWords.all"), none: t("picker.matchWords.none") },
   }));
 }

@@ -354,4 +354,19 @@ describe("template helpers in the demo home: saving never overwrites a change in
     });
     expect((await state(SURPLUS))?.attributes.unit_of_measurement).toBe("W");
   });
+
+  // Session 146, list point 1: the first save reached HA, only its answer was lost
+  it("saves again when HA already holds exactly what is sent, with the old base", async () => {
+    const { service } = setup();
+    const shown = (await service.settings(SURPLUS)).settings!;
+    await service.update({ entityId: SURPLUS, settings: { unit: "kW" } });
+
+    const again = await service.update({
+      entityId: SURPLUS,
+      settings: { unit: "kW" },
+      base: { ...shown },
+    });
+
+    expect(again.settings?.unit).toBe("kW");
+  });
 });

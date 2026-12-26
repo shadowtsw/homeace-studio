@@ -1,12 +1,18 @@
 import { computed, watch, type Ref } from "vue";
 
+import { useOwnAsks } from "@/composables/blueprints/useOwnAsks";
 import { useAttributeText } from "@/composables/texts/useAttributeText";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { useStateText } from "@/composables/texts/useStateText";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import type { OwnDraft } from "@/stores/ownBlueprintStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { withMissingFields } from "@/utils/blueprints/missingFields";
+import { fixedPlacesIn } from "@/utils/blueprints/ownPlaces";
+import { ownUserCount, placesFilledElsewhere } from "@/utils/blueprints/ownUsers";
 import { markedFlow, placesIn, recipeDisplayFlow } from "@/utils/blueprints/recipeFlow";
 import { deviceDomainsIn, type ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
 
@@ -59,6 +65,8 @@ export function useFlowDisplayOptions({ domainsOf }: { domainsOf?: () => string[
       stateText,
       attributeText,
       deviceWords: editorStore.deviceWords[settings.locale],
+      // Two entities with one name: their chips carry the ID (0.17.3), in a recipe as in any flow
+      doubleNameIds: lookups.doubleNameIds,
     } satisfies Omit<ToDisplayFlowOptions, "flow"> & { entityNames: Record<string, string> };
   });
 
@@ -70,16 +78,19 @@ export function useFlowDisplayOptions({ domainsOf }: { domainsOf?: () => string[
  * ingredients (0.17 scene A2). Uses the same catalog and words as the flow of an automation.
  * `placeText`: what a place shows in a sentence while filling in or changing values (its value),
  * null for the ingredient's name. `ingredientValue`: its value, so HA's words for states are those
- * of the entity filled in (R36-5).
+ * of the entity filled in (R36-5). `draft`: an own blueprint being edited, for the fixed values it
+ * still waits for and the places its automations fill themselves (Session 109, gap 1).
  */
 export function useRecipeFlow(
   recipe: Ref<Recipe | null>,
   {
     placeText,
     ingredientValue,
+    draft,
   }: {
     placeText?: (key: string) => string | null;
     ingredientValue?: (key: string) => unknown;
+    draft?: () => OwnDraft | null | undefined;
   } = {},
 ) {
   // In the recipe a device is often an ingredient (`!input`): the marked flow has text there
@@ -87,20 +98,43 @@ export function useRecipeFlow(
     domainsOf: () => (recipe.value ? deviceDomainsIn(markedFlow(recipe.value)) : []),
   });
   const lookups = useLookupsStore();
+  // Who asks for which trigger ID in its places (Session 140): asked while a draft is edited
+  const { asks } = useOwnAsks(() => draft?.(), { isLoading: Boolean(draft) });
 
-  const displayFlow = computed(() =>
-    recipe.value
-      ? recipeDisplayFlow({
-          recipe: recipe.value,
-          ...options.value,
-          ...lookups.deviceContext,
-          placeText,
-          ingredientValue,
-        })
-      : null,
-  );
+  const displayFlow = computed(() => {
+    if (!recipe.value) return null;
+    const shown = recipeDisplayFlow({
+      recipe: recipe.value,
+      ...options.value,
+      ...lookups.deviceContext,
+      placeText,
+      ingredientValue,
+      ...ownParts(recipe.value),
+    });
+    // A fixed value still missing where the flow view has no field of its own (0.17.3)
+    const current = draft?.();
+    return current ? withMissingFields(shown, current) : shown;
+  });
+
+  /**
+   * An own blueprint: the fixed values it waits for, and the places whose own steps its automations
+   * keep as they wrote them, so a renamed ID never follows there (Session 109, gap 1): by name once
+   * the backend said who asks (Session 140), else in general.
+   */
+  function ownParts(shown: Recipe) {
+    const current = draft?.();
+    if (!current) return {};
+    const users = ownUserCount(useBlueprintsStore().allRows, current.target);
+    return {
+      missingPaths: current.missing,
+      ownStepsElsewhere: placesFilledElsewhere(shown, users),
+      ...(asks.value && { ownAsks: asks.value }),
+    };
+  }
 
   const places = computed(() => (displayFlow.value ? placesIn(displayFlow.value) : []));
 
-  return { displayFlow, catalog, places };
+  const fixedPlaces = computed(() => (displayFlow.value ? fixedPlacesIn(displayFlow.value) : []));
+
+  return { displayFlow, catalog, places, fixedPlaces };
 }

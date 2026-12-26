@@ -16,7 +16,7 @@ afterwards.
 | "Vorschau", "Ausprobieren", live edits, restore on leaving and `pagehide` | `frontend/src/composables/scenes/useScenePreview.ts` |
 | Automatic saving and "Alles rückgängig" | `frontend/src/composables/scenes/useSceneAutoSave.ts` |
 | Dropping a plain entity from the list onto the devices | `frontend/src/composables/scenes/useSceneEntityDrop.ts`, what fits: `sceneMisfit` in `utils/flow/entityBlocks.ts` |
-| Controls of one device (on/off, brightness, white tone, color, position, temperature, …) | `frontend/src/components/scenes/SceneDeviceRow.vue`; lights in `SceneLightControls.vue`, the ⋮ menu in `SceneRowMenu.vue`, shared row styles in `sceneRowLines.css`, texts in `composables/texts/useSceneTexts.ts` |
+| Controls of one device (on/off, brightness, white tone, color, position, temperature, …); its entity ID after "Jetzt: …" with "Technische Details" or when another active entity has its full name (0.17.3, `isDoubleName`, asked by `SceneEditorView`) | `frontend/src/components/scenes/SceneDeviceRow.vue`; lights in `SceneLightControls.vue`, the ⋮ menu in `SceneRowMenu.vue`, shared row styles in `sceneRowLines.css`, texts in `composables/texts/useSceneTexts.ts` |
 | HA attributes ↔ controls, light capabilities, presets, "extras" the editor cannot show | `frontend/src/utils/sceneValues/` (`controls.ts`: `readControls`, `writeControls`, `lightCaps`; `extras.ts`: `extrasOf`; `lightTones.ts`: presets and tones; `climate.ts`) |
 | API calls, `sendBeacon` restore | `frontend/src/services/scenesService.ts` |
 | Endpoints `/api/scenes` | `backend/src/scenes/scenes.controller.ts` |
@@ -83,12 +83,13 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
   survive switching tabs and entries, show the dot in the list, and the browser asks before closing.
 - **Automatic saving** ("Szenen automatisch speichern" in Settings → Bearbeiten, `settings.isSceneAutoSave`, off
   by default): saves ~1 s after the last edit, without a toast. Leaving the scene with an edit still
-  waiting saves it right away (`flush`). Edits made while a save runs stay in the draft and
-  follow. A failed automatic save falls back to the normal footer for this scene.
+  waiting saves it right away (`flush`), or right after the save that still runs, so coming back waits for
+  both (0.17.1). Edits made while a save runs stay in the draft and
+  follow, also one that goes back to the value before (`useSceneDraft.send`, 0.17.1). A failed automatic save falls back to the normal footer for this scene.
 - **Pitfall: back to a scene while it saves** (0.16.3). Saving (by hand, automatic, "Alles
-  rückgängig") and loading go through `frontend/src/stores/loadOrderStore.ts`: a load asked before a save
-  of the same scene ended can answer the values from before it and is asked again; else the editor would
-  show them and the next save write them back. HA reads scenes.yaml on every request, so it never hands
+  rückgängig") and loading go through `frontend/src/stores/loadOrderStore.ts`: a load waits for a save of
+  the same scene that runs, and asks again when one ended since it asked; else the editor would show the
+  values from before it and the next save write them back. HA reads scenes.yaml on every request, so it never hands
   out an old scene after a save (measured 11.12.). Same rule as the helper settings (helpers.md).
 - **Save guard** (0.17.0): saving (by hand, automatic, "Alles rückgängig") sends the values the editor
   shows as HA's (`saved`) along as `base`. When HA's differ, nothing is saved (`409 FLOW_CHANGED_IN_HA`,
@@ -116,6 +117,11 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
 - **"Alles rückgängig"** goes back to how the scene was before its first automatic save
   (`draftsStore.sceneUndo`), also in HA. Only while the scene stays open: StudioView forgets it when
   another entry is selected.
+  What is changed while it saves stays (0.17.3, Fund 63): it goes through `drafts.sendScene` and `showAnswer`
+  like saving by hand, shows below HA's old state and is saved next (`useSceneEditor.spec.ts`).
+- **On to the next scene while it saves** (0.17.3, Fund 67): an edit made during the automatic save waits as a
+  draft; once the save ends and the editor shows another scene, `saveKept` in `useSceneAutoSave.ts` sends it from the
+  draft, so the list loses its dot. A refusal leaves the draft (dot stays, nothing is lost).
 
 ## Recipe: support a new device kind
 

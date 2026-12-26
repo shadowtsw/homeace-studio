@@ -131,10 +131,10 @@ import type { SegmentedOption } from "@/types/segmented";
 import {
   BUILT_IN_THEMES,
   STANDARD_THEME,
-  STANDARD_TOKENS,
   type ThemeDefinition,
 } from "@/utils/themes/builtInThemes";
 import { HA_THEME_ID } from "@/utils/themes/haTheme";
+import { STANDARD_TOKENS } from "@/utils/themes/standardTokens";
 
 import ThemeActions from "./appearance/ThemeActions.vue";
 import ThemeCard from "./appearance/ThemeCard.vue";
@@ -234,7 +234,7 @@ async function checkChosenFile(event: Event): Promise<void> {
   margin: 0;
   padding: 0 16px 16px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .appearance__file {
@@ -248,7 +248,7 @@ async function checkChosenFile(event: Event): Promise<void> {
   gap: 8px;
   margin-top: 12px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--accent-soft);
 }
 
@@ -258,7 +258,7 @@ async function checkChosenFile(event: Event): Promise<void> {
 
 .appearance__draft-text {
   flex: 1 1 180px;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .appearance__actions {

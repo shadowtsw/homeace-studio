@@ -12,6 +12,7 @@ import { ApiError } from "@/services/api";
 import { saveGroup, type GroupView } from "@/services/groupHelpersService";
 import { useDetailTrailStore } from "@/stores/detailTrailStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
@@ -202,7 +203,7 @@ describe("GroupSettingsView: a member that is a group itself, opened while savin
 });
 
 describe("GroupSettingsView: back to a group while it saves (0.16.3, Session 27)", () => {
-  it("asks again when the load answered the members from before the save", async () => {
+  it("waits for the save, so HA's members from before it never show", async () => {
     useGroupDraftsStore().keepEdit({
       entityId: "light.group_a",
       saved: groupOf("light", ["light.kitchen"]).settings,
@@ -221,14 +222,13 @@ describe("GroupSettingsView: back to a group while it saves (0.16.3, Session 27)
     await flushPromises();
     answers.get("switch.group_b")?.(groupOf("switch", ["switch.fan"]));
     await flushPromises();
+    answers.clear();
     await wrapper.setProps({ entry: entryOf("light.group_a") });
     await flushPromises();
-    const oldAnswer = answers.get("light.group_a");
 
-    // The save ends, then A's load answers HA's members from before it; asked again, HA has both
+    // Nothing is asked until the save ends; then HA has both
+    expect(answers.has("light.group_a")).toBe(false);
     saves.get("light.group_a")?.(groupOf("light", ["light.kitchen", "light.hall"]));
-    await flushPromises();
-    oldAnswer?.(groupOf("light", ["light.kitchen"]));
     await flushPromises();
     answers.get("light.group_a")?.(groupOf("light", ["light.kitchen", "light.hall"]));
     await flushPromises();
@@ -278,6 +278,51 @@ describe("GroupSettingsView: changed in HA meanwhile (0.17.0, Session 27)", () =
   });
 });
 
+describe("GroupSettingsView: a saved group and what it counts as in a blueprint (0.17.3)", () => {
+  /** The group with one more member in the form, loaded and ready to save. */
+  async function editedGroup() {
+    const kitchen = groupOf("light", ["light.kitchen"]);
+    useGroupDraftsStore().keepEdit({
+      entityId: "light.group_a",
+      saved: kitchen.settings,
+      value: groupOf("light", ["light.kitchen", "light.hall"]).settings,
+      showAgain: [],
+    });
+    const { wrapper } = setUp();
+    await flushPromises();
+    answers.get("light.group_a")?.(kitchen);
+    await flushPromises();
+    const loadEntities = vi.spyOn(useLookupsStore(), "loadEntities").mockResolvedValue();
+
+    return { wrapper, loadEntities };
+  }
+
+  it("reads the entity list again once HA has the new members, not before", async () => {
+    const { wrapper, loadEntities } = await editedGroup();
+
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    // HA still has the old members: reading now would bring their classes
+    expect(loadEntities).not.toHaveBeenCalled();
+
+    saves.get("light.group_a")?.(groupOf("light", ["light.kitchen", "light.hall"]));
+    await flushPromises();
+    expect(loadEntities).toHaveBeenCalledTimes(1);
+    expect(loadEntities).toHaveBeenCalledWith(true);
+  });
+
+  it("reads nothing again for a save HA refused", async () => {
+    const { wrapper, loadEntities } = await editedGroup();
+
+    vi.mocked(saveGroup).mockRejectedValueOnce(new ApiError("GROUP_REFUSED", 400, {}));
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+
+    expect(loadEntities).not.toHaveBeenCalled();
+    expect(useToastStore().toasts).toHaveLength(1);
+  });
+});
+
 describe("GroupSettingsView: where the cards stand (0.17.0, Fund 31)", () => {
   it("Art der Gruppe and Mitglieder (the drop area) left, Verhalten right", async () => {
     const { wrapper } = setUp();
@@ -293,5 +338,54 @@ describe("GroupSettingsView: where the cards stand (0.17.0, Fund 31)", () => {
     ]);
     expect(left.find(".group-members").exists()).toBe(true);
     expect(right.findAll("h3").map((heading) => heading.text())).toEqual(["Verhalten"]);
+  });
+});
+
+describe("GroupSettingsView: edited on while saving (0.17.1, review finding 2)", () => {
+  it("members added and taken out since sending stay unsaved, on the saved group", async () => {
+    const ID = "light.group_a";
+    const hiding = (members: string[]): GroupView => ({
+      ...groupOf("light", members),
+      settings: { members, hideMembers: true, all: false },
+    });
+    const groupDrafts = useGroupDraftsStore();
+    // "light.hall" was taken out and is to show again: that is sent
+    groupDrafts.keepEdit({
+      entityId: ID,
+      saved: hiding(["light.kitchen", "light.hall", "light.desk"]).settings,
+      value: hiding(["light.kitchen", "light.desk"]).settings,
+      showAgain: ["light.hall"],
+    });
+    const { wrapper } = setUp();
+    await flushPromises();
+    answers.get(ID)?.(hiding(["light.kitchen", "light.hall", "light.desk"]));
+    await flushPromises();
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+
+    const fields = () => wrapper.findComponent(GroupFields);
+    fields().vm.$emit("add", "light.porch");
+    fields().vm.$emit("remove", "light.desk", true);
+    await flushPromises();
+    saves.get(ID)?.(hiding(["light.kitchen", "light.desk"]));
+    await flushPromises();
+
+    const newer = hiding(["light.kitchen", "light.porch"]).settings;
+    expect(fields().props("modelValue")).toEqual(newer);
+    expect(groupDrafts.edits[ID]).toMatchObject({
+      base: hiding(["light.kitchen", "light.desk"]).settings,
+      value: newer,
+      showAgain: ["light.desk"],
+    });
+    expect(wrapper.findComponent(SaveFooter).props("note")).toBeNull();
+
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    expect(vi.mocked(saveGroup)).toHaveBeenLastCalledWith({
+      entityId: ID,
+      settings: newer,
+      showAgain: ["light.desk"],
+      base: hiding(["light.kitchen", "light.desk"]).settings,
+    });
   });
 });

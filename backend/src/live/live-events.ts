@@ -5,10 +5,11 @@ import { FLOW_KIND } from "../editor/editor.model";
 import { EVENT_PREFIX, eventTypeIn, eventValuesOf } from "../lookups/event-values";
 
 export const STATE_CHANGED_EVENT = "state_changed";
+const ENTITY_REGISTRY_EVENT = "entity_registry_updated";
 
 /** Registry changes always matter: names, icons, areas, labels and categories come from there. */
 export const REGISTRY_EVENTS: readonly string[] = [
-  "entity_registry_updated",
+  ENTITY_REGISTRY_EVENT,
   "category_registry_updated",
   "label_registry_updated",
   "area_registry_updated",
@@ -82,6 +83,42 @@ export function runEntityOf(event: HaEvent): string | null {
     (key) => oldState.attributes?.[key] !== newState.attributes?.[key],
   );
   return hasRunChanged ? entityId : null;
+}
+
+/** What decides the classes of a group: the members HA lists at it, and the class of a member. */
+const GROUP_CLASS_ATTRIBUTES = ["entity_id", "device_class"] as const;
+
+/** The same value, or the same list in the same order (HA sends a fresh list with every event). */
+function isSameAttribute(first: unknown, second: unknown): boolean {
+  if (!Array.isArray(first) || !Array.isArray(second)) return first === second;
+
+  return first.length === second.length && first.every((item, index) => item === second[index]);
+}
+
+/**
+ * Whether an HA event can change what a group counts as in a blueprint (the device classes of its
+ * members, `groupClassesOf`), whatever the domain:
+ *
+ * - the entity registry changed (a member deleted, disabled, or shown as another class),
+ * - an entity got a state or lost it (HA runs it or no longer),
+ * - the members HA lists at an entity changed (other members; none while the group is unavailable
+ *   or reloads after its settings were saved),
+ * - the device class of an entity changed.
+ *
+ * A new value alone (a motion sensor or its group turning on) never counts: nobody reads every
+ * state again for that.
+ */
+export function changesGroupClasses(event: HaEvent): boolean {
+  if (event.event_type === ENTITY_REGISTRY_EVENT) return true;
+  if (event.event_type !== STATE_CHANGED_EVENT) return false;
+
+  const oldState = stateObjectOf(event.data.old_state);
+  const newState = stateObjectOf(event.data.new_state);
+  if (!oldState || !newState) return true;
+
+  return GROUP_CLASS_ATTRIBUTES.some(
+    (key) => !isSameAttribute(oldState.attributes?.[key], newState.attributes?.[key]),
+  );
 }
 
 /** Longest state HA keeps; longer text from a broken integration is cut. */

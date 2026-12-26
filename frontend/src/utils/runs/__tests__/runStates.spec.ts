@@ -39,6 +39,7 @@ const run = (steps: RunStep[], over: Partial<Run> = {}): Run => ({
     description: null,
     by: "trigger",
   },
+  configAtRun: "current",
   steps,
   ...over,
 });

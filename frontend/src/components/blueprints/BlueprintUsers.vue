@@ -10,7 +10,7 @@
         <span class="blueprint-users__count">{{ group.rows.length }}</span>
         <span class="blueprint-users__spacer" />
         <button
-          v-if="latest !== undefined"
+          v-if="latest !== undefined && canMoveOn"
           class="btn btn--sm"
           type="button"
           data-blueprint-move-all
@@ -47,20 +47,19 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { ENTRY_KIND_ICON } from "@/constants/entries";
+import type { OlderUser } from "@/types/versionMark";
 import { useEntriesStore } from "@/stores/entriesStore";
 import type { EntryKind } from "@/types/entry";
-
-/** HA marks an automation or script it cannot set up as unavailable. */
-const UNAVAILABLE = "unavailable";
+import { userStateKey } from "@/utils/blueprints/ownUsers";
 
 /**
  * Who uses a blueprint (0.17 scene A1, "Benutzt von"): each entry with its folder and whether it is
- * off or stands still; a click opens it, "← <blueprint>" leads back.
+ * off, disabled in HA or stands still; a click opens it, "← <blueprint>" leads back.
  */
 const props = defineProps<{
   users: string[];
   /** Own blueprints: those on an older version, with the version each runs on. */
-  older?: { entityId: string; number: number }[];
+  older?: OlderUser[];
   /** The newest version, for "Auf Version N umstellen …". */
   latest?: number;
 }>();
@@ -82,9 +81,16 @@ type UserRow = {
   isStill: boolean;
 };
 
-const olderOf = computed(
-  () => new Map((props.older ?? []).map((item) => [item.entityId, item.number])),
-);
+const olderOf = computed(() => new Map((props.older ?? []).map((item) => [item.entityId, item])));
+
+/**
+ * "Version 6", or "Version 6 · andere Installation" on another app's copy (Fund 118): its number is
+ * that app's, so it is not simply older than this blueprint's newest.
+ */
+function versionText({ number, isForeign }: OlderUser): string[] {
+  const version = t("blueprints.versions.number", { number });
+  return isForeign ? [version, t("blueprints.versions.otherInstallation")] : [version];
+}
 
 const rows = computed<UserRow[]>(() => {
   const byId = new Map(entriesStore.entries.map((entry) => [entry.entityId, entry]));
@@ -94,15 +100,14 @@ const rows = computed<UserRow[]>(() => {
       const kind: EntryKind = entityId.startsWith("script.") ? "script" : "automation";
       if (!entry) return { entityId, name: entityId, kind, sub: "", isStill: false };
 
-      const version = olderOf.value.get(entityId);
+      const older = olderOf.value.get(entityId);
       const folder = [
         entry.categoryPath ?? t("blueprints.users.noFolder"),
-        ...(version !== undefined ? [t("blueprints.versions.number", { number: version })] : []),
+        ...(older ? versionText(older) : []),
       ].join(" · ");
-      const isStill = entry.state === UNAVAILABLE;
-      let state = "";
-      if (isStill) state = t("blueprints.users.still");
-      else if (entry.state === "off") state = t("blueprints.users.off");
+      const key = userStateKey(entry);
+      const isStill = key === "blueprints.users.still";
+      const state = key ? t(key) : "";
       return {
         entityId,
         name: entry.name,
@@ -113,6 +118,16 @@ const rows = computed<UserRow[]>(() => {
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 });
+
+/**
+ * Someone on an older version that this app knows: only they can move on. Another app's copy
+ * (Fund 118) has no history here, and a copy of the newest number (a rest, or another app's taken
+ * for this app's until the next save) is no older version: for them "Auf Version N umstellen …"
+ * would lead nowhere.
+ */
+const canMoveOn = computed(() =>
+  (props.older ?? []).some((item) => item.isForeign !== true && item.number < (props.latest ?? 0)),
+);
 
 /** On the newest first, then "Auf älteren Versionen"; groups without rows left out. */
 const groups = computed(() =>
@@ -139,7 +154,7 @@ const groups = computed(() =>
 
 .blueprint-users__count {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .blueprint-users__spacer {
@@ -179,7 +194,7 @@ const groups = computed(() =>
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .blueprint-users__main {
@@ -191,7 +206,7 @@ const groups = computed(() =>
 
 .blueprint-users__main small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .blueprint-users__main .blueprint-users__sub--err {
@@ -208,7 +223,7 @@ const groups = computed(() =>
   .blueprint-users__icon {
     width: 26px;
     height: 26px;
-    font-size: 16px;
+    font-size: var(--font-size-16);
   }
 
   .blueprint-users__main {

@@ -16,12 +16,16 @@ import { useToastStore } from "@/stores/toastStore";
 /** The real service module, for the types of its mocks. */
 type Service = typeof import("@/services/blueprintsService");
 
-vi.mock("@/services/blueprintsService", async (original) => ({
-  ...(await original<Service>()),
-  deleteBlueprint: vi.fn<Service["deleteBlueprint"]>(),
-  fetchBlueprints: vi.fn<Service["fetchBlueprints"]>(),
-  fetchBlueprint: vi.fn<Service["fetchBlueprint"]>(),
-}));
+vi.mock("@/services/blueprintsService", async (original) => {
+  const actual = await original<Service>();
+
+  return {
+    ...actual,
+    deleteBlueprint: vi.fn<Service["deleteBlueprint"]>(),
+    fetchBlueprints: vi.fn<Service["fetchBlueprints"]>(),
+    fetchBlueprint: vi.fn<Service["fetchBlueprint"]>(),
+  };
+});
 vi.mock("@/stores/checkupStore", () => ({
   useCheckupStore: () => ({ load: () => Promise.resolve() }),
 }));

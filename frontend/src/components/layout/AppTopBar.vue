@@ -122,14 +122,14 @@ const statusText = computed(() => {
   border-radius: 8px;
   background: var(--fg);
   color: var(--bg);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .app-top-bar__name {
   /* May shorten ("HomeAce St…") before anything else is pushed out of the bar. */
   overflow: hidden;
   min-width: 0;
-  font: 700 19px/1 var(--font-display);
+  font: 700 var(--font-size-19)/1 var(--font-display);
   letter-spacing: -0.01em;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -138,7 +138,7 @@ const statusText = computed(() => {
 .app-top-bar__tagline {
   overflow: hidden;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -153,7 +153,7 @@ const statusText = computed(() => {
   border: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   white-space: nowrap;
 }
 

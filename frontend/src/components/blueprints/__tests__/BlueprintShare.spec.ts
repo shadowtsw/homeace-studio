@@ -23,19 +23,27 @@ import { downloadText } from "@/utils/downloadText";
 
 import BlueprintShare from "../BlueprintShare.vue";
 
-vi.mock("@/services/blueprintsService", async (original) => ({
-  ...(await original<object>()),
-  checkBlueprintText: vi.fn<typeof checkBlueprintText>(),
-  fetchBlueprint: vi.fn<typeof fetchBlueprint>(),
-}));
+vi.mock("@/services/blueprintsService", async (original) => {
+  const actual = await original<object>();
+
+  return {
+    ...actual,
+    checkBlueprintText: vi.fn<typeof checkBlueprintText>(),
+    fetchBlueprint: vi.fn<typeof fetchBlueprint>(),
+  };
+});
 vi.mock("@/utils/downloadText", () => ({ downloadText: vi.fn<typeof downloadText>() }));
 // The flow view's step names: none needed here, and no network in tests
-vi.mock("@/services/editorService", async (original) => ({
-  ...(await original<object>()),
-  fetchCatalog: vi
-    .fn<() => Promise<unknown>>()
-    .mockResolvedValue({ triggers: [], conditions: [], actions: [] }),
-}));
+vi.mock("@/services/editorService", async (original) => {
+  const actual = await original<object>();
+
+  return {
+    ...actual,
+    fetchCatalog: vi
+      .fn<() => Promise<unknown>>()
+      .mockResolvedValue({ triggers: [], conditions: [], actions: [] }),
+  };
+});
 
 /** The editor as a plain block: these tests are about the page, not about CodeMirror. */
 const selectAll = vi.fn<() => void>();

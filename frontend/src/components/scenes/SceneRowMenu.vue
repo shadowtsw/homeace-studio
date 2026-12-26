@@ -65,11 +65,11 @@ function pick(action: "take" | "remove"): void {
   position: absolute;
   right: 0;
   top: calc(100% + 4px);
-  z-index: 20;
+  z-index: var(--layer-20);
   display: grid;
   min-width: 250px;
   padding: 6px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--line-strong);
   background: var(--surface);
   box-shadow: var(--shadow);
@@ -81,10 +81,10 @@ function pick(action: "take" | "remove"): void {
   gap: 8px;
   padding: 8px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--fg);
-  font: 500 13px var(--font-body);
+  font: 500 var(--font-size-13) var(--font-body);
   text-align: left;
   cursor: pointer;
 }
@@ -101,7 +101,7 @@ function pick(action: "take" | "remove"): void {
 .scene-row__popup small {
   display: block;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
 }
 
 .scene-row__popup .is-danger {

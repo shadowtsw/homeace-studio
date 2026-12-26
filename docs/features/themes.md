@@ -30,9 +30,23 @@ section): the brightness for this device and the theme for the user. The layout 
 - **Kinds of entries** in lists and filters: automation follows "Wenn", helper follows "Und nur wenn"
   (as before). Script (purple) and scene (pink) keep Standard's colour of the version; their soft
   backgrounds are mixed onto the theme's surface.
+- **Blueprints** have a pair like a kind (0.17.3, owner 22.12.): `--kind-blueprint` /
+  `--kind-blueprint-soft`, class `.kind-blueprint` (`styles/base.css`), a green of its own (Standard:
+  light `#34691a` on `#e4f1da`, dark `#9ccf6b` on `#1f2e14`). **It works like script and scene**
+  (owner 23.12.): the green is none of a theme's seven colours, so every derived theme takes
+  Standard's of the version (`SHARED_COLORS`) and mixes its soft ground onto its own surface. The
+  ready-made themes, own themes and "Wie mein HA" go the same way; a copy of Fjord looks like Fjord,
+  and the chip is never the green of "in Ordnung" beside it. Text stands on the soft ground (the
+  chip "Aus Blueprint: …"): it reaches 4.5 : 1 in every ready-made theme and with HA's own colours
+  (5.2 to 8.3 : 1, test), and the pair has a floor of its own (below). On an odd surface (a mid
+  grey) the soft ground would swallow the colour, so it stays the plain surface there. A file may
+  set both as fine-tuned values. Where it is used: [../ui/detail.md](../ui/detail.md),
+  [blueprints.md](blueprints.md).
 - **Floor** (`MIN_CONTRAST` = 2 : 1): checked on the end result for text on background and surface, quiet
   text, accent, text on accent buttons, the flow, kind and state colours on the surface, the label text
-  on each flow colour (`FLOOR_PAIRS`). Derived colours below it are moved in lightness (`ensureContrast`), so every theme stays
+  on each flow colour, the blueprint colour on its soft ground (`FLOOR_PAIRS`; a file that sets
+  both to the same grey keeps the colour, its ground is dropped and named in the check report).
+  Derived colours below it are moved in lightness (`ensureContrast`), so every theme stays
   readable, the settings window included. The ready-made themes reach at least 4.5 : 1 for text (test).
 - **Hover of clickable rows** (`--hover`, owner 05.12.: „der hover marker ist etwas unscheinbar“): the
   theme's text as `rgba(…)`, see-through, so one value works on every ground. `hoverOf` picks the share
@@ -89,6 +103,12 @@ the **check report**, and only "Übernehmen" keeps the theme and puts it on.
   invalid one replaced, names as plain text (no HTML, no invisible or direction characters, at most
   40), fine-tuned values only for known colour tokens. A new object is built from what passed; the
   original text never reaches the app. A missing dark version is derived (`deriveDarkColors`).
+- **The token list is the allow-list** (`THEME_TOKENS`, `FINE_TOKENS` without scrim, shadow and
+  hover): a new token is a new name a file from a forum may set, as `#rrggbb` only. The format does
+  not change for it (`THEME_FILE_VERSION` stays 1, 0.17.3: `--kind-blueprint` and `-soft`): a file
+  without the name stays valid as it is, and an older app names and drops a name it does not know
+  yet (`fineTokenDropped`). `core/themes/__tests__/checkTheme.spec.ts` writes the allowed names out,
+  so the list cannot grow as a side effect.
 - **Report**: codes from the check plus what the floor will do (`floorFindings`): text it makes
   readable, fine-tuned values it drops. Texts in `settings.appearance.report.<code>`.
 - Pasted text comes from a text field; the app never reads the clipboard by itself.
@@ -177,8 +197,9 @@ A ready-made card after Kontrast: HomeAce in the colours HA shows right now (`ut
 | Check of a theme from outside, report codes | `core/themes/checkTheme.ts` |
 | Dark version from a light one | `core/themes/deriveDark.ts` |
 | Own themes: ids, unique names, reading stored lists | `core/themes/ownThemes.ts` |
-| Derivation, floor, fine-tuned values | `frontend/src/utils/themes/tokens.ts` |
-| Standard's exact values, the ready-made themes, version of a theme | `frontend/src/utils/themes/builtInThemes.ts` |
+| Derivation, floor, fine-tuned values | `frontend/src/utils/themes/tokens.ts`; the hover of rows (`hoverOf`) in `hover.ts` |
+| Standard's exact values | `frontend/src/utils/themes/standardTokens.ts` |
+| The ready-made themes, version of a theme, every token of a theme (`themeTokens`) | `frontend/src/utils/themes/builtInThemes.ts` |
 | Gate (Web Worker, size, time limit), what the floor will do | `frontend/src/utils/themes/themeGate.ts`, `themeCheck.worker.ts`, `floorReport.ts` |
 | Chosen theme, brightness, applying, escape hatch | `frontend/src/stores/themeStore.ts` |
 | "Wie mein HA": reading HA's colours, colour parser | `frontend/src/utils/themes/haTheme.ts` |

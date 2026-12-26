@@ -23,6 +23,6 @@ import { ScenesService } from "./scenes.service";
     { provide: SCENE_CLOCK, useValue: () => Date.now() },
   ],
   // Duplicating a scene reads its config and creates the copy the same way.
-  exports: [ScenesService, SceneCreateService],
+  exports: [ScenesService, SceneCreateService, SCENE_REPOSITORY],
 })
 export class ScenesModule {}

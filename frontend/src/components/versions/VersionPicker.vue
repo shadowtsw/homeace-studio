@@ -83,10 +83,10 @@ function step(direction: -1 | 1): void {
   min-height: 40px;
   margin-bottom: 10px;
   padding: 4px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .version-picker__chips {
@@ -106,7 +106,7 @@ function step(direction: -1 | 1): void {
   border-radius: 999px;
   background: var(--surface);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;

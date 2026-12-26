@@ -91,14 +91,14 @@ const emit = defineEmits<{ select: [] }>();
 
 .theme-card__name {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .theme-card__note {
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   line-height: 1.3;
 }
 

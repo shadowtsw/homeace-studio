@@ -7,7 +7,7 @@ import {
   type ScheduleData,
 } from "@/core/schedules/scheduleFormat";
 import { shownTime } from "@/core/schedules/scheduleTime";
-import type { ScheduleEditorProblem } from "@/composables/schedules/useScheduleEditor";
+import type { ScheduleEditorProblem } from "@/types/schedules";
 import { formatNumber } from "@/utils/formatNumber";
 
 /** vue-i18n's `t` as the texts here need it. */

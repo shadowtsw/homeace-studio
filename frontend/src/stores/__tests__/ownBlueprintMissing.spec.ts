@@ -190,3 +190,130 @@ describe("a fixed value still missing stays missing (review 16.12., finding 2)",
     expect(draft.missing).toEqual([]);
   });
 });
+
+describe("a branch taken out takes its missing values along (0.17.0, Fund 39)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  /** The lamp step of `saved()` in "Sonst" of an "Auswählen" or in its second option. */
+  const inChoose = (where: "default" | "option"): Recipe => {
+    const recipe = saved();
+    const [wait, lamp] = recipe.flow.actions as unknown[];
+    const first = { conditions: [], sequence: [wait] };
+    recipe.flow.actions = [
+      where === "default"
+        ? { choose: [first], default: [lamp] }
+        : { choose: [first, { conditions: [], sequence: [lamp] }] },
+    ];
+    return recipe;
+  };
+
+  it("„Sonst“ removed: its step's missing value is no longer missing, saving is free", () => {
+    const own = useOwnBlueprintStore();
+    const draft = own.draftFor(target, inChoose("default"));
+    own.setMode(draft, { key: "helligkeit" }, PLACE_MODE.fixed);
+    expect(draft.missing).toEqual(["actions.0.default.0.data.brightness_pct"]);
+
+    own.changeFlow(draft, { type: "set", path: ["actions", 0, "default"], value: undefined });
+
+    expect(draft.missing).toEqual([]);
+    expect(JSON.stringify(draft.recipe.flow)).not.toContain("default");
+  });
+
+  it("an option removed: the same", () => {
+    const own = useOwnBlueprintStore();
+    const draft = own.draftFor(target, inChoose("option"));
+    own.setMode(draft, { key: "helligkeit" }, PLACE_MODE.fixed);
+    expect(draft.missing).toEqual(["actions.0.choose.1.sequence.0.data.brightness_pct"]);
+
+    own.changeFlow(draft, { type: "remove", listPath: ["actions", 0, "choose"], index: 1 });
+
+    expect(draft.missing).toEqual([]);
+  });
+
+  it("a value cleared stays missing: only what stood inside a removed part goes", () => {
+    const { own, draft } = fixedWithoutValue();
+
+    own.changeFlow(draft, {
+      type: "set",
+      path: ["actions", 1, "data", "brightness_pct"],
+      value: undefined,
+    });
+
+    expect(draft.missing).toEqual(["actions.1.data.brightness_pct"]);
+  });
+});
+
+describe("an ingredient for `enabled` made fixed (0.17.0, review of Session 110, finding 4)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const withParty = (): Recipe => ({
+    ...saved(),
+    ingredients: [
+      {
+        key: "party",
+        name: "Party",
+        description: "",
+        selector: { kind: "boolean", options: {} },
+        field: FIELD_KIND.boolean,
+        role: INGREDIENT_ROLE.optional,
+        section: null,
+        default: true,
+      },
+    ],
+    flow: {
+      ...saved().flow,
+      actions: [{ delay: "00:00:05" }, { delay: "00:00:06", enabled: inputRef("party") }],
+    },
+  });
+
+  // Nothing in the flow could ask for the value: the save stayed locked unseen (Session 111, finding 3)
+  it("without a value the step is on, and nothing is missing", () => {
+    const own = useOwnBlueprintStore();
+    const recipe = withParty();
+    const [party] = recipe.ingredients;
+    if (!party) throw new Error("no ingredient");
+    const required = { ...party, role: INGREDIENT_ROLE.required, default: undefined };
+    const draft = own.draftFor(target, { ...recipe, ingredients: [required] });
+
+    own.setMode(draft, { key: "party" }, PLACE_MODE.fixed);
+
+    expect(valueAt(draft.recipe.flow, "actions.1.enabled")).toBe(true);
+    expect(draft.missing).toEqual([]);
+  });
+
+  // A field an action calls `enabled` has a chip that asks for it (Session 114, finding 1)
+  it("a field of that name still waits for its value", () => {
+    const own = useOwnBlueprintStore();
+    const recipe = withParty();
+    const [party] = recipe.ingredients;
+    if (!party) throw new Error("no ingredient");
+    const required = { ...party, role: INGREDIENT_ROLE.required, default: undefined };
+    const actions = [{ action: "script.party", data: { enabled: inputRef("party") } }];
+    const flow = { ...recipe.flow, actions };
+    const draft = own.draftFor(target, { ...recipe, flow, ingredients: [required] });
+
+    own.setMode(draft, { key: "party" }, PLACE_MODE.fixed);
+
+    expect(valueAt(draft.recipe.flow, "actions.0.data.enabled")).toBeNull();
+    expect(draft.missing).toEqual(["actions.0.data.enabled"]);
+  });
+
+  it("„Deaktivieren“ switches the step off, and moving it does not lose that", () => {
+    const own = useOwnBlueprintStore();
+    const draft = own.draftFor(target, withParty());
+    own.setMode(draft, { key: "party" }, PLACE_MODE.fixed);
+    expect(valueAt(draft.recipe.flow, "actions.1.enabled")).toBe(true);
+
+    own.changeFlow(draft, { type: "toggle", listPath: ["actions"], index: 1 });
+    expect(valueAt(draft.recipe.flow, "actions.1.enabled")).toBe(false);
+
+    own.changeFlow(draft, { type: "move", listPath: ["actions"], from: 1, to: 0 });
+    expect(draft.recipe.flow.actions).toEqual([
+      { delay: "00:00:06", enabled: false },
+      { delay: "00:00:05" },
+    ]);
+  });
+});

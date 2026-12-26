@@ -5,11 +5,14 @@ import {
   type KnownEntities,
 } from "@/utils/templates/formulaPatterns";
 
+import { mapQuietChips, quietChipsOf } from "./quietChips";
 import { isTemplate } from "./valueEditors";
 
 /** The formula a chip shows: its value when it edits a template, else its text when that is one. */
 function formulaOf(chip: BlockChip): string | null {
-  if (chip.kind === "entity") return null;
+  // A cut chip holds many values (the data of an event): a formula among them is one of them, and
+  // the formula's one line would hide the rest
+  if (chip.kind === "entity" || chip.isCut) return null;
 
   const value = chip.edit?.value;
   if (chip.edit?.editor.type === "template" && typeof value === "string") {
@@ -22,10 +25,17 @@ type LookOptions = {
   /** What HA has; null while the entity list is not loaded (then nothing turns red). */
   known: KnownEntities | null;
   names: Readonly<Record<string, string>>;
+  /** Entities whose full name another one has too: a pattern that names one carries its ID. */
+  doubleNameIds?: ReadonlySet<string>;
 };
 
 /** How the chip of a formula reads. */
-export function formulaLookOf({ text, known, names }: LookOptions & { text: string }): FormulaLook {
+export function formulaLookOf({
+  text,
+  known,
+  names,
+  doubleNameIds,
+}: LookOptions & { text: string }): FormulaLook {
   const hasUnknown = known !== null && unknownEntityIdsIn({ text, known }).length > 0;
   const pattern = readFormula(text);
 
@@ -33,7 +43,8 @@ export function formulaLookOf({ text, known, names }: LookOptions & { text: stri
 
   const name = names[pattern.entityId] ?? pattern.entityId;
   const kind = pattern.kind === "value" ? "value" : pattern.state;
-  return { kind, name, hasUnknown };
+  const sameName = doubleNameIds?.has(pattern.entityId) ? { sameNameId: pattern.entityId } : {};
+  return { kind, name, hasUnknown, ...sameName };
 }
 
 function markChip({ chip, ...options }: LookOptions & { chip: BlockChip }): BlockChip {
@@ -45,6 +56,7 @@ function markBlock({ block, ...options }: LookOptions & { block: DisplayBlock })
   return {
     ...block,
     chips: block.chips.map((chip) => markChip({ chip, ...options })),
+    ...mapQuietChips(block, (chip) => markChip({ chip, ...options })),
     branches: block.branches.map((branch) => ({
       ...branch,
       blocks: branch.blocks.map((inner) => markBlock({ block: inner, ...options })),
@@ -54,7 +66,7 @@ function markBlock({ block, ...options }: LookOptions & { block: DisplayBlock })
 
 function blockHasFormula(block: DisplayBlock): boolean {
   return (
-    block.chips.some((chip) => chip.formulaLook !== undefined) ||
+    [...block.chips, ...quietChipsOf(block)].some((chip) => chip.formulaLook !== undefined) ||
     block.branches.some((branch) => branch.blocks.some(blockHasFormula))
   );
 }

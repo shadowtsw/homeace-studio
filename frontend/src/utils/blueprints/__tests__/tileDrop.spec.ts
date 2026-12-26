@@ -100,6 +100,38 @@ describe("tileDropFor", () => {
     expect(drop(note, entity("light.a"))).toEqual({ refusal: "noThing" });
   });
 
+  it("lets the marked tile take what does not fit the filter, like a click does (Fund 44)", () => {
+    const marked = (item: Ingredient, dragged: TileDragged, value?: unknown) =>
+      tileDropFor({ ingredient: item, recipe, value, home, dragged, isMarked: true });
+    expect(marked(motion, entity("binary_sensor.door"))).toEqual({
+      kind: "insert",
+      value: "binary_sensor.door",
+      isMisfit: true,
+    });
+    expect(marked(motion, entity("binary_sensor.door"), "binary_sensor.old")).toMatchObject({
+      kind: "replace",
+      isMisfit: true,
+    });
+    expect(marked(phone, device("plug"))).toEqual({
+      kind: "insert",
+      value: "plug",
+      isMisfit: true,
+    });
+    // What fits is not called a misfit; every other tile refuses as before
+    expect(marked(motion, entity("binary_sensor.hall"))).toEqual({
+      kind: "insert",
+      value: "binary_sensor.hall",
+    });
+    expect(drop(motion, entity("binary_sensor.door"))).toEqual({ refusal: "misfit" });
+    // Unchanged for the marked tile: another kind, already in, nothing from nowhere
+    expect(marked(motion, device("pixel"))).toEqual({ refusal: "misfit" });
+    expect(marked(phone, entity("light.a"))).toEqual({ refusal: "misfit" });
+    expect(marked(motion, entity("binary_sensor.door"), "binary_sensor.door")).toEqual({
+      refusal: "taken",
+    });
+    expect(marked(motion, entity("binary_sensor.unknown"))).toEqual({ refusal: "misfit" });
+  });
+
   it("takes a device only on a device tile, and an entity never there", () => {
     expect(drop(phone, device("pixel"))).toEqual({ kind: "insert", value: "pixel" });
     expect(drop(phone, device("plug"))).toEqual({ refusal: "misfit" });
@@ -108,6 +140,57 @@ describe("tileDropFor", () => {
     expect(drop(motion, device("pixel"))).toEqual({ refusal: "misfit" });
     expect(drop(lights, device("pixel"))).toEqual({ refusal: "misfit" });
     expect(drop(bright, device("pixel"))).toEqual({ refusal: "misfit" });
+  });
+
+  describe("a group counts as what its members are (0.17.3)", () => {
+    const group = (entityId: string, memberClasses: (string | null)[] | null) => ({
+      ...sensor(entityId, null),
+      integration: "group",
+      memberClasses,
+    });
+    const withGroups: HomeFacts = {
+      ...home,
+      entities: [
+        ...home.entities,
+        group("binary_sensor.fitting_group", ["motion"]),
+        group("binary_sensor.mixed_group", ["motion", "occupancy"]),
+        group("binary_sensor.silent_group", null),
+      ],
+    };
+    const dropOf = (id: string, isMarked: boolean) =>
+      tileDropFor({
+        ingredient: motion,
+        recipe,
+        value: undefined,
+        home: withGroups,
+        dragged: entity(id),
+        isMarked,
+      });
+
+    it("a tile that is not marked takes a group whose members all fit, without „trotzdem“", () => {
+      expect(dropOf("binary_sensor.fitting_group", false)).toEqual({
+        kind: "insert",
+        value: "binary_sensor.fitting_group",
+      });
+      expect(dropOf("binary_sensor.fitting_group", true)).toEqual({
+        kind: "insert",
+        value: "binary_sensor.fitting_group",
+      });
+    });
+
+    it("a mixed group is refused there, and only the marked tile takes it anyway", () => {
+      expect(dropOf("binary_sensor.mixed_group", false)).toEqual({ refusal: "misfit" });
+      expect(dropOf("binary_sensor.mixed_group", true)).toEqual({
+        kind: "insert",
+        value: "binary_sensor.mixed_group",
+        isMisfit: true,
+      });
+    });
+
+    it("a group HA shows no members of is not offered: refused, the marked tile takes it anyway", () => {
+      expect(dropOf("binary_sensor.silent_group", false)).toEqual({ refusal: "misfit" });
+      expect(dropOf("binary_sensor.silent_group", true)).toMatchObject({ isMisfit: true });
+    });
   });
 
   it("puts a helper into a value tile the way a click in the list does", () => {

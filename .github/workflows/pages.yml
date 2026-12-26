@@ -1,0 +1,165 @@
+# The tutorial site on GitHub Pages (docs/features/tutorial-site.md).
+#
+# Starts on its own after a Stable release: when "Build app images" finished a run of a push to main
+# successfully. That run creates the GitHub release with github.token, and GitHub starts no workflow
+# from such an event, so `on: release` would never fire. Job 1 (scripts/pages-version.mjs) decides:
+# a run that was no release ends quietly, and so does a release before 0.17.0; from 0.17.0 on the
+# version's Stable GitHub release must exist, or the run is red. Job 2 checks out the tag of that
+# version, starts its demo image, films every clip fresh (scripts/recordings.mjs --site), checks that
+# every clip has its files and builds the site, without any right to publish. Job 3 publishes what
+# job 2 built and holds only the Pages rights. If one clip fails, nothing is published. The clips
+# never go into git, and nothing from the other run (no artifact, no code of a pull request) is used.
+#
+# The way out when a run is red, in this order (docs/setup.md → Releases says the same):
+# 1. "Re-run failed jobs" on that run: same event, same version. Only on the newest run of this
+#    workflow: an older one can put an older site over a newer one.
+# 2. Actions → "Tutorial site" → Run workflow on the tag v<version>, with that version (e.g. 0.17.0).
+# 3. On main only after a repair of this file since the release: a run on the tag uses the tag's
+#    pages.yml. The github-pages environment refuses other refs. Such a repair never switches off
+#    Chrome's sandbox (--no-sandbox) without asking the owner first: that removes a protection.
+# There is no way out before this file is on main: GitHub runs it from the default branch only.
+#
+# "Build app images" is the key below: renaming that workflow silently stops the site.
+
+name: Tutorial site
+
+on:
+  workflow_run:
+    workflows: ["Build app images"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Stable version to film and publish, e.g. 0.17.0"
+        required: true
+
+permissions: {}
+
+# No concurrency for the whole workflow: every finished "Build app images" run on a branch named main
+# starts this one, a fork's too, and as a member of a group such a run would cancel a waiting real
+# one. Only build and publish have a group, and a skipped job joins none. Two groups, so a run's
+# publish never cancels the next run's waiting build.
+
+jobs:
+  decide:
+    name: Which version, if any
+    # A first guard before a runner starts; scripts/pages-version.mjs checks all of it again (tested).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      publish: ${{ steps.decide.outputs.publish }}
+      version: ${{ steps.decide.outputs.version }}
+    steps:
+      # The script of the default branch (workflow_run) or of the ref started by hand.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/pages-version.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: node scripts/pages-version.mjs
+
+  build:
+    name: Film the clips and build the site
+    needs: decide
+    if: needs.decide.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: pages-build
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    env:
+      # X.Y.Z from 0.17.0 on, checked by scripts/pages-version.mjs
+      VERSION: ${{ needs.decide.outputs.version }}
+      DEMO_URL: http://localhost:3100/
+    steps:
+      # The released commit itself, so clips, pages and app belong to one version.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/v${{ needs.decide.outputs.version }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      # Every clip has a script and every italic word is a text of the app.
+      - run: node scripts/check-site.mjs
+
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Start the demo of this version
+        run: |
+          docker run -d --name demo -p 3100:8099 -e HOMEACE_DEMO=true \
+            "ghcr.io/shadowtsw/homeace-studio-amd64:${VERSION}"
+
+      # The demo keeps what a clip changes, so it starts fresh before every clip.
+      - name: Film the clips
+        run: |
+          wait_for_demo() {
+            for _ in $(seq 1 60); do
+              curl -fsS "$DEMO_URL" > /dev/null 2>&1 && return 0
+              sleep 1
+            done
+            echo "::error::The demo did not answer"; docker logs demo; return 1
+          }
+          # A failure inside $( … ) does not stop bash -e: an empty list must not pass as "no clips".
+          names="$(node scripts/recordings.mjs --list)"
+          test -n "$names" || { echo "::error::No clips to film"; exit 1; }
+          for name in $names; do
+            docker restart demo > /dev/null
+            wait_for_demo
+            node scripts/recordings.mjs --site site/public/clips --url "$DEMO_URL" --only "$name"
+          done
+
+      # Every clip on a page has its video and still, so no page goes online with an empty player.
+      - run: node scripts/check-site.mjs --clips site/public/clips
+
+      # --ignore-scripts: no install script of a site package runs here (only esbuild and fsevents
+      # have one, and the build needs neither).
+      - name: Build the site
+        working-directory: site
+        env:
+          HOMEACE_VERSION: ${{ env.VERSION }}
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site/.vitepress/dist
+
+  publish:
+    name: Publish to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: pages-publish
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

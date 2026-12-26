@@ -117,3 +117,30 @@ describe("markFormulaChips (0.17 #7)", () => {
     );
   });
 });
+
+describe("markFormulaChips: same name twice (0.17.3)", () => {
+  const flow = flowOf([
+    block([
+      formulaChip("{{ states('input_number.soll') | float }}"),
+      formulaChip("{{ is_state('binary_sensor.fenster', 'off') }}"),
+    ]),
+  ]);
+
+  it("gives a pattern the ID of its entity when another one has the same name", () => {
+    const doubleNameIds = new Set(["input_number.soll", "input_number.soll_2"]);
+
+    expect(looksOf(markFormulaChips({ flow, known, names, doubleNameIds }))).toEqual([
+      { kind: "value", name: "Solltemperatur", hasUnknown: false, sameNameId: "input_number.soll" },
+      { kind: "off", name: "Fenster", hasUnknown: false },
+    ]);
+  });
+
+  it("leaves every look as it was without such names", () => {
+    const plain = looksOf(markFormulaChips({ flow, known, names }));
+
+    expect(looksOf(markFormulaChips({ flow, known, names, doubleNameIds: new Set() }))).toEqual(
+      plain,
+    );
+    expect(plain.every((look) => look && !("sameNameId" in look))).toBe(true);
+  });
+});

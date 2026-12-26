@@ -89,3 +89,37 @@ export async function updateEntryExtras({
 }: UpdateEntryExtrasOptions): Promise<void> {
   await apiSend<null>({ method: "PATCH", path: `${entryPath(entityId)}/extras`, body: extras });
 }
+
+/**
+ * The name in the entry's own file (backend `nameInFileState`, the one place that decides it):
+ * `differs` offers "Angleichen"; `kept` with `reason` where HA does not let HomeAce write it.
+ */
+export type NameInFileState = {
+  status: "same" | "differs" | "kept" | "none";
+  alias: string | null;
+  reason: "outside" | "number" | "yaml" | null;
+};
+
+export function fetchNameInFile(entityId: string): Promise<NameInFileState> {
+  return apiFetch<NameInFileState>({ path: `${entryPath(entityId)}/name-in-file` });
+}
+
+/** A row as the page showed it: nothing is written when HA or the file says something else now. */
+export type AlignItem = { entityId: string; name: string; alias: string };
+
+/** `noVersion`: the state before could not be kept as a version, so nothing was written. */
+export type AlignOutcome =
+  "written" | "same" | "changed" | "kept" | "noVersion" | "failed" | "notTried";
+
+export type AlignResult = { entityId: string; result: AlignOutcome };
+
+/** A row as the server answers it; `later`: its request ran out of time, the row is sent again. */
+export type AlignAnswer = { entityId: string; result: AlignOutcome | "later" };
+
+/**
+ * Writes each entry's name into its file, one after the other (backend `AlignNamesService`). On
+ * a slow Home Assistant the server stops starting rows after about 20 s and answers the rest `later`.
+ */
+export function alignNames(items: AlignItem[]): Promise<AlignAnswer[]> {
+  return apiPost<AlignAnswer[]>({ path: "/entries/align-names", body: { items } });
+}

@@ -53,6 +53,13 @@ function codeParts(template: string): string[] {
   return [...template.matchAll(JINJA_PART)].map((match) => match[1] ?? match[2] ?? "");
 }
 
+/** The code parts with every text blanked out (same length): a name in quotes is no name. */
+export function codeWithoutStrings(template: string): string[] {
+  return codeParts(template).map((code) =>
+    code.replace(STRING_LITERAL, (literal) => " ".repeat(literal.length)),
+  );
+}
+
 /**
  * The names a template reads as variables: not inside strings, not after a dot (attributes), not
  * after `|` (filters), not called as a function, not Jinja's own words.

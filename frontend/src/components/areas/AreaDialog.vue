@@ -99,6 +99,9 @@ const { t } = useI18n();
 const nameInput = useTemplateRef("nameInput");
 
 const name = ref(props.area?.name ?? "");
+// Checked against the areas the user saw when the dialog opened, not against its own result:
+// while a new area is saved it is already in `areas` and would flash "taken".
+const areasAtOpen = [...props.areas];
 const icon = ref(props.area?.icon ?? DEFAULT_AREA_ICON);
 /** Once the user picked an icon, typing no longer changes it. */
 const isIconPicked = ref(props.area !== null);
@@ -117,7 +120,7 @@ onMounted(() => nameInput.value?.focus());
 
 const isTaken = computed(() => {
   const wanted = name.value.trim().toLocaleLowerCase();
-  return props.areas.some(
+  return areasAtOpen.some(
     (area) => area.areaId !== props.area?.areaId && area.name.toLocaleLowerCase() === wanted,
   );
 });
@@ -164,16 +167,16 @@ function submit(): void {
   gap: 3px;
   padding: 8px 4px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--muted);
   cursor: pointer;
   font: inherit;
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
 }
 
 .area-dialog__icons button .mdi {
-  font-size: 20px;
+  font-size: var(--font-size-20);
 }
 
 .area-dialog__icons button:hover {

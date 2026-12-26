@@ -14,6 +14,13 @@ export const MESSAGE_ID = {
   internalError: "INTERNAL_ERROR",
   haTimeout: "HA_TIMEOUT",
   /**
+   * HA could not be reached or hung up before answering (503; HaUnreachableError, Fund 85 c), on a
+   * route that is no save place: "… Bitte noch einmal versuchen."
+   */
+  haUnreachable: "HA_UNREACHABLE",
+  /** The same under a route marked `@SavePlace()`: "… Bitte noch einmal speichern." (503). */
+  haUnreachableSaving: "HA_UNREACHABLE_SAVING",
+  /**
    * HA's answer to reading one automation or script was larger than the app reads (502, params
    * `maxMb`; HA_FLOW_ANSWER_MAX_BYTES): the text says to edit it in HA.
    */
@@ -42,8 +49,14 @@ export const MESSAGE_ID = {
   entryNotInRegistry: "ENTRY_NOT_IN_REGISTRY",
   entryMoved: "ENTRY_MOVED",
   entryUpdated: "ENTRY_UPDATED",
+  /** "Angleichen": the names in the files were written; data lists each entry (0.17.3). */
+  entryNamesAligned: "ENTRY_NAMES_ALIGNED",
   entryActionDone: "ENTRY_ACTION_DONE",
   entryActionUnsupported: "ENTRY_ACTION_UNSUPPORTED",
+  /** HA refused to start it: it runs, and its mode takes no other run (409, params `name`). */
+  entryAlreadyRunning: "ENTRY_ALREADY_RUNNING",
+  /** HA started nothing, e.g. because it could not load the automation (409, params `name`). */
+  entryNotStarted: "ENTRY_NOT_STARTED",
   entryExtrasSaved: "ENTRY_EXTRAS_SAVED",
   entryRenamed: "ENTRY_RENAMED",
   entryDuplicated: "ENTRY_DUPLICATED",
@@ -144,6 +157,8 @@ export const MESSAGE_ID = {
   flowSaved: "FLOW_SAVED",
   flowNotEditable: "FLOW_NOT_EDITABLE",
   flowGone: "FLOW_GONE",
+  /** Disabled in HA and in no file HA hands out: HomeAce cannot read it while it is disabled. */
+  flowDisabledElsewhere: "FLOW_DISABLED_ELSEWHERE",
   /** Also for scenes and helper, group and template settings (0.17.0): the text names the entity. */
   flowChangedInHa: "FLOW_CHANGED_IN_HA",
   flowInvalid: "FLOW_INVALID",
@@ -231,6 +246,23 @@ export const MESSAGE_ID = {
   blueprintGoesAlongMissing: "BLUEPRINT_GOES_ALONG_MISSING",
   blueprintOutsideUnreadable: "BLUEPRINT_OUTSIDE_UNREADABLE",
   blueprintOnOtherVersion: "BLUEPRINT_ON_OTHER_VERSION",
+  blueprintUnfinished: "BLUEPRINT_UNFINISHED",
+  blueprintVersionUnfinished: "BLUEPRINT_VERSION_UNFINISHED",
+  blueprintForeignUnfinished: "BLUEPRINT_FOREIGN_UNFINISHED",
+  blueprintValueFixedOnly: "BLUEPRINT_VALUE_FIXED_ONLY",
+  blueprintRunMaxInvalid: "BLUEPRINT_RUN_MAX_INVALID",
+  blueprintRunModeInvalid: "BLUEPRINT_RUN_MODE_INVALID",
+  blueprintRunMaxExceededInvalid: "BLUEPRINT_RUN_MAX_EXCEEDED_INVALID",
+  blueprintTraceInvalid: "BLUEPRINT_TRACE_INVALID",
+  blueprintInitialStateInvalid: "BLUEPRINT_INITIAL_STATE_INVALID",
+  blueprintIconInvalid: "BLUEPRINT_ICON_INVALID",
+  blueprintFieldsInvalid: "BLUEPRINT_FIELDS_INVALID",
+  blueprintTriggerNameUnknown: "BLUEPRINT_TRIGGER_NAME_UNKNOWN",
+  blueprintReplaceStill: "BLUEPRINT_REPLACE_STILL",
+  blueprintNotChecked: "BLUEPRINT_NOT_CHECKED",
+  blueprintGoesAlongRefused: "BLUEPRINT_GOES_ALONG_REFUSED",
+  blueprintCannotStay: "BLUEPRINT_CANNOT_STAY",
+  blueprintSwitchRefused: "BLUEPRINT_SWITCH_REFUSED",
 } as const;
 
 export type MessageId = (typeof MESSAGE_ID)[keyof typeof MESSAGE_ID];

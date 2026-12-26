@@ -9,12 +9,10 @@
       >
         <span class="mdi mdi-arrow-left" />
       </button>
-      <span class="new-group__icon kind-helper">
-        <span
-          class="mdi"
-          :class="draft.kind ? (DOMAIN_ICON[draft.kind] ?? GROUP_ICON) : GROUP_ICON"
-        />
-      </span>
+      <HeadSymbol
+        :fallback="draft.kind ? (DOMAIN_ICON[draft.kind] ?? GROUP_ICON) : GROUP_ICON"
+        tone="kind-helper"
+      />
       <div class="new-group__title">
         <div class="new-group__kind">{{ t("group.newKicker") }}</div>
         <h1>{{ draft.name.trim() || t("group.newName") }}</h1>
@@ -119,6 +117,7 @@ import { useI18n } from "vue-i18n";
 
 import CardColumns from "@/components/common/CardColumns.vue";
 import FolderPathField from "@/components/common/FolderPathField.vue";
+import HeadSymbol from "@/components/common/HeadSymbol.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useGroupRequiredFields } from "@/composables/groups/useGroupRequiredFields";
 import { useNewGroupLeftOut } from "@/composables/groups/useNewGroupLeftOut";
@@ -266,16 +265,6 @@ onMounted(async () => {
   margin-left: -8px;
 }
 
-.new-group__icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  font-size: 26px;
-}
-
 .new-group__title {
   flex: 1;
   min-width: 0;
@@ -283,7 +272,7 @@ onMounted(async () => {
 
 .new-group__kind {
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -291,7 +280,7 @@ onMounted(async () => {
 
 .new-group__title h1 {
   margin: 1px 0 2px;
-  font: 700 26px/1.15 var(--font-display);
+  font: 700 var(--font-size-26)/1.15 var(--font-display);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
@@ -316,7 +305,7 @@ onMounted(async () => {
   border-radius: 8px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.45;
 }
 
@@ -328,7 +317,7 @@ onMounted(async () => {
 
 .new-group__section h3 {
   margin: 0;
-  font: 700 15px/1.2 var(--font-display);
+  font: 700 var(--font-size-15)/1.2 var(--font-display);
 }
 
 .new-group__card {

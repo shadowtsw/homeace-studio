@@ -9,11 +9,17 @@ import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
 import type { OwnDraft } from "@/stores/ownBlueprintStore";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
-import { placeMenu } from "@/utils/blueprints/placeMenu";
+import { placeMenu } from "@/composables/blueprints/placeMenu";
 
-import { DRAG_KIND, type Drag } from "@/composables/dragDrop/useDragSession";
+import {
+  DRAG_KIND,
+  DROP_READY,
+  refusalKeyOf,
+  type Drag,
+} from "@/composables/dragDrop/useDragSession";
 
-import { useRecipePlaces, type TileWindow } from "../useRecipePlaces";
+import { useRecipePlaces } from "../useRecipePlaces";
+import type { TileWindow } from "../useTileWindow";
 
 const ingredient = (key: string, kind: string, field = kind) =>
   ({
@@ -47,6 +53,7 @@ function setup({ isAuthoring = true } = {}) {
         markedFixed: ref<string | null>(null),
         tileWindow: ref<TileWindow | null>(null),
         openWindowAt: () => undefined,
+        showTileAt: () => undefined,
         isFixedMissing: () => false,
       });
       return () => null;
@@ -211,6 +218,18 @@ describe("useRecipePlaces", () => {
         text: de.blueprints.own.order.section,
       });
       expect(settings.isConnected).toBe(true);
+    });
+
+    it("still takes a tile in another group of its blueprint (it is refused only outside)", () => {
+      const { places } = setup();
+      mountTiles(["n", "e"], "settings:-");
+      const zone = places.zoneOf("required");
+
+      // The navigation refuses a tile by name; were that a rule for every place, this would be "no"
+      expect(refusalKeyOf(DRAG_KIND.place)).toBeNull();
+      expect(zone.ready(dragOf("in:n"))).toBe(DROP_READY.ok);
+      expect(zone.over(dragOf("in:n"), { x: 10, y: 30 } as never)?.isOk).toBe(true);
+      expect(places.zoneOf("optional", "settings").ready(dragOf("in:n"))).toBe(DROP_READY.ok);
     });
 
     it("lights its own group, and nothing when the tile stands alone", () => {

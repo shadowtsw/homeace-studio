@@ -296,6 +296,20 @@ describe("HelpersService", () => {
       expect(update).not.toHaveBeenCalled();
     });
 
+    // Session 146, list point 1: the first save reached HA, only its answer was lost
+    it("saves again when HA already holds exactly what is sent, with the old base", async () => {
+      const { service, update } = setup(1, numberHelper, stored);
+
+      await service.updateSettings({
+        entityId: "input_number.helligkeit",
+        // HA has max 100 by now, which is what the form sends again; it started from max 80
+        settings: { ...shown },
+        base: { ...shown, max: 80 },
+      });
+
+      expect(update).toHaveBeenCalledTimes(1);
+    });
+
     it("refuses config-entry helpers like template sensors", async () => {
       const { service } = setup(1, { platform: "template", uniqueId: "x", categoryId: null });
 

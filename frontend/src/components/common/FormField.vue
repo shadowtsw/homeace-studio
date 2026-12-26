@@ -115,6 +115,6 @@ const field = computed(() => {
 
 .form-field__hint {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 </style>

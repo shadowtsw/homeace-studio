@@ -137,7 +137,7 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
   margin: 0;
   padding: 8px 9px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.4;
 }
 
@@ -147,7 +147,7 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
   padding: 9px 9px 3px;
   border-top: 1px solid var(--line);
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.05em;
 }
@@ -158,12 +158,12 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
 
 .choice-list__check {
   color: var(--accent);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .choice-list__icon {
   color: var(--muted);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .choice-list__item--danger,
@@ -187,12 +187,12 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
 
 .choice-list__main small {
   color: var(--faint);
-  font: 11px var(--font-mono);
+  font: var(--font-size-11) var(--font-mono);
 }
 
 /* Plain subtitles are short sentences (what a choice does); they wrap instead of being cut. */
 .choice-list__main small.choice-list__sub--plain {
-  font: 12px var(--font-body);
+  font: var(--font-size-12) var(--font-body);
   white-space: normal;
 }
 

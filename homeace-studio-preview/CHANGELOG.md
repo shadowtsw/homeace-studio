@@ -3,6 +3,122 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.17.3-preview.1
+
+What is new since 0.17.2.
+
+- Your own blueprint keeps its versions together when you switch between the Preview and the normal app: older versions
+  no longer show as blueprints of their own.
+- A version whose time this app does not know says "Time unknown".
+- "Show on the flow" also marks the blocks a run reached in an automation made from a blueprint.
+- A run made on an older version no longer marks today's blocks, and it says why.
+- When two entities share a name, their entity ID shows beside the name in lists, pickers, the flow and on blueprint
+  tiles.
+- A trigger ID that HomeAce suggested follows the trigger's value, and every "Triggered by" condition follows with it.
+- Saving, renaming, replacing and bringing back say "Running right now" before the click when they would end a run.
+- A group fits a blueprint's input when all its members fit, and a tile whose value does not fit shows a warning.
+- Blueprints have a green of their own on the "From blueprint" chip, in the blueprint list and in the head of a
+  blueprint.
+- Saving your own blueprint without a change says "No change since version N", and saving a new one shows a message.
+- "Duplicate" asks whether unsaved changes go into the copy.
+- The name field offers "Align" when the file still holds an older name, and a card in the check-up aligns them all.
+- "Hide disabled" follows you to your other devices.
+- While you drag, only the place under the pointer shows a sign.
+- The documentation says that the Preview and the normal app each keep their own version history, favorites, notes and
+  folder colors.
+- Clearer wording in English, French, Spanish and Russian.
+- Fixed: automations and scripts disabled in Home Assistant open in the flow and the run history, also from YAML
+  packages.
+- Fixed: values changed in Home Assistant meanwhile are never overwritten unseen when you save an automation made from
+  a blueprint.
+- Fixed: durations in blueprint tiles and timers have the same fields as in the flow.
+- Fixed: more of what Home Assistant would refuse is found before your own blueprint is saved, moved or replaced.
+- Fixed: "Change entity ID" keeps unsaved changes and says when it could not look for every reference.
+- Fixed: "Recently deleted" always brings an automation back and says why it waits.
+- Fixed: while Home Assistant is starting, HomeAce says it was briefly unreachable instead of showing an unexpected
+  error.
+- Fixed: "already exists" no longer flashes while you save a new folder, area or entity ID.
+
+## 0.17.2-preview.1
+
+What is new since 0.17.1.
+
+- Fixed: "Template" in the flow of your own blueprint can be filled in and changed.
+- Fixed: your own blueprint is saved only when every step is filled in, and it says which one is missing.
+- Fixed: an automation stays on its version of your blueprint when Home Assistant would not load the new one, and the
+  window says why.
+- Fixed: a version saved with an unfinished step no longer gets in the way: the next save brings the automations that
+  stand still back.
+- Fixed: the check-up names the right reason when an automation made from a blueprint stands still.
+- Fixed: "Run" no longer ends in an error message when an automation takes longer than 15 seconds.
+- Fixed: "Run" says when an automation or a script is already running and was not started again.
+- Fixed: "Run" says when Home Assistant did not start an automation.
+- The message after deleting a block names the block.
+
+## 0.17.1-preview.1
+
+What is new since 0.17.0.
+
+- New: "Duplicate" and "Delete" sit right in a block's row in the flow, and "Undo" brings a deleted block back.
+- New: a scene, script, helper or entity can be dragged onto a tile of an automation that already uses a blueprint.
+- When you fill in a blueprint, the list starts with what is closest to the folder or area you are in, under headings
+  that fold.
+- Things look the same in the list, while you fill in a blueprint and in the windows that pick an entity.
+- The windows that pick an entity or a state are larger and keep their size while you search.
+- New: the settings link to the tutorial site with a short clip for every step.
+- Fixed: a blueprint's target that names an area, a device, a floor or a label keeps it when you add or remove an
+  entity.
+- Fixed: what you change while something is being saved is no longer lost and stays unsaved until you save again.
+- Fixed: scripts, scenes and helpers in folders show up in their folder while you fill in a blueprint.
+- Fixed: moving entries into an area shows its progress, and says how many entries failed.
+- Fixed: a long formula or a long word no longer pushes the flow out of its column.
+- Fixed: in a flow, blocks you open stay open, and blocks you close stay closed.
+- Fixed: in a schedule, the edge of the chosen time block can be grabbed first where two blocks meet.
+- Fixed: the unit stays beside its field in a blueprint's tile.
+
+## 0.17.0-preview.6
+
+What is new since 0.17.0-preview.5.
+
+- "Choose" can get more options and an "Else", each with its own places for conditions and actions.
+- "Triggered by" lists the triggers of the flow to tick, and the ID they need is set for you.
+- A trigger shows its ID, and a "Triggered by" whose ID no trigger has is marked.
+- The copy of a trigger starts without an ID, so "Triggered by" keeps meaning the original.
+- Options, loops and groups without an active condition say what Home Assistant does with them.
+- In your own blueprint, the value of an ingredient offers its states, such as "Detected", and a state word you type
+  is saved as that state.
+- In your own blueprint, an ingredient you change to "Set" without a value now has a field for it.
+- While you fill in a blueprint, the list shows its ingredients with their values, and a click brings the tile into
+  view.
+- The list says why something does not quite fit a blueprint, and you can drag it onto the tile anyway.
+- "Only mine" is now two buttons, "All" and "Changed"; searching switches to "All".
+- Formulas and short forms written by hand in YAML are shown, and a click no longer replaces them.
+- Triggers and conditions that need a threshold are greyed out and say why.
+
+## 0.17.0-preview.5
+
+What is new since 0.17.0-preview.4.
+
+- A copy of a copy is now named "… (copy)" instead of taking the name of an earlier copy that was renamed and
+  deleted.
+
+## 0.17.0-preview.4
+
+What is new since 0.17.0-preview.3.
+
+- When you change the event type or the device of a trigger set up with "Check a button …", its ID and every
+  "Triggered by" check follow, so a copied automation no longer shows the old type.
+- After you swap the device, the button checks follow the new device too; a value it does not send shows as "Value
+  missing".
+- If a formula reads the trigger ID, the ID stays as it is and the line under the trigger says why.
+- A value you already chose in a value window stays readable when the pointer is over it.
+- Selecting text in a dialog and letting go of the mouse outside it no longer closes the dialog.
+- When you switch an ingredient to Required, Optional or Set while its window is open, the group it moves to now
+  opens and the window stays at its tile instead of jumping to the top left corner.
+- Dropping something on the tile of a place for own steps keeps the page where it is; the tile flashes and shows its
+  new count.
+- With the Flow folded, clicking a row in the list of a place for own steps now adds it instead of doing nothing.
+
 ## 0.17.0-preview.3
 
 What is new since 0.17.0-preview.2.

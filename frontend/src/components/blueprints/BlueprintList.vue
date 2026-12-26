@@ -64,7 +64,7 @@
         >
           <span
             class="blueprint-list__icon"
-            :class="{ 'blueprint-list__icon--broken': isUnusable(row) }"
+            :class="isUnusable(row) ? 'blueprint-list__icon--broken' : 'kind-blueprint'"
           >
             <span class="mdi" :class="iconOf(row)" />
           </span>
@@ -130,7 +130,7 @@ function press(event: PointerEvent, row: BlueprintListRow): void {
   if (isUnusable(row)) return;
   pressToDrag(event, () => {
     const key = blueprintKey(row);
-    const look = { icon: null, fallback: iconOf(row), tone: "", name: row.name };
+    const look = { icon: null, fallback: iconOf(row), tone: "kind-blueprint", name: row.name };
     return { kind: DRAG_KIND.blueprint, id: key, ids: [key], look };
   });
 }
@@ -181,14 +181,14 @@ function subOf(row: BlueprintListRow): string {
 
 .blueprint-list__head h2 {
   margin: 0;
-  font: 700 22px/1.15 var(--font-display);
+  font: 700 var(--font-size-22)/1.15 var(--font-display);
   letter-spacing: -0.015em;
 }
 
 .blueprint-list__subtitle {
   margin-top: 3px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .blueprint-list__nav-toggle {
@@ -213,7 +213,7 @@ function subOf(row: BlueprintListRow): string {
 .blueprint-list__group {
   margin: 12px 6px 4px;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -255,11 +255,10 @@ function subOf(row: BlueprintListRow): string {
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: var(--sunken);
-  color: var(--muted);
-  font-size: 19px;
+  font-size: var(--font-size-19);
 }
 
+/* A usable one has the blueprint colour (class `kind-blueprint`); one HA cannot load is red */
 .blueprint-list__icon--broken {
   background: var(--err-soft);
   color: var(--err);
@@ -274,7 +273,7 @@ function subOf(row: BlueprintListRow): string {
 
 .blueprint-list__name {
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--font-size-14);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -282,7 +281,7 @@ function subOf(row: BlueprintListRow): string {
 
 .blueprint-list__main small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .blueprint-list__main .blueprint-list__sub--broken {

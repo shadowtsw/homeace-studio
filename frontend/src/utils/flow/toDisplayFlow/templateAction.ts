@@ -4,15 +4,13 @@ import { asRecord } from "@/utils/record";
 import { iconForSection } from "../blockIcons";
 import { parsePath } from "../configPath";
 import { isTemplate } from "../valueEditors";
-import { asText, baseBlock, keyIn, type BlockOptions, type Raw } from "./context";
+import { asText, baseBlock, type BlockOptions, type Raw } from "./context";
 import { fieldChips } from "./fieldChips";
+import { ACTION_PARTS, dataKeyOf, shownOnly, wholePartChips } from "./keptParts";
 import { targetChips } from "./targetChips";
 
 /** What a step needs to stand for nothing but itself. */
 const NO_STATES = { of: { entityIds: [] }, isOwnOnly: true };
-
-/** Shown as it is: which fields a template action has is known only when it runs. */
-const shownOnly = ({ edit: _edit, ...chip }: BlockChip): BlockChip => chip;
 
 /**
  * The template that names the action of a step (`action: "{{ notify_service }}"`, also the older
@@ -26,8 +24,8 @@ export function actionTemplateOf(raw: Raw): string | undefined {
 
 /**
  * A step whose action is a template: HA's "Perform action", the template, then its target and data
- * as with any action. Only shown: which action it is, and so which fields it takes, is known only
- * when it runs.
+ * as with any action, also where one of them is a formula as a whole. Only shown: which action it
+ * is, and so which fields it takes, is known only when it runs.
  */
 export function templateActionBlock({
   raw,
@@ -37,7 +35,7 @@ export function templateActionBlock({
 }: BlockOptions & { template: string }): DisplayBlock {
   const { texts } = context;
   const path = parsePath(id);
-  const dataKey = keyIn({ raw, keys: ["data", "data_template"] });
+  const dataKey = dataKeyOf(raw);
   const block = baseBlock({
     section: "action",
     icon: iconForSection("action"),
@@ -56,8 +54,10 @@ export function templateActionBlock({
     context,
   });
 
+  const whole = wholePartChips({ raw, keys: ACTION_PARTS, context });
+
   block.readOnly = "templateAction";
-  block.chips = [name, ...target, ...data].map(shownOnly);
+  block.chips = [name, ...target, ...data, ...whole].map(shownOnly);
 
   return block;
 }

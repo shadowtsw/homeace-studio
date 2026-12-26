@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import { createI18n } from "vue-i18n";
 
+import { FLOW_EDITING, type FlowEditing } from "@/composables/flow/flowEditing";
 import type { BlockChip, DisplayBlock } from "@/types/editor";
 
 import FlowBlock from "../FlowBlock.vue";
-import { FLOW_EDITING, type FlowEditing } from "../flowEditing";
 
 function chip(field: string, text: string): BlockChip {
   return {
@@ -71,11 +71,14 @@ function setup({
     openAddMenu: () => undefined,
     openBlockMenu: () => undefined,
     openTypePicker: () => undefined,
+    blockButtons: { optionsOf: () => [], pick: () => undefined },
     dropHoverKey: ref(null),
     dropOpenKeys: ref(new Set<string>()),
     describingId: ref(null),
     describe: () => undefined,
     stopDescribing: () => undefined,
+    addBranch: () => undefined,
+    openBranchMenu: () => undefined,
   };
   const wrapper = mount(FlowBlock, {
     props: { block: shown, isTechnicalDetailsVisible },
@@ -96,14 +99,14 @@ describe("FlowBlock", () => {
     const line = wrapper.get(".flow-block__defaults");
     const buttons = line.findAll("button");
 
-    expect(buttons.map((button) => button.text())).toEqual(["for0 s", "offsetKein Versatz"]);
+    expect(buttons.map((button) => button.text())).toEqual(["for 0 s", "offset Kein Versatz"]);
     expect(buttons.map((button) => button.attributes("data-path"))).toEqual([
       "triggers.0.options.for",
       "triggers.0.options.offset",
     ]);
     // The sentence above stays as it was
     const all = wrapper.findAll("button.flow-block-chip");
-    expect(all[0]?.text()).toBe("behaviorErstes");
+    expect(all[0]?.text()).toBe("behavior Erstes");
 
     await buttons[1]?.trigger("click");
     expect(openEditor).toHaveBeenCalledWith({
@@ -123,6 +126,31 @@ describe("FlowBlock", () => {
     expect(wrapper.find(".flow-block__raw").exists()).toBe(false);
   });
 
+  it("adds for a device trigger that its ID is given here (Session 109)", () => {
+    const shown: DisplayBlock = {
+      ...deviceBlock,
+      id: "triggers.0",
+      section: "trigger",
+      addable: [
+        {
+          path: ["triggers", 0, "id"],
+          title: "ID",
+          editor: { type: "text", isMultiline: false },
+          value: undefined,
+          isRemovable: true,
+          triggerId: { kind: "trigger", triggerPath: ["triggers", 0], from: "0" },
+        },
+      ],
+    };
+
+    const { wrapper } = setup({ isEditable: true, shown });
+    expect(wrapper.get(".flow-block__hint").text()).toBe("flow.deviceTriggerHint");
+    // A flow that is only read says so once above, and gives no IDs
+    expect(setup({ isEditable: false, shown }).wrapper.find(".flow-block__hint").exists()).toBe(
+      false,
+    );
+  });
+
   it("says why an action named by a template is only shown", () => {
     const { wrapper } = setup({
       isEditable: true,
@@ -130,6 +158,59 @@ describe("FlowBlock", () => {
     });
 
     expect(wrapper.get(".flow-block__hint").text()).toBe("flow.templateActionHint");
+  });
+
+  it("says what a formula sets as a whole, and shows it (0.17.0, G3)", () => {
+    const formula = "{{ {'brightness_pct': 5} }}";
+    const { wrapper } = setup({
+      isEditable: true,
+      shown: {
+        ...deviceBlock,
+        readOnly: "wholePart",
+        chips: [
+          { kind: "value", label: "Ziel", text: "{{ raum }}", whole: "target" },
+          { kind: "value", label: "Daten", text: formula, whole: "data" },
+        ],
+      },
+    });
+
+    expect(wrapper.text()).toContain(formula);
+    expect(wrapper.get("[data-read-only-hint]").text()).toBe(
+      "flow.kept.formulaOnly flow.kept.inHa",
+    );
+    expect(wrapper.findAll("button.flow-block-chip")).toHaveLength(0);
+  });
+
+  it("a formula for the target alone: the rest can be changed, and the line does not say read only", () => {
+    const { wrapper } = setup({
+      isEditable: true,
+      shown: {
+        ...block,
+        chips: [
+          ...block.chips,
+          { kind: "value", label: "Ziel", text: "{{ raum }}", whole: "target" },
+          { kind: "value", label: "Daten", text: "{{ a }}", whole: "data" },
+          { kind: "value", label: "Daten", text: "{{ b }}", whole: "data" },
+        ],
+      },
+    });
+
+    expect(wrapper.get("[data-read-only-hint]").text()).toBe("flow.kept.formula flow.kept.inHa");
+    expect(wrapper.findAll("button.flow-block-chip").length).toBeGreaterThan(0);
+  });
+
+  it("shows the formula of `enabled` in the quiet line, also where it is only read (G3)", () => {
+    const formula = "{{ is_state('input_boolean.party', 'on') }}";
+    const enabledChip: BlockChip = { kind: "value", label: "Aktiv, wenn", text: formula };
+    for (const isEditable of [true, false]) {
+      const { wrapper } = setup({ isEditable, shown: { ...block, enabledChip } });
+      const chips = wrapper.findAll(".flow-block__defaults .flow-block-chip");
+      const shown = chips.find((chip) => chip.text().includes(formula));
+
+      expect(shown?.text()).toBe(`Aktiv, wenn ${formula}`);
+      // Not to be clicked: HomeAce does not replace it
+      expect(shown?.element.tagName).toBe("SPAN");
+    }
   });
 
   it("leaves the hint out where nothing can be changed, and shows the block in the technical view", () => {

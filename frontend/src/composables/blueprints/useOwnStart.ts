@@ -9,7 +9,8 @@ const waiting = ref<string | null>(null);
  * "Blueprint daraus machen" from the context menu while the page already holds a new blueprint
  * not saved yet (review 16.12., finding 3): it asks first with the page's own question ("Neue
  * Blueprint verwerfen?", like its "←"), and starts the next one only on "Verwerfen". Saved, the page
- * is left like "Fertig" does. Shared: the context menu asks, `OwnStartDialog` shows the question.
+ * is left like "Fertig" does; what was changed in it since waits at the blueprint. Shared: the
+ * context menu asks, `OwnStartDialog` shows the question.
  */
 export function useOwnStart() {
   const own = useOwnBlueprintStore();
@@ -20,7 +21,8 @@ export function useOwnStart() {
   );
 
   function start(entityId: string): void {
-    if (own.fresh !== null && own.fresh.savedAs === null) {
+    const isOnlyHere = own.fresh !== null && !own.fresh.savedAs && !own.fresh.target;
+    if (isOnlyHere) {
       waiting.value = entityId;
       return;
     }

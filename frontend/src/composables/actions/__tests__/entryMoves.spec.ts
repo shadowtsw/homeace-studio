@@ -17,10 +17,14 @@ import type { Entry } from "@/types/entry";
 
 import { useEntryMoves } from "../useCategoryActions/entryMoves";
 
-vi.mock("@/services/editorService", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/services/editorService")>()),
-  moveEntityToFolder: vi.fn<typeof moveEntityToFolder>(),
-}));
+vi.mock("@/services/editorService", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/services/editorService")>();
+
+  return {
+    ...actual,
+    moveEntityToFolder: vi.fn<typeof moveEntityToFolder>(),
+  };
+});
 
 const moveEntityMock = vi.mocked(moveEntityToFolder);
 

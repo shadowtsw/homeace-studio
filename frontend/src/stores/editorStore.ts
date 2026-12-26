@@ -1,35 +1,18 @@
 import { defineStore } from "pinia";
-import { computed, ref, shallowRef } from "vue";
+import { ref, shallowRef } from "vue";
 
-import { ApiError, isChangedInHa } from "@/services/api";
-import { fetchCatalog, fetchDeviceWords, fetchFlow, saveFlow } from "@/services/editorService";
-import type { DeviceWords, EditorCatalog, Flow, FlowChange } from "@/types/editor";
-import { applyFlowChange } from "@/utils/flow/flowChanges";
+import { useDeviceWords } from "@/composables/flow/useDeviceWords";
+import { useFlowAnswers } from "@/composables/flow/useFlowAnswers";
+import { useFlowDrafts } from "@/composables/flow/useFlowDrafts";
+import { isChangedInHa, isDisabledElsewhere, isGone } from "@/services/api";
+import { fetchCatalog, fetchFlow, saveFlow } from "@/services/editorService";
+import type { EditorCatalog, Flow } from "@/types/editor";
+import type { EntityIdMove } from "@/utils/drafts";
 
 import { useVersionsStore } from "./versionsStore";
 
-type Config = Record<string, unknown>;
-
-/**
- * Unsaved edits of one flow. `base` is the config the edits started from; when HA's config
- * differs from it later, someone changed the flow meanwhile.
- */
-type Draft = { base: Config; config: Config };
-
-const HTTP_NOT_FOUND = 404;
-
-/** HA does not find the flow: deleted, or for a moment while HA reloads its automations. */
-const isGone = (error: unknown): boolean =>
-  error instanceof ApiError && error.status === HTTP_NOT_FOUND;
-
-const sameConfig = (first: Config, second: Config): boolean =>
-  JSON.stringify(first) === JSON.stringify(second);
-
-/**
- * How long HA may still answer the config before a save, while it reloads the flow; the backend's
- * save guard allows the same (`OWN_SAVE_WINDOW_MS`).
- */
-export const SAVE_LOADING_WINDOW_MS = 30_000;
+/** What makes a copy a flow of its own in HA: its id (automations) and its name. */
+const FLOW_IDENTITY = ["id", "alias"];
 
 /**
  * The block catalog per language, the flow of the open automation or script, and unsaved edits.
@@ -37,10 +20,7 @@ export const SAVE_LOADING_WINDOW_MS = 30_000;
  */
 export const useEditorStore = defineStore("editor", () => {
   const catalogs = ref<Record<string, EditorCatalog>>({});
-  /** HA's words of device blocks per language and integration. */
-  const deviceWords = ref<Record<string, DeviceWords>>({});
-  /** Integrations per language whose words are loaded or on their way. */
-  const deviceWordsAsked = new Map<string, Set<string>>();
+  const { deviceWords, loadDeviceWords } = useDeviceWords();
   const flow = ref<Flow | null>(null);
   const isFlowLoading = ref(false);
   const hasFlowError = ref(false);
@@ -48,76 +28,18 @@ export const useEditorStore = defineStore("editor", () => {
   const flowError = shallowRef<unknown>(null);
   /** The flow to open is gone from HA; no error, the flow tab says so kindly. */
   const isFlowGone = ref(false);
-  const drafts = ref<Record<string, Draft>>({});
+  /** Disabled in HA and in no file HomeAce can read (a package): not gone, the tab says what is. */
+  const isFlowDisabledElsewhere = ref(false);
   const isSaving = ref(false);
-  /**
-   * Every load and reload of a flow gets the next number. Per flow, an answer only counts when it
-   * was asked after the newest one shown and after the last save: a reload sent before a save that
-   * answers after it carries the old flow, and the next save would write it back over the newer
-   * one (0.16.3, Session 25).
-   */
-  let lastAsked = 0;
-  const newestAt = new Map<string, number>();
   /** The flow the user opened last (null after `clearFlow`); a load for another one shows nothing. */
   let wantedId: string | null = null;
-  /**
-   * The last save: HA's config before it and the saved one. HA reloads the flow after a save and
-   * may still answer the old config for a moment, also to the reload that the own live message
-   * starts. Until HA answers the saved config or another one, such an answer is not shown; after
-   * {@link SAVE_LOADING_WINDOW_MS} it counts as set back in HA (see `forgetSaveLater`).
-   */
-  let lastSave: { entityId: string; before: Config; saved: Config } | null = null;
-  let forgetSaveTimer: ReturnType<typeof setTimeout> | undefined;
 
-  /**
-   * After the window HA has long loaded the save. Someone may have set the flow back to the config
-   * before it meanwhile (HA's editor, a backup), which `newest` would keep hiding: so the save is
-   * forgotten and the open flow read once more, and the footer names a change in HA if there are
-   * edits (0.17.0, Session 27).
-   */
-  function forgetSaveLater(): void {
-    clearTimeout(forgetSaveTimer);
-    forgetSaveTimer = setTimeout(() => {
-      const save = lastSave;
-      lastSave = null;
-      if (save && flow.value?.entityId === save.entityId) void refreshFlow();
-    }, SAVE_LOADING_WINDOW_MS);
-  }
-
-  /**
-   * What an answer may show: the flow, the saved config instead of HA's old one right after a
-   * save, or null when a newer answer or a save came after it was asked.
-   */
-  function newest({ asked, loaded }: { asked: number; loaded: Flow }): Flow | null {
-    if (asked <= (newestAt.get(loaded.entityId) ?? 0)) return null;
-    newestAt.set(loaded.entityId, asked);
-
-    const save = lastSave;
-    if (!save || save.entityId !== loaded.entityId) return loaded;
-    const isOldConfig =
-      sameConfig(loaded.config, save.before) && !sameConfig(save.before, save.saved);
-    if (isOldConfig) return { ...loaded, config: save.saved };
-    lastSave = null;
-
-    return loaded;
-  }
-
-  const openDraft = computed(() => (flow.value ? drafts.value[flow.value.entityId] : undefined));
-  /** The open flow with its unsaved edits; what the flow view shows. */
-  const editedFlow = computed((): Flow | null => {
-    if (!flow.value) return null;
-    if (!openDraft.value) return flow.value;
-
-    return { ...flow.value, config: openDraft.value.config };
+  const drafts = useFlowDrafts({ flow });
+  const answers = useFlowAnswers({
+    onSaveForgotten: (entityId) => {
+      if (flow.value?.entityId === entityId) void refreshFlow();
+    },
   });
-  const isDirty = computed(() => openDraft.value !== undefined);
-  const hasRemoteChange = computed(() => {
-    const draft = openDraft.value;
-
-    return draft !== undefined && flow.value !== null && !sameConfig(draft.base, flow.value.config);
-  });
-  /** Entries with unsaved edits, for the dot in the list. */
-  const unsavedIds = computed(() => new Set(Object.keys(drafts.value)));
 
   /** Loads the catalog of a language once; without it, blocks show their technical keys. */
   async function loadCatalog(language: string): Promise<void> {
@@ -141,15 +63,16 @@ export const useEditorStore = defineStore("editor", () => {
     hasFlowError.value = false;
     flowError.value = null;
     isFlowGone.value = false;
+    isFlowDisabledElsewhere.value = false;
 
     try {
       // Twice at most: a second save of this flow during the second load is not a real case
       for (let tries = 0; tries < 2; tries++) {
-        const asked = ++lastAsked;
+        const asked = answers.ask();
         const loaded = await fetchFlow(entityId);
         // Another entry was opened while this one was loading; its own load shows it
         if (wantedId !== entityId) return;
-        const shown = newest({ asked, loaded });
+        const shown = answers.newest({ asked, loaded });
         if (shown) {
           flow.value = shown;
           return;
@@ -160,7 +83,9 @@ export const useEditorStore = defineStore("editor", () => {
     } catch (error) {
       if (wantedId !== entityId) return;
       flow.value = null;
-      if (isGone(error)) {
+      if (isDisabledElsewhere(error)) {
+        isFlowDisabledElsewhere.value = true;
+      } else if (isGone(error)) {
         isFlowGone.value = true;
       } else {
         hasFlowError.value = true;
@@ -183,10 +108,10 @@ export const useEditorStore = defineStore("editor", () => {
 
     if (!entityId) return;
 
-    const asked = ++lastAsked;
+    const asked = answers.ask();
     try {
       const loaded = await fetchFlow(entityId);
-      const shown = flow.value?.entityId === entityId ? newest({ asked, loaded }) : null;
+      const shown = flow.value?.entityId === entityId ? answers.newest({ asked, loaded }) : null;
       if (shown) flow.value = shown;
     } catch (error) {
       if (!isGone(error)) console.error("Refreshing the flow failed", error);
@@ -200,74 +125,77 @@ export const useEditorStore = defineStore("editor", () => {
     hasFlowError.value = false;
     flowError.value = null;
     isFlowGone.value = false;
+    isFlowDisabledElsewhere.value = false;
   }
 
   /**
-   * Applies one change to the open flow: a value, or adding, moving, duplicating, disabling or
-   * removing a block. Only the draft changes; HA sees nothing until {@link save}.
+   * An automation or script was renamed; HomeAce wrote the name as its alias where HA lets it
+   * (Fund 104). Its edits go on from it, and the open flow reads HA again, quietly.
    */
-  function applyChange(change: FlowChange): void {
-    const current = flow.value;
+  function renamed({ entityId, name }: { entityId: string; name: string }): void {
+    const open = flow.value?.entityId === entityId ? flow.value : null;
+    // A flow outside automations.yaml / scripts.yaml keeps its alias; it has no edits either
+    if (open && !open.isEditable && !open.blueprint) return;
 
-    if (!current) return;
-
-    const draft = drafts.value[current.entityId];
-    const base = draft?.base ?? current.config;
-    const config = applyFlowChange({ config: draft?.config ?? current.config, change });
-
-    // Edited back to how it was: nothing left to save.
-    if (sameConfig(config, base)) {
-      discard();
-      return;
+    drafts.renamed({ entityId, name });
+    if (open) {
+      flow.value = { ...open, config: { ...open.config, alias: name } };
+      void refreshFlow();
     }
+  }
 
-    drafts.value = { ...drafts.value, [current.entityId]: { base, config } };
+  /**
+   * A flow was duplicated with its edits: the copy gets them, with the id and alias HA has for the
+   * copy (read once, the frontend does not know a new automation's id).
+   *
+   * @throws ApiError when the copy cannot be read; then it has no edits.
+   */
+  async function copyDraft({ from, to }: EntityIdMove): Promise<void> {
+    if (!drafts.unsavedIds.value.has(from)) return;
+
+    const { config } = await fetchFlow(to);
+    const identity = Object.fromEntries(
+      Object.entries(config).filter(([field]) => FLOW_IDENTITY.includes(field)),
+    );
+    drafts.copy({ from, to, identity });
   }
 
   /** Throws away the edits of the open flow. */
   function discard(): void {
-    if (flow.value) removeDraft(flow.value.entityId);
-  }
-
-  /** Throws away the edits of one flow, open or not (it was deleted, so they have nowhere to go). */
-  function removeDraft(entityId: string): void {
-    const rest = { ...drafts.value };
-    delete rest[entityId];
-    drafts.value = rest;
+    if (flow.value) drafts.drop(flow.value.entityId);
   }
 
   /**
    * Saves the edits of the open flow in HA, unless someone else changed it there meanwhile: then
    * nothing is saved, the flow reloads with HA's version, the edits stay and the footer says so
-   * (`hasRemoteChange`); saving again overwrites what the footer showed.
+   * (`hasRemoteChange`); saving again overwrites what the footer showed. What the user changes
+   * while it is being saved stays unsaved, on the version saved now (0.17.1, review finding 2).
    *
    * @returns Whether it was saved.
    * @throws ApiError when HA rejects the config.
    */
   async function save(): Promise<boolean> {
-    const entityId = flow.value?.entityId;
-    const draft = openDraft.value;
+    const draft = drafts.openDraft.value;
 
-    if (!entityId || !draft || !flow.value) return false;
+    if (!draft || !flow.value) return false;
 
     isSaving.value = true;
+    const { entityId, config: before } = flow.value;
     // After the footer's note the user saves over the version it showed, on purpose
-    const base = hasRemoteChange.value ? flow.value.config : draft.base;
-    const before = flow.value.config;
+    const base = drafts.hasRemoteChange.value ? before : draft.base;
+    const sending = drafts.send(entityId);
 
     try {
-      const saved = await saveFlow({ entityId, config: draft.config, base });
-      // Every answer about this flow asked before now is older than the save
-      newestAt.set(entityId, ++lastAsked);
-      lastSave = { entityId, before, saved: saved.config };
-      forgetSaveLater();
+      const saved = await saveFlow({ entityId, config: draft.value, base });
+      answers.noteSave({ entityId, before, saved: saved.config });
       // The user may have opened another entry meanwhile; only this entry's draft is done.
-      removeDraft(entityId);
+      sending.saved(saved.config);
       if (flow.value?.entityId === entityId) flow.value = saved;
       // The versions tab and the footer say which version the save went into.
       void useVersionsStore().noteSaved(entityId);
       return true;
     } catch (error) {
+      sending.failed();
       if (!isChangedInHa(error)) throw error;
       await refreshFlow();
       return false;
@@ -276,59 +204,33 @@ export const useEditorStore = defineStore("editor", () => {
     }
   }
 
-  /**
-   * Loads HA's words of device blocks for these integrations, each once per language (also while a
-   * load is on its way). Without them device blocks read "Gerät" and their kind.
-   */
-  async function loadDeviceWords({
-    language,
-    domains,
-  }: {
-    language: string;
-    domains: string[];
-  }): Promise<void> {
-    const asked = deviceWordsAsked.get(language) ?? new Set<string>();
-    const missing = domains.filter((domain) => !asked.has(domain));
-
-    if (missing.length === 0) return;
-
-    missing.forEach((domain) => asked.add(domain));
-    deviceWordsAsked.set(language, asked);
-
-    try {
-      const words = await fetchDeviceWords({ language, domains: missing });
-      deviceWords.value = {
-        ...deviceWords.value,
-        [language]: { ...deviceWords.value[language], ...words },
-      };
-    } catch (error) {
-      // Asked again with the next flow that needs them
-      missing.forEach((domain) => asked.delete(domain));
-      console.error("Loading the words of device blocks failed", error);
-    }
-  }
-
   return {
     catalogs,
     deviceWords,
     loadDeviceWords,
     flow,
-    editedFlow,
+    editedFlow: drafts.editedFlow,
     isFlowLoading,
     hasFlowError,
     flowError,
     isFlowGone,
-    isDirty,
+    isFlowDisabledElsewhere,
+    isDirty: drafts.isDirty,
     isSaving,
-    hasRemoteChange,
-    unsavedIds,
+    hasRemoteChange: drafts.hasRemoteChange,
+    unsavedIds: drafts.unsavedIds,
     loadCatalog,
     loadFlow,
     refreshFlow,
     clearFlow,
-    applyChange,
+    applyChange: drafts.applyChange,
     discard,
-    dropDraft: removeDraft,
+    renamed,
+    dropDraft: drafts.drop,
+    moveDraft: drafts.move,
+    copyDraft,
+    renameIdInDrafts: drafts.renameId,
+    draftIdCounts: drafts.idCounts,
     save,
   };
 });

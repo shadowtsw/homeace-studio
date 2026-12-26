@@ -54,7 +54,7 @@ const text = computed(() => {
   border-top: 1px solid var(--line);
   background: var(--surface);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .version-save-note .mdi {

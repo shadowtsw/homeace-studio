@@ -52,7 +52,7 @@ const { lineText } = useRunTexts();
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--fg);
   cursor: pointer;
@@ -75,13 +75,13 @@ const { lineText } = useRunTexts();
 }
 
 .run-history-item__text b {
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .run-history-item__text small {
   overflow: hidden;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

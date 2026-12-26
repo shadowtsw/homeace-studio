@@ -9,6 +9,7 @@
 #   changelog section.
 # - A version of another line is not built on a branch; a version published from another commit is never
 #   built again (the workflow stops).
+# .github/workflows/pages.yml (the tutorial site) starts on this name: renaming it silently stops the site.
 name: Build app images
 
 on:

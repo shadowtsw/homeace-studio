@@ -1,37 +1,37 @@
 import type { HomeFacts } from "@/core/blueprints/form/formModel";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import { deviceFits, entityFits, readThingFilter } from "@/core/blueprints/import/selectors";
-import { CATEGORY_FILTER } from "@/constants/entries";
 import type { DeviceOption } from "@/services/blueprintsService";
 import type { BlockSection, EditorCatalog, EntityOption } from "@/types/editor";
-import { areaOfFilter } from "@/utils/entries/entryFilter";
 import { entityFit } from "@/utils/flow/entityBlocks";
+
+import {
+  foldersInScope,
+  inFolder,
+  innermostFolder,
+  isInScope,
+  scopeOf,
+  type FillScope,
+} from "./fillFolders";
+
+export { scopeOf, type FillScope };
 
 /**
  * What the list column offers for the marked ingredient while filling in (0.17 scene A3, dummy
  * version 74): "Ein Klick markiert. Die Liste zeigt, was hinein kann. Links grenzt du ein."
  */
 
-/** Where the navigation narrows the list to: everything, one area, or one folder. */
-export type FillScope =
-  | { kind: "all" }
-  | { kind: "area"; areaId: string | null }
-  | { kind: "folder"; path: string | null };
-
-/** The navigation's pick as a scope; special nodes (Alle, Favoriten, Blueprints …) narrow nothing. */
-export function scopeOf(category: string): FillScope {
-  const areaId = areaOfFilter(category);
-  if (areaId !== undefined) return { kind: "area", areaId };
-  if (category === CATEGORY_FILTER.uncategorized) return { kind: "folder", path: null };
-  if (category.startsWith("__")) return { kind: "all" };
-  return { kind: "folder", path: category };
-}
-
 export type FillRow = {
   id: string;
   name: string;
   areaId: string | null;
+  /** Its folder ("House/Terrace"); null in none. A device: the innermost folder of its entities. */
+  folder: string | null;
+  /** A device: all folders of its entities that count; the order then picks the one nearest to the own place. */
+  folders?: readonly string[];
   isDevice: boolean;
+  /** An area of a target (0.17.3, Fund 59): a row of its own, by its area ID. */
+  isArea?: boolean;
   /** What a helper holds right now, for a value ("21 °C"). */
   state?: string;
 };
@@ -46,11 +46,6 @@ export type FillCandidates = {
   /** Everything that fits, anywhere (for "Überall zeigen (n)"). */
   fitCount: number;
 };
-
-const inFolder = (categoryPath: string | null, path: string | null): boolean =>
-  path === null
-    ? categoryPath === null
-    : categoryPath === path || (categoryPath?.startsWith(`${path}/`) ?? false);
 
 export function candidatesFor({
   ingredient,
@@ -75,19 +70,28 @@ export function candidatesFor({
     const facts = new Map(home.devices.map((device) => [device.id, device]));
     const folderOf = (id: string): (string | null)[] =>
       entities.filter((entity) => entity.deviceId === id).map((entity) => entity.categoryPath);
+    const inScope = (id: string): string[] => foldersInScope({ folders: folderOf(id), scope });
     const rows = devices
       .filter((device) => named(device.name))
       .map((device) => {
         const fact = facts.get(device.deviceId);
         return {
-          row: { id: device.deviceId, name: device.name, areaId: device.areaId, isDevice: true },
+          row: {
+            id: device.deviceId,
+            name: device.name,
+            areaId: device.areaId,
+            folder: innermostFolder(inScope(device.deviceId)),
+            folders: inScope(device.deviceId),
+            isDevice: true,
+          },
           fits: fact ? deviceFits(fact, filter) : false,
           isHere:
             scope.kind === "all" ||
             (scope.kind === "area"
               ? device.areaId === scope.areaId
               : folderOf(device.deviceId).some((path) => inFolder(path, scope.path))),
-          isLoose: device.areaId === null,
+          isLoose:
+            device.areaId === null && folderOf(device.deviceId).every((path) => path === null),
         };
       });
     return split(rows, scope);
@@ -99,13 +103,15 @@ export function candidatesFor({
     .map((entity) => {
       const fact = facts.get(entity.entityId);
       return {
-        row: { id: entity.entityId, name: entity.name, areaId: entity.areaId, isDevice: false },
+        row: {
+          id: entity.entityId,
+          name: entity.name,
+          areaId: entity.areaId,
+          folder: entity.categoryPath,
+          isDevice: false,
+        },
         fits: fact ? entityFits(fact, filter) : false,
-        isHere:
-          scope.kind === "all" ||
-          (scope.kind === "area"
-            ? entity.areaId === scope.areaId
-            : inFolder(entity.categoryPath, scope.path)),
+        isHere: isInScope({ areaId: entity.areaId, folder: entity.categoryPath }, scope),
         isLoose: entity.areaId === null && entity.categoryPath === null,
       };
     });
@@ -140,15 +146,12 @@ export function helperCandidatesFor({
         id: entity.entityId,
         name: entity.name,
         areaId: entity.areaId,
+        folder: entity.categoryPath,
         isDevice: false,
         state: entity.unit ? `${entity.state} ${entity.unit}` : entity.state,
       },
       fits: true,
-      isHere:
-        scope.kind === "all" ||
-        (scope.kind === "area"
-          ? entity.areaId === scope.areaId
-          : inFolder(entity.categoryPath, scope.path)),
+      isHere: isInScope({ areaId: entity.areaId, folder: entity.categoryPath }, scope),
       isLoose: entity.areaId === null && entity.categoryPath === null,
     }));
   return split(rows, scope);
@@ -203,13 +206,15 @@ export function stepCandidatesFor({
   const rows = stepEntities({ section, entities, catalog })
     .filter((entity) => named(entity.name) || named(entity.entityId))
     .map((entity) => ({
-      row: { id: entity.entityId, name: entity.name, areaId: entity.areaId, isDevice: false },
+      row: {
+        id: entity.entityId,
+        name: entity.name,
+        areaId: entity.areaId,
+        folder: entity.categoryPath,
+        isDevice: false,
+      },
       fits: true,
-      isHere:
-        scope.kind === "all" ||
-        (scope.kind === "area"
-          ? entity.areaId === scope.areaId
-          : inFolder(entity.categoryPath, scope.path)),
+      isHere: isInScope({ areaId: entity.areaId, folder: entity.categoryPath }, scope),
       isLoose: entity.areaId === null && entity.categoryPath === null,
     }));
   return split(rows, scope);
@@ -233,7 +238,8 @@ export function stepFitCountsFor({
   );
 }
 
-function split(
+/** The rows split by what fits and where the navigation points. */
+export function split(
   rows: { row: FillRow; fits: boolean; isHere: boolean; isLoose: boolean }[],
   scope: FillScope,
 ): FillCandidates {
@@ -314,7 +320,9 @@ export function helperFitCountsFor({
   );
 }
 
-function countsOf(fitting: { folders: (string | null)[]; areaId: string | null }[]): FitCounts {
+export function countsOf(
+  fitting: { folders: (string | null)[]; areaId: string | null }[],
+): FitCounts {
   return {
     total: fitting.length,
     folder: (path) =>
@@ -323,40 +331,5 @@ function countsOf(fitting: { folders: (string | null)[]; areaId: string | null }
   };
 }
 
-/** A long list grows past this many rows: then it groups by area and the hint shows. */
+/** A long list grows past this many rows: then it has heads (by folder or area, as the view says) and the hint shows. */
 export const LONG_FILL_LIST = 12;
-
-export type AreaGroup = { areaId: string | null; rows: FillRow[] };
-
-/**
- * A long list in groups by area (0.17-Fund 5), like "Gehört zu keinem Raum": the area of the new
- * entry (card "Ort") first, then the others by name, things in no area last. Order inside a group
- * stays as it was.
- *
- * @example groupByArea({ rows, firstAreaId: "kitchen", nameOf }) // [{ areaId: "kitchen", rows }, …, { areaId: null, rows }]
- */
-export function groupByArea({
-  rows,
-  firstAreaId,
-  nameOf,
-}: {
-  rows: readonly FillRow[];
-  firstAreaId: string | null;
-  nameOf: (areaId: string) => string;
-}): AreaGroup[] {
-  const byArea = new Map<string | null, FillRow[]>();
-  for (const row of rows) {
-    const list = byArea.get(row.areaId);
-    if (list) list.push(row);
-    else byArea.set(row.areaId, [row]);
-  }
-  const rank = (areaId: string | null): number =>
-    areaId === null ? 2 : areaId === firstAreaId ? 0 : 1;
-  return [...byArea.entries()]
-    .map(([areaId, list]) => ({ areaId, rows: list }))
-    .sort(
-      (a, b) =>
-        rank(a.areaId) - rank(b.areaId) ||
-        (a.areaId && b.areaId ? nameOf(a.areaId).localeCompare(nameOf(b.areaId)) : 0),
-    );
-}

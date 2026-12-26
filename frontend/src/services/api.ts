@@ -44,6 +44,23 @@ export class ApiError extends Error {
   }
 }
 
+const HTTP_NOT_FOUND = 404;
+
+/**
+ * HA does not find the automation or script: deleted, or for a moment while HA reloads it
+ * (`FLOW_GONE`, 404). The tabs "Ablauf" and "Verlauf" say the same sentence for it.
+ */
+export const isGone = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === HTTP_NOT_FOUND;
+
+/**
+ * The automation or script is disabled in HA and in no file HA hands out (a package, another YAML
+ * file): HomeAce cannot read it while it is disabled (`FLOW_DISABLED_ELSEWHERE`, also 404). It is
+ * not gone, and the tab "Ablauf" says what is (0.17.3, Fund 116).
+ */
+export const isDisabledElsewhere = (error: unknown): boolean =>
+  error instanceof ApiError && error.messageId === "FLOW_DISABLED_ELSEWHERE";
+
 /**
  * Someone else changed the flow, scene or helper in HA since it was loaded; nothing was saved
  * (`FLOW_CHANGED_IN_HA`, the save guard).

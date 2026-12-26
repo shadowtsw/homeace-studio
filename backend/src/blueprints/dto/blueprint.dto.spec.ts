@@ -3,7 +3,7 @@ import "reflect-metadata";
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
 
-import { ImportBlueprintDto } from "./blueprint.dto";
+import { ImportBlueprintDto } from "./import-blueprint.dto";
 
 /** Like the global ValidationPipe: the names of the fields that are refused. */
 async function refused(plain: object): Promise<string[]> {

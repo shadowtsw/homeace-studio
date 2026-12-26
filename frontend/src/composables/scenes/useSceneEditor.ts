@@ -2,8 +2,7 @@ import { computed, onBeforeUnmount, reactive, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { isChangedInHa } from "@/services/api";
-import { fetchSceneDevice, saveScene } from "@/services/scenesService";
-import { useLoadOrderStore } from "@/stores/loadOrderStore";
+import { fetchSceneDevice } from "@/services/scenesService";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { useVersionsStore } from "@/stores/versionsStore";
@@ -27,7 +26,6 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
   const toasts = useToastStore();
   const messages = useMessagesStore();
   const versions = useVersionsStore();
-  const loadOrder = useLoadOrderStore();
   const scene = useSceneDraft({ sceneId: () => entry.value.entityId });
   const limit = useSceneLimit(scene.order);
 
@@ -71,8 +69,8 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
       isEditable: () => scene.view.value?.isEditable === true,
       isTooBig: () => limit.isTooBig.value,
       entities: scene.entities,
-      applySaved: scene.applySaved,
-      show: scene.show,
+      send: scene.send,
+      showAnswer: scene.showAnswer,
       onUndone: () => {
         preview.showAgain();
         toasts.show({ text: t("scene.toast.undoneAll", { name: entry.value.name }) });
@@ -142,17 +140,10 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
     const entityId = scene.loadedId.value;
     if (!entityId) return;
 
-    const sent = scene.entities();
-    // What the editor shows as HA's; after the footer's note the user saves over it on purpose
-    const base = scene.saved.value;
     scene.isSaving.value = true;
 
     try {
-      const result = await loadOrder.save({
-        entityId,
-        send: () => saveScene({ entityId, entities: sent, base }),
-      });
-      scene.applySaved({ result, sent });
+      await scene.send(entityId);
       void versions.noteSaved(entityId);
       toasts.show({ text: t("scene.toast.saved", { name: entry.value.name }) });
       autoSave.reset();

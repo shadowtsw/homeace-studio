@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, nextTick } from "vue";
 import { createI18n } from "vue-i18n";
 
+import { useRenameId } from "@/composables/actions/useRenameId";
 import de from "@/locales/de";
 import { fetchEntries } from "@/services/entriesService";
 import { deleteHelper } from "@/services/helpersService";
+import { renameEntity } from "@/services/renameService";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -22,6 +24,10 @@ import { useGoneEntries } from "../useGoneEntries";
 
 vi.mock("@/services/entriesService", () => ({ fetchEntries: vi.fn<() => Promise<Entry[]>>() }));
 vi.mock("@/services/helpersService", () => ({ deleteHelper: vi.fn<() => Promise<void>>() }));
+vi.mock("@/services/renameService", async (original) => ({
+  ...(await original<typeof import("@/services/renameService")>()),
+  renameEntity: vi.fn<typeof renameEntity>(),
+}));
 
 const HELPER = "input_boolean.gast";
 const OTHER = "automation.flur";
@@ -36,6 +42,13 @@ const asLight = {
   switchAs: { switchId: SWITCH },
 } as Entry;
 
+/**
+ * Unmounted after each test: a failed rename is module state (`useFailedRenames`), and a component
+ * left over from another test would answer it with its own stores.
+ */
+const mounted: { unmount: () => void }[] = [];
+afterEach(() => mounted.splice(0).forEach((wrapper) => wrapper.unmount()));
+
 function setUp(entries: Entry[]) {
   const store = useEntriesStore();
   store.entries = entries;
@@ -43,14 +56,16 @@ function setUp(entries: Entry[]) {
   lookups.entities = [{ entityId: "light.kitchen" } as EntityOption];
   const reload = vi.spyOn(lookups, "loadEntities").mockResolvedValue();
   const closeDetail = vi.fn<() => void>();
-  mount(
-    defineComponent({
-      setup() {
-        useGoneEntries({ closeDetail });
-        return () => null;
-      },
-    }),
-    { global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] } },
+  mounted.push(
+    mount(
+      defineComponent({
+        setup() {
+          useGoneEntries({ closeDetail });
+          return () => null;
+        },
+      }),
+      { global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] } },
+    ),
   );
   return { store, studio: useStudioStore(), toasts: useToastStore(), closeDetail, reload };
 }
@@ -168,6 +183,88 @@ describe("useGoneEntries: the open entry leaves the list (Fund 11.12., 0.17.0)",
         store.entries = [renamed, other];
       },
     });
+
+    expect(studio.selectedEntityId).toBe(HELPER);
+    expect(closeDetail).not.toHaveBeenCalled();
+    expect(infoTexts()).toEqual([]);
+  });
+
+  it("a new entity ID in a big home: both lists drop the old ID before HA answers, the details stay (lab 23.12.)", async () => {
+    const { store, studio, closeDetail } = setUp([helper, other]);
+    const lookups = useLookupsStore();
+    lookups.entities = [{ entityId: HELPER, name: "Gast" } as EntityOption];
+    await nextTick();
+    studio.selectEntry(HELPER);
+    const renamed = { ...helper, entityId: "input_boolean.besuch" };
+    vi.mocked(fetchEntries).mockResolvedValue([renamed, other]);
+    vi.mocked(renameEntity).mockImplementation(async () => {
+      // A live update is quicker than the answer: the list, then the entity list, lose the old ID
+      store.entries = [renamed, other];
+      lookups.entities = [{ entityId: renamed.entityId, name: "Gast" } as EntityOption];
+      await nextTick();
+      return { entityId: renamed.entityId, updated: [], skipped: [] };
+    });
+
+    await useRenameId().renameId({
+      target: helper,
+      newEntityId: renamed.entityId,
+      withReferences: true,
+    });
+
+    expect(closeDetail).not.toHaveBeenCalled();
+    expect(infoTexts()).toEqual([]);
+    expect(studio.selectedEntityId).toBe(renamed.entityId);
+  });
+});
+
+// Fund 7 of the counter-review of Session 154: the marks held "gone" back while the lists dropped the
+// old ID; when the request failed after that, the details stayed on an ID no list has. What became
+// of the unsaved edits then: `useGoneEntriesFailedRename.spec.ts`
+describe("useGoneEntries: a new entity ID whose request fails", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(fetchEntries).mockReset();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  });
+
+  const rename = () =>
+    useRenameId().renameId({
+      target: helper,
+      newEntityId: "input_boolean.besuch",
+      withReferences: true,
+    });
+
+  it("after HA renamed already: the details follow to the new ID, nothing says „gibt es nicht mehr“", async () => {
+    const { store, studio, closeDetail } = setUp([helper, other]);
+    const lookups = useLookupsStore();
+    lookups.entities = [{ entityId: HELPER, name: "Gast" } as EntityOption];
+    await nextTick();
+    studio.selectEntry(HELPER);
+    vi.mocked(renameEntity).mockImplementation(async () => {
+      // HA renamed, a live update dropped the old ID from both lists, then the answer got lost
+      store.entries = [{ ...helper, entityId: "input_boolean.besuch" }, other];
+      lookups.entities = [{ entityId: "input_boolean.besuch", name: "Gast" } as EntityOption];
+      await nextTick();
+      throw new Error("no answer");
+    });
+    // The list cannot be read again either: what the live update showed decides
+    vi.mocked(fetchEntries).mockRejectedValue(new Error("away"));
+
+    await rename();
+
+    expect(studio.selectedEntityId).toBe("input_boolean.besuch");
+    expect(closeDetail).not.toHaveBeenCalled();
+    expect(infoTexts()).toEqual([]);
+  });
+
+  it("before HA renamed: the entry is still in the list, its details stay", async () => {
+    const { studio, closeDetail } = setUp([helper, other]);
+    studio.selectEntry(HELPER);
+    vi.mocked(renameEntity).mockRejectedValue(new Error("refused"));
+    vi.mocked(fetchEntries).mockResolvedValue([helper, other]);
+
+    await expect(rename()).rejects.toThrow("refused");
+    await nextTick();
 
     expect(studio.selectedEntityId).toBe(HELPER);
     expect(closeDetail).not.toHaveBeenCalled();

@@ -53,7 +53,7 @@ const percent = computed(() =>
 
 .apply-step h2 {
   margin: 0;
-  font: 700 24px/1.2 var(--font-display);
+  font: 700 var(--font-size-24)/1.2 var(--font-display);
 }
 
 .apply-step p {

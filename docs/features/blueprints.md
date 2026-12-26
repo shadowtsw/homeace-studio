@@ -63,6 +63,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | `visible` of inputs and sections (HA 2026.11): schema, combining, which inputs HA hides | `core/blueprints/import/visibility.ts` |
 | Reader: tree → model (inputs flat with section, places, formulas, unused, undefined) | `core/blueprints/import/readBlueprint.ts` |
 | Selector → field kind, thing filters (new `filter:` and old fields), matching against facts | `core/blueprints/import/selectors.ts` |
+| A group counts as what all its members are (0.17.3): the device class a filter asks for (`classFits`), what the members do to a group's fit (`groupFitOf`: `byMembers`, `notAll`, `noMembers`, `open`), the check of a set value (`entityPasses`) | `core/blueprints/import/groupClasses.ts`, `core/blueprints/import/groupFit.ts`; the members' classes per group: `backend/src/groups/group-classes.ts` (`groupClassesOf`), handed out as `memberClasses` by `lookups/entity-options.ts` and `lookups/home-facts.ts`; when they are read again: `backend/src/live/live-events.ts` (`changesGroupClasses`), `composables/useLiveUpdates.ts`, `stores/groupDraftsStore.ts` (`sendEdit`); the quiet sentences of the fill list: `utils/blueprints/groupNotes.ts` |
 | Recipe: from blueprint / automation, back to a blueprint tree, fill in, make / fix ingredients, things in a flow | `core/blueprints/recipe/recipe.ts` |
 | Where HA reads an entity ID in place of a value (`at`, `above`, `state` of an input helper, …) | `core/blueprints/form/entityValues.ts` |
 | Fill in like HA's `blueprint/substitute` (values, defaults, own keys on top) | `core/blueprints/form/substitute.ts` |
@@ -78,7 +79,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Coverage of field kinds | `core/blueprints/import/coverage.ts` |
 | HA versions compared (`homeassistant: min_version` against the running HA; release, beta, rc, dev; unreadable compares to nothing) | `core/blueprints/import/haVersion.ts` (`compareHaVersions`, `needsNewerHa`) |
 | Own blueprint edits: fixed / optional / required, open and fix places, unused ingredients drop out | `core/blueprints/recipe/ownEdit.ts` |
-| Places for own steps in an own blueprint (0.17-Fund 15): make one from steps, add an empty one, back to fixed steps | `core/blueprints/recipe/ownEdit.ts` (`makeSlot`, `unmakeSlot`, `slotKeyOfStep`), `core/blueprints/recipe/placeSteps.ts` (`slotLockOf`: steps that would run differently, `withValues`), `stores/ownBlueprintStore.ts` (`makeSlotAt`, `unmakeSlotAt`), `utils/blueprints/slotValues.ts` (the steps an automation keeps in a new place, bridges of leaving ingredients as a `variables` step), `composables/blueprints/useOwnSlots.ts` (the second question, back to fixed steps, "+ Aktion"), `composables/blueprints/useSlotStepOptions.ts` (the menu lines of a step, grey with the reason), `utils/blueprints/slotNames.ts` (name from the branch), `composables/blueprints/useStepWords.ts` (step titles in texts) |
+| Places for own steps in an own blueprint (0.17-Fund 15): make one from steps, add an empty one, back to fixed steps | `core/blueprints/recipe/ownEdit.ts` (`makeSlot`, `unmakeSlot`, `slotKeyOfStep`), `core/blueprints/recipe/placeSteps.ts` (`listOfSteps`: the steps of a value or default, `slotLockOf`: steps that would run differently, `withValues`), `stores/ownBlueprintStore.ts` (`makeSlotAt`, `unmakeSlotAt`), `utils/blueprints/slotValues.ts` (the steps an automation keeps in a new place, bridges of leaving ingredients as a `variables` step), `composables/blueprints/useOwnSlots.ts` (the second question, back to fixed steps, "+ Aktion"), `composables/blueprints/useSlotStepOptions.ts` (the menu lines of a step, grey with the reason), `utils/blueprints/slotNames.ts` (name from the branch), `composables/blueprints/useStepWords.ts` (step titles in texts) |
 | Before switching a flow onto its blueprint: same flow with these values? | `core/blueprints/recipe/adopt.ts` |
 | Sharing: what is personal ("Bevor es rausgeht"), the text that goes out, its file name | `core/blueprints/recipe/privateBits.ts` (contacts, notify services, entity domains in `privateContacts.ts`), `core/blueprints/recipe/share.ts`; the icon per kind in `utils/blueprints/shareBits.ts` |
 | The source link as kept (`source_url`): http(s), without user, password, query, fragment; one rule for link, text, file and own blueprints | `core/blueprints/import/sourceUrl.ts` (`storedSourceUrl`) |
@@ -99,14 +100,16 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Backend: own blueprints, versions, frozen copies, moving forward (B, E3) | `backend/src/blueprints/own/own-blueprints.service.ts`, `own-blueprints.controller.ts` |
 | Backend: version rules (numbers, limit, which file holds which) | `backend/src/blueprints/own/own-history.ts` |
 | Backend: which version a list row's file is (`version` on `GET /api/blueprints`, check-up "behind") | `backend/src/blueprints/own/own-version-marks.ts` |
+| Backend: the history of a main file at the first look; frozen copies found without one (Fund 118) | `backend/src/blueprints/own/own-main-history.ts`, finding them `own/found-copy.ts` (`rebuiltHistory` marks `isTimeUnknown`, Fund 119; the row of the tab `own/own-version-row.ts`), which history a file belongs to `own/history-of-file.ts` |
 | Backend: automations on older versions against the newest (`GET …/own/behind`) | `OwnBlueprintsService.behind` |
 | Backend: which flows run right now (`POST …/flows/running`, HA's `current`, a script `on`) | `EditorService.runningOf` |
-| Backend: name and note of a frozen copy per language | `backend/src/blueprints/own/frozen-copy.ts` |
-| Backend: versions stored, one gzipped file per own blueprint | `backend/src/blueprints/repositories/own-history.repository.ts` (file names, broken files kept aside: `own-history-files.ts`; the demo's in `memory-own-history.repository.ts`), "Versionsgeschichte neu beginnen" in `own/own-history-restart.service.ts` |
+| Backend: name and note of a frozen copy per language, and back (`unfrozenTexts`) | `backend/src/blueprints/own/frozen-copy.ts` |
+| Backend: versions stored, one gzipped file per own blueprint | `backend/src/blueprints/repositories/own-history.repository.ts` (the interface), `file-own-history.repository.ts` (file names, broken files kept aside: `own-history-files.ts`; the demo's in `memory-own-history.repository.ts`), "Versionsgeschichte neu beginnen" in `own/own-history-restart.service.ts` |
 | Backend: move a flow onto another blueprint file (three saves) | `EditorService.moveToBlueprint` |
 | Backend: switch a plain flow onto an own blueprint (check, three saves) | `OwnBlueprintsService.adoptFlow`, `EditorService.adoptBlueprint` |
 | Backend: home facts for `buildForm`, device list | `backend/src/lookups/home-facts.ts`, `home-facts.service.ts`, `devices.controller.ts` |
-| Backend: flows that stand still because of their blueprint (missing, broken, asks more) | `backend/src/blueprints/stand-still.ts`, `stand-still.service.ts`; used by `GET /api/blueprints` and the check-up |
+| Backend: flows that stand still because of their blueprint (missing, broken, unfinished, asks more, refused; on but never starting, `fixedOnly`, 0.17.3); flows disabled in HA, which HA does not name as users (Fund 85 b) | `backend/src/blueprints/stand-still.ts`, `stand-still-why.ts` (which of them when the file is fine), `stand-still.service.ts`, `disabled-flows.ts`; used by `GET /api/blueprints` (`stand-still-rows.ts`), `usersOn` and the check-up (standing still only) |
+| Backend: whether HA would load a flow, and why not (0.17.2) | `flow-check.service.ts`, what HA does not check `trigger-variables.ts`; for everyone on an own blueprint `own/own-users.ts`; moving those that stay, all or none `own/own-switch.ts`; the frozen copies `own/own-copies.service.ts` |
 | Demo: blueprint files and HA's `blueprint/*` answers | `backend/src/demo/demo-blueprints.ts`, `demo/fake-ha/blueprints.ts` (also: a blueprint flow is refused without a required value and handed out filled in, like HA) |
 
 **Frontend** (package 3):
@@ -118,52 +121,59 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | List rows in groups (not usable, own, imported, HA's), source host | `utils/blueprints/blueprintList.ts` |
 | Navigation node, list column, detail with tabs, "Benutzt von" | `CategoryTree.vue`, `components/blueprints/BlueprintList.vue`, `BlueprintDetail.vue`, `BlueprintUsers.vue` |
 | Recipe as one page: card (need / plug / settings) and the app's flow view | `components/blueprints/RecipeView.vue`, `RecipeCard.vue`, `RecipeTile.vue`, `IngredientWindow.vue` |
-| The flow with places: `!input` → marker → chips, formulas, slot blocks | `utils/blueprints/recipeFlow.ts`, `composables/blueprints/useRecipeFlow.ts`, `recipeMarks.ts`, `FlowBlock.vue` |
+| The flow with places: `!input` → marker → chips, formulas, slot blocks | `utils/blueprints/recipeFlow.ts` (markers in `inputMarks.ts`), `composables/blueprints/useRecipeFlow.ts`, `recipeMarks.ts`, `FlowBlock.vue` (places: `FlowBlockSlot.vue`, `FlowBlockChips.vue`) |
 | Filling in (A3): form state, suggestions per area, the cards "Identität" (name, icon, labels) and "Ort" (folder, area) and the row "Gleich einschalten" (0.17-Fund 1, `FormSection`), create | `stores/blueprintFillStore.ts` (the fields change only through its actions `setName`, `setIcon`, `setCategoryPath`, `setIsOn`, `setArea`, `setValue`; typed YAML texts in `composables/blueprints/useYamlTexts.ts`, thing names in `useFillNames.ts`), `components/blueprints/BlueprintFill.vue` |
 | A tile's words for a thing ("ein Bewegungsmelder"; domain and device class → `blueprints.thing.*`; a field of several by their shared domain → `blueprints.things.*`, "Lampen", R36-9) | `utils/blueprints/ingredientText.ts` (`thingWordKey`, `thingListKey`) |
-| Navigation counts of what fits while a thing or a helper value is marked | `fitCountsFor`, `helperFitCountsFor` in `fillCandidates.ts`, used by `StudioNav.vue` |
-| "Nur meine" (large blueprint, finished entry): switch, kept tiles; what counts as own | `RecipeCard.vue` (`isMine` from `composables/blueprints/useValueTiles.ts`, used by `BlueprintValuesView.vue`) |
+| Navigation counts of what fits while a thing or a helper value is marked | `fitCountsFor`, `helperFitCountsFor` in `fillCandidates.ts`; a target with its areas and devices `thingFitCountsFor` in `targetCandidates.ts` (0.17.3, Fund 59); used by `StudioNav.vue` |
+| "Alle" and "Geändert" (large blueprint, finished entry; 0.17-Fund 42): the two buttons, which one it starts on, the search, kept tiles, the line "Nichts geändert …" in a group with nothing changed; what counts as changed | `RecipeCard.vue` with `composables/blueprints/useCardNarrowing.ts`, `CardNarrowSwitch.vue` (the app's `SegmentedControl`), `CardNothingChanged.vue`; `isMine` from `composables/blueprints/useValueTiles.ts`, used by `BlueprintValuesView.vue` |
+| The ingredients as rows of the list column while filling in with nothing marked (0.17-Fund 41): groups and order of the card, state per row, a click marks | `components/blueprints/fill/FillIngredientList.vue` (in `BlueprintFillList.vue`); the scope and its line under the search in `composables/blueprints/useFillScope.ts` |
 | A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
-| Dragging a row of the fill list onto a tile (0.17-Fund 2): what a drop does or why not, the tile zones and their light; made by `RecipeView` while filling in (A3) and changing values (A4) | `utils/blueprints/tileDrop.ts`, `composables/blueprints/useFillTileDrop.ts`, `FillListRow.vue` (press), `RecipeCard.vue` (`tileZoneOf`) |
-| The tile of a place for own steps as a drop area (0.17.0, Fund 26): its answer (the place's test, `slotTileAnswer`), its sign and its drop handed to the place; whether a place is a lane at all | `utils/blueprints/slotLanes.ts` (`hasLaneIn`, `RecipePlace.isLane`), `utils/blueprints/slotTileDrop.ts`, `composables/blueprints/useSlotTileDrop.ts` (in `useFillTileDrop`), `useRecipeShow.showForDrop` (its lane shows for the view, unmarked), `appendToSlot` with the tile as anchor (`blueprintFillStore`, `SlotLane`, `useFlowEntityDrop.appendTo`); which choice goes in without a menu: `directChoiceOf` in `utils/flow/entityChoices.ts` |
-| Dragging a blueprint onto a folder of the navigation (0.17-Fund 4): fill in, landing there | `BlueprintList.vue` (press), `CategoryTreeNode.vue` (`blueprint` of `useEntryDropTarget`), `composables/blueprints/useFillFrom.ts` |
-| A long fill list (0.17-Fund 5): groups by area; the filter line under the search (Fund 7) | `groupByArea`, `LONG_FILL_LIST` in `fillCandidates.ts`, `BlueprintFillList.vue` |
-| A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue` |
-| The jump from a tile to its place and back (Fund 25): a click on a tile only marks it (the places light up, the flow does not move); the corner symbol "Zur Stelle" (`blueprints.share.toStep`, `mdi-crosshairs-gps`; narrow: its own area, a fifth of the tile, at least 44 px, a line between) jumps to the first place, every time, also twice in a row on the same tile, and closes a tile window; an ingredient without a place has no symbol. Which place is current (▲ ▼), the folded steps around it and a fully folded "Ablauf" open for the view, the scrolling | `components/blueprints/TileJump.vue` (the symbol, in `RecipeTile.vue`; the tile is a `div role="button"` so the symbol is no button in a button), `composables/blueprints/useRecipeTiles.ts` (what a click on a tile or place does; `TILE_PLACES` in `recipeMarks.ts` tells a tile whether it has a place and jumps), `composables/blueprints/useRecipeShow.ts` (asks for the place by the key just clicked: `marked` is the page's model and still holds the old key in that moment), `useFlowFolds` option `showBlock`, `utils/scrollToPlace.ts` |
-| The section "Ablauf · n Schritte" while filling in (over 40 steps it starts folded): a tile with a place opens it for the view only and the jump follows; when nothing is pointed at any more it is folded as the user had it, the user's own state never changes. Same rule as `openForPlace` for the folded steps; a click on the header while it is open for the view only ends that view | `composables/blueprints/useFlowSection.ts` (`RecipeView`) |
+| Dragging a row of the fill list onto a tile (0.17-Fund 2): what a drop does or why not, the tile zones and their light; made by `RecipeView` while filling in (A3) and changing values (A4) | `utils/blueprints/tileDrop.ts`, `composables/blueprints/useFillTileDrop.ts` (also the values of a finished entry, Fund 47), `FillListRow.vue` (press), `RecipeCard.vue` (`tileZoneOf`) |
+| The tile of a place for own steps as a drop area (0.17.0, Fund 26): its answer (the place's test, `slotTileAnswer`), its sign and its drop handed to the place; whether a place is a lane at all; the drop goes in at the tile and the page stays (Fund 36) | `utils/blueprints/slotLanes.ts` (`hasLaneIn`, `RecipePlace.isLane`), `utils/blueprints/slotTileDrop.ts`, `composables/blueprints/useSlotTileDrop.ts` (in `useFillTileDrop`; the drop goes to `appendAtTile` of the fill store), `components/blueprints/recipe/SlotTileChoices.vue` (in every place tile while filling in: the place's choices at the tile, its value through `useLaneFlow`, `useEntityChoices.appendTo`); which choice goes in without a menu: `directChoiceOf` in `utils/flow/entityChoices.ts` |
+| Dragging a blueprint onto a folder of the navigation (0.17-Fund 4): fill in, landing there | `BlueprintList.vue` (press), `CategoryTreeRow.vue` (`blueprint` of `useEntryDropTarget`), `composables/blueprints/useFillFrom.ts` |
+| The folder of scripts, scenes and helpers in the fill list (0.17.1, Fund 54): the entity list carries the folder of the entries list, not the backend's (it reads the scope of plain entities only); the list and the navigation counts read `lookups.entitiesWithFolders` | `utils/entries/entryFolders.ts` (`withEntryFolders`), `stores/lookupsStore.ts`, `StudioNav.vue`, `BlueprintFillList.vue` |
+| The rows of the fill list (0.17.1, Fund 52): the same face as the normal list (`ThingFace`): an entry with its kind's tile and "Skript · Bereich", an entity with its grey tile, "Gerät · Bereich" and its state on the right, a device "Gerät · Bereich", an area of a target "Bereich" (0.17.3, Fund 59), a helper for a value with what it holds on the right; the ID only with technical details, or when another active entity has the same full name (0.17.3, `lookupsStore.doubleNameIds`; the value on a tile stays the name alone); a drag handle on the right, no tick box, ⋮, pencil, switch or play | `components/blueprints/fill/FillListRow.vue`, `components/common/ThingFace.vue`; guard: click case 114 |
+| A long fill list (0.17-Fund 5, order 0.17.1 Fund 53): groups from the inside out by the view of the navigation, foldable heads, sorted first and cut to 150 after; the filter line under the search (Fund 7) | `utils/blueprints/fillOrder.ts` (`orderFillRows`, `limitGroups`, `startingHome`), `composables/blueprints/useFillHome.ts`, `FillGroupedRows.vue`, `FillLooseRows.vue`, `composables/entryList/useGroupFolds.ts`, `LONG_FILL_LIST` in `fillCandidates.ts`; guard: click case 113 |
+| A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue`; a duration in words with the flow's fields behind a click (0.17.3, Fund 76): `components/blueprints/fill/FillDuration.vue`, which way a value takes in `composables/blueprints/useFillDuration.ts` |
+| The jump from a tile to its place and back (Fund 25): a click on a tile only marks it (the places light up, the flow does not move); the corner symbol "Zur Stelle" (`blueprints.share.toStep`, `mdi-crosshairs-gps`; narrow: its own area, a fifth of the tile, at least 44 px, a line between) jumps to the first place, every time, also twice in a row on the same tile, and closes a tile window; an ingredient without a place has no symbol. Which place is current (▲ ▼), the folded steps around it and a fully folded "Ablauf" open with every jump and stay open (0.17.1, Fund 46), the scrolling | `components/blueprints/TileJump.vue` (the symbol, in `RecipeTile.vue`; the tile is a `div role="button"` so the symbol is no button in a button), `composables/blueprints/useRecipeTiles.ts` (what a click on a tile or place does; `TILE_PLACES` in `recipeMarks.ts` tells a tile whether it has a place and jumps), `composables/blueprints/useRecipeShow.ts` (asks for the place by the key just clicked: `marked` is the page's model and still holds the old key in that moment; opens the way with `openAround` before it scrolls), `utils/scrollToPlace.ts` |
+| The section "Ablauf · n Schritte" while filling in (over 40 steps it starts folded): "Zur Stelle" opens it and the jump follows. It stays open after "Zurück zur Liste", × at "Passt zu" and a click on another tile, so the page does not jump up (0.17.1, Fund 46; until 0.17.0 it folded again), also over a change of the tab, until the user folds it or another page opens. Nothing is kept: the next time it starts by the rule of 40 steps, decided once per page, so a flow that grows meanwhile does not fold | `composables/blueprints/useFlowSection.ts` (`RecipeView`), the state in `stores/flowFoldsStore.ts`, its end in `composables/studio/useDetailLeaving.ts`; see [flow-editor.md](flow-editor.md#folding-and-descriptions-0170-funde-16-and-17) |
 | Own steps in a place (point 6): the lane inside the slot block, its own editing scope | `components/blueprints/SlotLane.vue` (its small flow, page ids and new steps in `composables/blueprints/useLaneFlow.ts`; handed to `FlowBlock` through `RECIPE_MARKS.slotLane`, values through `SLOT_STEPS` from `RecipeView`), `utils/blueprints/slotSteps.ts` |
 | A YAML field (point 6): text in the `CodeEditor`, check through the backend, what holds saving back | `components/blueprints/FillYamlField.vue` (in `BlueprintFillList`), `yamlTexts` / `yamlOpen` in `stores/blueprintFillStore.ts`; the editor: [layout.md → Consistency](../ui/layout.md#consistency) |
 | "Je nachdem" (D1): where it is offered, start rows, demo values, the try-out row | `utils/blueprints/conditionalValues.ts` |
 | "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts`, rows, menu and what is open in `composables/blueprints/useConditionalDraft.ts`, `useConditionalPopover.ts`, `useConditionalRequired.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
-| The list column "Passt zu: …" (A3 and A4), narrowed by the navigation; for a place for own steps: what becomes a step, click = end of the place, drag into it (Fund 21); a place without a lane says so (Fund 26) | `BlueprintFillList.vue`, `composables/blueprints/useSlotList.ts`, `FillListRow.vue` (`blockedWhy`), `utils/blueprints/fillCandidates.ts` (`stepCandidatesFor`), `stores/blueprintFillStore.ts` (`registerSlotEnd`, `appendToSlot`), `SlotLane.vue`, `useFlowEntityDrop.ts` (`appendTo`) |
-| Value shapes (single, list, target), durations, home facts | `utils/blueprints/fillValues.ts` |
-| Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue` (tile texts in `useValueTiles.ts`), `EntryFlowTab.vue`, `draftsStore.blueprintValues` |
+| The list column "Passt zu: …" (A3 and A4), narrowed by the navigation; for a place for own steps: what becomes a step, click = end of the place, drag into it (Fund 21); a place without a lane says so (Fund 26) | `BlueprintFillList.vue` (what it offers, what is ticked and what a click does in `composables/blueprints/useFillPick.ts`, 0.17.3; with `FillListHelp.vue`: what the field asks for, its description and that groups are listed by their members; `FillOthersNote.vue`: the heading "Passt eigentlich nicht", its reason and why a group is there), `composables/blueprints/useSlotList.ts`, `FillListRow.vue` (`blockedWhy`), `utils/blueprints/fillCandidates.ts` (`stepCandidatesFor`), `stores/blueprintFillStore.ts` (`registerSlotEnd`, `registerTileEnd`, `appendToSlot`, `appendAtTile`, kept in `utils/blueprints/slotEnds.ts`: the lane first, the tile while the flow is folded, Fund 37), `SlotLane.vue`, `useFlowEntityDrop.ts` (`appendTo`, from `composables/dragDrop/useEntityChoices.ts`) |
+| Value shapes (single, list), home facts | `utils/blueprints/fillValues.ts` |
+| The value of a target: one more or one less entity, device or area, its words (0.17.1; devices and areas 0.17.3, Fund 59) | `utils/blueprints/targetValue.ts` (`targetWith`, `targetWithout` by key; `targetRestOf`: what has no row); the rows of areas and devices, what fits and what a drop takes in `utils/blueprints/targetCandidates.ts`; the line naming the rest `composables/blueprints/useTargetRest.ts`; the words in every tile and place through `composables/blueprints/useThingText.ts`; a tile shows two names and "+ n", its hover hint (`title`, the same one as for every other tile text) names all of them, "ohne …" too, at most 20 per list then "+ n" (0.17.3, Fund 60: `thingText` with `isFull`, `FillValue`); what counts as empty: core `isEmptyFor` (`import/selectors.ts`), for all values at once `withoutEmptyValues` beside it |
+| Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue` (tile texts in `useValueTiles.ts`), `EntryFlowTab.vue`, `draftsStore.blueprintValues` (what is changed while the values are saved stays a draft: `sendBlueprintValues`) |
+| A run shown on the blueprint's flow of an entry ("Im Ablauf zeigen", 0.17.3 Fund 55): fixed blocks take their state, places none, the bar says what stays open | `composables/flow/useBlueprintRun.ts`, `utils/runs/blueprintRunStates.ts`; rule and measurement in [run-history.md](run-history.md#a-run-on-a-blueprints-flow-0173-fund-55) |
 | "Blueprint holen" (A5): "Import Blueprint" link unpacked (`unpackImportLink`), link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
-| A5 steps (start, checking, refused, preview), save new / copy / replace | `stores/blueprintImportStore.ts` (`setInput` for the box), `components/blueprints/BlueprintImport.vue` (button in `BlueprintList.vue`; the lines of "Schau drauf" through `composables/blueprints/useLookText.ts`) |
+| A5 steps (start, checking, refused, preview), save new / copy / replace | `stores/blueprintImportStore.ts` (`setInput` for the box), `components/blueprints/BlueprintImport.vue` (button in `BlueprintList.vue`; the lines of "Schau drauf" through `composables/blueprints/useLookText.ts`; the replace dialog `import/ImportReplaceDialog.vue` with `services/blueprintImportService.ts`, backend `import-replace.service.ts`) |
 | The source link in the import preview (0.17.0): one calm line like "Gibt es schon" when `storedSourceUrl` drops a user, password, query or fragment ("Als Quelle gespeichert: {url} (ohne Benutzer, Query und Fragment)", one fixed wording) or keeps none (over 2000 characters, not http(s): "Kein Quell-Link gespeichert"). Nothing for a link kept as given. The link is plain text; the dropped part is never shown (it may be a token). The given link is the typed link, or the `source_url` of a pasted text or file (`rawSourceUrlIn`, read from the text as typed); the stored form always comes from the core rule | `components/blueprints/ImportSourceNote.vue`, `utils/blueprints/sourceNote.ts`, `sourceRaw` in `stores/blueprintImportStore.ts`; the reserved-folder note moved to `ImportReservedNote.vue` to keep `BlueprintImport.vue` from growing |
 | Texts without HTML tags in the import preview (review 16.12., finding 13 v2): one calm line like "Gibt es schon" ("Ohne HTML-Tags.") when names or descriptions of the blueprint, its inputs or sections lost a real tag (`stripTags`, see the gate below): how many, and the first as it was and as it is taken ("Zum Beispiel wird „Lux < 30 <b>und</b> mehr“ zu „Lux < 30 und mehr“."), both as plain text, one line of at most 120 characters. Values like a default are no texts | `core/blueprints/import/cutTexts.ts` (`cutTextsOf`, `text.cut` of the gate), `components/blueprints/import/ImportCutNote.vue`; "Gibt es schon" moved to `ImportExistsNote.vue` to keep `BlueprintImport.vue` from growing |
-| Typed names without HTML tags (finding 13 v2): name, explanation and author of an own blueprint (`OwnIdentityCard`, hint under the field) and the name and explanation of an ingredient (`IngredientWindow`, its hint line as a warning) say "Wird ohne HTML-Tags gespeichert: „…“" while a real tag is typed; the server drops it with the same rule on saving | `composables/blueprints/useTagHint.ts` |
+| Typed names without HTML tags (finding 13 v2): name, explanation and author of an own blueprint (`OwnIdentityCard`, hint under the field) and the name and explanation of an ingredient (`IngredientWords` in its window, the hint line of `IngredientWindow` as a warning) say "Wird ohne HTML-Tags gespeichert: „…“" while a real tag is typed; the server drops it with the same rule on saving | `composables/blueprints/useTagHint.ts` |
 | Why a text was refused, in one sentence (an unknown key by name and input) | `utils/blueprints/gateProblemText.ts` |
 | "Braucht eine neuere Home Assistant." (0.17.0, Fund 27): in the import preview and above "In HA anlegen" while filling in; HA's version from the editor's catalog (`haVersion`) | `components/blueprints/import/NewerHaNote.vue` (in `BlueprintImport.vue`, `BlueprintFill.vue`) |
 | "Nur sichtbar, wenn …" of an ingredient (`visible`), in the tile's window | `utils/blueprints/visibleText.ts`, `IngredientWindow.vue` |
 | Drafts of own blueprints (B new, E existing): modes, words, flow changes, save, switch over | `stores/ownBlueprintStore.ts` |
 | B page ("Blueprint daraus machen"): name, recipe, save line, then "umstellen" | `components/blueprints/own/OwnBlueprintNew.vue` (opened from `EntryDetailHeader.vue` and the entry's context menu, shown by `StudioDetail.vue`); the context menu goes through `composables/blueprints/useOwnStart.ts`, its question is `own/OwnStartDialog.vue` (in `BlueprintDialogs.vue`, mounted in `StudioDialogs.vue`); switching over and the save line's note about it: `composables/blueprints/useOwnAdopt.ts` |
 | The order of the ingredients (Fund 22): tiles dragged within their group, "Nach vorne / Nach hinten" in a tile's menu | `useRecipePlaces.ts` (zones per group, line, menu), `RecipeCard.vue` (`data-reorder-group`), `utils/blueprints/tileOrder.ts` (place under the pointer, the move), `core/blueprints/recipe/ownEdit.ts` (`moveIngredient`), `ownBlueprintStore.moveTile` |
-| Editing on the recipe page: drag zones, "Fest eingestellt", window with mode switch, context menu on places | `RecipeView.vue` with `composables/blueprints/useRecipePlaces.ts` (modes, dragging, context menu) and `useRecipeFlowEdit.ts` (flow editor: changes, "Welche Zutat?", "Wert ändern"), `RecipeCard.vue`, `FixedTile.vue`, `IngredientWindow.vue`, `utils/blueprints/placeMenu.ts` |
+| Editing on the recipe page: drag zones, "Fest eingestellt", window with mode switch, context menu on places | `RecipeView.vue` with `composables/blueprints/useRecipePlaces.ts` (modes, dragging, context menu) and `useRecipeFlowEdit.ts` (flow editor: changes, "Welche Zutat?", "Wert ändern"), `RecipeCard.vue`, `FixedTile.vue`, `IngredientWindow.vue`, `composables/blueprints/placeMenu.ts`. What is changed in the window goes to the place it shows (`windowId`), never to what is marked by then; name and explanation (`IngredientWords.vue`) and a typed length of time go into the draft with every key, the field keeps the text as typed until it is left (`composables/forms/useTypedText.ts`): a save that ends meanwhile takes nothing (0.17.1, counter-review finding 1). The mark goes with the click on save, what is marked since stays. Tests `RecipeViewWindowWords.spec.ts`, `useOwnSave.spec.ts`, click case 118 |
+| The window at a tile and the folded groups of the card: the window follows its tile into another group (Fund 35) | `composables/blueprints/useTileWindow.ts` (`openWindowAt`: open the group, bring the tile into view, hang the window there; `showTileAt`: the same without a window, the page moves only when the tile is out of view; type `TileWindow`), `composables/blueprints/useCardFolds.ts` (which group is folded, `reveal`, exposed by `RecipeCard`), `composables/panels/useAnchoredPlacement.ts` (never into the corner) |
 | Fixed values in the flow (chips with an editor; a value with two kinds as its fixed kind, R36-6: "unter 30" → number, "um 07:00:00" → time, several times and "ist / ist nicht" stay fixed; for a state the value editor of the recipe page says why, `isFixedState` → `FlowView` → `ChipEditorPopover` `note`, owner 13.12.), marker flow back to `!input` | `utils/blueprints/ownPlaces.ts` (`placeSelector`, `isFixedState`), `unmarkedFlow` in `utils/blueprints/recipeFlow.ts` |
 | The save line's list of changes | `utils/blueprints/ownChanges.ts`, `composables/blueprints/useOwnChangeText.ts`; what a flow change was (`FLOW_OP`, `opOf`): `utils/blueprints/flowOps.ts` |
 | Paths a draft knows (missing fixed values, places of fixed ingredients, the automation's places of a new blueprint) kept on their step through a change | `utils/blueprints/followPlaces.ts` (in `ownBlueprintStore`: `changeFlow`, `makeSlotAt`, `unmakeSlotAt`) |
 | Switching over right after B: the automation's own value per ingredient (counter-review G14) | `utils/blueprints/ownValueAt.ts` (`originsOf`, `ownPathsOf`, `keepOwnValue`, `keepOwnThing`, `keepPlaceOnSet`, `ownStepsAt`, `adoptValuesOf`, `ownAdoptCheck`) |
 | The card "Identität" (name, explanation, author, source) in B and on every own blueprint | `components/blueprints/OwnIdentityCard.vue`, `editIdentity` in `stores/ownBlueprintStore.ts` |
 | "Blueprint teilen": the page, its state (open, decisions, check, jump), where a finding is changed, framed lines | `components/blueprints/BlueprintShare.vue` (button in `BlueprintDetail.vue`, shown by `StudioDetail.vue`), `stores/blueprintShareStore.ts`, `utils/blueprints/shareBits.ts`, `goTo` in `RecipeView.vue`, `utils/downloadText.ts` |
-| Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" with "Rückgängig" (`restoreCopies`) | `stores/blueprintVersionsStore.ts` |
+| Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" with "Rückgängig" (`restoreCopies`) | `stores/blueprintVersionsStore.ts` (its types in `types/blueprintVersions.ts`); the head's line while filling in: `components/blueprints/versions/BlueprintFillingNote.vue` |
 | "Löschen" of a blueprint (R36-12): question, reason before the click, after deleting | `stores/blueprintDeleteStore.ts`, `components/blueprints/BlueprintDeleteDialog.vue` (mounted in `StudioDialogs.vue`), button in `BlueprintDetail.vue`, `blueprintMenuOf` in `composables/contextMenu/useStudioContextMenu.ts` (`CONTEXT_KIND.blueprint` on the rows of `BlueprintList.vue`), `canDeleteBlueprint` / `blockingUsers` in `utils/blueprints/blueprintList.ts`; backend `OwnBlueprintsService.delete` / `restoreCopy` |
-| "Für welche Automationen soll Version N gelten?" (save and move): rows, hints, picks | `components/blueprints/VersionTargetDialog.vue`, `utils/blueprints/versionTargets.ts`; save in `BlueprintDetail.vue` through `composables/blueprints/useOwnSave.ts` (`askSave`), what it changes against the file now (R36-1) in `useFileChanges.ts`, move in `BlueprintMoveDialog.vue` (mounted in `StudioDialogs.vue`) |
-| Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue` (on the shared frame `versions/VersionDialogFrame.vue`), `utils/blueprints/recipeVersionLines.ts`; the restored draft in `ownBlueprintStore.restoreInto` |
+| "Für welche Automationen soll Version N gelten?" (save and move): rows, hints, picks | `components/blueprints/VersionTargetDialog.vue`, `utils/blueprints/versionTargets.ts` (the notices above the save line in `planNotices.ts`); save in `BlueprintDetail.vue` through `composables/blueprints/useOwnSave.ts` (`askSave`), what it changes against the file now (R36-1) in `useFileChanges.ts`, move in `BlueprintMoveDialog.vue` (mounted in `StudioDialogs.vue`). The ticks live in `composables/blueprints/useTargetPicks.ts`. After a save that failed (Home Assistant away, a refusal) the save dialog stays open with its ticks and the note, the message is the error toast, a second click saves again; refused because the file or its users changed since the plan (`changedSincePlan` in `services/ownSaveRefusals.ts`), the open dialog reads its rows again and keeps the ticks of every row that is still there (0.17.3; tests `useOwnSaveStaysOpen.spec.ts`, `VersionTargetDialog.spec.ts`) |
+| Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue` (on the shared frame `versions/VersionDialogFrame.vue`; versions read by `useOwnVersionRecipes`), `utils/blueprints/recipeVersionLines.ts`; the time of a version or "Zeit unbekannt" (Fund 119) in `useOwnVersionTime`, the row type in `types/ownVersion.ts`; the restored draft in `ownBlueprintStore.restoreInto`, against a file changed outside in `useOutsideFile` (`outsideFileOf`, also for the tab; Fund 96) |
 | Frozen copies folded into their blueprint's row (`older`), `byUser` still per file | `foldCopies` in `utils/blueprints/blueprintList.ts`, `stores/blueprintsStore.ts` (`allRows`, `rows`) |
-| "Aus Blueprint: X · Version 2, es gibt Version 3" and "Auf Version N umstellen …" in the automation | `EntryDetailHeader.vue`; the list row's mark and tooltip in `EntryListRow.vue` |
+| "Aus Blueprint: X · Version 2, es gibt Version 3" (a chip in the blueprint colour) and "Auf Version N umstellen …" in the automation | `components/entries/detail/EntryBlueprintLink.vue` (in `EntryDetailHeader.vue`); the list row's mark and tooltip in `EntryListRowName.vue` |
+| The blueprint colour (0.17.3): where it shows | green like the colour of a kind (`.kind-blueprint`, [themes.md](themes.md)): the chip "Aus Blueprint" in the head of an entry, the symbols of the rows of `BlueprintList` (and the card at the pointer while one is dragged), the symbol tile in the head of `BlueprintDetail` (`BlueprintHeadSymbol`, the tile of every detail head `components/common/HeadSymbol.vue`; the title column beside it keeps 180 px like the head of an entry, so on a narrow screen the buttons go below the name instead of breaking it letter by letter). A blueprint HA cannot load stays red in both. **Not green on purpose** (owner 23.12.): the navigation row "Blueprints" (no fixed row there has a colour), entries made from a blueprint (they keep the colour of their kind, their list mark stays grey), the menu rows "Aus Blueprint …" and the button "Blueprint daraus machen" |
 | "Auf älteren Versionen" in "Benutzt von" | `BlueprintUsers.vue` |
-| An automation on an older version: its own version's tiles; "Wert eintragen …" and "Läuft gerade" | `BlueprintValuesView.vue` (`filling`), running poll every 5 s in `composables/blueprints/useRunningNote.ts` |
+| An automation on an older version: its own version's tiles; "Wert eintragen …" and "Läuft gerade" | `BlueprintValuesView.vue` (`filling`; the notes above the tiles about own steps that stop in `composables/blueprints/useFillingLoss.ts`), running poll every 5 s in `composables/blueprints/useRunningNote.ts` (also the name field, see [entry-actions.md](entry-actions.md)) |
 
 `core/` is copied to the frontend and the backend (see [recipes.md](../recipes.md#shared-code-in-core)).
 
@@ -206,6 +216,55 @@ schon": name and author are only what the text claims) and brings `existingPath`
 (older left, new right; the host of `source_url`, "Aus Text oder Datei" for a pasted text or a file),
 marked when they differ or one is unknown, and the "Schau drauf" lines the new version has and the
 one there has not ("Neu: …"). Only then it sends `existingPath` with `allowOverride`.
+**HA is asked about the automations on it first** (0.17.3, Fund 82): HA saves a new text over a
+blueprint without looking at them, so one that lacks a value of the new text or that HA no longer
+loads stood still without a word. Opening the dialog asks `POST /api/blueprints/import/plan`
+(`ImportReplaceService`, the same `judgeUsers` as before an own blueprint's next version is saved);
+the dialog (`import/ImportReplaceDialog.vue`, origin block in `ImportOrigin.vue`) has one row per
+automation from the start ("Wird geprüft …"; the rows scroll in an area of one height,
+`min(200px, 30vh)`, and the note below them has room for two lines from the start, so the dialog
+keeps its size when the answer comes, however many sentences a row gets: 0.17.3, Fund 6 of the
+counter-review, click case 159 compares the height before and after), then "Passt", "Steht danach
+still, bis du dort „Mehr“ einträgst" or "Steht danach still: …" with HA's reason or HomeAce's own
+words (`useWhyText`). "Ersetzen" waits for that answer; replacing stays possible, since a blueprint
+from outside has no version to stay on ("Ersetzen geht trotzdem; die Durchsicht nennt sie
+danach."). The click sends those rows as `allowStill`; the backend asks again and refuses the whole
+replace when one more would stand still (`409 BLUEPRINT_REPLACE_STILL`), so nothing slips through
+between the dialog and the click, nor from a client that never asked.
+**Own steps that lose their trigger ID are named too** (0.17.3, Session 149): the plan reads the
+blueprint as it is at the path now and answers `lostAsks` per automation, the same
+`asksOf` / `lostAsks` (`own/own-asks.ts`) as before an own blueprint's next version is saved. The row
+then says "„Danach“: die eigenen Schritte hier fragen nach „first“. In der neuen Fassung hat kein
+Auslöser diese ID, sie laufen nach dem Ersetzen nicht mehr." in place of "Passt", or as a second
+line below "Steht danach still …". It is a hint without a lock: HA loads the automation, so the
+row is not sent as `allowStill`. Read from the stored values only, never from a state.
+**Own steps whose place is gone are named too** (0.17.3, Session 154, Fund 2 of the counter-review):
+`lostAsks` is silent on purpose when the new text no longer has the place, and unlike the version
+dialog of an own blueprint this dialog had no sentence for it, so such a row said "Passt" while the
+automation's own steps never ran again. The plan now answers `unused` (the keys `judgeUsers` already
+finds, with the name the blueprint so far gives them and whether it is a place). The row says
+"„Danach“: die eigenen Schritte hier gibt es in der neuen Fassung nicht mehr, sie laufen nach dem
+Ersetzen nicht mehr." (warning, also when the place only got another key) and, quietly like in the
+version dialog, "„Wort“: der eigene Wert hier hat in der neuen Fassung keine Wirkung mehr" for a plain
+value. Hints without a lock, never "Passt" beside them. The words are built in
+`composables/blueprints/useReplaceHints.ts`. When HomeAce cannot read the blueprint so far, it cannot
+tell a place from a value, and it does not know which trigger IDs own steps ask for (`lostAsks` is
+never there then). The plan says so per row (`isOldUnread`), and the row does (0.17.3, counter-review
+of Session 154, Fund 5; before, lost own steps were a grey "keine Wirkung mehr" under their key and
+lost trigger IDs were not said at all): "HomeAce kann die bisherige Datei nicht lesen: Ob eigene
+Schritte hier nach dem Ersetzen noch laufen, bitte selbst prüfen." (warning, `replaceOldUnread`),
+and what goes is still said as a value by its key, but as a warning: it may be own steps. Such a row
+is never "Passt".
+**The rows are everyone on the file** (`usersOnFile`, like the list's count): also automations that
+stand still or are disabled in HA. HA does not name those as users, so before 0.17.3 such a row was
+there while "Wird geprüft …" and gone with HA's answer, and a disabled automation that would lack
+a value was replaced without a word.
+**A run in progress** (0.17.3, question 8 of Session 150): replacing reloads the automation, which ends
+a run that is going on (measured: two waiting automations were finished 2 s after replacing). A row of
+an automation that runs right now says "Läuft gerade: Ersetzen bricht den Durchlauf ab" as its first
+line (warn colour, play icon, `data-import-replace-running`, text `blueprints.import.replaceRunning`).
+Asked like the other places (`useRunningRows`, every 5 s while the dialog is open); a failed question
+counts as "nothing runs". A hint, never a lock: the button stays as it is.
 An own blueprint (`homeace/`) never has the path of an import, so a text named like one (same kind,
 case and outer spaces ignored, `hasOwnNamed` on the list in the browser) shows the same block with
 "Eine eigene Blueprint heißt genauso …" and only "Speichern": it lands under "Importiert" next to
@@ -231,9 +290,9 @@ locked: saving and "In HA anlegen" stay. `needsNewerHa` (core) compares; no hint
 blueprint names no version, when either version is unreadable or when HA's version is unknown.
 HA's version comes with the editor's catalog (`get_config`, `EditorCatalog.haVersion`). Not in the
 blueprint's own page and not in the values of a finished entry (A4). Clicked anyway, HA refuses the
-new flow; then `BlueprintFlowsService.create` asks HA's version (`BlueprintRepository.haVersion`)
+new flow; then `FlowCheckService.explain` asks HA's version (`BlueprintRepository.haVersion`)
 and answers `BLUEPRINT_NEEDS_NEWER_HA`, the toast says the hint's title and sentence instead of
-"Ein unerwarteter Fehler ist aufgetreten." Any other cause stays as it was.
+"Ein unerwarteter Fehler ist aufgetreten." The other causes: see "Home Assistant is asked first" below.
 
 **Installed** (scene A2): `blueprint/list` gives the header; `blueprint/substitute` with a marker
 (`homeace-input-<random>-<key>`) for every input gives the body; markers become `!input` places again;
@@ -256,7 +315,23 @@ chosen area, "… im Zuhause" when none is chosen or the area is gone (review fi
 
 **Changing values** (A4): the flow tab of a flow whose `blueprint` is set shows
 `BlueprintValuesView` → `GET …/flows/:entityId/values` → form → `PUT …/values` → same checks →
-`EditorService.saveBlueprintInput` replaces only `use_blueprint.input` and records a version.
+`EditorService.saveBlueprintInput` replaces only `use_blueprint.input` and records a version. Loading,
+saving and "Wert eintragen …" go through `loadOrderStore` (0.17.1; [helpers.md](helpers.md), "back to a
+helper while it saves"), so an old value shown again never goes back to HA with the next save.
+**Changed in HA meanwhile** (0.17.3, Fund 65; the guard of flows, helpers, groups and scenes):
+`useValuesSave` sends `base`, the values the edits started from (`draftsStore.blueprintValues[…].base`).
+When HA's stored `input` differs (key order aside), `changeValues` writes nothing and answers `409
+FLOW_CHANGED_IN_HA`; the page loads HA's values quietly, the edits stay, and the save line says
+`save.remoteChanged` ("Inzwischen in Home Assistant geändert. Speichern überschreibt das.") instead of
+a toast. Values that do not pass the check answer the same way while HA's differ (the page reads HA's
+first); HA being away or too slow during that check stays what it is (`HA_UNREACHABLE…`, `HA_TIMEOUT`),
+it is no change by someone else. The next save sends HA's values as `base` and overwrites on purpose. The same note shows
+before the click when the page loaded HA's newer values onto a kept draft. "Wert eintragen …" (the
+move, `POST …/flows/:entityId/move`) sends the same `base` since the rest of Fund 65 (0.17.3):
+`moveFlow` refuses the same way before anything moves, `blueprintVersionsStore.finishFilling` throws
+every refusal and stays filling, and `useValuesSave` says it like a save of values (the save line, or a
+toast with the reason). The move dialog's own "Umstellen" (`confirmMove`) reads the values just before
+it moves and sends them as `base`; a change in between stops it with the refusal's toast.
 
 **Own steps in a place** (point 6, A3 and A4): `RecipeView` while filling in hands `SlotLane` to
 the slot block (`RECIPE_MARKS.slotLane`). The lane builds a small flow of its own from the place's
@@ -271,9 +346,19 @@ blueprint's default stay; finding 11; the places are walked by position, so one 
 `target` or `options` is checked too, counter-review G12). Moving a step between two others, its description, folding
 (kept under `<flow>#<place>`) and the line under an event trigger work as in a flow: the page id of a
 step carries the place's key (`laneIdPrefix`), so the lane hands `blockId` to the drops and the event
-lines and `idPrefix` to `useFlowFolds`; a description goes by the block's `position` (review 16.12.,
+lines and `idPrefix` to `useFlowFolds` (copy, trash and "Rückgängig" at a step's row since 0.17.1,
+kept under the same key, see [flow-editor.md](flow-editor.md#copy-and-delete-at-the-row)); a description goes by the block's `position` (review 16.12.,
 findings 8–10: before, a step dropped there landed at the end, a description was dropped without a
 word, the event line was missing and folds were not kept).
+
+**A step that is no mapping** (Session 110, finding 1): among conditions HA takes a formula as a plain
+text (`"{{ … }}"`). The place's steps are read by one rule, core `listOfSteps` (`placeSteps.ts`: the
+lane, the count on the tile, the place's default): every entry stays, only empty ones go (`- `, a text
+of blanks). The lane shows the text like a flow does (`withKeptItem`: "Deaktivieren" and "Beschreibung"
+grey with the reason), and a change elsewhere in the place saves it letter for letter. Pitfall: the
+list on the page is the list that is saved, so never filter it for what HomeAce knows. Until preview.5
+the text was not shown and the next change saved the list without it; with no change in the place,
+saving was refused, as the backend took mappings only.
 
 **The list for a place** (0.17.0, Fund 21): while a place for own steps is marked (A3 always, A4 as
 soon as it is marked; `isListShown`), `BlueprintFillList` shows what can become a step of its kind:
@@ -287,7 +372,12 @@ Zeile in den Platz"). **Drag:** a row is a plain entity drag (`FillListRow`), th
 any entity (`useFlowEntityDrop`, it lights up, the sign says what happens). **Click:** the lane
 registers itself in the fill store (`registerSlotEnd`); the click calls `appendToSlot(key, entityId)`
 → `useFlowEntityDrop.appendTo`: the same choices menu as a drop at the end ("Einschalten" …, a
-script asks "Ausführen" / "Starten"), anchored at the lane's "+", the new step flashes. The click
+script asks "Ausführen" / "Starten"), anchored at the lane's "+", the new step flashes. **While the
+"Ablauf" is folded** there is no lane (it is not rendered), so the click goes to the place's tile
+instead and does what letting go there does (0.17.0, Fund 37; before, the click did nothing at all):
+the menu at the tile, the step at the end of the place, the tile flashes with its new count, the page
+stays where it is. The tile registers in the store too (`registerTileEnd`); `appendToSlot` takes the
+lane where one is registered, else the tile (`utils/blueprints/slotEnds.ts`). The click
 always means the end of the lane's own list; "Wohin genau?" is a question of the drop only. Rows are
 never ticked (steps repeat). On a phone the click first brings up the detail (`openDetail`).
 
@@ -303,13 +393,20 @@ its action) or "neue Aktion" / "neue Bedingung" / "neuer Auslöser" followed by 
 (`flow.drop.youPick`). Like a drop into the lane itself, the drop marks nothing (0.17.0, Fund 28,
 owner 15.12.: „Kachel anklicken und passend zu ist ok, aber nicht wenn ich etwas drauf ablege“): the
 list column stays as the user left it (the marked tile and its list, search, filter, or the entries
-in A4), and the tile and the flow get no frame. Only its first lane shows for the view
-(`useRecipeShow.showForDrop` → `shownBlock`, the step the folded "Ablauf" and `useFlowFolds`
-open for), until the page points at something else (another tile marked, a place, ▲ ▼, "Zur
-Stelle"); nothing scrolls. Then `appendToSlot(key, entityId, tile)` → the lane's `appendTo` opens
-the place's own menu at the tile, and the new step flashes in the place. Places of one ingredient share one value (HA
-puts the same steps into every `!input`), so a tile with several places asks nothing more: the step
-shows in each. Every other tile in A4 takes nothing; in A3 the other tiles keep Fund 2.
+in A4), and the tile and the flow get no frame. **The page stays where it is** (0.17.0, Fund 36,
+owner 17.12.: „das nervt wenn man vieles nacheinander befüllen will und es scrollt ständig weg“):
+the "Ablauf" neither opens nor scrolls, whether it is folded, open, or the place sits in folded
+steps. The tile takes the drop itself: every place tile while filling in holds `SlotTileChoices`,
+which registers as the place's tile end in the fill store (`registerTileEnd`; the drop calls
+`appendAtTile`, never the lane) and builds the place's small flow from its value as the lane does
+(`useLaneFlow`). The drop runs
+`useEntityChoices.appendTo` there: the place's own menu opens at the tile, the pick changes the
+place's value as the lane would (`applyStepChange` → `SLOT_STEPS.set`), and the tile flashes with
+its new count ("1 eigener Schritt"); a lane on the page shows the step from the value, without
+flashing or scrolling. "Zur Stelle" on the tile goes to the place afterwards, as always (Fund 25).
+Places of one ingredient share one value (HA puts the same steps into every `!input`), so a tile
+with several places asks nothing more: the step shows in each. Every other tile in A4 takes rows
+like in A3 (0.17.1, Fund 47, see Rules).
 
 **A place without a lane** (0.17.0, Fund 26, owner's word on questions 1 and 2): an ingredient for own
 steps the flow does not use, or uses only in a formula (`variables: { extra: !input x }` read by a
@@ -340,11 +437,12 @@ blueprints (HA's, imported ones) have no tile drag.
 
 **The open entry in that list** (A4, 0.17.0, Fund 21): an automation or script that changes its own
 values finds itself among the rows; put in as a step it would start itself. Its row (`FillSession.entityId`
-→ `selfOf` in `BlueprintFillList`) is pale with the label "diese Automation" / "dieses Skript" (the
+→ `blockedOf` in `useSlotList`) is pale with the label "diese Automation" / "dieses Skript" (the
 small label of the entity list's rows, "deaktiviert", "Mitglied"); a click does not put it in but
 says why in place of the second line (`useBlockedReason`, Fund 19: "Eine Automation kann sich nicht
 selbst starten."); dragged, the lane refuses it in grey with the same sentence (`useFlowEntityDrop`
-option `selfWhy`, `selfId` = the entry). Only in the list of a place for own steps.
+option `selfWhy`, `selfId` = the entry). The list of every other tile treats its row the same way
+with the sentence of the drop (0.17.3, Fund 97, see "In a finished entry" further down).
 
 **A YAML field** (point 6): an input whose selector has no field (`FIELD_KIND.yaml`, e.g. `object`)
 shows a code editor in the list column (`FillYamlField` with `CodeEditor`). 450 ms after typing →
@@ -360,7 +458,10 @@ eingestellt". A key a formula reads is never a word Jinja keeps: a thing named "
 (review 16.12., finding 14). A thing HomeAce still cannot make an ingredient (a formula quotes it
 outside `{{ }}`, e.g. in a `{# #}` comment: `formulaNotReplaced`) stays fixed everywhere; the page
 names it before anything is clicked (`OwnSkippedNote`, "Bleibt fest: … ", in the look of the import
-preview's notes; `FreshDraft.skipped`). A helper in place of a value is a thing too (R36-7, 0.17.0, `core/blueprints/form/entityValues.ts`):
+preview's notes; `FreshDraft.skipped`). It works for a flow disabled in HA like for an active one since
+0.17.3 (Fund 109: the flow is read from its file; before, a real HA answered `FLOW_GONE`). When HA really
+no longer finds the flow, the toast says the flow tab's own sentence (`flow.gone`), never the backend's
+with the bare entity ID (Fund 113, `composables/blueprints/makeFailedText.ts`). A helper in place of a value is a thing too (R36-7, 0.17.0, `core/blueprints/form/entityValues.ts`):
 `at` / `after` / `before` at an entity (`input_datetime.weckzeit`), `above` / `below` at an entity
 (`input_number.lux_schwelle`), and `state` of a state condition at an input helper (HA compares with that
 helper's state; other entity IDs there stay text). A list of a time and a helper stays fixed (it is no
@@ -387,7 +488,11 @@ or the window's switch (`ownEdit.ts`: `openPlace`, `setRole`, `fixPlace`). Save 
 /api/blueprints/own` → worker check (`checkRecipe`) → free path in `homeace/` → `blueprint/save`
 without overwrite → version 1 in its history. The automation stays as it was. The page counts as
 saved (`savedAs`, the "umstellen" button appears) only after the blueprint list is read again, so the
-button never stands there locked while saving ends (Session 50).
+button never stands there locked while saving ends (Session 50). Changed on while it was being saved:
+the blueprint is in Home Assistant, the page stays open (no `savedAs` yet) and holds the changes
+against version 1. Its save line is then the one of every own blueprint ("1 Änderung", "Verwerfen"
+brings back what was saved), saving writes version 2, and leaving asks nothing: the changes wait at the
+blueprint (`dropFresh`).
 
 **Switching over** (right after B): "Automation auf die Blueprint umstellen …" (for a script "Skript auf die Blueprint umstellen …", the dialog and the discard text name the script too, R36-10) → the confirm dialog
 says from `checkAdopt` whether it runs exactly as before (a missing required value locks the button;
@@ -429,12 +534,28 @@ reads an ingredient through its bridge variable (`states(temperatur)`); when tha
 with the steps, its bridge goes too, so `slotValues` puts a `variables` step in front that gives the
 variable the entity it had (review 16.12., finding 12). The dialog then says "läuft danach anders"
 (one step more), never "genau wie jetzt". While filling in, a place with a default says "Leer gelassen:
-„…“" on its tile.
+„…“" on its tile. **A filled place names its steps** (0.17.3, owner 17.12.: „bei 20 platzhaltern wirds
+schwierig sich an alle zu erinnern“): the tile shows the title of its first step as the flow titles it,
+„Script-Arbeitszimmer-Licht-Mittel“, with several „…“ und 2 weitere, and the hint on hovering names
+every step (like a thing tile's names, Fund 60); an empty place without a default keeps "eigene
+Schritte". A scene's step is named by its scene, as the chip of its row names it (Fund 90:
+„Terrassen-Abend“, not HA's title „Aktivieren“; also `scene: scene.x`; `stepTitleOf`, so also in
+"Leer gelassen: …" and "… ist wieder fest: …"). **An action with a target names it** (0.17.3, Fund 98):
+„Einschalten · Wohnzimmer“, several „Einschalten · Licht Keller, Licht Flur + 2“ (the app's enumeration
+of targets, `useThingText` / `thingText`), every name in the hint on hovering; `stepTargetOf` in
+`slotSteps.ts` takes `target` or the target keys beside the action (old configs), not for a scene's
+step nor for a target in a formula. HA's `all` / `none` read „Alle Entitäten“ / „Keine Entität“ there
+too (Session 140). No field of its own: `useStepWords.placeText` through `SLOT_STEPS.stepsText` into
+`useFillValueText` (filling in, the values of an automation, the tile's window); the words of device
+blocks among the steps load with the page (`stepsOfPlaces`). Outside a recipe page (the list
+"Zutaten" of the fill list) the count stays ("2 eigene Schritte").
 
 **Editing an own blueprint** (E, E2): the recipe page of an own blueprint is editable at once
 (`ownBlueprint.draftFor`). The flow uses the app's flow editor on the marker flow; each change goes
 back through `unmarkedFlow` to `!input`, ingredients without a place drop out (`dropUnused`, a
-toast names them). A new step asks "Welche Zutat?" for its thing. The mode row ("Wird sie erneut
+toast names them; after "Löschen" in the one message "„…“ gelöscht. …" with "Rückgängig", 0.17.1, which
+brings step and ingredients back to their old places: `ownPutBack`, see
+[flow-editor.md](flow-editor.md#copy-and-delete-at-the-row)). A new step asks "Welche Zutat?" for its thing. The mode row ("Wird sie erneut
 ausgelöst, während sie läuft") above the flow writes `mode` into the draft (`setRunMode` via
 `changeFlow`, only HA's four modes; going back to the saved mode makes the draft the saved one
 again, without `mode` when the file has none). The save line names it ("Erneut ausgelöst: Neu
@@ -447,11 +568,20 @@ filled-in config cannot tell), `EntryFlowTab` → `BlueprintValuesView` → `Rec
 HomeAce never writes one and cannot change it (owner 13.12., "ja B"). The save line lists the changes;
 with no automation on the main file, saving writes at once (`PUT …/own`, `stayOn: []`), unless the
 plan it asks first has something not shown yet (see below): then that line shows and the next click
-saves. While the draft has changes, `BlueprintDetail` (`useOwnSave`) asks `POST …/own/plan` 0.8 s after the last
-change (`preview`) and shows above the save line which versions would drop for the size, and, with
-no dialog to come, that the file was changed outside HomeAce (`planNotices`).
+saves. What is changed while it is being saved stays (0.17.1, review finding 2; before, the draft was
+dropped with it): `settleOwn` (`utils/blueprints/ownSettle.ts`) makes what was sent the new `base`
+and counts the steps saved with it (`OwnDraft.savedOps`, `openOps`), so the save line names only what
+is new and the next save writes the next version. How many steps are on their way stands in
+`OwnDraft.sending`; "Version N zurückholen" while it is being saved clears it, so every step changed on
+that version is named (0.17.1, counter-review finding 7: the number of steps alone cannot tell). Words of the save line, also for the page of a new
+one: `useOwnChangeWords`. While the draft has changes, `BlueprintDetail` (`useOwnSave`) asks
+`POST …/own/plan` 0.8 s after the last change (`preview`) and shows above the save line which versions would drop for the size, and, with
+no dialog to come, that the file was changed outside HomeAce (`planNotices`), and that saving adds no
+version because nothing changed since the newest one (kind `unchanged`, see "A save that stops halfway").
 **Changed meanwhile** (R36-1/2): the draft keeps the hash of the file it was read with
-(`OwnDraft.baseHash` from `GET …/read`); when the plan's `fileHash` differs (changed in HA, or
+(`OwnDraft.baseHash` from `GET …/read`; after a save, the hash the save itself answers, 0.17.1,
+counter-review finding 9: reading the file back may fail, and then nothing guarded the draft any more,
+or may find what someone else wrote since, which then passed as the own state); when the plan's `fileHash` differs (changed in HA, or
 saved in a second tab), the save line's note says `save.remoteChanged` as in the other editors
 (`hasRemoteChange`), the dialog shows it as a notice (`behind`), "Was sich ändert" compares the
 draft with the plan's `currentRecipe` (compare lines of the tab "Versionen", mode always named:
@@ -459,12 +589,23 @@ draft with the plan's `currentRecipe` (compare lines of the tab "Versionen", mod
 the plan (`current`). HA says nothing live when a blueprint file changes: the plan is asked again
 0.8 s after each change, when the tab comes back to the front, and on the save click (no users:
 the first click shows the sentence, the next saves). A draft without changes does not follow the
-file on its own; its first change shows the sentence. The version's note keeps the save line's
-words (what the owner changed).
+file on its own; its first change shows the sentence. **"Verwerfen" shows what HA holds now**
+(0.17.3, Fund 66; `ownBlueprint.discardToHa`, from `BlueprintDetail` and the page of a new one once
+saved): the work goes at once, the file is read again (`blueprints.read` with `force`), and the
+draft takes that recipe as `base` with its `fileHash`. Before, the state the page was opened with
+came back, though someone had saved since. Edited on while it is read, those edits stay on their old
+`base` (the sentence above names the change); a file that cannot be read leaves the saved version.
+`restoreInto` ("Version N zurückholen") still uses `discard` with that version's recipe. The version's note keeps the save line's
+words (what the owner changed). **The own save is never such a change** (0.17.1, counter-review
+finding 3): `useOwnSave` keeps each plan with the `baseHash` it was asked for; once the draft stands on
+another one (saved, changed on meanwhile) the old answer says nothing. No plan is asked or taken while
+the file is being written, a new one 0.8 s after. Test `useOwnSaveNoFalseNote.spec.ts`, click case 118.
 
 **Next version** (E, dialog "Für welche Automationen soll Version N gelten?"):
 `useOwnSave.askSave` (in `BlueprintDetail`) → `POST …/own/plan`, then `POST …/flows/running` for its rows → `VersionTargetDialog`
-(a row with a missing required value is never picked; the same notices above the list, known from
+(asked with `checkFlows`, so HA says of each automation whether it would load it; a row with a missing
+required value, or one HA would not load, is never picked; one that stands still is always picked,
+"A broken version blocks nothing" under Rules; the same notices above the list, known from
 the preview when it opens, so the fixed-height dialog does not jump) → `PUT …/own` with `stayOn` =
 the dialog's rows not picked, the save line's words as `note` and the plan's `dropping` as `allowDrop`
 (`409 BLUEPRINT_VERSIONS_DROP_CHANGED`: toast, the preview is asked again). **Who stays comes from
@@ -475,14 +616,15 @@ again (`requireStayOn`, `own/own-stay-on.ts`): one in `stayOn` not on the main f
 `BLUEPRINT_NOT_USED`, one going along without a value for a required ingredient of the new version
 is `409 BLUEPRINT_GOES_ALONG_MISSING` (toast "„automation.x“ läuft inzwischen auf dieser Blueprint
 und bekäme mit der neuen Version keinen Wert für: … Nichts gespeichert …", the preview is asked
-again), and nothing is written → worker check → the
+again), one HA would not load is `409 BLUEPRINT_GOES_ALONG_REFUSED` ("Home Assistant is asked
+first" under Rules), and nothing is written → worker check → the
 file changed outside kept as a version first →
 frozen copy of the version so far (`frozenRecipe`, checked again) → `blueprint/save` → each automation
 in `stayOn` moves onto it (`EditorService.moveToBlueprint`: keep its state as a version, three saves)
 → main file overwritten (`allow_override`) → version N+1. **Forward** (E3 c):
 `blueprintVersions.openMove` (from the head or the check-up card "Ältere Version": only this
 automation, `isFromEntry`, and the dialog adds "Mehrere auf einmal: über „Benutzt von“ der
-Blueprint."; from "Benutzt von": every one on an older version) → `GET …/own/behind` (per automation on a copy: what the newest misses or drops)
+Blueprint."; from "Benutzt von": every one on an older version) → `GET …/own/behind` (per automation on a copy: what the newest misses or drops, and own steps asking for a trigger ID it lacks, `lostAsks`)
 + `POST …/flows/running` + the recipes of the versions involved → the same dialog in mode `move` →
 per picked automation `GET` its values → only keys the newest still has (`valuesFor`) → `POST
 …/flows/:entityId/move` → values checked against that version → `moveToBlueprint`; a copy nobody uses
@@ -494,7 +636,18 @@ automation opens with the newest version's tiles prefilled (`filling`), the firs
 marked; "Speichern und umstellen" sends the move with these values. **Bringing a version back**
 (E3 a): "Version N zurückholen …" only makes a draft (`restoreInto`); saving it goes through the
 dialog above and gives it a new number. The frontend shows `fillRecipe` / `dryRunInputForBlueprint`
-before anything is saved.
+before anything is saved. **The main file changed outside HomeAce** (File Editor …; 0.17.3, Fund 96):
+"Jetzt" in the compare dialog is the file as HA hands it back, not the newest version
+(`useOutsideFile`: the hash of `/read` differs from `own/versions`' `fileHash`; unknown hashes say
+nothing; opening a version reads the file again). The right side says "Jetzt · außerhalb von
+HomeAce"; any version that differs from the file, the newest too, can be brought back, with the grey
+line „Die Datei wurde außerhalb von HomeAce geändert. Zurückholen setzt sie auf Version {n}.“ in
+front of the button (the dialog's note style, `version-dialog__keep`). The draft then starts from
+the file (`base`, `baseHash`), so the newest version is a change to save; saving keeps the file's
+state as a version of its own first (`outside` in the plan), as after any change outside. The tab
+"Versionen" follows the same rule (`outsideFileOf`, one source for both; Session 144): changed
+outside, no version is tagged „= jetzt“, and the line „Die Datei wurde außerhalb von HomeAce
+geändert.“ stands on top (`blueprints.versions.changedOutside`). Opening the tab reads the file again.
 
 ## Deleting a blueprint
 
@@ -519,8 +672,10 @@ what goes: the file, and for an own blueprint its versions and the files of olde
   `params.count`); other files go through HA, which refuses a file in use itself. A refusal shows as
   a toast with the catalog text, the question stays open and the list is read again.
 - **Small footprint:** an own main file takes its copies `<name>_vN.yaml` (each, then the history
-  forgets it, so stopping halfway leaves nothing unknown) and its version history along. Made anew
-  under the same name, it starts at version 1.
+  forgets it, so stopping halfway leaves nothing unknown) and its version history along, also the
+  copies found by their files that this app has no record of (0.17.3, Fund 118, `foundCopyPaths`):
+  they would show as blueprints of their own once the main file is gone. Made anew under the same
+  name, it starts at version 1.
 - **After deleting:** the toast "„Name“ gelöscht", the list and the check-up read again, the open
   view follows (`blueprintsStore.forget`: the first usable blueprint shows), unsaved changes of an
   own blueprint are dropped (`ownBlueprintStore.forget`).
@@ -596,14 +751,161 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 
 - **Dragging while filling in (0.17-Fund 2).** A row of the list goes onto a tile in addition to the
   click, with the same value a click gives (`tileDropFor`: a single field takes it instead, a list
-  adds it, a value tile takes a helper as the recipe uses it). The value flashes in the tile; letting
-  go marks no tile, so the list keeps the tile marked before, its search and filter (Fund 28). Only
+  adds it, a value tile takes a helper as the recipe uses it). The value flashes in the tile and the
+  page does not move (Fund 36); letting go marks no tile, so the list keeps the tile marked before,
+  its search and filter (Fund 28). Only
   a click on a tile marks it and switches the list to "Passt zu: …". Two drag kinds: an entity row is
   `DRAG_KIND.entity` like a row of the entity list (a flow, a folder or an area takes it there too);
-  a device row is `DRAG_KIND.device`, by its device ID, and only a tile of a device field takes it.
-  Every other drop place (folders, areas, flows, scene devices, group members, the groups of an own
-  blueprint) refuses it by name in grey and calls nothing on a drop, so a device ID never reaches HA
-  as an entity ID (`deviceDrag.spec.ts`).
+  a device row is `DRAG_KIND.device`, by its device ID, and only a tile of a device field or of a
+  target takes it; an area row of a target is `DRAG_KIND.area` (0.17.3, Fund 59), only a target's
+  tile takes it. Every other drop place (folders, areas, flows, scene devices, group members, the
+  groups of an own blueprint, a place for own steps) refuses them by name in grey and calls nothing
+  on a drop, so a device or area ID never reaches HA as an entity ID (`deviceDrag.spec.ts`).
+  **In a finished entry (0.17.1, Fund 47)** the tiles of "Das brauchst du" take rows the same way:
+  `useFillTileDrop` reads `fillStore.session` (the form or the open entry) instead of `fillStore.fill`,
+  letting go calls `session.setValue`, so the change is a draft that waits for "In HA speichern" (and
+  "Verwerfen" drops it). Rows come from the normal list: entities (`DRAG_KIND.entity`) and entries
+  (`DRAG_KIND.entry`: helpers, scenes, scripts, automations count as their entity). A single field
+  is replaced, a list gets one more (as filling in), a value takes a helper where the blueprint
+  allows it, everything else shows the grey sign with its reason. The open entry itself goes onto none of
+  its own tiles (0.17.2): "Das ist diese Automation selbst." / "Das ist dieses Skript selbst."
+  (`tileDropFor` with `selfId`, `drag.why.tileSelf`); a place for own steps keeps its own sentence
+  ("… kann sich nicht selbst starten."). A value that names the entry already stays. A click on its row
+  in the fill list does the same since 0.17.3 (Fund 97; before, it put it in without a word): the row
+  is pale with "diese Automation", the click puts nothing in and says "Das ist diese Automation
+  selbst." in place of the second line, a stored value on itself is not taken out
+  (`useSlotList.blockedOf`). Tests: `EntryTileDrop.spec.ts`, `BlueprintFillListSelf.spec.ts`, click
+  case 112.
+  **A target keeps all of its keys (0.17.1, review finding 1):** a click and a drop change one ID under
+  one key; the others, `floor_id`, `label_id` and `exclude` stay as HA has them, as a list or a text
+  (`targetWith`, `targetWithout`). Before, an area came back as an entity and a label was gone.
+  **Areas and devices are rows of a target (0.17.3, Fund 59):** the tile asks for "Entitäten, Geräte
+  oder Bereiche", and a target with a lamp and an area could only be emptied as a whole with "×". The
+  list offers them like entities (`thingCandidatesFor` in `targetCandidates.ts`): the same row
+  (`FillListRow`, an area with the marker symbol of the navigation and "Bereich" as its second line, a
+  device "Gerät · Bereich"), ticked when the target names it under its own key (`hasThing`), a click
+  takes it out or puts it in (`withThing`, `withoutThing` with the row's kind), the same counts in the
+  navigation and the heads, dragged onto the tile (`DRAG_KIND.area`, `DRAG_KIND.device`; every other
+  drop place refuses them by name: "Ein Bereich passt nur in eine Kachel"). In every group the area
+  comes first, then its devices, then the entities; an area lies in no folder ("Küche · ohne Ordner"
+  in the view "Ordner") and in its own area. What fits follows HA's picker: a device fits the device
+  filters and, with entity filters, has an entity that fits one; an area has a fitting entity or
+  device; without filters all. One point differs on purpose (0.17.3): a group without a device class
+  of its own fits a filter by class when all its members do ("Groups fit by their members" below);
+  HA's picker does not offer it. So an area whose only fitting thing is such a group fits a target
+  too. The rest stays under "Passt eigentlich nicht", on request, and the
+  marked tile takes it anyway. **What has no row is named, never dropped:** floors, labels, what the
+  target leaves out and IDs the home does not know stay in the value; a line over the rows says so:
+  "Steht auch im Ziel, hier ohne eigene Zeile: Etage „Erdgeschoss“, Label „Nacht“. Es bleibt drin, bis
+  du das Ziel mit „×“ an der Kachel leerst." (`useTargetRest`, with the flow's words for floor, label,
+  area, device and "ohne"). **`all` and `none` stand alone here too (0.17.3, Fund 102, rule of Fund
+  64):** a click in the list or a drop on the tile that puts an entity in takes HA's word `all` or
+  `none` out (`withEntityId` in `targetValue.ts`, used by `targetWith` and `withThing`; HA accepts
+  them only alone), a word put in replaces the entities. Dragged, the sign says so before letting go:
+  "Loslassen: in „Light“ ersetzen", not "hinzufügen" (`holdsMatchWord` in `thingDrop`). The line names the word as the entity
+  picker does, with the same grey addition (and since Session 140, owner 22.12., every tile that names a
+  target and its default say the same word: `matchWords` in `targetNameList` from `useThingText`): "Im Ziel: „Alle Entitäten“ (steht nur allein, eine
+  andere Auswahl ersetzt es)." (`blueprints.fill.list.targetWord`, `picker.matchWords`,
+  `picker.alone`), before the rest sentence. Tests: `BlueprintFillListTarget.spec.ts`, `targetCandidates.spec.ts`,
+  `deviceDrag.spec.ts`; click case 134. Empty keys are not written; a target is empty only when none of
+  the five names anything (core `isEmptyFor`: the form, the tile, the sign "einsetzen" or
+  "hinzufügen", `planFor`). The tile names every key by name, a label and a floor with names of their
+  own (a label may have the ID of an area), and "ohne …" for `exclude`. Tests: `targetValue.spec.ts`,
+  `FillValue.spec.ts`.
+  **What does not really fit (Fund 44):** a click in the list puts in a row under "Passt eigentlich
+  nicht" (a presence sensor of the class "Anwesenheit" does not fit "Bewegungsmelder"), so
+  the **marked** tile takes such a row by dragging too (`tileDropFor` with `isMarked`, result
+  `isMisfit`; the sign says "Loslassen: trotzdem in „…“ einsetzen / ersetzen / hinzufügen"). Every
+  other tile refuses it as before ("Passt nicht zu „…“"), as does a device on an entity field and the
+  other way round, "Ist schon in …", and a row the home does not know. Under the heading "Passt
+  eigentlich nicht" a quiet line gives the reason (`FillOthersNote.vue`: "Gesucht ist ein
+  Bewegungsmelder. Diese hier führt Home Assistant nicht so, auswählen geht trotzdem."; "Gesucht
+  sind Lampen. …" for a field of several; the word is `thingWordKey`). Where only "Entität" or
+  "Gerät" would be left to say (several domains, only an integration, a field for devices or areas)
+  it is just "Diese hier führt Home Assistant nicht als passend, auswählen geht trotzdem."
+  **Groups fit by their members (0.17.3, Fund 105; owner 23.12.: "alles tun um es zu vermeiden aber
+  ein willentliches setzen zulassen"):** a group made in HA's interface has no device class, so until
+  0.17.2 it never fitted "Bewegungsmelder": it stood under "Passt eigentlich nicht", only the marked
+  tile took it, and once set its tile said "passt nicht zu dem, was erwartet wird". Now a group
+  without a class of its own counts as what **all** its members are. Per filter of an ingredient
+  (`{ domain: binary_sensor, device_class: motion }`):
+  1. Kind and integration are checked on the group itself, as before (`matchesEntityFilter`): a
+     light group never becomes a motion sensor, and "only integration ZHA" takes no group (its
+     integration is `group`). Only the **device class** comes from the members.
+  2. A class of its own ("Anzeigen als" in HA) decides alone: the user said what the group is.
+  3. Without one it fits when it has at least one member HA runs and **every** such member has one
+     of the classes asked for. A member without a class, or with another one: it does not fit.
+  4. A group inside with a class of its own counts with that class; without one its members count
+     (each group once, so a circle ends by itself).
+  5. Members HA does not run (deleted, disabled: no state) are left out, a disabled group inside
+     too; with none left (an empty group) it does not fit.
+  6. While HA shows no members (the whole group is unavailable or disabled, or a group inside it is
+     unavailable) nobody can tell: the group is not offered (it stands under "Passt eigentlich
+     nicht", the marked tile takes it), but one that is set already is never called wrong.
+     **Known limit:** a group from YAML without a registry entry (no `unique_id`) that is
+     unavailable is known by nothing as a group (no members at it, no `platform`), so point 6 does
+     not reach it: it counts as a plain entity without a class, and one that is set gets "passt
+     nicht" until it is back. Nothing can be done about it (`group-classes.spec.ts` pins it).
+
+  The rule is one function for both sides: core `classFits` (`import/groupClasses.ts`), called by
+  `matchesEntityFilter`, so the fill list, the counts of the navigation and "Überall zeigen (n)", a
+  drop on any tile (no "trotzdem"), the area rows of a target, the suggestion when opening with a
+  room (`prefillForArea`: a sensor and a fitting group in the room are two candidates, so nothing is
+  suggested; the group alone is suggested) and the backend's warnings all answer the same. The
+  members' classes travel as `memberClasses` on `EntityFacts` and on the entities of
+  `GET /api/entities`: a list for a group (`null` in it for a member without a class, `[]` with no
+  member left), `null` while HA shows no members, left out for everything that is no group. The
+  backend works them out once (`groups/group-classes.ts`, `groupClassesOf`, a stack and a set of
+  what was seen, never a recursion) from the list HA shows at the group (attribute `entity_id`, its
+  stored setting, whatever the members report right now) and hands the same answer to both outputs
+  (`toEntityOptions`, `toHomeFacts`). `groupFitOf` (`import/groupFit.ts`) says what the members did:
+  `byMembers` (fits, and only because of them), `notAll` (only the class is missing and not all
+  members have it), `noMembers` (only the class is missing and no member HA runs is left), `open`
+  (only the class is missing and HA shows no members), else `none`. The form checks a set value with `entityPasses` (`entityFits`, or `open`), so a group nobody can tell
+  of gets no `wrongKind`; offering, counting and dropping use `entityFits` and leave it out.
+  **Saving never depends on fitting** (rule of 21.12.): "does not fit" is the field state `wrong`,
+  the backend returns it as `warnings`, `canCreate` only asks for missing required values.
+  **Every warning line on a tile has the triangle** (`mdi-alert-outline` before the line,
+  `TileNote.icon`, the line in `--warn`): a value with a problem (`wrongKind` and every other code
+  of `blueprints.fill.problems`, one source `utils/blueprints/problemNote.ts` for the filling in
+  and an entry's values) and a place that leaves "Wiederholen, solange" without a condition
+  (`RecipeTile.shownNote`, also while looking at or editing an own blueprint). The `--warn` frame
+  comes from the tone `wrong` alone (a value that does not fit), never from the triangle, so the
+  place without a condition gets no frame (counter-review 235, finding 8). The accent frame of a
+  marked tile wins, sign and line stay (`RecipeTileMisfit.spec.ts`). Lines that are no warning
+  ("Vorschlag: …", "aus dem Helfer, gerade …", the author's words) stay grey without a sign.
+  **The members' classes are as fresh as the entity list**, and three things read it again for
+  them: saving a group's settings in HomeAce (`groupDraftsStore.sendEdit`, once HA has them, with
+  or without blueprint values open); the live signal `groups` while blueprint values are open (a
+  form, or a finished entry's tiles: `fillStore.session`), sent when the members of a group or a
+  device class may have changed in HA, never for a value alone; and blueprint values opened after
+  such a signal, once (see [live-updates.md](live-updates.md)). The fill list, the tiles' hints
+  and drops follow without a page reload. Only an event the browser never got (stream down, tab
+  frozen) still needs one.
+  **A form makes up for such a signal before it suggests anything** (`blueprintFillStore.start`
+  awaits `lookups.catchUpGroups()` beside the devices, then `prefillForArea`; the button "Verwenden" shows the wait sign meanwhile,
+  `blueprintFillStore.isStarting` from `BUSY_KEY.fillStart`): the suggestion
+  for an area is worked out once, when the form opens, so a read that starts only after the form
+  is there would come too late for it. Before, a group that got a door contact in HA while no
+  blueprint was open was still suggested, and a moment later its tile said "passt nicht zu dem,
+  was erwartet wird". `setArea` suggests again while the form is open, when the signal is read at
+  once. Test: `blueprintFillStart.spec.ts`.
+  **The list says where it differs from HA** (`utils/blueprints/groupNotes.ts`, `groupNotes` of
+  `useFillPick`), only when such a group is in it: over the rows, in `FillListHelp.vue`, "Gruppen
+  stehen dabei, wenn alle ihre Mitglieder passen. Home Assistant selbst bietet sie hier nicht an."
+  (a group with `byMembers` among what fits); under the reason of "Passt eigentlich nicht", in
+  `FillOthersNote.vue`, "Eine Gruppe steht hier, wenn nicht alle ihre Mitglieder passen." (a group
+  with `notAll` there) and "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle
+  gelöscht oder deaktiviert sind." (a group with `noMembers` there: empty, or every member deleted
+  or disabled; the first sentence would not be true of it). The way out stays as it was: a group
+  with another member (two motion sensors and a presence sensor) does not fit, and the marked tile
+  takes it "trotzdem". Tests:
+  `groupClasses.spec.ts`, `groupFit.spec.ts`, `form.spec.ts`, `group-classes.spec.ts`,
+  `home-facts.spec.ts`, `groupNotes.spec.ts`, `tileDrop.spec.ts`, `EntryTileDrop.spec.ts` (guard for
+  Fund 105: a group helper from the normal list onto a tile that is not marked is taken or refused
+  in grey, never silent), `BlueprintFillListSelf.spec.ts`, `FillOthersNote.spec.ts`; reading the
+  classes again: `live-events.spec.ts`, `live.service.spec.ts`, `useLiveUpdates.spec.ts`,
+  `GroupSettingsView.spec.ts`; click case 165.
 - **A blueprint onto a folder (0.17-Fund 4, dummy A3 version 38).** A usable row of `BlueprintList`
   drags as `DRAG_KIND.blueprint` by its key. A folder of the navigation lights like for entries and
   says "Loslassen: in „…“ ausfüllen"; the drop opens the blueprint and fills it in like
@@ -635,16 +937,32 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   the check opens on the Blueprints page and says why. While a filling is open the folder line is
   grey ("Erst das offene Ausfüllen abschließen"). `composables/blueprints/useFromBlueprint.ts`,
   tests `useFromBlueprint.spec.ts`, click cases 43 and 45 (internals).
-- **A long fill list (0.17-Fund 5).** Past `LONG_FILL_LIST` (12) fitting rows the list groups by area
-  (heading like "Gehört zu keinem Raum"; the area of the new entry from the card "Ort" first, then by
-  name, "Ohne Bereich" last); not when the navigation points at one area. No filter bar: the
-  navigation narrows.
+- **A long fill list (0.17-Fund 5; order and heads 0.17.1, Fund 53, owner 20.12.).** Past
+  `LONG_FILL_LIST` (12) fitting rows the list has heads (`ListGroupHead`: arrow, line, count; folder
+  names as in the normal list, "House › Terrace"; things in no folder carry the name of their area and
+  "· ohne Ordner"). The order goes from the inside out and follows the navigation's view
+  (`layout.navMode`), starting at the automation's own place (the card "Ort" while filling in; folder
+  and area of a finished entry; `useFillHome`). **Ordner:** own folder, its subfolders, things without
+  folder of the own area, one level up (what lies directly there, then the neighbour folders), the next
+  level, the other folders by name, last things without folder by area, "Ohne Bereich" at the end.
+  **Bereiche:** own area, the other areas by name, "Ohne Bereich" last. With a folder or area chosen on
+  the left the list stays inside it, with the same order; when the own place is not inside the folder
+  it starts at that folder. A device stands once, in the folder of its entities that is nearest to the own place (without
+  one in the deepest; under "Ohne Ordner" in none). A group by folder shows the area in the row, a
+  group by area does not. The count in a head is the whole count even when the list was cut. "Gehört
+  zu keinem Raum" has the same head. Up to 12 rows: the same order without heads, the area in the row.
+  Heads are open at the start; a search opens all, each can be folded again, a new text opens all
+  again and once the search is cleared the state before is back, the same rule as the normal list
+  (`useGroupFolds`, shared with `useListGroups`). What the user folds stays folded until another tile
+  is marked (the rule "Opened by the app" of [../ui/layout.md](../ui/layout.md)). Sorted first, then cut to 150 (`limitGroups`), so the own place
+  never falls away. Scripts, scenes and value helpers stay first inside a group. No filter bar: the
+  navigation narrows, and the hint names both views ("Ordner oder Bereich links wählen grenzt ein.").
 - **The filter line (0.17-Fund 7, owner 09.12.).** Right under the search, always while the list
   offers things or helpers, one quiet line says which filter the navigation sets, styled like the line
   of an open group that hides what cannot join it (`EntryListHead`): "Gefiltert: Bereich „Dachboden“
   · Überall zeigen", "Gefiltert: Ordner „Licht“ · Überall zeigen", under "Alle" (and pages like
-  Blueprints) "Nicht gefiltert · Bereich links wählen grenzt ein." (the Fund 5 hint, now shown at any
-  length). "Überall zeigen" is the way of the button under "Hier passt nichts": the navigation goes to
+  Blueprints) "Nicht gefiltert · Ordner oder Bereich links wählen grenzt ein." (the Fund 5 hint, shown at
+  any length; the same words in both views, 0.17.2). "Überall zeigen" is the way of the button under "Hier passt nichts": the navigation goes to
   "Alle", the target folder stays. "Passt zu: … ×" above is unchanged. Tests
   `BlueprintFillList.spec.ts`.
 - **Gate.** Size ≤ 1 MB first. Then a fresh copy of plain JSON: no class instances, no `__proto__` /
@@ -786,11 +1104,104 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   copy, the one so far and the newest never drop out. Stored next to the overlay in `blueprint-versions/` (one gzipped file per own
   blueprint, part of HA backups), in memory in the demo. Only own blueprints (`homeace/`) have
   versions; imported and HA's own follow with pool #22.
+- **Each app keeps its own history, the files are shared** (0.17.3, Fund 118): `blueprint-versions/`
+  lies in the data folder of each app (Stable, Preview, a DEV app), the main files and frozen copies
+  in HA's blueprint folder that all of them see. An app without the history (the other one of
+  Preview and Stable, a reinstall, a backup without app data) still finds the copies by their files
+  (`found-copy.ts`): a file is a *found copy* of `main` only when its path is named like a copy of
+  it (`copyNameOf`, the same names as `isCopyNameOf`), that main file is in HA, and its name and
+  description are exactly those of a copy of that version in one of the five languages: freezing the
+  texts found again (`unfrozenTexts` → `frozenTexts`) must give the file's texts letter for
+  letter. A blueprint the user named "Bad v2" (`bad_v2.yaml`) carries no note and stays one of its
+  own; so does a copy whose name or note was changed by hand. All of it lies in HA's own fields,
+  never in a live state. Then (`requireMainHistory` in `own-main-history.ts`):
+  - a found copy **never gets a history** and is never saved or adopted as a main file
+    (`400 BLUEPRINT_PATH_INVALID`, like a copy on record); the list and "Aus Blueprint" fold it
+    under its main file (`versionMarks` with the list's rows → `foldCopies`);
+  - a main file **without a history** gets it **built from its copies**: one version per copy with
+    its number, the recipe without the copy's name and note and its `copyPath`; the main file is
+    the newest, numbered after the highest copy (`_v6`, `_v7`, `_v8` → 6, 7, 8 and 9, not 1);
+    `isRebuilt: true`, `fileHash`, no note, no user. When each was saved is not known to this app
+    (HA gives no file dates), so every built version carries `isTimeUnknown: true` (0.17.3, Fund 119,
+    owner 25.12.): its `at` is the moment of building and only keeps the order, the tab "Versionen"
+    and its compare dialog show "Version 6 · Zeit unbekannt" (`blueprints.versions.timeUnknown`,
+    `useOwnVersionTime`), also on the newest with "JETZT"; saves in this app have their real time.
+    On the words "Zeit unbekannt" a hint says why (0.18, `HintedText`): `timeUnknownOutside` for a
+    version with `source: "outside"`, else `timeUnknownFile` (built from a file in HA).
+    The history file takes the flag only as `true` or missing (`isHistoryOf`). Histories built by
+    test builds before Fund 119 have no flag and keep showing the time of building. The same holds
+    for version 1 of a main file this app sees first without copies (`start` in `own-main-history.ts`:
+    made outside HomeAce, by another app that froze nothing, or after a restart without copies); a
+    blueprint made here (`create`) has its real time (Leitstand 25.12., under the owner's decision for
+    Fund 119). Versions
+    without a file of their own (the other app's 1–5) are not known and are not made up. A copy HA
+    or the gate cannot read is left out and logged (its number still counts for the main file, as
+    the list marks it); of two copies of one number (`_v6`, `_v6_2`) the first path counts, compared
+    as plain text (`copiesBuiltIn`: `_v6.yaml` before `_v6_2.yaml` in every locale; the list marks the
+    other one `isForeign`, see below). The
+    tab "Versionen" says so in the style of `trimmed` (`isRebuilt` → `blueprints.versions.rebuilt`,
+    owner 25.12., Session 233 added the restart: "Diese Versionsgeschichte wurde aus den Dateien in
+    Home Assistant aufgebaut. Ältere Versionen ohne eigene Datei stammen aus einer anderen Installation
+    von HomeAce Studio (z. B. Preview) oder aus einer neu begonnenen Versionsgeschichte und sind hier
+    nicht bekannt.");
+  - what 0.17.0 to 0.17.2 began wrongly is tidied up at the first look: a history begun for a found
+    copy (`isWrongCopyHistory`: untouched, its recipe carries the copy's marks) and a main file's
+    history begun by itself (`isUntouchedHistory`: exactly one version, no note, no user, no copy, no
+    `source`, no `fromEntityId`, not `isCreated`, not `isRebuilt`) with a found copy newer than its one
+    version (`buildsAgain`; a copy of that version itself is a Fund 85 leftover the next save takes) are kept
+    aside as `<name>.orphan-<day>` (`putAside`, never deleted, one log line with the reason; silent
+    in the app, owner 25.12.). `isStale` is asked again inside the repository's queue, so two
+    looks at once never keep the built history aside. A history with a real save is **never** built
+    again; copies it does not know only fold under it with their own number (one truth for all apps:
+    line 0.18).
+  - **Another app's copy** (`VersionMark.isForeign`, counter-review findings 1 and 2): a found copy
+    that no history here holds and the first look does not build in: under a main file with real
+    saves, or the second of two copies of one number. Its number is the other app's ("Version 6" next
+    to a blueprint at version 3 here), and no history of this app can move an automation from it
+    (`moveFlow` would answer `400 BLUEPRINT_VERSION_INVALID`). So the head of the automation
+    (`EntryBlueprintLink`) shows its version without "es gibt Version N" and without "Auf Version N
+    umstellen …", but with "· andere Installation" (`blueprints.versions.otherInstallation`, a proposal
+    for the owner, counter-review 235 finding 4; in a narrow column cut with "…" like "es gibt
+    Version N", the tooltip has the whole line), "Benutzt von" lists its users under "Auf älteren
+    Versionen" as "Ordner · Version 6 · andere Installation" but offers that button
+    only when someone runs on an older version this app knows (`BlueprintUsers`: not `isForeign` and
+    `number < latest`; `OlderUser.isForeign` from `foldCopies`), and the check-up leaves it out
+    (`olderVersionsOf`). A copy of the newest version on record is not foreign: HA wrote it after it
+    gave no answer (Fund 85), the next save takes it. The number alone cannot tell such a rest from
+    another app's copy, so a copy of the newest number is taken for this app's until the next save,
+    also when another app froze it with other content: its head shows "Version 6" without a note and
+    "Benutzt von" offers no button for it; the next save writes its own copy beside it when the
+    content differs (`OwnCopiesService.write`), from then on the other one is foreign (comparing the
+    content at the first look comes later, counter-review 235 finding 2).
+    The tab "Versionen" names them, read only and without buttons, in the style of `trimmed`
+    (`OwnVersionsView.foreignCopies` from `foreignCopiesOf` / `foreignCopiesFor`, one more HA list
+    call per look, none when HA does not list the files; counter-review finding 4):
+    `blueprints.versions.foreign`, e.g. "In Home Assistant liegen außerdem die Versionen 6 und 7 dieser
+    Blueprint aus einer anderen Installation von HomeAce Studio (z. B. Preview). Hier lassen sie sich
+    nicht öffnen; die Automationen darauf laufen weiter." The numbers are listed with
+    `Intl.ListFormat` ("6", "6 und 7", "5, 6 und 7"), each once; the form follows one version or
+    several, never the count (in Russian 21 would pick the form of 1).
+  - **A copy's history with saves of its own** (counter-review finding 5): someone opened another
+    app's copy in 0.17.0 to 0.17.2 and saved it, so a history at the copy's path is not untouched
+    (`isUntouchedHistory`: a note, a user, more than one version …; only such a one gets the log line
+    below). It is never kept aside (`isWrongCopyHistory` only takes untouched ones) and never reached:
+    the file is a found copy, GET and PUT answer 400, the list folds it. Its saves stay in its file in
+    `blueprint-versions/`. Safety before convenience (making it editable would again let it change
+    the other app's automations unseen), so the lock stays; every look at the main file logs
+    `Version file of … kept, not reachable: it has saves of its own, but the file is a frozen copy of
+    … (version N)`. Taking such a history over or merging it comes with line 0.18 (import and export of
+    the history). `historyOfFile` takes a history that holds the file as a copy before one of the file
+    itself, so a copy never stands apart again. The list marks all of this before the first look
+    (`OwnHistoryIndex.isUntouched`), so "Version 9" shows at once.
+  - `isCreated: true` (`create`): made in this app, never begun by itself, so a copy HA wrote
+    after it gave no answer (Fund 85) is taken as its version's copy, never a reason to build the
+    history again. `isRebuilt` and `isCreated` pass `isHistoryOf` only as `true` or missing.
 - **Changed outside HomeAce** (`OwnHistory.fileHash`): after every write of the main file HomeAce
   keeps a hash of the file as HA hands it back (HA tidies a blueprint when saving, so the recipe
   itself cannot be compared). On `…/own/plan` and `PUT …/own` a different hash means the file was
   changed outside: that state becomes a version of its own first (`source: "outside"`, label
-  "außerhalb von HomeAce"), and automations that stay keep it in their frozen copy. A hint in the
+  "außerhalb von HomeAce"; when it was changed is not known, only when HomeAce noticed, so it carries
+  `isTimeUnknown` like a built version: "Version 5 · Zeit unbekannt", set by `addOwnVersion`, Fund 119; an outside version kept before 0.17.3 has no flag in its file, so `versionRow` marks every `source: "outside"` row when it is read, counter-review Session 239. Version 1 of a history 0.17.0 to 0.17.2 started at a first look keeps the time of that look: nothing tells it apart), and automations that stay keep it in their frozen copy. A hint in the
   version dialog (or above the save button) says so before saving. Histories from before 0.17.0 have
   no hash and cannot tell. A file changed so that HomeAce cannot read it (HA reports an error or the gate
   refuses it, `mainNow` → `isUnreadable`) cannot be kept as a version: the plan says so, the app shows
@@ -809,6 +1220,44 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   file as changed outside and keeps its state as a version before saving over it. One version too
   many rather than an outside change overwritten without one (before: no hash, so nothing was
   noticed until the next save).
+  A copy HA wrote after it gave no answer (0.17.3, Fund 85; HA froze during `blueprint/save` of
+  `…_v1.yaml`) stood on no record, and the next save wrote `…_v1_2.yaml` beside it. Now
+  `OwnCopiesService.write` takes the file at the copy's path when it is on no record and holds the
+  same recipe (`sameConfig` of what HomeAce reads back); a file there with anything else stays as it
+  is and the copy goes beside it, as before.
+  A save whose answer got lost on the way (0.17.3; HA or the network away for a moment, the page says
+  "… Bitte noch einmal speichern." and the dialog stays open) was saved a second time by the second
+  click: a twin of the newest version, and with a full list (`MAX_OWN_VERSIONS`) the oldest version
+  without a copy dropped out for it, like on every save. Now `PUT …/own` adds no version when it is
+  the newest one already (`isSavedAlready` in `own/own-plan.ts`): the same checked recipe key for
+  key, the same note as kept, the main file with the hash HomeAce read back after writing it, and
+  nobody in `stayOn`. The recipes are compared as JSON text, not with `sameConfig`: the order of a
+  mapping counts in HA (of `variables` a later one reads an earlier one, a script's `fields` are
+  shown in theirs), so a recipe that differs only there is saved as the next version. Nothing is
+  written for the same save, the answer is the one of a save. All the checks before it run as on
+  every save. Only what is sure counts: a history without a hash (before 0.17.0),
+  `UNKNOWN_FILE_HASH` or a file changed outside is saved as before, and so is a save with someone in
+  `stayOn` (their move onto the frozen copy is real work).
+  **Said before and after the click** (0.17.3, Fund 3): `…/own/plan` asks the same `isSavedAlready`
+  (`plannedSave` in `own/own-plan.ts`, with nobody staying: who stays is picked after the plan) and
+  answers `unchanged` (the newest version's number, `next` is that one, nothing drops) instead of the
+  next number. The page shows above the save line „Keine Änderung seit Version 3. Speichern legt keine
+  neue Version an.“ (`planNotices`, kind `unchanged`) and opens no dialog „Für welche Automationen soll
+  Version 4 gelten?“, also with automations on it: nobody moves, so nothing is to pick; the first click
+  shows the sentence, the next saves (`stayOn: []`, never refused for it). `PUT …/own` answers
+  `unchanged` too, and the toast says „Schon als Version 3 gespeichert.“ instead of „Blueprint
+  gespeichert.“; it goes by that answer, so a dialog still open after a lost answer says it as well.
+  The file holds the draft then, so the save line does not say `save.remoteChanged` („Inzwischen in Home
+  Assistant geändert …“, `isBehind` is false for `unchanged`), and when the plan names a newer version
+  than the head shows (the page never got the answer), `useSavedMeanwhile` (from `useOwnSave`) reads what
+  every save reads, the file (`blueprints.read` with `force`) and the versions (`blueprintVersions.load`):
+  head „Eigene Blueprint · Version 2“ and the tab "Versionen" follow. The versions alone made that tab compare
+  the new written hash with the old file and say „Die Datei wurde außerhalb von HomeAce geändert.“ (counter-review
+  of Session 215, finding 1).
+  Test `useOwnSaveUnchanged.spec.ts`, click case 180.
+  Still open: the answer lost one step earlier, between HA and HomeAce (HA wrote the main file, its
+  answer to `blueprint/save` never came): the history has no version for it, so the second click
+  keeps the file as "außerhalb von HomeAce" and saves the same recipe as the next version.
   Still open: when the third of the three saves of a move fails, the description keeps a trailing
   space (`NUDGE` in `editor.service.ts`).
 - **One write at a time per own blueprint** (review 16.12., finding 19): `update`, `restoreCopy`,
@@ -817,6 +1266,24 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   other: the second finds the automations moved to the copy already and is refused with its own
   reason (`409 BLUEPRINT_ON_OTHER_VERSION`, toast "„automation.x“ läuft inzwischen auf einer anderen
   Version dieser Blueprint …"; the app plans again), never a second copy; a double click on "Rückgängig" writes the copy once.
+  **"Werte ändern" takes the same lock** (0.17.3, Fund 81): `OwnLocksService` (`own/own-locks.service.ts`)
+  holds the one `OwnLock` for `OwnBlueprintsService` and `BlueprintFlowsService.changeValues`
+  (`forFlow`: the main file of the blueprint a flow runs on; one not own is never taken). Before,
+  values saved in a second tab while the next version was saved went lost: `update` moved the
+  automation onto the frozen copy with the values it had read first, and both tabs said
+  "gespeichert" (`two-windows.mjs`, Session 128). Now the values wait and land on the file the
+  automation runs on afterwards; when the save changed them (going along, moved forward), the guard
+  of Fund 65 refuses with "Inzwischen in Home Assistant geändert …". When they landed on another
+  file (a frozen copy), `PUT …/values` answers its `path` and `version` (`OwnLocksService.versionOf`)
+  and the toast says "Gespeichert, auf Version {n}." instead of "In HA gespeichert."
+  (`useValuesSave`, `blueprints.values.savedOnVersion`); no dialog.
+  **Renaming an automation or script on it waits too** (0.17.3, Fund 99): renaming writes `alias` into
+  the config (Fund 104), and the move wrote the config back it had read before, so a rename in the
+  same quarter second was gone while both said "gespeichert" (`two-windows.mjs`, race 4).
+  `EntriesService.update` runs both steps of a new name (config, then HA's display name) through
+  `FlowWriteGate` (`editor/flow-write-gate.ts`, in the editor module so the entries module needs no
+  import of the blueprint module); `OwnLocksService` sets it to `forFlowIfAny` on start. A flow on no
+  own blueprint, a helper, a scene, or a change without a new name does not wait.
 - **Nothing drops out unannounced** (owner 10.12.): `…/own/plan` names the versions the size limit
   would drop (`dropping`), the app says so above the save button and in the version dialog, and
   `PUT …/own` drops exactly those (`allowDrop`, `withoutVersions`), else `409
@@ -839,9 +1306,21 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   way out ("erst im Tab „Versionen“ die Versionsgeschichte neu beginnen"). The way out
   (`OwnHistoryRestartService`, `POST /own/versions/restart`) has the repository rename the file to
   `<name>.broken-<day>` (never deleted, never read again: it no longer ends in `.json.gz`); the next
-  look starts a new history from the main file. A frozen copy (`<stem>_v<n>.yaml`, `isCopyNameOf`)
+  look starts a new history from the main file. Frozen copies of the old history stay in HA with
+  their marks, so that look finds them like the copies of a main file without a history (counter-
+  review of Fund 118, finding 3, kept so on purpose: they stay manageable and automations on them
+  can move on): the history is built from them, the main file numbered after the highest copy,
+  `isRebuilt`; versions without a file are no longer shown. "Versionsgeschichte neu beginnen?" says
+  so (`restartText`: "Die Blueprint beginnt mit ihrem jetzigen Stand neu. Ältere Versionen mit
+  eigener Datei in Home Assistant zeigt HomeAce weiter, die übrigen nicht mehr. Die Nummern zählen
+  dann nach der höchsten erhaltenen Version weiter.", the last sentence a proposal for the owner,
+  counter-review 235 finding 6: "Bad" at version 10 with a file only for version 3 goes on as
+  version 4), and the hint
+  `rebuilt` names "eine neu begonnene Versionsgeschichte" beside another installation. Without
+  copies the main file starts as version 1, its time not known (`isTimeUnknown`, Fund 119). A frozen copy (`<stem>_v<n>.yaml`, `isCopyNameOf`)
   of a main file whose history cannot be read gets no history of its own meanwhile: it would stand
-  apart from its blueprint for good (finding 6 v2); a new blueprint whose name would be such a copy
+  apart from its blueprint for good (finding 6 v2; for a main file that simply has no history in
+  this app, see "Each app keeps its own history" above); a new blueprint whose name would be such a copy
   ("Bad v2" next to "Bad") is refused before HA gets its file, so retries write no `bad_v2_2` …
   (`requireNoBrokenMain` in `create`, counter-review G9); its own "Versionen" tab shows the main file's
   note, and restarting there keeps the main file's history aside (counter-review G5). When nothing
@@ -851,7 +1330,7 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **Moving only forward**, and the automation's state before is kept as a version of its own first
   (`closeOpen`), so it can be brought back.
 - **Nothing stands still by a click** (owner 07.12.): a row whose required value the new version
-  misses is never picked; when saving it stays on the version so far, when moving "Wert eintragen …"
+  misses, or that HA would not load with it (0.17.2), is never picked; when saving it stays on the version so far, when moving "Wert eintragen …"
   leads to its tiles. Never "von Hand geändert": blueprint automations keep only their values.
 - **Paths that write** (package 6), each checked before HA gets anything:
   `PUT /api/blueprints/own` (recipe in the worker; frozen copy `<name>_vN.yaml` written from the
@@ -863,6 +1342,8 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   …/flows/running`. Removing a copy is only offered, never done by itself (E3 d). Each of these
   writes makes the home snapshot read again (`HomeSnapshotService.invalidate`): which file a flow
   runs on changes without a state change in HA, and the check-up would show it up to 20 s late.
+- **"Läuft gerade" at every place that writes a flow** (0.17.3, Fund 114): the list of places and the
+  rule stand in [layout.md → Consistency](../ui/layout.md#consistency), row "A click that ends a run".
 - **"Läuft gerade"** comes from HA's `current` attribute (a script: state `on`), asked every 5 s
   while the values page is open (`POST …/flows/running`); the live stream ignores attribute changes,
   so it is not used for this. Checked on a real HA by the HA check (08.12.). Testing it by hand:
@@ -871,10 +1352,15 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **Values from the browser** (`blueprint-values.ts`): only the blueprint's inputs, plain JSON, no
   `!input` or prototype keys at any depth, ≤ 20 deep, ≤ 5,000 parts, texts ≤ 100,000 characters. An
   empty value (`null`, `""`, `[]`, `{}`) is left out, so HA takes the default instead of an empty one.
-  One rule for it, core `isEmptyValue` (`tree.ts`): the form, the plan before moving to a version
-  (`planFor`), the fill page (`withoutEmptyValues`) and saving count the same as missing; the app has no copy of it. A place for own steps
-  takes one step or a list of steps, each a mapping (`notSteps`); what is inside a step is HA's to
-  judge, like a step in the flow editor.
+  One rule for it, core `isEmptyFor` (`import/selectors.ts`; a target counts as empty as well when it
+  names nothing, `{ entity_id: [] }`): the form and its tiles, the plan before moving to a version
+  (`planFor`), switching over (`adoptValuesOf`), what `visible` hides, and saving, in the browser and
+  in the backend (`withoutEmptyValues` with the blueprint's ingredients; `cleanValues` knows no
+  selectors, `checkValues` drops an empty target after it). So a tile never says "Vorgabe" while HA is
+  sent an empty target (0.17.1, counter-review finding 6). A place for own steps
+  takes one step or a list of steps, each a mapping (`notSteps`); one for conditions a formula as a
+  plain text as well (`conditionKeys`, core `isTemplate`), as HA does. What is inside a step is HA's
+  to judge, like a step in the flow editor.
 - **YAML values are read in the backend only** (point 6): the browser never parses them. At most
   32 KB, HA's YAML 1.1 rules, no tag at all (also no `!input`: it belongs to a blueprint's own text),
   no date, then the limits above. Same worker and lane as texts from outside (8 s, 128 MB). A problem
@@ -894,6 +1380,23 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (0.17-Fund 15, B "Leer lassen"): `TARGET_HINT.emptiedSteps` ("ein leerer Platz, wo jetzt feste
   Schritte stehen"), not picked at the start (`emptiedPlaces` in `versionTargets.ts`; a place added
   next to the steps or one with the steps as its default takes nothing away and says nothing).
+  **Own steps that ask for a trigger ID the new version no longer has** (0.17.3, Session 140): the plan
+  reads each automation's values against the version so far (`lostAsks` in
+  `backend/src/blueprints/own/own-asks.ts`, in `judgeUsers`) and the row says „„Danach“: die eigenen
+  Schritte hier fragen nach „fenster_auf“. In Version 3 hat kein Auslöser diese ID, sie laufen dann
+  nicht mehr. Ohne Haken bleibt sie auf ihrer Version.“ (`TARGET_HINT.lostAsks`), not picked at the
+  start, like `lostSteps`. Asking = an "Ausgelöst durch" at any depth (also in "Je nachdem", "Wenn"),
+  or a quoted text in a formula that reads `trigger.id` (`idAsksIn` in `core/flow/triggerIdAsks.ts`,
+  in doubt it counts); an ID a trigger of the automation's own trigger place has is left out.
+  **Moving says the same** (0.17.3, Session 140 continued, owner 22.12.): the dialog "Auf Version N
+  umstellen" (head, "Benutzt von", check-up card) has the same row and sentence, from the same
+  source (`GET …/own/behind`: `movePlanFor` with the version it runs on as `was`), in either
+  direction (a newest that is an older state brought back makes the move go back). A hint, not a
+  lock: not picked at the start, a click picks it; HA's state plays no part, a flow disabled in HA
+  counts. "Wert eintragen …" says it above the tiles too, from the row's hint, next to the lost
+  places (`useFillingLoss`), with the page's ending instead of "Ohne Haken …" (there is no tick
+  there): „… sie laufen nach dem Umstellen nicht mehr. Der Stand davor bleibt in den Versionen der
+  Automation.“ (`lostAsksMove`, like `lostStepsMove`).
 - **Things are never fixed, slots neither** (`fixIngredient` refuses). From an automation, every thing
   becomes a required ingredient; `sun.sun` and `zone.home` stay fixed (same in every home; one list, `SHARED_ENTITIES` in `core/entityId.ts`). A thing is the value of `entity_id`,
   `device_id`, `area_id`, `zone` (zone trigger and condition) or `scene` (the short step `- scene:
@@ -942,6 +1445,226 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   automations are not switched from a menu; they are made anew from the blueprint. The backend holds
   the same line: `POST /own` keeps the flow it was made from (`fromEntityId` in the history) and
   `adopt` takes only that one (`BLUEPRINT_ADOPT_NOT_ORIGIN`).
+- **The text of a formula can be changed** (0.17.2, Fund 72) in the app's formula window
+  ([templates.md](templates.md#rules)), also when it reads an ingredient: the bridge stands with the
+  ingredient, not in the flow, so the text goes through `markedFlow` / `unmarkedFlow` untouched and the
+  file gets the bridge again (`ownBlueprintFormula.spec.ts`). An ingredient whose variable no formula
+  reads any more leaves the recipe, with the toast that names it, like with a removed step.
+- **A trigger's formula changed by hand finds the ingredient it reads** (0.17.2, Fund 77): HA computes
+  it before `variables` exist, knows `trigger_variables` only and says nothing about a name that is
+  not there: the automation is on and never starts. `forSaving` moves the bridge there on every save
+  and for its dialog (`withTriggerBridges`, `core/blueprints/recipe/triggerBridges.ts`). The server
+  does the same since 0.17.3 (Fund 92, `acceptedOwn` in `own/own-finished.ts`, for making, the plan
+  and saving a version): a client that skipped `forSaving` got 200 and an automation that never
+  started. Twice changes nothing; only a recipe the bridges move goes through the worker once more,
+  for the YAML HA gets. An
+  automation that gives this ingredient a helper ("{{ states('input_number.x') }}") would then stop:
+  HA cannot set up its triggers and only logs it, `validate_config` does not notice. So
+  `trigger-variables.ts` in the backend finds it, on every way onto such a version: saving a version
+  (`refusalOf`: it stays on its version, with HA's sentence), the dialog "Auf Version N umstellen"
+  (`movePlanFor`: the row says why and cannot be picked), and making an automation, changing its
+  values, moving and adopting one (`checkValues`: `422 BLUEPRINT_VALUE_FIXED_ONLY` names the
+  ingredient). Nothing new is asked of HA for it. An automation with its own `trigger_variables` beside
+  `use_blueprint` (written by hand; they replace the blueprint's, probe9) gives the trigger that value,
+  so a helper for the ingredient is fine there (0.17.3, Fund 87): `checkValues` takes the stored flow's
+  own keys when changing values and moving (`stored`, `ownKeysOf`), `movePlanFor` too, like `refusalOf`.
+  The formula window says it before "Übernehmen" when a trigger's formula reads an ingredient
+  (0.17.3, Fund 84, [templates.md](templates.md#rules)): until 0.17.2 the ingredient lost its helper
+  without a word.
+- **No version is saved with a step that is not filled in** (0.17.2, Fund 73): a template without its
+  formula, a state trigger without its entity. HA saves such a blueprint without a word and then loads
+  no automation on it. One rule for both sides, `core/blueprints/recipe/unfinished.ts` (which fields:
+  `stepNeeds.ts`): the flow with
+  its branches, options, repeats and waits, and the defaults of places for own steps. Only what every
+  HA since 2025.8 refuses counts, never more (measured step by step against `validate_config`, saving
+  and loading; the check "Unfinished steps" in `scripts/ha-check/checks-unfinished.mjs` repeats it):
+  an action without data, an empty text, `at: null` and an empty `target` are fine, so is a `repeat`
+  with `while` or `until` without conditions (null or `[]`; HA stops a `while` after 10 000 rounds,
+  0.17.3, Fund 85; a place for own conditions that is a `while` and stays empty says so on its tile,
+  "Ohne Bedingung: Home Assistant wiederholt 10.000-mal und bricht den Durchlauf dann ab." (the flow
+  editor's sentence `flow.branch.alwaysWhile` with its own lead, owner 22.12., Session 144 Punkt 8), `isEndlessLoopPlace` in
+  `utils/blueprints/endlessLoop.ts`, Fund 85 d; an empty `until` runs once and says nothing, like the
+  flow editor; `count` and `for_each` as null HA refuses), a kind nobody lists
+  says nothing, and a step switched off counts, since HA refuses it as well. Kinds HA describes itself
+  are read from its catalog (`catalogNeeds`: required fields without a default, the target). In the
+  app `useOwnBlocked` greys "Speichern" out and names the step ("Im Ablauf ist „Template“ noch nicht
+  ausgefüllt.", with several how many there are, with the place when it stands in a default), for the
+  next version, "Version N zurückholen" and a new own blueprint. Its field is orange
+  (`unfinishedFields.spec.ts` keeps that for every kind that can be added); where HA needs any of
+  several fields the first one is asked for until one is there, in plain automations as well
+  (`askedOneOf`). Unfinished steps cannot become the default of a place either: a default is not shown
+  as steps, so nobody could fill it in. The backend refuses the rest with `BLUEPRINT_UNFINISHED`
+  (`own/own-finished.ts`, `POST` and `PUT …/own`).
+- **Whether saving is allowed never depends on the home's state at that moment** (0.17.3, owner
+  21.12.2026, docs/decisions.md): no check that locks saving, switching over, bringing back or
+  replacing reads a live state (a switch, a sensor, the time). What only fails in some states is a
+  hint. Allowed: what follows from configs and files (HA's `validate_config`, a flow HA could not
+  set up, which HA marks `unavailable` because of its config) and HA's answer which names it knows
+  (no state). `trigger-names.spec.ts` ("never depends on the home's state now") runs the same
+  formulas with a switch off and on and expects the same answer.
+- **No version is saved whose trigger formula reads a name HA does not know there** (0.17.3, Fund
+  86): HA renders a template or numeric_state trigger's `value_template` before `variables` exist,
+  with the trigger variables and `this` only. A name that is none of them (a typo, a variable of
+  `variables:`) makes the automation never start; HA only logs it, the formula window showed the
+  error but saving went through and the dialog said "Passt". `trigger-names.ts` lists the
+  candidates (`variablesIn` minus the flow's `trigger_variables`, every ingredient's variable,
+  `this`, `state`, `trigger`, Jinja tests, names the formula defines itself and places that read no
+  value: `trigger-name-uses.ts`); HA then says which of them it does not know, with one render of
+  `x is defined` per name (`repositories/names-question.ts`, at most ten formulas; it reads no state).
+  **Only what fails whatever the home's state blocks** (0.17.3, Fund 101, owner 21.12.2026: up to
+  then HA's strict render with today's states decided, so `{{ is_state(x, 'on') and not vacation }}`
+  was refused with the switch on and saved with it off). HA renders trigger formulas leniently: an
+  unknown name only raises where it is compared, computed with, read into or turned into a number
+  (`> < + - * / % .x [0]`, `| float`, `| int`; measured on 2026.12.3, `trigger-name-uses.spec.ts`),
+  elsewhere (`not x`, `x == 'on'`, `'a' ~ x`, `x | default(1)`) it counts as empty. `judgeNames`
+  blocks such a raising place only in a formula without `and`, `or`, `if` and loops, where every
+  part runs every time; every other unknown name is a hint (`nameHints`, `fails` true when the
+  place raises). The hint stands above the save line and in the dialog, in the notices' pattern
+  (`planNotices` kind `names`): „„vacation“ kennt Home Assistant beim Auslösen nicht, dort zählt es
+  als leer.“, or „… Kommt ein Auslöser an diese Stelle, scheitert er dort.“ HA silent blocks
+  nothing. `/own/plan` answers `unknownName` and `nameHints`; `useOwnBlocked` greys
+  "Speichern" out with "Der Auslöser „Template“ liest „nobody_knows“. Das kennt Home Assistant beim
+  Auslösen nicht, so würde die Automation nie starten." and `askSave` opens no dialog for it. The
+  backend refuses it with `422 BLUEPRINT_TRIGGER_NAME_UNKNOWN` (`requireFinished`, `POST` and
+  `PUT …/own`). A new own blueprint, never saved yet, gets the same before the click (0.17.3, Fund
+  86 for a new one): its page (`OwnBlueprintNew`, `useOwnNewNames`) asks `POST …/own/names` a
+  moment after the last change (`OwnNamesService`: the worker check and bridges of saving, then
+  `nameCheck`), greys "Speichern" out through `useOwnBlocked` and shows the hints above the save
+  line (`OwnPlanNotices`, the same component as an own blueprint's notices); a click before the
+  answer asks once more first and saves nothing when a name stops it. Other
+  trigger kinds bring names of their own (MQTT's `value_json`) and are left alone, and so is a
+  trigger HA does not set up (Fund 100: `enabled` false; a formula or `!input` there is decided per
+  automation, so it is not asked about either: rather miss a check than hold back what HA runs).
+  The demo's fake HA answers the `x is defined` question with the variables given.
+- **Home Assistant is asked first** (0.17.2, Fund 74): `blueprint/save` never looks at the steps, so
+  HA takes a version it then loads nothing from, and the automations on it stand still without a
+  word. Before `PUT …/own` writes anything, `judgeUsers` (`own/own-users.ts`) fills the new version
+  with the stored values of every automation on the main file (its own keys on top, as HA does) and
+  asks `FlowCheckService` (`validate_config`, eight at a time) whether HA would load it. Refused: `409
+  BLUEPRINT_GOES_ALONG_REFUSED` with the automation and HA's reason ("conditions: required key not
+  provided at '[0].value_template'"). HA's own rule decides, never one of ours: a forum blueprint with
+  unknown kinds is let through when HA takes it. No answer: nothing is saved, `503
+  BLUEPRINT_NOT_CHECKED` says so. `unknown_error` counts as refused, since loading falls over the same
+  flow (`time_pattern` with an empty field). Lists over 2 MB are not sent (`FLOW_CHECK_MAX_BYTES`; HA
+  drops the connection at 4 MB). Not asked: what stands beside the steps; `mode` and `max` HomeAce
+  checks itself (next rule).
+  When HA refuses a flow made from a blueprint it only says "required key not provided at
+  'use_blueprint'"; `explain` turns that into what helps, for "In HA anlegen", changed values, moving
+  and switching over: a newer Home Assistant, else the step of the blueprint that is not filled in
+  (`422 BLUEPRINT_VERSION_UNFINISHED`), else HA's reason for the filled-in flow. A blueprint from
+  outside (not under `homeace/`) cannot be filled in in HomeAce: `BLUEPRINT_FOREIGN_UNFINISHED` says
+  to get a finished version where it comes from and replace it (0.17.3, Fund 83). A step in these
+  messages comes as kind and section (`params.step`, `params.section`); the browser says the block's
+  title, "Wert über oder unter Grenze" instead of `numeric_state` (`withStepTitle` in
+  `utils/blueprints/stepParam.ts`, used by `messagesStore.textFor`; a kind only HA's catalog names
+  stays as it is).
+- **A `mode` or `max` HA does not take is found before saving** (0.17.3, Fund 79): HA's schema takes
+  `mode` only as single, restart, queued or parallel (exact case) and `max` only as a whole number
+  from 2, whatever the mode (`Coerce(int)`, then at least 2; measured in 2026.12.3: 2.7 counts as 2,
+  "3.0", `true` and "{{ 3 }}" are refused). `validate_config` lets a blueprint flow through with it,
+  and HA then does not load the automation: after "gespeichert" it stood still when an ingredient gave
+  `max` the 1 (7 of 626 forum blueprints pass `mode` or `max` through). `run-settings.ts` checks
+  the filled-in flow and `silent-refusals.ts` puts it beside the helper of Fund 77, so the same ways
+  find it: saving a version (`refusalOf`; the row stays: "Bleibt auf Version 2: „Läufe“ ergibt als
+  Höchstzahl der Durchläufe 1, Home Assistant verlangt eine ganze Zahl ab 2"), the
+  dialog "Auf Version N umstellen" (`movePlanFor`), and making an automation, changing its values,
+  moving and adopting one (`checkValues`: `422 BLUEPRINT_RUN_MAX_INVALID` /
+  `BLUEPRINT_RUN_MODE_INVALID`). The sentence names the ingredient, else the blueprint (the value
+  stands in its file or in the automation's own keys). Rows carry `why` (`{ kind, setting, value,
+  name }`), so the browser says it in its own words (`useWhyText`, `blueprints.why.*`) instead of
+  HA's English; since Fund 83 also for the helper of Fund 77 ("Bleibt auf Version 1: „Grenze“
+  braucht hier einen festen Wert, weil ein Auslöser ihn liest; …" instead of "Use of 'states' is not
+  supported in limited templates"). After "Wert eintragen …" the head says what the row said
+  (`BlueprintFillingNote.vue`, the row's `hints` in `FillingMove`): the missing values, the reason
+  in these words, HA's reason, or only to check the values; up to 0.17.2 it always asked for missing
+  values.
+- **The other keys beside the steps are checked the same way** (0.17.3, Fund 93): HA saved a
+  blueprint with `max_exceeded: quiet`, `trace: { stored_traces: -1 }`, `initial_state: maybe`, a
+  script `icon: 5` or `fields` that are no mapping of fields, and then the automation or script was
+  gone. `beside-settings.ts` checks them after HA's schemas of 2026.12.3 (each value tried in its
+  container with the real `PLATFORM_SCHEMA` and `SCRIPT_ENTITY_SCHEMA`), `py-values.ts` holds
+  Python's rules they need (`Coerce(int)`, `cv.boolean`, `cv.string`, `strip()` without U+FEFF).
+  What HA takes: `max_exceeded` one of silent, critical, fatal, error, warning, warn, info, debug,
+  notset in any case but without space; `trace` a mapping with only `stored_traces`, a whole number
+  from 0 ("5", 2.7 and true pass); `initial_state` true/false, any number or one of 1, true, yes, on,
+  enable, 0, false, no, off, disable; `icon` a text with ":" and no space after stripping (a list is
+  left to HA); `fields` a mapping of mappings with only name, description, example (texts), default,
+  advanced, required (`cv.boolean`) and a selector that is a mapping of exactly one kind. Which kinds
+  of selector there are and what each takes grows with HA's version, so a kind is never refused:
+  `{ nope: {} }` is still saved and HA does not set the script up. Since Fund 93 (0.17.3, owner's
+  choice) the row says it, the row stays pickable: "„nope“: unbekannte Art (Stand Home Assistant
+  2026.12). Home Assistant lehnt sie vielleicht ab." (owner's words 22.12.; until then "… Home
+  Assistant 2026.12 kennt diese Art nicht"; `unknownKinds` of `/own/plan` and `/own/behind`,
+  `unknownKindsOf` in `own/own-plan.ts`, `TARGET_HINT.unknownKind`). Two places say nothing ahead,
+  checked at a throwaway HA 2026.12.3 (Session 146): the first save of such a blueprint without users
+  (HA takes the file, `blueprint/list` shows it without an error) and filling it in: HA refuses the
+  script there ("Unknown selector type nope found at 'use_blueprint'"), and the app shows
+  `400 FLOW_INVALID` with HA's words, nothing is written. The known kinds are a fixed list,
+  `HA_SELECTOR_KINDS` in
+  `core/blueprints/import/haSelectorKinds.ts` (46, read from `SELECTORS` in HA 2026.12.3's
+  container), so the answer never depends on the home's state; HA has no way to ask for them. The
+  version in the sentence is the one the list is from (`HA_SELECTOR_KINDS_FROM`), not the running
+  HA's. `scripts/ha-check/blueprint-schema.mjs` reads the same list and names new kinds in the HA
+  release check. They go the same ways as `mode` and `max`: the row
+  stays ("Bleibt auf Version 2: „Start“ ergibt als Zustand beim Start „maybe“, Home Assistant verlangt
+  an oder aus (true/false, on/off, yes/no, 1/0)"), and a write gets `422
+  BLUEPRINT_RUN_MAX_EXCEEDED_INVALID`, `BLUEPRINT_TRACE_INVALID`, `BLUEPRINT_INITIAL_STATE_INVALID`,
+  `BLUEPRINT_ICON_INVALID` or `BLUEPRINT_FIELDS_INVALID`. `why.value` has the place below the key
+  in front ("stored_traces: -1", "a.selector: {}"), and the sentence names the ingredient whose
+  `!input` stands at the key or above that place, else the blueprint. A browser that does not know a
+  key shows HA's reason (`useWhyText` answers null). Not checked: `alias` and `description` (HA
+  refuses null, a list or a mapping there too; not asked for in Fund 93).
+- **Bringing an old config back gets the same lock** (0.17.3, Fund 80): "Version zurückholen" and
+  "Kürzlich gelöscht" write an old config back as it was. Its helper value was fine on the blueprint
+  back then; if a trigger reads that ingredient by now, the automation would be on and never start.
+  `VersionsService` asks `VersionRestoreGuard` (`versions/restore-guard.ts`) before it writes; the
+  blueprints module registers its rule there (`restore-check.service.ts`, the other way round would be a
+  module circle: editor → versions). The rule is `silentRefusalOf` with the config's own keys, so the
+  answer of "Version zurückholen" is the one of changing values: `422 BLUEPRINT_VALUE_FIXED_ONLY` or
+  `BLUEPRINT_RUN_*_INVALID`, nothing written. "Kürzlich gelöscht" brings one with a helper back anyway
+  and says why (`still`, owner 21.12.2026; a run setting stays in the trash, HA refuses to save it
+  itself; see [versions.md](versions.md)). Without the blueprint, or one HomeAce cannot read,
+  HA decides, as before. One already on such a config (restored before 0.17.3, or the blueprint
+  changed in HA) is named by the check-up: `STAND_STILL_REASON.fixedOnly` (`stand-still.service.ts`
+  looks at automations whose filled-in `trigger_variables` in the snapshot use a function HA does not
+  compute there, `hasEarlyHelper`, and reads only those further), with "Wert eintragen".
+- **A broken version blocks nothing** (0.17.2, Fund 74): up to 0.17.1 a version with an empty template
+  could be saved; its automations stood still, HA refused to move them onto a frozen copy of it, and
+  so every later save failed, also the one that repaired it. Now an automation HA does not load on
+  the version so far (`stuck`) always goes along: picked and fixed in the dialog, "Keine" keeps it,
+  with the reason ("Steht still, weil Version 7 unfertig ist. Geht deshalb mit."). It goes along even
+  when it lacks a required value of the new version or HA refuses that as well: it cannot get worse,
+  the row says that it stands still afterwards too, and the check-up then asks for the value. Sent as
+  staying anyway: `409 BLUEPRINT_CANNOT_STAY`.
+- **Those that stay are moved all or none** (`switchStaying`, `own/own-switch.ts`): when HA refuses one,
+  those moved already go back onto the main file, a copy written for this save is deleted again (HA
+  lets go of it a moment later, so a few tries) and `409 BLUEPRINT_SWITCH_REFUSED` names the automation.
+  The same when HA then refuses the main file. When HA does not answer in between, nobody knows what
+  was written: those on the copy run the same version from there, and the next save goes on from that.
+- **HA 2025.8 does not count a flow it could not load as a user** of its blueprint (`search/related`,
+  `blueprint/delete`); 2026 does. `usersOn` (`own-blueprints.service.ts`) and the list add those
+  standing still, so the dialog, "Benutzt von" and deleting are right on both.
+- **HA never counts a flow disabled in HA** (registry `disabled_by`; HA does not set it up, so
+  `search/related` and `blueprint/delete` leave it out; 0.17.3, Fund 85 b). `disabled-flows.ts` takes them
+  from the stored configs the home snapshot already read (`snapshot.disabledStored`; only the registry
+  decides, on or off plays no part; one way for both readers, see dependencies.md),
+  `BlueprintStandStillService.disabled()`,
+  `uncounted()` = standing still + disabled for `usersOn` and the list (never the check-up). So the save
+  dialog lists it ("deaktiviert" after the folder, `userStateKey` in `utils/blueprints/ownUsers.ts`, the
+  word of the entry head's badge), it may stay or go along like any other, deleting a file it runs on is
+  refused, and "Datei entfernen" is not offered for its copy. A disabled flow on a missing file gets no
+  row of its own. `GET /api/blueprints/users` stays HA's answer **without** them (owner 22.12., Session 144
+  Punkt 6 b: kept so); never take it for a place the user sees, take `usersOn` / the list's `users`. The fake
+  HA leaves them out like HA.
+  HA's `automation/config` / `script/config` do not find a disabled flow either (seen on 2026.12.3: the
+  plan answered `FLOW_GONE`); `EditorService.requireStoredFlow` (and with it `getBlueprintUse`, moving,
+  values, renaming, deleting) then reads it from its file by the registry's unique ID
+  (`editor/disabled-stored.ts`). `getFlow` (the editor) reads it there too since Fund 109, filled in by HA's
+  `blueprint/substitute` (`shownOfDisabled`). The fake HA answers like HA
+  since 0.17.3 (Session 149, `demo/fake-ha/set-up.ts`): no config and no state for a disabled flow, and an
+  enabled one stays "unavailable" until a reload. So the demo, the unit tests on the fake HA and click case
+  157 against the demo show such errors too; the lab check
+  (`gegenpruefung-0.17.2/s144-fund85b-deaktiviert.mjs`) stays the proof at the real HA.
 - **Formulas and bridged values stay open** (`fixPlace` → `formulaNotReplaced`): a template reads
   them by name, fixing would leave the template reading nothing. Things and slots stay open too
   (`fixLockOf`); the switch names why.
@@ -970,6 +1693,53 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (`placesOfIngredient`: `binary_sensor.moisture`, then `binary_sensor`; `StateSource.places`).
   Holds on the blueprint page, in "Blueprint daraus machen", in filling in and in the flow tab of a
   switched automation.
+- **The value windows look at the same place as the texts** (0.17.0, Fund 43): only the texts were
+  resolved, so the window of "Zustand ist" at an ingredient got the marker, offered nothing and kept a
+  typed "Erkannt" as text. HA compares with `on`, so the condition was never met, and the chip read
+  "Erkannt" either way. `withResolvedEditors` (`utils/blueprints/ingredientWords.ts`) resolves every
+  `ChipEdit` of the flow: chips, the quiet line, "+ Option", "ist" / "ist nicht", nested blocks,
+  attribute names. A new kind of `ValueEditor` that names entities belongs in there.
+  `StateSource.isOpen` marks an ingredient whose states nobody can list: any kind of thing
+  (`entity: {}`), or selections that each have their own, with a default too (it is only an example).
+- **A tile dragged over the flow is refused with the reason** (0.17.0, Fund 43; before, nothing
+  happened and nothing said so): `flowRefusalOf` in `useFlowEntityDrop.ts`. Not in `ONLY_ELSEWHERE`,
+  since the groups of the card take that kind.
+- **A tile dragged over the navigation is refused with the reason too** (0.17.3; before, nothing
+  happened and nothing said so): a folder, "Ohne Kategorie", an area and "Ohne Bereich" step back
+  from the start of the drag (`data-drop="no"`, like for a device row of the fill list) and the
+  card at the pointer says in grey "Eine Kachel geht nur in eine Gruppe ihrer Blueprint"
+  (`drag.why.tileOnlyGroup`). One place: `answer` in `composables/dragDrop/useEntryDropTarget.ts`,
+  which all four use; it answers before the wait for a running move, and `drop` calls nothing for
+  that kind. Again not in `ONLY_ELSEWHERE`: `useRecipePlaces` asks `refusalKeyOf` before its own
+  rule and would refuse a tile in the groups of its own card (guard in `useRecipePlaces.spec.ts`).
+  A dragged folder stays `none` there (it is sorted elsewhere). Scene and group (`useSignZone`)
+  stay as they are: none is open beside an own blueprint. Tests: `useEntryDropTarget.spec.ts`;
+  click case 175.
+- **A duration has the fields of the flow (0.17.3, Fund 76; owner 21.12.: „damit der user gar nicht erst rätseln
+  muss“):** a tile with a duration (`FIELD_KIND.duration`), while filling in, in the values of a finished entry and as
+  the default in an own blueprint's window, shows it in words like its chip in the flow ("5 min", "1 h 30 min",
+  "30 min vorher") as a `FlowBlockChip`; a click opens the flow's chip editor at the chip (`ChipEditorPopover`, one
+  field per part, days, milliseconds and before / after where the selector has them: `durationKind`). No "h:mm:ss"
+  to type any more: until then typing read two parts as minutes:seconds and showing read them as HA does
+  (hours:minutes), so "00:05" typed was five seconds and showed as five minutes once stored. Which way a value takes
+  is the flow's own choice (`editorForSelector` in `useFillDuration`), so the tile and the flow take the same values:
+  "00:05" (HA: hours and minutes), "0:05:00", seconds as a number or text, `{minutes: "5"}`, a sign where the selector
+  allows one, fractions down to a millisecond. **Looking never changes a value**: "Übernehmen" without a change sends
+  nothing (`inputState`), and a change keeps the form the value had (`joinDuration`: "00:05" becomes "00:06:00",
+  300 becomes 360, an object stays an object; a new one is written as HA's editor does, `{hours, minutes, seconds}`).
+  The fields keep what is typed (90 minutes stay 90 in the window); a value written as text is written whole
+  ("01:30:00"), and the next opening shows 1 h 30 min, as the flow does. A formula, a text HA does not read ("5 min")
+  and a value finer than a millisecond keep the text field the tile has for formulas (code font); while it is typed
+  in, it stays that field, even once the text reads as a duration, so nothing turns into a chip under the cursor
+  (`isTyping`). An object the fields cannot hold (a formula in a part) is only shown in words. "5 min" stored that
+  way still shows `notADuration` under the value ("keine Dauer, die Home Assistant liest, zum Beispiel 0:05:00") and
+  only warns, like a number out of range: a blueprint may use the input only in a formula, which takes "5 min", and
+  where it is a duration HA refuses it when saving. `durationSeconds` in `core/blueprints/form/durationValue.ts`
+  reads what `cv.time_period` reads (HA 2026.12.3, asked in the container); the fields read every such form to the
+  same length (`FillDuration.spec.ts`). The "Home Assistant nimmt es trotzdem an" footer leaves such values out
+  (`FormModel.wrong`). Checks live in `valueChecks.ts`, re-exported by `formModel.ts`. Tests:
+  `durationValue.spec.ts`, `FillDuration.spec.ts`, `RecipeViewWindowWords.spec.ts`, `useValueTiles.spec.ts`; click
+  case 144.
 
 ## Inputs shown only when (`visible`, HA 2026.11)
 
@@ -1052,7 +1822,9 @@ by model, 1 by model ID), 119 targets, 10 areas.
 | device: integrations | `DeviceOption.integrations` | `integration` filter (50); from its entities' `platform` and their config entries' domain, not from the device's `config_entries` (removed in HA 2027.8, see [ha-compatibility.md](../ha-compatibility.md)) |
 
 The backend builds `EntityFacts` / `DeviceFacts` (`selectors.ts`) from them in `home-facts.ts` and checks
-values with them; the frontend gets the same facts from `/api/entities` and `/api/devices`.
+values with them; the frontend gets the same facts from `/api/entities` and `/api/devices`. A group
+also carries the device classes of its members (`memberClasses`, 0.17.3; see "Groups fit by their
+members" above).
 
 ## Coverage
 
@@ -1066,6 +1838,19 @@ in (one with a formula comes back reading a variable).
 
 ## Pitfalls
 
+- **A tile that changes group is a new element** (0.17.0, Fund 35, owner on preview.3: „der anker
+  verschwindet, weil optional ins zugeklappte verschwindet und das popup klebt sich an die seite oben
+  links“). Pflicht, Optional and Fest stand in different groups of the card, each its own `v-for`, so
+  a mode change draws the tile anew there and the old element leaves the page. A window kept at the
+  old one measured a box of 0,0 and sat in the top left corner. So a mode change with the tile's window
+  open (switch in the window, context menu, dragging the tile) goes through `openWindowAt` again: the
+  folded target group opens ("Kannst du anschließen" with more than six, a folded section, "Fest
+  eingestellt"), the page brings the tile into view and the window hangs at it, also to "Fest" with a
+  value (before, the window closed there) and back. The window of another tile stays at its own tile.
+  `useAnchoredPlacement` keeps a window whose element has no box where it was. A tile changed
+  without its window (context menu, dragging) shows where it went the same way (`showTileAt`, owner
+  „ja“): its folded group opens, and the page only moves when the tile stands out of view
+  (`scrollToPlace` with `isOnlyWhenHidden`), so filling in one tile after another does not jump.
 - **A device block acts on its entity, not on its device** (0.17, "Geräte-Falle", checked in HA
   2026.12.2): newer device blocks name the entity by registry ID (32 hex) under `entity_id`. A
   blueprint whose `device_id` is an ingredient but whose registry ID stays fixed switches the old
@@ -1117,7 +1902,20 @@ in (one with a formula comes back reading a variable).
   (`unpackImportLink`) and check that link like a pasted one.
 - **The list column belongs to the ingredient:** while filling in always; in a finished entry only
   while a thing, a choice or a value that takes a helper is marked (`blueprintFill.isListShown`),
-  with "Zurück zur Liste".
+  with "Zurück zur Liste". While filling in with nothing marked it is headed "Zutaten" and lists the
+  blueprint's ingredients in the card's groups and order (`FillIngredientList`): ○ "fehlt noch" for a
+  required one without a value, ✓ and the value for a set one, "kannst du so lassen" for an optional
+  one on its default, the warning text for a value that does not fit. A click marks it like a click on
+  its tile (0.17-Fund 41; before, the heading named the navigation's area and nothing stood below)
+  and brings the tile into view when it is hidden (`scrollToPlace` with `isOnlyWhenHidden`, like
+  `useTileWindow`); a value typed in the tile (`isTypedIngredient`) also gets the cursor, not on a
+  touch screen (`pointer: coarse`), a thing or a choice only scrolls. "fehlt noch" is grey like the
+  tile and turns to the warning colour only after the first "In HA anlegen" with it empty
+  (`stores/fillOutlineStore.ts`, set by `useFillRequired`). A value HomeAce suggested says the tile's
+  sentence ("Vorschlag: …") in the second line. With no input to show the line "Diese Blueprint hat
+  nichts zum Ausfüllen." or, when all are hidden by `visible`, "Gerade ist nichts zum Ausfüllen
+  sichtbar." stands there and on the card (`CardNothingToFill.vue`). Rows and group heads of this
+  column share one look in `styles/pickRows.css`.
 - **A helper goes in only where every place takes it:** `ingredientModes` asks `valueModesAt` for
   each place of the ingredient (and its bridges: a variable takes a formula, a trigger variable not).
   All take a helper's ID (numeric_state `above`/`below`, a time trigger's `at`) → the ID; all take a
@@ -1143,10 +1941,21 @@ in (one with a formula comes back reading a variable).
   the dry run; nothing in HA is switched. Click case: internals `Werkzeuge/flow-probe/38-je-nachdem.mjs`;
   the time span and `zone.home` parts on a real HA (2026.12.1, also as a blueprint value):
   `Werkzeuge/blueprint-probe/probe17.mjs`.
-- **"Nur meine" shows the entry, not the blueprint:** only in a finished entry of a large blueprint
-  (more than 12 ingredients), on at first. Own = stored in the entry (even when equal to the default),
-  changed in the draft, missing or wrong. A tile that was marked stays until another entry opens, so a
-  value set back to its default does not vanish under the cursor. A search shows all matches. The demo
+- **"Alle | Geändert" shows the entry, not the blueprint:** only in a finished entry of a large
+  blueprint (more than 12 ingredients), two named buttons in the look of the list's tabs (0.17-Fund 42,
+  before: one button "Nur meine"). It starts on "Geändert" only when something is changed, else on
+  "Alle". Changed = stored in the entry (even when equal to the default), changed in the draft, missing
+  or wrong; both counts are about the optional things and settings. No group disappears: with nothing
+  changed in "Kannst du anschließen" or "Einstellungen" the head stays and a line says "Nichts
+  geändert, hier gilt die Vorgabe." with the link "Alle zeigen". A tile that was marked stays until
+  another entry opens, so a value set back to its default does not vanish under the cursor. The
+  search always looks through everything: at the first letter the switch jumps to "Alle" (so the card
+  never shows more than the button says, "Kannst du anschließen" included) and stays there when the
+  search is cleared; the other way round, choosing "Geändert" clears the search (counter-review G1).
+  A tile marked by a click in the ingredient list stays under a search, and its section is
+  remembered as open for after the search (G2, `isSectionOpenOwn` in `useCardFolds`); the group "Kannst du anschließen" that "Geändert" held open stays open
+  (`useCardFolds`). The tooltip of "Geändert" says what it counts: what the entry itself sets, also when
+  equal to the default, plus what is changed in the draft and what does not fit. The demo
   has `automation.office_climate` on `demo/room_climate.yaml` (14 ingredients in sections) for it.
 - **"Gleich einschalten" off is a second step:** HA makes every new automation switched on;
   the backend switches it off in the same request (`isOn: false`, `entries` action `turnOff`), like a
@@ -1188,11 +1997,44 @@ in (one with a formula comes back reading a variable).
   at each such path, runs the change, reads the paths back where the marks went and puts the values
   back (also in steps that left the flow); a mark that left with its step drops out, a copied step
   keeps both. A value typed in (`set`) ends a missing one, an empty one does not. A path inside a
-  marked value rides on that mark. The automation's places of a new blueprint (`origins`,
+  marked value rides on that mark. **Such a value has a field in the flow** (0.17.0), the one of its
+  kind, orange like any field that is asked for: the recipe page hands `OwnDraft.missing` to the flow
+  (`missingPaths` of `toDisplayFlow`; `classicValues.ts`, `askingChip` in `fieldChips.ts`). Without one
+  only "Verwerfen" helped. A `null` in any other flow stays as it was. `ownBlueprintFill.spec.ts` has
+  the kinds of places. The window starts as for a field not set, and "Übernehmen" takes also what it
+  starts with (`ChipEdit.isAsked`). **Places HomeAce makes no ingredient of** (0.17.3, rest of Session
+  114), in files written by hand: a part of a duration (`delay: {minutes: !input x}`), a step written
+  alone instead of in a list (`sequence: {delay: !input x}`, the flow view shows no block for it), a
+  value inside nested data (`rgb_color: [!input r, 0, 0]`). `withMissingFields`
+  (`utils/blueprints/missingFields.ts`, called by `useRecipeFlow`) gives each missing path no chip
+  asks for a chip on its innermost block (a whole list written as one step: the first block of its
+  list), named and edited like the ingredient that stood there (`was`), writing exactly at the path;
+  so it has its tile under "Fest eingestellt" too. **The duration's own chip beside it leaves the
+  part out** (0.17.3, Fund 89; before: "Warten null min" next to the orange "Wartezeit Minuten"):
+  the part reads as a value not set yet, the orange field stands for it; what is left shows as
+  usual ("1 h"), and with only zeros left the duration has no chip, as one not set at all
+  ("Warten" and the orange field alone). `withoutWaitingParts` in `classicValues.ts`. An empty part
+  in any other duration reads "– min", never "null" (`durationPartsText` in `utils/flow/formatValue.ts`).
+  Test: `utils/flow/__tests__/durationEmptyPart.spec.ts`; click case 135. **While the part is still an
+  ingredient** it reads the same, with the ingredient's chip (0.17.3, Fund 91; before: "Warten [Lange
+  Minuten]", the fixed "1 h" was gone, since the chip of the whole duration became the ingredient's):
+  "Warten 1 h [Lange Minuten]", each ingredient among the parts a chip of its own, after what is
+  fixed. `recipeDisplayFlow` hands the flow view `isPlace` (a whole marker, `utils/blueprints/inputMarks.ts`);
+  `withoutWaitingParts` leaves such a part out, `placeParts` makes its chip; only in durations (`delay`,
+  `for`, `timeout`). Test: `utils/blueprints/__tests__/recipeFlowDurationPart.spec.ts`.
+  `followSet` ends a missing value also when a value set above it fills it (the whole duration given
+  again; the same whole with the part still `null` keeps it), when a `null` HA reads as a value is
+  set (`NULL_FIELDS`: "beliebiger Zustand"), and when it was cleared because its opposite field got
+  the value ("ist nicht": `not_to` written, `to` taken out; `OPPOSITE`). A value cleared otherwise
+  stays missing. `ownBlueprintFillByHand.spec.ts` has these places. The automation's places of a new blueprint (`origins`,
   counter-review G14) follow the same way, into the default of a place (`@<key>.0.delay`) and
   back; a copied step keeps them too. Their marks stand only on plain values
   (`canCarryMark`): never on a formula or an `!input` (`dropUnused` reads them), `null` (HA's
-  empty list, `asList` would make it a step) or `enabled` ("Deaktivieren" reads it). **A step keeps
+  empty list, `asList` would make it a step) or `enabled` ("Deaktivieren" reads it). A missing or
+  opened value at `enabled` still follows its step: its mark stands beside the key, under a key of its
+  own (`besideKey` in `followMarks.ts`, 0.17.0), so "Fest", then "Deaktivieren" switches the step
+  off. An ingredient used only at `enabled` and made fixed without a value switches its step on instead
+  of counting as missing (`valueWhenFixed`): no chip could ask for that value. **A step keeps
   its place in the automation only by its plain values** (G14 review, H1): a wait whose one value is
   an ingredient carries none. So the places of an ingredient made fixed (`was`) follow into a
   place's default and back too (it opens again with its key and value; `reopenPaths` passes over
@@ -1208,7 +2050,20 @@ modes, YAML writer output (no raw NEL, LS, PS, C1), actions of a flow, form mode
 `utils/blueprints/__tests__/versionTargets.spec.ts`, `recipeVersionLines.spec.ts`, `thingNames.spec.ts`, the fold in
 `blueprintList.spec.ts`, `components/blueprints/versions/__tests__/VersionTargetDialog.spec.ts`; backend
 `own-blueprints.service.spec.ts` (behind, version marks), `checkup-analysis.spec.ts` (behind),
-`editor.service.spec.ts` (running). Point 6: `slotSteps.spec.ts`,
+`editor.service.spec.ts` (running). Frozen copies found without a history (0.17.3, Fund 118): backend
+`own/found-copy.spec.ts` (`unfrozenTexts` in five languages, `copyNameOf`, finding, marks and `isForeign`, what is kept aside,
+the built history and `isHistoryOf`), `own-blueprints.service.spec.ts` ("frozen copies found without a
+history": building 6, 7, 8 + 9, a copy refused, "Hall light v2" apart, ru and a renamed copy, keeping
+aside, a second look, a history with a real save, another app's copy offers no moving on, `foreignCopies`, building on the copies after a restart, two first
+looks at once, `isCreated`, the log line of a copy's history with saves),
+`file-own-history.repository.spec.ts` (`putAside`), `checkup.service.spec.ts` (`olderVersionsOf` leaves
+another app's copy out),
+Fund 85 in `own-unfinished.spec.ts` (a created history is never built again); frontend
+`BlueprintVersionsRebuilt.spec.ts` (the hint), `BlueprintVersionsTimeUnknown.spec.ts` and `BlueprintVersionDialog.spec.ts` ("Zeit unbekannt", Fund 119; backend: `found-copy.spec.ts` the flag and `isHistoryOf`, `own-blueprints.service.spec.ts` test 1 a later save without it), `useFromBlueprint.spec.ts` (no copy in the menu),
+`EntryBlueprintLink.spec.ts` and `BlueprintUsersForeign.spec.ts` (no "umstellen" for another app's copy),
+`BlueprintVersionsForeign.spec.ts` (the line of another app's copies),
+`blueprintList.spec.ts` (`isForeign` in `older`); click case
+181 (internals). Point 6: `slotSteps.spec.ts`,
 `components/blueprints/recipe/__tests__/SlotLane.spec.ts`, `SlotLaneEditing.spec.ts` (moving between
 two steps, a description, kept folds, the event line), `FillYamlField.spec.ts`; backend
 `check/yaml-value.spec.ts`, `run-in-worker.spec.ts` (YAML in the worker), `blueprint-values.spec.ts`
@@ -1221,9 +2076,14 @@ Places made in an own blueprint (0.17-Fund 15): `core/blueprints/recipe/__tests_
 blueprint filled in on a folder, refused elsewhere); the tile of a place (Fund 26):
 `utils/blueprints/__tests__/slotTileDrop.spec.ts` (each kind of place, the open entry) and
 `components/blueprints/recipe/__tests__/SlotTileDrop.spec.ts` (light, sign, menu at the tile, grey reason, several places,
-a folded flow, a place without a lane; Fund 28: a drop on the tile of a place and on any other tile
-leaves the marking, the list's "Passt zu", search and filter, only the click marks), the drop's lane
-shown for the view in `useRecipeShow.spec.ts`, the list of such a place in `BlueprintFillList.spec.ts`, click case 91 (internals). Long list: `utils/blueprints/__tests__/groupByArea.spec.ts`; a newer HA (Fund 27):
+a place without a lane; Fund 28: a drop on the tile of a place and on any other tile leaves the
+marking, the list's "Passt zu", search and filter, only the click marks; Fund 36: a folded flow stays
+folded and an open one does not move, the menu opens at the tile, the tile flashes, a tile of "Das
+brauchst du" moves nothing either, a drop into the lane itself still brings its step into view, "Zur
+Stelle" afterwards; Fund 37: a click on a row of the place's list goes to the tile while the flow is
+folded, to the lane while it shows), `utils/blueprints/__tests__/slotEnds.spec.ts` (lane before
+tile, a drop always at the tile), the list of such a place in `BlueprintFillList.spec.ts`, click cases 91 and 102
+(internals). Long list: `utils/blueprints/__tests__/groupByArea.spec.ts`; a newer HA (Fund 27):
 `core/blueprints/import/__tests__/haVersion.spec.ts`, `components/blueprints/__tests__/NewerHaNote.spec.ts`, the preview in
 `BlueprintImport.spec.ts`, HA's refusal in backend `blueprint-flows.service.spec.ts`;
 the read a drop waits for: `stores/__tests__/blueprintsStore.spec.ts`. Sharing:

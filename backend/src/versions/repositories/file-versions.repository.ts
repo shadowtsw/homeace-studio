@@ -93,7 +93,8 @@ export class FileVersionsRepository implements VersionsRepository {
     const path = join(this.dir, RENAMES_FILE);
 
     await this.queued(path, async () => {
-      const kept = [...(await this.readRenames()), entityRename].slice(-MAX_KEPT_RENAMES);
+      const renames = await this.readRenames();
+      const kept = [...renames, entityRename].slice(-MAX_KEPT_RENAMES);
       await this.writeAtomic({ path, data: Buffer.from(JSON.stringify(kept), "utf8") });
     });
   }

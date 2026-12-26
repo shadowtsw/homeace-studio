@@ -74,6 +74,46 @@ describe("followPlaces (review 16.12., finding 2)", () => {
   });
 });
 
+describe("a fixed value at `enabled` (0.17.0, review of Session 110, finding 4)", () => {
+  const atEnabled = () => ({
+    recipe: {
+      ...emptyRecipe("automation"),
+      flow: { triggers: [], conditions: [], actions: [{ delay: 5 }, { delay: 6, enabled: null }] },
+    } as Recipe,
+    missing: ["actions.1.enabled"],
+    was: { party: { name: "Party", paths: ["actions.1.enabled"] } },
+  });
+
+  it("the change reads it as it is, and it stays missing on its step", () => {
+    const known = atEnabled();
+
+    followPlaces(known, (recipe) => {
+      const [, step] = actionsOf(recipe) as Record<string, unknown>[];
+      expect(step?.enabled).toBeNull();
+      actionsOf(recipe).reverse();
+      return { recipe, out: null };
+    });
+
+    expect(known.missing).toEqual(["actions.0.enabled"]);
+    expect(known.was.party.paths).toEqual(["actions.0.enabled"]);
+    expect(actionsOf(known.recipe)).toEqual([{ delay: 6, enabled: null }, { delay: 5 }]);
+  });
+
+  it("switched off by the change: filled, no longer missing, and no mark is left", () => {
+    const known = atEnabled();
+
+    const out = followPlaces(known, (recipe, restore) => {
+      const step = actionsOf(recipe)[1] as Record<string, unknown>;
+      step.enabled = false;
+      return { recipe, out: restore(step) };
+    });
+
+    expect(out).toEqual({ delay: 6, enabled: false });
+    expect(known.missing).toEqual([]);
+    expect(actionsOf(known.recipe)).toEqual([{ delay: 5 }, { delay: 6, enabled: false }]);
+  });
+});
+
 describe("followPlaces with the automation's places (counter-review G14)", () => {
   const withOrigins = () => ({
     recipe: {

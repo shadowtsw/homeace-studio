@@ -7,17 +7,22 @@ import { createI18n } from "vue-i18n";
 
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
-import { fetchRunning, type BlueprintListRow, type UpdatePlan } from "@/services/blueprintsService";
+import { fetchRunning, type BlueprintListRow } from "@/services/blueprintsService";
+import type { UpdatePlan } from "@/types/ownPlan";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 
 import { useOwnSave } from "../useOwnSave";
 
-vi.mock("@/services/blueprintsService", async (original) => ({
-  ...(await original<typeof import("@/services/blueprintsService")>()),
-  fetchRunning: vi.fn<() => Promise<string[]>>(() => Promise.resolve([])),
-}));
+vi.mock("@/services/blueprintsService", async (original) => {
+  const actual = await original<typeof import("@/services/blueprintsService")>();
+
+  return {
+    ...actual,
+    fetchRunning: vi.fn<() => Promise<string[]>>(() => Promise.resolve([])),
+  };
+});
 
 const recipe = {
   domain: "automation",

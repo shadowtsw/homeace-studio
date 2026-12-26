@@ -147,18 +147,18 @@ function submit(): void {
   gap: 4px;
   padding: 12px 6px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   color: var(--muted);
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 600;
   text-align: center;
 }
 
 .switch-as__kind .mdi {
   color: var(--kind-helper);
-  font-size: 22px;
+  font-size: var(--font-size-22);
 }
 
 .switch-as__kind:hover {
@@ -177,7 +177,7 @@ function submit(): void {
   min-height: 44px;
   align-content: start;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .switch-as__invert-row {
@@ -189,7 +189,7 @@ function submit(): void {
 
 .switch-as__invert-label {
   color: var(--fg);
-  font-size: 14px;
+  font-size: var(--font-size-14);
   font-weight: 600;
 }
 
@@ -204,10 +204,10 @@ function submit(): void {
   margin: 0;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--fg);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 
@@ -218,14 +218,14 @@ function submit(): void {
 .switch-as__text {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 
 .switch-as__users {
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 @media (max-width: 560px) {

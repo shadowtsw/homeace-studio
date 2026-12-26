@@ -2,6 +2,7 @@ import { computed, ref, watch, type Ref } from "vue";
 
 import type { EntityOption } from "@/types/editor";
 import type { Entry } from "@/types/entry";
+import { useGroupFolds } from "./useGroupFolds";
 import { groupListItems, type ListGroup } from "@/utils/entities/entityList";
 import { isGroupOpenByDefault } from "@/utils/entries/entryFilter";
 
@@ -40,29 +41,25 @@ export function useListGroups({
     groupListItems({ entries: entries.value, entities: entities.value }),
   );
   const entityLimits = ref<Record<string, number>>({});
-  /** Groups the user opened or closed by hand; reset when another folder is selected. */
-  const toggledGroups = ref<Record<string, boolean>>({});
-
-  /**
-   * Groups closed or opened by hand during a search; never written into `toggledGroups`, so the
-   * groups are as before once the search is cleared.
-   */
-  const searchToggled = ref<Record<string, boolean>>({});
+  const folds = useGroupFolds({ isSearching, search, resetOn: category });
 
   watch(category, () => {
-    toggledGroups.value = {};
-    searchToggled.value = {};
     entityLimits.value = {};
-  });
-  // Another search text (or none): every group open again for the new results
-  watch(search, () => {
-    searchToggled.value = {};
   });
 
   function shownEntities(group: ListGroup): EntityOption[] {
     const limit = entityLimits.value[group.path ?? NO_CATEGORY_KEY] ?? ENTITY_PAGE;
 
     return group.entities.slice(0, limit);
+  }
+
+  /** The open entity's name when its row is behind "Weitere … anzeigen" (the folder link, 0.17.3). */
+  function hiddenOpenName(group: ListGroup): string | null {
+    const id = selectedEntityId.value;
+    if (!id) return null;
+    const hidden = group.entities.slice(shownEntities(group).length);
+
+    return hidden.find((entity) => entity.entityId === id)?.name ?? null;
   }
 
   function showMoreEntities(group: ListGroup): void {
@@ -73,32 +70,22 @@ export function useListGroups({
     };
   }
 
-  function isOpen(group: ListGroup): boolean {
-    // A search starts with every group open, so no result is hidden; each can be closed again
-    if (isSearching.value) return searchToggled.value[group.path ?? NO_CATEGORY_KEY] ?? true;
+  const keyOf = (group: ListGroup): string => group.path ?? NO_CATEGORY_KEY;
 
-    return (
-      toggledGroups.value[group.path ?? NO_CATEGORY_KEY] ??
-      isGroupOpenByDefault({
-        group,
-        context: {
-          category: category.value,
-          selectedEntityId: selectedEntityId.value,
-          isSearching: isSearching.value,
-          groupCount: groups.value.length,
-        },
-      })
-    );
-  }
+  const defaultOpen = (group: ListGroup) => () =>
+    isGroupOpenByDefault({
+      group,
+      context: {
+        category: category.value,
+        selectedEntityId: selectedEntityId.value,
+        isSearching: isSearching.value,
+        groupCount: groups.value.length,
+      },
+    });
 
-  function toggleGroup(group: ListGroup): void {
-    const key = group.path ?? NO_CATEGORY_KEY;
-    if (isSearching.value) {
-      searchToggled.value = { ...searchToggled.value, [key]: !isOpen(group) };
-      return;
-    }
-    toggledGroups.value = { ...toggledGroups.value, [key]: !isOpen(group) };
-  }
+  const isOpen = (group: ListGroup): boolean => folds.isOpen(keyOf(group), defaultOpen(group));
+
+  const toggleGroup = (group: ListGroup): void => folds.toggle(keyOf(group), defaultOpen(group));
 
   /** Entries of the open groups, in the order they are shown. */
   const openEntries = computed(() =>
@@ -115,6 +102,7 @@ export function useListGroups({
     isOpen,
     toggleGroup,
     shownEntities,
+    hiddenOpenName,
     showMoreEntities,
     openEntries,
     openEntities,

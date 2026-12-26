@@ -152,6 +152,24 @@ describe("lookupsStore: one source for names (finding 10)", () => {
 
     expect(lookups.entityNames["script.licht_dunkel_2"]).toBe("Licht hell");
   });
+
+  it("names an entry by the list before the entity list is loaded (Fund 104)", () => {
+    useEntriesStore().entries = [{ entityId: "script.flur_kopie", name: "Eingang aus" } as Entry];
+
+    expect(useLookupsStore().entityNames["script.flur_kopie"]).toBe("Eingang aus");
+  });
+
+  it("names a script with an entity ID of its own by the action that calls it (Fund 104)", async () => {
+    vi.mocked(fetchEntities).mockResolvedValue([
+      { ...script("Flur aus (Kopie)"), entityId: "script.eingang", scriptKey: "flur_kopie" },
+    ]);
+    useEntriesStore().entries = [{ entityId: "script.eingang", name: "Eingang aus" } as Entry];
+    const lookups = useLookupsStore();
+
+    await lookups.loadEntities();
+
+    expect(lookups.entityNames["script.flur_kopie"]).toBe("Eingang aus");
+  });
 });
 
 describe("lookupsStore.knownEntities", () => {
@@ -193,5 +211,192 @@ describe("lookupsStore.knownEntities", () => {
     await nextTick();
 
     expect(lookups.knownEntities?.ids.has("script.neu")).toBe(true);
+  });
+});
+
+describe("lookupsStore.doubleNameIds (0.17.3, same name twice)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(fetchEntities).mockReset();
+  });
+
+  const named = (entityId: string, name: string, isDisabled = false): EntityOption =>
+    ({
+      entityId,
+      name,
+      shortName: name,
+      domain: "sensor",
+      state: "20",
+      isDisabled,
+    }) as EntityOption;
+
+  it("names both active entities with one full name, and none with a name of its own", async () => {
+    vi.mocked(fetchEntities).mockResolvedValue([
+      named("sensor.mitte_temperatur", "Thermostat Mitte Temperatur"),
+      named("sensor.mitte_temperatur_2", "Thermostat Mitte Temperatur"),
+      named("sensor.mitte_batterie", "Thermostat Mitte Batterie"),
+    ]);
+    const lookups = useLookupsStore();
+
+    await lookups.loadEntities();
+
+    expect([...lookups.doubleNameIds].sort()).toEqual([
+      "sensor.mitte_temperatur",
+      "sensor.mitte_temperatur_2",
+    ]);
+  });
+
+  it("stays quiet when the other one is disabled in HA", async () => {
+    vi.mocked(fetchEntities).mockResolvedValue([
+      named("sensor.mitte_temperatur", "Thermostat Mitte Temperatur"),
+      named("sensor.mitte_temperatur_2", "Thermostat Mitte Temperatur", true),
+    ]);
+    const lookups = useLookupsStore();
+
+    await lookups.loadEntities();
+
+    expect(lookups.doubleNameIds.size).toBe(0);
+  });
+
+  it("drops both once one of them is renamed", async () => {
+    vi.mocked(fetchEntities)
+      .mockResolvedValueOnce([named("sensor.a", "Temperatur"), named("sensor.b", "Temperatur")])
+      .mockResolvedValueOnce([
+        named("sensor.a", "Temperatur"),
+        named("sensor.b", "Temperatur Bad"),
+      ]);
+    const lookups = useLookupsStore();
+    await lookups.loadEntities();
+    expect(lookups.doubleNameIds.size).toBe(2);
+
+    await lookups.loadEntities(true);
+
+    expect(lookups.doubleNameIds.size).toBe(0);
+  });
+
+  it("counts two entries with one name by the name the list has", async () => {
+    vi.mocked(fetchEntities).mockResolvedValue([
+      named("script.licht", "Licht"),
+      named("script.licht_2", "Licht (Kopie)"),
+    ]);
+    const entriesStore = useEntriesStore();
+    entriesStore.entries = [
+      { entityId: "script.licht", name: "Licht" } as Entry,
+      { entityId: "script.licht_2", name: "Licht (Kopie)" } as Entry,
+    ];
+    const lookups = useLookupsStore();
+    await lookups.loadEntities();
+    expect(lookups.doubleNameIds.size).toBe(0);
+
+    // Renamed in the list to the name the other one has: no load from HA, both get their ID
+    entriesStore.entries = [
+      { entityId: "script.licht", name: "Licht" } as Entry,
+      { entityId: "script.licht_2", name: "Licht" } as Entry,
+    ];
+    await nextTick();
+
+    expect([...lookups.doubleNameIds].sort()).toEqual(["script.licht", "script.licht_2"]);
+  });
+
+  it("is not computed again for a new value of an entity, only for new names", async () => {
+    vi.mocked(fetchEntities).mockResolvedValue([
+      named("sensor.a", "Temperatur"),
+      named("sensor.b", "Temperatur"),
+    ]);
+    const lookups = useLookupsStore();
+    await lookups.loadEntities();
+    const before = lookups.doubleNameIds;
+
+    lookups.applyStates([{ entityId: "sensor.a", state: "22", unit: "°C", deviceClass: null }]);
+
+    expect(lookups.entities[0]?.state).toBe("22");
+    // The same set, not an equal one: nothing that reads it draws again
+    expect(lookups.doubleNameIds).toBe(before);
+  });
+});
+
+describe("lookupsStore: a group signal nobody read (0.17.3)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(fetchEntities).mockReset();
+    vi.mocked(fetchEntities).mockResolvedValue([option("binary_sensor.group")]);
+  });
+
+  it("is made up for once, and not at all without a signal", async () => {
+    const lookups = useLookupsStore();
+
+    await lookups.catchUpGroups();
+    expect(fetchEntities).not.toHaveBeenCalled();
+
+    lookups.missGroups();
+    lookups.missGroups();
+    await lookups.catchUpGroups();
+    await lookups.catchUpGroups();
+    expect(fetchEntities).toHaveBeenCalledTimes(1);
+    expect(idsOf(lookups.entities)).toEqual(["binary_sensor.group"]);
+  });
+
+  it("is settled by any fresh read that started after it", async () => {
+    const lookups = useLookupsStore();
+    lookups.missGroups();
+
+    // The entity list was opened meanwhile, for example
+    await lookups.loadEntities(true);
+    await lookups.catchUpGroups();
+
+    expect(fetchEntities).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads once more when it came while a read was on its way: that answer may be the old one", async () => {
+    const first = later<EntityOption[]>();
+    vi.mocked(fetchEntities).mockReturnValueOnce(first.promise);
+    const lookups = useLookupsStore();
+    const running = lookups.loadEntities(true);
+
+    lookups.missGroups();
+    first.arrive([option("binary_sensor.old")]);
+    await running;
+
+    // The read on its way ran again by itself, so the one who waits for it has the new list
+    expect(fetchEntities).toHaveBeenCalledTimes(2);
+    expect(idsOf(lookups.entities)).toEqual(["binary_sensor.group"]);
+
+    await lookups.catchUpGroups();
+    expect(fetchEntities).toHaveBeenCalledTimes(2);
+  });
+
+  it("stays owed when the read that should settle it fails", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.mocked(fetchEntities).mockRejectedValueOnce(new Error("HA is not there"));
+    const lookups = useLookupsStore();
+    lookups.missGroups();
+
+    await lookups.catchUpGroups();
+    expect(fetchEntities).toHaveBeenCalledTimes(1);
+
+    // The next one who asks reads again, and this time it settles it
+    await lookups.catchUpGroups();
+    expect(fetchEntities).toHaveBeenCalledTimes(2);
+    expect(idsOf(lookups.entities)).toEqual(["binary_sensor.group"]);
+
+    await lookups.catchUpGroups();
+    expect(fetchEntities).toHaveBeenCalledTimes(2);
+    logged.mockRestore();
+  });
+
+  it("waits for the read, so who asks works with the new list", async () => {
+    const answer = later<EntityOption[]>();
+    vi.mocked(fetchEntities).mockReturnValueOnce(answer.promise);
+    const lookups = useLookupsStore();
+    lookups.missGroups();
+    let isDone = false;
+
+    const caughtUp = lookups.catchUpGroups().then(() => (isDone = true));
+    await nextTick();
+    expect(isDone).toBe(false);
+    answer.arrive([option("binary_sensor.new")]);
+    await caughtUp;
+
+    expect(idsOf(lookups.entities)).toEqual(["binary_sensor.new"]);
   });
 });

@@ -15,9 +15,9 @@ import {
   MAX_VISIBLE_VALUES,
   readVisible,
   VISIBLE_PROBLEM,
-  withoutEmptyValues,
   visibilityInputs,
 } from "../visibility";
+import { withoutEmptyValues } from "../selectors";
 import { home } from "../../__tests__/fixtures";
 
 /**
@@ -426,8 +426,19 @@ describe("filling in", () => {
 
 describe("withoutEmptyValues", () => {
   it("leaves out nothing-values (undefined, null, empty text, list and object), keeps 0 and false", () => {
-    expect(
-      withoutEmptyValues({ a: "", b: [], c: null, d: 0, e: false, f: "x", g: {}, h: undefined }),
-    ).toEqual({ d: 0, e: false, f: "x" });
+    const values = { a: "", b: [], c: null, d: 0, e: false, f: "x", g: {}, h: undefined };
+    expect(withoutEmptyValues({ values, inputs: [] })).toEqual({ d: 0, e: false, f: "x" });
+  });
+
+  it("leaves out a target that names nothing, not one with a label or the same value elsewhere", () => {
+    const nothing = { entity_id: [] };
+    const label = { label_id: "deko" };
+    const input = (key: string, kind: string) => ({ key, selector: { kind, options: {} } });
+    const inputs = [input("a", "target"), input("b", "target"), input("c", "object")];
+
+    expect(withoutEmptyValues({ values: { a: nothing, b: label, c: nothing }, inputs })).toEqual({
+      b: label,
+      c: nothing,
+    });
   });
 });

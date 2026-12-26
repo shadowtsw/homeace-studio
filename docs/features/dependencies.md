@@ -25,13 +25,60 @@ index feeds the derived [areas](areas.md), the rename references and the disable
 - Scripts called by their key (`script.<key>`, which stays when the entity ID is renamed) are mapped to
   their entity ID.
 - No HA API for this: `search/related` would need one call per entry and knows no roles.
+- **Flows disabled in HA** (registry `disabled_by`, 0.17.3, Fund 111): HA does not set them up and does
+  not hand out their config, so the snapshot reads them from their files into `disabledConfigs`, apart
+  from `configs` (`snapshot/home-snapshot.service.ts`, `editor/disabled-stored.ts`; one from a blueprint
+  filled in by HA). This tab, the disable and delete dialogs and the entity ID references count them
+  (`DependenciesService.indexWithGroupHelpers`, `withDisabled`). **Who reads the snapshot decides on
+  purpose:** the area view, the sorting tool, the battery list, the label usage and the blueprint
+  stand-still check read `configs` only and so go without disabled flows on a real HA, as before.
+  The check-up reads `disabledConfigs` for its card "Unbenutzter Helfer" only (0.17.3, Session 154):
+  a helper a disabled flow names is used, so the card and this tab say the same. A disabled flow outside automations.yaml / scripts.yaml cannot be read (HA sets it up only once it
+  is enabled and hands out no other file; measured on HA 2026.12.3, Fund 116). It is not left out
+  without a word any more: the snapshot names such flows (`disabledUnread`), the answer carries them
+  as `unread`, and the tab says below "Wird benutzt von": "Nicht gelesen: „A“, „B“. Deaktivierte
+  Automationen und Skripte außerhalb von automations.yaml / scripts.yaml gibt Home Assistant nicht
+  heraus; ob sie das hier benutzen, bitte selbst prüfen." (`deps.unread`, in the place and look of the
+  dashboards hint). "Entity-ID ändern" gets them among its references (`isUnread`, with `isFailed`
+  for a read that failed) and says the same line below its rows, not a row each (owner 23.12.;
+  before: one row per flow, "deaktiviert und für HomeAce nicht lesbar: bitte selbst prüfen").
+  **"In no file" is only HA's answer "not found"** (0.17.3, counter-review of Session 154): a read of
+  the file that failed (time limit, answer too large, an error of HA) is told apart, in
+  `DisabledFlowFiles.filesOf` (`failed`, not kept, logged) and in the snapshot (`disabledFailed`).
+  Such a flow is not read either, so it is in `unread` too, with `isFailed: true`, and gets its own
+  line: "Nicht gelesen: „A“. Home Assistant hat beim Lesen nicht rechtzeitig geantwortet oder einen
+  Fehler gemeldet; ob sie das hier benutzen, bitte selbst prüfen." (`deps.readFailed`). Opening such
+  a flow answers HA's own error ("did not answer in time", "not reachable", "too large"), never
+  `FLOW_DISABLED_ELSEWHERE`.
+  **One hint for every list of users** (`components/dependencies/UnreadFlowsHint.vue`, the list from
+  `snapshot/unread-flows.ts` `unreadFlowsOf`): this tab, the dialogs "Deaktivieren" and "Löschen" of
+  entries and "Deaktivieren" of entities (below "Wird benutzt von", for the open entry:
+  `dependenciesStore.unreadOf`), the check-up card "Unbenutzter Helfer" (below its rows, from
+  `GET /api/checkup` `unread`), and the dialog "Entity-ID ändern" (below its rows under "Verweise",
+  from the references themselves, `components/entries/RenameReferences.vue`; with nothing else to
+  list it stands below "Kein Ablauf … benutzt diese ID."). The banner "Wird nirgends benutzt" on a helper and the dialog
+  "Anzeigen als …" do not say it; the tab beside them does.
+- **Each file is read once and kept** (`editor/disabled-flow-files.ts`, 0.17.3): HA hands a file out
+  one flow at a time and parses the whole file for each (measured on HA 2026.12.3 with 50 disabled
+  automations in a file of 310 KB: 4.5 s per snapshot instead of 0.7 s, on every change in HA). So
+  `DisabledFlowFiles.storedOf(registry)` reads each disabled flow once, one after the other per file,
+  and keeps it (also "the file does not have it") until the file may have changed: HomeAce wrote or
+  deleted it (`storedWritten$` of the editor repository, at once), HA loads its files again
+  (`automation.reload` with `id`: that one; without, or `script.reload`: the kind; seen as the event
+  `call_service`, which HA's own editor causes after every save, and which the fake HA sends too), or
+  the connection was gone / an event was dropped (everything). Each of these also makes the snapshot
+  read again (`changed$`). A file changed by hand counts from HA's next reload on, like for a flow HA
+  has set up. The snapshot has both: `disabledStored` (as in the file; the blueprint page reads which
+  blueprint a disabled flow runs on there) and `disabledConfigs` (a blueprint filled in, asked from
+  HA per snapshot, no file read).
 
 ## Where what lives
 
 | What | File |
 | --- | --- |
 | Index, `GET /api/dependencies/:entityId` | `backend/src/dependencies/dependency-analysis.ts`, `dependencies.service.ts`, `dependencies.controller.ts` |
-| Tab: uses by role with device names and live state, "+2 weitere", used by | `frontend/src/components/dependencies/DependencyView.vue`, `DependencyUseRow.vue`, `DependencyUserRow.vue` (also in the delete dialog) |
+| Tab: uses by role with device names and live state, "+2 weitere", used by; the entity ID in the second line of a use with "Technische Details" or when another active entity has its full name (0.17.3, `isDoubleName` from `lookupsStore.doubleNameIds`) | `frontend/src/components/dependencies/DependencyView.vue`, `DependencyUseRow.vue`, `DependencyUserRow.vue` (also in the delete dialog) |
+| "Nicht gelesen: …" under every list of users | `frontend/src/components/dependencies/UnreadFlowsHint.vue`; `backend/src/snapshot/unread-flows.ts` |
 | Store (loads with the open entry, refreshes after live changes) | `frontend/src/stores/dependenciesStore.ts`, `services/dependenciesService.ts` |
 
 ## Rules
@@ -42,7 +89,7 @@ index feeds the derived [areas](areas.md), the rename references and the disable
 - A use that no longer exists says where to fix it, after the kind of the open entry (`goneHintKey`):
   a scene under "Zustände", a group in Home Assistant, automations and scripts in the flow.
 - Entity-ID matching is on whole IDs (`ENTITY_ID` regex). Keep it in step with
-  `checkup-analysis.ts` `collectEntityRefs` and `rename/entity-id.ts`.
+  `checkup-analysis.ts` `collectEntityRefs` and `core/entityIdRefs.ts`.
 
 ## Groups
 

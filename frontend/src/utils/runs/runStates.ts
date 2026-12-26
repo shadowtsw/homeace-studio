@@ -1,6 +1,7 @@
 import type { Run, RunStep } from "@/services/tracesService";
 import type { DisplayBlock, DisplayFlow, StateSource } from "@/types/editor";
 import { flatTriggers } from "@/utils/flow/flatTriggers";
+import { fieldsOf } from "@/utils/flow/toDisplayFlow/optionsPlace";
 import { entityIdsOf } from "@/utils/flow/valueEditors";
 import { asRecord } from "@/utils/record";
 
@@ -113,7 +114,7 @@ function comparedSource({
   step: RunStep;
   block: DisplayBlock;
 }): StateSource | null {
-  const { entity_id: ids, attribute } = asRecord(block.raw);
+  const { entity_id: ids, attribute } = fieldsOf(block.raw);
   const index = ENTITY_STEP.exec(step.path)?.[1];
   const entityId = index === undefined ? undefined : entityIdsOf(ids)[Number(index)];
 

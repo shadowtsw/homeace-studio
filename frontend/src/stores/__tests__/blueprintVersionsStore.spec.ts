@@ -21,17 +21,21 @@ import { TARGET_HINT } from "@/utils/blueprints/versionTargets";
 /** The real service module, for the types of its mocks. */
 type Service = typeof import("@/services/blueprintsService");
 
-vi.mock("@/services/blueprintsService", async (original) => ({
-  ...(await original<typeof import("@/services/blueprintsService")>()),
-  fetchOwnVersions: vi.fn<Service["fetchOwnVersions"]>(),
-  fetchOwnVersion: vi.fn<Service["fetchOwnVersion"]>(),
-  fetchBehind: vi.fn<Service["fetchBehind"]>(),
-  fetchRunning: vi.fn<Service["fetchRunning"]>(),
-  fetchBlueprintValues: vi.fn<Service["fetchBlueprintValues"]>(),
-  moveToVersion: vi.fn<Service["moveToVersion"]>(),
-  deleteBlueprint: vi.fn<Service["deleteBlueprint"]>(),
-  restoreCopy: vi.fn<Service["restoreCopy"]>(),
-}));
+vi.mock("@/services/blueprintsService", async (original) => {
+  const actual = await original<typeof import("@/services/blueprintsService")>();
+
+  return {
+    ...actual,
+    fetchOwnVersions: vi.fn<Service["fetchOwnVersions"]>(),
+    fetchOwnVersion: vi.fn<Service["fetchOwnVersion"]>(),
+    fetchBehind: vi.fn<Service["fetchBehind"]>(),
+    fetchRunning: vi.fn<Service["fetchRunning"]>(),
+    fetchBlueprintValues: vi.fn<Service["fetchBlueprintValues"]>(),
+    moveToVersion: vi.fn<Service["moveToVersion"]>(),
+    deleteBlueprint: vi.fn<Service["deleteBlueprint"]>(),
+    restoreCopy: vi.fn<Service["restoreCopy"]>(),
+  };
+});
 // After moving, the list and the check-up read again; here only the dialog is under test
 vi.mock("@/stores/blueprintsStore", () => ({
   useBlueprintsStore: () => ({ load: () => Promise.resolve() }),
@@ -48,6 +52,7 @@ const v3 = { ingredients: [ingredient("door", "Tür")] } as Recipe;
 const view: OwnVersionsView = {
   ...target,
   isTrimmedForSize: false,
+  fileHash: null,
   versions: [
     {
       number: 2,
@@ -101,7 +106,7 @@ describe("blueprintVersionsStore: moving on (E3 c)", () => {
     expect(versions.move?.rows?.map((row) => row.entityId)).toEqual(["automation.bad"]);
   });
 
-  it("moves the picked ones with only the values the newest version still has", async () => {
+  it("moves the picked ones with only the values the newest version still has, from those read (Fund 65)", async () => {
     vi.mocked(fetchBlueprintValues).mockResolvedValue({
       values: { door: "binary_sensor.tuer", delay: 5 },
     } as never);
@@ -114,6 +119,7 @@ describe("blueprintVersionsStore: moving on (E3 c)", () => {
       entityId: "automation.bad",
       number: 3,
       values: { door: "binary_sensor.tuer" },
+      base: { door: "binary_sensor.tuer", delay: 5 },
     });
     expect(versions.move).toBeNull();
   });

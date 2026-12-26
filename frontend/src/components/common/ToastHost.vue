@@ -8,7 +8,12 @@
       :role="toast.tone === 'error' ? 'alert' : 'status'"
     >
       <span class="mdi" :class="TONE_ICON[toast.tone]" />
-      <span>{{ toast.text }}</span>
+      <div>
+        <span>{{ toast.text }}</span>
+        <small v-if="toast.detail" class="toast-host__detail" data-toast-detail>
+          {{ toast.detail }}
+        </small>
+      </div>
       <button
         v-if="toast.action"
         class="toast-host__undo"
@@ -67,7 +72,7 @@ const toastStore = useToastStore();
   position: fixed;
   left: 50%;
   bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  z-index: 120;
+  z-index: var(--layer-120);
   display: grid;
   justify-items: center;
   gap: 8px;
@@ -81,11 +86,11 @@ const toastStore = useToastStore();
   align-items: center;
   gap: 10px;
   padding: 10px 8px 10px 16px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--fg);
   color: var(--bg);
   box-shadow: var(--shadow);
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
   animation: toast-in 0.22s ease-out;
 }
 
@@ -99,6 +104,14 @@ const toastStore = useToastStore();
 
 .toast-host__toast--info .mdi:first-child {
   color: var(--warn);
+}
+
+/* The second line (a new entity ID after bringing one back): quieter than the text */
+.toast-host__detail {
+  display: block;
+  margin-top: 2px;
+  opacity: 0.75;
+  font-size: var(--font-size-12-5);
 }
 
 .toast-host__close {
