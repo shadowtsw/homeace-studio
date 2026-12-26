@@ -217,10 +217,10 @@ describe("useSceneEditor: at most 200 devices, said before the click (Session 84
     await vi.advanceTimersByTimeAsync(1000);
 
     expect(vi.mocked(saveScene)).toHaveBeenCalledTimes(1);
-    const [sent] = vi.mocked(saveScene).mock.calls[0];
-    expect(Object.keys(sent.entities)).toHaveLength(SCENE_MAX_DEVICES);
+    const [sent] = vi.mocked(saveScene).mock.calls[0] ?? [];
+    expect(Object.keys(sent?.entities ?? {})).toHaveLength(SCENE_MAX_DEVICES);
     // HA's scene as loaded goes along whole, so the server can see nothing changed meanwhile
-    expect(sent.base).toEqual(loaded);
+    expect(sent?.base).toEqual(loaded);
   });
 });
 
