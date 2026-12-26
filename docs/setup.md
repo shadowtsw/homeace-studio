@@ -29,9 +29,10 @@ There is no login outside HA, so against your HA:
   without an `Origin` header work as before.
 - The image sets `HOST=0.0.0.0`, since Docker's port mapping decides there: publish it as
   `127.0.0.1:8099:8099`, never as `8099:8099`. The image cannot see how the port is published, so
-  without a login it does not start unless `HOMEACE_LOCAL_ONLY=true` says that only this computer
-  reaches it (the compose profile `ha` and `scripts/ha-check` set it;
-  `backend/src/ha/open-without-login.ts`).
+  without a login it does not start unless `HOMEACE_NO_LOGIN_UNSAFE=true` says that only this
+  computer reaches it (the compose profile `ha` and `scripts/ha-check` set it, both with the port on
+  127.0.0.1; `backend/src/ha/open-without-login.ts`). The page then shows a strip at the top that it
+  runs without a login. For tests only; the switch stands in no public text.
 - `HA_TOKEN_FILE` can name a file that holds the token instead of `HA_TOKEN` (a Docker secret); not
   both (`backend/src/ha/ha-token-file.ts`).
 

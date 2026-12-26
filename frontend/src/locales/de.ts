@@ -6,6 +6,8 @@ export default {
     previewAbout: "Was ist die Preview?",
     demo: "Demo",
     demoAbout: "Was ist die Demo?",
+    /** The strip at the top while HomeAce runs on HOMEACE_NO_LOGIN_UNSAFE (tests only). */
+    noLoginUnsafe: "Ohne Anmeldung gestartet: nur für Tests auf diesem Rechner.",
   },
   /** The note behind the "DEMO" mark of the demo app. */
   demoNote: {

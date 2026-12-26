@@ -1,5 +1,6 @@
 import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 
+import { NO_LOGIN_UNSAFE } from "../auth/auth.constants";
 import { apiError } from "../common/api/api-response";
 import { DEMO_ADDON } from "../ha/ha.constants";
 import { MESSAGE_ID } from "../messages/message-ids";
@@ -24,6 +25,11 @@ export type PreferencesAnswer = {
    * and leaves out what has no part in it. False in the local demo and the real app.
    */
   demoAddon: boolean;
+  /**
+   * Started open without a login on HOMEACE_NO_LOGIN_UNSAFE (tests on this computer): the UI shows a
+   * strip at the top. Only yes or no, nothing about addresses or ports.
+   */
+  noLoginUnsafe: boolean;
 };
 
 export type SetOptions = {
@@ -43,15 +49,16 @@ export class PreferencesService {
   constructor(
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
     @Inject(DEMO_ADDON) private readonly isDemoAddon: boolean,
+    @Inject(NO_LOGIN_UNSAFE) private readonly isNoLoginUnsafe: boolean,
   ) {}
 
   async read(user: HaUser | null): Promise<PreferencesAnswer> {
-    const { isDemoAddon: demoAddon } = this;
-    if (!user) return { user: null, values: null, demoAddon };
+    const marks = { demoAddon: this.isDemoAddon, noLoginUnsafe: this.isNoLoginUnsafe };
+    if (!user) return { user: null, values: null, ...marks };
 
     const overlay = await this.overlay.read();
 
-    return { user, values: overlay.userPreferences[user.id] ?? null, demoAddon };
+    return { user, values: overlay.userPreferences[user.id] ?? null, ...marks };
   }
 
   /** Sets one setting of the user; the others stay. */

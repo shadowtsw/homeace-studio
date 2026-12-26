@@ -228,7 +228,8 @@ function buildApp() {
 }
 
 async function startApp({ appImage, token }) {
-  const ports = `${PORT.app}:${CONTAINER_PORT.app}`;
+  // This computer only: the app runs without a login here (HOMEACE_NO_LOGIN_UNSAFE below)
+  const ports = `127.0.0.1:${PORT.app}:${CONTAINER_PORT.app}`;
   const volume = `${DOCKER_NAME.appVolume}:/config`;
   const env = [
     "-e",
@@ -239,7 +240,7 @@ async function startApp({ appImage, token }) {
     "HOMEACE_DEMO=false",
     // No login in the lab: the image refuses to start without it unless told (open-without-login.ts)
     "-e",
-    "HOMEACE_LOCAL_ONLY=true",
+    "HOMEACE_NO_LOGIN_UNSAFE=true",
   ];
   docker([
     "run",

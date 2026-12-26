@@ -73,7 +73,8 @@ Decided 01.12. (protections a–i) and 15.12. (warning for http). Every refusal 
 ```text
 start (main.ts)
    checkOpenWithoutLogin: no login and listening beyond this computer → no start (a)
-     way out: HOMEACE_URL, or HOMEACE_LOCAL_ONLY=true with the port on 127.0.0.1 (compose "ha", lab)
+     way out: HOMEACE_URL, or HOMEACE_NO_LOGIN_UNSAFE=true with the port on 127.0.0.1 (compose "ha", lab)
+     with it: a warning in the log and a strip at the top of the page (REQUEST_GUARD, NO_LOGIN_UNSAFE)
    plainHttpWarning: HOMEACE_URL over http outside the home network → warning (i)
    readHaToken: HA_TOKEN or HA_TOKEN_FILE (a Docker secret), not both, the file holds only the token (g)
 every request (login mode, in this order)
@@ -97,10 +98,14 @@ towards HA (outside HA only)
   or, better, bundle it.
 - **The app inside HA keeps none of this**: it is shown in HA's frame (`frame-ancestors` would break it)
   and the Supervisor's token is never wrong for long; the gate is off there.
-- **HOMEACE_LOCAL_ONLY is a promise of the person running it**: inside a container HomeAce listens on
-  every address and cannot see how Docker publishes the port. With the flag the "local" guard applies
-  (localhost and IP addresses only, changes only from the own page), but an IP from the home network
-  would get in if the port were published as `8099:8099`; the start log says so.
+- **HOMEACE_NO_LOGIN_UNSAFE is a promise of the person running it** (named so on 26.12.2026, owner;
+  it was `HOMEACE_LOCAL_ONLY` before, never published, and the old name is not taken): inside a
+  container HomeAce listens on every address and cannot see how Docker publishes the port. With the
+  flag the "local" guard applies (localhost and IP addresses only, changes only from the own page), but
+  an IP from the home network would get in if the port were published as `8099:8099`; the start log
+  says so, and every page shows a strip at the top: "Ohne Anmeldung gestartet: nur für Tests auf diesem
+  Rechner." (`noLoginUnsafe` from `GET /api/preferences`, only yes or no; `TopStrips.vue`, the row of the
+  load error under the top bar, in the warning colour). For tests only, in no public text.
 
 ## Rules
 
@@ -142,7 +147,8 @@ towards HA (outside HA only)
 | Own host name and origin (c, d) | `backend/src/auth/own-address-guard.ts` |
 | CSP and other browser rules (e) | `backend/src/auth/security-headers.ts` |
 | Warning for http outside the home network (i) | `backend/src/auth/plain-http-warning.ts` |
-| No start open to the network without a login (a), `HOMEACE_LOCAL_ONLY` | `backend/src/ha/open-without-login.ts` |
+| No start open to the network without a login (a), `HOMEACE_NO_LOGIN_UNSAFE` | `backend/src/ha/open-without-login.ts`, worked out once in `backend/src/auth/request-guard.providers.ts` |
+| Strip "Ohne Anmeldung gestartet" | `frontend/src/components/layout/TopStrips.vue` in `views/StudioView.vue`, flag `stores/preferencesStore.ts` |
 | Token from a file (g) | `backend/src/ha/ha-token-file.ts` |
 | Leave HA alone after a refused token | `backend/src/ha/ha-token-gate.ts`, shared by `ha-connection.service.ts` and `ha-rest.service.ts` (`ha.module.ts`) |
 | Behaviour against a real HA (12 checks) | internal tool `Werkzeuge/anmelde-probe` |

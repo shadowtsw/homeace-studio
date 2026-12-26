@@ -36,6 +36,6 @@ services:
     environment:
       HOMEACE_DEMO: "false"
       # No login here: the ports above reach this computer only, which the image cannot see itself
-      HOMEACE_LOCAL_ONLY: "true"
+      HOMEACE_NO_LOGIN_UNSAFE: "true"
     volumes:
       - ./data:/config

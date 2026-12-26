@@ -1214,10 +1214,13 @@ The user always comes from the headers HA's Supervisor adds to every ingress req
 body, so nobody can write another user's settings. As an app, port 8099 only answers ingress
 (`backend/src/ha/ingress-only.ts`), so nobody else can set them; locally and in the demo there is no user.
 
-- `GET` → `{ user: { id, name } | null, values, demoAddon }`. `values` is `null` without a user or on
+- `GET` → `{ user: { id, name } | null, values, demoAddon, noLoginUnsafe }`. `values` is `null` without a user or on
   the user's first visit (nothing kept yet). `demoAddon` is true only in the demo app (demo mode with
   `HOMEACE_INGRESS_ONLY`, injection token `DEMO_ADDON` in `ha/ha.constants.ts`): the UI then shows
   the "DEMO" mark and leaves out what has no part in it. False in the local demo and the real app.
+  `noLoginUnsafe` is true only when HomeAce started open without a login on
+  `HOMEACE_NO_LOGIN_UNSAFE` (injection token `NO_LOGIN_UNSAFE`, `auth/request-guard.providers.ts`):
+  the UI shows a strip at the top. Only yes or no, nothing about addresses or ports.
 - `POST /import` `{ values }` → the user's settings afterwards. Only the first device imports; when the
   user already has settings they win and nothing changes (one step in the overlay queue, so two
   devices opening at once cannot both import).

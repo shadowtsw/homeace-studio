@@ -14,6 +14,7 @@ import type {
 } from "./ha-connection.types";
 import type { HaEndpoint } from "./ha-endpoint";
 import { errorOfRefusal } from "./ha-starting";
+import { readMessageHead } from "./ha-message-head";
 import { HaTimeoutError } from "./ha-timeout.error";
 import { HaTokenGate } from "./ha-token-gate";
 import { HaUnreachableError } from "./ha-unreachable.error";
@@ -29,18 +30,8 @@ import {
 } from "./ha.constants";
 import type { HaEvent } from "./ha.types";
 
-/**
- * HA writes the id first in every answer and event (`{"id":12,"type":"result",…}`), so the head
- * of a message too large to parse still names whose it is.
- */
-const MESSAGE_HEAD = /^\s*\{\s*"id"\s*:\s*(\d+)/;
-/** The type follows the id: a late answer (`"result"`) is no change in HA, an event may be one. */
-const ANSWER_HEAD = /^\s*\{\s*"id"\s*:\s*\d+\s*,\s*"type"\s*:\s*"result"/;
-const MESSAGE_HEAD_LENGTH = 64;
 /** Message ids whose dropped messages were logged; a flood of them must not fill the log. */
 const MAX_LOGGED_TOO_LARGE = 100;
-/** Logged for a message without a readable id. */
-const UNKNOWN_SENDER = "unknown";
 
 export type {
   HaCallOptions,
@@ -307,8 +298,7 @@ export class HaConnectionService implements OnModuleDestroy {
     const bytes = Buffer.byteLength(raw, "utf8");
     if (bytes <= HA_FLOW_ANSWER_MAX_BYTES) return false;
 
-    const idText = MESSAGE_HEAD.exec(raw.slice(0, MESSAGE_HEAD_LENGTH))?.[1];
-    const id = idText === undefined ? undefined : Number(idText);
+    const { id, sender, isAnswer } = readMessageHead(raw);
     const request = id === undefined ? undefined : this.pending.get(id);
     const waiter = id === undefined ? undefined : this.snapshotWaiters.get(id);
     const maxBytes = request?.maxAnswerBytes ?? HA_ANSWER_MAX_BYTES;
@@ -330,9 +320,9 @@ export class HaConnectionService implements OnModuleDestroy {
       return true;
     }
 
-    this.logDroppedOnce({ sender: idText ?? UNKNOWN_SENDER, bytes });
+    this.logDroppedOnce({ sender, bytes });
     // An event, or a message whose head names nothing: maybe a change the UI missed
-    if (!ANSWER_HEAD.test(raw.slice(0, MESSAGE_HEAD_LENGTH))) {
+    if (!isAnswer) {
       for (const handler of this.droppedHandlers) handler();
     }
     return true;
@@ -393,16 +383,14 @@ export class HaConnectionService implements OnModuleDestroy {
     if (this.reconnectTimer) return;
 
     // After a refused token not before the wait is over (ha-token-gate.ts)
-    this.reconnectTimer = setTimeout(
-      () => {
-        this.reconnectTimer = null;
-        void this.ensureConnected().then(
-          () => this.resubscribeAll(),
-          () => this.scheduleReconnect(),
-        );
-      },
-      Math.max(HA_RECONNECT_DELAY_MS, this.tokenGate.waitMs()),
-    );
+    const delayMs = Math.max(HA_RECONNECT_DELAY_MS, this.tokenGate.waitMs());
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      void this.ensureConnected().then(
+        () => this.resubscribeAll(),
+        () => this.scheduleReconnect(),
+      );
+    }, delayMs);
   }
 
   /**

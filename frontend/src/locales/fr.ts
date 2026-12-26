@@ -11,6 +11,7 @@ const fr: MessageSchema = {
     previewAbout: "Qu’est-ce que l’aperçu ?",
     demo: "Démo",
     demoAbout: "Qu’est-ce que la démo ?",
+    noLoginUnsafe: "Démarré sans connexion : uniquement pour des tests sur cet ordinateur.",
   },
   /** The note behind the "DEMO" mark of the demo app. */
   demoNote: {

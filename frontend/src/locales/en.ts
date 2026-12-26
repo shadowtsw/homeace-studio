@@ -7,6 +7,7 @@ const en: MessageSchema = {
     previewAbout: "What is the Preview?",
     demo: "Demo",
     demoAbout: "What is the demo?",
+    noLoginUnsafe: "Started without a login: for tests on this computer only.",
   },
   /** The note behind the "DEMO" mark of the demo app. */
   demoNote: {

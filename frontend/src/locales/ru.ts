@@ -10,6 +10,7 @@ const ru: MessageSchema = {
     previewAbout: "Что такое превью?",
     demo: "Демо",
     demoAbout: "Что такое демо?",
+    noLoginUnsafe: "Запущено без входа: только для тестов на этом компьютере.",
   },
   /** The note behind the "DEMO" mark of the demo app. */
   demoNote: {

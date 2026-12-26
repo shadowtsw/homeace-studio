@@ -8,8 +8,8 @@ import { PreferencesService } from "./preferences.service";
 const ALEX: HaUser = { id: "user-alex", name: "Alex" };
 const SAM: HaUser = { id: "user-sam", name: "Sam" };
 
-function createService(isDemoAddon = false): PreferencesService {
-  return new PreferencesService(new MemoryOverlayRepository({}), isDemoAddon);
+function createService({ isDemoAddon = false, isNoLoginUnsafe = false } = {}): PreferencesService {
+  return new PreferencesService(new MemoryOverlayRepository({}), isDemoAddon, isNoLoginUnsafe);
 }
 
 describe("preference values", () => {
@@ -35,15 +35,22 @@ describe("PreferencesService", () => {
   it("has nothing for a first visit, and nothing without a user", async () => {
     const service = createService();
 
-    expect(await service.read(ALEX)).toEqual({ user: ALEX, values: null, demoAddon: false });
-    expect(await service.read(null)).toEqual({ user: null, values: null, demoAddon: false });
+    const nothing = { values: null, demoAddon: false, noLoginUnsafe: false };
+    expect(await service.read(ALEX)).toEqual({ user: ALEX, ...nothing });
+    expect(await service.read(null)).toEqual({ user: null, ...nothing });
   });
 
   it("says so in the demo app, with a user and without", async () => {
-    const service = createService(true);
+    const service = createService({ isDemoAddon: true });
 
     expect(await service.read(ALEX)).toMatchObject({ demoAddon: true });
     expect(await service.read(null)).toMatchObject({ demoAddon: true });
+  });
+
+  it("says yes or no when started open without a login (HOMEACE_NO_LOGIN_UNSAFE), nothing more", async () => {
+    const answer = await createService({ isNoLoginUnsafe: true }).read(null);
+
+    expect(answer).toEqual({ user: null, values: null, demoAddon: false, noLoginUnsafe: true });
   });
 
   it("imports the first browser's values; a later device does not overwrite them", async () => {

@@ -11,6 +11,7 @@ const es: MessageSchema = {
     previewAbout: "¿Qué es la vista previa?",
     demo: "Demo",
     demoAbout: "¿Qué es la demo?",
+    noLoginUnsafe: "Iniciado sin inicio de sesión: solo para pruebas en este equipo.",
   },
   /** The note behind the "DEMO" mark of the demo app. */
   demoNote: {

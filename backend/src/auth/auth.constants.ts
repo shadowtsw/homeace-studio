@@ -14,6 +14,10 @@ export const AUTH_ENV = {
 export const AUTH_CONFIG = Symbol("AUTH_CONFIG");
 export const HA_LOGIN_REPOSITORY = Symbol("HA_LOGIN_REPOSITORY");
 export const AUTH_CLOCK = Symbol("AUTH_CLOCK");
+/** The guard in front of the UI and the API (`ha/request-guard.ts`), worked out once. */
+export const REQUEST_GUARD = Symbol("REQUEST_GUARD");
+/** HOMEACE_NO_LOGIN_UNSAFE took effect: no login, open on the word of who runs it. */
+export const NO_LOGIN_UNSAFE = Symbol("NO_LOGIN_UNSAFE");
 
 /** Route of the controller below /api; the session guard lets these through. */
 export const AUTH_ROUTE = "auth";
