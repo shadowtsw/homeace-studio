@@ -53,24 +53,9 @@ import { nextTick, onMounted, ref, useTemplateRef } from "vue";
 
 import PopoverClose from "@/components/common/PopoverClose.vue";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
+import { useCloseWhenAnchorMoves } from "@/composables/panels/useCloseWhenAnchorMoves";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
-
-/** One line of the menu; a note explains why something is not offered. */
-export type QuickMenuItem = {
-  id: string;
-  label: string;
-  sub?: string;
-  icon?: string;
-  /** Indentation for nested targets (a branch inside "Dann"). */
-  depth?: number;
-  isNote?: boolean;
-  /** A heading above this line: a new group starts here. */
-  heading?: string;
-  /** Shown but not possible now; `sub` says why. */
-  isDisabled?: boolean;
-  /** Deletes something: in the error color. */
-  isDanger?: boolean;
-};
+import type { QuickMenuItem } from "@/types/quickMenu";
 
 const props = defineProps<{
   anchor: HTMLElement;
@@ -168,21 +153,19 @@ onKeyStroke("Escape", () => emit("close"));
 // Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)
 usePageScrollLock();
 useEventListener(window, "resize", () => emit("close"));
-// It sits fixed in the window, so a scroll closes it; not right after a drop, when the page settles
-useEventListener(
-  document,
-  "scroll",
-  (event: Event) => {
-    if (!root.value?.contains(event.target as Node) && !drag.isSettling()) emit("close");
-  },
-  { capture: true, passive: true },
-);
+// It sits fixed in the window, so it closes when a scroll moved its anchor away; a scroll that
+// began before the click and arrives late does not (0.17.3). Not right after a drop either.
+useCloseWhenAnchorMoves({
+  anchor: () => props.anchor,
+  isIgnored: (event) => Boolean(root.value?.contains(event.target as Node)) || drag.isSettling(),
+  onClose: () => emit("close"),
+});
 </script>
 
 <style scoped>
 .quick-menu {
   position: fixed;
-  z-index: 120;
+  z-index: var(--layer-120);
   display: grid;
   /* One column as wide as the menu: a long title or line never makes it wider (no sideways scroll) */
   grid-template-columns: minmax(0, 1fr);
@@ -210,7 +193,7 @@ useEventListener(
   padding: 6px 8px 8px;
   overflow: hidden;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-overflow: ellipsis;
@@ -228,7 +211,7 @@ useEventListener(
   background: none;
   color: var(--fg);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
   text-align: left;
   cursor: pointer;
 }
@@ -246,7 +229,7 @@ useEventListener(
 .quick-menu__item .mdi,
 .quick-menu__note .mdi {
   color: var(--muted);
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .quick-menu__item--danger,
@@ -265,7 +248,7 @@ useEventListener(
 .quick-menu__text small {
   display: block;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .quick-menu__heading {
@@ -273,7 +256,7 @@ useEventListener(
   padding: 9px 9px 3px;
   border-top: 1px solid var(--line);
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.05em;
 }
@@ -290,14 +273,14 @@ useEventListener(
   gap: 10px;
   padding: 8px 9px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.4;
 }
 
 .quick-menu__empty {
   padding: 10px 9px 12px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .quick-menu__foot {
@@ -305,7 +288,7 @@ useEventListener(
   padding: 8px 9px 3px;
   border-top: 1px solid var(--line);
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   line-height: 1.4;
 }
 </style>

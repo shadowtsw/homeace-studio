@@ -28,7 +28,7 @@ const { t } = useI18n();
   width: 28px;
   height: 28px;
   margin: -4px -4px -4px auto;
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 @media (pointer: coarse) {

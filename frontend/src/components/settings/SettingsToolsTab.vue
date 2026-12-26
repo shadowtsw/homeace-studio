@@ -73,7 +73,7 @@ void lookups.loadEntities();
   border-radius: 999px;
   background: var(--warn-soft);
   color: var(--warn);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 700;
   vertical-align: middle;
   white-space: nowrap;

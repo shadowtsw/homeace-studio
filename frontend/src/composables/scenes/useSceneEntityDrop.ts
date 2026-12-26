@@ -12,6 +12,8 @@ type SceneEntityDropOptions = {
   isEditable: Ref<boolean>;
   /** The devices in the scene now. */
   deviceIds: Ref<string[]>;
+  /** Why no further device can join (useSceneLimit), or null. */
+  addBlocked: Readonly<Ref<string | null>>;
   /** Adds a device with its current state, like "+ Gerät hinzufügen" (switches nothing). */
   add: (entityId: string) => Promise<void>;
 };
@@ -19,9 +21,10 @@ type SceneEntityDropOptions = {
 /**
  * Dropping a plain entity from the list onto a scene's devices: it joins with its current state,
  * like "+ Gerät hinzufügen". One already in the scene lights up instead of a second row; sensors
- * and measured values say why they cannot.
+ * and measured values say why they cannot, and so does a full scene (useSceneLimit).
  */
-export function useSceneEntityDrop({ isEditable, deviceIds, add }: SceneEntityDropOptions) {
+export function useSceneEntityDrop(options: SceneEntityDropOptions) {
+  const { isEditable, deviceIds, addBlocked, add } = options;
   const { t } = useI18n();
   const drag = usePlainEntityDrag();
 
@@ -34,6 +37,8 @@ export function useSceneEntityDrop({ isEditable, deviceIds, add }: SceneEntityDr
     if (misfit) return { text: t(`flow.drop.why.${misfit}`), isOk: false };
 
     const isAlreadyIn = deviceIds.value.includes(entity.entityId);
+    // A full scene takes no further device; one already in still lights up
+    if (!isAlreadyIn && addBlocked.value) return { text: addBlocked.value, isOk: false };
     return { text: isAlreadyIn ? t("scene.drop.already") : t("scene.drop.add"), isOk: true };
   });
 

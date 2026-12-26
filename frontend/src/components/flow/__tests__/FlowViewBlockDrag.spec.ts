@@ -32,7 +32,15 @@ const catalog = { triggers: {}, conditions: {}, actions: {} } as unknown as Edit
 
 const texts = {
   titles: { if: "Wenn / Dann", delay: "Warten", state_condition: "Zustand ist" },
-  labels: { if: "Wenn", thenBranch: "Dann", elseBranch: "Sonst", state: "ist" },
+  labels: {
+    if: "Wenn",
+    thenBranch: "Dann",
+    elseBranch: "Sonst",
+    state: "ist",
+    option: "Option",
+    optionConditions: "Bedingungen",
+    optionActions: "Aktionen",
+  },
   choices: {},
   entity: "Entität",
 } as unknown as FlowTexts;
@@ -199,6 +207,60 @@ describe("dragging a block of the flow (0.17.0, Fund 14)", () => {
   });
 });
 
+describe("the sign of the section under the pointer says what the card says (0.17.3)", () => {
+  /** The sign at the head of "Dann": words and colour, or null when there is none. */
+  const signOfThen = (wrapper: ReturnType<typeof setup>["wrapper"]) => {
+    const sign = wrapper.find(".flow-view__section--then .flow-view__drop-sign");
+    return sign.exists()
+      ? { text: sign.text(), isOk: !sign.classes().includes("flow-view__drop-sign--no") }
+      : null;
+  };
+
+  it("shows no sign at the start of the drag, only under the pointer", async () => {
+    const { wrapper, grab } = setup(SWITCH);
+    await grab("actions.0.then.0");
+
+    expect(signOfThen(wrapper)).toBeNull();
+  });
+
+  it("is grey and says the same over the block's own place (every drag begins there)", async () => {
+    const { wrapper, grab, over, block } = setup(SWITCH);
+    await grab("actions.0.then.0");
+    await over(block("actions.0.then.0"));
+
+    expect(session.status.value?.text).toBe(de.flow.move.why.same);
+    expect(signOfThen(wrapper)).toEqual({ text: de.flow.move.why.same, isOk: false });
+  });
+
+  it("is grey with the reason over a list of another kind", async () => {
+    const { wrapper, grab, over, branch } = setup(SWITCH);
+    await grab("actions.0.then.0");
+    await over(branch("actions.1", "Wenn"));
+
+    expect(signOfThen(wrapper)).toEqual({ text: de.flow.move.why.actionCondition, isOk: false });
+  });
+
+  it("is coloured with the card's words over a list that takes the block", async () => {
+    const { wrapper, grab, over, branch } = setup(SWITCH);
+    await grab("actions.0.then.0");
+    await over(branch("actions.1", "Dann"));
+
+    const text = session.status.value?.text ?? "";
+    expect(text).toContain("verschieben nach „Dann“");
+    expect(signOfThen(wrapper)).toEqual({ text, isOk: true });
+  });
+
+  it("goes away again when the pointer leaves", async () => {
+    const { wrapper, grab, over, branch } = setup(SWITCH);
+    await grab("actions.0.then.0");
+    await over(branch("actions.1", "Dann"));
+    session.overElement(document.body, 0, 0);
+    await wrapper.vm.$nextTick();
+
+    expect(signOfThen(wrapper)).toBeNull();
+  });
+});
+
 describe("„Verschieben nach …“ in the block menu (F1)", () => {
   it("lists the lists of the block's kind, its own grey, and moves it to the end", async () => {
     const { wrapper, block, changes } = setup(SWITCH);
@@ -228,6 +290,50 @@ describe("„Verschieben nach …“ in the block menu (F1)", () => {
         type: "moveTo",
         from: { listPath: ["actions", 0, "then"], index: 0 },
         to: { listPath: ["actions", 1, "then"], index: 1 },
+      },
+    ]);
+  });
+});
+
+describe("dragging a block into an option of Auswählen (0.17.0, Fund 40)", () => {
+  const FLOW = [ifThen("a", [{ delay: 1 }]), { choose: [{ conditions: [], sequence: [] }] }];
+  /** One of the two lists of the option: its conditions or its actions. */
+  const list = (wrapper: ReturnType<typeof setup>["wrapper"], section: string) =>
+    wrapper.find(`[data-block-id="actions.1"] .flow-branches__list[data-branch-list="${section}"]`);
+
+  it("puts a condition into the option's conditions, never into its actions", async () => {
+    const { wrapper, grab, over, release, changes } = setup(FLOW);
+    await grab("actions.0.if.0");
+
+    expect(await over(list(wrapper, "action"))).toBe(false);
+    expect(await over(list(wrapper, "condition"))).toBe(true);
+    expect(session.status.value?.text).toContain("verschieben nach „Option 1 · Bedingungen“");
+    expect(list(wrapper, "condition").classes()).toContain("flow-block__branch--drop");
+
+    await release();
+    expect(changes()).toEqual([
+      {
+        type: "moveTo",
+        from: { listPath: ["actions", 0, "if"], index: 0 },
+        to: { listPath: ["actions", 1, "choose", 0, "conditions"], index: 0 },
+      },
+    ]);
+  });
+
+  it("puts a step into the option's actions, never into its conditions", async () => {
+    const { wrapper, grab, over, release, changes } = setup(FLOW);
+    await grab("actions.0.then.0");
+
+    expect(await over(list(wrapper, "condition"))).toBe(false);
+    expect(await over(list(wrapper, "action"))).toBe(true);
+    expect(session.status.value?.text).toContain("verschieben nach „Option 1 · Aktionen“");
+
+    await release();
+    expect(changes()).toEqual([
+      {
+        type: "moveTo",
+        from: { listPath: ["actions", 0, "then"], index: 0 },
+        to: { listPath: ["actions", 1, "choose", 0, "sequence"], index: 0 },
       },
     ]);
   });

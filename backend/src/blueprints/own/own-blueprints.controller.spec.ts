@@ -1,6 +1,9 @@
 import { OwnBlueprintsController } from "./own-blueprints.controller";
 import { DEFAULT_COPY_LANGUAGE } from "./frozen-copy";
+import type { OwnAsksService } from "./own-asks.service";
 import type { OwnBlueprintsService } from "./own-blueprints.service";
+import type { OwnHistoryRestartService } from "./own-history-restart.service";
+import type { OwnNamesService } from "./own-names.service";
 
 const anna = { id: "u1", name: "anna" };
 
@@ -16,14 +19,30 @@ function setup() {
     moveFlow: jest.fn().mockResolvedValue({}),
     adoptFlow: jest.fn().mockResolvedValue({}),
   };
-  const controller = new OwnBlueprintsController(service as unknown as OwnBlueprintsService);
-  return { service, controller };
+  const restarts = { restart: jest.fn().mockResolvedValue({ keptAs: null }) };
+  const names = { names: jest.fn().mockResolvedValue({ unknownName: null, nameHints: [] }) };
+  const asks = { asks: jest.fn().mockResolvedValue([]) };
+  const controller = new OwnBlueprintsController(
+    service as unknown as OwnBlueprintsService,
+    restarts as unknown as OwnHistoryRestartService,
+    names as unknown as OwnNamesService,
+    asks as unknown as OwnAsksService,
+  );
+  return { service, controller, restarts, names, asks };
 }
 
 const recipe = { name: "Mine" };
 const ref = { domain: "automation", path: "homeace/mine.yaml" } as const;
 
 describe("OwnBlueprintsController", () => {
+  it("answers which automations ask for trigger IDs (Session 140)", async () => {
+    const { controller, asks } = setup();
+
+    await controller.asks(ref);
+
+    expect(asks.asks).toHaveBeenCalledWith(ref);
+  });
+
   it("creates an own blueprint for the person", async () => {
     const { service, controller } = setup();
 
@@ -35,6 +54,16 @@ describe("OwnBlueprintsController", () => {
       fromEntityId: "automation.a",
       user: anna,
     });
+  });
+
+  it("asks about the names of a new one's trigger formulas with the recipe alone (Fund 86)", async () => {
+    const { controller, names } = setup();
+
+    await expect(controller.nameCheck({ recipe })).resolves.toEqual({
+      unknownName: null,
+      nameHints: [],
+    });
+    expect(names.names).toHaveBeenCalledWith(recipe);
   });
 
   it("reads versions, the automations behind and one version by the query", async () => {
@@ -54,7 +83,13 @@ describe("OwnBlueprintsController", () => {
 
     await controller.plan({ ...ref, recipe, note: "n" }, undefined);
 
-    expect(service.plan).toHaveBeenCalledWith({ ...ref, recipe, note: "n", user: undefined });
+    expect(service.plan).toHaveBeenCalledWith({
+      ...ref,
+      recipe,
+      note: "n",
+      checkFlows: false,
+      user: undefined,
+    });
   });
 
   describe("update", () => {
@@ -69,21 +104,30 @@ describe("OwnBlueprintsController", () => {
         note: "n",
         stayOn: ["automation.old"],
         allowDrop: [],
+        allowUnreadable: false,
         language: DEFAULT_COPY_LANGUAGE,
         user: anna,
       });
     });
 
-    it("takes the versions to drop and the language from the request", async () => {
+    it("takes the versions to drop, the confirmed overwrite and the language from the request", async () => {
       const { service, controller } = setup();
 
       await controller.update(
-        { ...ref, recipe, note: "n", stayOn: [], allowDrop: [2], language: "de" },
+        {
+          ...ref,
+          recipe,
+          note: "n",
+          stayOn: [],
+          allowDrop: [2],
+          allowUnreadable: true,
+          language: "de",
+        },
         anna,
       );
 
       expect(service.update).toHaveBeenCalledWith(
-        expect.objectContaining({ allowDrop: [2], language: "de" }),
+        expect.objectContaining({ allowDrop: [2], allowUnreadable: true, language: "de" }),
       );
     });
   });
@@ -104,12 +148,13 @@ describe("OwnBlueprintsController", () => {
   it("moves a flow onto a version for the person", async () => {
     const { service, controller } = setup();
 
-    await controller.move("automation.flur", { number: 2, values: { a: 1 } }, anna);
+    await controller.move("automation.flur", { number: 2, values: { a: 1 }, base: { a: 0 } }, anna);
 
     expect(service.moveFlow).toHaveBeenCalledWith({
       entityId: "automation.flur",
       number: 2,
       values: { a: 1 },
+      base: { a: 0 },
       user: anna,
     });
   });
@@ -142,5 +187,13 @@ describe("OwnBlueprintsController", () => {
         user: undefined,
       });
     });
+  });
+
+  it("starts the version history anew by the blueprint, never by a file name (finding 6 v2)", async () => {
+    const { controller, restarts } = setup();
+
+    await controller.restart(ref);
+
+    expect(restarts.restart).toHaveBeenCalledWith(ref);
   });
 });

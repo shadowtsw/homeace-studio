@@ -28,6 +28,12 @@ export type RunStart = {
   by: "trigger" | "user" | "flow" | "unknown";
 };
 
+/**
+ * Whether a run ran the flow as it is now (backend: traces.model.ts). `older`: the flow changed
+ * since (edited, a new blueprint version, another value); `unknown`: HA did not say.
+ */
+export type RunConfig = "current" | "older" | "unknown";
+
 export type Run = {
   runId: string;
   startedAt: string;
@@ -36,10 +42,20 @@ export type Run = {
   lastStep: string | null;
   error: string | null;
   start: RunStart;
+  configAtRun: RunConfig;
   steps: RunStep[];
 };
 
-export type RunHistory = { entityId: string; storedTraces: number; runs: Run[] };
+export type RunHistory = {
+  entityId: string;
+  storedTraces: number;
+  /**
+   * Today's config the runs were compared with (`configAtRun`); null for anything but an automation
+   * or script. A run goes onto the blocks only while the flow tab shows this one (`runFit.ts`).
+   */
+  todaysConfig: Record<string, unknown> | null;
+  runs: Run[];
+};
 
 export type KeepRunsOptions = {
   entityId: string;

@@ -5,70 +5,18 @@ import { effectScope, nextTick, ref } from "vue";
 
 import { PREFERENCES } from "@/constants/preferences";
 import { MAX_FOLDED_FLOWS, useFlowFoldsStore } from "@/stores/flowFoldsStore";
-import type { DisplayBlock, DisplayFlow } from "@/types/editor";
-import type { BlockRunState } from "@/utils/runs/runStates";
 
 import { FOLD_DWELL_MS, FOLDED_HEAD_ATTRIBUTE, useFlowFolds } from "../useFlowFolds";
 
-function block(id: string, branches: DisplayBlock[][] = []): DisplayBlock {
-  return {
-    id,
-    section: "action",
-    icon: "mdi-x",
-    title: id,
-    chips: [],
-    defaults: [],
-    branches: branches.map((blocks) => ({ label: "", blocks, add: [] })),
-    position: { listPath: [], index: 0, count: 1 },
-    isDisabled: false,
-    addable: [],
-    isUnknown: false,
-    raw: {},
-  };
-}
+const FLOW_ID = "automation.licht";
 
-const flowOf = (actions: DisplayBlock[]): DisplayFlow => ({
-  mode: "single",
-  triggers: [],
-  conditions: [],
-  actions,
-  add: {
-    triggers: { section: "trigger", listPath: ["triggers"] },
-    conditions: { section: "condition", listPath: ["conditions"] },
-    actions: { section: "action", listPath: ["actions"] },
-  },
-});
-
-const flow = flowOf([
-  block("actions.0", [[block("actions.0.then.0", [[block("actions.0.then.0.parallel.0")]])]]),
-  block("actions.1", [[block("actions.1.then.0")]]),
-]);
-
-function setup({
-  flowId = "automation.licht",
-  runStates = null as Map<string, BlockRunState> | null,
-  showBlock = null as string | null,
-} = {}) {
+function setup({ flowId = FLOW_ID } = {}) {
   const scope = effectScope();
   const id = ref(flowId);
-  const runs = ref<ReadonlyMap<string, BlockRunState> | null>(runStates);
-  const shown = ref<string | null>(showBlock);
-  const folds = scope.run(() =>
-    useFlowFolds({ flowId: id, flow: ref(flow), runStates: runs, showBlock: shown }),
-  )!;
+  const folds = scope.run(() => useFlowFolds({ flowId: id }))!;
 
-  return { folds, id, runs, shown, scope };
+  return { folds, id, scope, store: useFlowFoldsStore() };
 }
-
-const ran = (status: BlockRunState["status"]): BlockRunState => ({
-  status,
-  error: null,
-  value: null,
-  wanted: null,
-  of: null,
-  delaySeconds: null,
-  choice: null,
-});
 
 describe("useFlowFolds", () => {
   beforeEach(() => {
@@ -135,75 +83,69 @@ describe("useFlowFolds", () => {
     expect(folds.folded.value.size).toBe(0);
   });
 
-  it("opens the folded blocks a shown run went into for the view only (Im Ablauf zeigen)", async () => {
-    const { folds, runs } = setup();
+  it("folds a block the app opened for the view with one click, and keeps what is kept", () => {
+    const { folds, store } = setup();
     folds.toggle("actions.0");
-    folds.toggle("actions.1");
-
-    runs.value = new Map([
-      ["actions.0.then.0", ran("done")],
-      ["actions.1.then.0", ran("notReached")],
-    ]);
-    await nextTick();
-
+    store.openForView({ flowId: FLOW_ID, places: ["actions.0"] });
     expect(folds.isFolded("actions.0")).toBe(false);
-    expect(folds.isFolded("actions.1")).toBe(true);
-    // What the user folded stays kept: a reload folds it again
-    expect([...folds.folded.value]).toEqual(["actions.0", "actions.1"]);
-    setActivePinia(createPinia());
-    expect(setup().folds.isFolded("actions.0")).toBe(true);
-
-    // Without the run shown, it is folded again
-    runs.value = null;
-    await nextTick();
-    expect(folds.isFolded("actions.0")).toBe(true);
-  });
-
-  it("folds a block a run opened again with one click, and keeps it folded", async () => {
-    const { folds, runs } = setup();
-    folds.toggle("actions.0");
-    runs.value = new Map([["actions.0.then.0", ran("done")]]);
-    await nextTick();
-    expect(folds.isFolded("actions.0")).toBe(false);
+    expect([...folds.folded.value]).toEqual(["actions.0"]);
 
     folds.toggle("actions.0");
     expect(folds.isFolded("actions.0")).toBe(true);
     expect([...folds.folded.value]).toEqual(["actions.0"]);
   });
 
-  it("opens the folded blocks around the block a page points at, for the view only (Fund 25)", () => {
-    const { folds, shown } = setup();
+  it("folds a block with one click also when it came to stand open for good meanwhile", () => {
+    const { folds, store } = setup();
     folds.toggle("actions.0");
-    folds.toggle("actions.0.then.0");
-    folds.toggle("actions.1");
+    store.openForView({ flowId: FLOW_ID, places: ["actions.0"] });
+    store.setFolded({ flowId: FLOW_ID, places: [] });
 
-    shown.value = "actions.0.then.0.parallel.0";
-    expect(folds.isFolded("actions.0")).toBe(false);
-    expect(folds.isFolded("actions.0.then.0")).toBe(false);
-    expect(folds.isFolded("actions.1")).toBe(true);
-    // What the user folded stays kept: a reload folds it again
-    expect([...folds.folded.value]).toEqual(["actions.0", "actions.0.then.0", "actions.1"]);
-
-    // Another place: the blocks of the first one fold again
-    shown.value = "actions.1.then.0";
+    folds.toggle("actions.0");
     expect(folds.isFolded("actions.0")).toBe(true);
-    expect(folds.isFolded("actions.0.then.0")).toBe(true);
-    expect(folds.isFolded("actions.1")).toBe(false);
-
-    // Nothing pointed at any more: everything folded as kept
-    shown.value = null;
-    expect(folds.isFolded("actions.1")).toBe(true);
   });
 
-  it("folds a block the page opened for the view again with one click, and keeps it folded", () => {
-    const { folds, shown } = setup();
-    folds.toggle("actions.1");
-    shown.value = "actions.1.then.0";
-    expect(folds.isFolded("actions.1")).toBe(false);
+  it("stays open for the view while its components are built anew (a change of the tab, Fund 46)", () => {
+    const { folds, store, scope } = setup();
+    folds.toggle("actions.0");
+    store.openForView({ flowId: FLOW_ID, places: ["actions.0"] });
+    scope.stop();
+    expect(setup().folds.isFolded("actions.0")).toBe(false);
 
+    // Another page: the next time it is folded as the user had it
+    store.endView();
+    expect(setup().folds.isFolded("actions.0")).toBe(true);
+  });
+
+  it("takes what is open for the view along with the user's changes, and keeps it folded", () => {
+    const { folds, store } = setup();
     folds.toggle("actions.1");
-    expect(folds.isFolded("actions.1")).toBe(true);
-    expect([...folds.folded.value]).toEqual(["actions.1"]);
+    store.openForView({ flowId: FLOW_ID, places: ["actions.1"] });
+
+    folds.follow({ type: "move", listPath: ["actions"], from: 1, to: 0 });
+    expect(folds.isFolded("actions.0")).toBe(false);
+    // A step added there: in sight already, so the user's fold is not given up for it
+    folds.follow({ type: "insert", listPath: ["actions", 0, "then"], item: {} });
+    expect([...folds.folded.value]).toEqual(["actions.0"]);
+    expect(folds.isFolded("actions.0")).toBe(false);
+  });
+
+  it("gives a deleted block back open for the view, on its page only (Rückgängig)", () => {
+    const { folds, store } = setup();
+    const removal = { type: "remove" as const, listPath: ["actions"], index: 1 };
+    const back = { type: "putBack" as const, listPath: ["actions"], index: 1, item: {} };
+    const path = ["actions", 1];
+    for (const isPageOpen of [true, false]) {
+      store.setFolded({ flowId: FLOW_ID, places: ["actions.1"] });
+      store.openForView({ flowId: FLOW_ID, places: ["actions.1"] });
+      const inside = store.insideOf({ flowId: FLOW_ID, path });
+      folds.follow(removal);
+      if (!isPageOpen) store.endView();
+      store.putBack({ flowId: FLOW_ID, change: back, path, inside });
+
+      expect(store.foldedOf(FLOW_ID).has("actions.1")).toBe(true);
+      expect(folds.isFolded("actions.1")).toBe(!isPageOpen);
+    }
   });
 
   it("opens a folded block a drag rests on, and not one it only passes (F2)", () => {

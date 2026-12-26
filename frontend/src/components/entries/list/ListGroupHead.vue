@@ -31,10 +31,10 @@ const emit = defineEmits<{
   margin: 10px 2px 4px;
   padding: 5px 6px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -47,7 +47,7 @@ const emit = defineEmits<{
 
 .list-group-head .mdi {
   color: var(--faint);
-  font-size: 16px;
+  font-size: var(--font-size-16);
 }
 
 .list-group-head__name {

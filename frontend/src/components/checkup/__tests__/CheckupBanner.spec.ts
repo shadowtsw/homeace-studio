@@ -63,3 +63,61 @@ describe("CheckupBanner: hiding a finding", () => {
     expect(hide(0).attributes("disabled")).toBeUndefined();
   });
 });
+
+describe("CheckupBanner: why an automation stands still because of its blueprint", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const still = (blueprint: Partial<CheckupFinding["blueprint"]>): CheckupFinding => ({
+    ...finding("standStill"),
+    blueprint: {
+      name: "Flurlicht",
+      path: "homeace/flurlicht.yaml",
+      reason: "unknown",
+      ...blueprint,
+    },
+  });
+  const said = (blueprint: Partial<CheckupFinding["blueprint"]>) => setup(still(blueprint)).wrapper;
+
+  it("names the unfinished step of the blueprint instead of asking for a value (0.17.2, Fund 74)", () => {
+    const step = { section: "condition", kind: "template" } as const;
+    const wrapper = said({ reason: "unfinished", step });
+    expect(wrapper.text()).toContain(
+      "In der Blueprint „Flurlicht“ ist „Template“ noch nicht ausgefüllt.",
+    );
+    expect(wrapper.text()).not.toContain("Wert eintragen");
+  });
+
+  it("says HA's own words when it refuses the values here, and where to look when nobody knows", () => {
+    expect(said({ reason: "refused", detail: "actions: no" }).text()).toContain(
+      "mit den Werten hier ergibt (actions: no)",
+    );
+    expect(said({ reason: "unknown" }).text()).toContain(
+      "Der Grund steht im Protokoll von Home Assistant.",
+    );
+  });
+
+  it("asks for a value when one is missing", () => {
+    const wrapper = said({ reason: "needsInput" });
+    expect(wrapper.text()).toContain("verlangt jetzt etwas, das hier fehlt");
+    expect(wrapper.text()).toContain("Wert eintragen");
+  });
+
+  it("says it is on but never starts when a trigger reads a helper value (0.17.3, Fund 80)", () => {
+    const wrapper = said({ reason: "fixedOnly", detail: "Grenze" });
+    expect(wrapper.text()).toContain(
+      "Home Assistant startet das nie, obwohl es an ist: Ein Auslöser der Blueprint „Flurlicht“ liest „Grenze“",
+    );
+    expect(wrapper.text()).toContain("Trag für „Grenze“ einen festen Wert ein und speichere");
+    expect(wrapper.text()).toContain("Wert eintragen");
+  });
+
+  it("does not say it is on when it is switched off (0.17.3, Fund 103)", () => {
+    const finding = { ...still({ reason: "fixedOnly", detail: "Grenze" }), isOn: false };
+    const text = setup(finding).wrapper.text();
+
+    expect(text).not.toContain("obwohl es an ist");
+    expect(text).toContain("Ist ausgeschaltet und startet auch eingeschaltet nie:");
+    expect(text).toContain("dann startet es wieder, sobald es an ist.");
+    expect(text).toContain("Wert eintragen");
+  });
+});

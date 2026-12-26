@@ -8,7 +8,9 @@ import de from "@/locales/de";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useEntriesStore } from "@/stores/entriesStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import type { EntityOption } from "@/types/editor";
 import type { Entry } from "@/types/entry";
 
 import EntryListRow from "../EntryListRow.vue";
@@ -104,5 +106,33 @@ describe("EntryListRow: duplicating", () => {
     await wrapper.vm.$nextTick();
     expect(copy().attributes("aria-busy")).toBe("false");
     expect(copy().attributes("disabled")).toBeUndefined();
+  });
+});
+
+describe("EntryListRow: same name twice (0.17.3)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const active = (entityId: string, name: string): EntityOption =>
+    ({ entityId, name, shortName: name, domain: "automation", state: "on" }) as EntityOption;
+  const secondLine = (entityId: string) =>
+    setup(entityId).wrapper.get(".entry-list-row__sub").text();
+
+  it("shows the ID of two entries with one name, and the kind for a name of its own", () => {
+    useLookupsStore().entities = [
+      active("automation.licht", "Licht"),
+      active("automation.licht_2", "Licht"),
+      active("automation.rollo", "Rollo"),
+    ];
+
+    expect(secondLine("automation.licht")).toBe("automation.licht");
+    expect(secondLine("automation.licht_2")).toBe("automation.licht_2");
+    expect(secondLine("automation.rollo")).toBe("Automation");
+  });
+
+  it("stays quiet while the other one is not an active entity (disabled in HA)", () => {
+    useLookupsStore().entities = [active("automation.licht", "Licht")];
+    useLookupsStore().disabledEntities = [active("automation.licht_2", "Licht")];
+
+    expect(secondLine("automation.licht")).toBe("Automation");
   });
 });

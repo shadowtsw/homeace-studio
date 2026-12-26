@@ -4,6 +4,7 @@ import { computed, readonly, ref, watch, type ComputedRef, type Ref } from "vue"
 import { isRecord } from "@/core/blueprints/import/tree";
 import { useAiStore } from "@/stores/aiStore";
 import { useAuthStore } from "@/stores/authStore";
+import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -33,6 +34,8 @@ export const LIVE_MESSAGE = {
   run: "run",
   /** Values of entities changed (`states`, `isTrimmed`), at most every 2 s. */
   states: "states",
+  /** The members of a group or their device classes may have changed. */
+  groups: "groups",
 } as const;
 
 type LiveMessage = { type: string; entityId: string | null; values: LiveStates | null };
@@ -85,6 +88,7 @@ export function useLiveUpdates(): {
         canConnect: computed(() => auth.sessionState !== "loggedOut"),
       })
     : useEventSource(EVENTS_URL, [], { autoReconnect: true });
+  const fillStore = useBlueprintFillStore();
   const visibility = useDocumentVisibility();
   /**
    * Stays until the page reloads: the quiet reloads below never read everything an event can
@@ -93,8 +97,9 @@ export function useLiveUpdates(): {
    */
   const hasSkippedMessage = ref(false);
 
-  // A default message means "something changed", "skipped" (an event too large to read) or "run"
-  // (one run started or ended); the heartbeat comes as its own event type and does not touch `data`.
+  // A default message means "something changed", "skipped" (an event too large to read), "run"
+  // (one run started or ended), "states" (new values) or "groups" (a group may count as something
+  // else); the heartbeat comes as its own event type and does not touch `data`.
   /** When the entity list was last read again because a batch was trimmed; null before. */
   let lastStatesReload: number | null = null;
 
@@ -135,6 +140,13 @@ export function useLiveUpdates(): {
       if (entityId && entityId === studio.selectedEntityId) void traces.refreshRuns(entityId);
       return;
     }
+    // What a group counts as in a blueprint comes with the entity list (`memberClasses`): open
+    // blueprint values (a form, or a finished entry's tiles) read it again, nobody else does.
+    if (type === LIVE_MESSAGE.groups) {
+      if (fillStore.session) void lookups.loadEntities(true);
+      else lookups.missGroups();
+      return;
+    }
     void entriesStore.refresh();
     void editorStore.refreshFlow();
     // Plain entities only while they are shown; reading every state is not free in a big HA.
@@ -144,6 +156,15 @@ export function useLiveUpdates(): {
     // New folder plans from an AI arrive the same way.
     void ai.loadPlans();
   });
+
+  // Blueprint values opened after such a signal make up for it, once. A form did so before it
+  // opened, for its suggestions (`blueprintFillStore.start`); this is for a finished entry
+  watch(
+    () => fillStore.session !== null,
+    (isOpen) => {
+      if (isOpen) void lookups.catchUpGroups();
+    },
+  );
 
   /** Events may have been missed meanwhile; one quiet reload shows the current state. */
   function catchUp(): void {

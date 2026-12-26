@@ -64,6 +64,22 @@ export type VersionRef = {
   entityId: string;
 };
 
+/** The one key of an entry's versions: kind and storage key, whatever its entity ID is now. */
+export function versionKeyOf({ kind, key }: Pick<VersionRef, "kind" | "key">): string {
+  return `${kind}:${key}`;
+}
+
+/** What `VersionsService.recordSaved` takes. */
+export type RecordSavedOptions = {
+  entityId: string;
+  user?: VersionUser;
+  /**
+   * `throw`: HA being away or too slow is passed on instead of answering false, for a caller that
+   * tells the user why nothing was kept ("Angleichen"). Any other failure still only costs the version.
+   */
+  whenHaAway?: "throw";
+};
+
 /** Where an entry was deleted: in HomeAce Studio or outside (HA's editor, a YAML file). */
 export type DeletedWhere = "homeace" | "outside";
 

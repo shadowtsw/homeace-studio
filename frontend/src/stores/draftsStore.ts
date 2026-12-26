@@ -5,9 +5,24 @@ import type { HelperSettings } from "@/constants/helpers";
 import type { TemplateSettings } from "@/constants/templateHelpers";
 import type { Raw } from "@/core/blueprints/import/tree";
 import type { SceneDevice } from "@/services/scenesService";
-import { dropFrom, isSameData, keepIn, type Draft, type KeepOptions } from "@/utils/drafts";
+import {
+  copyIn,
+  dropFrom,
+  idCountsIn,
+  isSameData,
+  keepIn,
+  moveIn,
+  renameIdIn,
+  sendDraft,
+  type Draft,
+  type EntityIdMove,
+  type KeepOptions,
+  type SentDraft,
+} from "@/utils/drafts";
 import { plainCopy } from "@/utils/plainCopy";
 import type { SceneValue } from "@/utils/sceneValues";
+
+import { useFlowUndoStore } from "./flowUndoStore";
 
 /** What a scene sets per device, in the order of its rows. */
 export type SceneEntities = Record<string, SceneValue>;
@@ -25,6 +40,8 @@ type NoteAutoSaveOptions = { entityId: string; before: SceneEntities; savedAt: s
  * Unsaved edits of helper settings and scenes, kept per entry like flow drafts in the editorStore.
  * Their tabs are unmounted when the user opens another tab or entry; the draft waits here, the list
  * shows the dot, and the browser asks before closing.
+ *
+ * Every `send…` marks a draft as being saved (`sendDraft`): what is edited until HA answers stays.
  */
 export const useDraftsStore = defineStore("drafts", () => {
   const helpers = ref<Record<string, Draft<HelperSettings>>>({});
@@ -54,14 +71,35 @@ export const useDraftsStore = defineStore("drafts", () => {
     templates.value = dropFrom(templates.value, entityId);
   }
 
+  const sendTemplate = (entityId: string): SentDraft<TemplateSettings> =>
+    sendDraft({ drafts: templates, entityId });
+
   /** Keeps changed blueprint values; changed back to what HA has, nothing is left to save. */
   function keepBlueprintValues(options: KeepOptions<Raw>): void {
     blueprintValues.value = keepIn(blueprintValues.value, options);
   }
 
-  /** The values are saved or thrown away. */
+  /** The values are thrown away, and "Rückgängig" in their places with them. */
   function dropBlueprintValues(entityId: string): void {
     blueprintValues.value = dropFrom(blueprintValues.value, entityId);
+    useFlowUndoStore().drop(entityId);
+  }
+
+  /** The values go to HA; saved, "Rückgängig" of what was deleted in their places before ends. */
+  function sendBlueprintValues(entityId: string): SentDraft<Raw> {
+    const undo = useFlowUndoStore().send(entityId);
+    const sending = sendDraft({ drafts: blueprintValues, entityId });
+
+    return {
+      saved: (saved) => {
+        undo.saved();
+        return sending.saved(saved);
+      },
+      failed: () => {
+        undo.failed();
+        sending.failed();
+      },
+    };
   }
 
   /** Keeps the edited settings; edited back to what HA has, nothing is left to save. */
@@ -69,31 +107,35 @@ export const useDraftsStore = defineStore("drafts", () => {
     helpers.value = keepIn(helpers.value, options);
   }
 
-  /** The helper is saved (also from another entry opened meanwhile): nothing left to keep. */
   function dropHelper(entityId: string): void {
     helpers.value = dropFrom(helpers.value, entityId);
   }
 
+  const sendHelper = (entityId: string): SentDraft<HelperSettings> =>
+    sendDraft({ drafts: helpers, entityId });
+
   /** Keeps a scene's edits with the devices added in the editor; like {@link keepHelper}. */
   function keepScene({ entityId, saved, value, added }: KeepSceneOptions): void {
-    const rest = dropFrom(scenes.value, entityId);
+    const kept = scenes.value[entityId];
 
-    if (isSameData(value, saved)) {
-      scenes.value = rest;
+    if (!kept?.isSending && isSameData(value, saved)) {
+      dropScene(entityId);
       return;
     }
 
-    const base = scenes.value[entityId]?.base ?? plainCopy(saved);
+    const base = kept?.base ?? plainCopy(saved);
     scenes.value = {
-      ...rest,
-      [entityId]: { base, value: plainCopy(value), added: plainCopy(added) },
+      ...scenes.value,
+      [entityId]: { ...kept, base, value: plainCopy(value), added: plainCopy(added) },
     };
   }
 
-  /** The scene is saved (or its edits are thrown away): nothing left to keep. */
   function dropScene(entityId: string): void {
     scenes.value = dropFrom(scenes.value, entityId);
   }
+
+  const sendScene = (entityId: string): SentDraft<SceneEntities> =>
+    sendDraft({ drafts: scenes, entityId });
 
   /** Notes an automatic save; only the first one since opening the scene keeps how it was. */
   function noteAutoSave({ entityId, before, savedAt }: NoteAutoSaveOptions): void {
@@ -111,6 +153,42 @@ export const useDraftsStore = defineStore("drafts", () => {
     dropBlueprintValues(entityId);
   }
 
+  /**
+   * The entry has a new entity ID ("Entity-ID ändern"): its edits go along and stay unsaved (Fund
+   * 106); "Rückgängig" in places of its blueprint values ends with the old ID (`useFlowDrafts.move`).
+   */
+  function moveEntry(move: EntityIdMove): void {
+    helpers.value = moveIn(helpers.value, move);
+    scenes.value = moveIn(scenes.value, move);
+    templates.value = moveIn(templates.value, move);
+    blueprintValues.value = moveIn(blueprintValues.value, move);
+    if (sceneUndo.value?.entityId === move.from) {
+      sceneUndo.value = { ...sceneUndo.value, entityId: move.to };
+    }
+    useFlowUndoStore().drop(move.from);
+  }
+
+  /**
+   * The entry was duplicated with its edits (owner 22.12.): the copy gets them as its own unsaved
+   * edits, the original keeps them. The copy has the same settings, devices and values in HA, and
+   * none of these edits holds a name.
+   */
+  function copyEntry(copy: EntityIdMove): void {
+    helpers.value = copyIn(helpers.value, copy);
+    scenes.value = copyIn(scenes.value, copy);
+    templates.value = copyIn(templates.value, copy);
+    blueprintValues.value = copyIn(blueprintValues.value, copy);
+  }
+
+  /**
+   * Another entry got a new entity ID with "Verweise" (Frage 3): blueprint values name the new one,
+   * like the backend rewrote the flows HA has saved. Scenes, helper and template settings stay: the
+   * backend does not rewrite them in HA either.
+   */
+  function renameIdInValues(move: EntityIdMove): void {
+    blueprintValues.value = renameIdIn(blueprintValues.value, move);
+  }
+
   /** Another entry was opened: "Alles rückgängig" starts over there. */
   function forgetUndo(entityId?: string): void {
     if (!entityId || sceneUndo.value?.entityId !== entityId) sceneUndo.value = null;
@@ -121,17 +199,25 @@ export const useDraftsStore = defineStore("drafts", () => {
     templates,
     keepTemplate,
     dropTemplate,
+    sendTemplate,
     scenes,
     sceneUndo,
     blueprintValues,
     unsavedIds,
     keepBlueprintValues,
     dropBlueprintValues,
+    sendBlueprintValues,
     keepHelper,
     dropHelper,
+    sendHelper,
     keepScene,
     dropScene,
+    sendScene,
     dropEntry,
+    moveEntry,
+    copyEntry,
+    renameIdInValues,
+    valueIdCounts: (entityId: string) => idCountsIn(blueprintValues.value, entityId),
     noteAutoSave,
     forgetUndo,
   };

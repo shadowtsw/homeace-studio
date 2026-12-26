@@ -141,20 +141,20 @@ const bar = useTemplateRef<HTMLElement>("bar");
   align-items: center;
   gap: 6px;
   padding: 8px 8px 8px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--accent-soft);
 }
 
 .entity-bulk b {
   margin-right: auto;
   color: var(--accent);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .entity-bulk .btn {
   height: 30px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .entity-bulk__quiet {

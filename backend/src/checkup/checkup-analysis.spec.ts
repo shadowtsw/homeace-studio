@@ -139,6 +139,37 @@ describe("check-up", () => {
     expect(findings).toEqual([]);
   });
 
+  // Session 149 left it out on purpose; the owner decided: the card must not contradict the tab
+  // "Abhängigkeiten", which counts a flow disabled in HA as a user
+  it("counts a helper only a flow disabled in HA uses as used", () => {
+    const input = {
+      entries: [entry("input_boolean.urlaub"), entry("input_boolean.gast")],
+      states: [],
+      registryIds: new Set<string>(),
+      scriptKeys: new Set<string>(),
+      configs: new Map(),
+      groupMembers: new Set<string>(),
+      lastRuns: new Map(),
+      createdAt: new Map(),
+      now: NOW,
+      ignored: new Set<string>(),
+    };
+    const disabledConfigs = new Map<string, unknown>([
+      [
+        "automation.saison",
+        { triggers: [{ trigger: "state", entity_id: "input_boolean.urlaub" }], actions: [] },
+      ],
+    ]);
+
+    const without = analyzeCheckup(input).map((finding) => finding.key);
+    const withDisabled = analyzeCheckup({ ...input, disabledConfigs }).map(
+      (finding) => finding.key,
+    );
+
+    expect(without.sort()).toEqual(["unused:input_boolean.gast", "unused:input_boolean.urlaub"]);
+    expect(withDisabled).toEqual(["unused:input_boolean.gast"]);
+  });
+
   it("names a flow on an older version of an own blueprint, never one that stands still", () => {
     const older = { name: "Bad", path: "homeace/bad.yaml", number: 2, latest: 3 };
     const findings = analyzeCheckup({
@@ -277,5 +308,34 @@ describe("check-up", () => {
     ]);
 
     expect([...times]).toEqual([["automation.a", 1_700_000_000_500]]);
+  });
+
+  it("names entries whose file says an older name, also one disabled in HA (question 4b)", () => {
+    const findings = analyzeCheckup({
+      entries: [
+        entry("script.eingang", { name: "Eingang aus" }),
+        entry("automation.off", { name: "Nacht", isDisabled: true, state: null }),
+        entry("script.same", { name: "Same" }),
+      ],
+      states: [],
+      registryIds: new Set(),
+      scriptKeys: new Set(),
+      groupMembers: new Set<string>(),
+      configs: new Map(),
+      lastRuns: new Map(),
+      createdAt: new Map(),
+      now: NOW,
+      ignored: new Set(),
+      namesInFiles: new Map([
+        ["script.eingang", "Flur aus"],
+        ["automation.off", "Nacht alt"],
+      ]),
+    });
+
+    const names = findings.filter((finding) => finding.kind === "nameInFile");
+    expect(names.map(({ key, name, fileName }) => ({ key, name, fileName }))).toEqual([
+      { key: "nameInFile:script.eingang", name: "Eingang aus", fileName: "Flur aus" },
+      { key: "nameInFile:automation.off", name: "Nacht", fileName: "Nacht alt" },
+    ]);
   });
 });

@@ -76,7 +76,7 @@ const { t } = useI18n();
   width: 34px;
   height: 34px;
   border: 3px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 

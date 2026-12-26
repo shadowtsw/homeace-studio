@@ -5,31 +5,44 @@
     :class="{ 'picker-row--on': isSelected }"
     @click="emit('pick', entity.entityId)"
   >
-    <span class="mdi picker-row__icon" :class="icon" />
-    <span class="picker-row__main">
-      <b>{{ label }}</b>
-      <small v-if="place || isTechnicalDetailsVisible">
-        {{ place }}<template v-if="place && isTechnicalDetailsVisible"> · </template>
-        <span v-if="isTechnicalDetailsVisible" class="mono">{{ entity.entityId }}</span>
-      </small>
-    </span>
-    <span
-      class="picker-row__state"
-      :class="{ 'picker-row__state--off': entity.state === 'unavailable' }"
-      >{{ stateText }}</span
+    <ThingFace
+      :kind="entry ? 'entry' : 'entity'"
+      block="picker-row"
+      :icon="entry?.icon"
+      :fallback="entry ? ENTRY_KIND_ICON[entry.kind] : icon"
+      :tone="entry ? `kind-${entry.kind}` : undefined"
+      :state="stateText"
+      :is-state-off="entity.state === 'unavailable'"
     >
+      <template #name>
+        <span class="picker-row__name">{{ label }}</span>
+      </template>
+      <template v-if="sub || isIdShown" #sub>
+        {{ sub }}<template v-if="sub && isIdShown"> · </template>
+        <span v-if="isIdShown" class="mono">{{ entity.entityId }}</span>
+      </template>
+    </ThingFace>
     <span v-if="isSelected" class="mdi mdi-check picker-row__check" />
   </button>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
+import ThingFace from "@/components/common/ThingFace.vue";
 import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
+import { ENTRY_KIND_ICON } from "@/constants/entries";
+import { useEntriesStore } from "@/stores/entriesStore";
+import { entrySubtitle } from "@/utils/entries/entrySubtitle";
 import type { EntityOption } from "@/types/editor";
 
-/** One entity in the picker: icon, name, where it is, and its state right now. */
+/**
+ * One entity in the picker: icon, name, where it is, and its state right now. A script, scene,
+ * helper or automation looks as in the normal list: colored by kind with its own icon, "Skript ·
+ * Bereich" below (0.17.1, Code-Prüfung).
+ */
 const props = defineProps<{
   entity: EntityOption;
   label: string;
@@ -37,13 +50,25 @@ const props = defineProps<{
   place?: string;
   isSelected: boolean;
   isTechnicalDetailsVisible: boolean;
+  /** Another active entity has the same full name: the ID tells them apart (0.17.3). */
+  isDoubleName: boolean;
 }>();
 
 const emit = defineEmits<{
   pick: [entityId: string];
 }>();
 
+const { t } = useI18n();
+const entriesStore = useEntriesStore();
+const entry = computed(
+  () => entriesStore.entries.find((item) => item.entityId === props.entity.entityId) ?? null,
+);
+const sub = computed(() =>
+  entry.value ? entrySubtitle({ entry: entry.value, where: props.place, t }) : props.place,
+);
 const icon = computed(() => DOMAIN_ICON[props.entity.domain] ?? FALLBACK_DOMAIN_ICON);
+/** The ID in the second line: with "Technische Details", and always for a name another one has too. */
+const isIdShown = computed(() => props.isTechnicalDetailsVisible || props.isDoubleName);
 const currentStateText = useCurrentStateText();
 const stateText = computed(() => currentStateText(props.entity));
 </script>
@@ -54,7 +79,8 @@ const stateText = computed(() => currentStateText(props.entity));
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 10px;
+  margin-top: 2px;
+  padding: 7px 10px;
   border: 0;
   border-top: 1px solid transparent;
   border-radius: 8px;
@@ -69,55 +95,14 @@ const stateText = computed(() => currentStateText(props.entity));
 }
 
 .picker-row--on,
-.picker-row--on:hover {
+.picker-row--on:hover,
+.picker-row--on:focus-visible {
   background: var(--accent-soft);
 }
 
-.picker-row__icon {
-  color: var(--muted);
-  font-size: 18px;
-}
-
-.picker-row__main {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.picker-row__main b {
+.picker-row__name {
   overflow: hidden;
-  font-weight: 600;
   text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.picker-row__main small {
-  overflow: hidden;
-  color: var(--faint);
-  font-size: 11.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.picker-row__state {
-  flex: none;
-  max-width: 40%;
-  overflow: hidden;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: var(--sunken);
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.picker-row__state--off {
-  background: var(--warn-soft);
-  color: var(--warn);
 }
 
 .picker-row__check {

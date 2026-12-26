@@ -72,7 +72,7 @@ const { t } = useI18n();
   border-radius: 8px;
   background: var(--surface);
   color: var(--fg);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -82,7 +82,7 @@ const { t } = useI18n();
   right: -12px;
   bottom: -12px;
   color: var(--fg);
-  font-size: 20px;
+  font-size: var(--font-size-20);
   line-height: 1;
 }
 
@@ -94,10 +94,10 @@ const { t } = useI18n();
   margin-left: 34px;
   padding: 4px;
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: var(--shadow);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .import-help__item {
@@ -124,7 +124,7 @@ const { t } = useI18n();
 .import-help__arrow {
   align-self: center;
   color: var(--muted);
-  font-size: 20px;
+  font-size: var(--font-size-20);
 }
 
 /* A plain solid frame like a field: dashed means "drop here" in the app (owner 11.12.) */
@@ -138,7 +138,7 @@ const { t } = useI18n();
   border-radius: 8px;
   background: var(--surface);
   color: var(--fg);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -157,7 +157,7 @@ const { t } = useI18n();
 .import-help__text {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.6;
 }
 </style>

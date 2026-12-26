@@ -12,6 +12,9 @@ export const CATALOG_ES: Catalog = {
   INTERNAL_ERROR: "Se produjo un error inesperado.",
   HA_TIMEOUT:
     "Home Assistant no respondió a tiempo. Recarga para ver si ha funcionado de todos modos.",
+  HA_UNREACHABLE: "Home Assistant no estuvo disponible por un momento. Vuelve a intentarlo.",
+  HA_UNREACHABLE_SAVING:
+    "Home Assistant no estuvo disponible por un momento. Puede que una parte ya esté guardada. Vuelve a guardar.",
   HA_ANSWER_TOO_LARGE:
     "La respuesta de Home Assistant es demasiado grande (más de {maxMb} MB), por eso HomeAce no abre este flujo. Edítalo directamente en Home Assistant.",
   HA_ANSWER_TOO_LARGE_GENERAL:
@@ -50,6 +53,8 @@ export const CATALOG_ES: Catalog = {
     "En Home Assistant, un área propia necesita un nombre propio. Ponle un nombre a la entrada o asigna el área al dispositivo en Home Assistant. Todo lo demás está guardado.",
   ENTRY_UPDATE_REFUSED: "Home Assistant no lo ha aceptado: {reason}",
   ENTITY_NOT_FOUND: "Home Assistant no tiene la entidad {entityId}.",
+  ENTITY_ID_MALFORMED:
+    "La dirección no contiene ningún ID de entidad posible en Home Assistant: solo minúsculas, cifras y _ con un punto, 255 caracteres como máximo.",
   ENTITY_ENABLE_BLOCKED_DEVICE:
     "El dispositivo está desactivado. Mientras lo esté, la entidad también; activa primero el dispositivo en Home Assistant.",
   ENTITY_ENABLE_BLOCKED_INTEGRATION:
@@ -67,8 +72,11 @@ export const CATALOG_ES: Catalog = {
     "{entityId} viene de YAML sin unique_id y no se puede poner en una categoría.",
   ENTRY_MOVED: "Movido.",
   ENTRY_UPDATED: "Guardado.",
+  ENTRY_NAMES_ALIGNED: "Nombres en los archivos igualados.",
   ENTRY_ACTION_DONE: "Hecho.",
   ENTRY_ACTION_UNSUPPORTED: "“{action}” no funciona para {entityId}.",
+  ENTRY_ALREADY_RUNNING: "“{name}” ya se está ejecutando y no se ha vuelto a iniciar.",
+  ENTRY_NOT_STARTED: "“{name}” no se ha iniciado. El motivo está en el registro de Home Assistant.",
   ENTRY_EXTRAS_SAVED: "Guardado.",
 
   CATEGORY_PATH_INVALID:
@@ -91,6 +99,7 @@ export const CATALOG_ES: Catalog = {
   LABEL_DELETED: "Etiqueta eliminada.",
   LABEL_NAME_TAKEN: "La etiqueta “{name}” ya existe.",
   LABEL_NOT_FOUND: "Home Assistant no tiene (o ya no tiene) esta etiqueta.",
+  TOO_MANY_LABELS: "Como máximo {max} etiquetas a la vez. No se aplicó nada.",
 
   FOLDER_CREATED: "Carpeta creada.",
   FOLDER_DELETED: "Carpeta eliminada.",
@@ -139,6 +148,10 @@ export const CATALOG_ES: Catalog = {
     "{entityId} no se puede editar aquí: la escena no está en scenes.yaml (p. ej. viene de un paquete).",
   SCENE_PREVIEW_SHOWN: "Los dispositivos muestran ahora la escena.",
   SCENE_RESTORED: "Los dispositivos vuelven a estar como antes.",
+  SCENE_TOO_MANY_DEVICES:
+    "En HomeAce Studio una escena puede tener como máximo {max} dispositivos. Edita las escenas más grandes en Home Assistant.",
+  SCENE_VALUES_INVALID:
+    "La escena contiene dispositivos o valores que Home Assistant no puede aceptar. No se aplicó nada.",
   HELPER_DELETED: "Ayudante eliminado.",
   FLOW_UNSUPPORTED:
     "{entityId} no tiene flujo. Solo las automatizaciones y los scripts tienen uno.",
@@ -146,6 +159,8 @@ export const CATALOG_ES: Catalog = {
   FLOW_CHANGED_IN_HA:
     "{entityId} se ha cambiado mientras tanto en Home Assistant. No se ha guardado nada; guardar de nuevo lo sobrescribe.",
   FLOW_GONE: "{entityId} ya no existe en Home Assistant.",
+  FLOW_DISABLED_ELSEWHERE:
+    "{entityId} está desactivado en Home Assistant y no está en automations.yaml ni en scripts.yaml. HomeAce solo puede leerlo cuando esté activado.",
   FLOW_NOT_EDITABLE:
     "{entityId} no se puede editar ni eliminar aquí. Home Assistant no lo guarda en automations.yaml ni en scripts.yaml (p. ej. viene de un paquete o de un blueprint).",
   NUMBER_NOT_EXACT:
@@ -218,6 +233,10 @@ export const CATALOG_ES: Catalog = {
   BLUEPRINT_NOT_USED: "“{entityId}” no está hecho a partir de un blueprint.",
   BLUEPRINT_VALUES_SAVED: "Valores guardados.",
   BLUEPRINT_VERSION_INVALID: "No se puede cambiar a la versión {number}.",
+  BLUEPRINT_VERSIONS_BROKEN:
+    "El archivo de versiones de este blueprint está dañado ({file}). El blueprint y sus automatizaciones siguen funcionando; solo se podrá guardar o eliminar cuando empieces de nuevo el historial en la pestaña «Versiones».",
+  BLUEPRINT_VERSIONS_RESTARTED:
+    "Historial de versiones empezado de nuevo. El archivo dañado se guarda al lado.",
   BLUEPRINT_VERSION_SAVED: "Nueva versión guardada.",
   BLUEPRINT_MOVED: "Cambiado.",
   BLUEPRINT_ADOPTED: "Cambiado.",
@@ -228,6 +247,46 @@ export const CATALOG_ES: Catalog = {
     "“{entityId}” no puede pasar a este blueprint: solo puede hacerlo la automatización a partir de la cual se creó.",
   BLUEPRINT_VERSIONS_DROP_CHANGED:
     "Al guardar ahora se eliminarían otras versiones de las anunciadas ({numbers}). No se ha guardado nada; revísalo y guarda de nuevo.",
+  BLUEPRINT_GOES_ALONG_MISSING:
+    "“{entityId}” ahora funciona con este blueprint y con la nueva versión no tendría valor para {names}, así que quedaría parada. No se ha guardado nada; revísalo y guarda de nuevo.",
+  BLUEPRINT_OUTSIDE_UNREADABLE:
+    "El archivo de este blueprint se cambió fuera de HomeAce y ya no se puede leer. No se ha guardado nada; revísalo de nuevo: guardar lo sobrescribe.",
+  BLUEPRINT_ON_OTHER_VERSION:
+    "“{entityId}” ahora funciona con otra versión de este blueprint, por ejemplo tras guardar en otra ventana. No se ha guardado nada; revísalo y guarda de nuevo.",
+  BLUEPRINT_UNFINISHED:
+    "Un paso del flujo aún no está rellenado ({step}). Home Assistant no cargaría ninguna automatización con él. No se ha guardado nada.",
+  BLUEPRINT_VERSION_UNFINISHED:
+    "Un paso del blueprint “{name}” aún no está rellenado ({step}). Hasta entonces, Home Assistant no carga nada creado a partir de él. Rellénalo en el blueprint y guárdalo.",
+  BLUEPRINT_FOREIGN_UNFINISHED:
+    "Un paso del blueprint “{name}” aún no está rellenado ({step}). Hasta entonces, Home Assistant no carga nada creado a partir de él. Viene de fuera y no se puede cambiar en HomeAce: trae una versión terminada de donde procede y sustituye la anterior por ella (“Traer blueprint”).",
+  BLUEPRINT_VALUE_FIXED_ONLY:
+    "“{name}” necesita aquí un valor fijo: un desencadenante del blueprint lo lee, y ahí Home Assistant no calcula ningún ayudante ni ninguna fórmula. No se ha guardado nada.",
+  BLUEPRINT_RUN_MAX_INVALID:
+    "“{name}” fija el número máximo de ejecuciones en {value}. Home Assistant exige un número entero de 2 o más y así no lo ejecuta. No se ha guardado nada.",
+  BLUEPRINT_RUN_MODE_INVALID:
+    "“{name}” fija el modo en “{value}”. Home Assistant solo conoce single, restart, queued y parallel y así no lo ejecuta. No se ha guardado nada.",
+  BLUEPRINT_RUN_MAX_EXCEEDED_INVALID:
+    "“{name}” fija el aviso por demasiadas ejecuciones (max_exceeded) en “{value}”. Home Assistant solo conoce silent, critical, fatal, error, warning, warn, info, debug y notset y así no lo ejecuta. No se ha guardado nada.",
+  BLUEPRINT_TRACE_INVALID:
+    "“{name}” da “{value}” en las ejecuciones guardadas (trace). Home Assistant solo admite ahí stored_traces, un número entero desde 0, y así no lo ejecuta. No se ha guardado nada.",
+  BLUEPRINT_INITIAL_STATE_INVALID:
+    "“{name}” fija el estado al arrancar Home Assistant (initial_state) en “{value}”. Home Assistant pide activado o desactivado (true/false, on/off, yes/no, 1/0) y así no lo ejecuta. No se ha guardado nada.",
+  BLUEPRINT_ICON_INVALID:
+    "“{name}” fija el icono (icon) en “{value}”. Home Assistant pide la forma prefijo:nombre sin espacios, como mdi:home, y así no lo ejecuta. No se ha guardado nada.",
+  BLUEPRINT_FIELDS_INVALID:
+    "“{name}” da “{value}” en los campos del script (fields). Home Assistant solo admite por campo name, description, example, default, advanced, required y un selector de un solo tipo, y así no lo ejecuta. No se ha guardado nada.",
+  BLUEPRINT_TRIGGER_NAME_UNKNOWN:
+    "Un desencadenante lee “{name}” ({step}). Home Assistant no lo conoce al desencadenarse, así que no arrancaría ninguna automatización de este blueprint. No se ha guardado nada.",
+  BLUEPRINT_REPLACE_STILL:
+    "Con la nueva versión, {entityId} quedaría parada, y el diálogo no lo dijo. No se ha reemplazado nada. Vuelve a abrir “Reemplazar el actual …”, entonces lo dirá.",
+  BLUEPRINT_NOT_CHECKED:
+    "Home Assistant no ha respondido, así que no se pudo comprobar si las automatizaciones funcionan con la nueva versión. No se ha guardado nada; inténtalo de nuevo en un momento.",
+  BLUEPRINT_GOES_ALONG_REFUSED:
+    "Con la nueva versión, “{entityId}” dejaría de funcionar. Home Assistant la rechaza: {reason}. No se ha guardado nada; revísalo y guarda de nuevo.",
+  BLUEPRINT_CANNOT_STAY:
+    "“{entityId}” no puede quedarse en la versión actual. Home Assistant la rechaza ahí: {reason}. No se ha guardado nada; revísalo y guarda de nuevo.",
+  BLUEPRINT_SWITCH_REFUSED:
+    "Home Assistant no acepta “{entityId}” en la copia de la versión anterior: {reason}. La nueva versión no se ha guardado, todo sigue como antes.",
   HELPER_NOT_DELETABLE:
     "{entityId} no se puede eliminar aquí. Por ahora, elimina los ayudantes de plantilla y de grupo en Home Assistant.",
 };

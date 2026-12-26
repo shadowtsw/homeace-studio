@@ -13,8 +13,6 @@ import type {
   SetHiddenByOptions,
 } from "./groups.repository";
 
-export { FLOW_ID_PATTERN } from "../config-flow/ha-config-flows";
-
 /** The one integration whose dialogs this repository opens; never taken from a request. */
 export const GROUP_HANDLER = "group";
 

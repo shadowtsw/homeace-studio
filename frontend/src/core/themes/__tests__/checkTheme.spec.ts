@@ -2,7 +2,14 @@
 import { describe, expect, it } from "vitest";
 
 import { checkThemeText, checkThemeValue, cleanText, type CheckResult } from "../checkTheme";
-import { MAX_THEME_TEXT_LENGTH, STANDARD_COLORS, themeFileText } from "../themeFormat";
+import {
+  FINE_TOKENS,
+  MAX_THEME_TEXT_LENGTH,
+  STANDARD_COLORS,
+  THEME_FILE_VERSION,
+  THEME_TOKENS,
+  themeFileText,
+} from "../themeFormat";
 
 const GOOD_FILE = {
   "homeace-theme": 1,
@@ -159,6 +166,103 @@ describe("checkThemeText", () => {
     const again = validTheme(checkThemeText(themeFileText(theme)));
 
     expect(again).toEqual(theme);
+  });
+});
+
+/**
+ * The names a file may set as fine-tuned values. Written out on purpose: the list is the doorkeeper
+ * for files from forums, so a new name is a decision, not a side effect of a new token.
+ */
+const ALLOWED_FINE_TOKENS = [
+  "--bg",
+  "--surface",
+  "--surface-2",
+  "--surface-raised",
+  "--sunken",
+  "--line",
+  "--line-strong",
+  "--fg",
+  "--muted",
+  "--faint",
+  "--accent",
+  "--accent-soft",
+  "--on-accent",
+  "--flow-when",
+  "--flow-when-soft",
+  "--flow-if",
+  "--flow-if-soft",
+  "--flow-then",
+  "--flow-then-soft",
+  "--on-flow-when",
+  "--on-flow-if",
+  "--on-flow-then",
+  "--kind-automation",
+  "--kind-automation-soft",
+  "--kind-script",
+  "--kind-script-soft",
+  "--kind-scene",
+  "--kind-scene-soft",
+  "--kind-helper",
+  "--kind-helper-soft",
+  "--kind-blueprint",
+  "--kind-blueprint-soft",
+  "--ok",
+  "--ok-soft",
+  "--warn",
+  "--warn-soft",
+  "--err",
+  "--err-soft",
+];
+
+describe("the blueprint colours (--kind-blueprint, 0.17.3)", () => {
+  it("add exactly two names to the allowed fine-tuned values; the format stays version 1", () => {
+    expect([...FINE_TOKENS]).toEqual(ALLOWED_FINE_TOKENS);
+    expect(THEME_TOKENS).toHaveLength(ALLOWED_FINE_TOKENS.length + 3);
+    expect(THEME_FILE_VERSION).toBe(1);
+  });
+
+  it("leave a file without them valid, exactly as before", () => {
+    const fineTokens = { light: { "--line": "#e0d6cc" }, dark: {} };
+    const result = checkThemeValue({ ...GOOD_FILE, fineTokens });
+
+    expect(validTheme(result).fineTokens).toEqual(fineTokens);
+    expect(codes(result)).toEqual(["valid", "darkDerived", "fineTokensKept"]);
+  });
+
+  it("are taken as fine-tuned values, as colours only", () => {
+    const light = {
+      "--kind-blueprint": " #34691A ",
+      "--kind-blueprint-soft": "url(https://fremd.example/spion.png)",
+    };
+    const result = checkThemeValue({ ...GOOD_FILE, fineTokens: { light } });
+
+    expect(validTheme(result).fineTokens.light).toEqual({ "--kind-blueprint": "#34691a" });
+    expect(result.report).toContainEqual({
+      kind: "drop",
+      code: "fineTokenDropped",
+      params: { mode: "light", field: "--kind-blueprint-soft" },
+    });
+  });
+
+  it("name and drop a made-up neighbour", () => {
+    const light = { "--kind-blueprint": "#34691a", "--kind-blueprint-glow": "#34691a" };
+    const result = checkThemeValue({ ...GOOD_FILE, fineTokens: { light } });
+
+    expect(validTheme(result).fineTokens.light).toEqual({ "--kind-blueprint": "#34691a" });
+    expect(result.report).toContainEqual({
+      kind: "drop",
+      code: "fineTokenDropped",
+      params: { mode: "light", field: "--kind-blueprint-glow" },
+    });
+  });
+
+  it("come back unchanged from the app's own export", () => {
+    const dark = { "--kind-blueprint": "#9ccf6b", "--kind-blueprint-soft": "#1f2e14" };
+    const theme = validTheme(checkThemeValue({ ...GOOD_FILE, fineTokens: { dark } }));
+    const again = validTheme(checkThemeText(themeFileText(theme)));
+
+    expect(again).toEqual(theme);
+    expect(again.fineTokens.dark).toEqual(dark);
   });
 });
 

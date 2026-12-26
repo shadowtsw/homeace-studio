@@ -7,9 +7,15 @@ import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.serv
 import { FakeHa } from "../demo/fake-ha";
 import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
 import { DependenciesService } from "../dependencies/dependencies.service";
+import { DisabledFlowFiles } from "../editor/disabled-flow-files";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
+import { flowSetUpStub } from "../editor/flow-set-up.stub";
+import { nameInFileStub } from "../entries/names/name-in-file.stub";
+import { FlowWriteGate } from "../editor/flow-write-gate";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
+import { FlowRunsService } from "../entries/runs/flow-runs.service";
+import { HaFlowRunRepository } from "../entries/runs/ha-flow-run.repository";
 import { GroupsService } from "../groups/groups.service";
 import { LiveService } from "../live/live.service";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
@@ -23,7 +29,15 @@ function setup() {
   const ha = new DemoHaConnectionService(fake);
   const overlay = new MemoryOverlayRepository({});
   const categories = new CategoriesService(new HaCategoriesRepository(ha), overlay);
-  const entries = new EntriesService(new HaEntriesRepository(ha), overlay, categories);
+  const entries = new EntriesService(
+    new HaEntriesRepository(ha),
+    overlay,
+    categories,
+    new FlowRunsService(new HaFlowRunRepository(ha)),
+    nameInFileStub(),
+    new FlowWriteGate(),
+    flowSetUpStub(),
+  );
   const editor = new HaEditorRepository(ha, new DemoHaRestService(fake));
   // Each read gets a new moment, so the snapshot never comes from the cache.
   let time = Date.parse("2026-11-26T12:00:00Z");
@@ -33,6 +47,8 @@ function setup() {
     editor,
     () => (time += 60_000),
     new LiveService(ha),
+    nameInFileStub(),
+    new DisabledFlowFiles(editor, ha),
   );
   const service = new EntitySortingService(
     snapshots,

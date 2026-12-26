@@ -152,7 +152,7 @@ function hsCss(hs: readonly [number, number]): string {
   border: 1px solid var(--line-strong);
   background: none;
   color: var(--fg);
-  font: 500 12.5px var(--font-body);
+  font: 500 var(--font-size-12-5) var(--font-body);
   cursor: pointer;
 }
 

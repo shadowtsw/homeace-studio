@@ -5,6 +5,7 @@ import { MemoryVersionsRepository } from "./repositories/memory-versions.reposit
 import type { VersionTargetRepository } from "./repositories/version-target.repository";
 import { DAY_MS, TRASH_DAYS } from "./versions.constants";
 import { VERSION_SOURCE, type VersionRef } from "./versions.model";
+import { VersionRestoreGuard } from "./restore-guard";
 import { VersionsService } from "./versions.service";
 
 const T0 = Date.UTC(2026, 10, 27, 20, 0);
@@ -59,9 +60,10 @@ function setup() {
     subscribe: () => undefined,
     onRestored: () => undefined,
   } as unknown as HaConnectionService;
-  const service = new VersionsService(repository, ha, () => clock.now, connection);
+  const guard = new VersionRestoreGuard();
+  const service = new VersionsService(repository, ha, () => clock.now, connection, guard);
 
-  return { service, ha, repository, clock };
+  return { service, ha, repository, clock, guard };
 }
 
 describe("VersionsService trash", () => {
@@ -86,11 +88,82 @@ describe("VersionsService trash", () => {
 
     const back = await service.restoreFromTrash({ kind: "automation", key: "1800" });
 
-    expect(back).toEqual({ entityId: "automation.coffee", name: "Kaffeemaschine morgens" });
+    expect(back).toEqual({
+      entityId: "automation.coffee",
+      name: "Kaffeemaschine morgens",
+      still: null,
+    });
     expect(ha.configs.get("1800")).toMatchObject({ id: "1800", alias: "Kaffeemaschine morgens" });
     expect(await service.trash()).toEqual([]);
     const view = await service.list(COFFEE.entityId);
     expect(view.versions.at(-1)).toMatchObject({ source: VERSION_SOURCE.restore, fromTrash: true });
+  });
+
+  // Session 247 Fund 2: the grace after bringing back covers only what HA stores (Session 218 Fund 4)
+  it("a change in HA's editor right after bringing an entry back is outside", async () => {
+    const { service, ha, clock } = setup();
+    await service.list(COFFEE.entityId);
+    const ref = await service.prepareDelete(COFFEE.entityId);
+    ha.remove(COFFEE);
+    if (ref) await service.markDeleted({ ref, where: "homeace" });
+
+    clock.now = T0 + DAY_MS;
+    await service.restoreFromTrash({ kind: "automation", key: "1800" });
+    clock.now += 5_000;
+    ha.configs.set(COFFEE.key, { id: "1800", alias: "Kaffeemaschine früh", actions: [] });
+    await service.compareAll(VERSION_SOURCE.outside);
+
+    const view = await service.list(COFFEE.entityId);
+    expect(view.versions.map((version) => version.source)).toEqual([
+      VERSION_SOURCE.base,
+      VERSION_SOURCE.restore,
+      VERSION_SOURCE.outside,
+    ]);
+    expect(view.versions.at(-1)?.config.alias).toBe("Kaffeemaschine früh");
+  });
+
+  it("brings an entry back even when the restore guard would hold it back, with why (Fund 80)", async () => {
+    const { service, ha, guard } = setup();
+    await service.list(COFFEE.entityId);
+    const ref = await service.prepareDelete(COFFEE.entityId);
+    ha.remove(COFFEE);
+    if (ref) await service.markDeleted({ ref, where: "homeace" });
+    const seen: unknown[] = [];
+    const why = { kind: "fixedOnly", name: "Grenze", reason: "x" };
+    guard.use((restored) => {
+      seen.push(restored);
+      return Promise.resolve({
+        error: new Error("BLUEPRINT_VALUE_FIXED_ONLY"),
+        why,
+        isRefusedByHa: false,
+      });
+    });
+
+    const back = await service.restoreFromTrash({ kind: "automation", key: "1800" });
+
+    expect(back).toMatchObject({ entityId: COFFEE.entityId, still: why });
+    expect(seen).toEqual([
+      {
+        kind: "automation",
+        config: { id: "1800", alias: "Kaffeemaschine morgens", actions: [] },
+      },
+    ]);
+    expect(ha.configs.has("1800")).toBe(true);
+    expect(await service.trash()).toEqual([]);
+  });
+
+  it("keeps an entry in the trash that HA would not even save, with the guard's answer", async () => {
+    const { service, ha, guard } = setup();
+    await service.list(COFFEE.entityId);
+    const ref = await service.prepareDelete(COFFEE.entityId);
+    ha.remove(COFFEE);
+    if (ref) await service.markDeleted({ ref, where: "homeace" });
+    const error = new Error("BLUEPRINT_RUN_MAX_INVALID");
+    guard.use(() => Promise.resolve({ error, why: { kind: "runSetting" }, isRefusedByHa: true }));
+
+    await expect(service.restoreFromTrash({ kind: "automation", key: "1800" })).rejects.toBe(error);
+    expect(ha.configs.has("1800")).toBe(false);
+    expect(await service.trash()).toEqual([expect.objectContaining({ key: "1800" })]);
   });
 
   it("puts an entry deleted outside HomeAce Studio into the trash on the next compare", async () => {

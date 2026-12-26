@@ -1,0 +1,33 @@
+# The checks of the tutorial site (site/, docs/features/tutorial-site.md). Its own workflow on purpose:
+# build-images.yml calls checks.yml before every release, and a page that lags behind a renamed button
+# must not hold up an image (owner 2026-12-15: it only reports; docs/setup.md → Releases says when to
+# look at it).
+name: Tutorial site checks
+
+on:
+  push:
+    branches: [main, next]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tutorial-site:
+    name: Tutorial site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # Every <Clip> on a page of site/ has a script in scripts/recordings/ and every script is used;
+      # every italic word on a page is a text of en.ts, so a renamed button shows up here and not on
+      # the public site (scripts/check-site.mjs).
+      - run: node --test scripts/check-site.test.mjs scripts/pages-version.test.mjs
+      - run: node scripts/check-site.mjs

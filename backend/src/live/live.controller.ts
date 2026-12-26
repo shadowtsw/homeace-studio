@@ -14,6 +14,8 @@ export const LIVE_MESSAGE = {
   run: "run",
   /** Values of entities changed: the open entity list and details apply them in place. */
   states: "states",
+  /** What a group counts as in a blueprint may have changed: open blueprint values read it again. */
+  groups: "groups",
   ping: "ping",
 } as const;
 
@@ -32,8 +34,9 @@ export class LiveController {
    * changes in HA, `{ "type": "skipped", "seq": n }` after an event too large to read,
    * `{ "type": "run", "entityId": "automation.x", "seq": n }` after a run of that automation or script
    * started or ended, `{ "type": "states", "states": [...], "isTrimmed": false, "seq": n }` with the
-   * values of entities changed meanwhile (at most every 2 s, only while a stream is open), and a
-   * "ping" event as heartbeat. The browser reconnects on its own.
+   * values of entities changed meanwhile (at most every 2 s, only while a stream is open),
+   * `{ "type": "groups", "seq": n }` after the members of a group or their device classes may have
+   * changed, and a "ping" event as heartbeat. The browser reconnects on its own.
    */
   @Sse("events")
   events(): Observable<MessageEvent> {
@@ -61,10 +64,13 @@ export class LiveController {
         data: { type: LIVE_MESSAGE.states, states: values, isTrimmed, seq: ++this.sequence },
       })),
     );
+    const groups = this.live.groups$.pipe(
+      map((): MessageEvent => ({ data: { type: LIVE_MESSAGE.groups, seq: ++this.sequence } })),
+    );
     const heartbeat = interval(HEARTBEAT_MS).pipe(
       map((): MessageEvent => ({ type: LIVE_MESSAGE.ping, data: "" })),
     );
 
-    return merge(changes, skips, runs, states, heartbeat);
+    return merge(changes, skips, runs, states, groups, heartbeat);
   }
 }

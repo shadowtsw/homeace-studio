@@ -1,3 +1,4 @@
+import { EMPTY } from "rxjs";
 import { BadRequestException, Logger } from "@nestjs/common";
 
 import { HaRestError } from "../ha/ha-rest.service";
@@ -10,6 +11,8 @@ import type { VersionsService } from "src/versions/versions.service";
 /** Versions are not under test here; saving must work without them. */
 const noVersions = {
   recordSaved: () => Promise.resolve(),
+  keepCurrent: () => Promise.resolve(true),
+  writeAsOwn: ({ write }: { write: () => Promise<void> }) => write(),
   recordRename: () => Promise.resolve(),
   prepareDelete: () => Promise.resolve(null),
   markDeleted: () => Promise.resolve(),
@@ -47,8 +50,11 @@ function setup(overrides: Partial<EditorRepository> = {}) {
   });
   const loadRegistryEntries = jest.fn().mockResolvedValue({ "input_button.licht": null });
   const repository: EditorRepository = {
+    storedWritten$: EMPTY,
     loadCatalogSources,
     loadConfig,
+    fillBlueprint: jest.fn().mockResolvedValue({}),
+    reloadFlows: jest.fn().mockResolvedValue(undefined),
     loadStates: jest
       .fn()
       .mockResolvedValue([
@@ -451,6 +457,7 @@ describe("EditorService", () => {
       kind: "automation",
       path: "homeassistant/motion_light.yaml",
       input: STORED_BLUEPRINT.use_blueprint.input,
+      stored: STORED_BLUEPRINT,
     });
   });
 

@@ -79,10 +79,10 @@ watch(
   gap: 9px;
   margin: 2px 2px 12px;
   padding: 10px 10px 10px 11px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--kind-script-soft);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.4;
 }
 
@@ -90,13 +90,13 @@ watch(
   display: block;
   margin-bottom: 1px;
   color: var(--fg);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .ai-hint__icon {
   margin-top: 1px;
   color: var(--kind-script);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .ai-hint__buttons {
@@ -108,7 +108,7 @@ watch(
 .ai-hint__buttons .btn {
   height: 28px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .ai-hint__later {
@@ -124,7 +124,7 @@ watch(
   margin: 0 2px 8px;
   padding: 6px 8px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--muted);
   text-align: left;
@@ -149,7 +149,7 @@ watch(
   border-radius: 999px;
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
 }
 </style>

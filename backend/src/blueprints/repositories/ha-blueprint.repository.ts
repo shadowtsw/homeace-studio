@@ -3,13 +3,19 @@ import { Injectable } from "@nestjs/common";
 import type { BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
 import { HaConnectionService } from "../../ha/ha-connection.service";
 import { HA_COMMAND, HA_FLOW_ANSWER_MAX_BYTES } from "../../ha/ha.constants";
+import { renderAnswerOf } from "../../templates/render-answer";
+import { RENDER_TIMEOUT_S, TEMPLATES_HA_COMMAND } from "../../templates/templates.constants";
 import type {
   BlueprintRef,
   BlueprintRepository,
   HaBlueprintEntry,
+  ListVerdict,
+  NamesOptions,
   SaveBlueprintOptions,
   SubstituteOptions,
+  ValidateOptions,
 } from "./blueprint.repository";
+import { askableNames, namesQuestion, unknownOfAnswer } from "./names-question";
 
 /** `search/related` names the users of a blueprint under its domain. */
 type HaRelated = Partial<Record<BlueprintDomain, string[]>>;
@@ -66,6 +72,31 @@ export class HaBlueprintRepository implements BlueprintRepository {
       payload: { item_type: domain + RELATED_SUFFIX, item_id: path },
     });
     return related[domain] ?? [];
+  }
+
+  validate(options: ValidateOptions): Promise<Record<string, ListVerdict>> {
+    return this.ha.call<Record<string, ListVerdict>>({
+      type: HA_COMMAND.validateConfig,
+      payload: options,
+      maxAnswerBytes: HA_FLOW_ANSWER_MAX_BYTES,
+    });
+  }
+
+  /** @throws Error when HA answers something else than `namesQuestion` asks for. */
+  async unknownNames({ names, variables }: NamesOptions): Promise<string[]> {
+    const asked = askableNames(names);
+    if (asked.length === 0) return [];
+    const event = await this.ha.snapshot<unknown>({
+      type: TEMPLATES_HA_COMMAND.renderTemplate,
+      payload: {
+        template: namesQuestion(asked),
+        variables,
+        report_errors: true,
+        timeout: RENDER_TIMEOUT_S,
+      },
+    });
+    const answer = renderAnswerOf(event);
+    return unknownOfAnswer(asked, "result" in answer ? answer.result : null);
   }
 
   async haVersion(): Promise<string> {

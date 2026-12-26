@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { computed, nextTick, ref } from "vue";
 
 import { CATEGORY_FILTER } from "@/constants/entries";
+import type { EntityOption } from "@/types/editor";
 import type { Entry } from "@/types/entry";
 
 import { useListGroups } from "../useListGroups";
@@ -68,5 +69,39 @@ describe("useListGroups: groups while searching (0.17-Fund 9)", () => {
     await nextTick();
 
     expect(open()).toEqual(["Flur"]);
+  });
+});
+
+describe("useListGroups: the button names the open entity behind “Weitere … anzeigen”", () => {
+  const entity = (index: number) =>
+    ({ entityId: `sensor.s${index}`, name: `Sensor ${index}`, categoryPath: null }) as EntityOption;
+
+  function bigHouse(selected: string | null) {
+    return useListGroups({
+      entries: ref([]),
+      entities: ref(Array.from({ length: 400 }, (_, index) => entity(index))),
+      category: ref<string>(CATEGORY_FILTER.all),
+      selectedEntityId: ref(selected),
+      isSearching: ref(false),
+      search: ref(""),
+    });
+  }
+
+  it("names it while it is hidden, and stops once its page is shown", () => {
+    const list = bigHouse("sensor.s300");
+    const group = list.groups.value[0]!;
+    expect(list.hiddenOpenName(group)).toBe("Sensor 300");
+
+    list.showMoreEntities(group);
+    expect(list.hiddenOpenName(group)).toBe("Sensor 300");
+    list.showMoreEntities(group);
+    expect(list.hiddenOpenName(group)).toBeNull();
+  });
+
+  it("names nothing for a row in the page or without an open entity", () => {
+    const inPage = bigHouse("sensor.s10");
+    expect(inPage.hiddenOpenName(inPage.groups.value[0]!)).toBeNull();
+    const none = bigHouse(null);
+    expect(none.hiddenOpenName(none.groups.value[0]!)).toBeNull();
   });
 });

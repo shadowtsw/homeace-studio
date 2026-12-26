@@ -1,3 +1,5 @@
+import type { FlowSetUpResult } from "../editor/editor.model";
+
 export const ENTRY_KIND = {
   automation: "automation",
   script: "script",
@@ -40,6 +42,11 @@ export type Entry = {
    */
   statePlaces?: string[];
   isDisabled: boolean;
+  /**
+   * Only in the answer to enabling an automation or script (Fund 112): whether HA reloaded and set
+   * it up (`done`) or not (`pending`); see `FlowSetUp`.
+   */
+  flowSetUp?: FlowSetUpResult;
   isHidden: boolean;
   /**
    * False for entities that exist only as state (YAML without unique_id).

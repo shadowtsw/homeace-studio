@@ -1,5 +1,5 @@
 import { MAX_KEPT_RENAMES } from "../versions.constants";
-import type { EntityRename, VersionHistory } from "../versions.model";
+import { versionKeyOf, type EntityRename, type VersionHistory } from "../versions.model";
 import {
   emptyHistory,
   type HistoryKey,
@@ -38,12 +38,12 @@ export class MemoryVersionsRepository implements VersionsRepository {
   }
 
   read(key: HistoryKey): Promise<VersionHistory | null> {
-    const stored = this.histories.get(historyId(key));
+    const stored = this.histories.get(versionKeyOf(key));
     return Promise.resolve(stored ? structuredClone(stored) : null);
   }
 
   update({ ref, change }: UpdateHistoryOptions): Promise<VersionHistory> {
-    const id = historyId(ref);
+    const id = versionKeyOf(ref);
     const stored = this.histories.get(id);
     const changed = change(stored ? structuredClone(stored) : emptyHistory(ref));
     if (!stored) this.makeRoom({ keep: id });
@@ -60,7 +60,7 @@ export class MemoryVersionsRepository implements VersionsRepository {
   }
 
   remove(key: HistoryKey): Promise<void> {
-    this.delete(historyId(key));
+    this.delete(versionKeyOf(key));
     return Promise.resolve();
   }
 
@@ -135,8 +135,4 @@ export class MemoryVersionsRepository implements VersionsRepository {
     this.lastSeen = at;
     return Promise.resolve();
   }
-}
-
-function historyId({ kind, key }: HistoryKey): string {
-  return `${kind}:${key}`;
 }

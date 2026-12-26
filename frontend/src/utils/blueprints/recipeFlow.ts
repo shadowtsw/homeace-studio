@@ -1,5 +1,10 @@
 import { FIELD_KIND, INPUT_TAG } from "@/core/blueprints/import/blueprintFormat";
-import { variablesIn } from "@/core/blueprints/import/formulas";
+import {
+  ingredientSource,
+  joinedSource,
+  resolvedTexts,
+  withResolvedEditors,
+} from "@/utils/blueprints/ingredientWords";
 import {
   isDeviceBesideEntityBlock,
   isPinnedDeviceBlock,
@@ -7,9 +12,16 @@ import {
   type Recipe,
 } from "@/core/blueprints/recipe/recipe";
 import { readThingFilter } from "@/core/blueprints/import/selectors";
-import { inputRef, isInputRef, isRecord, isTemplate, type Raw } from "@/core/blueprints/import/tree";
+import { inputRef, isInputRef, isRecord, type Raw } from "@/core/blueprints/import/tree";
 import type { BlockChip, DisplayBlock, DisplayFlow, StateSource } from "@/types/editor";
+import { mapChips } from "@/utils/flow/quietChips";
 import { toDisplayFlow, type ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
+
+import { formulaChip } from "./formulaInputs";
+import { isMark, MARK, MARK_ALL, MARK_FIND, MARK_WHOLE } from "./inputMarks";
+
+// Where the ingredients stand in a shown flow, named here as well
+export { countBlocks, placesIn, type RecipePlace } from "./recipePlaces";
 
 /**
  * A recipe's flow in the app's own flow view (0.17 scene A2): every place of an ingredient becomes
@@ -18,9 +30,6 @@ import { toDisplayFlow, type ToDisplayFlowOptions } from "@/utils/flow/toDisplay
  * it as marker texts, which are taken back here.
  */
 
-/** Stands for an input while the flow view builds its chips; never shown, never saved. */
-const MARK = "homeace_input.";
-const MARK_FIND = /homeace_input\.([A-Za-z0-9_-]+)/;
 /** A place for own steps, as an item of its list. */
 const SLOT_KEY = "homeace_slot";
 /**
@@ -124,11 +133,6 @@ function unmark(value: unknown, targetKeys: ReadonlySet<string>): unknown {
   return value;
 }
 
-/** A marker standing for an input, the whole text. */
-const MARK_WHOLE = /^homeace_input\.([A-Za-z0-9_-]+)$/;
-/** Every marker in a text (a block's sentence: "Wenn homeace_input.lamp ausgeschaltet ist"). */
-const MARK_ALL = /homeace_input\.([A-Za-z0-9_-]+)/g;
-
 /** The marker of an input, as the flow view gets it (a target that names it, a value). */
 export function markOf(key: string, { isTarget = false } = {}): unknown {
   return isTarget ? { entity_id: MARK + key } : MARK + key;
@@ -149,12 +153,6 @@ export type RecipeFlowOptions = Omit<ToDisplayFlowOptions, "flow"> & {
   /** The value of an ingredient while filling in or changing values (A3, A4), for HA's words. */
   ingredientValue?: (key: string) => unknown;
 };
-
-/** Entity IDs in a value: one, or a list (a selector with `multiple`). */
-function entityIdsIn(value: unknown): string[] {
-  const list = Array.isArray(value) ? value : [value];
-  return list.filter((item): item is string => typeof item === "string" && item.includes("."));
-}
 
 /**
  * Where HA's words for the states of an ingredient are (review finding R36-5: a recipe showed
@@ -186,20 +184,15 @@ function resolvedSource({
   recipe: Recipe;
   ingredientValue?: (key: string) => unknown;
 }): StateSource {
-  const entityIds: string[] = [];
-  const places: string[][] = [...(of.places ?? [])];
-  for (const entityId of of.entityIds) {
+  const parts = of.entityIds.map((entityId): StateSource => {
     const key = MARK_WHOLE.exec(entityId)?.[1];
-    const ingredient = key ? recipe.ingredients.find((item) => item.key === key) : undefined;
-    if (!key || !ingredient) {
-      if (!key) entityIds.push(entityId);
-      continue;
-    }
-    const filledIn = entityIdsIn(ingredientValue?.(key) ?? ingredient.default);
-    if (filledIn.length > 0) entityIds.push(...filledIn);
-    else places.push(...placesOfIngredient(ingredient));
-  }
-  return { ...of, entityIds, places };
+    if (!key) return { entityIds: [entityId] };
+    const ingredient = recipe.ingredients.find((item) => item.key === key);
+    if (!ingredient) return { entityIds: [] };
+    const allowed = placesOfIngredient(ingredient);
+    return ingredientSource({ value: ingredientValue?.(key), ingredient, allowed });
+  });
+  return joinedSource({ of, parts });
 }
 
 /** The recipe's flow as blocks: ingredient chips (`input`), formulas (`formula`), slots (`slot`). */
@@ -219,17 +212,14 @@ export function recipeDisplayFlow({
     for (const bridge of item.bridges ?? []) byVariable.set(bridge.variable, item.key);
   }
 
-  // HA's words for states and attributes look where an ingredient's entity would have them
+  // HA's words, and the value windows with them, look where an ingredient's entity would have them
   const resolve = (of: StateSource): StateSource => resolvedSource({ of, recipe, ingredientValue });
-  const { stateText, attributeText } = options;
-  const display = toDisplayFlow({
+  const shown = toDisplayFlow({
     ...options,
-    ...(stateText && {
-      stateText: ({ state, of }) => stateText({ state, of: of && resolve(of) }),
-    }),
-    ...(attributeText && {
-      attributeText: ({ attribute, of }) => attributeText({ attribute, of: resolve(of) }),
-    }),
+    ...resolvedTexts({ texts: options, resolve }),
+    placeDefaults: recipe.ingredients.map(({ name, default: value }) => ({ name, value })),
+    // An ingredient in a part of a value gets a chip of its own beside the rest (Fund 91)
+    isPlace: isMark,
     flow: {
       entityId: "",
       kind: recipe.domain,
@@ -240,19 +230,30 @@ export function recipeDisplayFlow({
       isEditable: false,
     },
   });
+  const display = withResolvedEditors({ flow: shown, resolve });
 
   // A sentence names a place the way its chip does: the value, else the ingredient's name
   const sentence = (text: string): string =>
     text.replace(MARK_ALL, (marker, key: string) => placeText?.(key) ?? names[key] ?? key);
 
   const chip = (item: BlockChip): BlockChip => {
+    if (item.isSentence) return sentenceChip(item);
     const found = MARK_FIND.exec([item.text, ...(item.items ?? [])].join(" "));
     if (found) {
       const key = found[1] ?? "";
       return { ...item, text: names[key] ?? key, items: undefined, input: key };
     }
-    const formula = formulaInputs({ text: item.text, byVariable });
-    return formula.length > 0 ? { ...item, formula } : item;
+    return formulaChip({ chip: item, byVariable, names });
+  };
+  // "Ausgelöst durch" (0.17.0, G2): the places in the triggers' sentences by their names; an ID an
+  // ingredient gives (`id: !input …`) is that ingredient's place, not one no trigger has
+  const sentenceChip = (item: BlockChip): BlockChip => {
+    const key = item.isMissing ? MARK_FIND.exec(item.text)?.[1] : undefined;
+    // An ingredient among the IDs decides them where the blueprint is used: the chip is only read
+    const isGiven = MARK_FIND.test(JSON.stringify(item.edit?.value ?? ""));
+    if (key === undefined)
+      return { ...item, text: sentence(item.text), ...(isGiven && { edit: undefined }) };
+    return { ...item, text: names[key] ?? key, isMissing: false, isSentence: false, input: key };
   };
 
   const block = (item: DisplayBlock): DisplayBlock => {
@@ -276,8 +277,7 @@ export function recipeDisplayFlow({
       title: sentence(item.title),
       // "Technische Details" of a read-only block show the blueprint's own form (`!input`)
       raw: unmark(item.raw, targetKeys),
-      chips: item.chips.map(chip),
-      defaults: item.defaults.map(chip),
+      ...mapChips(item, chip),
       branches: item.branches.map((branch) => ({
         ...branch,
         label: sentence(branch.label),
@@ -321,48 +321,4 @@ function slotOf(raw: unknown): string | null {
   if (!isRecord(raw)) return null;
   const key = raw[SLOT_KEY];
   return typeof key === "string" ? key : null;
-}
-
-/** The ingredients a formula reads through their variables, in order. */
-function formulaInputs({
-  text,
-  byVariable,
-}: {
-  text: string;
-  byVariable: ReadonlyMap<string, string>;
-}): string[] {
-  if (!isTemplate(text)) return [];
-  const keys = variablesIn(text)
-    .map((name) => byVariable.get(name))
-    .filter((key): key is string => key !== undefined);
-  return [...new Set(keys)];
-}
-
-/** Every place of an ingredient in a flow, in the order the view shows them (blocks and chips). */
-export type RecipePlace = { key: string; blockId: string; isLane?: true };
-
-/** The places of the ingredients, top to bottom: chips, formulas and slots. */
-export function placesIn(flow: DisplayFlow): RecipePlace[] {
-  const places: RecipePlace[] = [];
-  const visit = (block: DisplayBlock): void => {
-    if (block.slot) places.push({ key: block.slot, blockId: block.id, isLane: true });
-    for (const item of [...block.chips, ...block.defaults]) {
-      if (item.input) places.push({ key: item.input, blockId: block.id });
-      for (const key of item.formula ?? []) places.push({ key, blockId: block.id });
-    }
-    for (const branch of block.branches) branch.blocks.forEach(visit);
-  };
-  [...flow.triggers, ...flow.conditions, ...flow.actions].forEach(visit);
-  return places;
-}
-
-/** How many steps a flow shows, branches included (for "Ablauf · 12 Schritte"). */
-export function countBlocks(flow: DisplayFlow): number {
-  const count = (blocks: DisplayBlock[]): number =>
-    blocks.reduce(
-      (sum, block) =>
-        sum + 1 + block.branches.reduce((inner, branch) => inner + count(branch.blocks), 0),
-      0,
-    );
-  return count(flow.triggers) + count(flow.conditions) + count(flow.actions);
 }

@@ -12,6 +12,9 @@ export const CATALOG_RU: Catalog = {
   INTERNAL_ERROR: "Произошла непредвиденная ошибка.",
   HA_TIMEOUT:
     "Home Assistant не ответил вовремя. Перезагрузите, чтобы увидеть, получилось ли всё же.",
+  HA_UNREACHABLE: "Home Assistant был ненадолго недоступен. Попробуйте ещё раз.",
+  HA_UNREACHABLE_SAVING:
+    "Home Assistant был ненадолго недоступен. Возможно, часть уже сохранена. Сохраните ещё раз.",
   HA_ANSWER_TOO_LARGE:
     "Ответ Home Assistant слишком большой (больше {maxMb} МБ), поэтому HomeAce не открывает эту логику. Измените её прямо в Home Assistant.",
   HA_ANSWER_TOO_LARGE_GENERAL:
@@ -50,6 +53,8 @@ export const CATALOG_RU: Catalog = {
     "В Home Assistant своё пространство возможно только со своим названием. Дайте записи название или задайте пространство у устройства в Home Assistant. Остальное сохранено.",
   ENTRY_UPDATE_REFUSED: "Home Assistant не принял это: {reason}",
   ENTITY_NOT_FOUND: "В Home Assistant нет объекта {entityId}.",
+  ENTITY_ID_MALFORMED:
+    "В адресе нет ID объекта, который может быть в Home Assistant: только строчные латинские буквы, цифры и _ с одной точкой, не больше 255 символов.",
   ENTITY_ENABLE_BLOCKED_DEVICE:
     "Устройство отключено. Пока оно выключено, объект тоже остаётся выключенным; сначала включите устройство в Home Assistant.",
   ENTITY_ENABLE_BLOCKED_INTEGRATION:
@@ -69,8 +74,11 @@ export const CATALOG_RU: Catalog = {
     "{entityId} задан в YAML без unique_id, поэтому его нельзя поместить в категорию.",
   ENTRY_MOVED: "Перемещено.",
   ENTRY_UPDATED: "Сохранено.",
+  ENTRY_NAMES_ALIGNED: "Имена в файлах выровнены.",
   ENTRY_ACTION_DONE: "Готово.",
   ENTRY_ACTION_UNSUPPORTED: "«{action}» не работает для {entityId}.",
+  ENTRY_ALREADY_RUNNING: "«{name}» уже выполняется, ещё раз запустить не удалось.",
+  ENTRY_NOT_STARTED: "«{name}» запустить не удалось. Причина указана в журнале Home Assistant.",
   ENTRY_EXTRAS_SAVED: "Сохранено.",
 
   CATEGORY_PATH_INVALID:
@@ -93,6 +101,7 @@ export const CATALOG_RU: Catalog = {
   LABEL_DELETED: "Метка удалена.",
   LABEL_NAME_TAKEN: "Метка «{name}» уже существует.",
   LABEL_NOT_FOUND: "В Home Assistant нет (больше) такой метки.",
+  TOO_MANY_LABELS: "Не более {max} меток за раз. Ничего не применено.",
 
   FOLDER_CREATED: "Папка создана.",
   FOLDER_DELETED: "Папка удалена.",
@@ -143,12 +152,18 @@ export const CATALOG_RU: Catalog = {
     "{entityId} нельзя изменить здесь: сцены нет в scenes.yaml (например, она из пакета).",
   SCENE_PREVIEW_SHOWN: "Устройства сейчас показывают сцену.",
   SCENE_RESTORED: "Устройства вернулись в прежнее состояние.",
+  SCENE_TOO_MANY_DEVICES:
+    "В HomeAce Studio сцена может содержать не больше {max} устройств. Большие сцены редактируйте в Home Assistant.",
+  SCENE_VALUES_INVALID:
+    "В сцене есть устройства или значения, которые Home Assistant не может принять. Ничего не применено.",
   HELPER_DELETED: "Вспомогательный элемент удалён.",
   FLOW_UNSUPPORTED: "У {entityId} нет логики. Она есть только у автоматизаций и скриптов.",
   FLOW_SAVED: "Логика сохранена в Home Assistant.",
   FLOW_CHANGED_IN_HA:
     "{entityId} тем временем изменили в Home Assistant. Ничего не сохранено; повторное сохранение перезапишет это.",
   FLOW_GONE: "{entityId} больше нет в Home Assistant.",
+  FLOW_DISABLED_ELSEWHERE:
+    "{entityId} отключён в Home Assistant и находится не в automations.yaml или scripts.yaml. HomeAce сможет прочитать его только после включения.",
   FLOW_NOT_EDITABLE:
     "{entityId} нельзя изменить или удалить здесь. Home Assistant хранит его не в automations.yaml или scripts.yaml (например, он из пакета или чертежа).",
   NUMBER_NOT_EXACT:
@@ -221,6 +236,9 @@ export const CATALOG_RU: Catalog = {
   BLUEPRINT_NOT_USED: "«{entityId}» сделан не из blueprint.",
   BLUEPRINT_VALUES_SAVED: "Значения сохранены.",
   BLUEPRINT_VERSION_INVALID: "Нельзя перейти на версию {number}.",
+  BLUEPRINT_VERSIONS_BROKEN:
+    "Файл версий этого Blueprint повреждён ({file}). Blueprint и его автоматизации продолжают работать; сохранить или удалить его можно будет только после того, как ты начнёшь историю версий заново на вкладке «Версии».",
+  BLUEPRINT_VERSIONS_RESTARTED: "История версий начата заново. Повреждённый файл сохранён рядом.",
   BLUEPRINT_VERSION_SAVED: "Новая версия сохранена.",
   BLUEPRINT_MOVED: "Переключено.",
   BLUEPRINT_ADOPTED: "Переключено.",
@@ -231,6 +249,46 @@ export const CATALOG_RU: Catalog = {
     "«{entityId}» нельзя перевести на этот blueprint: это можно только для автоматизации, из которой он сделан.",
   BLUEPRINT_VERSIONS_DROP_CHANGED:
     "При сохранении теперь удалились бы другие версии, чем было объявлено ({numbers}). Ничего не сохранено; посмотри ещё раз и сохрани.",
+  BLUEPRINT_GOES_ALONG_MISSING:
+    "«{entityId}» теперь работает на этом blueprint, и с новой версией у неё не было бы значения для {names}, так что она бы остановилась. Ничего не сохранено; посмотри ещё раз и сохрани.",
+  BLUEPRINT_OUTSIDE_UNREADABLE:
+    "Файл этого blueprint изменили вне HomeAce так, что его нельзя прочитать. Ничего не сохранено; посмотри ещё раз: сохранение перезапишет его.",
+  BLUEPRINT_ON_OTHER_VERSION:
+    "«{entityId}» теперь работает на другой версии этого blueprint, например после сохранения в другом окне. Ничего не сохранено; посмотри ещё раз и сохрани.",
+  BLUEPRINT_UNFINISHED:
+    "Шаг в ходе выполнения ещё не заполнен ({step}). С ним Home Assistant не загрузит ни одной автоматизации. Ничего не сохранено.",
+  BLUEPRINT_VERSION_UNFINISHED:
+    "В blueprint «{name}» ещё не заполнен один шаг ({step}). До тех пор Home Assistant ничего из него не загружает. Заполни шаг в blueprint и сохрани его.",
+  BLUEPRINT_FOREIGN_UNFINISHED:
+    "В проекте «{name}» ещё не заполнен один шаг ({step}). До тех пор Home Assistant ничего из него не загружает. Он получен извне, и в HomeAce его не изменить: возьми готовую версию там, откуда он взят, и замени ею прежнюю («Получить проект»).",
+  BLUEPRINT_VALUE_FIXED_ONLY:
+    "Для «{name}» здесь нужно постоянное значение: его читает триггер blueprint, а там Home Assistant не вычисляет ни вспомогательные элементы, ни формулы. Ничего не сохранено.",
+  BLUEPRINT_RUN_MAX_INVALID:
+    "«{name}» задаёт максимальное число запусков {value}. Home Assistant требует целое число от 2 и так это не выполняет. Ничего не сохранено.",
+  BLUEPRINT_RUN_MODE_INVALID:
+    "«{name}» задаёт режим «{value}». Home Assistant знает только single, restart, queued и parallel и так это не выполняет. Ничего не сохранено.",
+  BLUEPRINT_RUN_MAX_EXCEEDED_INVALID:
+    "«{name}» задаёт сообщение при слишком многих запусках (max_exceeded) «{value}». Home Assistant знает только silent, critical, fatal, error, warning, warn, info, debug и notset и так это не выполняет. Ничего не сохранено.",
+  BLUEPRINT_TRACE_INVALID:
+    "«{name}» даёт «{value}» для сохраняемых запусков (trace). Home Assistant принимает там только stored_traces, целое число от 0, и так это не выполняет. Ничего не сохранено.",
+  BLUEPRINT_INITIAL_STATE_INVALID:
+    "«{name}» задаёт состояние при запуске Home Assistant (initial_state) «{value}». Home Assistant требует вкл. или выкл. (true/false, on/off, yes/no, 1/0) и так это не выполняет. Ничего не сохранено.",
+  BLUEPRINT_ICON_INVALID:
+    "«{name}» задаёт значок (icon) «{value}». Home Assistant требует вид префикс:имя без пробелов, например mdi:home, и так это не выполняет. Ничего не сохранено.",
+  BLUEPRINT_FIELDS_INVALID:
+    "«{name}» даёт «{value}» в полях скрипта (fields). Home Assistant принимает для каждого поля только name, description, example, default, advanced, required и selector ровно одного вида и так это не выполняет. Ничего не сохранено.",
+  BLUEPRINT_TRIGGER_NAME_UNKNOWN:
+    "Триггер читает «{name}» ({step}). В момент срабатывания Home Assistant этого не знает, поэтому ни одна автоматизация из этого blueprint не запустится. Ничего не сохранено.",
+  BLUEPRINT_REPLACE_STILL:
+    "С новой версией {entityId} остановится, а диалог этого не назвал. Ничего не заменено. Открой «Заменить текущий …» ещё раз, тогда он это покажет.",
+  BLUEPRINT_NOT_CHECKED:
+    "Home Assistant не ответил, поэтому не удалось проверить, работают ли автоматизации с новой версией. Ничего не сохранено; попробуй ещё раз чуть позже.",
+  BLUEPRINT_GOES_ALONG_REFUSED:
+    "С новой версией «{entityId}» остановится. Home Assistant отклоняет её: {reason}. Ничего не сохранено; посмотри ещё раз и сохрани.",
+  BLUEPRINT_CANNOT_STAY:
+    "«{entityId}» не может остаться на прежней версии. Home Assistant отклоняет её там: {reason}. Ничего не сохранено; посмотри ещё раз и сохрани.",
+  BLUEPRINT_SWITCH_REFUSED:
+    "Home Assistant не принимает «{entityId}» на копии прежней версии: {reason}. Новая версия не сохранена, всё работает как раньше.",
   HELPER_NOT_DELETABLE:
     "{entityId} здесь удалить нельзя. Вспомогательные элементы-шаблоны и группы пока удаляйте в Home Assistant.",
 };

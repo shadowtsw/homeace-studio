@@ -15,10 +15,14 @@ import type { EntityOption } from "@/types/editor";
 
 import { ENTITY_MOVE_PACKET, useEntityBulkMove } from "../useEntityBulkMove";
 
-vi.mock("@/services/editorService", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/services/editorService")>()),
-  moveEntitiesToFolder: vi.fn<typeof moveEntitiesToFolder>(),
-}));
+vi.mock("@/services/editorService", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/services/editorService")>();
+
+  return {
+    ...actual,
+    moveEntitiesToFolder: vi.fn<typeof moveEntitiesToFolder>(),
+  };
+});
 
 const moveMock = vi.mocked(moveEntitiesToFolder);
 

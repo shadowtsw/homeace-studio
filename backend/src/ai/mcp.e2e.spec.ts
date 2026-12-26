@@ -9,7 +9,12 @@ import { DemoHaConnectionService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
 import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
 import { EntriesService } from "../entries/entries.service";
+import { flowSetUpStub } from "../editor/flow-set-up.stub";
+import { nameInFileStub } from "../entries/names/name-in-file.stub";
+import { FlowWriteGate } from "../editor/flow-write-gate";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
+import { FlowRunsService } from "../entries/runs/flow-runs.service";
+import { HaFlowRunRepository } from "../entries/runs/ha-flow-run.repository";
 import { LiveService } from "../live/live.service";
 import { AI_PLAN_STATUS } from "./ai-plan.model";
 import { AiPlansService } from "./ai-plans.service";
@@ -23,7 +28,15 @@ async function setup() {
   const ha = new DemoHaConnectionService(new FakeHa(createDemoHome()));
   const overlay = new MemoryOverlayRepository({});
   const categories = new CategoriesService(new HaCategoriesRepository(ha), overlay);
-  const entries = new EntriesService(new HaEntriesRepository(ha), overlay, categories);
+  const entries = new EntriesService(
+    new HaEntriesRepository(ha),
+    overlay,
+    categories,
+    new FlowRunsService(new HaFlowRunRepository(ha)),
+    nameInFileStub(),
+    new FlowWriteGate(),
+    flowSetUpStub(),
+  );
   const live = new LiveService(ha);
   const plans = new AiPlansService(overlay, entries, categories, live);
   const access = new McpAccessService(overlay, { ...DEMO_ENDPOINT }, 0, false);

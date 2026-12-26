@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { computed } from "vue";
 import { createI18n } from "vue-i18n";
 
+import { FLOW_EVENT_LINES } from "@/composables/flow/flowEditing";
 import de from "@/locales/de";
 import { fetchEventValues } from "@/services/editorService";
 import { useEditorStore } from "@/stores/editorStore";
@@ -15,12 +16,15 @@ import type { ChipEdit, EntityOption, ValueEditor } from "@/types/editor";
 import type { LiveState } from "@/utils/live/liveStates";
 
 import ChipEditorPopover from "../ChipEditorPopover.vue";
-import { FLOW_EVENT_LINES } from "../flowEditing";
 
-vi.mock("@/services/editorService", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  fetchEventValues: vi.fn<() => Promise<unknown>>(),
-}));
+vi.mock("@/services/editorService", async (importOriginal) => {
+  const actual = await importOriginal<object>();
+
+  return {
+    ...actual,
+    fetchEventValues: vi.fn<() => Promise<unknown>>(),
+  };
+});
 
 // jsdom lays nothing out, so it watches neither sizes nor media
 window.ResizeObserver = class {

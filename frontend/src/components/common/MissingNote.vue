@@ -30,7 +30,7 @@ const { t } = useI18n();
   gap: 6px;
   margin: 0 auto 0 0;
   color: var(--warn);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
 }
 </style>

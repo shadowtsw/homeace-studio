@@ -42,52 +42,37 @@
       @keydown.enter.stop
       @keydown.space.stop
     />
-    <span class="entity-list-row__icon">
-      <span class="mdi" :class="DOMAIN_ICON[entity.domain] ?? FALLBACK_DOMAIN_ICON" />
-    </span>
-    <span class="entity-list-row__main">
-      <span class="entity-list-row__name">
-        <span class="entity-list-row__name-text">{{ entity.shortName }}</span>
-        <span v-if="entity.isDisabled" class="entity-list-row__badge">
-          {{ t("entityRow.disabled") }}
-        </span>
-        <!-- Pale like every row that cannot join; the sign says why this one (0.16.3, Dummy 83) -->
-        <span v-else-if="isMember" class="entity-list-row__badge">
-          {{ t("entityRow.member") }}
-        </span>
+    <ThingFace
+      kind="entity"
+      block="entity-list-row"
+      :fallback="DOMAIN_ICON[entity.domain] ?? FALLBACK_DOMAIN_ICON"
+      :state="entity.isDisabled ? undefined : stateText"
+      is-state-dropped-on-phone
+    >
+      <template #name>
+        <EntityListRowName :entity="entity" :is-favorite="isFavorite" :is-member="isMember" />
+      </template>
+      <template #sub>
+        <!-- After a click on the locked tick box: why, in place of the second line (Fund 19) -->
         <span
-          v-if="entity.isHidden"
-          class="mdi mdi-eye-off-outline entity-list-row__mark"
-          :title="t('entityRow.hidden')"
-          :aria-label="t('entityRow.hidden')"
-        />
-        <span
-          v-if="isFavorite"
-          class="mdi mdi-star entity-list-row__star"
-          :title="t('entityRow.favorite')"
-          :aria-label="t('entityRow.favorite')"
-        />
-      </span>
-      <!-- After a click on the locked tick box: why, in place of the second line (Fund 19) -->
-      <span
-        v-if="checkBlocked.shown.value"
-        class="entity-list-row__sub entity-list-row__why"
-        role="alert"
-        data-blocked-reason
-      >
-        {{ checkBlocked.shown.value }}
-      </span>
-      <span v-else-if="isTechnicalDetailsVisible" class="entity-list-row__sub mono">
-        {{ entity.entityId }}
-      </span>
-      <span v-else class="entity-list-row__sub">{{ subtitle }}</span>
-    </span>
-    <span v-if="!entity.isDisabled" class="entity-list-row__state">{{ stateText }}</span>
+          v-if="checkBlocked.shown.value"
+          class="entity-list-row__why"
+          role="alert"
+          data-blocked-reason
+        >
+          {{ checkBlocked.shown.value }}
+        </span>
+        <span v-else-if="isTechnicalDetailsVisible || isDoubleName" class="mono">
+          {{ entity.entityId }}
+        </span>
+        <span v-else>{{ subtitle }}</span>
+      </template>
+    </ThingFace>
     <span v-if="movingHint" class="busy-spin entity-list-row__moving" role="status" />
     <RowMenuButton :ctx-key="ctxKey" :name="entity.shortName" />
     <span
       v-if="!entity.isDisabled"
-      class="mdi mdi-drag-vertical entity-list-row__grip"
+      class="mdi mdi-drag-vertical row-grip entity-list-row__grip"
       aria-hidden="true"
     />
   </div>
@@ -97,6 +82,7 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import ThingFace from "@/components/common/ThingFace.vue";
 import RowMenuButton from "@/components/common/RowMenuButton.vue";
 import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
 import type { EntityOption } from "@/types/editor";
@@ -109,9 +95,13 @@ import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { useStudioStore } from "@/stores/studioStore";
 import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
 
+import EntityListRowName from "./EntityListRowName.vue";
+
 const props = defineProps<{
   entity: EntityOption;
   isTechnicalDetailsVisible: boolean;
+  /** Another active entity has the same full name: the ID stands in the second line (0.17.3). */
+  isDoubleName: boolean;
   /** In the area view the area is the list itself, so the row leaves it out. */
   isAreaShown: boolean;
   isChecked: boolean;
@@ -153,6 +143,7 @@ function check(event: MouseEvent): void {
  * drag that ends without a drop (or back on the row), so the closed hand would stay.
  */
 const isPressed = ref(false);
+const release = (): void => void (isPressed.value = false);
 
 const subtitle = computed(() =>
   [props.entity.deviceName, props.isAreaShown ? props.entity.areaName : null]
@@ -202,10 +193,6 @@ function press(event: PointerEvent): void {
     };
   });
 }
-
-function release(): void {
-  isPressed.value = false;
-}
 </script>
 
 <style scoped>
@@ -225,7 +212,8 @@ function release(): void {
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 6px 10px 6px 12px;
+  margin-top: 2px;
+  padding: 5px 10px 5px 12px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: none;
@@ -261,12 +249,10 @@ function release(): void {
   cursor: pointer;
 }
 
-.entity-list-row--disabled .entity-list-row__name-text,
-.entity-list-row--disabled .entity-list-row__icon,
+.entity-list-row--disabled :deep(.entity-list-row__icon),
 /* Cannot join the open group: pale like disabled, but still opened and dragged (the sign says why) */
-.entity-list-row--misfit .entity-list-row__name-text,
-.entity-list-row--misfit .entity-list-row__icon,
-.entity-list-row--misfit .entity-list-row__state {
+.entity-list-row--misfit :deep(.entity-list-row__icon),
+.entity-list-row--misfit :deep(.entity-list-row__state) {
   color: var(--faint);
 }
 
@@ -277,112 +263,15 @@ function release(): void {
 }
 
 /* The reason is read whole: it wraps instead of ending in an ellipsis */
-.entity-list-row__sub.entity-list-row__why {
+.entity-list-row__why {
   color: var(--warn);
   font-weight: 600;
   white-space: normal;
 }
 
-.entity-list-row__badge {
-  flex: none;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: var(--sunken);
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.entity-list-row__mark {
-  flex: none;
-  color: var(--faint);
-  font-size: 13px;
-}
-
-.entity-list-row__star {
-  flex: none;
-  color: var(--kind-automation);
-  font-size: 13px;
-}
-
-.entity-list-row__icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--sunken);
-  color: var(--muted);
-  font-size: 16px;
-}
-
-.entity-list-row__main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-/* Only the name shortens; the marks after it stay visible. */
-.entity-list-row__name {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  font-size: 13.5px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.entity-list-row__name-text {
-  overflow: hidden;
-  min-width: 0;
-  text-overflow: ellipsis;
-}
-
-.entity-list-row__sub {
-  overflow: hidden;
-  color: var(--faint);
-  font-size: 12px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.entity-list-row__state {
-  flex: none;
-  max-width: 35%;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 12px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.entity-list-row__grip {
-  color: var(--faint);
-  opacity: 0;
-  transition: opacity 0.12s;
-}
-
-.entity-list-row:hover .entity-list-row__grip {
-  opacity: 1;
-}
-
-/* Phones: the state gives way to the name */
-@media (max-width: 820px) {
-  .entity-list-row__state {
-    display: none;
-  }
-}
-
 @media (hover: none) {
   .entity-list-row {
     cursor: pointer;
-  }
-
-  .entity-list-row__grip {
-    display: none;
   }
 }
 

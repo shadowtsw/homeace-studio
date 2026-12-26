@@ -9,10 +9,14 @@ vi.mock("@/services/blueprintsService", () => ({
   checkBlueprintText: vi.fn<() => Promise<ImportPreview>>(),
   importBlueprint: vi.fn<() => Promise<null>>(),
 }));
-vi.mock("@/utils/blueprints/fetchBlueprint", async (original) => ({
-  ...(await original<typeof import("@/utils/blueprints/fetchBlueprint")>()),
-  fetchBlueprintText: vi.fn<() => Promise<FetchResult>>(),
-}));
+vi.mock("@/utils/blueprints/fetchBlueprint", async (original) => {
+  const actual = await original<typeof import("@/utils/blueprints/fetchBlueprint")>();
+
+  return {
+    ...actual,
+    fetchBlueprintText: vi.fn<() => Promise<FetchResult>>(),
+  };
+});
 
 const LINK = "https://example.com/old.yaml";
 

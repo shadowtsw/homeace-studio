@@ -16,12 +16,16 @@ import { useToastStore } from "@/stores/toastStore";
 /** The real service module, for the types of its mocks. */
 type Service = typeof import("@/services/blueprintsService");
 
-vi.mock("@/services/blueprintsService", async (original) => ({
-  ...(await original<Service>()),
-  deleteBlueprint: vi.fn<Service["deleteBlueprint"]>(),
-  fetchBlueprints: vi.fn<Service["fetchBlueprints"]>(),
-  fetchBlueprint: vi.fn<Service["fetchBlueprint"]>(),
-}));
+vi.mock("@/services/blueprintsService", async (original) => {
+  const actual = await original<Service>();
+
+  return {
+    ...actual,
+    deleteBlueprint: vi.fn<Service["deleteBlueprint"]>(),
+    fetchBlueprints: vi.fn<Service["fetchBlueprints"]>(),
+    fetchBlueprint: vi.fn<Service["fetchBlueprint"]>(),
+  };
+});
 vi.mock("@/stores/checkupStore", () => ({
   useCheckupStore: () => ({ load: () => Promise.resolve() }),
 }));
@@ -67,6 +71,19 @@ describe("blueprintDeleteStore (R36-12)", () => {
     expect(remover.whyNot(row({ domain: "script", users: ["script.a"] }))).toBe(
       "Wird von 1 Skript benutzt",
     );
+  });
+
+  it("names automations standing still on a missing older version, before the click (finding 18)", () => {
+    const remover = useBlueprintDeleteStore();
+    const gone = { path: "homeace/bad_v1.yaml", isMissing: true, copyOf: "homeace/bad.yaml" };
+    useBlueprintsStore().allRows = [
+      row(),
+      row({ ...gone, users: ["automation.a", "automation.b"] }),
+      row({ ...gone, domain: "script", users: ["script.a"] }),
+    ];
+
+    expect(remover.whyNot(row())).toBe("Wird noch von 2 stillstehenden Automationen gebraucht");
+    expect(remover.whyNot(row({ path: "homeace/other.yaml" }))).toBeNull();
   });
 
   it("speaks Russian with its third plural form", () => {

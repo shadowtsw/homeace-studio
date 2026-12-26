@@ -3,6 +3,7 @@ import { debounceTime, groupBy, merge, mergeMap, Observable, share, Subject } fr
 
 import { HaConnectionService } from "../ha/ha-connection.service";
 import {
+  changesGroupClasses,
   isRelevantChange,
   LIVE_EVENT_TYPES,
   liveStateOf,
@@ -40,6 +41,8 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
   /** Automations and scripts whose run started or ended. */
   private readonly runs = new Subject<string>();
   private readonly states = new Subject<LiveStates>();
+  /** Events that can change what a group counts as in a blueprint (`changesGroupClasses`). */
+  private readonly groupChanges = new Subject<void>();
   /**
    * The newest value per entity since the last batch, in the order they changed last (a changed
    * one moves to the end). Held only while a browser listens; at most one entry per entity.
@@ -74,6 +77,17 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
   readonly runs$: Observable<string> = this.runs.pipe(
     groupBy((entityId) => entityId),
     mergeMap((runsOfOne) => runsOfOne.pipe(debounceTime(LIVE_DEBOUNCE_MS))),
+    share(),
+  );
+
+  /**
+   * Fires once after a burst of events that can change what a group counts as in a blueprint (its
+   * members, their device classes). Its own narrow signal, like a run: such an event is often no
+   * relevant change (a group of sensors is no shown domain), and only a browser with blueprint
+   * values open reads the entity list again for it.
+   */
+  readonly groups$: Observable<void> = this.groupChanges.pipe(
+    debounceTime(LIVE_DEBOUNCE_MS),
     share(),
   );
 
@@ -138,6 +152,7 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
           if (isRelevantChange(event)) this.changes.next();
           const runEntity = runEntityOf(event);
           if (runEntity) this.runs.next(runEntity);
+          if (changesGroupClasses(event)) this.groupChanges.next();
           const state = liveStateOf(event);
           if (state) this.collectState(state);
         },

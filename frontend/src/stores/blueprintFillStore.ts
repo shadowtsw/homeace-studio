@@ -5,7 +5,7 @@ import { CATEGORY_FILTER } from "@/constants/entries";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import type { HomeFacts } from "@/core/blueprints/form/formModel";
 import { prefillForArea } from "@/core/blueprints/form/prefill";
-import { hiddenIngredients, INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe/recipe";
+import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import {
   createBlueprintFlow,
   fetchDevices,
@@ -14,17 +14,18 @@ import {
   type DeviceOption,
 } from "@/services/blueprintsService";
 import { useYamlTexts, type YamlText } from "@/composables/blueprints/useYamlTexts";
+import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { scopeOf, slotSectionOf } from "@/utils/blueprints/fillCandidates";
-import { isEmptyValue, type Raw } from "@/core/blueprints/import/tree";
-import { withoutEmptyValues } from "@/core/blueprints/import/visibility";
-import { homeFactsOf, isPickable } from "@/utils/blueprints/fillValues";
+import type { Raw } from "@/core/blueprints/import/tree";
+import { withoutEmptyValues } from "@/core/blueprints/import/selectors";
+import { firstOpenKey, homeFactsOf, isPickable } from "@/utils/blueprints/fillValues";
 import { helperUseOf } from "@/utils/blueprints/helperValues";
+import { createSlotEnds } from "@/utils/blueprints/slotEnds";
 
 export type { YamlText };
-/** Puts an entity at the end of a place for own steps, its menu at `anchor` or the lane's "+". */
-export type SlotAppend = (entityId: string, anchor?: HTMLElement) => void;
+export type { SlotAppend } from "@/utils/blueprints/slotEnds";
 
 /** A new automation or script from a blueprint while it is filled in (0.17 scene A3). */
 export type BlueprintFill = {
@@ -69,6 +70,9 @@ export type FillSession = {
  */
 export const useBlueprintFillStore = defineStore("blueprintFill", () => {
   const lookups = useLookupsStore();
+  const busy = useBusyStore();
+  /** "Verwenden" is still reading what the form needs; its button waits. */
+  const isStarting = computed(() => busy.isBusy(BUSY_KEY.fillStart));
 
   const fill = ref<BlueprintFill | null>(null);
   const devices = ref<DeviceOption[]>([]);
@@ -99,7 +103,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
       current.icon,
       current.categoryPath,
       current.areaId,
-      withoutEmptyValues(current.values),
+      withoutEmptyValues({ values: current.values, inputs: current.recipe.ingredients }),
     ]);
 
   /** Something was typed or picked since it opened. */
@@ -131,16 +135,11 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
     areaId: string | null;
   }): Promise<void> {
     navigationBefore.value = null;
-    await loadDevices();
+    await busy.track(BUSY_KEY.fillStart, () =>
+      Promise.all([loadDevices(), lookups.catchUpGroups()]),
+    );
     const prefill = prefillForArea({ ingredients: recipe.ingredients, home: home.value, areaId });
     const folderName = categoryPath?.split("/").pop() ?? "";
-    const hidden = hiddenIngredients({ recipe, values: prefill.values });
-    const firstOpen = recipe.ingredients.find(
-      (item) =>
-        item.role === INGREDIENT_ROLE.required &&
-        !hidden.has(item.key) &&
-        isEmptyValue(prefill.values[item.key] ?? null),
-    );
 
     fill.value = {
       target,
@@ -154,7 +153,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
       isOn: true,
       values: prefill.values,
       suggested: prefill.suggested,
-      marked: firstOpen?.key ?? null,
+      marked: firstOpenKey({ recipe, values: prefill.values }),
     };
     forgetYamlTexts();
     opened = snapshot(fill.value);
@@ -255,7 +254,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
         categoryPath: categoryPath === "" ? null : categoryPath,
         areaId: current.areaId,
         labelIds: [...current.labelIds],
-        values: withoutEmptyValues(current.values),
+        values: withoutEmptyValues({ values: current.values, inputs: current.recipe.ingredients }),
         isOn: current.isOn,
       });
       navigationBefore.value = null;
@@ -267,15 +266,11 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
 
   const session = computed<FillSession | null>(() => {
     const current = fill.value;
-    if (!current) return entrySession.value;
-    return {
-      recipe: current.recipe,
-      values: current.values,
-      marked: current.marked,
-      setValue,
-      mark,
-      isEntry: false,
-    };
+    // An entry's recipe is gone while "Wert eintragen …" reads another version; its view takes the
+    // session back only after the page was drawn once more (0.17.2)
+    if (!current) return entrySession.value?.recipe ? entrySession.value : null;
+    const { recipe, values, marked } = current;
+    return { recipe, values, marked, setValue, mark, isEntry: false };
   });
 
   /**
@@ -284,7 +279,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
    */
   const isListShown = computed(() => {
     if (fill.value) return true;
-    const current = entrySession.value;
+    const current = session.value;
     const marked = current?.recipe.ingredients.find((item) => item.key === current.marked);
     if (!current || !marked) return false;
     return (
@@ -296,22 +291,8 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
     );
   });
 
-  /** The places for own steps on the page (SlotLane) by key: the list and tiles reach them. */
-  const slotEnds = new Map<string, SlotAppend>();
-  function registerSlotEnd(key: string, append: SlotAppend): () => void {
-    slotEnds.set(key, append);
-    return () => {
-      if (slotEnds.get(key) === append) slotEnds.delete(key);
-    };
-  }
-
-  /** A click on a row of a place's list or a drop on its tile: as dropping it at its end. */
-  function appendToSlot(key: string, entityId: string, anchor?: HTMLElement): boolean {
-    const append = slotEnds.get(key);
-    if (!append) return false;
-    append(entityId, anchor);
-    return true;
-  }
+  /** The places for own steps on the page (lanes and tiles) by key: the list column reaches them. */
+  const slotEnds = createSlotEnds();
 
   /** The flow tab of a finished entry hands in its values; null when it closes. */
   function setEntrySession(next: FillSession | null): void {
@@ -322,11 +303,16 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
 
   return {
     fill,
+    isStarting,
     session,
     isListShown,
     setEntrySession,
-    registerSlotEnd,
-    appendToSlot,
+    registerSlotEnd: slotEnds.registerLane,
+    registerTileEnd: slotEnds.registerTile,
+    /** A click on a row of a place's list: at its lane, or at its tile while the flow is folded. */
+    appendToSlot: slotEnds.append,
+    /** Let go on a place's tile: at the tile, the page stays where it is (Fund 36). */
+    appendAtTile: slotEnds.appendAtTile,
     yamlTexts,
     yamlOpen,
     setYamlText,

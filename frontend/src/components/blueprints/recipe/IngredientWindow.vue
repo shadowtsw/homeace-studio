@@ -54,28 +54,11 @@
           <p v-if="shownWhen" class="ingredient-window__why" data-window-visible>
             <span class="mdi mdi-eye-outline" /> {{ shownWhen }}
           </p>
-          <label class="ingredient-window__field">
-            <span class="field-label">{{ t("blueprints.own.name") }}</span>
-            <input
-              ref="nameInput"
-              class="field-input"
-              :value="ingredient.name"
-              maxlength="200"
-              data-window-name
-              @change="(event) => emit('words', { name: inputText(event) || ingredient!.name })"
-            />
-          </label>
-          <label class="ingredient-window__field">
-            <span class="field-label">{{ t("blueprints.own.description") }}</span>
-            <input
-              class="field-input"
-              :value="ingredient.description"
-              :placeholder="t('blueprints.own.optionalWord')"
-              maxlength="500"
-              data-window-description
-              @change="(event) => emit('words', { description: inputText(event) })"
-            />
-          </label>
+          <IngredientWords
+            :ingredient="ingredient"
+            :is-name-focused="isNameFocused"
+            @words="(words) => emit('words', words)"
+          />
         </template>
         <!-- One line kept for a hint, so the window never jumps -->
         <small class="ingredient-window__hint" :class="{ 'is-warn': hint?.isWarning }">{{
@@ -147,16 +130,17 @@
 
 <script setup lang="ts">
 import { onClickOutside, useMediaQuery } from "@vueuse/core";
-import { computed, nextTick, onMounted, ref, toRef } from "vue";
+import { computed, ref, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import PopoverClose from "@/components/common/PopoverClose.vue";
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useAnchoredPlacement } from "@/composables/panels/useAnchoredPlacement";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
+import { useTagHint } from "@/composables/blueprints/useTagHint";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
-import { FIX_LOCK, PLACE_MODE, type FixLock, type PlaceMode } from "@/core/blueprints/recipe/ownEdit";
+import { PLACE_MODE, type FixLock, type PlaceMode } from "@/core/blueprints/recipe/ownEdit";
 import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "@/core/blueprints/recipe/recipe";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { SegmentedOption } from "@/types/segmented";
@@ -165,6 +149,7 @@ import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { shownWhenText } from "@/utils/blueprints/visibleText";
 
 import FillValue from "../fill/FillValue.vue";
+import IngredientWords from "./IngredientWords.vue";
 
 /**
  * The window of a tile (0.17, dummy version 70/71). Read-only for a blueprint one only looks at:
@@ -173,6 +158,12 @@ import FillValue from "../fill/FillValue.vue";
  * Optional | Pflicht (what cannot be is locked with its reason), the default or the fixed value,
  * name and explanation, and one line kept for a hint.
  */
+const LOCK_TEXT: Record<FixLock, string> = {
+  thing: "blueprints.own.lockThing",
+  slot: "blueprints.own.lockSlot",
+  formula: "blueprints.own.lockFormula",
+};
+
 const props = defineProps<{
   recipe: Recipe;
   /** The ingredient, or null for a fixed value (`fixed`). */
@@ -186,6 +177,8 @@ const props = defineProps<{
   isAuthoring?: boolean;
   /** Why "Fest" is locked for this ingredient; null when it is open. */
   fixLock?: FixLock | null;
+  /** A fixed value that cannot go back to an ingredient: its places differ by now. */
+  isOpenLocked?: boolean;
   isFixedMissing?: boolean;
   /** Names of things, for a default that names one. */
   names?: Record<string, string>;
@@ -207,8 +200,8 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const lookups = useLookupsStore();
 const flowTexts = useFlowTexts();
+const tagHint = useTagHint();
 const panel = ref<HTMLElement | null>(null);
-const nameInput = ref<HTMLInputElement | null>(null);
 const isNarrow = useMediaQuery("(max-width: 560px)");
 
 const isRequired = computed(() => props.ingredient?.role === INGREDIENT_ROLE.required);
@@ -224,18 +217,9 @@ const mode = computed<PlaceMode>(() => {
 });
 
 /** Why "Fest" cannot be, in a tooltip and in the hint line. */
-const lockText = computed(() => {
-  switch (props.fixLock) {
-    case FIX_LOCK.thing:
-      return t("blueprints.own.lockThing");
-    case FIX_LOCK.slot:
-      return t("blueprints.own.lockSlot");
-    case FIX_LOCK.formula:
-      return t("blueprints.own.lockFormula");
-    default:
-      return null;
-  }
-});
+const lockText = computed(() => (props.fixLock ? t(LOCK_TEXT[props.fixLock]) : null));
+/** A fixed value whose places hold different values by now cannot open (review 16.12., 15). */
+const openLock = computed(() => (props.isOpenLocked ? t("blueprints.own.lockDifferent") : null));
 
 const modeOptions = computed<SegmentedOption<PlaceMode>[]>(() => [
   {
@@ -247,19 +231,24 @@ const modeOptions = computed<SegmentedOption<PlaceMode>[]>(() => [
   {
     value: PLACE_MODE.optional,
     label: t("blueprints.own.modeOptional"),
-    isDisabled: isSlot.value,
+    isDisabled: isSlot.value || Boolean(openLock.value),
+    title: openLock.value ?? undefined,
   },
   {
     value: PLACE_MODE.required,
     label: t("blueprints.own.modeRequired"),
-    isDisabled: isSlot.value,
+    isDisabled: isSlot.value || Boolean(openLock.value),
+    title: openLock.value ?? undefined,
   },
 ]);
 
 const hint = computed<{ text: string; isWarning: boolean } | null>(() => {
   if (props.fixed) {
+    if (openLock.value) return { text: openLock.value, isWarning: false };
     return props.isFixedMissing ? { text: t("blueprints.own.hintMissing"), isWarning: true } : null;
   }
+  const tags = tagHint(props.ingredient?.name) ?? tagHint(props.ingredient?.description);
+  if (tags) return { text: tags, isWarning: true };
   if (lockText.value && !isSlot.value) return { text: lockText.value, isWarning: false };
   if (!isRequired.value && !isSlot.value)
     return { text: t("blueprints.own.hintOptional"), isWarning: false };
@@ -297,19 +286,6 @@ const placesLine = computed(() => {
   );
 });
 
-function inputText(event: Event): string {
-  return (event.target as HTMLInputElement).value.trim();
-}
-
-onMounted(() => {
-  if (props.isNameFocused) {
-    void nextTick(() => {
-      nameInput.value?.focus();
-      nameInput.value?.select();
-    });
-  }
-});
-
 // A click on the tile itself opens it again (the page does that), so it is not "outside"
 onClickOutside(panel, () => emit("close"), {
   ignore: [toRef(props, "anchor"), ".quick-menu", ".chip-editor"],
@@ -327,7 +303,7 @@ const { positionStyle } = useAnchoredPlacement({
 /* Lifts off the card: a lighter ground in the dark and the accent frame of its tile (version 71) */
 .ingredient-window {
   position: fixed;
-  z-index: 100;
+  z-index: var(--layer-100);
   display: grid;
   gap: 8px;
   width: 340px;
@@ -357,7 +333,7 @@ const { positionStyle } = useAnchoredPlacement({
 }
 
 .ingredient-window__title {
-  font-size: 15px;
+  font-size: var(--font-size-15);
   font-weight: 700;
 }
 
@@ -366,7 +342,7 @@ const { positionStyle } = useAnchoredPlacement({
   align-items: center;
   gap: 8px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .ingredient-window__badge {
@@ -374,7 +350,7 @@ const { positionStyle } = useAnchoredPlacement({
   border-radius: 999px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
 }
 
@@ -388,7 +364,7 @@ const { positionStyle } = useAnchoredPlacement({
   grid-template-columns: auto 1fr;
   gap: 2px 10px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .ingredient-window__facts dt {
@@ -404,7 +380,7 @@ const { positionStyle } = useAnchoredPlacement({
 .ingredient-window__desc,
 .ingredient-window__why {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   white-space: pre-line;
 }
 
@@ -422,15 +398,10 @@ const { positionStyle } = useAnchoredPlacement({
   color: var(--warn);
 }
 
-.ingredient-window__field {
-  display: grid;
-  gap: 4px;
-}
-
 .ingredient-window__hint {
   min-height: 1.4em;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .ingredient-window__hint.is-warn {
@@ -440,7 +411,7 @@ const { positionStyle } = useAnchoredPlacement({
 .ingredient-window__key {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .ingredient-window__places {
@@ -450,7 +421,7 @@ const { positionStyle } = useAnchoredPlacement({
   padding-top: 6px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .ingredient-window__places > span {

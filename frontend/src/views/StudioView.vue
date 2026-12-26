@@ -136,7 +136,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import QuickMenu from "@/components/common/QuickMenu.vue";
@@ -167,12 +167,13 @@ import {
 import { useEntityMenu } from "@/composables/useEntityMenu";
 import { useLiveUpdates } from "@/composables/useLiveUpdates";
 import { useGoneEntries } from "@/composables/studio/useGoneEntries";
+import { useDetailLeaving } from "@/composables/studio/useDetailLeaving";
+import { useShowFolder } from "@/composables/studio/useShowFolder";
 import { useStudioData } from "@/composables/studio/useStudioData";
 import { useStudioLoading } from "@/composables/studio/useStudioLoading";
 import { useStudioSelection } from "@/composables/studio/useStudioSelection";
 import { useStudioWindowEvents } from "@/composables/studio/useStudioWindowEvents";
 import { CATEGORY_FILTER, CATEGORY_SEPARATOR, NAV_MODE } from "@/constants/entries";
-import { NEW_GROUP_ID } from "@/constants/groupHelpers";
 import { PANE, PANE_WIDTH_LIMITS } from "@/constants/layout";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useContextMenuStore } from "@/stores/contextMenuStore";
@@ -201,13 +202,6 @@ const areaActions = useAreaActions();
 /** Plain entities: their details, favorite and note, several at once (0.16). */
 const entityActions = useEntityActions();
 
-// "Alles rückgängig" of a scene only reaches back while that scene stays open.
-watch(
-  () => data.selectedEntry.value?.entityId,
-  (entityId) => draftsStore.forgetUndo(entityId),
-  { immediate: true },
-);
-
 const { displayFlow, catalog } = useDisplayFlow({ entry: data.selectedEntry });
 
 /** Entries with unsaved edits: flows, helper settings, scenes, groups and a group not in HA yet. */
@@ -215,14 +209,7 @@ const unsavedIds = computed(
   () => new Set([...editorStore.unsavedIds, ...draftsStore.unsavedIds, ...groupDrafts.unsavedIds]),
 );
 
-// A new group nothing was put into is not kept once something else is opened.
-watch(
-  () => studio.selectedEntityId,
-  (entityId) => {
-    if (entityId !== NEW_GROUP_ID) groupDrafts.dropUnstarted();
-  },
-);
-
+useDetailLeaving({ entry: data.selectedEntry });
 useStudioWindowEvents({ entry: data.selectedEntry, unsavedIds });
 
 const { isNavOpen, isDetailOpen, selectCategory, selectEntry, showDetail, openCard } =
@@ -268,22 +255,11 @@ function onTidied(path: string): void {
   selectCategory(path);
 }
 
-/**
- * The folder in the detail header: the list shows that folder (the folder view, also from
- * "Bereiche"), the entry stays open and its row comes into view; on phones the list comes up.
- */
-function showFolder(path: string | null): void {
-  const entityId = studio.selectedEntityId;
-  layout.navMode = NAV_MODE.folders;
-  selectCategory(path ?? CATEGORY_FILTER.uncategorized);
-  isDetailOpen.value = false;
-  if (!entityId) return;
-  void nextTick(() =>
-    document
-      .querySelector(`[data-entity-id="${CSS.escape(entityId)}"]`)
-      ?.scrollIntoView({ block: "center" }),
-  );
-}
+const showFolder = useShowFolder({
+  selectCategory,
+  isDetailOpen,
+  selectedEntity: data.selectedEntity,
+});
 
 /** The part of an entity's context menu about the open flow. */
 const entityMenu = useEntityMenu({
@@ -432,7 +408,7 @@ useStudioLoading();
     top: 0;
     bottom: 0;
     left: 0;
-    z-index: 60;
+    z-index: var(--layer-60);
     width: min(var(--w-nav), 86vw);
     padding-top: calc(14px + env(safe-area-inset-top, 0px));
     box-shadow: var(--shadow);
@@ -452,7 +428,7 @@ useStudioLoading();
     display: block;
     position: fixed;
     inset: 0;
-    z-index: 55;
+    z-index: var(--layer-55);
     background: var(--scrim);
   }
 }
@@ -487,7 +463,7 @@ useStudioLoading();
   .studio-view__detail {
     position: fixed;
     inset: 0;
-    z-index: 40;
+    z-index: var(--layer-40);
     padding-top: env(safe-area-inset-top, 0px);
     background: var(--bg);
     transform: translateX(102%);

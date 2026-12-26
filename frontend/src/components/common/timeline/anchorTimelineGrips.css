@@ -1,0 +1,54 @@
+/* The grips of the items of AnchorTimeline and the order they lie in */
+
+/* The anchors: small grips on the edge, half outside; shown on hover, focus and when chosen */
+.timeline__anchor {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  width: 8px;
+  height: 22px;
+  margin-top: -11px;
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  background: var(--surface);
+  cursor: ew-resize;
+  opacity: 0;
+  touch-action: none;
+}
+
+.timeline__anchor--start {
+  left: -5px;
+}
+
+.timeline__anchor--end {
+  right: -5px;
+}
+
+.timeline__item:hover .timeline__anchor,
+.timeline__item:focus-visible .timeline__anchor,
+.timeline__item--chosen .timeline__anchor {
+  opacity: 1;
+}
+
+.timeline__item--group .timeline__anchor,
+.timeline__item--twin .timeline__anchor {
+  display: none;
+}
+
+/*
+ * Every item is a stack of its own: normal 0, under the pointer 1, chosen 2. A grip belongs to its
+ * item, so at a shared edge a neighbour never covers the grip of the chosen item, and with nothing
+ * chosen the item under the pointer wins (0.17.1, Fund 51).
+ */
+.timeline__item {
+  z-index: 0;
+}
+
+.timeline__item:hover {
+  z-index: 1;
+}
+
+.timeline__item--chosen,
+.timeline__item--chosen:hover {
+  z-index: 2;
+}

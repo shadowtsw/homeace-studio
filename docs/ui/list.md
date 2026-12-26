@@ -16,13 +16,13 @@ folder, with search, scope tabs, a "Neu" menu and bulk actions. A click opens th
 | Groups (open, toggled, paged) · title and group labels · ticking with shift ranges and its toasts · arrow keys · room for the floating bar | `composables/entryList/useListGroups.ts`, `composables/entryList/useListTitle.ts`, `composables/entryList/useListTicking.ts`, `composables/entryList/useListArrowKeys.ts`, `composables/entryList/useDockRoom.ts` |
 | Filter bar (combinable: Strg/⌘+Klick, right-click menu, long press on touch; accent border while not "Alle") | `components/entries/list/ListScopeTabs.vue`, rules in `utils/entries/listScopes.ts`, `isListNarrowed` in `utils/entries/emptyList.ts` |
 | What an empty list says (what the filters hide, "Alle zeigen") | `components/entries/list/EntryListEmpty.vue`, `emptyListReason` in `utils/entries/emptyList.ts` |
-| One plain entity (light, sensor …): click opens its details, drag source, checkbox, marks (deaktiviert, hidden, star) | `components/entries/list/EntityListRow.vue` |
+| One plain entity (light, sensor …): click opens its details, drag source, checkbox, marks (deaktiviert, hidden, star) | `components/entries/list/EntityListRow.vue` (name and signs: `EntityListRowName.vue`) |
 | Selection bar of ticked entities (move, area, label, more, take out) and its dialogs | `components/entries/list/EntityBulkBar.vue`, `composables/actions/useEntityBulkMove.ts`, `composables/actions/useEntityActions.ts` (`applyMany`, chunks of 200), `components/entities/EntityBulkAreaDialog.vue`, `EntityBulkMoreDialog.vue`, `components/labels/EntityBulkLabelPicker.vue` |
-| Filter row under the tabs: "Suchergebnisse für „…“ · Suche löschen", "12 deaktiviert · ausblenden", with an open group "4 passen nicht in die Gruppe · ausblenden" | `EntryListHead.vue`, `studio.isHidingDisabled` (`PREFERENCES.hideDisabledEntities`, scope `device`), `useOpenGroup` (`setHidingMisfits`) |
+| Filter row under the tabs: "Suchergebnisse für „…“ · Suche löschen", "12 deaktiviert · ausblenden", with an open group "4 passen nicht in die Gruppe · ausblenden" | `EntryListHead.vue`, `studio.isHidingDisabled` (`PREFERENCES.hideDisabledEntities`, scope `user`: follows the user to other devices like `hideGroupMisfits`), `useOpenGroup` (`setHidingMisfits`) |
 | Which plain entities a view shows, groups of entries + entities | `utils/entities/entityList.ts` (`filterListEntities`, `groupListItems`) |
-| One row: checkbox, icon, name (inline rename), star, battery mark, blueprint mark (tooltip "Aus Blueprint: X · Version N"), unsaved dot, quick actions, drag source | `components/entries/list/EntryListRow.vue` |
+| One row: checkbox, icon, name (inline rename), star, battery mark, blueprint mark (tooltip "Aus Blueprint: X · Version N"), unsaved dot, quick actions, drag source | `components/entries/list/EntryListRow.vue` (name and marks: `EntryListRowName.vue`; rename, copy, ⋮ and switch, run or state at the right end: `EntryListRowActions.vue`) |
 | Check-up instead of the list (node "Check-up") | `components/checkup/CheckupList.vue` |
-| Blueprints instead of the list (node "Blueprints") | `components/blueprints/BlueprintList.vue` |
+| Blueprints instead of the list (node "Blueprints"); the symbol of a row in the blueprint colour (0.17.3), red when HA cannot load it | `components/blueprints/BlueprintList.vue` |
 | What can go into a blueprint's marked ingredient (filling in, changing values) | `components/blueprints/BlueprintFillList.vue` |
 | Filter, search, counts, grouping, which groups start open | `utils/entries/entryFilter.ts` |
 | The filtered entries and the scope counts ("7/11" while a filter hides some) | `composables/studio/useStudioData.ts` (`visibleEntries`, `scopeCounts`, `scopeTotals`) |
@@ -113,7 +113,13 @@ the list:
   ("12 deaktiviert") and its switch "ausblenden" hides them, kept per device.
   Hidden entities show an eye-off mark, favorites a star.
 - Search covers name, entity ID, device and area.
-- A group shows 150 entities at first, then "Weitere … anzeigen" (`ENTITY_PAGE`), so a big HA stays fast.
+- **Same name twice (0.17.3):** the second line of an entity row is "Gerät · Bereich", with "Technische
+  Details" its entity ID. Two active entities with the same full name show the ID there without the
+  setting, both of them (two "Thermostat Mitte Temperatur" of one device); a third with a name of its
+  own keeps "Gerät · Bereich". A disabled twin does not count. `ListGroupEntities` asks
+  `lookupsStore.doubleNameIds` per row (`isDoubleName`), the set is computed once for all entities;
+  an entry row asks it itself. Guard: click case 174.
+- A group shows 150 entities at first, then "Weitere … anzeigen" (`ENTITY_PAGE`), so a big HA stays fast. When the open entity is among the hidden ones (e.g. after the folder link in its header), the button names it: "… (darunter „Name“)" (`hiddenOpenName` in `useListGroups`).
 - A row is a `div role="button"`, not a `button`: browsers (Firefox at all) do not start a drag from a
   button. Its drag allows `copyMove` (onto a folder it moves, into a flow it will copy); a browser
   silently refuses a drop whose effect the drag did not allow.
@@ -143,6 +149,8 @@ the list:
 
 ## Rows and selection
 
+- **Air between rows (0.17.3):** entry and entity rows have 2 px between them (`margin-top: 2px`, 1 px less padding above and below), so ticked rows do not touch; the total height of a row stays.
+
 - **Ticking:** the checkbox ticks one row, shift-click ticks a range from the last clicked row (taking the
   clicked row's new state, so it can untick a range too). "Alle" ticks the visible rows. Only registry
   entries can be ticked or dragged (`isInRegistry`). The bulk bar offers move, set area, "Label" and take
@@ -169,7 +177,9 @@ the list:
 - **Label chips:** with "Labels in der Liste zeigen" on (per user, off by default), each row shows its
   labels as small chips without icon (`EntryListRow`, prop `isLabelsVisible`).
 - **Inline rename:** double-click on the name, the pencil, or F2. `studio.renaming = { entityId, place:
-  "list" | "title" }` says where the input is.
+  "list" | "title" }` says where the input is. The field stays while the name is saved (not editable,
+  `isSaving`) and after a failed save, with the typed name (`draft`); see
+  [entry-actions.md](../features/entry-actions.md).
 - **Quick actions:** on/off switch (`canToggle`), run (`supportsAction(run)`), duplicate (automations,
   scripts, storage helpers).
 - **Unsaved dot:** `unsavedIds` in StudioView, the entries with flow drafts (`editorStore`) plus helper
@@ -177,7 +187,9 @@ the list:
 - **Subtitle:** kind and area. A helper also names which one with the words HomeAce has
   (`helper.types.*`, a group helper `group.kinds.*`): "Helfer · Zahl · Terrasse"; helpers of other
   integrations stay "Helfer" (`utils/entries/helperType.ts`). Too long: the line ends in "…", the row
-  keeps its height. Technical details show the entity ID instead. In the area view, the area note
+  keeps its height. Technical details show the entity ID instead; so does a name that another active
+  entity has too, also with technical details off (0.17.3, `lookupsStore.doubleNameIds`, see
+  [layout.md](layout.md#consistency) "Same name twice"). In the area view, the area note
   replaces the area. The detail header and the check-up keep the plain kind.
 
 ## "Neu" menu
@@ -201,10 +213,11 @@ points, what belongs to no room below, what does not fit on request. A value tha
 lists helpers of its kind (value helpers first, with what they hold); the navigation then counts
 only what fits. A YAML field (an input without a field of its own) shows its code editor here, as in
 the dummy; a place for own steps says that its steps are edited in the flow. A long list (more than
-12) groups by area, the new entry's area first (0.17-Fund 5); a line under the search names the
+12) has foldable heads in the order of the navigation's view, from the automation's own place outwards (0.17.1, Fund 53); a line under the search names the
 filter the navigation sets, with "Überall zeigen", or under "Alle" points to the navigation
-(0.17-Fund 7). With a folder set the filling starts on "Alle". A usable row of `BlueprintList` drags onto a folder of the navigation to fill it in
-there (0.17-Fund 4). See
+(0.17-Fund 7). With nothing marked while filling in, it lists the blueprint's ingredients under "Zutaten"
+(`FillIngredientList`, 0.17-Fund 41; a click also brings the tile into view). With a folder set the filling starts on "Alle". A usable row of `BlueprintList` drags onto a folder of the navigation to fill it in
+there (0.17-Fund 4). Its rows look like the rows of the normal list (`ThingFace`, 0.17.1, Fund 52). See
 [../features/blueprints.md](../features/blueprints.md).
 
 ## Check-up node
@@ -216,8 +229,11 @@ kind, with ignore and restore. It reloads on mount. See [../features/checkup.md]
 
 - The search field is a `v-model` on `studio.search`; the filters go through `studio.selectScope` /
   `studio.toggleListScope`. Don't keep a copy in the component.
-- Arrow-key navigation is a `window` listener in `useListArrowKeys` (EntryList). It skips inputs and dialogs. New
-  keyboard-driven UI has to do the same.
+- Arrow-key navigation is a `window` listener in `useListArrowKeys` (EntryList). It skips dialogs and every key that
+  already belongs to someone (`isArrowKeyTaken` in `utils/keyboard.ts`: fields, the code editor, menus and lists to pick
+  from, a key a handler already used; Fund 108; a horizontal control like the segmented control leaves it `↑`/`↓`,
+  0.17.3). New keyboard-driven UI has to do the same
+  ([layout → Keyboard](layout.md#keyboard)).
 - Drag sources show the closed hand through a class set on `pointerdown` and cleared on
   `pointerup`, `dragstart` and `dragend` (see `EntityListRow`), never through `:active`: Chromium
   keeps `:active` after a drag that is cancelled or dropped back on the row, so the closed hand stays.

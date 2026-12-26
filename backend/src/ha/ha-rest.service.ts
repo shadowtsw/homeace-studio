@@ -8,6 +8,7 @@ import { HaAnswerTooLargeError } from "./ha-answer-too-large.error";
 import type { HaEndpoint } from "./ha-endpoint";
 import { HaTimeoutError } from "./ha-timeout.error";
 import { HaTokenGate } from "./ha-token-gate";
+import { HaUnreachableError } from "./ha-unreachable.error";
 import { HA_ANSWER_MAX_BYTES, HA_ENDPOINT, HA_REQUEST_TIMEOUT_MS } from "./ha.constants";
 
 const HTTP_NOT_FOUND = 404;
@@ -16,6 +17,8 @@ const PATH_SEPARATOR = "/";
 const CONTENT_LENGTH_HEADER = "content-length";
 /** What fetch throws when `AbortSignal.timeout` ends the request. */
 const TIMEOUT_ERROR_NAME = "TimeoutError";
+/** What the Supervisor's proxy answers while Home Assistant restarts or is not up yet. */
+const HA_GONE_STATUSES = new Set([502, 503]);
 
 /** Home Assistant answered a REST request with an error status. */
 export class HaRestError extends Error {
@@ -149,7 +152,10 @@ export class HaRestService {
         if ((error as { name?: unknown } | null)?.name === TIMEOUT_ERROR_NAME) {
           throw new HaTimeoutError(`${method} ${pathOf(path)}`);
         }
-        throw error;
+        // Refused or dropped (HA restarts): said as such, not as an unexpected error (Fund 85 c)
+        throw new HaUnreachableError(`Cannot reach Home Assistant for ${method} ${pathOf(path)}`, {
+          cause: error,
+        });
       });
   }
 
@@ -176,6 +182,9 @@ export class HaRestService {
     const answer = parseOrNull(text);
 
     if (response.ok) return answer;
+    if (HA_GONE_STATUSES.has(response.status)) {
+      throw new HaUnreachableError(`Home Assistant is not up for ${what} (${response.status})`);
+    }
 
     const message =
       answer && typeof answer === "object" && "message" in answer

@@ -5,22 +5,28 @@ import {
   type FieldKind,
   type Selector,
 } from "../import/blueprintFormat";
+import { entityPasses } from "../import/groupFit";
 import {
   deviceFits,
-  entityFits,
+  isEmptyFor,
   isMultiple,
   readThingFilter,
+  withoutEmptyValues,
   type DeviceFacts,
   type EntityFacts,
   type ThingFilter,
 } from "../import/selectors";
-import { hasOwn, isEmptyValue, isRecord, isTemplate, own, type Raw } from "../import/tree";
-import {
-  hiddenInputs,
-  visibilityInputs,
-  withoutEmptyValues,
-  type Visible,
-} from "../import/visibility";
+import { isRecord, isTemplate, own, type Raw } from "../import/tree";
+import { hiddenInputs, visibilityInputs, type Visible } from "../import/visibility";
+import { isReadableDuration } from "./durationValue";
+import { checkNumber, checkOption, VALUE_PROBLEM, type ValueProblem } from "./valueChecks";
+
+export {
+  optionValues,
+  VALUE_PROBLEM,
+  type ValueProblem,
+  type ValueProblemCode,
+} from "./valueChecks";
 
 /**
  * The form of a blueprint (scene A3 "Ausfüllen", A4 "Werte ändern") as a pure function: which group
@@ -61,24 +67,6 @@ export const FIELD_STATE = {
   hidden: "hidden",
 } as const;
 export type FieldState = (typeof FIELD_STATE)[keyof typeof FIELD_STATE];
-
-export const VALUE_PROBLEM = {
-  /** The entity, device or area is not in the home. */
-  notInHome: "notInHome",
-  /** The entity or device does not fit the filter (a lamp where a motion sensor belongs). */
-  wrongKind: "wrongKind",
-  /** Several values where the field takes one. */
-  notMultiple: "notMultiple",
-  /** Below `min` or above `max`. */
-  outOfRange: "outOfRange",
-  /** Not one of the options of a select. */
-  notAnOption: "notAnOption",
-  /** The wrong type (text for a number, …). */
-  wrongType: "wrongType",
-} as const;
-export type ValueProblemCode = (typeof VALUE_PROBLEM)[keyof typeof VALUE_PROBLEM];
-
-export type ValueProblem = { code: ValueProblemCode; params?: Record<string, string | number> };
 
 /** What the value is made of. */
 export const VALUE_KIND = {
@@ -126,6 +114,7 @@ export type FormModel = {
   /** Nothing missing. */
   canCreate: boolean;
   missing: string[];
+  /** Wrong values HA takes anyway (not a duration it cannot read: the footer says "accepts it"). */
   wrong: string[];
   /** Hidden by `visible`; left out of need, plug and settings. */
   hidden: string[];
@@ -171,8 +160,8 @@ export function buildForm({
   const hidden = isVisibleApplied ? hiddenOf(inputs, sections, values) : new Set<string>();
   const fields = inputs.map((input): FormField => {
     const group = groupOf(input);
-    const hasValue = hasOwn(values, input.key) && !isEmptyValue(values[input.key]);
-    const value = hasValue ? values[input.key] : undefined;
+    const value = own(values, input.key);
+    const hasValue = !isEmptyFor({ selector: input.selector, value });
     const valueKind = hasValue ? kindOf(input, value) : VALUE_KIND.empty;
     let problems: ValueProblem[] = [];
     if (valueKind === VALUE_KIND.fixed) problems = check(input, value);
@@ -217,7 +206,9 @@ export function buildForm({
     missing: fields
       .filter((field) => field.state === FIELD_STATE.missing)
       .map((field) => field.key),
-    wrong: fields.filter((field) => field.state === FIELD_STATE.wrong).map((field) => field.key),
+    wrong: fields
+      .filter((field) => field.state === FIELD_STATE.wrong && !field.problems.some(isNotADuration))
+      .map((field) => field.key),
     hidden: [...hidden],
   };
 }
@@ -234,7 +225,7 @@ function hiddenOf(inputs: FormInput[], sections: BlueprintSection[], values: Raw
     })),
     sections,
   });
-  return hiddenInputs({ inputs: withVisible, values: withoutEmptyValues(values) });
+  return hiddenInputs({ inputs: withVisible, values: withoutEmptyValues({ values, inputs }) });
 }
 
 function groupOf(input: FormInput): FormGroup {
@@ -292,6 +283,9 @@ function fieldStateOf({
   return hasProblems ? FIELD_STATE.wrong : FIELD_STATE.ok;
 }
 
+const isNotADuration = (problem: ValueProblem): boolean =>
+  problem.code === VALUE_PROBLEM.notADuration;
+
 function kindOf(input: FormInput, value: unknown): ValueKind {
   if (isTemplate(value)) return VALUE_KIND.formula;
   const isHelper =
@@ -331,6 +325,10 @@ function createChecker(home: HomeFacts) {
           : [...problems, { code: VALUE_PROBLEM.wrongType }];
       case "select":
         return [...problems, ...list.flatMap((item) => checkOption(item, selector.options))];
+      case "duration":
+        return isReadableDuration(value)
+          ? problems
+          : [...problems, { code: VALUE_PROBLEM.notADuration }];
       default:
         return problems;
     }
@@ -340,7 +338,7 @@ function createChecker(home: HomeFacts) {
     return ids.flatMap((id): ValueProblem[] => {
       const entity = typeof id === "string" ? entities.get(id) : undefined;
       if (!entity) return [{ code: VALUE_PROBLEM.notInHome, params: { value: shown(id) } }];
-      if (entityFits(entity, filter)) return [];
+      if (entityPasses(entity, filter)) return [];
       return [{ code: VALUE_PROBLEM.wrongKind, params: { value: entity.entityId } }];
     });
   }
@@ -363,8 +361,7 @@ function createChecker(home: HomeFacts) {
   function checkTarget(value: unknown, filter: ThingFilter): ValueProblem[] {
     if (!isRecord(value)) return [{ code: VALUE_PROBLEM.wrongType }];
     const ids = (key: string): unknown[] => {
-      const raw = own(value, key);
-      if (raw === undefined) return [];
+      const raw = own(value, key) ?? [];
       return Array.isArray(raw) ? raw : [raw];
     };
     return [
@@ -380,43 +377,7 @@ function shown(value: unknown): string {
   return typeof value === "string" ? value.slice(0, 120) : typeof value;
 }
 
-/** A number as it is, a text read as one, anything else NaN. */
-function numberOf(value: unknown): number {
-  if (typeof value === "number") return value;
-  return typeof value === "string" ? Number(value) : Number.NaN;
-}
-
-function checkNumber(value: unknown, options: Raw): ValueProblem[] {
-  const number = numberOf(value);
-  if (!Number.isFinite(number)) return [{ code: VALUE_PROBLEM.wrongType }];
-  const min = own(options, "min");
-  const max = own(options, "max");
-  const isBelow = typeof min === "number" && number < min;
-  const isAbove = typeof max === "number" && number > max;
-  if (!isBelow && !isAbove) return [];
-  const params: Record<string, number> = {};
-  if (typeof min === "number") params.min = min;
-  if (typeof max === "number") params.max = max;
-  return [{ code: VALUE_PROBLEM.outOfRange, params }];
-}
-
-function checkOption(value: unknown, options: Raw): ValueProblem[] {
-  if (own(options, "custom_value") === true) return [];
-  const allowed = optionValues(own(options, "options"));
-  return typeof value === "string" && allowed.includes(value)
-    ? []
-    : [{ code: VALUE_PROBLEM.notAnOption }];
-}
-
 function checkHelper(home: HomeFacts, entityId: string): ValueProblem[] {
   const isThere = home.entities.some((entity) => entity.entityId === entityId);
   return isThere ? [] : [{ code: VALUE_PROBLEM.notInHome, params: { value: entityId } }];
-}
-
-/** The values of a select: `["a", "b"]` or `[{ value, label }]`. */
-export function optionValues(options: unknown): string[] {
-  if (!Array.isArray(options)) return [];
-  return (options as unknown[])
-    .map((option) => (isRecord(option) ? own(option, "value") : option))
-    .filter((value): value is string => typeof value === "string");
 }

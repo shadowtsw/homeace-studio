@@ -5,12 +5,12 @@ import type { BlockChip, BlockSection, DisplayBlock, DisplayBranch } from "@/typ
 import {
   blocksAround,
   foldedReachedBy,
-  foldMarks,
   foldSummary,
   remapFolded,
   shortText,
   triggerThingsOf,
 } from "../foldState";
+import { foldMarks } from "../foldMarks";
 
 function block({
   id,
@@ -314,6 +314,35 @@ describe("foldMarks", () => {
 
     expect(foldMarks(deep)).toEqual({ hasMissing: true, hasGone: false });
     expect(foldMarks(ifThen)).toEqual({ hasMissing: false, hasGone: false });
+  });
+
+  it("calls an ID no trigger has any more gone, not a value missing (Session 108, finding 11)", () => {
+    const asking = (...chips: BlockChip[]) =>
+      block({
+        id: "actions.0",
+        title: "Wenn / Dann",
+        branches: [
+          branch([
+            block({
+              id: "actions.0.if.0",
+              section: "condition",
+              title: "Ausgelöst durch",
+              chips: chips.map((chip) => ({ ...chip, isSentence: true })),
+            }),
+          ]),
+        ],
+      });
+    const lost: BlockChip = {
+      kind: "value",
+      text: "Kein Auslöser hat die ID „abend“",
+      isMissing: true,
+    };
+
+    expect(foldMarks(asking(lost))).toEqual({ hasMissing: false, hasGone: true });
+    expect(foldMarks(asking({ kind: "value", text: "„Uhrzeit um 07:00“" }))).toEqual({
+      hasMissing: false,
+      hasGone: false,
+    });
   });
 });
 

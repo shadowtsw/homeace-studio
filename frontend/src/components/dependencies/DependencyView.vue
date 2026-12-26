@@ -33,6 +33,7 @@
                   :entry-of="entryOf"
                   :gone-hint="goneHint"
                   :is-technical-details-visible="isTechnicalDetailsVisible"
+                  :is-double-name="lookups.doubleNameIds.has(use.entityId)"
                   @open="(id) => emit('open', id)"
                 />
               </template>
@@ -60,6 +61,7 @@
                 {{ t(`deps.emptyUsedBy.${kind ?? "entity"}`) }}
               </p>
             </div>
+            <UnreadFlowsHint :unread="result.unread ?? []" />
             <p class="deps__hint">
               <span class="mdi mdi-information-outline" /> {{ t("deps.dashboards") }}
             </p>
@@ -75,7 +77,7 @@ import { computed, onMounted, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import CardColumns from "@/components/common/CardColumns.vue";
-import type { DependencyRole } from "@/services/dependenciesService";
+import type { DependencyRole } from "@/constants/dependencies";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -86,6 +88,7 @@ import { countByDevice, rowLabel } from "@/utils/entities/entityPicker";
 
 import DependencyUseRow from "./DependencyUseRow.vue";
 import DependencyUserRow from "./DependencyUserRow.vue";
+import UnreadFlowsHint from "./UnreadFlowsHint.vue";
 
 /** The "Abhängigkeiten" tab: what an entry (or plain entity) uses, by role, and who uses it. */
 const props = defineProps<{
@@ -195,17 +198,17 @@ const summary = computed(() => {
 
 .deps__summary .mdi {
   color: var(--muted);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .deps__section h3 {
   margin: 0 0 10px;
-  font: 700 15px/1.2 var(--font-display);
+  font: 700 var(--font-size-15)/1.2 var(--font-display);
 }
 
 .deps__section h3 small {
   color: var(--muted);
-  font: 500 12.5px var(--font-body);
+  font: 500 var(--font-size-12-5) var(--font-body);
 }
 
 .deps__card {
@@ -222,7 +225,7 @@ const summary = computed(() => {
   padding: 10px 14px 4px;
   border-top: 1px solid var(--line);
   color: var(--faint);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -243,6 +246,6 @@ const summary = computed(() => {
   gap: 6px;
   margin: 8px 2px 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 </style>

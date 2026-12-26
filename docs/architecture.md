@@ -25,7 +25,7 @@ and `ws://supervisor/core/websocket`. Locally it is `HA_URL` + `HA_TOKEN` from `
 ## Backend modules
 
 Layers per module: controller → service → repository interface → HA implementation. Pure logic sits in
-its own files without Nest and is unit-tested (`*-analysis.ts`, `*.mapper.ts`, `entity-id.ts`, …).
+its own files without Nest and is unit-tested (`*-analysis.ts`, `*.mapper.ts`, `core/entityIdRefs.ts`, …).
 
 ```text
 backend/src/
@@ -79,13 +79,20 @@ friendly name → integration name), plus state-only entities (`isInRegistry: fa
 
 **HA connection:** `HaConnectionService` connects lazily on the first `call`. Each command gets an `id`,
 and the answer with the same `id` resolves the promise. `success: false` rejects with `HaCommandError`,
-and no answer within 15 s rejects with a timeout. `subscribe(eventType, handler)` adds a listener. After
-a disconnect it reconnects every 5 s while subscriptions exist and sends them again. It uses Node's
-built-in `WebSocket` (Node 22+), with no `ws` package.
+and no answer within 15 s rejects with a timeout. "Unknown command" alone is looked at once more
+(`ha-starting.ts`, 0.17.3): HA is asked `get_config`, and while its `state` is not `RUNNING` (HA
+starts and has not loaded the integration yet) the command fails with `HaUnreachableError` instead
+([api.md](api.md)); the one extra question is also asked for a command a started HA really does not
+know (`tag/list` without tags, number units on HA 2025.8). `subscribe(eventType, handler)` adds a listener. After
+a disconnect it reconnects every 5 s while subscriptions exist and sends them again; a command that
+reconnects first sends them all before itself (0.17.3), so nothing it causes goes unheard. It uses Node's
+built-in `WebSocket` (Node 22+), with no `ws` package. HA works through our messages in order and sends
+events and answers over the same connection, so an event that HA sent before an answer is here first
+(used by "Ausführen", [api.md](api.md#post-apientriesentityidrun--turn-on--turn-off)).
 
 **Answer limit:** no answer of HA is parsed when it is larger than its request reads: 64 MB
 (`HA_ANSWER_MAX_BYTES`), 8 MB for one flow or blueprint (`HA_FLOW_ANSWER_MAX_BYTES`:
-`blueprint/substitute`, `automation/config`, `script/config` and the REST read of a stored
+`blueprint/substitute`, `validate_config`, `automation/config`, `script/config` and the REST read of a stored
 automation or script, given as `maxAnswerBytes` by the repositories). A parsed answer takes several
 times its size in memory, and YAML anchors let a small file in HA's config grow into a huge answer
 (lab 12a: one blueprint took the app to 732 MiB). On the WebSocket the length is checked before
@@ -101,6 +108,22 @@ a blueprint is refused as `limit` instead. The warning is logged once, where the
 `@nestjs/config` 12 is ESM-only, and Jest (CommonJS) cannot load it. So only `ha.module.ts` reads the
 config, and `HaConnectionService` gets the resolved endpoint injected. Unit tests never import
 `@nestjs/config`.
+
+### Import directions (backend)
+
+Who may import whom, the allowed directions only. Binding are the rules in
+`backend/.dependency-cruiser.cjs`; `npm run lint:check` checks them ([Import rules](#import-rules)).
+
+```mermaid
+flowchart LR
+  module["*.module.ts<br/>(wires)"] --> controller["*.controller.ts"]
+  module --> impl["ha-/file-/memory-*.repository.ts"]
+  controller --> service["*.service.ts"]
+  service --> repo["*.repository.ts<br/>(interface)"]
+  impl -. implements .-> repo
+  service --> model["*.model.ts / *.constants.ts"]
+  controller --> model
+```
 
 ### Overlay
 
@@ -134,10 +157,11 @@ frontend/src/
                          checkup/, entities/, entries/, entitySorting/, flow/, live/, runs/, sceneValues/,
                          schedules/, templates/, themes/, versions/, whatsNew/) plus small shared
                          helpers; tests in a __tests__/ folder next to the code
-  types/                 mirrors of backend models (entry.ts, editor.ts)
+  types/                 mirrors of backend models (entry.ts, editor.ts) and types that more than one
+                         layer needs (quickMenu.ts, recipeCard.ts, schedules.ts, timeline.ts)
   constants/             kinds, filters, actions, layout, helpers, What's new
   i18n/, locales/        vue-i18n, de.ts is the schema                         features/i18n.md
-  styles/                tokens.css (theme Standard, light + dark), base.css (shared buttons)   features/themes.md
+  styles/                tokens.css (theme Standard, light + dark; font sizes, layers, radii), base.css (shared buttons)   features/themes.md
 ```
 
 - **Behind HA ingress** the app runs under a changing prefix (`/api/hassio_ingress/<token>/`). So Vite
@@ -145,6 +169,73 @@ frontend/src/
   Locally Vite proxies `/api` to the backend on port 3000 (no rewrite, the backend keeps the prefix).
 - No UI library: own components with scoped plain CSS on the tokens. Icons: `@mdi/font`, because HA
   delivers icon names like `mdi:lightbulb` that must render as they are.
+
+### Import directions (frontend)
+
+The layers from top to bottom; an arrow means "may import at run time", and a layer may also reach
+further down (a component may call a service). `import type` is allowed across layers. Stores also use
+composables (`usePreference`, in many stores): no rule orders composables and stores, so the sketch
+shows what is usual, not a rule. Binding are the rules in `frontend/.dependency-cruiser.cjs`.
+
+```mermaid
+flowchart TD
+  ui["views/ · components/"] --> composables["composables/"]
+  composables --> stores["stores/"]
+  stores --> services["services/"]
+  ui --> base
+  composables --> base
+  stores --> base
+  services --> base["utils/ · constants/ · types/ · core/<br/>(plain TypeScript, no Vue)"]
+```
+
+## Import rules
+
+`npm run lint:check` ends on both sides with `node scripts/check-imports.mjs <tsconfig>`: it reads
+every import below `src/` with dependency-cruiser and fails on a broken rule. The rules live in
+`frontend/.dependency-cruiser.cjs` and `backend/.dependency-cruiser.cjs`. Every rule is an error, and
+there is no list of tolerated old breaches.
+
+| Rule | Side | What it keeps |
+| --- | --- | --- |
+| `no-runtime-circle` | both | No import circle at run time; a circle that closes only through `import type` is fine. One named exception: `FlowBlock.vue` → `FlowBlockBranches.vue` → `FlowBranchList.vue` → `FlowBlock.vue` (a block draws its branches, which hold blocks again) |
+| `core-stands-alone` | both | `src/core/` (the copy of `core/`) imports nothing of the app |
+| `not-to-unresolvable` | both | Every import leads to a file or a package that exists |
+| `not-to-test` | both | App code imports no test code (backend: `*.spec.ts`, `*.stub.ts`; frontend: `__tests__/`, `*.spec.ts`, `*.test.ts`) |
+| `not-to-dev-dependency` | both | App code runs without devDependencies. Backend exception: `express`, which comes with `@nestjs/platform-express` |
+| `no-unimported` | both | No file that no other file imports (the entry, `*.worker.ts` files, tests, type declarations and the copies of `core/` aside). A file that only a test imports counts as used, and a group of dead files that import each other is not found |
+| `repository-implementation-only-wired` | backend | `ha-*`, `file-*` and `memory-*.repository.ts` are named only in `*.module.ts`, in tests and in `src/demo/` |
+| `controller-not-to-repository` | backend | A controller talks to its service |
+| `not-to-controller` | backend | Nobody imports a controller, also not with `import type`: types live in `*.model.ts` |
+| `utils-stay-pure` | frontend | `utils/` at run time without stores, components, views, composables, services, Vue, Pinia, vue-i18n, vue-router and VueUse |
+| `services-stay-low` | frontend | `services/` at run time without stores, components, views and composables |
+| `logic-not-to-component` | frontend | Stores, composables, services and utils import nothing from `components/` or `views/` at run time, also no `.ts` file that lies there |
+
+Where things go, so the rules hold:
+
+- A type that more than one layer needs lives in `types/` (frontend) or in a `*.model.ts` (backend),
+  not in a component or a controller.
+- Logic that needs Vue, a store or the API is a composable, also when it is one small function;
+  `utils/` stays plain TypeScript.
+- A provide/inject key lives in `composables/`, next to the composable that provides it
+  (`composables/flow/flowEditing.ts`).
+
+Pitfalls:
+
+- Write a default import and its types as two lines (`import Frame from "./Frame.vue";` and
+  `import type { Show } from "…";`). dependency-cruiser reads `import Frame, { type Show } from "…"` as
+  a type-only import and would miss the real one; `check-imports.mjs` refuses that form.
+- With a TypeScript version dependency-cruiser does not know, it reads no file and reports no breach.
+  `check-imports.mjs` fails unless every `.ts` and `.vue` file below `src/` was read. A red
+  `lint:check` with "not read" after a TypeScript update means: update dependency-cruiser first.
+- `frontend/scripts/check-imports.mjs` and `backend/scripts/check-imports.mjs` are the same file
+  twice, because each side builds from its own folder. Change both; `scripts/check-core-copies.mjs`
+  fails when they differ.
+- A changed rule changes the two sketches in the same change.
+- A re-export through another file washes out the layer: the rules see only the file that imports
+  directly. Whoever needs a type fetches it from where it lives, not from a file that passes it on.
+- Write `import type { A } from "…"`, not `import { type A } from "…"`: with only type names in the
+  braces the second form is read as type-only but stays in the built file as `import "…"`;
+  `check-imports.mjs` refuses it.
 
 ## Add-on
 
@@ -188,7 +279,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | Dry run: trace counter-check (test builds only) | WS `trace/list`, `trace/get`, `history/history_during_period`, `get_config` |
 | Live changes | WS `subscribe_events` (`state_changed`, `*_registry_updated`) |
 | Dependencies | computed from the flow configs and the members of scenes and groups (no extra API; `search/related` knows no roles and would need one call per entry, so it is only asked about one entity when a group shows no members right now) |
-| Blueprints: list, read (with markers), save, delete, who uses one (admins only) | WS `blueprint/list · substitute · save · delete`, `search/related` (`automation_blueprint`, `script_blueprint`); `blueprint/import` is not used (the browser fetches, HomeAce checks) |
+| Blueprints: list, read (with markers), save, delete, who uses one (admins only) | WS `blueprint/list · substitute · save · delete`, `search/related` (`automation_blueprint`, `script_blueprint`), `validate_config` (whether HA would load a flow, 0.17.2); `blueprint/import` is not used (the browser fetches, HomeAce checks) |
 
 ## Which page to read
 

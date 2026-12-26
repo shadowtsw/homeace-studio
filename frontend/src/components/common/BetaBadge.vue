@@ -18,7 +18,7 @@ const { t } = useI18n();
   border: 1px solid currentColor;
   border-radius: 999px;
   color: var(--accent);
-  font: 700 10.5px/1.6 var(--font-body);
+  font: 700 var(--font-size-10-5)/1.6 var(--font-body);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   vertical-align: middle;

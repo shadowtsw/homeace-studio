@@ -13,17 +13,16 @@ const places: RecipePlace[] = [
   { key: "a", blockId: "actions.0" },
   { key: "b", blockId: "actions.1" },
   { key: "a", blockId: "actions.2.then.0" },
-  { key: "steps", blockId: "actions.3" },
-  { key: "steps", blockId: "actions.4", isLane: true },
 ];
 
 function setup() {
   document.body.innerHTML = `<div id="root"><div data-block-id="actions.0"></div>
-    <div data-block-id="actions.1"></div><div data-block-id="actions.2.then.0"></div>
-    <div data-block-id="actions.3"></div><div data-block-id="actions.4"></div></div>`;
+    <div data-block-id="actions.1"></div><div data-block-id="actions.2.then.0"></div></div>`;
   const marked = ref<string | null>("a");
   const markedFixed = ref<string | null>(null);
+  const openAround = vi.fn<(blockId: string) => void>();
   const show = useRecipeShow({
+    openAround,
     root: ref(document.getElementById("root")),
     marked,
     markedFixed,
@@ -31,7 +30,7 @@ function setup() {
     blockOfFixed: (path) => (path === "p" ? "actions.1" : null),
   });
 
-  return { show, marked, markedFixed };
+  return { show, marked, markedFixed, openAround };
 }
 
 const scrolledTo = () =>
@@ -48,47 +47,25 @@ describe("useRecipeShow", () => {
     show.showIngredient("b");
     await nextTick();
     expect(scrolledTo()).toEqual(["actions.1"]);
+    // The page then marks "b"; its first place is the current one
+    marked.value = "b";
     expect(show.placeIndex.value).toBe(0);
   });
 
-  it("shows the lane of a drop on its tile, unmarked and without moving (Fund 26, Fund 28)", async () => {
-    const { show, marked } = setup();
-    show.showIngredient("a");
-    await nextTick();
-    vi.mocked(scrollToPlace).mockClear();
-    // The first lane, not the formula above it; what is marked and current stays as it was
-    show.showForDrop("steps");
-    expect(show.shownBlock.value).toBe("actions.4");
-    expect(show.currentBlock.value).toBe("actions.0");
-    expect(marked.value).toBe("a");
-    await nextTick();
-    expect(scrolledTo()).toEqual([]);
-    show.showForDrop("gone");
-    expect(show.shownBlock.value).toBe("actions.0");
-  });
+  it("opens the way with every jump, also a second one to the same place (0.17.1)", () => {
+    const { show, openAround } = setup();
 
-  it("shows the drop's lane until the page points at something else", () => {
-    const { show, marked, markedFixed } = setup();
-    show.showForDrop("steps");
-    show.step(1);
-    expect(show.shownBlock.value).toBe(show.currentBlock.value);
-    show.showForDrop("steps");
-    show.pickedPlace({ key: "a", blockId: "actions.0" });
-    expect(show.shownBlock.value).toBe("actions.0");
-    show.showForDrop("steps");
-    show.forgetPlace();
-    expect(show.shownBlock.value).toBeNull();
-    show.showForDrop("steps");
-    marked.value = "b";
-    expect(show.shownBlock.value).toBeNull();
-    show.showForDrop("steps");
-    markedFixed.value = "p";
+    show.showIngredient("b");
+    show.showIngredient("b");
+    show.showStep("actions.2.then.0");
     show.showFixed("p");
-    expect(show.shownBlock.value).toBe("actions.1");
-    markedFixed.value = null;
-    show.showForDrop("steps");
-    show.showStep("actions.0");
-    expect(show.shownBlock.value).toBe("actions.0");
+
+    expect(openAround.mock.calls.flat()).toEqual([
+      "actions.1",
+      "actions.1",
+      "actions.2.then.0",
+      "actions.1",
+    ]);
   });
 
   it("knows no place for an ingredient the flow does not use, and does not jump", async () => {
@@ -127,6 +104,52 @@ describe("useRecipeShow", () => {
     markedFixed.value = null;
     show.showStep("actions.0");
     expect(show.currentBlock.value).toBe("actions.0");
+  });
+});
+
+describe("useRecipeShow: a click on a row of the list does what a tile does (review Fund 6)", () => {
+  beforeEach(() => vi.mocked(scrollToPlace).mockClear());
+  afterEach(() => document.body.replaceChildren());
+
+  it("lets no old place stand as current when another ingredient is marked", () => {
+    const { show, marked } = setup();
+    show.showIngredient("a");
+    expect(show.placeIndex.value).toBe(0);
+    expect(show.currentBlock.value).toBe("actions.0");
+
+    // A click on the row of "b" in the ingredient list marks it, no tile click, no forgetPlace
+    marked.value = "b";
+    expect(show.placeIndex.value).toBe(-1);
+    expect(show.currentBlock.value).toBeNull();
+  });
+
+  it("does not bring the old place back when the first ingredient is marked again later", async () => {
+    const { show, marked } = setup();
+    show.showIngredient("a");
+    marked.value = null;
+    await nextTick();
+    marked.value = "a";
+    expect(show.placeIndex.value).toBe(-1);
+    expect(show.currentBlock.value).toBeNull();
+  });
+
+  it("does not bring the old place back after a → b → a, though nothing was unmarked (G6)", async () => {
+    const { show, marked } = setup();
+    show.showIngredient("a");
+    marked.value = "b";
+    await nextTick();
+    marked.value = "a";
+    await nextTick();
+    expect(show.placeIndex.value).toBe(-1);
+    expect(show.currentBlock.value).toBeNull();
+  });
+
+  it("keeps the place of the ingredient that stays marked", () => {
+    const { show } = setup();
+    show.showIngredient("a");
+    show.step(1);
+    expect(show.placeIndex.value).toBe(1);
+    expect(show.currentBlock.value).toBe("actions.2.then.0");
   });
 });
 

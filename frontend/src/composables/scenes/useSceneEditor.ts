@@ -2,8 +2,7 @@ import { computed, onBeforeUnmount, reactive, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { isChangedInHa } from "@/services/api";
-import { fetchSceneDevice, saveScene } from "@/services/scenesService";
-import { useLoadOrderStore } from "@/stores/loadOrderStore";
+import { fetchSceneDevice } from "@/services/scenesService";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { useVersionsStore } from "@/stores/versionsStore";
@@ -13,20 +12,22 @@ import type { SceneValue } from "@/utils/sceneValues";
 import { useSceneAutoSave } from "./useSceneAutoSave";
 import { useSceneDraft } from "./useSceneDraft";
 import { useSceneEntityDrop } from "./useSceneEntityDrop";
+import { useSceneLimit } from "./useSceneLimit";
 import { useScenePreview } from "./useScenePreview";
 
 /**
  * Everything the scene editor does: the draft, the preview on the devices, automatic saving,
  * devices dropped from the list, and the edits. Editing switches nothing, unless a preview or
- * "Ausprobieren" runs. Switching scenes or leaving saves waiting edits and puts devices back.
+ * "Ausprobieren" runs. Switching scenes or leaving saves waiting edits and puts devices back. At
+ * most SCENE_MAX_DEVICES devices (useSceneLimit), said before the click.
  */
 export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
   const { t } = useI18n();
   const toasts = useToastStore();
   const messages = useMessagesStore();
   const versions = useVersionsStore();
-  const loadOrder = useLoadOrderStore();
   const scene = useSceneDraft({ sceneId: () => entry.value.entityId });
+  const limit = useSceneLimit(scene.order);
 
   function fail(error: unknown): void {
     toasts.show({
@@ -66,9 +67,10 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
       isDirty: scene.isDirty,
       isSaving: scene.isSaving,
       isEditable: () => scene.view.value?.isEditable === true,
+      isTooBig: () => limit.isTooBig.value,
       entities: scene.entities,
-      applySaved: scene.applySaved,
-      show: scene.show,
+      send: scene.send,
+      showAnswer: scene.showAnswer,
       onUndone: () => {
         preview.showAgain();
         toasts.show({ text: t("scene.toast.undoneAll", { name: entry.value.name }) });
@@ -82,6 +84,7 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
   const entityDrop = useSceneEntityDrop({
     isEditable: computed(() => scene.view.value?.isEditable === true),
     deviceIds: scene.order,
+    addBlocked: limit.addBlocked,
     add,
   });
 
@@ -90,7 +93,8 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
       scene.view.value?.isEditable === true && !scene.hasError.value && !scene.isLoading.value;
     const hasStatus = autoSave.isAutoSave && autoSave.undo !== null;
 
-    return isReady && (scene.isDirty.value || hasStatus);
+    // A scene opened with too many devices: the save line says so at once
+    return isReady && (scene.isDirty.value || hasStatus || limit.isTooBig.value);
   });
 
   scene.keepEditsInDrafts();
@@ -117,7 +121,8 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
   }
 
   async function add(id: string): Promise<void> {
-    if (scene.order.value.includes(id)) return;
+    // The button and the drop place say why a full scene takes no further device
+    if (scene.order.value.includes(id) || limit.addBlocked.value) return;
 
     try {
       const device = await fetchSceneDevice(id);
@@ -135,17 +140,10 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
     const entityId = scene.loadedId.value;
     if (!entityId) return;
 
-    const sent = scene.entities();
-    // What the editor shows as HA's; after the footer's note the user saves over it on purpose
-    const base = scene.saved.value;
     scene.isSaving.value = true;
 
     try {
-      const result = await loadOrder.save({
-        entityId,
-        send: () => saveScene({ entityId, entities: sent, base }),
-      });
-      scene.applySaved({ result, sent });
+      await scene.send(entityId);
       void versions.noteSaved(entityId);
       toasts.show({ text: t("scene.toast.saved", { name: entry.value.name }) });
       autoSave.reset();
@@ -186,6 +184,7 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
     preview,
     autoSave,
     entityDrop,
+    limit: reactive(limit),
     isFooterShown,
     change,
     takeCurrent,

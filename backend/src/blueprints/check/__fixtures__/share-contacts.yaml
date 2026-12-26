@@ -1,0 +1,39 @@
+# What "Teilen" must name before it goes out (review 16.12., finding 4)
+blueprint:
+  name: Washer done
+  description: Questions to tom@example.org or +49 170 1234567
+  domain: automation
+  input:
+    washer:
+      name: Washer
+      selector:
+        entity:
+          filter:
+            domain: sensor
+triggers:
+  - trigger: state
+    entity_id: !input washer
+    to: "idle"
+actions:
+  - action: notify.smtp_mail
+    data:
+      target:
+        - max.mustermann@example.de
+      message: "Reply to anna@mueller-family.de"
+  - action: telegram_bot.send_message
+    data:
+      target: 123456789
+      message: Washer done
+  - action: notify.telegram_max
+    data:
+      message: Washer done
+  - scene: scene.evening_living_room
+  - action: script.turn_on
+    target:
+      entity_id: script.good_night
+    data:
+      variables:
+        radio: input_select.radio_station
+  - action: camera.snapshot
+    data:
+      filename: snapshot.jpg

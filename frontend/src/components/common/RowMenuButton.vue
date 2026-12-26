@@ -48,7 +48,7 @@ const { t } = useI18n();
   border-radius: 8px;
   background: none;
   color: var(--muted);
-  font-size: 18px;
+  font-size: var(--font-size-18);
   cursor: pointer;
   opacity: 0;
 }

@@ -24,7 +24,7 @@ describe("newDescriptionProblems", () => {
       actions: [
         { alias: long },
         { alias: "zwei\nZeilen" },
-        { choose: [{ conditions: [], sequence: [{ alias: 5 }] }] },
+        { choose: [{ conditions: [], sequence: [{ alias: ["Liste"] }] }] },
       ],
     };
 
@@ -49,5 +49,47 @@ describe("newDescriptionProblems", () => {
     };
 
     expect(newDescriptionProblems({ config, before: {} })).toEqual([]);
+  });
+
+  // Review 16.12., finding 20: in 0.16 these saved, in 0.17 the server refused them
+  it("keeps an alias nobody touched, also a number as HA has it", () => {
+    // - alias: 2024
+    //   delay: 1
+    const before = {
+      actions: [
+        { alias: 2024, delay: 1 },
+        { alias: long, delay: 2 },
+      ],
+    };
+    const config = {
+      actions: [{ alias: 2024, delay: 1 }, { alias: long, delay: 2 }, { delay: 3 }],
+    };
+
+    expect(newDescriptionProblems({ config, before })).toEqual([]);
+  });
+
+  it("takes a number as a new description, as HA makes it text", () => {
+    expect(newDescriptionProblems({ config: { actions: [{ alias: 7 }] }, before: {} })).toEqual([]);
+  });
+
+  it("leaves an alias inside event_data or a trigger's options alone", () => {
+    // - event: garage_open
+    //   event_data:
+    //     alias: <a long text of 101 characters>
+    const config = {
+      triggers: [{ trigger: "event.received", options: { alias: long } }],
+      actions: [{ event: "garage_open", event_data: { alias: long } }],
+    };
+
+    expect(newDescriptionProblems({ config, before: {} })).toEqual([]);
+  });
+
+  it("still refuses a changed one that is too long", () => {
+    const before = { actions: [{ alias: "kurz", delay: 1 }] };
+    const config = { actions: [{ alias: long, delay: 1 }] };
+
+    expect(newDescriptionProblems({ config, before })).toEqual([
+      { path: "actions.0", reason: "tooLong" },
+    ]);
   });
 });

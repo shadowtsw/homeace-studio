@@ -120,7 +120,7 @@ onBeforeUnmount(() => {
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 1000;
+  z-index: var(--layer-1000);
   width: 26px;
   height: 26px;
   pointer-events: none;
@@ -149,7 +149,7 @@ onBeforeUnmount(() => {
   box-shadow:
     0 0 0 2px var(--surface),
     var(--shadow-lift, var(--shadow));
-  font-size: 15px;
+  font-size: var(--font-size-15);
 }
 
 /* Opaque ground under the tone of the row's icon, which may be see-through */
@@ -182,11 +182,11 @@ onBeforeUnmount(() => {
   max-width: min(320px, calc(100vw - 16px));
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-lift, var(--shadow));
   color: var(--fg);
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
   line-height: 1.3;
 }
 
@@ -232,7 +232,7 @@ onBeforeUnmount(() => {
   border-top: 1px solid var(--line);
   background: var(--surface);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
 }
 

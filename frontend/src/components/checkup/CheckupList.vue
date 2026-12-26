@@ -133,14 +133,14 @@ onMounted(() => void checkup.load());
 
 .checkup-list__head h2 {
   margin: 0;
-  font: 700 22px/1.15 var(--font-display);
+  font: 700 var(--font-size-22)/1.15 var(--font-display);
   letter-spacing: -0.015em;
 }
 
 .checkup-list__subtitle {
   margin-top: 3px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .checkup-list__nav-toggle {
@@ -171,12 +171,12 @@ onMounted(() => void checkup.load());
   border-radius: var(--radius-md);
   background: var(--ok-soft);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .checkup-list__fine .mdi {
   color: var(--ok);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .checkup-list__fine b {
@@ -222,7 +222,7 @@ onMounted(() => void checkup.load());
   border-radius: 9px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 19px;
+  font-size: var(--font-size-19);
 }
 
 .checkup-list__icon--standStill,
@@ -249,13 +249,13 @@ onMounted(() => void checkup.load());
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--font-size-14);
   font-weight: 700;
 }
 
 .checkup-list__main small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .checkup-list__new {
@@ -263,7 +263,7 @@ onMounted(() => void checkup.load());
   border-radius: 5px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 10.5px;
+  font-size: var(--font-size-10-5);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -275,7 +275,7 @@ onMounted(() => void checkup.load());
   border-radius: 999px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;

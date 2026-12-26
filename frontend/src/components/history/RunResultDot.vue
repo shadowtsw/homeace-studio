@@ -22,7 +22,7 @@ defineProps<{
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  font-size: 14px;
+  font-size: var(--font-size-14);
 }
 
 .run-result-dot--ok {

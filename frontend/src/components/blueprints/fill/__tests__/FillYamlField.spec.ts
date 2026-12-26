@@ -12,10 +12,14 @@ import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 
 import FillYamlField from "../FillYamlField.vue";
 
-vi.mock("@/services/blueprintsService", async (original) => ({
-  ...(await original<object>()),
-  checkYamlValue: vi.fn<typeof checkYamlValue>(),
-}));
+vi.mock("@/services/blueprintsService", async (original) => {
+  const actual = await original<object>();
+
+  return {
+    ...actual,
+    checkYamlValue: vi.fn<typeof checkYamlValue>(),
+  };
+});
 
 /** The editor as a plain field: these tests are about the checking, not about CodeMirror. */
 const PlainEditor = defineComponent({

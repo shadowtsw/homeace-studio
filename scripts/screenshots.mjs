@@ -74,7 +74,7 @@ const SHOTS = [
     view: { ...DESKTOP, isDark: false },
     steps: async (page) => {
       await click(page, ".category-tree__special", "Check-up");
-      await click(page, ".checkup-list__open", "Hallway light at night");
+      await click(page, ".checkup-list__card", "Uses what no longer exists");
     },
   },
   {
@@ -294,6 +294,19 @@ const SHOTS = [
     },
   },
   {
+    // Near the end, because it changes an automation that other pictures show.
+    name: "versions-light.png",
+    view: { ...DESKTOP, isDark: false },
+    before: saveOtherVersion,
+    steps: async (page) => {
+      await click(page, ".category-tree-node", "House");
+      await click(page, ".category-tree-node", "Terrace");
+      await click(page, ".entry-list-row__open", "Terrace light on motion");
+      await click(page, ".entry-detail-tabs__tab", "Versions");
+      await click(page, ".version-row", "Starting point");
+    },
+  },
+  {
     // Last, because it leaves a plan from an AI in the demo, which the other pictures should not show.
     name: "ai-plan-light.png",
     view: { ...DESKTOP, isDark: false },
@@ -303,6 +316,36 @@ const SHOTS = [
     },
   },
 ];
+
+/** Reads from the demo's API, or saves with `options`. */
+async function demoApi(path, options) {
+  const answer = await fetch(new URL(path, appUrl), options);
+  if (!answer.ok) throw new Error(`${path} answered ${answer.status}`);
+  return (await answer.json()).data;
+}
+
+/**
+ * Saves the terrace automation with three differences, so its history has something to compare. The
+ * history is read first, because that is what creates the starting point.
+ */
+async function saveOtherVersion() {
+  const entityId = "automation.terrace_light_on_motion";
+  await demoApi(`api/versions/${entityId}`);
+  const { config: base } = await demoApi(`api/editor/flows/${entityId}`);
+  const config = structuredClone(base);
+  config.conditions.push({
+    condition: "state",
+    entity_id: "input_boolean.guest_mode",
+    state: "off",
+  });
+  config.actions[0].data.brightness_pct = 40;
+  config.actions[1].delay.minutes = 10;
+  await demoApi(`api/editor/flows/${entityId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ config, base }),
+  });
+}
 
 /** Sends a folder plan through the MCP endpoint of the demo, as an AI client would. */
 async function seedAiPlan() {

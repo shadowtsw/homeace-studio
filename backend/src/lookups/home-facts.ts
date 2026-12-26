@@ -1,5 +1,6 @@
 import type { HomeFacts } from "../core/blueprints/form/formModel";
 import type { DeviceFacts, EntityFacts } from "../core/blueprints/import/selectors";
+import { groupClassesOf } from "../groups/group-classes";
 import { createDeviceContext } from "../ha/device-context";
 import type {
   HaArea,
@@ -46,17 +47,21 @@ export function toHomeFacts(sources: HomeSources): HomeFacts {
   const states = new Map(sources.states.map((state) => [state.entity_id, state]));
   const registry = new Map(sources.registry.map((entry) => [entry.entity_id, entry]));
   const entityIds = new Set([...states.keys(), ...registry.keys()]);
+  // The same function as the entity list of the fill list: both sides give the same answer
+  const groupClasses = groupClassesOf({ states: sources.states, registry: sources.registry });
 
   const entities = [...entityIds].map((entityId): EntityFacts => {
     const entry = registry.get(entityId);
     const device = entry?.device_id ? devices.get(entry.device_id) : undefined;
     const deviceClass = states.get(entityId)?.attributes.device_class;
+    const memberClasses = groupClasses.get(entityId);
     return {
       entityId,
       deviceClass: typeof deviceClass === "string" ? deviceClass : null,
       integration: entry?.platform ?? null,
       deviceId: device?.id ?? null,
       areaId: entry?.area_id ?? (device ? deviceContext.areaIdOf(device) : null),
+      ...(memberClasses !== undefined ? { memberClasses } : {}),
     };
   });
 

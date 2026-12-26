@@ -89,7 +89,7 @@ const { t } = useI18n();
   border-radius: 999px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-variant-numeric: tabular-nums;
 }
 

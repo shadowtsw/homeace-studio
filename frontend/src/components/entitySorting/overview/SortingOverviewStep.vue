@@ -164,9 +164,9 @@ const stats = computed(() =>
   margin: 0 0 16px;
   padding: 10px 12px;
   border: 1px dashed var(--accent);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .overview__beta .mdi {
@@ -194,7 +194,7 @@ const stats = computed(() =>
 /* Like FormSection: the heading above the card */
 .overview__block h3 {
   margin: 0 0 10px;
-  font: 700 15px/1.2 var(--font-display);
+  font: 700 var(--font-size-15)/1.2 var(--font-display);
 }
 
 .overview__card {
@@ -217,7 +217,7 @@ const stats = computed(() =>
   border-radius: 8px;
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .overview__decisions {
@@ -233,14 +233,14 @@ const stats = computed(() =>
 
 .overview__big {
   color: var(--accent);
-  font: 700 34px/1 var(--font-display);
+  font: 700 var(--font-size-34)/1 var(--font-display);
   font-variant-numeric: tabular-nums;
 }
 
 .overview__decisions small {
   width: 100%;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 400;
 }
 
@@ -248,7 +248,7 @@ const stats = computed(() =>
   display: flex;
   height: 14px;
   overflow: hidden;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--sunken);
 }
 
@@ -257,7 +257,7 @@ const stats = computed(() =>
   flex-wrap: wrap;
   gap: 6px 14px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .overview__legend i {

@@ -7,8 +7,8 @@ The left column. It holds the special nodes at the top, a switch between **folde
 
 | What | File |
 | --- | --- |
-| Column frame: special nodes, mode switch, folder heading, folder tree, "Ohne Kategorie" | `components/categories/CategoryTree.vue` |
-| One folder (recursive): twisty, icon with color, count, hover actions, drop target, sorting by drag | `components/categories/CategoryTreeNode.vue` |
+| Column frame: special nodes, mode switch, folder heading, folder tree, "Ohne Kategorie" | `components/categories/CategoryTree.vue`; the nodes "Alle", favorites, blueprints and check-up in `CategoryTreeShortcuts.vue`, one special node in `CategoryTreeSpecial.vue` |
+| One folder (recursive): twisty, icon with color, count, hover actions, drop target, sorting by drag | `components/categories/CategoryTreeNode.vue` (the folder and its subfolders), its row in `CategoryTreeRow.vue`, its tools in `CategoryTreeNodeActions.vue` |
 | Area view: list of areas, "Ohne Bereich", tidy-up card | `components/areas/AreaNav.vue`, `AreaNavNode.vue` |
 | Hints above the folders (AI plans, tidy-up assistant) | `components/ai/AiPlanHint.vue`, `components/cleanup/CleanupHint.vue` (slot `#notices`) |
 | Folder tree from category paths | `utils/categories/categoryTree.ts` (`buildCategoryTree`, `flattenCategoryPaths`) |
@@ -36,6 +36,10 @@ compare against the prefix by hand. Changing the selection or the scope tab clea
 
 ## Folder tree
 
+- The warning sign at "Blueprints" (broken blueprints, 0.17.3 Fund 58) is red (`--err`) like the other error signs.
+  `CategoryTreeSpecial` makes every symbol in its slot faint (`:deep(.mdi)`), so `.category-tree__broken` needs the
+  more specific selector in `CategoryTreeShortcuts.vue`. The green check of a clean check-up badge sat under the
+  same rule and is now green (`--ok`) too. Only these two symbols in the slots are `.mdi` (all five nodes looked at).
 - Built in `useStudioData.tree`: `buildCategoryTree(paths of the chosen filters, saved empty folders, paths
   of all scopes)`, then `applyFolderOrder`. Counts follow the filters (plain entities count while
   "Entitäten" is chosen), but folders of other scopes stay, so the tree keeps its shape when you switch.
@@ -50,7 +54,8 @@ compare against the prefix by hand. Changing the selection or the scope tab clea
   Folders with entries disappear with their last entry.
 - Expanded nodes are local UI state of `CategoryTree` (`expandedPaths`). Selecting a node from elsewhere
   (a new folder, the list) opens the tree down to it.
-- Hover actions on a node: new subfolder, color, rename (dialog), delete, and "⋮" for the context menu
+- Every row of the navigation is 30 px high with 2 px of air (38 px on touch, `pointer: coarse`), one pitch of 32 px (40 px on touch) for every row (owner 24.12.: folder rows as long as before 0.17.3, the fixed rows and areas, 34 px before, 2 px shorter; on touch they grew from 32 to 38 px like the folder rows): folder rows get the air by `margin-top` (they are in block lists, 0.17.3), "Ohne Kategorie", the fixed rows on top and the areas by the 2 px `gap` of their grid (`CategoryTreeRow`, `CategoryTreeSpecial`, `AreaNavNode`). Smaller parts stay: the twisty (22 px, 32 px on touch), the tool buttons, the rename field (26 px).
+- Hover actions on a node: new subfolder, color, rename (dialog), delete, and "⋮" for the context menu. On touch (`hover: none`) a folder row shows only the count and "⋮" so the name stays readable; the four tools are lines of the "⋮" menu
   ([layout.md](layout.md#context-menu)), which offers the same plus "Aus Blueprint …" (the blueprints as
   its next step, filled in into this folder, [../features/blueprints.md](../features/blueprints.md)) and a
   note why a folder cannot be removed.
@@ -89,6 +94,10 @@ really moved; then "Rückgängig gemacht" or what could not go back. The same ho
   folder opens the filling in with that folder in the card "Ort" (`blueprint` option of
   `useEntryDropTarget`, `useFillFrom`). Areas and "Ohne Kategorie" refuse it in grey; a blueprint key
   never reaches `dropEntry`.
+- **Tile of an own blueprint → node** (`DRAG_KIND.place`, 0.17.3): never taken. Folders, "Ohne
+  Kategorie", areas and "Ohne Bereich" step back from the start of the drag and say in grey "Eine
+  Kachel geht nur in eine Gruppe ihrer Blueprint" (`answer` in `useEntryDropTarget`; see
+  [blueprints.md](../features/blueprints.md), "A tile dragged over the navigation").
 
 ## Area view
 
@@ -97,7 +106,7 @@ really moved; then "Rückgängig gemacht" or what could not go back. The same ho
 - `useStudioData.areaNav` lists every HA area, also empty ones (they are drop targets). Areas with entries
   in the scope come first, then the rest by name; an area with 0 shows its name grey. An entry counts in each area it belongs to: its own area,
   or derived ones, see [../features/areas.md](../features/areas.md).
-- An area node has edit, delete and "⋮" on hover; its context menu ([layout.md](layout.md#context-menu))
+- An area node has edit, delete and "⋮" on hover (on touch every area row with actions, chosen or not, shows only the count and "⋮" like a folder row; edit and delete are in the menu); its context menu ([layout.md](layout.md#context-menu))
   offers editing and deleting. "Ohne Bereich" has nothing to offer, its menu shows the placeholder.
 - The tidy-up card ("Ordnung in einem Klick") shows while entries without a folder have an area
   (`looseAreaCount`). It opens `AreaTidyDialog`.
@@ -106,5 +115,11 @@ really moved; then "Rückgängig gemacht" or what could not go back. The same ho
 
 - A folder path is also the HA category name. Renaming a folder renames HA categories in every scope,
   see [../features/folders.md](../features/folders.md).
-- `CategoryTreeNode` re-emits every event of its children. A new event has to be added at both levels
-  (`CategoryTreeNode` → `CategoryTree` → StudioNav).
+- **Dialogs that name a taken name hold the list from the moment they opened** (0.17.3): the rename dialog
+  (`RenameCategoryDialog`, "Ordner gibt es schon"), "Neuer Ordner" (`NewFolderDialog`) and the area dialog
+  (`AreaDialog`, "Name gibt es schon") check against the folder paths or areas they saw when they opened, not against
+  their own result: while the save runs the new name is already in the live list and would flash the hint. "Entity-ID
+  ändern" (`RenameEntityDialog`) has to load its ID list after opening, so it keeps the verdict from the click while
+  `isBusy` is on instead. A name taken by another device while the dialog is open is caught by the server (409).
+- `CategoryTreeNode` re-emits every event of its row (`CategoryTreeRow`) and of its subfolders. A new event has to
+  be added at every level (`CategoryTreeRow` → `CategoryTreeNode` → `CategoryTree` → StudioNav).

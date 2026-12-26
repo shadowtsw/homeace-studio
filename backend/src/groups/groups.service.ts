@@ -37,7 +37,9 @@ export class GroupsService {
       .map((helper) => helper.entityId);
 
     const silent = new Set(groupsWithoutMembers(sources));
-    return [...known, ...(await this.silentContaining({ entityId, silent }))];
+    const silentOnes = await this.silentContaining({ entityId, silent });
+
+    return [...known, ...silentOnes];
   }
 
   /**

@@ -101,7 +101,7 @@ onMounted(() => void packs.load());
 .icon-field__preview {
   flex: none;
   color: var(--muted);
-  font-size: 20px;
+  font-size: var(--font-size-20);
 }
 
 .icon-field__pick {
@@ -117,7 +117,7 @@ onMounted(() => void packs.load());
   display: block;
   margin-top: 4px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   line-height: 1.4;
 }
 </style>

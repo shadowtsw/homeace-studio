@@ -21,19 +21,15 @@
         <span class="mdi mdi-link-off" />
         <span>{{ t("blueprints.values.standStill", { names: standStill.join(", ") }) }}</span>
       </p>
-      <!-- "Wert eintragen …" onto a version without a place that has own steps (0.17 point 6) -->
+      <!-- "Wert eintragen …": own steps that stop on the newest version (useFillingLoss) -->
       <p
-        v-if="lostSteps.length > 0"
+        v-for="loss in losses"
+        :key="loss.kind"
         class="blueprint-values__note blueprint-values__note--warn"
-        data-values-lost-steps
+        :data-values-loss="loss.kind"
       >
         <span class="mdi mdi-alert-outline" />
-        <span>{{
-          t("blueprints.versions.target.lostStepsMove", {
-            names: lostSteps.join(", "),
-            number: filling?.number ?? 0,
-          })
-        }}</span>
+        <span>{{ loss.text }}</span>
       </p>
       <p v-if="gone.length > 0" class="blueprint-values__note" data-values-gone>
         <span class="mdi mdi-information-outline" />
@@ -75,10 +71,10 @@
 
     <Teleport defer to="#entry-detail-footer">
       <SaveFooter
-        v-if="isDirty || filling"
+        v-if="saved && (isDirty || filling)"
         :is-saving="isSaving || versions.isBusy"
         :save-label="filling ? t('blueprints.versions.fillSave') : t('blueprints.values.save')"
-        :note="isRunning ? t('blueprints.versions.runningNote') : null"
+        :note="remoteNote ?? (isRunning ? t('blueprints.versions.runningNote') : null)"
         :is-incomplete="!required.isComplete.value"
         :open-labels="required.openLabels.value"
         data-values-save
@@ -95,27 +91,23 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SaveFooter from "@/components/common/SaveFooter.vue";
+import { useFillingLoss } from "@/composables/blueprints/useFillingLoss";
 import { useRunningNote } from "@/composables/blueprints/useRunningNote";
 import { useValueTiles } from "@/composables/blueprints/useValueTiles";
+import { useValuesSave } from "@/composables/blueprints/useValuesSave";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
-import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { buildForm, FIELD_STATE } from "@/core/blueprints/form/formModel";
 import { formInputsOf } from "@/core/blueprints/form/prefill";
 import { INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
-import {
-  fetchBlueprintValues,
-  saveBlueprintValues,
-  type BlueprintFlowValues,
-} from "@/services/blueprintsService";
+import { fetchBlueprintValues, type BlueprintFlowValues } from "@/services/blueprintsService";
 import { useBlueprintFillStore, type FillSession } from "@/stores/blueprintFillStore";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useDraftsStore } from "@/stores/draftsStore";
+import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useMessagesStore } from "@/stores/messagesStore";
-import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
-import { withoutEmptyValues } from "@/core/blueprints/import/visibility";
 import { valuesFor } from "@/utils/blueprints/versionTargets";
 
 import ConditionalDialog from "../conditional/ConditionalDialog.vue";
@@ -139,14 +131,13 @@ const fillStore = useBlueprintFillStore();
 const blueprints = useBlueprintsStore();
 const versions = useBlueprintVersionsStore();
 const drafts = useDraftsStore();
+const loadOrder = useLoadOrderStore();
 const messages = useMessagesStore();
-const toasts = useToastStore();
 
 /** What HA has stored, with the blueprint it comes from. */
 const stored = ref<BlueprintFlowValues | null>(null);
 const loadError = ref<unknown>(null);
 const marked = ref<string | null>(null);
-const isSaving = ref(false);
 
 const saved = computed(() => stored.value?.values ?? null);
 /** "Wert eintragen …" (E3 c): the tiles of the newest version; saving moves it onto that one. */
@@ -164,7 +155,7 @@ const isDirty = computed(() => props.entry.entityId in drafts.blueprintValues);
 
 async function loadStored(entityId: string): Promise<void> {
   try {
-    const answer = await fetchBlueprintValues(entityId);
+    const answer = await loadOrder.load({ entityId, fetch: () => fetchBlueprintValues(entityId) });
     if (entityId !== props.entry.entityId) return;
     stored.value = answer;
     await blueprints.read({ domain: answer.domain, path: answer.path });
@@ -245,28 +236,15 @@ const gone = computed(() =>
   recipe.value ? Object.keys(values.value).filter((key) => !ingredientOf(key)) : [],
 );
 
-/**
- * "Wert eintragen …": own steps in places the newest version no longer has. Moving leaves them
- * behind (the state before stays a version of the automation), so the page says so first.
- */
-const lostSteps = computed(() => {
-  const before = blueprints.readOf(stored.value);
-  if (!filling.value || before?.status !== "ok" || !before.view.checked.isOk) return [];
-  const old = before.view.checked.recipe;
-  return Object.keys(saved.value ?? {})
-    .filter((key) => !ingredientOf(key))
-    .map((key) => old.ingredients.find((item) => item.key === key))
-    .filter((item) => item?.field === FIELD_KIND.slot)
-    .map((item) => t("blueprints.own.quoted", { name: item?.name ?? "" }));
-});
+/** "Wert eintragen …": own steps that stop once saving moves it, said first. */
+const losses = useFillingLoss({ filling, stored, saved, ingredientOf });
 
 function removeGone(): void {
-  const next = Object.fromEntries(
+  if (!saved.value) return;
+  const value = Object.fromEntries(
     Object.entries(values.value).filter(([key]) => ingredientOf(key) !== null),
   );
-  if (saved.value) {
-    drafts.keepBlueprintValues({ entityId: props.entry.entityId, saved: saved.value, value: next });
-  }
+  drafts.keepBlueprintValues({ entityId: props.entry.entityId, saved: saved.value, value });
 }
 
 const required = useRequiredFields(() =>
@@ -314,13 +292,7 @@ watch(
   },
   { immediate: true },
 );
-watch(
-  filling,
-  (move) => {
-    if (move) void blueprints.read(move.target);
-  },
-  { immediate: true },
-);
+watch(filling, (move) => move && void blueprints.read(move.target), { immediate: true });
 
 // Saving ends a run in progress: the save line says so while one runs (point 11)
 const { isRunning } = useRunningNote({
@@ -328,36 +300,16 @@ const { isRunning } = useRunningNote({
   isWanted: () => isDirty.value || filling.value !== null,
 });
 
-async function save(): Promise<void> {
-  if (!required.check() || !stored.value) return;
-  const entityId = props.entry.entityId;
-  const wasStill = standStill.value.length > 0;
-  const next = withoutEmptyValues(values.value);
-  if (filling.value) {
-    // Saving the values for the newest version is what moves it onto that one
-    const isMoved = await versions.finishFilling(next);
-    if (isMoved) {
-      drafts.dropBlueprintValues(entityId);
-      stored.value = null;
-      await loadStored(entityId);
-    }
-    return;
-  }
-  isSaving.value = true;
-  try {
-    await saveBlueprintValues({ entityId, values: next });
-    stored.value = { ...stored.value, values: next };
-    drafts.dropBlueprintValues(entityId);
-    toasts.show({ text: wasStill ? t("blueprints.values.awake") : t("blueprints.values.saved") });
-  } catch (error) {
-    toasts.show({
-      text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
-      tone: "error",
-    });
-  } finally {
-    isSaving.value = false;
-  }
-}
+// "In HA speichern": refused when HA's values changed since the edits started (Fund 65)
+const { isSaving, remoteNote, save } = useValuesSave({
+  entityId: () => props.entry.entityId,
+  stored,
+  values,
+  recipe,
+  canSave: required.check,
+  isStill: () => standStill.value.length > 0,
+  load: loadStored,
+});
 
 function discard(): void {
   drafts.dropBlueprintValues(props.entry.entityId);
@@ -387,10 +339,10 @@ function discard(): void {
   margin: 0;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 

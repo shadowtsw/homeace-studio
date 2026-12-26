@@ -54,10 +54,10 @@ const isNewer = computed(() =>
   margin: 0;
   padding: 10px 12px;
   border: 1px solid var(--accent);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--fg);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 

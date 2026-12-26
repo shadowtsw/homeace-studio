@@ -161,6 +161,26 @@ export function keysOfEntity({
 }
 
 /**
+ * The value names an entity is known to send, or null before its first event, when nothing is
+ * known (0.17.0, Fund 33, review N2). An entity that had events without values sends none, by the
+ * rule of Fund 18 (`sendsEventValues`): a wall switch that only names its buttons gives an empty
+ * list.
+ */
+export function knownKeysOf({
+  entity,
+  history,
+}: {
+  entity: EntityOption;
+  history: EventValueHistory | null;
+}): string[] | null {
+  const keys = keysOfEntity({ entity, history });
+  const hasSent =
+    keys.length > 0 || entity.eventType !== undefined || (history?.types.length ?? 0) > 0;
+
+  return hasSent ? keys : null;
+}
+
+/**
  * The sets of values one kind brought: the history's, then what came live while the menu was
  * open (newest last), each once.
  */

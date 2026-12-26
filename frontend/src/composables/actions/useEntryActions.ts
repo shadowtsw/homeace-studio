@@ -1,35 +1,36 @@
-import { ref, type Ref, nextTick } from "vue";
+import { ref, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
 import { ENTRY_ACTION, type EntryAction } from "@/constants/entries";
 import { useBatteryStore } from "@/stores/batteryStore";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
-import { useDraftsStore } from "@/stores/draftsStore";
-import { useEditorStore } from "@/stores/editorStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useFoldersStore } from "@/stores/foldersStore";
-import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
-import { useLookupsStore } from "@/stores/lookupsStore";
-import { duplicateEntry } from "@/services/entriesService";
-import { renameEntity } from "@/services/renameService";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry, EntryChanges, RenameTarget } from "@/types/entry";
 import { notifyHits } from "@/utils/battery/batteryNotify";
+import { enabledFlowToast } from "@/composables/actions/enabledToast";
 import { goesToTrash } from "@/utils/entries/entryActions";
 
-type EntryActions = {
+import { useDuplicateEntry, type DuplicateEntry } from "./useDuplicateEntry";
+import { useRenameId } from "./useRenameId";
+import { useRenameToast } from "./useRenameToast";
+
+type EntryActions = DuplicateEntry & {
   isBusy: Ref<boolean>;
   /** The helper waiting for "really delete?"; null when no confirmation is open. */
   deletingEntry: Ref<Entry | null>;
   save: (options: { entityId: string; changes: EntryChanges }) => Promise<boolean>;
-  /** Renames in HA with "Rückgängig" in the toast. */
-  rename: (options: { entry: Entry; name: string }) => Promise<void>;
-  /** The inline name field (list row or title) was confirmed: closes it and renames that entry. */
+  /** Renames in HA with "Rückgängig" in the toast. @returns Whether HA took the name. */
+  rename: (options: { entry: Entry; name: string }) => Promise<boolean>;
+  /**
+   * The inline name field (list row or title) was confirmed: renames that entry and closes the
+   * field; after a failure it stays open with the typed name.
+   */
   renameInPlace: (options: { entityId: string; name: string }) => void;
-  /** Copies an automation, script, scene or helper, opens the copy and lets the user name it. */
-  duplicate: (options: { entry: Entry; place?: "list" | "title" }) => Promise<void>;
   act: (options: { entry: Entry; action: EntryAction }) => Promise<void>;
   /**
    * "Ausführen" on HomeAce's battery notification waits here: run by hand it reports every device
@@ -64,12 +65,12 @@ export function useEntryActions(): EntryActions {
   const { t } = useI18n();
   const entriesStore = useEntriesStore();
   const foldersStore = useFoldersStore();
-  const lookups = useLookupsStore();
   const messages = useMessagesStore();
   const toasts = useToastStore();
-  const groupDrafts = useGroupDraftsStore();
-  const drafts = useDraftsStore();
-  const editorStore = useEditorStore();
+  const entryDrafts = useEntryDrafts();
+  const { renameId } = useRenameId();
+  const renameToast = useRenameToast();
+  const duplication = useDuplicateEntry({ run });
 
   const isBusy = ref(false);
   const deletingEntry = ref<Entry | null>(null);
@@ -87,53 +88,23 @@ export function useEntryActions(): EntryActions {
     });
   }
 
-  /** The entry gets its new ID; the open entry and every list follow it. */
-  async function confirmRenameId({
-    newEntityId,
-    withReferences,
-  }: {
+  /** The entry gets its new ID; the open entry and every list follow it (`useRenameId`). */
+  async function confirmRenameId(options: {
     newEntityId: string;
     withReferences: boolean;
   }): Promise<void> {
     const current = renamingId.value;
     if (!current) return;
 
-    await run({
-      action: async () => {
-        // The old ID leaves the list: no "gibt es nicht mehr", the new ID opens instead
-        const result = await entriesStore.removing({
-          entityId: current.entry.entityId,
-          removal: { reason: "rename" },
-          work: async () => {
-            const renamed = await renameEntity({
-              entityId: current.entry.entityId,
-              newEntityId,
-              withReferences,
-            });
-            await entriesStore.load();
-            return renamed;
-          },
-        });
-        // A plain entity is only in the entity list (its row, its details)
-        void lookups.loadEntities(true);
-        if (studio.selectedEntityId === current.entry.entityId) studio.selectEntry(result.entityId);
-
-        const places = result.updated.reduce((sum, item) => sum + item.count, 0);
-        toasts.show({
-          text:
-            places > 0
-              ? t("renameId.doneWith", { id: result.entityId, count: places }, places)
-              : t("renameId.done", { id: result.entityId }),
-        });
-        if (result.skipped.length > 0) {
-          toasts.show({
-            text: t("renameId.skipped", { count: result.skipped.length }, result.skipped.length),
-            tone: "error",
-          });
-        }
-        renamingId.value = null;
-      },
+    const { entityId } = current.entry;
+    // The request failed but HA had renamed: the dialog on the old ID has nothing left to change
+    const onRenamed = (): void => {
+      if (renamingId.value?.entry.entityId === entityId) renamingId.value = null;
+    };
+    const isDone = await run({
+      action: () => renameId({ target: current.entry, ...options, onRenamed }),
     });
+    if (isDone) renamingId.value = null;
   }
 
   /** Runs one request; errors become an error toast. @returns Whether it worked. */
@@ -142,7 +113,7 @@ export function useEntryActions(): EntryActions {
     successText,
   }: {
     /** May answer false: it did not run (e.g. ignored while another action waits), no toast. */
-    action: () => Promise<void | boolean>;
+    action: () => Promise<unknown>;
     successText?: string;
   }): Promise<boolean> {
     isBusy.value = true;
@@ -164,7 +135,6 @@ export function useEntryActions(): EntryActions {
 
   async function confirmDisable(): Promise<void> {
     const entry = disablingEntry.value;
-
     if (!entry) return;
 
     const isDone = await run({
@@ -178,7 +148,6 @@ export function useEntryActions(): EntryActions {
 
   async function confirmDelete(): Promise<void> {
     const entry = deletingEntry.value;
-
     if (!entry) return;
 
     const isDeleted = await run({
@@ -192,29 +161,49 @@ export function useEntryActions(): EntryActions {
     deletingEntry.value = null;
     // The details close, or show the switch of a "Schalter als …" (dummy V75): `useGoneEntries`
     // Unsaved edits of a deleted entry have nowhere to go: the browser must not ask about them
-    editorStore.dropDraft(entry.entityId);
-    drafts.dropEntry(entry.entityId);
-    groupDrafts.dropEdit(entry.entityId);
+    entryDrafts.drop(entry.entityId);
   }
 
-  async function rename({ entry, name }: { entry: Entry; name: string }): Promise<void> {
+  async function rename({ entry, name }: { entry: Entry; name: string }): Promise<boolean> {
     const previous = entry.name;
+    // Busy from the first moment: the two questions before the rename may take up to 2 s
+    isBusy.value = true;
+    const toastText = await renameToast.prepare(entry);
     const isDone = await run({
       action: () => entriesStore.updateEntry({ entityId: entry.entityId, changes: { name } }),
     });
-    if (!isDone) return;
+    if (!isDone) return false;
+    entryDrafts.followName({ entityId: entry.entityId, name });
 
     toasts.show({
-      text: t("toast.renamedEntry", { name }),
+      text: toastText(name),
       tone: "success",
       undo: () => {
         void run({
-          action: () =>
-            entriesStore.updateEntry({ entityId: entry.entityId, changes: { name: previous } }),
+          action: async () => {
+            await entriesStore.updateEntry({
+              entityId: entry.entityId,
+              changes: { name: previous },
+            });
+            entryDrafts.followName({ entityId: entry.entityId, name: previous });
+          },
           successText: t("toast.undone"),
         });
       },
     });
+    return true;
+  }
+
+  /** The field stays with the typed name while HA is asked, and after HA refused or was away. */
+  async function renameInPlace({ entityId, name }: { entityId: string; name: string }) {
+    const entry = entriesStore.entries.find((item) => item.entityId === entityId);
+    if (!entry) return studio.stopRename();
+    studio.keepRename({ entityId, draft: name, isSaving: true });
+    const isDone = await rename({ entry, name });
+    // Another field opened meanwhile is not this one
+    if (studio.renaming?.entityId !== entityId) return;
+    if (isDone) studio.stopRename();
+    else studio.keepRename({ entityId, draft: name, isSaving: false });
   }
 
   return {
@@ -223,48 +212,18 @@ export function useEntryActions(): EntryActions {
     save: ({ entityId, changes }) =>
       run({
         action: () =>
-          busy.track(BUSY_KEY.save(entityId), () =>
-            entriesStore.updateEntry({ entityId, changes }),
-          ),
+          busy.track(BUSY_KEY.save(entityId), async () => {
+            const flowSetUp = await entriesStore.updateEntry({ entityId, changes });
+            if (changes.name) entryDrafts.followName({ entityId, name: changes.name });
+            // An automation or script was enabled: its own toast says that HA reloaded (Fund 112)
+            if (flowSetUp) toasts.show(enabledFlowToast({ entityId, flowSetUp }));
+            return flowSetUp === null;
+          }),
         successText: t("toast.saved"),
       }),
-    duplicate: async ({ entry, place = "title" }) => {
-      await run({
-        action: () =>
-          busy.track(BUSY_KEY.duplicate(entry.entityId), async () => {
-            const { entityId, leftOutMembers = 0 } = await duplicateEntry({
-              entityId: entry.entityId,
-              name: t("detail.copyName", { name: entry.name }),
-            });
-            // The copy's settings say which members were left out, until another entry is opened.
-            groupDrafts.noteCopy({ entityId, leftOut: leftOutMembers });
-            await entriesStore.load();
-            studio.selectEntry(entityId);
-            // The name opens where the user started: in the list when the copy's row is shown there.
-            await nextTick();
-            const row = document.querySelector(`[data-entity-id="${CSS.escape(entityId)}"]`);
-            studio.startRename({ entityId, place: place === "list" && row ? "list" : "title" });
-            // An automation copy starts switched off; a helper copy starts with a fresh value.
-            if (entry.kind === "automation") toasts.show({ text: t("toast.duplicatedOff") });
-            else if (entry.isGroupHelper)
-              toasts.show({
-                text: leftOutMembers
-                  ? t("group.copiedLeftOut", { count: leftOutMembers }, leftOutMembers)
-                  : t("toast.duplicated"),
-              });
-            // A template helper computes its state, so the copy has the same one
-            else if (entry.isTemplateHelper) toasts.show({ text: t("toast.duplicated") });
-            else if (entry.kind === "helper") toasts.show({ text: t("toast.duplicatedHelper") });
-            else toasts.show({ text: t("toast.duplicated") });
-          }),
-      });
-    },
+    ...duplication,
     rename,
-    renameInPlace: ({ entityId, name }) => {
-      studio.stopRename();
-      const entry = entriesStore.entries.find((item) => item.entityId === entityId);
-      if (entry) void rename({ entry, name });
-    },
+    renameInPlace: (options) => void renameInPlace(options),
     act: async ({ entry, action }) => {
       const notify = battery.notify?.automation;
       if (action === ENTRY_ACTION.run && notify && notify.entityId === entry.entityId) {

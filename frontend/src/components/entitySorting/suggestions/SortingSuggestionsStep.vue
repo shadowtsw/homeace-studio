@@ -1,11 +1,7 @@
 <template>
   <div class="suggestions__tools">
     <!-- Each filter switches on its own: several can be on, in the look every toggle shares -->
-    <div
-      class="segmented"
-      role="group"
-      :aria-label="t('entitySorting.suggestions.filterLabel')"
-    >
+    <div class="segmented" role="group" :aria-label="t('entitySorting.suggestions.filterLabel')">
       <button
         v-for="filter in FILTERS"
         :key="filter.key"
@@ -73,11 +69,7 @@
     </section>
   </div>
 
-  <div
-    v-if="sheetGroup"
-    class="suggestions__sheet-scrim"
-    @click.self="sorting.sheetGroupKey = null"
-  >
+  <div v-if="sheetGroup" class="suggestions__sheet-scrim" v-bind="sheetBackdrop">
     <!-- Its own list for the window's scroll lock: at its end the step behind stands still -->
     <div
       class="suggestions__sheet"
@@ -119,6 +111,7 @@ import { onKeyStroke, useMediaQuery } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useBackdropClose } from "@/composables/panels/useBackdropClose";
 import { useSortingTexts } from "@/composables/texts/useSortingTexts";
 import { useEntitySortingStore } from "@/stores/entitySortingStore";
 import type { Confidence } from "@/utils/entitySorting/model";
@@ -202,6 +195,10 @@ function toggleGroup(key: string): void {
 onKeyStroke("Escape", () => {
   sorting.sheetGroupKey = null;
 });
+// Only a press that began on the scrim closes the sheet: marking and letting go outside stays open
+const sheetBackdrop = useBackdropClose(() => {
+  sorting.sheetGroupKey = null;
+});
 </script>
 
 <style scoped>
@@ -225,9 +222,9 @@ onKeyStroke("Escape", () => {
   gap: 10px;
   margin-bottom: 12px;
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--accent-soft);
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
 .suggestions__live > .mdi {
@@ -273,18 +270,18 @@ onKeyStroke("Escape", () => {
 
 .suggestions__section-head h3 {
   margin: 0;
-  font: 700 15px/1.3 var(--font-display);
+  font: 700 var(--font-size-15)/1.3 var(--font-display);
 }
 
 .suggestions__section-head span {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .suggestions__sheet-scrim {
   position: fixed;
   inset: 0;
-  z-index: 108;
+  z-index: var(--layer-108);
   background: var(--scrim);
 }
 
@@ -313,7 +310,7 @@ onKeyStroke("Escape", () => {
 
 .suggestions__sheet-head h3 {
   margin: 0 auto 0 0;
-  font: 700 16px/1.3 var(--font-display);
+  font: 700 var(--font-size-16)/1.3 var(--font-display);
 }
 
 .suggestions__sheet-body {

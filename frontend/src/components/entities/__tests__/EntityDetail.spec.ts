@@ -9,6 +9,7 @@ import de from "@/locales/de";
 import type { Dependencies } from "@/services/dependenciesService";
 import { fetchEntityProperties } from "@/services/entitiesService";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityOption } from "@/types/editor";
 import type { EntityProperties } from "@/types/entity";
 
@@ -91,5 +92,48 @@ describe("EntityDetail: leaving the details (review R1)", () => {
     await flushPromises();
 
     expect(useEntityDetailStore().current?.entityId).toBe("light.hall");
+  });
+});
+
+describe("EntityDetail: the folder link under the title (Fund 107)", () => {
+  it("stands after the title, also without a folder, and sends showFolder", async () => {
+    const wrapper = mountDetail("light.kitchen");
+    await flushPromises();
+    const title = wrapper.find("h1");
+    const link = wrapper.find("[data-folder-link]");
+    expect(link.exists()).toBe(true);
+    expect(title.element.compareDocumentPosition(link.element)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(link.text()).toBe(de.detail.noFolder);
+
+    await link.trigger("click");
+    expect(wrapper.emitted("showFolder")).toEqual([[null]]);
+  });
+
+  it("names the folder of an entity that has one", async () => {
+    const wrapper = mountDetail("light.kitchen");
+    await wrapper.setProps({
+      entity: { ...entityOf("light.kitchen"), categoryPath: "Haus/Küche" },
+    });
+    await wrapper.find("[data-folder-link]").trigger("click");
+    expect(wrapper.find("[data-folder-link]").text()).toBe("Haus / Küche");
+    expect(wrapper.emitted("showFolder")).toEqual([["Haus/Küche"]]);
+  });
+});
+
+describe("EntityDetail: same name twice (0.17.3)", () => {
+  const named = (entityId: string, name: string): EntityOption => ({ ...entityOf(entityId), name });
+  const idLine = (entityId: string) => mountDetail(entityId).find(".entity-detail__entity-id");
+
+  it("shows the ID under the title without technical details, only for a double name", () => {
+    useLookupsStore().entities = [
+      named("sensor.mitte_temperatur", "Thermostat Mitte Temperatur"),
+      named("sensor.mitte_temperatur_2", "Thermostat Mitte Temperatur"),
+      named("sensor.mitte_batterie", "Thermostat Mitte Batterie"),
+    ];
+
+    expect(idLine("sensor.mitte_temperatur_2").text()).toBe("sensor.mitte_temperatur_2");
+    expect(idLine("sensor.mitte_batterie").exists()).toBe(false);
   });
 });

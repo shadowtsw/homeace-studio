@@ -99,7 +99,7 @@ const FOLDER_EXAMPLES = [
 <style scoped>
 .topic-text h3 {
   margin: 2px 0 10px;
-  font: 700 18px/1.25 var(--font-display);
+  font: 700 var(--font-size-18)/1.25 var(--font-display);
 }
 
 .topic-text p {
@@ -119,9 +119,9 @@ const FOLDER_EXAMPLES = [
   max-width: 62ch;
   margin: 12px 0 0;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--sunken);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   list-style: none;
 }
 
@@ -156,13 +156,13 @@ const FOLDER_EXAMPLES = [
   align-items: center;
   gap: 8px;
   padding: 4px 8px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
 }
 
 .topic-text__folder .mdi {
   color: var(--faint);
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .topic-text__folder-name {
@@ -171,7 +171,7 @@ const FOLDER_EXAMPLES = [
 
 .topic-text__folder-count {
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-variant-numeric: tabular-nums;
 }
 

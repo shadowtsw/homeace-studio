@@ -117,6 +117,8 @@ export type HaState = {
     /** Event entities: what the last event was ("2_short_release"); null before the first. */
     event_type?: unknown;
   };
+  /** What wrote this state. */
+  context?: HaContext;
   /** When the state itself last changed (ISO time). */
   last_changed?: string;
   /** When the state or an attribute was last written. */
@@ -173,6 +175,16 @@ export type HaLovelaceResource = {
   type: string;
   url: string;
 };
+
+/** What an event or a state goes back to; a run below a call has the call's ID as its parent. */
+export type HaContext = {
+  id: string;
+  parent_id: string | null;
+  user_id: string | null;
+};
+
+/** The answer of `call_service`. */
+export type HaServiceAnswer = { context?: HaContext };
 
 /** An event from `subscribe_events`, e.g. `state_changed`. */
 export type HaEvent = {

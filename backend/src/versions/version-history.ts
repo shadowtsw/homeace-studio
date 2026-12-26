@@ -31,6 +31,12 @@ function stableJson(value: unknown): string {
   });
 }
 
+/** The name a config gives its entry: `alias` (automations, scripts) or `name` (scenes). */
+export function entryNameOf(config: Record<string, unknown> | undefined): string | null {
+  const name = config?.alias ?? config?.name;
+  return typeof name === "string" && name !== "" ? name : null;
+}
+
 export type AddVersionOptions = {
   history: VersionHistory;
   config: Record<string, unknown>;

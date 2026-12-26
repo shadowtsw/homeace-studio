@@ -33,6 +33,8 @@ export type BlueprintListRow = BlueprintSummary & {
    * nutzbar", "fehlt"). Name is the file name, the rest is empty.
    */
   isMissing?: boolean;
+  /** A missing frozen copy: the main file of its blueprint. */
+  copyOf?: string;
   /**
    * Own blueprints: the version this file holds (E3 b). A frozen copy names its main file; the app
    * shows it under that blueprint, not as a row of its own.

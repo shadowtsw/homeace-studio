@@ -85,7 +85,7 @@ async function save(): Promise<void> {
 .targets-dialog__intro {
   margin: 0 0 10px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 /* Fixed height, the list scrolls: the window keeps its size while ticking (owner rule) */
@@ -97,6 +97,6 @@ async function save(): Promise<void> {
 .targets-dialog__hint {
   margin: 6px 0 0;
   color: var(--err);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 </style>

@@ -168,7 +168,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
+import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
@@ -184,23 +184,23 @@ import LabelPicker from "@/components/labels/LabelPicker.vue";
 import SettingsRow from "@/components/settings/SettingsRow.vue";
 import { useLabelActions } from "@/composables/actions/useLabelActions";
 import { useFillNames } from "@/composables/blueprints/useFillNames";
-import { useRequiredFields } from "@/composables/forms/useRequiredFields";
+import { useFillRequired } from "@/composables/blueprints/useFillRequired";
+import { useThingText } from "@/composables/blueprints/useThingText";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
-import { buildForm, FIELD_STATE, VALUE_PROBLEM } from "@/core/blueprints/form/formModel";
+import { buildForm, FIELD_STATE } from "@/core/blueprints/form/formModel";
 import { formInputsOf } from "@/core/blueprints/form/prefill";
-import { INGREDIENT_ROLE } from "@/core/blueprints/recipe/recipe";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
-import { thingText } from "@/utils/blueprints/fillValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyValue } from "@/core/blueprints/import/tree";
 import { valueText } from "@/utils/blueprints/ingredientText";
+import { problemNote } from "@/utils/blueprints/problemNote";
 import { suggestedText } from "@/utils/blueprints/suggestedText";
 import type { Label } from "@/types/entry";
 import { toggleItem } from "@/utils/list";
@@ -208,11 +208,10 @@ import ConditionalDialog from "./conditional/ConditionalDialog.vue";
 import FillValue from "./fill/FillValue.vue";
 import NewerHaNote from "./import/NewerHaNote.vue";
 import RecipeView from "./recipe/RecipeView.vue";
-import type { TileNote, TileTone } from "./recipe/RecipeTile.vue";
+import type { TileNote } from "@/types/recipeCard";
 
 /** "Kein Bereich" in the area field (SelectField takes strings). */
 const NONE = "";
-const PROBLEM_CODES: ReadonlySet<string> = new Set(Object.values(VALUE_PROBLEM));
 
 /**
  * A new automation or script from a blueprint (0.17 scene A3, dummy version 74): the cards
@@ -256,6 +255,7 @@ const areaOptions = computed(() => [
 ]);
 
 const names = useFillNames();
+const thingText = useThingText();
 
 const form = computed(() =>
   current.value
@@ -278,52 +278,19 @@ watch(
 const ingredientOf = (key: string) =>
   current.value?.recipe.ingredients.find((item) => item.key === key) ?? null;
 
-/** The name and every required ingredient: "*", "Noch offen: …", the cursor into the first. */
-const required = useRequiredFields(() => [
-  {
-    key: "name",
-    label: t("blueprints.fill.name"),
-    isEmpty: (current.value?.name.trim() ?? "") === "",
-    focusTarget: () => nameInput.value,
-  },
-  ...(current.value?.recipe.ingredients ?? [])
-    .filter((item) => item.role === INGREDIENT_ROLE.required)
-    .map((item) => ({
-      key: item.key,
-      label: item.name,
-      isEmpty: fieldOf(item.key)?.state === FIELD_STATE.missing,
-      focusTarget: () => ({ focus: () => focusIngredient(item.key) }),
-    })),
-  // A YAML text still being read or refused (0.17 point 6): creating waits for it
-  ...fillStore.yamlOpen.map((key) => ({
-    key: `yaml:${key}`,
-    label: t("blueprints.fill.yaml.open", { name: ingredientOf(key)?.name ?? key }),
-    isEmpty: true,
-    focusTarget: () => ({ focus: () => focusIngredient(key) }),
-  })),
-]);
-
-/** Marks the ingredient; its own input takes the cursor when it has one. */
-function focusIngredient(key: string): void {
-  fillStore.mark(key);
-  void nextTick(() => {
-    const input = document.querySelector<HTMLElement>(`[data-fill-input="${CSS.escape(key)}"]`);
-    input?.focus();
-  });
-}
-
-function toneOf(key: string): TileTone | null {
-  if (fieldOf(key)?.state === FIELD_STATE.wrong) return "wrong";
-  return required.isMarked(key) ? "missing" : null;
-}
+const { required, toneOf } = useFillRequired({
+  name: () => current.value?.name ?? null,
+  ingredients: () => current.value?.recipe.ingredients ?? [],
+  fieldOf,
+  ingredientOf,
+  nameInput: () => nameInput.value,
+  t,
+});
 
 /** Under the value: why it may not fit, or that HomeAce suggested it. */
 function noteOf(key: string): TileNote | null {
   const problem = fieldOf(key)?.problems[0];
-  if (problem) {
-    const code = PROBLEM_CODES.has(problem.code) ? problem.code : VALUE_PROBLEM.wrongType;
-    return { text: t(`blueprints.fill.problems.${code}`), isWarning: true };
-  }
+  if (problem) return problemNote(problem.code, t);
   if (current.value?.suggested.includes(key)) {
     const areaId = current.value.areaId;
     return { text: suggestedText({ areaId, areas: lookups.areas, t }), isWarning: false };
@@ -336,10 +303,7 @@ function placeText(key: string): string | null {
   const ingredient = ingredientOf(key);
   const value = current.value?.values[key];
   if (!ingredient || isEmptyValue(value)) return null;
-  if (ingredient.field === FIELD_KIND.thing) {
-    const more = (count: number) => t("blueprints.fill.more", { count });
-    return thingText({ value, names: names.value, more }) || null;
-  }
+  if (ingredient.field === FIELD_KIND.thing) return thingText(value) || null;
   return (
     valueText({
       ingredient,
@@ -474,7 +438,7 @@ onMounted(() => nameInput.value?.focus());
 
 .blueprint-fill__kicker {
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -482,7 +446,7 @@ onMounted(() => nameInput.value?.focus());
 
 .blueprint-fill__head h1 {
   margin: 1px 0 0;
-  font: 700 26px/1.15 var(--font-display);
+  font: 700 var(--font-size-26)/1.15 var(--font-display);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }

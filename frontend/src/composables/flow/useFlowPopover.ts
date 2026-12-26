@@ -1,18 +1,24 @@
 import { ref, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import type {
   AddTarget,
-  BlockType,
   ChipEdit,
   ChoiceOption,
   ConfigPath,
   DisplayBlock,
+  DisplayFlow,
   EditorCatalog,
   FlowChange,
 } from "@/types/editor";
-import { blockTypes, newBlock } from "@/utils/flow/blockTypes";
+import { BLOCK_ACTION, blockChange } from "@/utils/flow/blockMenu";
+import { newBlock } from "@/utils/flow/blockTypes";
+
+import { useBlockMenu } from "./useBlockMenu";
+import { useChangedInHa } from "./useChangedInHa";
+import { useBlockName } from "./useBlockName";
+import { useTriggerIdEdits } from "./useTriggerIdEdits";
+import { useTypePicker } from "./useTypePicker";
 
 /**
  * The open popover. Without `onPick` it edits the value at `edit.path`; menus (block menu, type
@@ -38,17 +44,6 @@ export type OpenMenuOptions = {
   onPick: (value: string) => void;
 };
 
-/** Block menu actions, as the values of its choice list. */
-const BLOCK_ACTION = {
-  up: "up",
-  down: "down",
-  moveTo: "moveTo",
-  describe: "describe",
-  duplicate: "duplicate",
-  toggle: "toggle",
-  remove: "remove",
-} as const;
-
 /**
  * More lines a page puts into the block menu and the type picker (an own blueprint: "Zum Platz für
  * eigene Schritte machen", 0.17-Fund 15). Their values start with `x:`; a pick goes back to the
@@ -72,7 +67,7 @@ type UseFlowPopoverOptions = {
   /** Sends one change to the flow; only the draft changes, not HA. */
   onChange: (change: FlowChange) => void;
   /** A line under "Löschen" of a block (an own blueprint: what leaves the recipe with it). */
-  removeNote?: Ref<((block: DisplayBlock) => string | null) | undefined>;
+  removeNote?: Ref<((part: { id: string }) => string | null) | undefined>;
   /** "Beschreibung" was chosen: the block's head turns into a field (0.17.0, Fund 17). */
   onDescribe?: (block: DisplayBlock) => void;
   /**
@@ -81,6 +76,10 @@ type UseFlowPopoverOptions = {
    */
   onMoveTo?: (options: { block: DisplayBlock; anchor: HTMLElement }) => void;
   extras?: Ref<BlockExtras | undefined>;
+  /** The flow shown: "Ausgelöst durch" picks its triggers, their IDs follow (0.17.0, G2). */
+  flow?: Ref<DisplayFlow | null>;
+  /** The flow as HA has it, which can change under an open popover (Fund 69); none for a draft. */
+  flowFromHa?: Ref<DisplayFlow | null>;
 };
 
 /**
@@ -95,14 +94,30 @@ export function useFlowPopover({
   onDescribe,
   onMoveTo,
   extras,
+  flow,
+  flowFromHa,
 }: UseFlowPopoverOptions) {
-  const { t, te } = useI18n();
-  const flowTexts = useFlowTexts();
+  const { t } = useI18n();
   const openEdit = ref<OpenEdit | null>(null);
+  const triggerIds = useTriggerIdEdits(flow);
+  const changedInHa = useChangedInHa(flowFromHa);
+  const nameOf = useBlockName();
+  const blockMenu = useBlockMenu({
+    canDescribe: onDescribe !== undefined,
+    canMoveTo: onMoveTo !== undefined,
+    removeNote,
+    extras,
+  });
+  const typePicker = useTypePicker({
+    catalog,
+    isTechnicalDetailsVisible,
+    isOwnBlueprint: () => extras?.value !== undefined,
+  });
   let nextKey = 1;
 
   function openEditor({ edit, anchor }: { edit: ChipEdit; anchor: HTMLElement }): void {
-    openEdit.value = { key: nextKey++, edit, anchor };
+    openEdit.value = { key: nextKey++, edit: triggerIds.prepare(edit), anchor };
+    changedInHa.remember();
   }
 
   /** A popover that is just a list to pick from; `onPick` gets the value of the chosen option. */
@@ -119,6 +134,7 @@ export function useFlowPopover({
 
     const first = isLive ? options() : options;
     openEdit.value = { key, edit: menuOf(first), anchor, onPick };
+    changedInHa.remember();
     if (!isLive) return;
 
     // New lines go into the same menu; it stops once another one opens or it closes. Only the
@@ -158,89 +174,9 @@ export function useFlowPopover({
   }
 
   function openBlockMenu({ block, anchor }: { block: DisplayBlock; anchor: HTMLElement }): void {
-    // Moving up or down only where there is room
-    const { listPath, index, count } = block.position;
-    const canMoveUp = index > 0;
-    const canMoveDown = index < count - 1;
-    const upOptions = canMoveUp
-      ? [{ value: BLOCK_ACTION.up, label: t("flow.block.up"), icon: "mdi-arrow-up" }]
-      : [];
-    const downOptions = canMoveDown
-      ? [{ value: BLOCK_ACTION.down, label: t("flow.block.down"), icon: "mdi-arrow-down" }]
-      : [];
-    // Into another list without dragging (phones, keyboard)
-    const moveToOptions = onMoveTo
-      ? [
-          {
-            value: BLOCK_ACTION.moveTo,
-            label: t("flow.block.moveTo"),
-            icon: "mdi-file-move-outline",
-          },
-        ]
-      : [];
-
-    // A list of triggers HA takes only as it is
-    const toggleOptions = block.isAlwaysOn
-      ? []
-      : [
-          {
-            value: BLOCK_ACTION.toggle,
-            label: block.isDisabled ? t("flow.block.enable") : t("flow.block.disable"),
-            icon: block.isDisabled ? "mdi-play-circle-outline" : "mdi-pause-circle-outline",
-          },
-        ];
-
-    // HA's own words for the block (its "Umbenennen"); not where HA takes no alias, nor on a place for own
-    // steps (an alias there would make it a plain sequence)
-    const describeOptions =
-      onDescribe && !block.isWithoutDescription && !block.slot
-        ? [
-            {
-              value: BLOCK_ACTION.describe,
-              label: block.description ? t("flow.block.describeChange") : t("flow.block.describe"),
-              icon: "mdi-text-short",
-              sub: block.description
-                ? t("flow.block.describeNow", { text: block.description })
-                : t("flow.block.describeHint"),
-              isSubPlain: true,
-            },
-          ]
-        : [];
-
-    // A blueprint's place for own steps is neither copied nor switched off
-    const copyOptions = block.slot
-      ? []
-      : [
-          {
-            value: BLOCK_ACTION.duplicate,
-            label: t("flow.block.duplicate"),
-            icon: "mdi-content-copy",
-          },
-          ...toggleOptions,
-        ];
-
-    // The full menu
-    const options: ChoiceOption[] = [
-      ...upOptions,
-      ...downOptions,
-      ...moveToOptions,
-      ...describeOptions,
-      ...(extras?.value?.options(block) ?? []),
-      ...copyOptions,
-      {
-        value: BLOCK_ACTION.remove,
-        label: t("flow.block.remove"),
-        icon: "mdi-delete-outline",
-        isDanger: true,
-        ...(removeNote?.value?.(block)
-          ? { sub: removeNote.value(block) ?? "", isSubPlain: true }
-          : {}),
-      },
-    ];
-
     openMenu({
       title: t("flow.block.menu"),
-      options,
+      options: blockMenu.optionsOf(block),
       anchor,
       onPick: (value) => {
         if (value === BLOCK_ACTION.describe) {
@@ -253,39 +189,21 @@ export function useFlowPopover({
           return;
         }
         if (value.startsWith(EXTRA_PREFIX)) extras?.value?.pick({ block, value, anchor });
-        else closeAndEmit(blockChange({ action: value, listPath, index }));
+        else pickAction({ block, value });
       },
     });
   }
 
+  function pickAction({ block, value }: { block: DisplayBlock; value: string }): void {
+    closeAndEmit(blockChange({ ...block.position, action: value, name: nameOf(block) }));
+  }
+
+  /** Copy and trash at the block's row (0.17.1): the lines of its ⋮, so the same locks and change. */
+  const blockButtons = { optionsOf: blockMenu.buttonsOf, pick: pickAction };
+
   /** Hand-made types first, then everything HA describes; the search field finds the rest. */
   function openTypePicker({ target, anchor }: { target: AddTarget; anchor: HTMLElement }): void {
-    // The types, and how often each label occurs
-    const types = blockTypes({
-      section: target.section,
-      catalog: catalog.value,
-      titles: flowTexts.value.titles,
-    });
-    const labelCount = new Map<string, number>();
-    for (const type of types) labelCount.set(type.label, (labelCount.get(type.label) ?? 0) + 1);
-
-    // "Einschalten" exists for lights, switches and scripts alike; the kind tells them apart.
-    const kindOf = (key: string): string | undefined => {
-      const domain = key.split(".")[0] ?? "";
-      return te(`picker.kinds.${domain}`) ? t(`picker.kinds.${domain}`) : undefined;
-    };
-    const subOf = (type: BlockType): string | undefined => {
-      if (isTechnicalDetailsVisible.value) return type.key;
-      const isAmbiguous = (labelCount.get(type.label) ?? 0) > 1;
-
-      return isAmbiguous ? kindOf(type.key) : undefined;
-    };
-    const options = types.map((type, index) => ({
-      value: String(index),
-      label: type.label,
-      icon: type.icon,
-      sub: subOf(type),
-    }));
+    const { types, options } = typePicker.typesOf(target.section);
 
     // The chosen type goes to the end of the list
     openMenu({
@@ -298,7 +216,7 @@ export function useFlowPopover({
           return;
         }
         const type = types[Number(value)];
-        if (!type) return;
+        if (!type || type.lock) return;
 
         closeAndEmit({
           type: "insert",
@@ -326,19 +244,28 @@ export function useFlowPopover({
     const current = openEdit.value;
 
     if (!current) return;
+    if (changedInHa.refuses()) return close();
 
     if (current.onPick) {
       current.onPick(String(value));
       return;
     }
 
-    const { edit } = current;
+    const { edit, anchor } = current;
+    // A trigger ID a condition asks for stays, also when its field is emptied (G2)
+    if (value === undefined && edit.keepNote) {
+      close();
+      return;
+    }
     const place = path ?? edit.path;
+    const sendFollowing = triggerIds.follow({ edit, value, anchor, onChange });
     closeAndEmit({ type: "set", path: place, value: edit.wrap ? edit.wrap(value) : value });
     // "nicht zu" instead of "zu": HA takes only one of them. A new value around the old place (a time
     // instead of a helper with an offset) has replaced it already
     const isReplaced = place.every((part, index) => part === edit.path[index]);
     if (!isReplaced) onChange({ type: "set", path: edit.path, value: undefined });
+    // In the same step: the IDs "Ausgelöst durch" gives its triggers, or the conditions of one (G2)
+    sendFollowing();
   }
 
   /** "All lights in the living room": the target gets the area, its entity list goes. */
@@ -346,6 +273,7 @@ export function useFlowPopover({
     const current = openEdit.value;
 
     if (!current) return;
+    if (changedInHa.refuses()) return close();
 
     closeAndEmit({ type: "set", path: areaPath, value: areaId });
     onChange({ type: "set", path: current.edit.path, value: undefined });
@@ -355,38 +283,11 @@ export function useFlowPopover({
     openEdit,
     openEditor,
     openMenu,
-    openAddMenu,
-    openBlockMenu,
-    openTypePicker,
+    /** What the blocks open themselves, for `FLOW_EDITING`. */
+    blockMenus: { openEditor, openAddMenu, openBlockMenu, openTypePicker, blockButtons },
     closeAndEmit,
     close,
     apply,
     applyArea,
   };
-}
-
-/** The change a block menu action stands for; null for an unknown action. */
-function blockChange({
-  action,
-  listPath,
-  index,
-}: {
-  action: string;
-  listPath: ConfigPath;
-  index: number;
-}): FlowChange | null {
-  switch (action) {
-    case BLOCK_ACTION.up:
-      return { type: "move", listPath, from: index, to: index - 1 };
-    case BLOCK_ACTION.down:
-      return { type: "move", listPath, from: index, to: index + 1 };
-    case BLOCK_ACTION.duplicate:
-      return { type: "duplicate", listPath, index };
-    case BLOCK_ACTION.toggle:
-      return { type: "toggle", listPath, index };
-    case BLOCK_ACTION.remove:
-      return { type: "remove", listPath, index };
-    default:
-      return null;
-  }
 }

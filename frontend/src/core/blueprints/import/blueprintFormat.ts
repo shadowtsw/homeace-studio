@@ -190,7 +190,12 @@ export type GateTexts = {
   name: string;
   description: string;
   author: string;
+  /** Only when names or descriptions lost a part between `<` and `>` (core `cutTextsOf`). */
+  cut?: CutTexts;
 };
+
+/** How many texts lost a part between `<` and `>`, and the first one before and after. */
+export type CutTexts = { count: number; before: string; after: string };
 
 /** Size of a blueprint file; the largest of 626 real ones has 701 KB. */
 export const MAX_BLUEPRINT_BYTES = 1_048_576;

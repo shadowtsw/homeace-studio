@@ -1,13 +1,20 @@
 import { describe, expect, it } from "vitest";
 
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
-import type { DisplayBlock } from "@/types/editor";
+import type { DisplayBlock, FlowChange } from "@/types/editor";
 
-import { applyStepChange, laneBlocks, laneConfig, slotListKey, stepsOf } from "../slotSteps";
+import { applyStepChange, laneBlocks, laneConfig, slotListKey } from "../slotSteps";
 
 const of = (kind: string) => ({ selector: { kind, options: {} } }) as Pick<Ingredient, "selector">;
 const turnOn = { action: "light.turn_on", target: { entity_id: "light.terrace" } };
 const notify = { action: "notify.notify", data: { message: "Hallo" } };
+/** HA's short form of a template condition, blanks and line break as someone wrote them. */
+const FORMULA = "{{ is_state('sun.sun', 'above_horizon')\n   and not is_state('x.y', \"on\") }}  ";
+const stateIs = (entity: string, state: string) => ({
+  condition: "state",
+  entity_id: `binary_sensor.${entity}`,
+  state,
+});
 
 describe("own steps in a place (0.17 point 6)", () => {
   it("knows the editor's list for each kind of place", () => {
@@ -17,12 +24,42 @@ describe("own steps in a place (0.17 point 6)", () => {
     expect(slotListKey(of("entity"))).toBeNull();
   });
 
-  it("reads one step alone as a list and drops what is no step", () => {
-    expect(stepsOf(turnOn)).toEqual([turnOn]);
-    expect(stepsOf([turnOn, "x", 3, notify])).toEqual([turnOn, notify]);
-    expect(stepsOf("light.turn_on")).toEqual([]);
-    expect(stepsOf(undefined)).toEqual([]);
+  it("reads one step alone as a list and keeps what is no mapping (Session 110, finding 1)", () => {
+    expect(laneConfig("actions", turnOn)).toEqual({ actions: [turnOn] });
+    expect(laneConfig("actions", [turnOn, "x", 3, notify])).toEqual({
+      actions: [turnOn, "x", 3, notify],
+    });
+    expect(laneConfig("conditions", FORMULA)).toEqual({ conditions: [FORMULA] });
+    // Only what holds nothing goes
+    expect(laneConfig("actions", [null, turnOn, " "])).toEqual({ actions: [turnOn] });
     expect(laneConfig("conditions", undefined)).toEqual({ conditions: [] });
+  });
+
+  it("saves a formula as text as it was when something else in the place changes", () => {
+    const door = stateIs("door", "on");
+    const window = stateIs("window", "off");
+    const value = [door, FORMULA, window];
+    const after = (change: FlowChange) => applyStepChange({ listKey: "conditions", value, change });
+    const listPath = ["conditions"];
+
+    expect(after({ type: "set", path: ["conditions", 0, "state"], value: "off" })).toEqual([
+      stateIs("door", "off"),
+      FORMULA,
+      window,
+    ]);
+    expect(after({ type: "insert", listPath, item: door })).toEqual([...value, door]);
+    expect(after({ type: "remove", listPath, index: 0 })).toEqual([FORMULA, window]);
+    expect(after({ type: "duplicate", listPath, index: 2 })).toEqual([...value, window]);
+    // Moved itself, it is still the same text
+    expect(after({ type: "move", listPath, from: 1, to: 0 })).toEqual([FORMULA, door, window]);
+    // And the last one left is a value, not "nothing"
+    expect(
+      applyStepChange({
+        listKey: "conditions",
+        value: [FORMULA, door],
+        change: { type: "remove", listPath, index: 1 },
+      }),
+    ).toEqual([FORMULA]);
   });
 
   it("applies the editor's changes to the steps and leaves the value out when none is left", () => {

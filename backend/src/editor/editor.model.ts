@@ -47,6 +47,24 @@ export const FLOW_KIND = {
 
 export type FlowKind = (typeof FLOW_KIND)[keyof typeof FLOW_KIND];
 
+/**
+ * What enabling an automation or script came to (Fund 112): `done`, HA reloaded for it and has set
+ * it up; `doneAll`, the same, but HA reloaded all its automations where only the one was meant
+ * (it refused the narrow way); `pending`, HA did not set it up (the entry is enabled, but only
+ * there once HA reloads).
+ */
+export const FLOW_SET_UP = { done: "done", doneAll: "doneAll", pending: "pending" } as const;
+export type FlowSetUpResult = (typeof FLOW_SET_UP)[keyof typeof FLOW_SET_UP];
+
+/** The blueprint a flow is made from (`use_blueprint`), as stored. */
+export type BlueprintUse = {
+  kind: FlowKind;
+  path: string;
+  input: Record<string, unknown>;
+  /** The whole stored config: its own keys replace those of the blueprint. */
+  stored: Record<string, unknown>;
+};
+
 /** The configuration of an automation or script, as HA stores it, plus names for display. */
 export type Flow = {
   entityId: string;

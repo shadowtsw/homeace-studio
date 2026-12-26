@@ -4,11 +4,9 @@ import type { ComputedRef } from "vue";
 import { useAuthStore } from "@/stores/authStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { Entry } from "@/types/entry";
+import { isTypingPlace } from "@/utils/keyboard";
 
 import { useUnsavedWork } from "./useUnsavedWork";
-
-/** Fields where F2 belongs to the typing, not to renaming. */
-const TYPING_TARGETS = ["INPUT", "TEXTAREA", "SELECT"];
 
 type UseStudioWindowEventsOptions = {
   /** The open entry; F2 renames it. */
@@ -34,10 +32,10 @@ export function useStudioWindowEvents({ entry, unsavedIds }: UseStudioWindowEven
     if (unsavedIds.value.size > 0 || hasUnsavedWork.value) event.preventDefault();
   });
 
-  // F2 renames the open entry: in its list row when it is visible, else in the title.
+  // F2 renames the open entry: in its list row when it is visible, else in the title. Not while
+  // typing, in a field or the code editor (Fund 108), and not when a handler already used it.
   useEventListener(window, "keydown", (event: KeyboardEvent) => {
-    const target = event.target as HTMLElement | null;
-    if (event.key !== "F2" || TYPING_TARGETS.includes(target?.tagName ?? "")) return;
+    if (event.key !== "F2" || event.defaultPrevented || isTypingPlace(event.target)) return;
 
     const current = entry.value;
     if (!current?.isInRegistry) return;

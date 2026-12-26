@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Post, Query } from "@nestjs/common";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
+import { SavePlace } from "src/common/api/save-place.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { isOwnPath } from "./blueprint-paths";
 import { BLUEPRINTS_ROUTE } from "./blueprints.constants";
@@ -13,12 +14,9 @@ import type {
 import { BlueprintsService } from "./blueprints.service";
 import { BlueprintStandStillService } from "./stand-still.service";
 import type { YamlValueCheck } from "./check/blueprint-check";
-import {
-  BlueprintRefQuery,
-  CheckBlueprintDto,
-  ImportBlueprintDto,
-  YamlValueDto,
-} from "./dto/blueprint.dto";
+import { BlueprintRefQuery, CheckBlueprintDto, YamlValueDto } from "./dto/blueprint.dto";
+import { ImportBlueprintDto, PlanReplaceDto } from "./dto/import-blueprint.dto";
+import { ImportReplaceService, type ReplaceRow } from "./import-replace.service";
 import { OwnBlueprintsService } from "./own/own-blueprints.service";
 import { OwnVersionMarksService, withVersionMarks } from "./own/own-version-marks";
 
@@ -30,15 +28,14 @@ export class BlueprintsController {
     private readonly own: OwnBlueprintsService,
     private readonly standStill: BlueprintStandStillService,
     private readonly marks: OwnVersionMarksService,
+    private readonly replacing: ImportReplaceService,
   ) {}
 
   @Get()
   async list(): Promise<BlueprintListRow[]> {
-    const [rows, marks] = await Promise.all([
-      this.standStill.find().then((still) => this.blueprints.list(still)),
-      this.marks.marks(),
-    ]);
-    return withVersionMarks(rows, marks);
+    const rows = await this.standStill.uncounted().then((still) => this.blueprints.list(still));
+    // The rows too: frozen copies no history knows are found by their files (Fund 118)
+    return withVersionMarks(rows, await this.marks.marks(rows));
   }
 
   /** An installed blueprint as a recipe, or why HomeAce cannot show it as one. */
@@ -70,16 +67,26 @@ export class BlueprintsController {
     return this.blueprints.readYamlValue(dto.text);
   }
 
-  /** Checks the text again and saves what HomeAce writes from it. */
+  /**
+   * Checks the text again and saves what HomeAce writes from it. Replacing asks HA about the
+   * automations on it first (0.17.3, Fund 82; `ImportReplaceService`).
+   */
   @Post("import")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.blueprintSaved)
   import(@Body() dto: ImportBlueprintDto): Promise<BlueprintSummary> {
-    return this.blueprints.importText({
-      text: dto.text,
-      path: dto.path,
-      allowOverride: dto.allowOverride === true,
-      sourceUrl: dto.sourceUrl,
-    });
+    const { text, path, sourceUrl } = dto;
+    if (dto.allowOverride !== true) {
+      return this.blueprints.importText({ text, path, allowOverride: false, sourceUrl });
+    }
+    return this.replacing.replace({ text, path, sourceUrl, allowStill: dto.allowStill ?? [] });
+  }
+
+  /** What replacing the blueprint at `path` with this text does to each automation on it. */
+  @Post("import/plan")
+  @HttpCode(HttpStatus.OK)
+  planReplace(@Body() dto: PlanReplaceDto): Promise<ReplaceRow[]> {
+    return this.replacing.plan(dto);
   }
 
   /** An own file goes through its versions: a frozen copy keeps its version in the list. */

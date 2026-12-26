@@ -8,7 +8,12 @@ import { EditorService } from "../editor/editor.service";
 import { FlowsService } from "../editor/flows.service";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
+import { flowSetUpStub } from "../editor/flow-set-up.stub";
+import { nameInFileStub } from "../entries/names/name-in-file.stub";
+import { FlowWriteGate } from "../editor/flow-write-gate";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
+import { FlowRunsService } from "../entries/runs/flow-runs.service";
+import { HaFlowRunRepository } from "../entries/runs/ha-flow-run.repository";
 import { GroupHelpersService } from "../helpers/groups/group-helpers.service";
 import { HaGroupsRepository } from "../helpers/groups/ha-groups.repository";
 import { HaTemplateHelpersRepository } from "../helpers/templates/ha-template-helpers.repository";
@@ -37,7 +42,16 @@ function setup() {
   const ha = new DemoHaConnectionService(fake);
   const overlay = new MemoryOverlayRepository({});
   const categories = new CategoriesService(new HaCategoriesRepository(ha), overlay);
-  const entries = new EntriesService(new HaEntriesRepository(ha), overlay, categories);
+  const repository = new HaEntriesRepository(ha);
+  const entries = new EntriesService(
+    repository,
+    overlay,
+    categories,
+    new FlowRunsService(new HaFlowRunRepository(ha)),
+    nameInFileStub(),
+    new FlowWriteGate(),
+    flowSetUpStub(),
+  );
   const editor = new HaEditorRepository(ha, new DemoHaRestService(fake));
   const editorService = new EditorService(editor, noVersions);
   const flows = new FlowsService(
@@ -95,7 +109,17 @@ function setup() {
     sceneCreate,
   );
 
-  return { service, entries, editor, helpers, groupHelpers, fake, sceneRepository };
+  return {
+    service,
+    entries,
+    repository,
+    editor,
+    flows,
+    helpers,
+    groupHelpers,
+    fake,
+    sceneRepository,
+  };
 }
 
 describe("DuplicateService", () => {
@@ -127,6 +151,22 @@ describe("DuplicateService", () => {
     expect(config.id).not.toBe(source.id);
   });
 
+  // Every load asks HA for the whole entity registry and every state; it was up to four per copy
+  it.each([
+    "automation.terrace_light_on_motion",
+    "script.terrace_evening_mood",
+    "scene.terrace_barbecue",
+    "input_number.terrace_brightness",
+    "light.outdoor_lights",
+  ])("loads the list of entries only once to copy %s", async (entityId) => {
+    const { service, repository } = setup();
+    const load = jest.spyOn(repository, "findAll");
+
+    await service.duplicate({ entityId, name: "Once" });
+
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
   it("copies a script under a new key", async () => {
     const { service, editor } = setup();
 
@@ -139,6 +179,60 @@ describe("DuplicateService", () => {
     const config = await editor.loadConfig({ kind: "script", entityId });
     expect(config.alias).toBe("Evening mood 2");
     expect(Array.isArray(config.sequence)).toBe(true);
+  });
+
+  // Fund 38: HA hands the name a deleted entity was given to the next entity with the same key. A
+  // script's key and a stored helper's id come from the name, so "… (Kopie)" of one entry gets the same one.
+  it("names a copy of a renamed copy after it, even when HA remembers that key (Fund 38)", async () => {
+    const { service, entries, flows } = setup();
+    const rename = (entityId: string, name: string) =>
+      entries.update({ entityId, changes: { name } });
+
+    // Like the owner's "Licht-Hell": a copy of "Terrace evening mood", renamed
+    const bright = await service.duplicate({
+      entityId: "script.terrace_evening_mood",
+      name: "Terrace evening mood (Kopie)",
+    });
+    await rename(bright.entityId, "Terrace bright");
+    // Before: a copy of it, renamed like the original, then deleted
+    const earlier = await service.duplicate({
+      entityId: bright.entityId,
+      name: "Terrace bright (Kopie)",
+    });
+    await rename(earlier.entityId, "Terrace evening mood");
+    await flows.delete(earlier.entityId);
+
+    const copy = await service.duplicate({
+      entityId: bright.entityId,
+      name: "Terrace bright (Kopie)",
+    });
+
+    expect(copy.entityId).toBe(earlier.entityId);
+    const all = await entries.findAll();
+    expect(all.find((entry) => entry.entityId === copy.entityId)?.name).toBe(
+      "Terrace bright (Kopie)",
+    );
+    expect(all.filter((entry) => entry.name === "Terrace evening mood")).toHaveLength(1);
+  });
+
+  it("names a helper copy after its own name, even when HA remembers that id (Fund 38)", async () => {
+    const { service, entries, helpers } = setup();
+    const copyName = "Terrace brightness at night (Kopie)";
+    const first = await service.duplicate({
+      entityId: "input_number.terrace_brightness",
+      name: copyName,
+    });
+    await entries.update({ entityId: first.entityId, changes: { name: "Terrace dim" } });
+    await helpers.delete(first.entityId);
+
+    const again = await service.duplicate({
+      entityId: "input_number.terrace_brightness",
+      name: copyName,
+    });
+
+    expect(again.entityId).toBe(first.entityId);
+    const all = await entries.findAll();
+    expect(all.find((entry) => entry.entityId === again.entityId)?.name).toBe(copyName);
   });
 
   it("copies a storage helper with its settings, folder, labels and area", async () => {

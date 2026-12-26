@@ -1,4 +1,5 @@
 import { apiFetch, apiPost, apiSend } from "./api";
+import type { PlanWhy } from "@/types/ownPlan";
 
 /** Where a version came from (backend: versions.model.ts). `ai` is reserved, nothing writes it yet. */
 export type VersionSource = "base" | "homeace" | "outside" | "offline" | "restore" | "ai";
@@ -101,12 +102,15 @@ export function fetchTrash(): Promise<TrashItem[]> {
 
 export type RestoreFromTrashOptions = { kind: VersionKind; key: string };
 
+/**
+ * The entry back from the trash: the entity ID HA gave it; `still`: a trigger of its blueprint reads
+ * a value it gives a helper, so it is on and never starts (0.17.3, Fund 80: brought back anyway).
+ */
+export type TrashRestored = { entityId: string; name: string; still: PlanWhy | null };
+
 /** Creates the entry in HA again, under its old ID; the answer has the entity ID HA gave it. */
-export function restoreFromTrash({
-  kind,
-  key,
-}: RestoreFromTrashOptions): Promise<{ entityId: string; name: string }> {
-  return apiPost<{ entityId: string; name: string }>({
+export function restoreFromTrash({ kind, key }: RestoreFromTrashOptions): Promise<TrashRestored> {
+  return apiPost<TrashRestored>({
     path: `/versions/trash/${encodeURIComponent(kind)}/${encodeURIComponent(key)}/restore`,
   });
 }

@@ -9,6 +9,32 @@ const ENTITY_ID_SOURCE = String.raw`[a-z][a-z0-9_]*\.[a-z0-9_]+`;
 /** A whole text is one entity ID. */
 export const ENTITY_ID = new RegExp(`^${ENTITY_ID_SOURCE}$`);
 
+/** HA's longest entity ID (`MAX_LENGTH_STATE_ENTITY_ID` in HA's core). */
+export const ENTITY_ID_MAX_LENGTH = 255;
+
+/**
+ * Wider than ENTITY_ID on purpose: HA's own rule lets a domain start with a digit. Every ID HA can
+ * have fits; HA's rule is as strict or stricter in every other point (no `__`, no `_` at an edge).
+ */
+const POSSIBLE_ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+
+/**
+ * True for a text that can be an entity ID in HA, for checking one that comes from outside (an
+ * address, a request): refusing a real ID would lock the user out of it, so this never is stricter
+ * than HA. Not for finding IDs in a text: a number like "20.5" passes.
+ *
+ * @example isPossibleEntityId("light.kitchen") // true
+ * @example isPossibleEntityId("3d_printer.nozzle") // true
+ * @example isPossibleEntityId("light_kitchen") // false
+ */
+export function isPossibleEntityId(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length <= ENTITY_ID_MAX_LENGTH &&
+    POSSIBLE_ENTITY_ID.test(value)
+  );
+}
+
 /** An entity ID with word edges inside a longer text (capture group 1 is the ID). */
 export const ENTITY_ID_IN_TEXT = new RegExp(`\\b(${ENTITY_ID_SOURCE})\\b`, "g");
 
@@ -41,3 +67,18 @@ export const SERVICE_NAME = /^[a-z0-9_]+\.[a-z0-9_]+$/;
  * home zone.
  */
 export const SHARED_ENTITIES: ReadonlySet<string> = new Set(["sun.sun", "zone.home"]);
+
+type ThingKeyKind = "entity" | "device" | "area";
+
+/**
+ * Keys whose value names one thing of the home. `zone` (zone trigger and condition) and `scene`
+ * (the short step `- scene: scene.x`) name an entity too (counter-review G6: they stayed fixed
+ * without a word). A map: a key like `constructor` in a flow is none.
+ */
+export const THING_KEYS: ReadonlyMap<string, ThingKeyKind> = new Map<string, ThingKeyKind>([
+  ["entity_id", "entity"],
+  ["device_id", "device"],
+  ["area_id", "area"],
+  ["zone", "entity"],
+  ["scene", "entity"],
+]);

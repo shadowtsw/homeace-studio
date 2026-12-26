@@ -4,8 +4,10 @@ import { useStateText } from "@/composables/texts/useStateText";
 import type { Run } from "@/services/tracesService";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { useTracesStore } from "@/stores/tracesStore";
 import type { DisplayFlow } from "@/types/editor";
 import { flatTriggers } from "@/utils/flow/flatTriggers";
+import type { RunFit } from "@/utils/runs/runFit";
 import { runSeconds, type BlockRunState, type BlockRunStatus } from "@/utils/runs/runStates";
 import { clockTime, dayLabel, runDuration } from "@/utils/runs/runTime";
 
@@ -52,6 +54,8 @@ type RunTexts = {
   dayText: (options: { iso: string; now: Date }) => string;
   /** "Heute, 14:32": when the run started. */
   whenText: (run: Run) => string;
+  /** Why the blocks show nothing of a run that does not fit the flow shown (`RunFit`). */
+  fitText: (fit: Exclude<RunFit, "current">) => string;
 };
 
 /** Texts for runs and for what a block did in one, shared by the run history and the flow. */
@@ -60,6 +64,7 @@ export function useRunTexts(): RunTexts {
   const settings = useSettingsStore();
   const lookups = useLookupsStore();
   const stateText = useStateText();
+  const traces = useTracesStore();
 
   function noteOf(state: BlockRunState): string {
     if (state.status === "done" && state.delaySeconds !== null) {
@@ -80,6 +85,17 @@ export function useRunTexts(): RunTexts {
 
       if (state.status === "passed" && (wanted === null || wanted === value)) {
         return t("history.status.passedWas", { value });
+      }
+      const isSameWord = wanted === value && state.wanted !== state.value;
+      if (state.status === "failed" && isSameWord) {
+        // "war „Erkannt“, verlangt: Erkannt" helps nobody: the state HA compared beside its word
+        const raws = { raw: state.value, wantedRaw: state.wanted ?? "" };
+        const isText = wanted === state.wanted;
+        return t(isText ? "stateWord.failedText" : "stateWord.failedRaw", {
+          value,
+          wanted,
+          ...raws,
+        });
       }
       return t(`history.status.${state.status}With`, { value, wanted: wanted ?? "" });
     }
@@ -107,7 +123,9 @@ export function useRunTexts(): RunTexts {
       });
     }
 
-    const triggers = flatTriggers(flow?.triggers ?? []);
+    // The trigger by its number only on the flow the run ran: in an older one the number may name
+    // another trigger (0.17.3, old runs), in unsaved edits too
+    const triggers = traces.fitOf(run) === "current" ? flatTriggers(flow?.triggers ?? []) : [];
     const trigger = start.triggerIndex !== null ? triggers[start.triggerIndex] : undefined;
     if (trigger) {
       return t("history.start.trigger", {
@@ -145,5 +163,9 @@ export function useRunTexts(): RunTexts {
     return `${day}, ${clockTime({ iso: run.startedAt, locale: settings.locale })}`;
   }
 
-  return { noteOf, errorText, startText, durationText, lineText, dayText, whenText };
+  function fitText(fit: Exclude<RunFit, "current">): string {
+    return fit === "rereading" ? t("history.loading") : t(`history.configAtRun.${fit}`);
+  }
+
+  return { noteOf, errorText, startText, durationText, lineText, dayText, whenText, fitText };
 }

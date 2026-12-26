@@ -9,16 +9,28 @@ Checklists for changes that touch several places. Feature-specific recipes are o
    `<feature>.constants.ts`) → HA implementation in `repositories/`. Register the module in
    `app.module.ts`.
 2. **DTO** with `class-validator` for every body. Validation errors come back as `VALIDATION_FAILED`
-   with `fields` on their own.
+   with `fields` on their own. A limit a user can run into gets words of its own: its constraint's
+   options from `withOwnMessage({ message, params })` (`common/pipes/validation-errors.ts`) make that
+   the error's message, e.g. `MaxLabels()` in `labels/max-labels.ts` for every list of label IDs.
 3. **Responses** go through the global envelope (`ResponseEnvelopeInterceptor`). Return the data, and
    throw `BadRequestException(apiError(MESSAGE_ID.x, { params }))` and friends for errors.
 4. **Message IDs** in `messages/message-ids.ts` plus a text in all five `catalog.*.ts`
    ([features/i18n.md](features/i18n.md)).
-5. **Tests**: `*.spec.ts` next to the file. Pure logic in its own file without Nest (like
-   `checkup-analysis.ts`).
-6. **Docs**: a section in [api.md](api.md), the feature page, and the module line in
+5. **Save place or not** (every route that is no `GET`): put it into the list in
+   `common/api/save-places.spec.ts`. "save" when what the user typed waits in the page and a button named
+   "Speichern", "In HA speichern" or "Anlegen" sends it again: then mark the handler `@SavePlace()`.
+   "retry" for everything else (start, delete, on/off, a drag). It picks the text when Home Assistant
+   drops away ([api.md](api.md)).
+6. **Tests**: `*.spec.ts` next to the file. Pure logic in its own file without Nest (like
+   `checkup-analysis.ts`). Whether Nest can build the app at all (every provider found: a module that
+   does not import or export one, a constructor parameter without a class type and without `@Inject`)
+   is checked by one test only, `app.module.spec.ts`, which starts the whole app on the demo's home;
+   lint, type check, the other tests and the build do not see it. It opens no port: the server of the
+   AI access (`McpHttpServer.start`) is replaced there, and it first checks that the home is the
+   invented one (`FAKE_HA`).
+7. **Docs**: a section in [api.md](api.md), the feature page, and the module line in
    [architecture.md](architecture.md).
-7. **Frontend**: a function in `services/<feature>Service.ts` using `apiFetch` / `apiPost` / `apiSend`
+8. **Frontend**: a function in `services/<feature>Service.ts` using `apiFetch` / `apiPost` / `apiSend`
    with **relative** paths (ingress), and types mirroring the backend model.
 
 ## New HA command or REST call
@@ -34,7 +46,7 @@ Checklists for changes that touch several places. Feature-specific recipes are o
    that quick check to the HA check as well: an entry `{ area, name, run }` in
    `scripts/ha-check/checks-home.mjs` or `checks-flows.mjs`, with the area named as in the row.
 4. If HA's answer can arrive later than the call (new entities after create or reload), poll briefly like
-   `waitForEntityId` (helpers) or `FLOW_LOOKUP_ATTEMPTS` (flows).
+   `waitForEntityId` (helpers) or `FLOW_LOOKUP_DELAYS_MS` (flows).
 
 ## New overlay field (own data HA does not know)
 
@@ -57,6 +69,11 @@ later the dry-run engine and templates) lives once in `core/`, see `core/README.
 4. The checks fail while a copy differs (`scripts/check-core-copies.mjs`). Both sides lint, test and
    build their copy, so core code must pass the stricter rules of both (the backend's type-aware
    ESLint, the frontend's `noUncheckedIndexedAccess`).
+
+The same check keeps two files alike that exist once per side: `frontend/scripts/check-imports.mjs`
+and `backend/scripts/check-imports.mjs` (the import rules, see
+[architecture.md](architecture.md#import-rules)). Each side runs its own copy from its own folder,
+so there is no shared place for them: change both.
 
 ## Data from outside (a file, pasted text, a link)
 
@@ -113,9 +130,28 @@ Every theme sets every token, so a new colour is added in all places at once
    bring it as a fine-tuned value).
 2. `frontend/src/utils/themes/tokens.ts` → `deriveTokens` derives it from the seven colours; if it is
    text or a mark on something, add the pair to `FLOOR_PAIRS`.
-3. Standard's exact value in `STANDARD_TOKENS` (`builtInThemes.ts`) and the same in
+3. Standard's exact value in `STANDARD_TOKENS` (`utils/themes/standardTokens.ts`) and the same in
    `frontend/src/styles/tokens.css` (light and dark; a test keeps both equal).
 4. Components use it only through `var(--…)`; no fixed colour values in components.
+5. The token list is also the allow-list of theme files from outside: add the name to the list
+   written out in `core/themes/__tests__/checkTheme.spec.ts` (a new name is a decision; the format
+   version stays as long as files without it stay valid).
+
+## Font size, layer or corner radius (token)
+
+Font sizes and layers are named once in `frontend/src/styles/tokens.css` (regions "Font sizes" and
+"Layers"); a test keeps free values out of the components (`styles/__tests__/styleTokens.spec.ts`).
+
+- **Font size:** `font-size: var(--font-size-13)`, also inside the `font:` shorthand. The name carries
+  the pixels (`--font-size-12-5` is 12.5px). Take a size that exists. A new size is a new line in the
+  region, in ascending order, and a decision: every size is one more step the eye has to tell apart.
+  Relative sizes (`em`) stay as they are.
+- **Layer:** a `z-index` of 10 or more is a token (`z-index: var(--layer-110)`); the comment behind
+  each token says what sits there, lowest first. A new piece goes on the layer where its kind already
+  sits (a dialog on `--layer-110`, what opens from a dialog on `--layer-120`). A number below 10 only
+  orders the parts inside one component and stays a plain number.
+- **Corner radius:** `var(--radius-sm)` (7px), `var(--radius-md)` (10px) and `var(--radius-lg)` (14px)
+  where the whole value is one of these. Other radii are still free values.
 
 ## Checking the loading indicators
 
@@ -160,7 +196,10 @@ beta week, so a fix can be ready on release day. The areas and quick checks are 
    Compare new keys in HA's `blueprint/schemas.py` and `helpers/selector.py` with
    `core/blueprints/import/blueprintFormat.ts`: `node scripts/ha-check/blueprint-schema.mjs --ha beta`
    (reads the files out of the image, starts no HA; exit code 1 when HA allows a key the gate refuses,
-   as `visible` in 2026.11; new selectors are only listed, they get the YAML field).
+   as `visible` in 2026.11; new selectors are only listed, they get the YAML field). The list of known
+   selectors is `HA_SELECTOR_KINDS` in `core/blueprints/import/haSelectorKinds.ts` (the script reads it):
+   add a new one there, with `HA_SELECTOR_KINDS_FROM`, else the move dialog says a script field with it
+   is unknown to HA (0.17.3, Fund 93).
 2. **Test** on a real HA, at best a throwaway one with the beta, otherwise the own HA right after the
    release. Run the quick checks of every hit, and the 🔴 rows every time. `node scripts/ha-check/run.mjs`
    does this for the beta on its own: a fresh HA and the app from the working tree in Docker, then the

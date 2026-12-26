@@ -120,7 +120,7 @@ function unpin(): void {
   padding: 2px 8px;
   border-radius: 999px;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;

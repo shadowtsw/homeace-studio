@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import type { BlockChip, DisplayBlock, DisplayFlow } from "@/types/editor";
+
 import {
   alignLines,
   linesOfBlueprint,
+  linesOfFlow,
   linesOfScene,
   summarizeRows,
   type VersionLine,
@@ -120,5 +123,40 @@ describe("linesOfBlueprint", () => {
 
   it("gives nothing for a flow without a blueprint", () => {
     expect(linesOfBlueprint({ config: { alias: "x", triggers: [] }, title: "B" })).toEqual([]);
+  });
+});
+
+describe("linesOfFlow", () => {
+  const flowWith = (chip: Partial<BlockChip>): DisplayFlow =>
+    ({
+      triggers: [],
+      conditions: [],
+      actions: [
+        {
+          section: "action",
+          icon: "mdi-lightbulb",
+          title: "Einschalten",
+          chips: [{ kind: "entity", text: "Thermostat Mitte Temperatur", ...chip }],
+          branches: [],
+          defaults: [],
+        } as unknown as DisplayBlock,
+      ],
+    }) as unknown as DisplayFlow;
+  const textOf = (chip: Partial<BlockChip>) => linesOfFlow(flowWith(chip))[0]?.text;
+
+  it("tells two entities of one name apart by their ID (0.17.3)", () => {
+    const older = textOf({ sameNameId: "sensor.mitte_temperatur" });
+    const newer = textOf({ sameNameId: "sensor.mitte_temperatur_2" });
+
+    expect(older).not.toBe(newer);
+    expect(older).toBe("Thermostat Mitte Temperatur sensor.mitte_temperatur");
+  });
+
+  it("adds the IDs of a list, only where a name is double", () => {
+    expect(textOf({ text: "A, B", itemIds: [null, "light.b_2"] })).toBe("A, B light.b_2");
+  });
+
+  it("leaves a chip without a double name as its text", () => {
+    expect(textOf({ label: "Wert" })).toBe("Wert Thermostat Mitte Temperatur");
   });
 });

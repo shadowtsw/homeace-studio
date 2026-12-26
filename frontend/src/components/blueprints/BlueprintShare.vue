@@ -223,8 +223,12 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
 import { refusalText } from "@/utils/blueprints/gateProblemText";
-import { fixedPlacesIn } from "@/utils/blueprints/ownPlaces";
-import { linesOf, shareTargetOf, type ShareTarget } from "@/utils/blueprints/shareBits";
+import {
+  linesOf,
+  PRIVATE_KIND_ICON,
+  shareTargetOf,
+  type ShareTarget,
+} from "@/utils/blueprints/shareBits";
 import { downloadText } from "@/utils/downloadText";
 import { plainCopy } from "@/utils/plainCopy";
 
@@ -247,21 +251,6 @@ const BLUEPRINT_FILE_TYPE = "application/yaml";
 const IDENTITY_FIELDS = ["name", "description", "author", "sourceUrl"] as const;
 /** The "So mitgeben" of the findings past the list's limit, all at once. */
 const HIDDEN_ID = "hidden";
-
-const KIND_ICON: Record<PrivateKind, string> = {
-  entity: "mdi-shape-outline",
-  device: "mdi-devices",
-  area: "mdi-texture-box",
-  floor: "mdi-home-floor-1",
-  label: "mdi-label-outline",
-  person: "mdi-account-outline",
-  zone: "mdi-map-marker-radius-outline",
-  phone: "mdi-cellphone",
-  webhook: "mdi-webhook",
-  url: "mdi-link-variant",
-  coordinates: "mdi-crosshairs-gps",
-  secret: "mdi-key-alert-outline",
-};
 
 const row = computed(() => {
   const selected = blueprints.selected;
@@ -292,8 +281,7 @@ watch(text, (now) => {
   if (now) share.showText(now);
 });
 
-const { displayFlow } = useRecipeFlow(recipe);
-const fixedPlaces = computed(() => (displayFlow.value ? fixedPlacesIn(displayFlow.value) : []));
+const { displayFlow, fixedPlaces } = useRecipeFlow(recipe);
 
 type BitRow = {
   id: string;
@@ -315,7 +303,7 @@ const rows = computed<BitRow[]>(() => {
     return {
       id: bit.id,
       kind: bit.kind,
-      icon: KIND_ICON[bit.kind],
+      icon: PRIVATE_KIND_ICON[bit.kind],
       title: t(`blueprints.share.kind.${bit.kind}`),
       value: bit.value,
       where: whereText(bit),
@@ -435,7 +423,7 @@ function exportFile(): void {
 
 .blueprint-share__kicker {
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -443,7 +431,7 @@ function exportFile(): void {
 
 .blueprint-share__head h1 {
   margin: 1px 0 0;
-  font: 700 26px/1.15 var(--font-display);
+  font: 700 var(--font-size-26)/1.15 var(--font-display);
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
@@ -468,7 +456,7 @@ function exportFile(): void {
 
 .blueprint-share__section h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--font-size-15);
   font-weight: 700;
 }
 
@@ -476,14 +464,14 @@ function exportFile(): void {
 .blueprint-share__shield {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .blueprint-share__shield {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .blueprint-share__bits {
@@ -499,7 +487,7 @@ function exportFile(): void {
   gap: 8px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 
@@ -517,7 +505,7 @@ function exportFile(): void {
 
 .blueprint-share__bit-main > .mdi {
   color: var(--muted);
-  font-size: 18px;
+  font-size: var(--font-size-18);
   line-height: 20px;
 }
 
@@ -531,12 +519,12 @@ function exportFile(): void {
 .blueprint-share__bit-text code {
   overflow-wrap: anywhere;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .blueprint-share__bit-text small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .blueprint-share__bit-actions {
@@ -551,7 +539,7 @@ function exportFile(): void {
   align-items: center;
   gap: 4px;
   color: var(--ok);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
 }
 
@@ -562,10 +550,10 @@ function exportFile(): void {
   margin: 0;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--fg);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 
@@ -592,9 +580,9 @@ function exportFile(): void {
   margin: 0;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .blueprint-share__fields dt {
@@ -616,7 +604,7 @@ function exportFile(): void {
   margin: 0;
   padding-left: 18px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.6;
 }
 
@@ -635,7 +623,7 @@ function exportFile(): void {
   flex: 1;
   min-width: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 @media (max-width: 820px) {

@@ -8,7 +8,7 @@ import { createI18n } from "vue-i18n";
 import de from "@/locales/de";
 import type { EntityOption } from "@/types/editor";
 
-import { DRAG_KIND, type Drag, type DropPoint } from "../useDragSession";
+import { DRAG_KIND, DROP_READY, type Drag, type DropPoint } from "../useDragSession";
 import { useEntryDropTarget } from "../useEntryDropTarget";
 import { useFlowEntityDrop } from "../useFlowEntityDrop";
 import { usePlainEntityDrag } from "../usePlainEntityDrag";
@@ -46,6 +46,34 @@ const point = (): DropPoint => {
   return { element, zone: element, x: 0, y: 0 };
 };
 const REFUSAL = "Ein Gerät passt nur in eine Kachel";
+
+describe("a tile of an own blueprint (DRAG_KIND.place)", () => {
+  it("is refused on the flow with the reason and the way that works (0.17.0, Fund 43)", () => {
+    const openMenu = vi.fn<(options: unknown) => void>();
+    const emitChange = vi.fn<(change: unknown) => void>();
+    const { zone } = within(() =>
+      useFlowEntityDrop({
+        flow: ref(null),
+        selfId: ref(""),
+        isEditable: ref(true),
+        catalog: ref(null),
+        openMenu,
+        emitChange,
+      }),
+    );
+    const tile: Drag = { kind: DRAG_KIND.place, id: "in:bad", ids: ["in:bad"], look };
+
+    expect(zone.ready(tile)).toBe(DROP_READY.no);
+    expect(zone.over(tile, point())).toEqual({
+      text: "Kacheln gehen nur in eine Gruppe oben. In den Ablauf kommt eine Zutat über „+“.",
+      isOk: false,
+      isSingle: true,
+    });
+    zone.drop(tile, point());
+    expect(openMenu).not.toHaveBeenCalled();
+    expect(emitChange).not.toHaveBeenCalled();
+  });
+});
 
 describe("a device of the fill list (DRAG_KIND.device)", () => {
   it("is refused by name on an area or folder, and a drop there calls nothing", () => {
@@ -175,6 +203,50 @@ describe("a blueprint of the list (DRAG_KIND.blueprint, 0.17-Fund 4)", () => {
       });
       zone.drop(blueprintDrag, point());
     }
+    expect(openMenu).not.toHaveBeenCalled();
+    expect(emitChange).not.toHaveBeenCalled();
+    expect(drop).not.toHaveBeenCalled();
+  });
+});
+
+describe("an area of the fill list (DRAG_KIND.area, 0.17.3, Fund 59)", () => {
+  const areaDrag: Drag = { kind: DRAG_KIND.area, id: "kitchen", ids: ["kitchen"], look };
+  const ONLY_TILE = "Ein Bereich passt nur in eine Kachel";
+
+  it("is refused by name on an area, a folder, a flow and a scene, and changes nothing there", () => {
+    const onEntryDropped = vi.fn<(entityId: string) => void>();
+    const onPlainEntityDropped = vi.fn<(entityId: string) => void>();
+    const folder = within(() =>
+      useEntryDropTarget({ text: () => "Loslassen: …", onEntryDropped, onPlainEntityDropped }),
+    );
+    const openMenu = vi.fn<(options: unknown) => void>();
+    const emitChange = vi.fn<(change: unknown) => void>();
+    const flow = within(() =>
+      useFlowEntityDrop({
+        flow: ref(null),
+        selfId: ref("automation.x"),
+        isEditable: ref(true),
+        catalog: ref(null),
+        openMenu,
+        emitChange,
+      }),
+    );
+    const drop = vi.fn<() => void>();
+    const scene = within(() =>
+      useSignZone({ sign: ref({ text: "Loslassen: hinzufügen", isOk: true }), drop }),
+    );
+
+    for (const { zone } of [folder, flow, scene]) {
+      expect(zone.ready(areaDrag)).toBe(DROP_READY.no);
+      expect(zone.over(areaDrag, point())).toEqual({
+        text: ONLY_TILE,
+        isOk: false,
+        isSingle: true,
+      });
+      zone.drop(areaDrag, point());
+    }
+    expect(onEntryDropped).not.toHaveBeenCalled();
+    expect(onPlainEntityDropped).not.toHaveBeenCalled();
     expect(openMenu).not.toHaveBeenCalled();
     expect(emitChange).not.toHaveBeenCalled();
     expect(drop).not.toHaveBeenCalled();

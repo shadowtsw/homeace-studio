@@ -18,7 +18,47 @@ every save and deletes for good), so HomeAce Studio keeps the versions itself. T
   off, found by the compare on start; `since` = the last compare), `restore` (brought back; `fromTrash`
   when the whole entry came back). `ai` is reserved.
 - **Open version:** saves in HomeAce within 10 minutes (`OPEN_VERSION_MS`) join one version; any other
-  source closes it. For 15 s after an own save a reload never counts as outside.
+  source closes it.
+- **Grace of an own save** (`versions/own-save-grace.ts`, the one place for it): for 15 s after an
+  own save a reload that shows what HomeAce wrote never counts as outside. Once HomeAce read back
+  what HA stores after the write (`recordSaved`, bringing a version back, bringing an entry back
+  from the trash: `keepSaved`), only that config is skipped: someone changes the brightness of
+  "Flur Licht" in HA's editor 5 s after the save in HomeAce, and that is a version `outside`, which
+  closes the open version, so the next save in HomeAce never takes it in as its own (0.18, Session
+  218 Fund 4, Session 247 Fund 2). While a write is still going on, or when nothing was read back
+  (`writeAsOwn` until the caller's `recordSaved`, a read-back that failed), every reload is skipped
+  as before. A compare that read HA before an own write started drops what it read when a version
+  holds that config already (`mark`, `dropsRead`): that is the state the write replaced, and as the
+  newest version it would stand after the save as `outside` until the next compare added the saved
+  state once more (Fund 5). A read no version holds stays as `outside`, even in that odd order: not
+  every writer keeps the state before ("Werte ändern" of a blueprint automation, the battery
+  notification), and one version too many beats a lost one (Session 247 Fund 1).
+  Only a write starts that grace: one HA refuses (a number it would round, a config it does not
+  take) ends it again, unless another write started a newer one meanwhile, and keeping the version
+  before a write is no save (`keepCurrent`), so a refused write never hides a change from outside
+  that follows (0.17.3, Session 217, probe `5-writers`). Writes in several steps run under the grace
+  from the first step on (`writeAsOwn`): moving onto a blueprint saves three times
+  (`editor/blueprint-rebuild.ts`), and a compare in between would keep a step as `outside`
+  (Session 218 Fund 2).
+- **The version before a write the user did not edit:** where HomeAce writes an entry on its own (the
+  name of a rename, "Angleichen", "Alle angleichen"; moving a flow onto a blueprint version; "Die
+  letzten 20 merken" in the run history, `TracesService.keepRuns`; the new entity ID of "Verweise
+  anpassen", `rename/flow-reference-writer.ts`, inside the flow's write lock and only when its file
+  names the ID, 0.17.3 Session 154), it first keeps the current state as a closed version
+  (`keepVersionBefore`, `versions/version-before.ts`), so the write stands beside it instead of
+  joining the open version: the way back is the version before, also right after a save in HomeAce
+  (0.17.3, Session 151 Fund 1). Nothing is added when the newest version already holds that state; a
+  state no compare has seen yet (HA's editor a moment before) becomes `outside` there, as before
+  bringing back, and never joins (and replaces) the open version. `keepVersionBefore` answers
+  whether the state is kept as a closed version now (`keepCurrent` says whether the versions hold
+  it, a failing `closeOpen` counts as not kept).
+  **A write nobody waits for does not happen without it** (Session 152, question 4): "Angleichen"
+  and "Alle angleichen" answer `noVersion` and write nothing („Nicht angeglichen: Die Version davor ließ
+  sich nicht sichern“). HA being away or too slow at that moment is not such a failed version: with
+  `whenHaAway: "throw"` both pass it on (`isHaAway` in `ha/ha-away.ts`), so the row says that Home Assistant
+  was not reachable and "Alle angleichen" stops there instead of trying the next row. A rename goes on, the user typed that name just now, and so does "Die letzten 20 merken", a click the
+  user made for exactly this; there a failure only costs the version (a warning in the log). Tests
+  `entries/names/name-in-file-version.spec.ts`, `traces/traces-version-before.spec.ts`.
 - **Bringing back** first keeps what HA has now (`keepLatest`, as `outside` when it differs from the
   newest version), so a change no compare has seen yet (within those 15 s, or a reload still settling)
   is never overwritten without a version.
@@ -59,8 +99,23 @@ A named version that becomes normal again drops out at once when 20 newer versio
 - Kept 30 days (`TRASH_DAYS`) with all versions, then removed by the compare (`sweepTrash`).
 - Bringing it back saves the last config with its old id, waits for HA to register it
   (`waitForEntityId`) and adds a `restore` version with `fromTrash`. HA may give it a new entity ID; the
-  toast then names old and new, because references elsewhere still use the old one (to check on a real
-  HA: whether HA keeps the old ID).
+  toast then names old and new in a second line under its sentence, also under the one of Fund 80
+  („Home Assistant hat eine neue ID vergeben: … (vorher …).“; owner 22.12.2026, C5: a new ID can
+  break references, so it is never left out). The toast's `detail` (`stores/toastStore.ts`) is that
+  line; such a toast stays 6.5 s like one with "Rückgängig" (to check on a real HA: whether HA keeps
+  the old ID).
+- Both ways back (a version, the trash) ask `VersionRestoreGuard` first (0.17.3, Fund 80): a module can
+  register a check there that answers why a config would not run as it is (`RestoreRefusal`). The
+  blueprints module does, for an automation whose old value a trigger of its blueprint cannot read
+  ([blueprints.md](blueprints.md), "Bringing an old config back"). "Version zurückholen" writes
+  nothing then (the automation runs on with what it has now). The trash brings one with a helper
+  value back anyway (owner 21.12.2026: otherwise nobody gets at it again, and after 30 days it is
+  gone) and answers `still`; the toast says at once what to enter ("Zurückgeholt. „Heizung Bad“
+  startet erst, wenn du für „Grenze“ einen festen Wert einträgst.", `useTrashRestoredText`), the
+  check-up and the band name it, "Wert eintragen" makes it run again. A run setting HA does not take
+  (`mode`, `max` …) stays in the trash with the 422 (`RestoreRefusal.isRefusedByHa`, `forTrash`):
+  HA refuses to save such an automation itself (400 on 2026.12.3), so bringing it back would only
+  fail with HA's English.
 - A card of its own in the check-up, "Kürzlich gelöscht" (`components/checkup/CheckupTrash.vue`, see
   [checkup.md](checkup.md#overview-of-cards)).
 
@@ -82,6 +137,10 @@ Rules from the owner that shaped it:
 - **Older left, "Jetzt" right**, never swapped; the picker and arrows follow the same time direction.
 - **One word:** everything kept is a "Version"; "Stand" only for what is in HA now ("der jetzige Stand").
 - **"Merken" sits at the version it is about**, not in the footer.
+- **Before "Zurückholen bestätigen"** the dialog says what the click does beyond bringing back
+  (`VersionRestoreNotes.vue`): the state of now stays a version, and while the automation or script runs
+  „Läuft gerade: Zurückholen bricht den Durchlauf ab“ (0.17.3, Fund 114; HA reloads the flow). The line
+  keeps its place for flows, so the dialog does not move when it comes; a hint, never a lock.
 - **The dialog never changes size** when switching views, naming or asking.
 
 ## Tests

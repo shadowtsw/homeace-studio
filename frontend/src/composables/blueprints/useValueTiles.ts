@@ -1,20 +1,20 @@
-import { computed, type ComputedRef } from "vue";
+import type { ComputedRef } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { TileNote, TileTone } from "@/components/blueprints/recipe/RecipeTile.vue";
+import type { TileNote, TileTone } from "@/types/recipeCard";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
-import { FIELD_STATE, VALUE_PROBLEM, type FormField } from "@/core/blueprints/form/formModel";
+import { FIELD_STATE, type FormField } from "@/core/blueprints/form/formModel";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
-import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
-import { thingText } from "@/utils/blueprints/fillValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyValue } from "@/core/blueprints/import/tree";
 import { valueText } from "@/utils/blueprints/ingredientText";
+import { problemNote } from "@/utils/blueprints/problemNote";
 
-const PROBLEM_CODES: ReadonlySet<string> = new Set(Object.values(VALUE_PROBLEM));
+import { useFillNames } from "./useFillNames";
+import { useThingText } from "./useThingText";
 
 export type ValueTilesOptions = {
   /** The values shown: the draft, else what HA has stored. */
@@ -27,19 +27,14 @@ export type ValueTilesOptions = {
 
 /**
  * What the tiles of an entry made from a blueprint say (0.17 scene A4): wrong or missing, the
- * problem or what a helper holds right now, the value in a place, and "Nur meine".
+ * problem or what a helper holds right now, the value in a place, and "Geändert".
  */
 export function useValueTiles({ values, saved, fieldOf, ingredientOf }: ValueTilesOptions) {
   const { t } = useI18n();
-  const fillStore = useBlueprintFillStore();
   const lookups = useLookupsStore();
   const flowTexts = useFlowTexts();
-
-  const names = computed<Record<string, string>>(() => ({
-    ...Object.fromEntries(lookups.areas.map((area) => [area.areaId, area.name])),
-    ...Object.fromEntries(fillStore.devices.map((device) => [device.deviceId, device.name])),
-    ...lookups.entityNames,
-  }));
+  const names = useFillNames();
+  const thingText = useThingText();
 
   function toneOf(key: string): TileTone | null {
     if (fieldOf(key)?.state === FIELD_STATE.wrong) return "wrong";
@@ -48,19 +43,14 @@ export function useValueTiles({ values, saved, fieldOf, ingredientOf }: ValueTil
 
   function noteOf(key: string): TileNote | null {
     const problem = fieldOf(key)?.problems[0];
-    if (!problem) return helperNote(key, values.value[key]);
-    const code = PROBLEM_CODES.has(problem.code) ? problem.code : VALUE_PROBLEM.wrongType;
-    return { text: t(`blueprints.fill.problems.${code}`), isWarning: true };
+    return problem ? problemNote(problem.code, t) : helperNote(key, values.value[key]);
   }
 
   function placeText(key: string): string | null {
     const ingredient = ingredientOf(key);
     const value = values.value[key];
     if (!ingredient || isEmptyValue(value)) return null;
-    if (ingredient.field === FIELD_KIND.thing) {
-      const more = (count: number) => t("blueprints.fill.more", { count });
-      return thingText({ value, names: names.value, more }) || null;
-    }
+    if (ingredient.field === FIELD_KIND.thing) return thingText(value) || null;
     return (
       valueText({
         ingredient,
@@ -85,7 +75,7 @@ export function useValueTiles({ values, saved, fieldOf, ingredientOf }: ValueTil
     return { text: t("blueprints.fill.helperNow", { state }), isWarning: false };
   }
 
-  /** "Nur meine": stored in the entry (even if equal to the default), changed now, or to look at. */
+  /** "Geändert": stored in the entry (even if equal to the default), changed now, or to look at. */
   function isMine(key: string): boolean {
     const state = fieldOf(key)?.state;
     return (

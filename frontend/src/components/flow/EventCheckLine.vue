@@ -1,5 +1,5 @@
 <template>
-  <!-- The block's hint look comes from FlowBlock: this paragraph is its own element there -->
+  <!-- The look of the hint (`.flow-block__hint`) is in base.css -->
   <p v-if="line" class="flow-block__hint" data-event-check>
     {{ line.text }}
     <button
@@ -17,7 +17,7 @@
 <script setup lang="ts">
 import { computed, inject } from "vue";
 
-import { FLOW_EDITING, FLOW_EVENT_LINES } from "./flowEditing";
+import { FLOW_EDITING, FLOW_EVENT_LINES } from "@/composables/flow/flowEditing";
 
 /**
  * The line under an event trigger of an entity that sends values (0.17.0, Fund 18), and in an

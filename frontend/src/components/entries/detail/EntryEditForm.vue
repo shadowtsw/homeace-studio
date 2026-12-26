@@ -3,7 +3,7 @@
        the area is in the card "Ort" below. -->
   <form class="entry-edit" @submit.prevent="save">
     <FormSection :title="t('detail.identity')">
-      <FormField v-slot="{ field }" :label="t('detail.name')">
+      <FormField v-slot="{ field }" :label="t('detail.name')" :hint="nameFile.keptHint.value">
         <input
           v-bind="field"
           v-model="name"
@@ -11,6 +11,13 @@
           autocomplete="off"
           :disabled="isBusy"
           data-entry-name
+        />
+        <NameInFileLine
+          :state="nameFile.state.value"
+          :is-busy="isBusy || nameFile.isAligning.value"
+          :keeps-place="nameFile.keepsPlace.value"
+          :running="nameFile.runningNote.value"
+          @align="nameFile.align"
         />
       </FormField>
       <!-- On the field: IconField has several roots and passes no attributes on -->
@@ -88,8 +95,11 @@ import LabelChip from "@/components/labels/LabelChip.vue";
 import LabelPicker from "@/components/labels/LabelPicker.vue";
 import { useLabelActions } from "@/composables/actions/useLabelActions";
 import { useEntryForm } from "@/composables/useEntryForm";
+import { useNameInFile } from "@/composables/useNameInFile";
 import type { Entry, EntryChanges, Label } from "@/types/entry";
 import { toggleItem } from "@/utils/list";
+
+import NameInFileLine from "./NameInFileLine.vue";
 
 const props = defineProps<{
   entry: Entry;
@@ -111,6 +121,12 @@ const { name, icon, labelIds, isDirty, reset, save } = useEntryForm({
   entry: toRef(props, "entry"),
   onSave: (changes) => emit("save", changes),
 });
+
+/**
+ * Renaming writes the name into the entry's file too (Fund 104); where HA does not let HomeAce, the
+ * field says so before saving; where the file still says an older name, it offers "Angleichen".
+ */
+const nameFile = useNameInFile(toRef(props, "entry"), name);
 
 // ---- labels: given ones as chips, the picker for the rest ----------------------------------
 
@@ -175,6 +191,6 @@ function toggleLabel(labelId: string): void {
 .entry-edit__hint {
   flex: 1;
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 </style>

@@ -18,9 +18,9 @@
 
       <span class="dep-use__main">
         <b>{{ label }}</b>
-        <small v-if="sub || isTechnicalDetailsVisible">
-          {{ sub }}<template v-if="sub && isTechnicalDetailsVisible"> · </template>
-          <span v-if="isTechnicalDetailsVisible" class="mono">{{ use.entityId }}</span>
+        <small v-if="sub || isIdShown">
+          {{ sub }}<template v-if="sub && isIdShown"> · </template>
+          <span v-if="isIdShown" class="mono">{{ use.entityId }}</span>
         </small>
       </span>
 
@@ -80,6 +80,8 @@ const props = defineProps<{
   /** What to do when it no longer exists; depends on the kind of the open entry. */
   goneHint: string;
   isTechnicalDetailsVisible: boolean;
+  /** Another active entity has the same full name: the ID tells them apart (0.17.3). */
+  isDoubleName: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -89,6 +91,8 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const currentStateText = useCurrentStateText();
 const isOpen = ref(false);
+/** The ID in the second line: with "Technische Details", and always for a name another one has too. */
+const isIdShown = computed(() => props.isTechnicalDetailsVisible || props.isDoubleName);
 
 const icon = computed(
   () => DOMAIN_ICON[props.use.entityId.split(".")[0] ?? ""] ?? FALLBACK_DOMAIN_ICON,
@@ -147,7 +151,7 @@ const state = computed((): { text: string; tone: "plain" | "warn" | "err" } | nu
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .dep-use__icon--plain {
@@ -176,7 +180,7 @@ const state = computed((): { text: string; tone: "plain" | "warn" | "err" } | nu
 .dep-use__main small {
   overflow: hidden;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -189,7 +193,7 @@ const state = computed((): { text: string; tone: "plain" | "warn" | "err" } | nu
   background: var(--surface);
   color: var(--muted);
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--font-size-12);
   white-space: nowrap;
 }
 
@@ -207,7 +211,7 @@ const state = computed((): { text: string; tone: "plain" | "warn" | "err" } | nu
   border-radius: 6px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;

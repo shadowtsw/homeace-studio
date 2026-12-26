@@ -8,6 +8,7 @@ import {
   keepsBrowserMenu,
   LONG_PRESS,
 } from "@/utils/contextMenu";
+import { isTypingPlace } from "@/utils/keyboard";
 
 type Point = { x: number; y: number };
 
@@ -156,7 +157,8 @@ export function useContextMenuTriggers(resolve: ContextMenuResolver): void {
   useEventListener(document, "keydown", (event: KeyboardEvent) => {
     if (!isMenuKey(event)) return;
     const active = document.activeElement;
-    if (!(active instanceof HTMLElement) || active.matches("input, textarea, select")) return;
+    // In fields and the code editor the key stays the browser's (Fund 108)
+    if (!(active instanceof HTMLElement) || isTypingPlace(active)) return;
     const host = hostOf(active);
     const key = host?.getAttribute(CTX_ATTR);
     if (!host || !key) return;

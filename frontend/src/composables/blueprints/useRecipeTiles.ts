@@ -2,7 +2,7 @@ import type { Ref } from "vue";
 
 import * as placeId from "@/utils/blueprints/placeId";
 
-import type { TileWindow } from "./useRecipePlaces";
+import type { TileWindow } from "./useTileWindow";
 import type { useRecipeShow } from "./useRecipeShow";
 
 type UseRecipeTilesOptions = {

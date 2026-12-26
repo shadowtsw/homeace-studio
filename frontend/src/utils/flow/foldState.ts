@@ -1,9 +1,8 @@
 import type { BlockChip, ConfigPath, DisplayBlock, FlowChange } from "@/types/editor";
 
-import { isRecord } from "@/core/blueprints/import/tree";
-
 import { parsePath } from "./configPath";
 import { blockPath, isSamePlace, landingOf } from "./moveBlock";
+import { fieldsOf } from "./toDisplayFlow/optionsPlace";
 
 /**
  * Folding blocks with branches (0.17.0, Fund 16): which blocks are folded is kept per entry by the
@@ -177,7 +176,7 @@ export function landingListOf(change: FlowChange): ConfigPath | null {
 }
 
 /** Every block inside a block's branches, at any depth, in the order they are shown. */
-function blocksInside(block: DisplayBlock): DisplayBlock[] {
+export function blocksInside(block: DisplayBlock): DisplayBlock[] {
   return block.branches.flatMap((branch) =>
     branch.blocks.flatMap((child) => [child, ...blocksInside(child)]),
   );
@@ -243,7 +242,7 @@ function conditionText(condition: DisplayBlock, watched: ReadonlySet<string>): s
     return shortText(condition);
   }
   const rest = condition.chips.filter((chip) => !isWatched(chip, watched));
-  const raw = isRecord(condition.raw) ? condition.raw : {};
+  const raw = fieldsOf(condition.raw);
   const words = rest.map((chip) => {
     const isAttribute = chip.edit?.path.at(-1) === "attribute";
     if (isAttribute) return chip.text;
@@ -271,18 +270,6 @@ export function foldSummary(
     condition: condition ? conditionText(condition, triggerThings) : null,
     first: first ? shortText(first) : null,
     more: Math.max(0, inside.length - named),
-  };
-}
-
-/** What a folded block keeps visible at its head: a value missing or an entity gone inside. */
-export type FoldMarks = { hasMissing: boolean; hasGone: boolean };
-
-export function foldMarks(block: DisplayBlock): FoldMarks {
-  const chips: BlockChip[] = blocksInside(block).flatMap((child) => child.chips);
-
-  return {
-    hasMissing: chips.some((chip) => chip.isMissing),
-    hasGone: chips.some((chip) => chip.isGone),
   };
 }
 

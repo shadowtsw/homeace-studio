@@ -37,9 +37,7 @@
       :only-old-text="sides.onlyOld"
       :only-new-text="sides.onlyNew"
     />
-    <p v-if="mode === 'restore'" class="version-dialog__keep">
-      {{ t("versions.compare.restoreKeep") }}
-    </p>
+    <VersionRestoreNotes v-if="mode === 'restore'" :entry="entry" />
 
     <template #foot>
       <template v-if="mode === 'restore'">
@@ -92,12 +90,13 @@ import { useToastStore } from "@/stores/toastStore";
 import { VERSION_LIMITS } from "@/constants/versions";
 import { useVersionsStore } from "@/stores/versionsStore";
 import type { Entry } from "@/types/entry";
-import { alignLines } from "@/utils/versions/compareLines";
+import { alignLines, type CompareShow } from "@/utils/versions/compareLines";
 
 import VersionCompareHead from "./VersionCompareHead.vue";
 import VersionCompareRows from "./VersionCompareRows.vue";
-import VersionDialogFrame, { type CompareShow } from "./VersionDialogFrame.vue";
+import VersionDialogFrame from "./VersionDialogFrame.vue";
 import VersionPicker from "./VersionPicker.vue";
+import VersionRestoreNotes from "./VersionRestoreNotes.vue";
 
 /** Only shown for a moment while a version that just dropped out is still open. */
 const NO_VERSION: Version = { id: "", at: new Date(0).toISOString(), source: "base", config: {} };

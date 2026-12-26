@@ -1,4 +1,5 @@
 import type { BlockChip, BlockSection, DisplayBlock, DisplayFlow } from "@/types/editor";
+import { quietChipsOf } from "@/utils/flow/quietChips";
 
 /** The parts a version is compared in: name and settings, a flow's three lists, or a scene's devices. */
 export type LineSection = "about" | BlockSection | "state";
@@ -48,7 +49,8 @@ function linesOfBlock({ block, depth }: { block: DisplayBlock; depth: number }):
     depth,
     icon: block.icon,
     title: block.title,
-    text: block.chips.map(chipText).join(" · "),
+    // A trigger's ID and the formula of `enabled` count as well (0.17.0, G2 and G3)
+    text: [...block.chips, ...quietChipsOf(block)].map(chipText).join(" · "),
   };
   const nested = block.branches.flatMap((branch) =>
     branch.blocks.flatMap((inner) => linesOfBlock({ block: inner, depth: depth + 1 })),
@@ -64,8 +66,16 @@ function blockKey(block: DisplayBlock): string {
   return [block.section, block.title, ...entities].join("|");
 }
 
+/**
+ * The words of a chip for the comparison. An entity whose full name another one has too carries its
+ * ID (0.17.3): two versions that switch between such twins would read the same otherwise. The
+ * comparison hands out no trigger IDs, so the ID may stand inside the text here.
+ */
 function chipText(chip: BlockChip): string {
-  return chip.label ? `${chip.label} ${chip.text}` : chip.text;
+  const ids = [chip.sameNameId, ...(chip.itemIds ?? [])].filter((id): id is string => Boolean(id));
+  const text = ids.length ? `${chip.text} ${ids.join(", ")}` : chip.text;
+
+  return chip.label ? `${chip.label} ${text}` : text;
 }
 
 /**
@@ -225,3 +235,7 @@ export function summarizeRows(rows: readonly LineRow[]): ChangeSummary {
   }
   return summary;
 }
+
+/** How a compare dialog shows its rows: side by side, or only the lines that differ. */
+export const COMPARE_SHOWS = ["sideBySide", "changesOnly"] as const;
+export type CompareShow = (typeof COMPARE_SHOWS)[number];

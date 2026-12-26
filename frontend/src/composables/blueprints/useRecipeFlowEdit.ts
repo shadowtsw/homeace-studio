@@ -1,20 +1,27 @@
-import { nextTick, type ComputedRef, type Ref } from "vue";
+import { nextTick, onScopeDispose, watch, type ComputedRef, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type FlowView from "@/components/flow/FlowView.vue";
+import { useOwnAsks } from "@/composables/blueprints/useOwnAsks";
+import { useTriggerIdTexts } from "@/composables/texts/useTriggerIdTexts";
 import { onlyUsedIn } from "@/core/blueprints/recipe/ownEdit";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import { THING_SELECTORS } from "@/core/blueprints/import/selectors";
 import { valueAt } from "@/core/blueprints/import/tree";
+import { useFlowUndoStore } from "@/stores/flowUndoStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { ChipEdit, FlowChange } from "@/types/editor";
+import { defaultsAskingFor, lostIdOf } from "@/utils/blueprints/defaultAsks";
+import { ownAskLines } from "@/utils/blueprints/ownAsks";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
+import { ownPutBack, ownState } from "@/utils/blueprints/ownPutBack";
 import { plainCopy } from "@/utils/plainCopy";
 import { markedFlow } from "@/utils/blueprints/recipeFlow";
 import * as placeId from "@/utils/blueprints/placeId";
+import { removedPartOf } from "@/utils/flow/removedPart";
 
-import type { TileWindow } from "./useRecipePlaces";
+import type { TileWindow } from "./useTileWindow";
 
 /** What RecipeView's flow view offers to the recipe around it. */
 type FlowViewApi = Pick<InstanceType<typeof FlowView>, "openEditor" | "openMenu" | "close">;
@@ -22,6 +29,8 @@ type FlowViewApi = Pick<InstanceType<typeof FlowView>, "openEditor" | "openMenu"
 export type RecipeFlowEditOptions = {
   /** The own blueprint being edited; none while only looking or filling in. */
   draft: () => OwnDraft | null | undefined;
+  /** The flow's key ("Rückgängig", folded blocks). */
+  flowId: () => string;
   recipe: () => Recipe;
   root: Ref<HTMLElement | null>;
   flowView: Ref<FlowViewApi | null>;
@@ -65,6 +74,7 @@ function thingSelector(edit: ChipEdit) {
  */
 export function useRecipeFlowEdit({
   draft,
+  flowId,
   recipe,
   root,
   flowView,
@@ -78,24 +88,48 @@ export function useRecipeFlowEdit({
   const { t } = useI18n();
   const own = useOwnBlueprintStore();
   const toasts = useToastStore();
+  const flowUndo = useFlowUndoStore();
+  // Who asks for which ID in own steps; asked by the flow beside it (`useRecipeFlow`)
+  const { asks: ownAsks } = useOwnAsks(draft);
+  const idWords = useTriggerIdTexts();
+  const quotedList = (names: string[]): string =>
+    names.map((name) => t("blueprints.own.quoted", { name })).join(", ");
+
+  // "Rückgängig" ends with the draft, in its store (`ownBlueprintStore.endUndo`). Without a draft the
+  // steps of a place go back through this page, so it ends with the page
+  watch(flowId, (_id, before) => {
+    if (!draft()) flowUndo.drop(before);
+  });
+  onScopeDispose(() => {
+    if (!draft()) flowUndo.drop(flowId());
+  });
 
   function onFlowChange(change: FlowChange): void {
     const current = draft();
     if (!current) return;
+    const removed = removedPartOf(change);
+    const before = removed ? ownState(current) : null;
+    // A trigger only a default asks for: said before it goes (Session 109, gap 2)
+    const asked = removed ? askedText(plainCopy(current.recipe), removed.path.join(".")) : "";
     const newBlock = change.type === "insert" ? newBlockId(current.recipe, change.listPath) : null;
     const dropped = own.changeFlow(current, change);
     if (marked.value && !byKey.value.has(marked.value)) marked.value = null;
     if (markedFixed.value && valueAt(current.recipe.flow, markedFixed.value) === undefined) {
       markedFixed.value = null;
     }
-    if (dropped.length > 0) {
-      toasts.show({
-        text: t("blueprints.own.droppedWithStep", {
-          names: dropped.map((item) => t("blueprints.own.quoted", { name: item.name })).join(", "),
-        }),
-        tone: "info",
-      });
-    }
+    const names = quotedList(dropped.map((item) => item.name));
+    const droppedNote = names === "" ? "" : t("blueprints.own.droppedWithStep", { names });
+    const note = [droppedNote, asked].filter(Boolean).join(" ") || undefined;
+    // "Gelöscht" names what went along: "Rückgängig" in it brings both back
+    if (note && !before) toasts.show({ text: note, tone: "info" });
+    flowUndo.changed({
+      flowId: flowId(),
+      change,
+      note,
+      putBack: before
+        ? ownPutBack({ draft: current, change, before, after: ownState(current) })
+        : () => null,
+    });
     // A new step that needs a thing asks right away which ingredient brings it (dummy version 72)
     if (newBlock) {
       void nextTick(() => {
@@ -108,17 +142,36 @@ export function useRecipeFlowEdit({
     }
   }
 
-  /** "Löschen" of a step names what leaves the recipe with it. */
+  /**
+   * „Die Vorgabe von „Danach“ fragt nach seiner ID …“ (Session 109, gap 2), and the automations
+   * whose own steps ask for it (Session 140), or "".
+   */
+  function askedText(recipe: Recipe, blockId: string): string {
+    const places = defaultsAskingFor(recipe, blockId);
+    const id = lostIdOf(recipe, blockId);
+    return [
+      places.length > 0
+        ? t("blueprints.own.removeAsked", { names: quotedList(places) }, places.length)
+        : "",
+      ...(id !== null && ownAsks.value ? ownAskLines(ownAsks.value, id, idWords) : []),
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
+
+  /** "Löschen" of a step names what leaves the recipe with it, and a default left asking for it. */
   function removeNote(block: { id: string }): string | null {
     const current = draft();
     if (!current) return null;
-    const gone = onlyUsedIn(plainCopy(current.recipe), block.id);
-    if (gone.length === 0) return null;
-    return t(
-      "blueprints.own.removeNote",
-      { names: gone.map((item) => t("blueprints.own.quoted", { name: item.name })).join(", ") },
-      gone.length,
-    );
+    const recipe = plainCopy(current.recipe);
+    const gone = onlyUsedIn(recipe, block.id).map((item) => item.name);
+    const notes = [
+      gone.length > 0
+        ? t("blueprints.own.removeNote", { names: quotedList(gone) }, gone.length)
+        : "",
+      askedText(recipe, block.id),
+    ].filter(Boolean);
+    return notes.length > 0 ? notes.join(" ") : null;
   }
 
   /** Things of the recipe a value editor of this kind can take. */

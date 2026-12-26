@@ -36,7 +36,7 @@ export function useRunHistory({
   const lookups = useLookupsStore();
   const toasts = useToastStore();
   const messages = useMessagesStore();
-  const { dayText } = useRunTexts();
+  const { dayText, fitText } = useRunTexts();
 
   // "Die letzten 20 merken"
   const isKeeping = ref(false);
@@ -106,17 +106,31 @@ export function useRunHistory({
     return result;
   });
 
+  // A flow disabled in HA is not started: no promise of a next run (0.17.3, Fund 110)
+  const emptyText = computed(() => {
+    const kind = entry.value.kind === "script" ? "script" : "automation";
+    return t(`history.empty.${kind}${entry.value.isDisabled ? "Disabled" : ""}`);
+  });
+
   const keepText = computed(() =>
     t(`history.keep.${entry.value.kind === "script" ? "script" : "automation"}`, {
       count: history.value?.storedTraces ?? DEFAULT_STORED_TRACES,
     }),
   );
 
+  // A run of an older flow, or one on unsaved edits, marks no block: its paths may name blocks that
+  // never ran
   const states = computed(() =>
-    selected.value && flow.value
+    selected.value && flow.value && traces.fitOf(selected.value) === "current"
       ? runStatesFor({ run: selected.value, flow: flow.value })
       : new Map(),
   );
+
+  /** Why the selected run is not put on the blocks, or null when it is (0.17.3). */
+  const fitNote = computed(() => {
+    const fit = selected.value ? traces.fitOf(selected.value) : "current";
+    return fit === "current" ? null : fitText(fit);
+  });
 
   const sections = computed(() => {
     const current = flow.value;
@@ -136,8 +150,10 @@ export function useRunHistory({
     selected,
     select,
     groups,
+    emptyText,
     keepText,
     states,
+    fitNote,
     sections,
     isKeeping,
     canKeepMore,

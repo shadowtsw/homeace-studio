@@ -5,6 +5,8 @@ import { fetchEntities } from "@/services/editorService";
 import { fetchAreas, fetchFloors, fetchLabels, fetchTags } from "@/services/lookupsService";
 import type { EntityOption } from "@/types/editor";
 import type { Area, Floor, Label, Tag } from "@/types/entry";
+import { doubleNameIdsOf } from "@/utils/entities/doubleNames";
+import { withEntryFolders } from "@/utils/entries/entryFolders";
 import { withEntryNames } from "@/utils/entries/entryNames";
 import { hasUnknownEntry } from "@/utils/entries/unknownEntries";
 import type { LiveState } from "@/utils/live/liveStates";
@@ -21,13 +23,20 @@ export const useLookupsStore = defineStore("lookups", () => {
   const tags = ref<Tag[]>([]);
   /** The entities HA loads; pickers, flows and scenes only ever offer these. */
   const entities = ref<EntityOption[]>([]);
+  /** The entities with the folder their entry has (scripts, scenes, helpers); for the fill list. */
+  const entitiesWithFolders = computed(() =>
+    withEntryFolders(entities.value, entriesStore.entries),
+  );
   /** Disabled entities of the registry (no state): only the list and their details show them. */
   const disabledEntities = ref<EntityOption[]>([]);
 
-  /** Entity ID → friendly name, so newly picked entities show their name right away. */
-  const entityNames = computed(() =>
-    Object.fromEntries(entities.value.map((entity) => [entity.entityId, entity.name])),
-  );
+  /**
+   * The entities whose full name another active one has too: their ID stands with the name wherever
+   * it shows, also without "Technische Details" (0.17.3). Disabled ones do not count, HA offers them
+   * nowhere. Computed once for all; rows and chips only ask `has`. A new value of an entity
+   * (`applyStates`) leaves it alone, a new name or list computes it again.
+   */
+  const doubleNameIds = computed(() => doubleNameIdsOf(entities.value));
 
   /**
    * Entry ID → the name the list has (finding 10): wins over every other name list, also over the
@@ -38,6 +47,21 @@ export const useLookupsStore = defineStore("lookups", () => {
       entriesStore.entries.flatMap(({ entityId, name }) => (name ? [[entityId, name]] : [])),
     ),
   );
+
+  /**
+   * Entity ID → friendly name, so newly picked entities show their name right away. A script with
+   * an entity ID of its own is also found by the action that calls it ("script.<key>"), and an
+   * entry's name is the one the list has, also before the entity list is loaded (Fund 104).
+   */
+  const entityNames = computed(() => ({
+    ...Object.fromEntries(entities.value.map((entity) => [entity.entityId, entity.name])),
+    ...Object.fromEntries(
+      entities.value.flatMap(({ scriptKey, name }) =>
+        scriptKey ? [[`script.${scriptKey}`, name]] : [],
+      ),
+    ),
+    ...entryNames.value,
+  }));
 
   /**
    * What newer device blocks name (the registry ID) → entity ID, and device ID → device name, for
@@ -99,6 +123,12 @@ export const useLookupsStore = defineStore("lookups", () => {
   let running: Promise<void> | null = null;
   /** Fresh data was asked for while a load was running: load once more after it. */
   let isOutdated = false;
+  /**
+   * A group may count as something else in a blueprint since the entity list was read (live signal
+   * "groups"), and no blueprint values were open to read it again. Any fresh read started later
+   * settles it.
+   */
+  let hasMissedGroups = false;
 
   /**
    * Loads the entity list once, when the first entity picker opens; `isFresh` reads it again, for
@@ -116,6 +146,9 @@ export const useLookupsStore = defineStore("lookups", () => {
     running = (async () => {
       do {
         isOutdated = false;
+        // This read settles a missed signal; if it fails the signal stays owed
+        const owed = hasMissedGroups;
+        hasMissedGroups = false;
         try {
           const all = await fetchEntities(true);
           // An entry's name is the one the list has: one source for names (finding 10)
@@ -124,12 +157,28 @@ export const useLookupsStore = defineStore("lookups", () => {
           disabledEntities.value = named.filter((entity) => entity.isDisabled);
         } catch (error) {
           console.error("Loading the entities failed", error);
+          hasMissedGroups = hasMissedGroups || owed;
         }
       } while (isOutdated);
     })().finally(() => {
       running = null;
     });
     return running;
+  }
+
+  /** The live signal "groups" came while nobody needed the members' classes. */
+  function missGroups(): void {
+    hasMissedGroups = true;
+    // A read on its way may have asked HA before the change: it runs once more, which settles it
+    if (running) isOutdated = true;
+  }
+
+  /**
+   * Makes up for a missed "groups" signal, once: blueprint values that open read the entity list
+   * again, and a form does so before it suggests anything (a suggestion is worked out only once).
+   */
+  async function catchUpGroups(): Promise<void> {
+    if (hasMissedGroups) await loadEntities(true);
   }
 
   // A helper or script created after the entity list was loaded must be known too, or dragging it
@@ -173,13 +222,17 @@ export const useLookupsStore = defineStore("lookups", () => {
     tags,
     entities,
     disabledEntities,
+    doubleNameIds,
     entityNames,
+    entitiesWithFolders,
     entryNames,
     deviceContext,
     knownEntities,
     statePlaces,
     load,
     loadEntities,
+    missGroups,
+    catchUpGroups,
     applyStates,
   };
 });

@@ -11,6 +11,9 @@ export const CATALOG_EN: Catalog = {
   PAYLOAD_TOO_LARGE: "This is too large to send.",
   INTERNAL_ERROR: "An unexpected error occurred.",
   HA_TIMEOUT: "Home Assistant did not answer in time. Reload to see whether it worked anyway.",
+  HA_UNREACHABLE: "Home Assistant was briefly unreachable. Please try again.",
+  HA_UNREACHABLE_SAVING:
+    "Home Assistant was briefly unreachable. Part of it may already be saved. Please save again.",
   HA_ANSWER_TOO_LARGE:
     "Home Assistant's answer is too large (over {maxMb} MB), so HomeAce does not open this flow. Edit it directly in Home Assistant.",
   HA_ANSWER_TOO_LARGE_GENERAL:
@@ -51,6 +54,8 @@ export const CATALOG_EN: Catalog = {
     "In Home Assistant, an area of its own needs a name of its own. Give the entry a name, or set the area on the device in Home Assistant. Everything else is saved.",
   ENTRY_UPDATE_REFUSED: "Home Assistant did not accept this: {reason}",
   ENTITY_NOT_FOUND: "Home Assistant has no entity {entityId}.",
+  ENTITY_ID_MALFORMED:
+    "The address names no entity ID Home Assistant can have: only lowercase letters, digits and _ with one dot, at most 255 characters.",
   ENTITY_ENABLE_BLOCKED_DEVICE:
     "The device is disabled. As long as it is off, the entity stays off too; enable the device in Home Assistant first.",
   ENTITY_ENABLE_BLOCKED_INTEGRATION:
@@ -66,8 +71,11 @@ export const CATALOG_EN: Catalog = {
   ENTITY_DEVICE_AREA_MISSING: "Say which area it should be (or none).",
   ENTRY_MOVED: "Moved.",
   ENTRY_UPDATED: "Saved.",
+  ENTRY_NAMES_ALIGNED: "Names in the files aligned.",
   ENTRY_ACTION_DONE: "Done.",
   ENTRY_ACTION_UNSUPPORTED: '"{action}" does not work for {entityId}.',
+  ENTRY_ALREADY_RUNNING: '"{name}" is already running and was not started again.',
+  ENTRY_NOT_STARTED: '"{name}" was not started. The reason is in the Home Assistant log.',
   ENTRY_EXTRAS_SAVED: "Saved.",
 
   CATEGORY_PATH_INVALID: '"{path}" is not a valid category name. No level may be empty.',
@@ -89,6 +97,7 @@ export const CATALOG_EN: Catalog = {
   LABEL_DELETED: "Label deleted.",
   LABEL_NAME_TAKEN: "The label “{name}” already exists.",
   LABEL_NOT_FOUND: "Home Assistant does not have this label (any more).",
+  TOO_MANY_LABELS: "At most {max} labels at once. Nothing was applied.",
 
   FOLDER_CREATED: "Folder created.",
   FOLDER_DELETED: "Folder removed.",
@@ -137,12 +146,18 @@ export const CATALOG_EN: Catalog = {
     "{entityId} cannot be edited here: the scene is not in scenes.yaml (e.g. it comes from a package).",
   SCENE_PREVIEW_SHOWN: "The devices show the scene now.",
   SCENE_RESTORED: "The devices are back to how they were.",
+  SCENE_TOO_MANY_DEVICES:
+    "A scene can have at most {max} devices in HomeAce Studio. Edit larger scenes in Home Assistant.",
+  SCENE_VALUES_INVALID:
+    "The scene has devices or values Home Assistant cannot take. Nothing was applied.",
   HELPER_DELETED: "Helper deleted.",
   FLOW_UNSUPPORTED: "{entityId} has no flow. Only automations and scripts have one.",
   FLOW_SAVED: "Flow saved in Home Assistant.",
   FLOW_CHANGED_IN_HA:
     "{entityId} was changed in Home Assistant meanwhile. Nothing was saved; saving again overwrites that.",
   FLOW_GONE: "{entityId} no longer exists in Home Assistant.",
+  FLOW_DISABLED_ELSEWHERE:
+    "{entityId} is disabled in Home Assistant and is not in automations.yaml or scripts.yaml. HomeAce can only read it once it is enabled.",
   FLOW_NOT_EDITABLE:
     "{entityId} cannot be edited or deleted here. Home Assistant does not keep it in automations.yaml or scripts.yaml (e.g. it comes from a package or a blueprint).",
   NUMBER_NOT_EXACT:
@@ -215,6 +230,10 @@ export const CATALOG_EN: Catalog = {
   BLUEPRINT_NOT_USED: "“{entityId}” is not made from a blueprint.",
   BLUEPRINT_VALUES_SAVED: "Values saved.",
   BLUEPRINT_VERSION_INVALID: "Cannot switch to version {number}.",
+  BLUEPRINT_VERSIONS_BROKEN:
+    "The version file of this blueprint is damaged ({file}). The blueprint and its automations keep running; it can only be saved or deleted once you start the version history anew in the “Versions” tab.",
+  BLUEPRINT_VERSIONS_RESTARTED:
+    "Version history started anew. The damaged file is kept next to it.",
   BLUEPRINT_VERSION_SAVED: "New version saved.",
   BLUEPRINT_MOVED: "Switched.",
   BLUEPRINT_ADOPTED: "Switched.",
@@ -225,6 +244,46 @@ export const CATALOG_EN: Catalog = {
     "“{entityId}” cannot be switched onto this blueprint: only the automation it was made from can be.",
   BLUEPRINT_VERSIONS_DROP_CHANGED:
     "Saving would now drop other versions than announced ({numbers}). Nothing was saved; please look again and save.",
+  BLUEPRINT_GOES_ALONG_MISSING:
+    "“{entityId}” now runs on this blueprint and would get no value for {names} with the new version, so it would stand still. Nothing was saved; please look again and save.",
+  BLUEPRINT_OUTSIDE_UNREADABLE:
+    "This blueprint's file was changed outside HomeAce so that it cannot be read. Nothing was saved; please look again: saving overwrites it.",
+  BLUEPRINT_ON_OTHER_VERSION:
+    "“{entityId}” now runs on another version of this blueprint, for example after saving in another window. Nothing was saved; please look again and save.",
+  BLUEPRINT_UNFINISHED:
+    "A step of the flow is not filled in yet ({step}). Home Assistant would load no automation with it. Nothing was saved.",
+  BLUEPRINT_VERSION_UNFINISHED:
+    "A step of the blueprint “{name}” is not filled in yet ({step}). Until then Home Assistant loads nothing made from it. Fill it in in the blueprint and save it.",
+  BLUEPRINT_FOREIGN_UNFINISHED:
+    "A step of the blueprint “{name}” is not filled in yet ({step}). Until then Home Assistant loads nothing made from it. It comes from outside and cannot be changed in HomeAce: get a finished version where it comes from and replace the old one with it (“Get blueprint”).",
+  BLUEPRINT_VALUE_FIXED_ONLY:
+    "“{name}” needs a fixed value here: a trigger of the blueprint reads it, and Home Assistant computes no helper and no formula there. Nothing was saved.",
+  BLUEPRINT_RUN_MAX_INVALID:
+    "“{name}” sets the maximum number of runs to {value}. Home Assistant needs a whole number of 2 or more and does not run it like this. Nothing was saved.",
+  BLUEPRINT_RUN_MODE_INVALID:
+    "“{name}” sets the mode to “{value}”. Home Assistant only knows single, restart, queued and parallel and does not run it like this. Nothing was saved.",
+  BLUEPRINT_RUN_MAX_EXCEEDED_INVALID:
+    "“{name}” sets the message for too many runs (max_exceeded) to “{value}”. Home Assistant only knows silent, critical, fatal, error, warning, warn, info, debug and notset and does not run it like this. Nothing was saved.",
+  BLUEPRINT_TRACE_INVALID:
+    "“{name}” gives “{value}” for the kept runs (trace). Home Assistant only takes stored_traces there, a whole number of 0 or more, and does not run it like this. Nothing was saved.",
+  BLUEPRINT_INITIAL_STATE_INVALID:
+    "“{name}” sets the state when Home Assistant starts (initial_state) to “{value}”. Home Assistant needs on or off (true/false, on/off, yes/no, 1/0) and does not run it like this. Nothing was saved.",
+  BLUEPRINT_ICON_INVALID:
+    "“{name}” sets the icon to “{value}”. Home Assistant needs the form prefix:name without spaces, like mdi:home, and does not run it like this. Nothing was saved.",
+  BLUEPRINT_FIELDS_INVALID:
+    "“{name}” gives “{value}” in the script's fields. Home Assistant only takes name, description, example, default, advanced, required and a selector of exactly one kind per field and does not run it like this. Nothing was saved.",
+  BLUEPRINT_TRIGGER_NAME_UNKNOWN:
+    "A trigger reads “{name}” ({step}). Home Assistant does not know it when a trigger fires, so no automation from this blueprint would start. Nothing was saved.",
+  BLUEPRINT_REPLACE_STILL:
+    "With the new version, {entityId} would stand still, and the dialog did not say so. Nothing was replaced. Open “Replace current …” again, it will say so then.",
+  BLUEPRINT_NOT_CHECKED:
+    "Home Assistant did not answer, so whether the automations run with the new version could not be checked. Nothing was saved; try again in a moment.",
+  BLUEPRINT_GOES_ALONG_REFUSED:
+    "With the new version, “{entityId}” would stand still. Home Assistant refuses it: {reason}. Nothing was saved; please look again and save.",
+  BLUEPRINT_CANNOT_STAY:
+    "“{entityId}” cannot stay on the version so far. Home Assistant refuses it there: {reason}. Nothing was saved; please look again and save.",
+  BLUEPRINT_SWITCH_REFUSED:
+    "Home Assistant does not take “{entityId}” on the copy of the version so far: {reason}. The new version is not saved, everything goes on as before.",
   HELPER_NOT_DELETABLE:
     "{entityId} cannot be deleted here. Delete template and group helpers in Home Assistant for now.",
 };

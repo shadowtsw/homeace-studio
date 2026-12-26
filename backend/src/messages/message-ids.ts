@@ -14,6 +14,13 @@ export const MESSAGE_ID = {
   internalError: "INTERNAL_ERROR",
   haTimeout: "HA_TIMEOUT",
   /**
+   * HA could not be reached or hung up before answering (503; HaUnreachableError, Fund 85 c), on a
+   * route that is no save place: "… Bitte noch einmal versuchen."
+   */
+  haUnreachable: "HA_UNREACHABLE",
+  /** The same under a route marked `@SavePlace()`: "… Bitte noch einmal speichern." (503). */
+  haUnreachableSaving: "HA_UNREACHABLE_SAVING",
+  /**
    * HA's answer to reading one automation or script was larger than the app reads (502, params
    * `maxMb`; HA_FLOW_ANSWER_MAX_BYTES): the text says to edit it in HA.
    */
@@ -48,8 +55,14 @@ export const MESSAGE_ID = {
   entryNotInRegistry: "ENTRY_NOT_IN_REGISTRY",
   entryMoved: "ENTRY_MOVED",
   entryUpdated: "ENTRY_UPDATED",
+  /** "Angleichen": the names in the files were written; data lists each entry (0.17.3). */
+  entryNamesAligned: "ENTRY_NAMES_ALIGNED",
   entryActionDone: "ENTRY_ACTION_DONE",
   entryActionUnsupported: "ENTRY_ACTION_UNSUPPORTED",
+  /** HA refused to start it: it runs, and its mode takes no other run (409, params `name`). */
+  entryAlreadyRunning: "ENTRY_ALREADY_RUNNING",
+  /** HA started nothing, e.g. because it could not load the automation (409, params `name`). */
+  entryNotStarted: "ENTRY_NOT_STARTED",
   entryExtrasSaved: "ENTRY_EXTRAS_SAVED",
   entryRenamed: "ENTRY_RENAMED",
   entryDuplicated: "ENTRY_DUPLICATED",
@@ -60,6 +73,8 @@ export const MESSAGE_ID = {
   entryAreaNeedsNameRestSaved: "ENTRY_AREA_NEEDS_NAME_REST_SAVED",
   entryUpdateRefused: "ENTRY_UPDATE_REFUSED",
   entityNotFound: "ENTITY_NOT_FOUND",
+  /** An entity ID in the address that HA could not have (400, EntityIdPipe); repeats no value. */
+  entityIdMalformed: "ENTITY_ID_MALFORMED",
   entityEnableBlockedDevice: "ENTITY_ENABLE_BLOCKED_DEVICE",
   entityEnableBlockedIntegration: "ENTITY_ENABLE_BLOCKED_INTEGRATION",
   entityEnableNoEffect: "ENTITY_ENABLE_NO_EFFECT",
@@ -94,6 +109,8 @@ export const MESSAGE_ID = {
   labelDeleted: "LABEL_DELETED",
   labelNameTaken: "LABEL_NAME_TAKEN",
   labelNotFound: "LABEL_NOT_FOUND",
+  /** A list of more labels than LABELS_MAX in one request (400, params `max`). */
+  tooManyLabels: "TOO_MANY_LABELS",
 
   // Folders (empty folders of the tree)
   folderCreated: "FOLDER_CREATED",
@@ -136,12 +153,18 @@ export const MESSAGE_ID = {
   sceneNotEditable: "SCENE_NOT_EDITABLE",
   scenePreviewShown: "SCENE_PREVIEW_SHOWN",
   sceneRestored: "SCENE_RESTORED",
+  /** A save or preview with more devices than SCENE_MAX_DEVICES (400, params `max`). */
+  sceneTooManyDevices: "SCENE_TOO_MANY_DEVICES",
+  /** A save or preview whose devices or values HA could not take (400); names no value. */
+  sceneValuesInvalid: "SCENE_VALUES_INVALID",
 
   // Editor
   flowUnsupported: "FLOW_UNSUPPORTED",
   flowSaved: "FLOW_SAVED",
   flowNotEditable: "FLOW_NOT_EDITABLE",
   flowGone: "FLOW_GONE",
+  /** Disabled in HA and in no file HA hands out: HomeAce cannot read it while it is disabled. */
+  flowDisabledElsewhere: "FLOW_DISABLED_ELSEWHERE",
   /** Also for scenes and helper, group and template settings (0.17.0): the text names the entity. */
   flowChangedInHa: "FLOW_CHANGED_IN_HA",
   flowInvalid: "FLOW_INVALID",
@@ -217,6 +240,8 @@ export const MESSAGE_ID = {
   blueprintNotUsed: "BLUEPRINT_NOT_USED",
   blueprintValuesSaved: "BLUEPRINT_VALUES_SAVED",
   blueprintVersionInvalid: "BLUEPRINT_VERSION_INVALID",
+  blueprintVersionsBroken: "BLUEPRINT_VERSIONS_BROKEN",
+  blueprintVersionsRestarted: "BLUEPRINT_VERSIONS_RESTARTED",
   blueprintVersionSaved: "BLUEPRINT_VERSION_SAVED",
   blueprintMoved: "BLUEPRINT_MOVED",
   blueprintAdopted: "BLUEPRINT_ADOPTED",
@@ -224,6 +249,26 @@ export const MESSAGE_ID = {
   blueprintAlreadyUsed: "BLUEPRINT_ALREADY_USED",
   blueprintAdoptNotOrigin: "BLUEPRINT_ADOPT_NOT_ORIGIN",
   blueprintVersionsDropChanged: "BLUEPRINT_VERSIONS_DROP_CHANGED",
+  blueprintGoesAlongMissing: "BLUEPRINT_GOES_ALONG_MISSING",
+  blueprintOutsideUnreadable: "BLUEPRINT_OUTSIDE_UNREADABLE",
+  blueprintOnOtherVersion: "BLUEPRINT_ON_OTHER_VERSION",
+  blueprintUnfinished: "BLUEPRINT_UNFINISHED",
+  blueprintVersionUnfinished: "BLUEPRINT_VERSION_UNFINISHED",
+  blueprintForeignUnfinished: "BLUEPRINT_FOREIGN_UNFINISHED",
+  blueprintValueFixedOnly: "BLUEPRINT_VALUE_FIXED_ONLY",
+  blueprintRunMaxInvalid: "BLUEPRINT_RUN_MAX_INVALID",
+  blueprintRunModeInvalid: "BLUEPRINT_RUN_MODE_INVALID",
+  blueprintRunMaxExceededInvalid: "BLUEPRINT_RUN_MAX_EXCEEDED_INVALID",
+  blueprintTraceInvalid: "BLUEPRINT_TRACE_INVALID",
+  blueprintInitialStateInvalid: "BLUEPRINT_INITIAL_STATE_INVALID",
+  blueprintIconInvalid: "BLUEPRINT_ICON_INVALID",
+  blueprintFieldsInvalid: "BLUEPRINT_FIELDS_INVALID",
+  blueprintTriggerNameUnknown: "BLUEPRINT_TRIGGER_NAME_UNKNOWN",
+  blueprintReplaceStill: "BLUEPRINT_REPLACE_STILL",
+  blueprintNotChecked: "BLUEPRINT_NOT_CHECKED",
+  blueprintGoesAlongRefused: "BLUEPRINT_GOES_ALONG_REFUSED",
+  blueprintCannotStay: "BLUEPRINT_CANNOT_STAY",
+  blueprintSwitchRefused: "BLUEPRINT_SWITCH_REFUSED",
 } as const;
 
 export type MessageId = (typeof MESSAGE_ID)[keyof typeof MESSAGE_ID];

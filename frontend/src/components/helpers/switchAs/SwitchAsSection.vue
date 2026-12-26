@@ -113,7 +113,7 @@ const kindWord = computed(() =>
   align-items: flex-start;
   gap: 8px;
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
   line-height: 1.45;
 }
 
@@ -123,7 +123,7 @@ const kindWord = computed(() =>
 
 .switch-as-section__now .mdi {
   color: var(--kind-helper);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .switch-as-section__buttons {

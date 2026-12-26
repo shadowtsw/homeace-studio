@@ -74,7 +74,7 @@ function takeTyped(): void {
   align-items: center;
   gap: 4px 8px;
   padding: 4px 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .color-field--off {
@@ -86,7 +86,7 @@ function takeTyped(): void {
   height: 28px;
   padding: 0;
   border: 1px solid var(--line-strong);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: none;
   cursor: pointer;
 }
@@ -95,10 +95,10 @@ function takeTyped(): void {
   height: 28px;
   padding: 0 8px;
   border: 1px solid var(--line-strong);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--fg);
-  font: 12.5px var(--font-mono);
+  font: var(--font-size-12-5) var(--font-mono);
 }
 
 .color-field__hex--invalid {
@@ -108,7 +108,7 @@ function takeTyped(): void {
 .color-field__hint {
   grid-column: 1 / -1;
   color: var(--err);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   text-align: right;
 }
 </style>

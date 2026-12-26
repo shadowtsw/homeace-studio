@@ -5,7 +5,7 @@ import { asRecord } from "@/utils/record";
 import { CLASSIC_ICON } from "../blockIcons";
 import { parsePath } from "../configPath";
 import { isTemplate } from "../valueEditors";
-import { classicBlock, genericBlock, unknownBlock } from "./blocks";
+import { classicBlock, genericBlock, unknownBlock, type ClassicBlockOptions } from "./blocks";
 import {
   addTarget,
   asText,
@@ -18,7 +18,10 @@ import {
   type Raw,
 } from "./context";
 import { deviceBlock, isDeviceBlock } from "./devices";
+import { eventChips } from "./eventChips";
 import { MQTT_KEY, mqttEntry } from "./mqtt";
+import { OPTIONS_KEY, placeOfFields } from "./optionsPlace";
+import { TRIGGER_CONDITION } from "./triggerIds";
 
 /** The kind of a device trigger or condition; HA's catalog leaves it out. */
 const DEVICE_KIND = "device";
@@ -41,11 +44,11 @@ const CLASSIC_TRIGGER_FIELDS: Record<string, string[]> = {
   geo_location: ["source", "zone", "event"],
 };
 
+/** The classic trigger kind that may also ask for data and a context of the event. */
+const EVENT_TRIGGER = "event";
+
 /** The one key of HA's list of triggers. */
 const TRIGGER_LIST_KEY = "triggers";
-
-/** Newer versions of HA take the fields of these under `options` as well, but not mixed. */
-const OPTIONS_KINDS = new Set(["zone", "calendar"]);
 
 const CLASSIC_CONDITION_FIELDS: Record<string, string[]> = {
   state: ["attribute", "state", "for"],
@@ -68,6 +71,7 @@ export function triggerBlocks({ value, path, context }: BlockListOptions): Displ
   return listBlocks({
     value,
     path,
+    context,
     build: ({ raw, id }) => {
       const trigger = asRecord(raw);
 
@@ -105,6 +109,7 @@ function triggerListBlock({ raw, id, context }: BlockOptions): DisplayBlock {
   const blocks = listBlocks({
     value: raw[TRIGGER_LIST_KEY],
     path,
+    context,
     build: (item) => triggerBlock({ raw: asRecord(item.raw), id: item.id, context }),
   });
 
@@ -122,26 +127,8 @@ function triggerBlock({ raw, id, context }: BlockOptions): DisplayBlock {
     return deviceBlock({ section: "trigger", raw, id, context });
   }
 
-  const classicFields = CLASSIC_TRIGGER_FIELDS[key];
-
-  if (classicFields) {
-    const block = {
-      section: "trigger" as const,
-      kind: key,
-      raw,
-      fields: classicFields,
-      id,
-      context,
-    };
-    const isInOptions = OPTIONS_KINDS.has(key) && "options" in raw;
-    const isMixed = isInOptions && ["entity_id", ...classicFields].some((field) => field in raw);
-
-    if (isMixed) return unknownBlock({ section: "trigger", raw, id, context });
-    if (!isInOptions) return classicBlock(block);
-
-    const place = { values: asRecord(raw.options), id: join(id, "options") };
-    return classicBlock({ ...block, place });
-  }
+  const fields = CLASSIC_TRIGGER_FIELDS[key];
+  if (fields) return placedBlock({ section: "trigger", kind: key, raw, fields, id, context });
 
   const description = key === MQTT_KEY ? mqttEntry(context) : undefined;
 
@@ -149,7 +136,7 @@ function triggerBlock({ raw, id, context }: BlockOptions): DisplayBlock {
     section: "trigger",
     key,
     raw,
-    valuesKey: "options",
+    valuesKey: OPTIONS_KEY,
     id,
     context,
     description,
@@ -162,6 +149,7 @@ export function conditionBlocks({ value, path, context }: BlockListOptions): Dis
   return listBlocks({
     value,
     path,
+    context,
     build: ({ raw, id }) => conditionBlock({ value: raw, id, context }),
   });
 }
@@ -183,9 +171,7 @@ export function conditionBlock({
 }: ConditionBlockOptions): DisplayBlock {
   // A plain string is HA's shorthand for a template condition; editing replaces the string.
   if (typeof value === "string") {
-    const block = templateBlock({ template: value, raw: {}, id, path: id, context });
-    block.isWithoutDescription = true;
-    return block;
+    return templateBlock({ template: value, raw: {}, id, path: id, context });
   }
 
   const raw = asRecord(value);
@@ -203,20 +189,30 @@ export function conditionBlock({
     return deviceBlock({ section: "condition", raw, id, context });
   }
 
-  const classicFields = CLASSIC_CONDITION_FIELDS[key];
+  const fields = CLASSIC_CONDITION_FIELDS[key];
+  if (fields) return placedBlock({ section: "condition", kind: key, raw, fields, id, context });
 
-  if (classicFields) {
-    return classicBlock({
-      section: "condition",
-      kind: key,
-      raw,
-      fields: classicFields,
-      id,
-      context,
-    });
+  return genericBlock({ section: "condition", key, raw, valuesKey: OPTIONS_KEY, id, context });
+}
+
+/**
+ * A hand-made kind with its fields where they stand, beside the kind or under `options`. Mixed ones
+ * stay as they are (HA refuses them), and so does "Ausgelöst durch" with its IDs under `options`:
+ * the choice of triggers reads and writes them beside the kind (`triggerIds.ts`).
+ */
+function placedBlock(options: Omit<ClassicBlockOptions, "place">): DisplayBlock {
+  const { raw, id, kind } = options;
+  const place = placeOfFields({ raw, id });
+  const isAskingForIds = kind === TRIGGER_CONDITION && place?.id !== id;
+
+  if (!place || isAskingForIds) return unknownBlock(options);
+
+  const block = classicBlock({ ...options, place });
+  // What narrows an event trigger has no editor yet: shown, so it does not read as "every event"
+  if (kind === EVENT_TRIGGER && options.section === "trigger") {
+    block.chips.push(...eventChips({ values: place.values, context: options.context }));
   }
-
-  return genericBlock({ section: "condition", key, raw, valuesKey: "options", id, context });
+  return block;
 }
 
 /** A template where HA takes one instead of a whole condition; `path` is where the text stands. */

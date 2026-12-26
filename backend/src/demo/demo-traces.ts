@@ -1,6 +1,7 @@
 /**
  * Invented runs for the demo home, in the shape HA's `trace/get` answers (trace/list sends the same
- * without `trace` and `context`). Times are relative to when the demo starts.
+ * without `trace` and `context`; the fake HA adds `config`). Times are relative to when the demo
+ * starts.
  */
 
 export type DemoTraceStep = {
@@ -23,6 +24,8 @@ export type DemoTrace = {
   error?: string;
   context: { id: string; parent_id: string | null; user_id: string | null };
   trace: Record<string, DemoTraceStep[]>;
+  /** The flow as it ran, filled in (fake-ha `keepConfigsOfRuns`, `newTrace`). */
+  config?: Record<string, unknown>;
 };
 
 const MINUTE = 60_000;

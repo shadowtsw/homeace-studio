@@ -1,6 +1,8 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Query } from "@nestjs/common";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
+import { SavePlace } from "src/common/api/save-place.decorator";
+import { EntityIdPipe } from "src/common/pipes/entity-id.pipe";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { CreateHelperDto } from "./dto/create-helper.dto";
 import { CreateGroupDto, UpdateGroupDto } from "./dto/group.dto";
@@ -24,6 +26,7 @@ export class HelpersController {
   ) {}
 
   @Post()
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.helperCreated)
   create(@Body() dto: CreateHelperDto): Promise<{ entityId: string }> {
     return this.helpersService.create(dto);
@@ -42,6 +45,7 @@ export class HelpersController {
   }
 
   @Post("groups")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.helperCreated)
   createGroup(@Body() dto: CreateGroupDto): Promise<{ entityId: string }> {
     return this.groupHelpers.create({
@@ -54,6 +58,7 @@ export class HelpersController {
 
   /** Shows a switch as a light, cover … (HA's `switch_as_x`); HA hides the switch. */
   @Post("switch-as")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.helperCreated)
   createSwitchAs(@Body() dto: CreateSwitchAsDto): Promise<{ entityId: string | null }> {
     return this.switchAs.create({
@@ -71,6 +76,7 @@ export class HelpersController {
   }
 
   @Post("templates")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.helperCreated)
   createTemplate(@Body() dto: CreateTemplateDto): Promise<{ entityId: string }> {
     return this.templateHelpers.create({
@@ -82,14 +88,15 @@ export class HelpersController {
   }
 
   @Get(":entityId/settings")
-  settings(@Param("entityId") entityId: string): Promise<HelperSettingsView> {
+  settings(@Param("entityId", EntityIdPipe) entityId: string): Promise<HelperSettingsView> {
     return this.helpersService.settings(entityId);
   }
 
   @Put(":entityId/settings")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.helperSettingsSaved)
   updateSettings(
-    @Param("entityId") entityId: string,
+    @Param("entityId", EntityIdPipe) entityId: string,
     @Body() dto: UpdateHelperSettingsDto,
   ): Promise<HelperSettingsView> {
     return this.helpersService.updateSettings({
@@ -101,14 +108,15 @@ export class HelpersController {
 
   /** A group helper's settings, with the members HA does not have. */
   @Get(":entityId/group")
-  group(@Param("entityId") entityId: string): Promise<GroupView> {
+  group(@Param("entityId", EntityIdPipe) entityId: string): Promise<GroupView> {
     return this.groupHelpers.settings(entityId);
   }
 
   @Put(":entityId/group")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.helperSettingsSaved)
   updateGroup(
-    @Param("entityId") entityId: string,
+    @Param("entityId", EntityIdPipe) entityId: string,
     @Body() dto: UpdateGroupDto,
   ): Promise<GroupView> {
     return this.groupHelpers.update({
@@ -121,14 +129,15 @@ export class HelpersController {
 
   /** A template helper: its settings (sensor, binary sensor) and every template HA has stored. */
   @Get(":entityId/template")
-  template(@Param("entityId") entityId: string): Promise<TemplateView> {
+  template(@Param("entityId", EntityIdPipe) entityId: string): Promise<TemplateView> {
     return this.templateHelpers.settings(entityId);
   }
 
   @Put(":entityId/template")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.helperSettingsSaved)
   updateTemplate(
-    @Param("entityId") entityId: string,
+    @Param("entityId", EntityIdPipe) entityId: string,
     @Body() dto: UpdateTemplateDto,
   ): Promise<TemplateView> {
     return this.templateHelpers.update({
@@ -141,7 +150,7 @@ export class HelpersController {
   /** Any helper HomeAce Studio can delete, group, template and "Schalter als …" helpers too. */
   @Delete(":entityId")
   @ResponseMessage(MESSAGE_ID.helperDeleted)
-  async delete(@Param("entityId") entityId: string): Promise<null> {
+  async delete(@Param("entityId", EntityIdPipe) entityId: string): Promise<null> {
     await this.helpersService.delete(entityId);
 
     return null;

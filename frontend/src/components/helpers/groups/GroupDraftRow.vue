@@ -99,7 +99,7 @@ const subtitle = computed(() =>
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .group-draft-row__main {
@@ -137,7 +137,7 @@ const subtitle = computed(() =>
 .group-draft-row__sub {
   overflow: hidden;
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   white-space: nowrap;
   text-overflow: ellipsis;
 }

@@ -273,7 +273,7 @@ function removeRule(index: number): void {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface-2);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .battery-rules__low {
@@ -290,19 +290,19 @@ function removeRule(index: number): void {
   align-items: baseline;
   gap: 8px;
   margin: 6px 0 0;
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
 .battery-rules h3 small {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 500;
 }
 
 .battery-rules__note {
   margin: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .battery-rule {
@@ -319,7 +319,7 @@ function removeRule(index: number): void {
 .battery-rules__low .field-input {
   width: auto;
   height: 30px;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .battery-rule .battery-rule__text {
@@ -339,7 +339,7 @@ function removeRule(index: number): void {
 
 .battery-rule__hits {
   margin-left: auto;
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .battery-rule--rest {

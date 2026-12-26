@@ -7,6 +7,9 @@ import { useDraftsStore, type SceneEntities } from "@/stores/draftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useVersionsStore } from "@/stores/versionsStore";
+import type { SentDraft } from "@/utils/drafts";
+
+import { valuesOf } from "./useSceneDraft";
 
 /** With automatic saving on, a scene is saved this long after the last edit. */
 const AUTO_SAVE_DELAY_MS = 1000;
@@ -20,12 +23,18 @@ type SceneAutoSaveOptions = {
   /** Shared with saving by hand, so two saves never run at once. */
   isSaving: Ref<boolean>;
   isEditable: () => boolean;
+  /** Too many devices to save (useSceneLimit): the normal footer says why, nothing saves. */
+  isTooBig: () => boolean;
   /** What the scene sets now, in row order. */
   entities: () => SceneEntities;
-  /** Takes over what HA saved; edits made meanwhile stay. */
-  applySaved: (options: { result: SceneView; sent: SceneEntities }) => void;
-  /** Shows the scene as HA has it now. */
-  show: (result: SceneView) => void;
+  /** Saves what the scene sets now and takes over what HA saved; edits made meanwhile stay. */
+  send: (entityId: string) => Promise<void>;
+  /** Shows HA's answer; what was edited while it saved stays (`sending` knows). */
+  showAnswer: (options: {
+    entityId: string;
+    sending: SentDraft<SceneEntities>;
+    result: SceneView;
+  }) => void;
   /** After "Alles rückgängig": e.g. a running preview shows the old state, and a toast. */
   onUndone: () => void;
   fail: (error: unknown) => void;
@@ -39,8 +48,8 @@ type SceneAutoSaveOptions = {
  * before its first automatic save, also in HA.
  */
 export function useSceneAutoSave(options: SceneAutoSaveOptions) {
-  const { loadedId, saved, isDirty, isSaving, isEditable, entities } = options;
-  const { applySaved, show, onUndone, fail, showChangeInHa } = options;
+  const { loadedId, saved, isDirty, isSaving, isEditable, isTooBig, entities } = options;
+  const { send, showAnswer, onUndone, fail, showChangeInHa } = options;
   const { locale } = useI18n();
   const drafts = useDraftsStore();
   const versions = useVersionsStore();
@@ -49,12 +58,14 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
 
   /** A failed automatic save falls back to the normal footer, so the edits are not left hanging. */
   const hasFailed = ref(false);
-  const isAutoSave = computed(() => settings.isSceneAutoSave && !hasFailed.value);
+  const isAutoSave = computed(() => settings.isSceneAutoSave && !hasFailed.value && !isTooBig());
   /** "Alles rückgängig" of this scene: how it was before its first automatic save. */
   const undo = computed(() =>
     drafts.sceneUndo && drafts.sceneUndo.entityId === loadedId.value ? drafts.sceneUndo : null,
   );
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** The editor closed: what is still to save goes without waiting for further edits. */
+  let isLeaving = false;
 
   function schedule(): void {
     clearTimeout(timer);
@@ -68,7 +79,7 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
 
   async function autoSave(): Promise<void> {
     // Nothing to save, or a save still running: try again later
-    timer = undefined;
+    cancel();
     const entityId = loadedId.value;
     if (!entityId || !isDirty.value) return;
     if (isSaving.value) {
@@ -77,21 +88,16 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
     }
 
     // Save what the scene sets now, remember how it was for "Alles rückgängig"
-    const sent = entities();
     const before = saved.value;
     isSaving.value = true;
 
     try {
-      const result = await loadOrder.save({
-        entityId,
-        send: () => saveScene({ entityId, entities: sent, base: before }),
-      });
+      await send(entityId);
       const savedAt = new Date().toLocaleTimeString(locale.value, {
         hour: "2-digit",
         minute: "2-digit",
       });
       drafts.noteAutoSave({ entityId, before, savedAt });
-      applySaved({ result, sent });
       void versions.noteSaved(entityId);
     } catch (error) {
       // The normal footer takes over, with the note when the scene changed in HA
@@ -104,20 +110,48 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
 
     // Edited further while saving: those edits follow
     const hasNewerEdits = isAutoSave.value && isDirty.value && loadedId.value === entityId;
-    if (hasNewerEdits) schedule();
+    if (hasNewerEdits && isLeaving) void autoSave();
+    else if (hasNewerEdits) schedule();
+    else if (isAutoSave.value && loadedId.value !== entityId) void saveKept(entityId);
   }
 
-  /** Leaving with an edit still waiting: it is saved right away. */
+  /**
+   * Another scene opened while this one saved, with edits made meanwhile: they wait as a draft
+   * (0.17.3, Fund 67). The editor shows the other scene now, so they go from the draft, and the
+   * list loses its dot. A refusal leaves the draft as it is: nothing is lost, the dot stays.
+   */
+  async function saveKept(entityId: string): Promise<void> {
+    const kept = drafts.scenes[entityId];
+    if (!kept || kept.isSending) return;
+
+    const sending = drafts.sendScene(entityId);
+    try {
+      const result = await loadOrder.save({
+        entityId,
+        send: () => saveScene({ entityId, entities: kept.value, base: kept.base }),
+      });
+      sending.saved(valuesOf(result));
+      void versions.noteSaved(entityId);
+    } catch {
+      sending.failed();
+    }
+  }
+
+  /**
+   * Leaving with an edit still waiting: it is saved right away, or right after the save that runs,
+   * so opening the scene again waits for both (`loadOrderStore`).
+   */
   function flush(): void {
     if (timer === undefined) return;
 
-    cancel();
+    isLeaving = true;
     void autoSave();
   }
 
-  /** Another scene opens: a failed save there does not count here. */
+  /** Another scene opens: a failed save or leaving the one before does not count here. */
   function reset(): void {
     hasFailed.value = false;
+    isLeaving = false;
   }
 
   /** Back to how the scene was when it was opened, however many saves there were. */
@@ -131,19 +165,21 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
     // A waiting automatic save would undo the undo
     cancel();
     isSaving.value = true;
+    // What is edited until HA answers stays (0.17.3, Fund 63; like saving by hand)
+    const sending = drafts.sendScene(entityId);
 
     try {
-      // Save the old state in HA, start over without draft and undo
+      // Save the old state in HA, start over without undo
       const result = await loadOrder.save({
         entityId,
         send: () => saveScene({ entityId, entities: base, base: shown }),
       });
-      drafts.dropScene(entityId);
       drafts.forgetUndo();
-      show(result);
+      showAnswer({ entityId, sending, result });
       void versions.noteSaved(entityId);
       onUndone();
     } catch (error) {
+      sending.failed();
       if (isChangedInHa(error)) await showChangeInHa({ entityId, error });
       else fail(error);
     } finally {

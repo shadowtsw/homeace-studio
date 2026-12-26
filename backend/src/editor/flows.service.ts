@@ -7,12 +7,7 @@ import { OVERLAY_REPOSITORY } from "src/overlay/overlay.constants";
 import type { OverlayRepository } from "src/overlay/repositories/overlay.repository";
 import { VersionsService } from "src/versions/versions.service";
 import type { CreateFlowDto } from "./dto/create-flow.dto";
-import {
-  EDITOR_REPOSITORY,
-  FLOW_CLOCK,
-  FLOW_LOOKUP_ATTEMPTS,
-  FLOW_LOOKUP_DELAY_MS,
-} from "./editor.constants";
+import { EDITOR_REPOSITORY, FLOW_CLOCK, FLOW_LOOKUP_DELAYS_MS } from "./editor.constants";
 import { FLOW_KIND, type FlowKind } from "./editor.model";
 import { EditorService } from "./editor.service";
 import { toFlowError } from "./flow-errors";
@@ -171,12 +166,12 @@ export class FlowsService {
     kind: FlowKind;
     key: string;
   }): Promise<string | null> {
-    for (let attempt = 0; attempt < FLOW_LOOKUP_ATTEMPTS; attempt++) {
+    for (const delay of FLOW_LOOKUP_DELAYS_MS) {
       const entityId = await this.editor.findEntityId({ kind, key });
 
       if (entityId) return entityId;
 
-      await this.pause(FLOW_LOOKUP_DELAY_MS);
+      await this.pause(delay);
     }
 
     return null;

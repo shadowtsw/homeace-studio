@@ -1,0 +1,23 @@
+/*
+ * HomeAce colours on VitePress's default theme. The values come from the theme Standard of the app
+ * (frontend/src/styles/tokens.css): accent, background and text, light and dark.
+ */
+:root {
+  --vp-c-brand-1: #3451d1;
+  --vp-c-brand-2: #2a43b3;
+  --vp-c-brand-3: #3451d1;
+  --vp-c-brand-soft: #e7ebfc;
+  --vp-c-bg-alt: #eef0f4;
+  --vp-c-text-1: #161a24;
+  --vp-c-text-2: #576074;
+}
+
+.dark {
+  --vp-c-brand-1: #8197ff;
+  --vp-c-brand-2: #9aabff;
+  --vp-c-brand-3: #5b73e8;
+  --vp-c-brand-soft: #222b50;
+  --vp-c-bg: #0e1117;
+  --vp-c-bg-alt: #161a22;
+  --vp-c-text-1: #e6e9f0;
+}

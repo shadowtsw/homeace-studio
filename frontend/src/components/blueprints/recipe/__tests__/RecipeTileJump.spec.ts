@@ -4,10 +4,10 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createI18n } from "vue-i18n";
 
+import { TILE_PLACES } from "@/composables/blueprints/recipeMarks";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
 
-import { TILE_PLACES } from "../recipeMarks";
 import RecipeTile from "../RecipeTile.vue";
 
 const ingredient = {

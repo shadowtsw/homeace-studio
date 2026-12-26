@@ -8,6 +8,7 @@ import { EditorModule } from "../editor/editor.module";
 import { EntriesModule } from "../entries/entries.module";
 import { HaModule } from "../ha/ha.module";
 import { LookupsModule } from "../lookups/lookups.module";
+import { VersionsModule } from "../versions/versions.module";
 import { DEFAULT_OVERLAY_FILE, OVERLAY_ENV } from "../overlay/overlay.constants";
 import { BlueprintFlowsController } from "./blueprint-flows.controller";
 import { BlueprintFlowsService } from "./blueprint-flows.service";
@@ -17,18 +18,26 @@ import { BlueprintsService } from "./blueprints.service";
 import { BlueprintCheckerService, RUN_BLUEPRINT_CHECK } from "./check/blueprint-checker.service";
 import { runCheckInWorker } from "./check/run-in-worker";
 import { SnapshotModule } from "../snapshot/snapshot.module";
+import { OwnAsksService } from "./own/own-asks.service";
 import { OwnBlueprintsController } from "./own/own-blueprints.controller";
 import { OwnBlueprintsService } from "./own/own-blueprints.service";
+import { OwnCopiesService } from "./own/own-copies.service";
+import { OwnHistoryRestartService } from "./own/own-history-restart.service";
+import { OwnLocksService } from "./own/own-locks.service";
+import { OwnNamesService } from "./own/own-names.service";
 import { OwnVersionMarksService } from "./own/own-version-marks";
+import { FileOwnHistoryRepository } from "./repositories/file-own-history.repository";
 import { HaBlueprintRepository } from "./repositories/ha-blueprint.repository";
+import { MemoryOwnHistoryRepository } from "./repositories/memory-own-history.repository";
 import {
-  FileOwnHistoryRepository,
-  MemoryOwnHistoryRepository,
   OWN_HISTORY_DIR,
   OWN_HISTORY_FOLDER,
   OWN_HISTORY_REPOSITORY,
   type OwnHistoryRepository,
 } from "./repositories/own-history.repository";
+import { FlowCheckService } from "./flow-check.service";
+import { ImportReplaceService } from "./import-replace.service";
+import { BlueprintRestoreCheckService } from "./restore-check.service";
 import { BlueprintStandStillService } from "./stand-still.service";
 
 /**
@@ -36,15 +45,23 @@ import { BlueprintStandStillService } from "./stand-still.service";
  * scripts made from one; own blueprints with versions.
  */
 @Module({
-  imports: [HaModule, EditorModule, EntriesModule, LookupsModule, SnapshotModule],
+  imports: [HaModule, EditorModule, EntriesModule, LookupsModule, SnapshotModule, VersionsModule],
   controllers: [BlueprintsController, BlueprintFlowsController, OwnBlueprintsController],
   providers: [
     BlueprintsService,
     BlueprintFlowsService,
+    OwnAsksService,
     OwnBlueprintsService,
+    OwnCopiesService,
+    OwnHistoryRestartService,
+    OwnLocksService,
+    OwnNamesService,
     OwnVersionMarksService,
     BlueprintCheckerService,
+    FlowCheckService,
     BlueprintStandStillService,
+    ImportReplaceService,
+    BlueprintRestoreCheckService,
     { provide: RUN_BLUEPRINT_CHECK, useValue: runCheckInWorker },
     { provide: BLUEPRINT_REPOSITORY, useClass: HaBlueprintRepository },
     {

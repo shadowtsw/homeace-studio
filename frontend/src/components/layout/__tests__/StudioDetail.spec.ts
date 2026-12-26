@@ -103,3 +103,14 @@ describe("StudioDetail: a link to a plain entity from the check-up (review T1)",
     expect(wrapper.find(".checkup-card-view").exists()).toBe(true);
   });
 });
+
+describe("StudioDetail: the folder link of an entity (Fund 107)", () => {
+  it("passes showFolder of an open entity on, like the entry's", async () => {
+    const { wrapper, studio } = setUp();
+    studio.selectEntry(MEMBER);
+    await wrapper.vm.$nextTick();
+
+    wrapper.findComponent({ name: "entity-detail" }).vm.$emit("showFolder", "Haus/Küche");
+    expect(wrapper.emitted("showFolder")).toEqual([["Haus/Küche"]]);
+  });
+});

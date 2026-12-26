@@ -47,6 +47,15 @@ nested folders, automations and scripts with all common block types, scenes, hel
 Everything works (move, rename, edit, save, create, delete), nothing is saved, a restart resets it.
 `HA_URL` and `HA_TOKEN` are not needed and the real overlay file is not touched.
 
+The fake HA behind it (`backend/src/demo/fake-ha/`) answers like the real one wherever a difference
+once hid an error. Since 0.17.3 that includes disabled automations and scripts (`fake-ha/set-up.ts`,
+measured on HA 2026.12.3): a disabled one has no state and `automation/config` / `script/config` do not
+find it (the file still has it), `automation.trigger` starts nothing and the script's own service is
+gone; enabled again it is "unavailable" with `restored` until `automation.reload` (with `id`: only
+that one), `script.reload` (refuses `id`) or a save of its config. When the real HA turns out to behave
+differently from the fake, change the fake in the same step and add the case to
+`fake-ha/set-up.spec.ts` or its neighbours.
+
 The invented home has upper limits (`DEMO_LIMITS` in `backend/src/demo/demo.constants.ts`: 500
 entries, 200 folders per kind, 100 areas, 100 labels, 1,000 items per overlay list, 1,000 version
 histories with the oldest trash dropping out) and sizes, counted as JSON length: 32 KB per saved
@@ -231,6 +240,11 @@ off in ESLint what oxlint checks). The backend has ESLint only (`backend/eslint.
 by both sides through its copies. An error fails `lint:check`; a warning is printed and marks old code that a
 clean-up round still has to rebuild by hand (new code keeps to the rule anyway).
 
+**Import rules.** `lint:check` ends on both sides with `node scripts/check-imports.mjs <tsconfig>`
+(dependency-cruiser, a devDependency): the layers, no import circle at run time, no file that no
+other file imports. Rules, sketches and pitfalls: [architecture.md](architecture.md#import-rules). It
+takes a few seconds and runs in the image build too.
+
 | Rule | Frontend | Backend | Guideline |
 | --- | --- | --- | --- |
 | `eqeqeq` (script), `vue/eqeqeq` (template) | error | error | Always `===` and `!==` |
@@ -267,6 +281,27 @@ an update at once, so the images come first:
 
 The packages on ghcr.io must be public (GitHub → profile → Packages → package → Package settings → Change
 visibility).
+
+**Tutorial site.** Before every release, look at the workflow "Tutorial site checks"
+(`.github/workflows/site-checks.yml`) on the release commit. It only reports and never holds up a build, so a
+red run is easy to miss: when it is red, the tutorial page it names is fixed in the same release (owner
+2026-12-15, see [features/tutorial-site.md](features/tutorial-site.md)). After a Stable release the workflow
+"Tutorial site" (`.github/workflows/pages.yml`) starts on its own once "Build app images" has finished on
+`main`, films the clips and publishes the site. Then check: its job "Publish to GitHub Pages" is green, and
+the footer of the site says "Shows HomeAce Studio <version>". A green run always means a published site.
+When it has not started within about 15 minutes after "Build app images", or is red, the way out, in this
+order:
+
+1. "Re-run failed jobs" on the red run (same event, same version), and only on the newest "Tutorial site"
+   run: re-running an older one can put an older site over a newer one.
+2. Actions → Tutorial site → Run workflow on the tag `v<version>`, with the version.
+3. Run workflow on `main` only when `pages.yml` itself was repaired after the release: a run on the tag
+   uses the tag's `pages.yml`. Such a repair never switches off Chrome's sandbox (`--no-sandbox`)
+   without asking the owner first: that removes a protection.
+
+The way out exists only once `pages.yml` is on `main`. A red "Build app images" run is repeated with
+"Re-run": it stays a push and starts the site. Started anew with "Run workflow" it does not count; then
+start the site by hand. Renaming "Build app images" silently stops the site.
 
 ### Branches
 
@@ -313,10 +348,10 @@ shows a "Preview" mark in the top bar and "Give feedback" under About HomeAce, w
 needs the label `preview` once.
 
 The "Preview" mark is a button (`components/layout/PreviewNote.vue`): it opens a note on what the Preview is,
-what carries over to the normal app (changes in HA do; favorites, notes and folder colors stay per app, since
-each app has its own config folder) and how to give feedback. It never opens by itself; a dot shows until the
+what carries over to the normal app (changes in HA do; favorites, notes, folder colors and the version
+history stay per app, since each app has its own config folder) and how to give feedback. It never opens by itself; a dot shows until the
 note was opened once on this device (`homeace.previewNoteRead`). When the text changes, raise `NOTE_EDITION`
-there, so the dot shows again (planned with new wording for 0.15).
+there, so the dot shows again (last raised to "0.18", the version history).
 
 The rules the maintainer works by:
 

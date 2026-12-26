@@ -139,13 +139,13 @@ const areaOptions = computed(() => [
 <style scoped>
 .entity-place__field small {
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   line-height: 1.4;
 }
 
 .entity-place__link {
   justify-self: start;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .entity-place__buttons {

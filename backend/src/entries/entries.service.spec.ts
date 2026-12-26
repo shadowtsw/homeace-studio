@@ -1,11 +1,15 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 
 import type { CategoriesService } from "../categories/categories.service";
+import type { FlowSetUp } from "../editor/flow-set-up";
+import { FlowWriteGate } from "../editor/flow-write-gate";
 import { HaCommandError } from "../ha/ha-command.error";
 import { EMPTY_OVERLAY, type Overlay } from "../overlay/overlay.model";
 import { EntriesService } from "./entries.service";
 import type { Entry } from "./entry.model";
+import type { NameInFileService } from "./names/name-in-file.service";
 import type { EntryRepository, UpdateEntryOptions } from "./repositories/entry.repository";
+import type { FlowRunsService } from "./runs/flow-runs.service";
 
 function entry(overrides: Partial<Entry>): Entry {
   return {
@@ -37,6 +41,7 @@ function setup(entries: Entry[], overlayData: Overlay = structuredClone(EMPTY_OV
     Promise.resolve(entries.find((item) => item.entityId === entityId) ?? null),
   );
   const findDetails = jest.fn().mockResolvedValue({ aliases: ["Licht draußen"] });
+  const findNames = jest.fn().mockResolvedValue({ ownName: null, loadedName: null });
   const hasArea = jest.fn((areaId: string) => Promise.resolve(areaId === "kitchen"));
   const repository: EntryRepository = {
     findAll,
@@ -44,6 +49,7 @@ function setup(entries: Entry[], overlayData: Overlay = structuredClone(EMPTY_OV
     update,
     callService,
     findDetails,
+    findNames,
     hasArea,
   };
   const overlay = {
@@ -56,9 +62,40 @@ function setup(entries: Entry[], overlayData: Overlay = structuredClone(EMPTY_OV
   };
   const assign = jest.fn().mockResolvedValue(undefined);
   const categories = { assign } as unknown as CategoriesService;
-  const service = new EntriesService(repository, overlay, categories);
+  const start = jest.fn().mockResolvedValue(undefined);
+  const flowRuns = { start } as unknown as FlowRunsService;
+  const write = jest.fn().mockResolvedValue("written");
+  const read = jest.fn().mockResolvedValue({ status: "same", alias: "x", reason: null });
+  const names = { write, read } as unknown as NameInFileService;
+  const gate = new FlowWriteGate();
+  const afterEnabled = jest.fn().mockResolvedValue("done");
+  const flowSetUp = { afterEnabled } as unknown as FlowSetUp;
+  const service = new EntriesService(
+    repository,
+    overlay,
+    categories,
+    flowRuns,
+    names,
+    gate,
+    flowSetUp,
+  );
 
-  return { service, assign, update, callService, overlay, findAll, findOne, findDetails };
+  return {
+    service,
+    assign,
+    update,
+    callService,
+    start,
+    overlay,
+    findAll,
+    findOne,
+    findDetails,
+    findNames,
+    write,
+    read,
+    gate,
+    afterEnabled,
+  };
 }
 
 describe("EntriesService", () => {
@@ -112,6 +149,74 @@ describe("EntriesService", () => {
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(assign).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();
+  });
+
+  describe("a new name goes into the config too (Fund 104)", () => {
+    it("writes the name into the entry's config before HA's display name", async () => {
+      const { service, update, write } = setup([entry({})]);
+
+      await service.update({ entityId: "script.example", changes: { name: " Eingang aus " } });
+
+      expect(write).toHaveBeenCalledWith({
+        entry: expect.objectContaining({ entityId: "script.example" }) as Entry,
+        name: "Eingang aus",
+      });
+      expect(write.mock.invocationCallOrder[0]).toBeLessThan(
+        update.mock.invocationCallOrder[0] ?? 0,
+      );
+    });
+
+    it("leaves the config as it is when the name goes back to HA's default or is not changed", async () => {
+      const { service, write } = setup([entry({})]);
+
+      await service.update({ entityId: "script.example", changes: { name: " " } });
+      await service.update({ entityId: "script.example", changes: { icon: "mdi:lamp" } });
+
+      expect(write).not.toHaveBeenCalled();
+    });
+
+    it("changes nothing in HA when the config refuses the name", async () => {
+      const { service, update, write } = setup([entry({})]);
+      write.mockRejectedValue(new Error("refused"));
+
+      await expect(
+        service.update({ entityId: "script.example", changes: { name: "Neu" } }),
+      ).rejects.toThrow("refused");
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    // Fund 99: saving the next version of its own blueprint must not come between them
+    it("renames a flow in one go through the gate of flow writes, both steps inside", async () => {
+      const { service, update, write, gate } = setup([entry({})]);
+      const inside: string[] = [];
+      gate.use(async (entityId, task) => {
+        inside.push(`start ${entityId}`);
+        const result = await task();
+        inside.push(`end (config ${write.mock.calls.length}, name ${update.mock.calls.length})`);
+        return result;
+      });
+
+      await service.update({ entityId: "script.example", changes: { name: "Neu" } });
+
+      expect(inside).toEqual(["start script.example", "end (config 1, name 1)"]);
+    });
+
+    it("an icon or a helper's name does not wait for it", async () => {
+      const helper = entry({
+        entityId: "input_boolean.a",
+        kind: "helper",
+        domain: "input_boolean",
+      });
+      const { service, write, gate } = setup([entry({}), helper]);
+      const run = jest.fn();
+      gate.use(run);
+
+      await service.update({ entityId: "script.example", changes: { icon: "mdi:lamp" } });
+      await service.update({ entityId: "input_boolean.a", changes: { name: "Neu" } });
+
+      expect(run).not.toHaveBeenCalled();
+      expect(write).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("sends a blank name and icon as null, so HA goes back to its defaults", async () => {
@@ -205,6 +310,50 @@ describe("EntriesService", () => {
     });
   });
 
+  describe("enabling an automation or script (Fund 112)", () => {
+    it("lets HA set it up after the registry has it enabled, and says what came of it", async () => {
+      const { service, update, afterEnabled } = setup([entry({ isDisabled: true })]);
+      const order: string[] = [];
+      update.mockImplementation(() => Promise.resolve(void order.push("registry")));
+      afterEnabled.mockImplementation(() => Promise.resolve(order.push("set up") && "pending"));
+
+      const saved = await service.update({
+        entityId: "script.example",
+        changes: { isDisabled: false },
+      });
+
+      expect(order).toEqual(["registry", "set up"]);
+      expect(afterEnabled).toHaveBeenCalledWith("script.example");
+      expect(saved.flowSetUp).toBe("pending");
+    });
+
+    it("reloads nothing for an entry that was not disabled, nor when it is disabled", async () => {
+      const { service, afterEnabled } = setup([entry({})]);
+
+      const saved = await service.update({
+        entityId: "script.example",
+        changes: { isDisabled: false, icon: "mdi:lamp" },
+      });
+      await service.update({ entityId: "script.example", changes: { isDisabled: true } });
+
+      expect(afterEnabled).not.toHaveBeenCalled();
+      expect(saved).not.toHaveProperty("flowSetUp");
+    });
+
+    it("leaves the answer as it was when there was nothing to set up (a helper)", async () => {
+      const helper = entry({ entityId: "input_boolean.x", kind: "helper", isDisabled: true });
+      const { service, afterEnabled } = setup([helper]);
+      afterEnabled.mockResolvedValue(null);
+
+      const saved = await service.update({
+        entityId: "input_boolean.x",
+        changes: { isDisabled: false },
+      });
+
+      expect(saved).not.toHaveProperty("flowSetUp");
+    });
+  });
+
   it("leaves a lost connection what it is", async () => {
     const { service, update } = setup([entry({})]);
     update.mockRejectedValue(new Error("Cannot reach Home Assistant"));
@@ -248,6 +397,31 @@ describe("EntriesService", () => {
     });
   });
 
+  it("runs automations and scripts the way that knows whether HA started them", async () => {
+    const automation = entry({ entityId: "automation.licht", domain: "automation" });
+    const { service, callService, start } = setup([
+      { ...automation, kind: "automation", name: "Licht" },
+      entry({ entityId: "script.abend", name: "Abend" }),
+      entry({ entityId: "scene.kino", domain: "scene", kind: "scene" }),
+    ]);
+
+    await service.runAction({ entityId: "automation.licht", action: "run" });
+    await service.runAction({ entityId: "script.abend", action: "run" });
+    await service.runAction({ entityId: "scene.kino", action: "run" });
+
+    const started = (start.mock.calls as [Entry][]).map(([item]) => [item.entityId, item.name]);
+    expect(started).toEqual([
+      ["automation.licht", "Licht"],
+      ["script.abend", "Abend"],
+    ]);
+    expect(callService).toHaveBeenCalledTimes(1);
+    expect(callService).toHaveBeenCalledWith({
+      domain: "scene",
+      service: "turn_on",
+      entityId: "scene.kino",
+    });
+  });
+
   it("rejects actions the domain does not have", async () => {
     const { service, callService } = setup([entry({ entityId: "scene.kino", domain: "scene" })]);
 
@@ -269,6 +443,59 @@ describe("EntriesService", () => {
       favorites: ["script.example"],
       notes: { "script.example": "Wichtig" },
     });
+  });
+
+  it("asks for the name in the file with the name the user gave the entry in the registry", async () => {
+    const { service, findNames, read } = setup([entry({ name: "Geladener Name" })]);
+
+    await service.nameInFile("script.example");
+    findNames.mockResolvedValueOnce({ ownName: "Eigener Name", loadedName: "Geladener Name" });
+    await service.nameInFile("script.example");
+
+    expect(read.mock.calls.map(([asked]) => (asked as { ownName: unknown }).ownName)).toEqual([
+      null,
+      "Eigener Name",
+    ]);
+    // What a scene or helper from YAML keeps in its file (Session 147 question 3)
+    expect(read).toHaveBeenLastCalledWith(
+      expect.objectContaining({ loadedName: "Geladener Name" }),
+    );
+  });
+
+  it("places a copy and switches it off without loading every entry", async () => {
+    const { service, update, callService, findAll, findOne } = setup([]);
+
+    await service.placeCopy({
+      entityId: "automation.copy",
+      labelIds: ["garden"],
+      areaId: "kitchen",
+    });
+    await service.switchOffCopy("automation.copy");
+
+    expect(update).toHaveBeenCalledWith({
+      entityId: "automation.copy",
+      changes: { name: null, labelIds: ["garden"], areaId: "kitchen" },
+    });
+    expect(callService).toHaveBeenCalledWith({
+      domain: "automation",
+      service: "turn_off",
+      entityId: "automation.copy",
+    });
+    expect(findAll).not.toHaveBeenCalled();
+    expect(findOne).not.toHaveBeenCalled();
+  });
+
+  it("writes nothing for a copy HA has no entry for, or an area that is gone", async () => {
+    const { service, update, findDetails } = setup([]);
+
+    await expect(
+      service.placeCopy({ entityId: "automation.copy", labelIds: [], areaId: "gone" }),
+    ).rejects.toMatchObject({ response: { message: "AREA_NOT_FOUND" } });
+    findDetails.mockResolvedValueOnce(null);
+    await expect(
+      service.placeCopy({ entityId: "automation.copy", labelIds: [], areaId: null }),
+    ).rejects.toMatchObject({ response: { message: "ENTRY_NOT_FOUND" } });
+    expect(update).not.toHaveBeenCalled();
   });
 
   it("reads the details of one entry without loading every entry", async () => {

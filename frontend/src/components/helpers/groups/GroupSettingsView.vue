@@ -23,31 +23,19 @@
         </span>
       </p>
 
-      <!-- Sections like "Eigenschaften": Art der Gruppe, then Mitglieder and Verhalten (GroupFields);
-           wide, the kind left and the group's fields right (docs/ui/layout.md → "Wide screens") -->
+      <!-- Sections like "Eigenschaften": Art der Gruppe, Mitglieder, Verhalten (GroupFields); wide, the
+           kind and Mitglieder (the drop area for the list) left, Verhalten right (docs/ui/layout.md →
+           "Wide screens"); narrow they stand in this order -->
       <CardColumns>
         <template #start>
-          <section class="group-settings-view__section">
-            <h3 class="group-settings-view__title">
-              {{ t("group.kind") }}
-              <small v-if="isTechnicalDetailsVisible" class="mono">group · options flow</small>
-            </h3>
-            <div class="group-settings-view__card group-settings-view__kind">
-              <span class="group-settings-view__kind-value">
-                <span class="mdi" :class="DOMAIN_ICON[view.kind] ?? GROUP_ICON" />
-                {{ t(`group.kinds.${view.kind}`) }}
-              </span>
-              <small>{{ t("group.kindFixed") }}</small>
-            </div>
-          </section>
-        </template>
-
-        <template #end>
-          <GroupFields
-            ref="groupFields"
-            v-model="draft"
+          <GroupKindCard
             :kind="view.kind"
-            :is-type-missing="required.isMarked('type')"
+            :is-technical-details-visible="isTechnicalDetailsVisible"
+          />
+          <GroupFields
+            v-model="draft"
+            part="members"
+            :kind="view.kind"
             :missing="view.missing"
             :self-id="entry.entityId"
             :asks-on-remove="asksOnRemove"
@@ -57,6 +45,18 @@
             @add="add"
             @remove="remove"
             @open="openMember"
+          />
+        </template>
+
+        <template #end>
+          <GroupFields
+            ref="groupFields"
+            v-model="draft"
+            part="behavior"
+            :kind="view.kind"
+            :is-type-missing="required.isMarked('type')"
+            has-sections
+            :is-technical-details-visible="isTechnicalDetailsVisible"
           />
         </template>
       </CardColumns>
@@ -84,9 +84,8 @@ import CardColumns from "@/components/common/CardColumns.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useGroupRequiredFields } from "@/composables/groups/useGroupRequiredFields";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
-import { DOMAIN_ICON } from "@/constants/domainIcons";
 import { DETAIL_TAB } from "@/constants/entries";
-import { GROUP_ICON, type GroupSettings } from "@/constants/groupHelpers";
+import type { GroupSettings } from "@/constants/groupHelpers";
 import { ApiError, isChangedInHa } from "@/services/api";
 import { fetchGroup, saveGroup, type GroupView } from "@/services/groupHelpersService";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -101,6 +100,7 @@ import { circleWayNames, sameGroupSettings } from "@/utils/groupHelpers";
 import { plainCopy } from "@/utils/plainCopy";
 
 import GroupFields from "./GroupFields.vue";
+import GroupKindCard from "./GroupKindCard.vue";
 
 /** The "Einstellungen" tab of a group helper: its members and fields, saved with "In HA speichern". */
 const props = defineProps<{
@@ -142,9 +142,7 @@ const isDirty = computed(
 /** HA has other settings than when the edits started. */
 const hasRemoteChange = computed(() => {
   const kept = loadedId.value ? groupDrafts.edits[loadedId.value] : undefined;
-  if (!kept || !view.value) return false;
-
-  return !sameGroupSettings(kept.base, view.value.settings);
+  return kept && view.value ? !sameGroupSettings(kept.base, view.value.settings) : false;
 });
 const groupFields = useTemplateRef("groupFields");
 /** The "Typ" of a sensor group: "*", and marked on a click on "In HA speichern" while empty. */
@@ -204,7 +202,7 @@ async function load(): Promise<void> {
   hasError.value = false;
 
   try {
-    // An answer asked before a save of this group ended asks again: it may carry the old settings
+    // Waits for a save of this group that still runs: HA has the old settings until it ends
     const loaded = await loadOrder.load({ entityId, fetch: () => fetchGroup(entityId) });
     // Another entry may have been opened meanwhile.
     if (entityId !== props.entry.entityId) return;
@@ -230,13 +228,13 @@ async function save(): Promise<void> {
   if (!draft.value || !required.check()) return;
 
   const { entityId, name } = props.entry;
-  const members = draft.value.members;
-  const again = showAgain.value.filter((id) => !members.includes(id));
+  const settings = plainCopy(draft.value);
+  const again = showAgain.value.filter((id) => !settings.members.includes(id));
   isSaving.value = true;
   circle.value = null;
+  const sending = groupDrafts.sendEdit({ entityId, again });
 
   try {
-    const settings = draft.value;
     // What the form shows as HA's; after the footer's note the user saves over it on purpose
     const base = view.value?.settings;
     const saved = await loadOrder.save({
@@ -244,7 +242,7 @@ async function save(): Promise<void> {
       send: () => saveGroup({ entityId, settings, showAgain: again, base }),
     });
     groupDrafts.noteView({ entityId, view: saved });
-    groupDrafts.dropEdit(entityId);
+    const isEditedOn = sending.saved(saved.settings);
     const names = again.map((id) => nameOf(id) ?? id).join(", ");
     toasts.show({
       text: again.length
@@ -254,9 +252,10 @@ async function save(): Promise<void> {
     // Saving takes a moment: another group opened meanwhile never shows this group's answer
     if (entityId !== props.entry.entityId) return;
     view.value = saved;
-    draft.value = plainCopy(saved.settings);
-    showAgain.value = [];
+    if (!isEditedOn) draft.value = plainCopy(saved.settings);
+    showAgain.value = [...(groupDrafts.edits[entityId]?.showAgain ?? [])];
   } catch (error) {
+    sending.failed();
     const path = error instanceof ApiError ? error.data?.params?.path : undefined;
     const isStillOpen = entityId === props.entry.entityId;
     if (isStillOpen && error instanceof ApiError && error.messageId === CONTAINS_ITSELF && path) {
@@ -345,52 +344,6 @@ onBeforeUnmount(() => openGroup.hide(openGroupToken));
   gap: 24px;
 }
 
-.group-settings-view__section {
-  display: grid;
-  gap: 10px;
-}
-
-/* Like the headings of "Eigenschaften" (EntryProperties) */
-.group-settings-view__title {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-  font: 700 15px/1.2 var(--font-display);
-}
-
-.group-settings-view__title small {
-  color: var(--faint);
-  font-size: 11.5px;
-  font-weight: 500;
-}
-
-.group-settings-view__card {
-  display: grid;
-  gap: 5px;
-  padding: 16px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-}
-
-.group-settings-view__kind-value {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-weight: 600;
-}
-
-.group-settings-view__kind-value .mdi {
-  color: var(--kind-helper);
-  font-size: 18px;
-}
-
-.group-settings-view__kind small {
-  color: var(--faint);
-  font-size: 12px;
-}
-
 .group-settings-view__problem,
 .group-settings-view__note {
   display: flex;
@@ -399,7 +352,7 @@ onBeforeUnmount(() => openGroup.hide(openGroupToken));
   margin: 0;
   padding: 8px 10px;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.45;
 }
 
@@ -420,7 +373,7 @@ onBeforeUnmount(() => openGroup.hide(openGroupToken));
   gap: 8px;
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 </style>

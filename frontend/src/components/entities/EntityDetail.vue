@@ -20,25 +20,22 @@
         >
           <span class="mdi mdi-arrow-left" />
         </button>
-        <span
-          class="entity-detail__icon"
-          :class="{ 'entity-detail__icon--off': entity.isDisabled }"
-        >
-          <AppIcon :icon="properties?.icon ?? null" :fallback="fallbackIcon" />
-        </span>
+        <HeadSymbol
+          :icon="properties?.icon"
+          :fallback="fallbackIcon"
+          :is-pale="entity.isDisabled"
+        />
         <div class="entity-detail__title">
           <div class="entity-detail__kind">
             {{ t("entity.kind") }}
             <span aria-hidden="true">·</span>
             {{ domainLabel }}
-            <template v-if="entity.categoryPath">
-              <span aria-hidden="true">·</span>
-              <span class="entity-detail__folder">
-                <span class="mdi mdi-folder-outline" />{{ entity.categoryPath }}
-              </span>
-            </template>
           </div>
           <h1>{{ properties?.displayName ?? entity.name }}</h1>
+          <FolderLink
+            :path="entity.categoryPath ?? null"
+            @show="emit('showFolder', entity.categoryPath ?? null)"
+          />
           <p class="entity-detail__state">
             <span v-if="entity.isDisabled" class="entity-detail__badge">
               {{ t("entityRow.disabled") }}
@@ -48,7 +45,7 @@
             </span>
             {{ stateLine }}
           </p>
-          <div v-if="isTechnicalDetailsVisible" class="entity-detail__entity-id mono">
+          <div v-if="isTechnicalDetailsVisible || isDouble" class="entity-detail__entity-id mono">
             {{ entity.entityId }}
           </div>
         </div>
@@ -73,7 +70,7 @@
       <EntryDetailTabs
         :tabs="TABS"
         :active-tab="activeTab"
-        :dependency-count="dependencyCount"
+        :dependency-count="users.length"
         @select="(tab) => (activeTab = tab)"
       />
 
@@ -138,7 +135,8 @@
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import AppIcon from "@/components/common/AppIcon.vue";
+import HeadSymbol from "@/components/common/HeadSymbol.vue";
+import FolderLink from "@/components/common/FolderLink.vue";
 import DependencyView from "@/components/dependencies/DependencyView.vue";
 import EntryDetailTabs from "@/components/entries/detail/EntryDetailTabs.vue";
 import type { useEntityActions } from "@/composables/actions/useEntityActions";
@@ -180,6 +178,7 @@ const emit = defineEmits<{
   back: [];
   /** Open an entry that uses it (from the dependencies). */
   open: [entityId: string];
+  showFolder: [path: string | null];
 }>();
 
 const TABS: DetailTab[] = [DETAIL_TAB.properties, DETAIL_TAB.dependencies];
@@ -223,19 +222,19 @@ const domainLabel = computed(() => {
 const stateText = computed(() =>
   props.entity.isDisabled ? null : currentStateText(props.entity) || null,
 );
-const areaName = computed(() => props.entity.areaName);
+/** Another active entity has its full name: the ID under the title says which of the two it is. */
+const isDouble = computed(() => lookups.doubleNameIds.has(props.entity.entityId));
 /** "Zustand: Aus · Flur", or why there is none. */
 const stateLine = computed(() => {
   const state = props.entity.isDisabled
     ? t("entity.noStateDisabled")
     : t("entity.stateLine", { state: stateText.value ?? t("detail.none") });
-  return [state, areaName.value].filter(Boolean).join(" · ");
+  return [state, props.entity.areaName].filter(Boolean).join(" · ");
 });
 
 const users = computed(() =>
   deps.current?.entityId === props.entity.entityId ? deps.current.usedBy : [],
 );
-const dependencyCount = computed(() => users.value.length);
 /** Automations and scripts that use it: a new unit changes the value they compare. */
 const flowNames = computed(() =>
   users.value
@@ -313,22 +312,6 @@ function saveDisplay(changes: EntityDisplayChanges): Promise<Properties | null> 
   margin-bottom: -6px;
 }
 
-.entity-detail__icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  background: var(--sunken);
-  color: var(--muted);
-  font-size: 26px;
-}
-
-.entity-detail__icon--off {
-  color: var(--faint);
-}
-
 .entity-detail__title {
   flex: 1;
   min-width: 180px;
@@ -340,25 +323,15 @@ function saveDisplay(changes: EntityDisplayChanges): Promise<Properties | null> 
   align-items: center;
   gap: 6px;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-.entity-detail__folder {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--muted);
-  font-weight: 600;
-  letter-spacing: normal;
-  text-transform: none;
-}
-
 .entity-detail__title h1 {
   margin: 1px 0 2px;
-  font: 700 26px/1.15 var(--font-display);
+  font: 700 var(--font-size-26)/1.15 var(--font-display);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
@@ -370,7 +343,7 @@ function saveDisplay(changes: EntityDisplayChanges): Promise<Properties | null> 
   gap: 6px;
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .entity-detail__badge {
@@ -378,7 +351,7 @@ function saveDisplay(changes: EntityDisplayChanges): Promise<Properties | null> 
   border-radius: 6px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 600;
 }
 

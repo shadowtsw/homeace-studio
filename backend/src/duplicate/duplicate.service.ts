@@ -7,7 +7,7 @@ import { EditorService } from "../editor/editor.service";
 import { FlowsService } from "../editor/flows.service";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import { EntriesService } from "../entries/entries.service";
-import { ENTRY_ACTION, type Entry } from "../entries/entry.model";
+import type { Entry } from "../entries/entry.model";
 import { isGroupKind } from "../helpers/groups/group-kinds";
 import { HELPER_TYPES } from "../helpers/helpers.constants";
 import { isEditableTemplateKind } from "../helpers/templates/template-kinds";
@@ -24,6 +24,12 @@ export type DuplicateOptions = {
   /** Name of the copy, e.g. "Terrace light (Kopie)"; the UI words it in its language. */
   name: string;
 };
+
+function notFound(entityId: string): NotFoundException {
+  return new NotFoundException(
+    apiError({ message: MESSAGE_ID.entryNotFound, details: { params: { entityId } } }),
+  );
+}
 
 /**
  * Copies an automation, script, scene, storage, group or template helper (sensor, binary sensor) with
@@ -64,28 +70,17 @@ export class DuplicateService {
 
     const { kind, key } = await this.flowEditor.requireStoredFlow(entityId);
     const source = await this.editor.loadStoredConfig({ kind, key });
-    const entry = (await this.entries.findAll()).find((item) => item.entityId === entityId);
-
-    if (!source || !entry) {
-      throw new NotFoundException(
-        apiError({ message: MESSAGE_ID.entryNotFound, details: { params: { entityId } } }),
-      );
-    }
+    if (!source) throw notFound(entityId);
+    const entry = await this.requireEntry(entityId);
 
     const created = await this.flows.create({
       dto: { kind, name, categoryPath: entry.categoryPath ?? undefined },
       copyOf: source,
     });
 
-    await this.entries.update({
-      entityId: created.entityId,
-      changes: {
-        labelIds: entry.labels.map((label) => label.labelId),
-        areaId: entry.area?.areaId ?? null,
-      },
-    });
+    await this.placeLikeOriginal({ copyId: created.entityId, original: entry });
     if (kind === FLOW_KIND.automation) {
-      await this.entries.runAction({ entityId: created.entityId, action: ENTRY_ACTION.turnOff });
+      await this.entries.switchOffCopy(created.entityId);
     }
 
     return created;
@@ -105,13 +100,7 @@ export class DuplicateService {
     const copy = await this.helpers.copy({ entityId, name, categoryPath: entry.categoryPath });
     const copyId = copy.entityId;
 
-    await this.entries.update({
-      entityId: copyId,
-      changes: {
-        labelIds: entry.labels.map((label) => label.labelId),
-        areaId: entry.area?.areaId ?? null,
-      },
-    });
+    await this.placeLikeOriginal({ copyId, original: entry });
 
     return copy;
   }
@@ -132,25 +121,39 @@ export class DuplicateService {
       source,
     );
 
-    await this.entries.update({
-      entityId: copy.entityId,
-      changes: {
-        labelIds: entry.labels.map((label) => label.labelId),
-        areaId: entry.area?.areaId ?? null,
-      },
-    });
+    await this.placeLikeOriginal({ copyId: copy.entityId, original: entry });
 
     return copy;
   }
 
+  /**
+   * Gives the copy the original's labels and area, and no name of its own: it is named by its config
+   * ("Licht (Kopie)"). HA keeps the settings of a deleted entity and hands them to the next entity with
+   * the same key, the name given in HomeAce among them. A script's key and a stored helper's id come
+   * from the name, so a copy named like an earlier, renamed and deleted one would show that name.
+   */
+  private async placeLikeOriginal({
+    copyId,
+    original,
+  }: {
+    copyId: string;
+    original: Entry;
+  }): Promise<void> {
+    await this.entries.placeCopy({
+      entityId: copyId,
+      labelIds: original.labels.map((label) => label.labelId),
+      areaId: original.area?.areaId ?? null,
+    });
+  }
+
+  /**
+   * The original with its folder, labels and area. The one place a duplicate loads the list: every
+   * load asks HA for the whole entity registry and every state.
+   */
   private async requireEntry(entityId: string): Promise<Entry> {
     const entry = (await this.entries.findAll()).find((item) => item.entityId === entityId);
 
-    if (!entry) {
-      throw new NotFoundException(
-        apiError({ message: MESSAGE_ID.entryNotFound, details: { params: { entityId } } }),
-      );
-    }
+    if (!entry) throw notFound(entityId);
 
     return entry;
   }

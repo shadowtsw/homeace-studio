@@ -78,18 +78,18 @@ const { t } = useI18n();
   gap: 4px;
   padding: 10px 6px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   color: var(--muted);
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 600;
   text-align: center;
 }
 
 .new-helper__type .mdi {
   color: var(--kind-helper);
-  font-size: 22px;
+  font-size: var(--font-size-22);
 }
 
 .new-helper__type:hover {

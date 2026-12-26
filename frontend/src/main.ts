@@ -19,6 +19,8 @@ import { useAuthStore } from "./stores/authStore";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/busy.css";
+import "./styles/pickRows.css";
+import "./styles/dropTarget.css";
 import { captureEarlierVisit } from "./utils/whatsNew/earlierVisit";
 
 // Before any store exists: the stores write their defaults at once, and "What's new" needs to know

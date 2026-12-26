@@ -1,8 +1,9 @@
+import { FlowCheckService } from "../blueprints/flow-check.service";
 import { BlueprintsService } from "../blueprints/blueprints.service";
 import type { BlueprintCheckerService } from "../blueprints/check/blueprint-checker.service";
 import { OwnVersionMarksService, type VersionMark } from "../blueprints/own/own-version-marks";
 import { HaBlueprintRepository } from "../blueprints/repositories/ha-blueprint.repository";
-import { MemoryOwnHistoryRepository } from "../blueprints/repositories/own-history.repository";
+import { MemoryOwnHistoryRepository } from "../blueprints/repositories/memory-own-history.repository";
 import { BlueprintStandStillService } from "../blueprints/stand-still.service";
 import { CategoriesService } from "../categories/categories.service";
 import { HaCategoriesRepository } from "../categories/repositories/ha-categories.repository";
@@ -10,14 +11,21 @@ import { createDemoHome, type DemoEntity } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
 import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
+import { DisabledFlowFiles } from "../editor/disabled-flow-files";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
+import { flowSetUpStub } from "../editor/flow-set-up.stub";
+import { nameInFileStub } from "../entries/names/name-in-file.stub";
+import { FlowWriteGate } from "../editor/flow-write-gate";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
+import { FlowRunsService } from "../entries/runs/flow-runs.service";
+import { HaFlowRunRepository } from "../entries/runs/ha-flow-run.repository";
 import { GroupsService } from "../groups/groups.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import { LiveService } from "../live/live.service";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import { CheckupService, olderVersionsOf } from "./checkup.service";
+import { NamesInFilesService } from "./names-in-files.service";
 
 /** The check-up over the demo home, through the real services; `extra` are entities added to it. */
 function setup(extra: DemoEntity[] = []) {
@@ -26,20 +34,38 @@ function setup(extra: DemoEntity[] = []) {
   const ha = new DemoHaConnectionService(fake);
   const overlay = new MemoryOverlayRepository({});
   const categories = new CategoriesService(new HaCategoriesRepository(ha), overlay);
-  const entries = new EntriesService(new HaEntriesRepository(ha), overlay, categories);
+  const entries = new EntriesService(
+    new HaEntriesRepository(ha),
+    overlay,
+    categories,
+    new FlowRunsService(new HaFlowRunRepository(ha)),
+    nameInFileStub(),
+    new FlowWriteGate(),
+    flowSetUpStub(),
+  );
   const editor = new HaEditorRepository(ha, new DemoHaRestService(fake));
   let time = Date.parse("2026-11-20T12:00:00Z");
-  const snapshots = new HomeSnapshotService(entries, ha, editor, () => time, new LiveService(ha));
-  const standStill = new BlueprintStandStillService(
-    snapshots,
-    new HaBlueprintRepository(ha),
+  const snapshots = new HomeSnapshotService(
+    entries,
+    ha,
     editor,
+    () => time,
+    new LiveService(ha),
+    nameInFileStub(),
+    new DisabledFlowFiles(editor, ha),
   );
   const marks = new OwnVersionMarksService(new MemoryOwnHistoryRepository());
   // Only who uses a blueprint file is read here; the checker is never asked
   const blueprints = new BlueprintsService(
     new HaBlueprintRepository(ha),
     {} as BlueprintCheckerService,
+  );
+  const standStill = new BlueprintStandStillService(
+    snapshots,
+    new HaBlueprintRepository(ha),
+    editor,
+    blueprints,
+    new FlowCheckService(new HaBlueprintRepository(ha)),
   );
   const service = new CheckupService(
     snapshots,
@@ -48,12 +74,49 @@ function setup(extra: DemoEntity[] = []) {
     standStill,
     marks,
     blueprints,
+    new NamesInFilesService(nameInFileStub()),
   );
 
   return { service, ha, advance: (ms: number) => (time += ms) };
 }
 
 describe("CheckupService", () => {
+  // 0.17.3, Session 154: the card said "unbenutzt" while the tab "Abhängigkeiten" named the user
+  it("does not call a helper unused that an automation disabled in HA uses", async () => {
+    const helper = (entityId: string): DemoEntity => ({
+      entityId,
+      name: entityId,
+      state: "off",
+      platform: "input_boolean",
+    });
+    const { service } = setup([
+      helper("input_boolean.s154_season"),
+      helper("input_boolean.s154_nobody"),
+      {
+        entityId: "automation.s154_season",
+        name: "Season",
+        state: "unavailable",
+        platform: "automation",
+        uniqueId: "1765000000154",
+        isDisabled: true,
+        config: {
+          id: "1765000000154",
+          alias: "Season",
+          triggers: [{ trigger: "state", entity_id: "input_boolean.s154_season" }],
+          actions: [],
+        },
+      },
+    ]);
+
+    const { findings } = await service.overview();
+    const unused = findings
+      .filter((finding) => finding.kind === "unused")
+      .map((finding) => finding.entityId);
+
+    expect(unused).toContain("input_boolean.s154_nobody");
+    expect(unused).not.toContain("input_boolean.s154_season");
+  });
+
   it("names a blueprint flow that stands still, and why", async () => {
     const { service } = setup([
       {
@@ -150,6 +213,24 @@ describe("CheckupService", () => {
     });
   });
 
+  // Fund 3 of the counter-review of Session 154: the card said "unbenutzt" without a word about
+  // the disabled flows HomeAce cannot read, while the tab "Abhängigkeiten" named them
+  it("names the disabled flows it could not read, for the card of unused helpers", async () => {
+    const pack: DemoEntity = {
+      entityId: "automation.s163_pack",
+      name: "S163 Pack",
+      state: "unavailable",
+      platform: "automation",
+      uniqueId: "s163_pack",
+      isDisabled: true,
+    };
+
+    expect((await setup([pack]).service.overview()).unread).toEqual([
+      { entityId: pack.entityId, name: pack.name },
+    ]);
+    expect((await setup().service.overview()).unread).toEqual([]);
+  });
+
   it("hides ignored findings and shows them again on request", async () => {
     const { service } = setup();
     const key = "unused:input_number.office_target_temperature";
@@ -192,6 +273,23 @@ describe("olderVersionsOf", () => {
     expect([...older]).toEqual([
       ["automation.bad_oben", { name: "Bad", path: "homeace/bad.yaml", number: 2, latest: 3 }],
     ]);
+  });
+
+  it("leaves another app's copy out (Fund 118): nothing here moves it on", async () => {
+    const asked: string[] = [];
+    const older = await olderVersionsOf(
+      {
+        automation: new Map([["homeace/bad_v2.yaml", { ...mark(2), isForeign: true as const }]]),
+        script: new Map(),
+      },
+      ({ path }) => {
+        asked.push(path);
+        return Promise.resolve(["automation.preview"]);
+      },
+    );
+
+    expect(asked).toEqual([]);
+    expect(older.size).toBe(0);
   });
 
   it("leaves a copy out whose users cannot be read", async () => {

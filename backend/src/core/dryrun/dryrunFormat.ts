@@ -78,6 +78,8 @@ export const REASON = {
   nothingChosen: "nothingChosen",
   /** repeat: {times} rounds; only {shown} are traced when there are more. */
   repeatTimes: "repeatTimes",
+  /** repeat `while` without a condition: HA takes it as met and stops after 10,000 rounds. */
+  repeatWhileEmpty: "repeatWhileEmpty",
   /** A call (service, scene, event, device action): noted, never run. */
   called: "called",
   /** delay of {seconds} s (or {text} when it is a template): skipped in the dry run. */

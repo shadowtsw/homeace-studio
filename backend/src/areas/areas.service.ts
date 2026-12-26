@@ -4,7 +4,7 @@ import { apiError } from "../common/api/api-response";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import type { HaArea } from "../ha/ha.types";
-import type { Area } from "../lookups/lookups.controller";
+import type { Area } from "../lookups/lookups.model";
 import { MESSAGE_ID } from "../messages/message-ids";
 
 export type AreaChanges = { name?: string; icon?: string | null };

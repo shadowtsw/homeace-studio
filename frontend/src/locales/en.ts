@@ -27,7 +27,7 @@ const en: MessageSchema = {
     release:
       "Everything you use here goes into the release exactly as it is. The Preview only gets fixes and visual adjustments.",
     storage:
-      "What you change in automations, scripts, scenes and helpers goes straight into Home Assistant and applies everywhere. Favorites, notes and folder colors are kept by the Preview separately from the normal app.",
+      "What you change in automations, scripts, scenes and helpers goes straight into Home Assistant and applies everywhere. Favorites, notes, folder colors and the version history of automations, scripts, scenes and blueprints are kept by the Preview separately from the normal app.",
     feedback:
       "If you notice anything, feel free to report it via “Give feedback”. Thank you, and have fun with HomeAce Studio!",
     feedbackHint:
@@ -133,7 +133,7 @@ const en: MessageSchema = {
       },
       whereStored: {
         title: "What is stored where",
-        text: "What you set on purpose follows you to every device: language, theme and own themes, technical details, labels in the list, saving scenes automatically, keeping runs, details when opening an entry.",
+        text: "What you set on purpose follows you to every device: language, theme and own themes, technical details, labels in the list, “Hide disabled”, “Hide what doesn't fit”, saving scenes automatically, keeping runs, details when opening an entry.",
         more: "The brightness stays on this device, because it depends on the device, and so does what HomeAce remembers by itself: column widths, folded details, folders or areas, chosen filters. If you open HomeAce without Home Assistant in front of it, everything applies only on this device. The battery settings apply to the whole home: threshold, rules, battery types and “Don't watch”. They are kept by HomeAce and included in Home Assistant's backups.",
       },
       filters: {
@@ -423,6 +423,11 @@ const en: MessageSchema = {
     allChangesHint: "The full changelog on GitHub.",
     issues: "Report a bug or suggest an idea",
     issuesHint: "On GitHub.",
+    tutorial: "Guide with short clips",
+    tutorialHint: "Opens in your browser",
+    /** The line on top of "Gut zu wissen"; {link} is the tutorial site's name, a link. */
+    watchInstead: "Rather watch? The {link} shows every step as a short clip.",
+    watchInsteadLink: "tutorial site",
     previewFeedback: "Feedback on the Preview",
     previewFeedbackHint:
       "What did you notice? Opens a prepared form on GitHub with the version filled in. Nothing is sent from the app.",
@@ -492,6 +497,12 @@ const en: MessageSchema = {
     default: "Default color",
     inherit: "Like parent folder",
   },
+  duplicate: {
+    title: "Duplicate “{name}”",
+    text: "This entry has unsaved changes. Should they go into the copy?",
+    without: "Without changes",
+    with: "With changes",
+  },
   delete: {
     title: {
       helper: "Delete helper?",
@@ -529,6 +540,64 @@ const en: MessageSchema = {
       last: " (last {values})",
       more: { button: "Check another button …", other: "Check another value …" },
       first: { button: "Check a button …", other: "Check a value …" },
+      idKept: "The ID still says “{old}”. A formula reads it, so it stays.",
+      idKeptShared: "The ID still says “{old}”. Another trigger has the same ID, so it stays.",
+    },
+    triggerId: {
+      quoted: "“{text}”",
+      has: "ID “{id}”",
+      gets: "gets the ID “{id}”",
+      place: "Everyone picks the triggers in this place themselves, so it cannot get an ID here.",
+      other: "Other ID …",
+      orphan: "No trigger has this ID",
+      none: "No trigger has the ID “{id}”",
+      follow: "1 “Triggered by” condition follows. | {count} “Triggered by” conditions follow.",
+      usedBy: "Used by 1 “Triggered by” condition. | Used by {count} “Triggered by” conditions.",
+      formulaKeeps:
+        "A formula reads the ID: there {ids} stays as it is. | A formula reads the IDs: there {ids} stay as they are.",
+      inDefaults:
+        "The default of {names} asks for this ID. | The defaults of {names} ask for this ID.",
+      ownStepsElsewhere:
+        "Own steps in {names} do not follow: if an automation from this blueprint asks for this ID there, they no longer run afterwards.",
+      /** Own steps of automations in places of an own blueprint, by name (Session 140). */
+      ownAsks:
+        "{names} asks for “{id}” in {places}. After that these steps no longer run. | {names} ask for “{id}” in {places}. After that these steps no longer run.",
+      ownReads:
+        "A formula of {names} in {places} reads the trigger ID. Check there whether it needs “{id}”. | Formulas of {names} in {places} read the trigger ID. Check there whether they need “{id}”.",
+      andMore: "{names} and 1 more | {names} and {count} more",
+      taken:
+        "{names} already has this ID. Conditions then apply to both. | {names} already have this ID. Conditions then apply to all of them.",
+    },
+    /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
+    kept: {
+      /** Under a block: {parts} is "the target", "the data" or both. The second two where nothing else of it can be changed. */
+      formula: "A formula sets {parts}.",
+      input: "The ingredient “{name}” sets {parts}.",
+      formulaOnly: "Read-only: a formula sets {parts}.",
+      inputOnly: "Read-only: the ingredient “{name}” sets {parts}.",
+      target: "the target",
+      data: "the data",
+      options: "the options",
+      both: "{first} and {second}",
+      /** Under the grey "Disable" and "Description" of the block menu. */
+      enabledFormula: "A formula says whether this block is active.",
+      enabledInput: "The ingredient “{name}” says whether this block is active.",
+      shortForm: "This block is written in YAML's short form, which has no room for it.",
+      /** Added to these lines, except in a blueprint's own flow. */
+      inHa: "You can change it in Home Assistant.",
+    },
+    /** HA's threshold (0.17.0, G7): how it reads, and why HomeAce does not set it. */
+    threshold: {
+      above: "above {value}",
+      below: "below {value}",
+      between: "between {from} and {to}",
+      outside: "outside {from} to {to}",
+      any: "any change",
+    },
+    /** A field HomeAce has no editor for: under the grey type in "+ Trigger" and under a block. */
+    lock: {
+      threshold: "You set the threshold in Home Assistant.",
+      thresholdOwnBlueprint: "The threshold cannot be changed here yet.",
     },
     scriptStart: {
       title: "Start script without waiting",
@@ -670,6 +739,8 @@ const en: MessageSchema = {
     unknownHint: "HomeAce Studio does not know this block yet. It stays unchanged when saving.",
     templateActionHint: "Read-only: which action this is is known only when it runs.",
     deviceHint: "Read-only: device blocks are changed in Home Assistant.",
+    deviceTriggerHint:
+      "Read-only: device blocks are changed in Home Assistant. Only the ID is given here.",
     /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
     unknownEntity: "unknown entity",
     editHint: "Tap a value to change it. Nothing is saved until you choose “Save to HA”.",
@@ -707,6 +778,31 @@ const en: MessageSchema = {
       describePlaceholder: "Note briefly what happens here",
       describeTooLong: "At most {max} characters, now {count}. Enter takes it once it is shorter.",
     },
+    /** After "Löschen" of a block, an option or "Sonst" (0.17.1); the button is `toast.undo`. */
+    undo: {
+      deleted: "Deleted",
+      tooLate: "This can no longer be undone: the flow has changed since. It stays as it is now.",
+    },
+    branch: {
+      menuLabel: "Menu of “{name}”",
+      addOption: "Option {number}",
+      addFallback: "Else",
+      removeWith: "With {count} block inside. | With {count} blocks inside.",
+      removeLast:
+        "One option stays: without an option, “Choose” picks nothing. The block’s own ⋮ deletes all of it.",
+      leadNoCondition: "No condition",
+      leadNoActiveCondition: "No active condition",
+      leadEmpty: "Empty",
+      leadNothingActive: "Nothing active inside",
+      alwaysOption: "{lead}: Home Assistant always takes this option.",
+      alwaysOptionBlocks:
+        "{lead}: Home Assistant always takes this option. What comes after it never runs.",
+      alwaysIf: "{lead}: “Then” always runs.",
+      alwaysIfElse: "{lead}: “Then” always runs, “Else” never.",
+      alwaysWhile: "{lead}: Home Assistant repeats 10,000 times and then ends the run.",
+      emptyGroupNever: "{lead}: never met.",
+      emptyGroupMet: "{lead}: counts as met.",
+    },
     move: {
       title: "Move “{name}”",
       atEnd: "To the end of …",
@@ -738,6 +834,13 @@ const en: MessageSchema = {
       more: "+ {count} more | + {count} more",
       missing: "Value missing",
       gone: "Uses what no longer exists",
+      alwaysWhile: "Loop without condition",
+      emptyGroupNever: "Empty: never met",
+      emptyGroupMet: "Empty: met",
+      /** The same with conditions inside that are all disabled. */
+      alwaysWhileActive: "Loop without active condition",
+      emptyGroupNeverActive: "Nothing active: never met",
+      emptyGroupMetActive: "Nothing active: met",
     },
     mode: {
       automation: "When it triggers again while running:",
@@ -754,6 +857,8 @@ const en: MessageSchema = {
     },
     edit: {
       apply: "Apply",
+      changedInHa:
+        "Not applied: the flow was changed in Home Assistant meanwhile. Open the spot again.",
       remove: "Remove",
       search: "Search …",
       nothingFound: "Nothing found",
@@ -827,6 +932,7 @@ const en: MessageSchema = {
       no: "false",
       emptyResult: "(empty)",
       emptyFormula: "No formula yet.",
+      fromInputs: "known only in the automation, it depends on {names}.",
       error: "Error:",
       warning: "Warning:",
       notNow: "Not available right now. Saving still works.",
@@ -837,6 +943,11 @@ const en: MessageSchema = {
       didYouMean: "Did you mean {name} ({id})?",
       replace: "Replace",
       hint: "Home Assistant computes it after a short pause in typing, read only. Nothing is switched, and only you see the result.",
+      fixedOnly:
+        "A trigger reads {names}: only a fixed value works for it then, no helper and no formula. | A trigger reads {names}: only fixed values work for them then, no helpers and no formulas.",
+      /** A thing of this home in a blueprint's formula (0.17.3, Fund 95). */
+      fixedThing:
+        "{names} is fixed in the formula: every automation from this blueprint reads exactly this device. For a device per automation, use an ingredient. | {names} are fixed in the formula: every automation from this blueprint reads exactly these devices. For a device per automation, use ingredients.",
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     variants: {
@@ -929,6 +1040,8 @@ const en: MessageSchema = {
       before_offset: "Offset",
       value_template: "Template",
       event_type: "Event type",
+      event_data: "Event data",
+      context: "Context",
       state: "is",
       after: "after",
       before: "before",
@@ -939,6 +1052,8 @@ const en: MessageSchema = {
       thenBranch: "Then",
       else: "Else",
       option: "Option",
+      optionConditions: "Conditions",
+      optionActions: "Actions",
       default: "Else",
       count: "Count",
       while: "while",
@@ -970,7 +1085,13 @@ const en: MessageSchema = {
       calendar_event: "Event",
       set_conversation_response: "Response",
       no_response: "empty",
+      enabled: "Active if",
+      whole_target: "Target",
+      whole_data: "Data",
+      whole_options: "Options",
     },
+    disabledElsewhere:
+      "This entry is disabled in Home Assistant and is not in automations.yaml or scripts.yaml (for example in a package). While it is disabled, Home Assistant does not hand it out, so HomeAce cannot show it. Enable it and its flow appears here, read-only.",
   },
   helper: {
     new: "New helper",
@@ -1021,7 +1142,7 @@ const en: MessageSchema = {
       maximum: "Maximum (optional)",
       restore: "Restart",
       restoreHint: "Restore the value after a restart",
-      duration: "Duration (hh:mm:ss)",
+      duration: "Duration",
       timerRestore: "Restart",
       timerRestoreHint: "Restore a running timer",
     },
@@ -1332,7 +1453,7 @@ const en: MessageSchema = {
       optionsTwice: "Each option may appear only once.",
       dateOrTime: "Date, time or both: at least one must be on.",
       minimumMaximum: "The minimum must not be greater than the maximum.",
-      duration: "Please enter the duration as hh:mm:ss, e.g. 00:05:00.",
+      duration: "Please enter the duration in whole hours, minutes and seconds, at most 99 hours.",
     },
   },
   save: {
@@ -1341,6 +1462,8 @@ const en: MessageSchema = {
     save: "Save to HA",
     saving: "Saving …",
     remoteChanged: "Changed in Home Assistant meanwhile. Saving overwrites that.",
+    runningNote:
+      "Running right now. Saving ends the run; whatever would come next no longer happens.",
     autoPending: "Saving by itself in a moment …",
     autoSaved: "Saved automatically · {time}",
     undoAll: "Undo all",
@@ -1350,6 +1473,11 @@ const en: MessageSchema = {
     open: "Still missing: {names}",
   },
   scene: {
+    limit: {
+      reason: "At most {max} devices in a scene.",
+      note: "This scene has {count} devices; HomeAce Studio saves at most {max}. Remove devices or edit the scene in Home Assistant.",
+      label: "Too many devices to save",
+    },
     drop: {
       add: "Drop: the device joins the scene with its current state",
       already: "Already in the scene",
@@ -1677,6 +1805,7 @@ const en: MessageSchema = {
   },
   list: {
     moreEntities: "Show {count} more",
+    moreEntitiesWithOpen: "Show {count} more (including “{name}”)",
     noEntitiesHere:
       "No entities in this folder yet. The others wait under “Uncategorized”: drag them onto a folder in the tree.",
     rename: "Rename (double click or F2)",
@@ -1685,6 +1814,8 @@ const en: MessageSchema = {
     waitForMove: "Waiting until the move is done",
     movingInto: "Being moved to “{path}”. Free again in a moment.",
     movingOut: "Being taken out of its folder. Free again in a moment.",
+    movingIntoArea: "Getting the area “{name}”. Free again in a moment.",
+    movingOutArea: "Losing its own area. Free again in a moment.",
     bulk: "Selected entries",
     checkedCount: "{count} selected",
     checkedEntities: "1 entity selected | {count} entities selected",
@@ -1795,6 +1926,16 @@ const en: MessageSchema = {
     yes: "Yes",
     no: "No",
     none: "–",
+    nameStaysInFile:
+      "Not in automations.yaml or scripts.yaml: renaming changes only the name in Home Assistant, the YAML file keeps “{alias}”.",
+    nameStaysInFileNumber:
+      "A very large number without quotes keeps HomeAce Studio out of the file: renaming changes only the name in Home Assistant, the YAML file keeps “{alias}”.",
+    nameStaysInYaml:
+      "Renaming changes only the name in Home Assistant, the YAML file keeps “{alias}”.",
+    nameInFile: "The file still says “{alias}”.",
+    nameAlign: "Align",
+    nameRunningRename: "Running right now: renaming ends the run",
+    nameRunningAlign: "Running right now: aligning ends the run",
     notInRegistry:
       "This entity comes from YAML without a unique_id. Folder, labels and area cannot be set for it.",
     categoryPlaceholder: "e.g. House/Terrace",
@@ -1839,6 +1980,12 @@ const en: MessageSchema = {
       usedBy: {
         automation: "Used by 1 automation | Used by {count} automations",
         script: "Used by 1 script | Used by {count} scripts",
+      },
+      standStill: {
+        automation:
+          "Still needed by 1 automation that stands still | Still needed by {count} automations that stand still",
+        script:
+          "Still needed by 1 script that stands still | Still needed by {count} scripts that stand still",
       },
     },
     link: "From blueprint: {name}",
@@ -1909,11 +2056,16 @@ const en: MessageSchema = {
       settingsHint: "you can leave it as it is | you can leave all {count} as they are",
       search: "Search the settings",
       noMatch: "No setting matches the search.",
-      mine: "Only mine",
-      mineHint: "Only what this entry has set, what you change and what does not fit",
-      noneMine:
-        "Nothing is set here, the defaults apply everywhere. Turn off “Only mine” to see all.",
+      viewLabel: "View",
+      all: "All",
+      changed: "Changed",
+      changedHint:
+        "Only what this entry sets itself, even if it equals the default. Plus what you are changing right now and what does not fit.",
+      nothingChanged: "Nothing changed, the default applies here.",
+      showAll: "Show all",
       nothing: "none",
+      nothingToFill: "This blueprint has nothing to fill in.",
+      nothingVisible: "Nothing to fill in is visible right now.",
     },
     window: {
       required: "Required",
@@ -1947,6 +2099,10 @@ const en: MessageSchema = {
       makeFailed: "Couldn't make a blueprint from it.",
       makeKicker: "New own blueprint",
       noName: "No name",
+      skipped: {
+        title: "Stays fixed:",
+        text: "{names}. A formula names it in a way HomeAce cannot safely replace with an ingredient, for example in a comment. These places stay as they are.",
+      },
       makeHint:
         "Devices are already under “You need”, everything else under “Set for all”. Drag a place into another group or click it.",
       title: "Blueprint name",
@@ -1954,14 +2110,19 @@ const en: MessageSchema = {
       optionalWord: "optional",
       author: "Author",
       authorHint: "Goes into the file when you share it. Stays empty unless you type something.",
+      tagsStripped: "Saved without HTML tags: “{text}”",
       source: "Source (link)",
       sourcePlaceholder: "https://… (optional)",
       sourceHint: "Where others find it, e.g. your GitHub. http or https only.",
       sourceStored: "Saved as: {url} (without user, query and fragment)",
       sourceInvalid: "The source must be a link starting with http:// or https://.",
-      stays: "“{name}” stays as it is.",
+      stays: {
+        automation: "“{name}” stays as it is.",
+        script: "“{name}” stays as it is.",
+      },
       saveNew: "Save to HA",
       savedNew: "Blueprint “{blueprint}” saved. “{name}” keeps running as before.",
+      savedToast: "Blueprint “{blueprint}” saved.",
       adopted: "“{name}” now runs from the blueprint.",
       adopt: {
         automation: "Switch the automation to the blueprint …",
@@ -1984,10 +2145,27 @@ const en: MessageSchema = {
         "“{name}” then runs from the blueprint, exactly as now. Name, description, area, labels and folder stay. The state before is kept as a version.",
       adoptDifferent:
         "Careful: with the blueprint, “{name}” then runs differently from now. Name, description, area, labels and folder stay. The state before is kept as a version.",
-      adoptMissing:
-        "The blueprint needs a required value that “{name}” doesn't have. It would stand still.",
+      adoptMissing: {
+        automation:
+          "The blueprint needs a required value that “{name}” doesn't have. It would stand still.",
+        script:
+          "The blueprint needs a required value that “{name}” doesn't have. It would stand still.",
+      },
+      adoptEmpty: {
+        automation:
+          "A required value of the blueprint is empty in “{name}”, and empty counts as missing. It would stand still.",
+        script:
+          "A required value of the blueprint is empty in “{name}”, and empty counts as missing. It would stand still.",
+      },
+      adoptLater: {
+        automation: "After saving, “{name}” can't be switched to the blueprint like this: {reason}",
+        script: "After saving, “{name}” can't be switched to the blueprint like this: {reason}",
+      },
       adoptDone: "“{name}” now runs from the blueprint. The state before is in the history.",
-      adoptFailed: "Switching didn't work. “{name}” is unchanged.",
+      adoptFailed: {
+        automation: "Switching didn't work. “{name}” is unchanged.",
+        script: "Switching didn't work. “{name}” is unchanged.",
+      },
       valueMissing: "Value missing",
       modeLabel: "How does this place apply?",
       value: "Value",
@@ -2005,6 +2183,8 @@ const en: MessageSchema = {
       lockThing: "Devices stay open: each automation connects its own.",
       lockSlot: "A place for your own steps stays open.",
       lockFormula: "A formula reads this value, so it stays open.",
+      lockDifferent:
+        "Its places hold different values by now, and an ingredient has only one. Give them the same value again.",
       hintMissing: "The value is still missing. Fill it in, or saving isn't possible.",
       hintOptional: "Each automation may change it, otherwise the default applies.",
       dropRequired: "Drag here: each automation has to fill it in.",
@@ -2033,6 +2213,8 @@ const en: MessageSchema = {
       },
       droppedWithStep: "{names} went with the step.",
       removeNote: "{names} goes with it. | {names} go with it.",
+      removeAsked:
+        "The default of {names} asks for its ID: afterwards no trigger has it. | The defaults of {names} ask for its ID: afterwards no trigger has it.",
       newIngredient: "New ingredient",
       newIngredientSub: "Required: each automation connects its own device",
       whichIngredient: "Which ingredient for “{what}”?",
@@ -2056,6 +2238,14 @@ const en: MessageSchema = {
         makeSub: "Asks next: leave it empty (standard) or keep the steps so far as the default",
         makeAll: "Make all {count} steps here one place",
         makeAllSub: "One place for the whole branch",
+        lockParallel:
+          "Not possible here: the steps run at the same time. In a place they would run one after another.",
+        lockVariables:
+          "Not possible here: this step sets a variable. In a place it would only hold there, not for the steps after it.",
+        lockVariablesInner:
+          "Not possible here: a step inside it sets a variable. In a place it would only hold there, not for the steps after it.",
+        lockVariablesAll:
+          "Not possible here: one of the steps sets a variable. In a place it would only hold there, not for the steps after it. | Not possible here: {count} of the steps set variables. In a place they would only hold there, not for the steps after them.",
         askTitle: "Place “{name}”",
         askHeading: "When an automation puts nothing in",
         empty: "Leave empty",
@@ -2063,6 +2253,8 @@ const en: MessageSchema = {
         keep: "Steps so far as the default",
         keepSub: "Left empty, it gets {steps}",
         keepNo: "Not possible here: the steps use {names}, and a default cannot read an ingredient",
+        keepMissing: "Possible once the set value in these steps is filled in",
+        keepUnfinished: "Possible once these steps are filled in",
         made: "“{name}” is now a place for own steps, as an ingredient under “{group}”.",
         madeEmpty: "Default: empty, so nothing happens there.",
         madeKeep: "Left empty, it gets {steps}.",
@@ -2077,6 +2269,8 @@ const en: MessageSchema = {
         backDone: "“{name}” is fixed again: {steps}. The ingredient left the recipe.",
         backDoneEmpty: "Place “{name}” removed. Its default was empty, nothing stands there now.",
         leftEmpty: "Left empty: {steps}",
+        /** A step of a place with its target (0.17.3, Fund 98): „Einschalten · Wohnzimmer“. */
+        stepWithTarget: "{title} · {things}",
         andMore: "{steps} and 1 more | {steps} and {count} more",
         name: {
           button: "Button {number} {press}",
@@ -2091,7 +2285,18 @@ const en: MessageSchema = {
       changes: "1 change | {count} changes",
       save: "Save to HA",
       blockedMissing: "1 set value is still missing. | {count} set values are still missing.",
+      blockedUnfinished: "“{name}” in the flow is not filled in yet.",
+      blockedUnfinishedMany:
+        "1 step in the flow is not filled in yet. | {count} steps in the flow are not filled in yet.",
+      blockedUnfinishedPlace: "“{name}” in the default of “{place}” is not filled in yet.",
+      blockedUnknownName:
+        "The trigger “{step}” reads “{name}”. Home Assistant does not know it when a trigger fires, so the automation would never start.",
+      nameHintEmpty:
+        "Home Assistant does not know “{name}” when a trigger fires; there it counts as empty.",
+      nameHintFails:
+        "Home Assistant does not know “{name}” when a trigger fires. If a trigger gets to that place, it fails there.",
       saved: "Blueprint saved.",
+      savedUnchanged: "Already saved as version {number}.",
       saveFailed: "Saving didn't work.",
       change: {
         added: "“{name}” is new",
@@ -2122,6 +2327,12 @@ const en: MessageSchema = {
           value: "Value in the flow changed",
           slot: "Place for own steps made",
           unslot: "Place made fixed steps again",
+          optionAdded: "Option added",
+          optionMoved: "Option moved",
+          optionDuplicated: "Option duplicated",
+          optionRemoved: "Option removed",
+          fallbackAdded: "“Else” added",
+          fallbackRemoved: "“Else” removed",
         },
       },
     },
@@ -2129,6 +2340,7 @@ const en: MessageSchema = {
       slot: "Place for your own steps: {name}",
       formula: "ƒ Formula from",
       formulaText: "Text",
+      formulaChange: "Change",
     },
     fill: {
       kicker: "New from blueprint “{name}”",
@@ -2141,11 +2353,10 @@ const en: MessageSchema = {
       steps: "1 step | {count} steps",
       on: "on",
       off: "off",
-      durationHint: "Hours:minutes:seconds, for example 0:05:00",
-      durationUnit: "h:mm:ss",
       fixedAgain: "Fixed value again",
       fromHelper: "from “{name}”",
       helperNow: "from the helper, now {state}",
+      endlessLoopLead: "Without a condition",
       clear: "Clear {name}",
       more: "+ {count}",
       missing: "still missing",
@@ -2176,6 +2387,7 @@ const en: MessageSchema = {
         outOfRange: "outside the intended range",
         notAnOption: "none of the options",
         wrongType: "does not fit the kind of value",
+        notADuration: "not a duration Home Assistant can read, for example 0:05:00",
       },
       wrongNote: "Note on {names}: Home Assistant accepts it anyway.",
       notInHa: "Not in Home Assistant yet",
@@ -2198,6 +2410,8 @@ const en: MessageSchema = {
         fits: "Fits: {name}",
         unmark: "Clear filter",
         pick: "Click an ingredient and the list shows what can go in.",
+        ingredients: "Ingredients",
+        canStay: "can stay as it is",
         default: "Default",
         search: "Search",
         more: "… and {count} more. The search narrows it down.",
@@ -2206,14 +2420,45 @@ const en: MessageSchema = {
         nothingAtAll: "You have none of these.",
         everywhere: "Show everywhere ({count})",
         loose: "Belongs to no room",
+        /** Heading of things in no folder in the fill list, with their area (0.17.1, Fund 53). */
+        groupNoFolder: "{name} · no folder",
         /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
-        narrowHint: "Choosing an area on the left narrows it down.",
+        narrowHint: "Choosing a folder or an area on the left narrows it down.",
         filteredArea: 'Filtered: area "{name}"',
         filteredFolder: 'Filtered: folder "{name}"',
         notFiltered: "Not filtered",
         showEverywhere: "Show everywhere",
         others: "Does not really fit",
         showOthers: "Also show what does not fit",
+        othersWhyPlain:
+          "Home Assistant does not list these as fitting, but you can still pick them.",
+        othersWhy:
+          "Looking for {word}. Home Assistant does not list these that way, but you can still pick them.",
+        othersWhyMany:
+          "Looking for {word}. Home Assistant does not list these that way, but you can still pick them.",
+        /** The line under the search when it found only another domain (0.18, owner 26.12.). */
+        otherKind: {
+          one: "“{name}” is {kind}, {wanted}.",
+          plain: "“{name}” is of another kind, {wanted}.",
+          more: "“{name}” and {count} more hit are of another kind, {wanted}. | “{name}” and {count} more hits are of another kind, {wanted}.",
+          wanted: "looking for {word}",
+          wantedMany: "looking for {word}",
+          field: "“{name}” does not fit “{field}”.",
+          fieldMore:
+            "“{name}” and {count} more hit do not fit “{field}”. | “{name}” and {count} more hits do not fit “{field}”.",
+        },
+        /** Under "Passt eigentlich nicht" when the value holds something of another domain (0.18). */
+        otherKindKept:
+          "A value with a warning sign is of another kind and is shown because it is already in. A click takes it out, and then it cannot be picked again.",
+        otherKindRow: "Another kind, does not fit here. A click takes it out.",
+        // Above the list when a group is offered because of its members (0.17.3)
+        groupsFit:
+          "Groups are listed when all their members fit. Home Assistant itself does not offer them here.",
+        // Under "Passt eigentlich nicht" when a group is there because of a member
+        groupsMisfit: "A group is listed here when not all of its members fit.",
+        // Under "Passt eigentlich nicht" when a group is there because nothing is left in it
+        groupsEmpty:
+          "A group is also listed here when it has no members or all of them are deleted or disabled.",
         helperHint:
           "A helper can stand in for a fixed value: then whatever it holds at the time counts.",
         fixedOnly: "Only a fixed value works here. Type it into the tile on the right.",
@@ -2222,6 +2467,10 @@ const en: MessageSchema = {
         slot: "A click adds it at the end of “{name}” in the flow below, or drag the row into the place.",
         unused: "“{name}” is not used in the flow.",
         device: "Device",
+        area: "Area",
+        targetWord: "In the target: {word} ({alone}).",
+        targetRest:
+          "Also in the target, without a row here: {names}. It stays in until you clear the target with “×” on the tile.",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {
           automation: "this automation",
@@ -2295,16 +2544,31 @@ const en: MessageSchema = {
     },
     versions: {
       number: "Version {number}",
+      timeUnknown: "Time unknown",
+      timeUnknownFile:
+        "This app does not know when this version was saved: it comes from a file in Home Assistant.",
+      timeUnknownOutside:
+        "This app does not know when this version was saved: it was changed outside HomeAce.",
       title: "Versions",
       keepNote: "Versions an automation runs on are always kept; of the others, the last {max}.",
       copyUnused: "Version {number} is no longer used. Its file is still in Home Assistant.",
       removeCopy: "Remove file",
+      restart: "Start version history anew",
+      restartTitle: "Start the version history anew?",
+      restartText:
+        "The damaged file stays next to it under a new name, nothing is deleted. The blueprint starts anew with its current state. HomeAce keeps showing older versions that have a file of their own in Home Assistant, the others no longer. The numbers then go on after the highest version kept. Frozen copies and the automations on them keep running.",
+      restartConfirm: "Start anew",
+      restarted: "Version history started anew. The damaged file is kept next to it.",
+      restartedAlready: "Nothing to do: the version history was already started anew.",
       noUsers: "no automation",
       users: "1 automation | {count} automations",
       ownFile: "own file {file}",
       foot: "Every save gives a new number. When an automation runs on an older version, that version is kept as a blueprint file of its own in Home Assistant and runs without HomeAce too.",
       restore: "Restore version {number} …",
       restored: "Version {number} restored",
+      changedOutside: "The file was changed outside HomeAce.",
+      restoreOutside:
+        "The file was changed outside HomeAce. Restoring sets it back to version {number}.",
       madeFrom: "made from your automation “{name}”",
       savedStay:
         "Saved. 1 automation stays on the previous version. | Saved. {count} automations stay on the previous version.",
@@ -2312,7 +2576,12 @@ const en: MessageSchema = {
       olderGroup: "On older versions",
       moveTo: "Move to version {number} …",
       newerExists: ", version {number} exists",
+      otherInstallation: "another installation",
       filling: "Fill in the missing values for version {number}. Only saving moves the automation.",
+      fillingWhy: "For version {number}: {why}. Only saving moves the automation.",
+      fillingRefused:
+        "Home Assistant does not take the values like this for version {number} ({reason}). Only saving moves the automation.",
+      fillingCheck: "Check the values for version {number}. Only saving moves the automation.",
       fillSave: "Save and move",
       runningNote:
         "Running right now. Saving ends the run; whatever would come next no longer happens.",
@@ -2323,12 +2592,19 @@ const en: MessageSchema = {
         "Version {numbers} is no longer used; its file is still in Home Assistant. | Versions {numbers} are no longer used; their files are still in Home Assistant.",
       copyRemoved:
         "File removed. The version stays in the “Versions” tab. | {count} files removed. The versions stay in the “Versions” tab.",
+      unchanged: "No change since version {number}. Saving adds no new version.",
       outsideChanged:
         "The file was changed outside HomeAce. That state is now version {outside}, your change becomes version {next}. Automations that stay on the previous version keep version {outside}.",
+      outsideUnreadable:
+        "The file was changed outside HomeAce so that it cannot be read. Saving overwrites it; that state does not become a version.",
       dropping:
         "Saving drops version {numbers} because all versions together grow too large. Versions an automation runs on stay. | Saving drops versions {numbers} because all versions together grow too large. Versions an automation runs on stay.",
       trimmed:
         "Older versions were dropped because all of them together grew too large. Versions an automation runs on stay.",
+      rebuilt:
+        "This version history was built from the files in Home Assistant. Older versions without a file of their own come from another installation of HomeAce Studio (e.g. the Preview) or from a version history started anew and are not known here.",
+      foreign:
+        "Home Assistant also holds version {numbers} of this blueprint from another installation of HomeAce Studio (e.g. the Preview). It cannot be opened here; the automations on it keep running. | Home Assistant also holds versions {numbers} of this blueprint from another installation of HomeAce Studio (e.g. the Preview). They cannot be opened here; the automations on them keep running.",
       compare: {
         ingredient: "Ingredient",
         optional: "Default {fallback}",
@@ -2358,12 +2634,28 @@ const en: MessageSchema = {
           "{names}: the own steps here no longer run in version {number}. Unticked, it stays on its version.",
         lostStepsMove:
           "{names}: version {number} no longer has the own steps here, moving drops them. The state before stays in the automation's versions.",
+        lostAsksSave:
+          "{names}: the own steps here ask for {ids}. In version {number} no trigger has this ID, so they no longer run. Unticked, it stays on its version.",
+        lostAsksMove:
+          "{names}: the own steps here ask for {ids}. In version {number} no trigger has this ID, so they no longer run after moving. The state before stays in the automation's versions.",
         emptiedStepsSave:
           "{names}: version {number} has an empty place where fixed steps are now. They no longer run there. Unticked, it stays on its version.",
         emptiedStepsMove:
           "{names}: version {number} has an empty place where fixed steps are now. After moving they no longer run until you put your own there. The state before stays in the automation's versions.",
         runningSave: "Running right now: saving ends the run",
         runningMove: "Running right now: moving ends the run",
+        unknownKind:
+          "{names}: unknown kind (as of Home Assistant {version}). Home Assistant may refuse it. | {names}: unknown kinds (as of Home Assistant {version}). Home Assistant may refuse them.",
+        stillUnfinished: "Stands still because version {from} is not finished, so it goes along.",
+        stillRefused:
+          "Stands still because Home Assistant does not load version {from} here, so it goes along.",
+        stillAfterMissing: "Stands still afterwards too, until you fill in {names} there",
+        stillAfterRefused:
+          "Stands still afterwards too: Home Assistant does not load version {number} here ({reason})",
+        refused:
+          "Stays on version {from}: Home Assistant would not load version {number} here ({reason})",
+        refusedWhy: "Stays on version {from}: {why}",
+        stillAfterWhy: "Stands still afterwards too: {why}",
         fits: "Fits",
         now: "now version {number}",
         moveNone: "None picked",
@@ -2371,6 +2663,24 @@ const en: MessageSchema = {
         saveNone: "Save, all stay on version {from}",
         saveFor: "Save for {count} of {total}",
       },
+    },
+    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79 and 93). */
+    why: {
+      runMax:
+        "{name} gives {value} as the maximum number of runs, Home Assistant needs a whole number from 2",
+      runMode:
+        "{name} gives the mode “{value}”, Home Assistant only knows single, restart, queued and parallel",
+      fixedOnly:
+        "{name} needs a fixed value here, because a trigger reads it; Home Assistant computes no helpers and formulas there",
+      runMaxExceeded:
+        "{name} sets the message for too many runs to “{value}”, Home Assistant only knows silent, critical, fatal, error, warning, warn, info, debug and notset",
+      trace:
+        "{name} gives “{value}” for the kept runs, Home Assistant only takes stored_traces there, a whole number from 0",
+      initialState:
+        "{name} sets the state at start to “{value}”, Home Assistant needs on or off (true/false, on/off, yes/no, 1/0)",
+      icon: "{name} sets the icon to “{value}”, Home Assistant needs the form prefix:name without spaces, like mdi:home",
+      fields:
+        "{name} gives “{value}” in the script's fields, Home Assistant only takes name, description, example, default, advanced, required and a selector of exactly one kind per field",
     },
     values: {
       loading: "Loading values …",
@@ -2383,6 +2693,7 @@ const en: MessageSchema = {
       save: "Save to HA",
       saved: "Saved in HA.",
       awake: "Saved, it runs again.",
+      savedOnVersion: "Saved, on version {number}.",
       backToList: "Back to the list",
     },
     import: {
@@ -2459,6 +2770,11 @@ const en: MessageSchema = {
         "A blueprint with this name exists already. Saved as a copy, the current one stays as it is.",
       ownSameName:
         "One of your own blueprints has the same name. This one is added under “Imported”, yours stays as it is.",
+      cut: {
+        title: "Without HTML tags.",
+        text: "To keep you safe, HomeAce takes names and descriptions without HTML tags, here in one text. | To keep you safe, HomeAce takes names and descriptions without HTML tags, here in {count} texts.",
+        example: "For example, “{before}” becomes “{after}”.",
+      },
       source: {
         stored: "Saved as the source: {url} (without user, query and fragment)",
         none: "No source link saved",
@@ -2490,7 +2806,15 @@ const en: MessageSchema = {
       },
       replaceTitle: "Replace the current blueprint?",
       replaceText:
-        "{count} entry uses it and runs with the new version afterwards. If the new one asks for something missing, it stands still until you fill it in. | {count} entries use it and run with the new version afterwards. If the new one asks for something missing, they stand still until you fill it in.",
+        "{count} entry uses it and runs with the new version afterwards. What Home Assistant says about it: | {count} entries use it and run with the new version afterwards. What Home Assistant says about it:",
+      replaceMissing: "Stands still afterwards until you fill in {names} there",
+      replaceRefused:
+        "Stands still afterwards: Home Assistant does not load the new version here ({reason})",
+      replaceWhy: "Stands still afterwards: {why}",
+      replaceLostAsks:
+        "{names}: the own steps here ask for {ids}. In the new version no trigger has this ID, so they no longer run after replacing.",
+      replaceGoesOn: "Replacing still works; the check-up names them afterwards.",
+      replaceRunning: "Running right now: replacing ends the run",
       replaceTextUnused: "The current version is overwritten. No entry uses it.",
       replace: "Replace",
       replaceAsk: "Replace current …",
@@ -2498,6 +2822,11 @@ const en: MessageSchema = {
       save: "Save to HA",
       saved: "“{name}” is saved.",
       replaced: "“{name}” is replaced.",
+      replaceLostSteps:
+        "{names}: the new version no longer has the own steps here, so they no longer run after replacing.",
+      replaceUnused: "{names}: the own value here has no effect any more in the new version",
+      replaceOldUnread:
+        "HomeAce cannot read the current file: please check yourself whether own steps here still run after replacing.",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {
@@ -2519,6 +2848,8 @@ const en: MessageSchema = {
         person: "Person",
         zone: "Zone",
         phone: "Phone",
+        notify: "Own notification service",
+        contact: "Contact (e-mail, number, chat ID)",
         webhook: "Webhook ID",
         url: "Address",
         coordinates: "Coordinates",
@@ -2607,6 +2938,10 @@ const en: MessageSchema = {
       weather: "weather forecasts",
       remote: "remotes",
       entity: "entities",
+      device: "devices",
+      area: "areas",
+      floor: "floors",
+      label: "labels",
     },
     thingCount: {
       binary_sensor: "{count} on/off sensor | {count} on/off sensors",
@@ -2865,6 +3200,8 @@ const en: MessageSchema = {
     show: "Show",
     hide: "Hide",
     renew: "Create new",
+    tokenForeign:
+      "This token was not made by HomeAce Studio and opens nothing. “Create new” makes a valid one.",
     canTitle: "The AI may",
     can1: "read folders and entries: name, kind, folder, area, labels",
     can2: "propose folder plans",
@@ -2929,6 +3266,9 @@ const en: MessageSchema = {
     tileInsert: "Drop: put into “{name}”",
     tileReplace: "Drop: replace in “{name}”",
     tileAdd: "Drop: add to “{name}”",
+    tileInsertAnyway: "Drop: put into “{name}” anyway",
+    tileReplaceAnyway: "Drop: replace in “{name}” anyway",
+    tileAddAnyway: "Drop: add to “{name}” anyway",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Drop: fill in, goes into “{name}”",
     why: {
@@ -2936,15 +3276,27 @@ const en: MessageSchema = {
       sortLevel: "Only between folders on the same level",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "A device only goes into a tile",
+      areaOnlyTile: "An area only goes into a tile",
       /** A blueprint anywhere but on a folder. */
       blueprintOnlyFolder: "A blueprint only goes onto a folder",
       /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */
       blockOnlyFlow: "A block stays in its flow",
+      /** A tile of an own blueprint anywhere but on its groups (0.17.3). */
+      tileOnlyGroup: "A tile only goes into a group of its blueprint",
       tileTaken: "Already in “{name}”",
       tileMisfit: "Does not fit “{name}”",
+      tileMisfitWanted: "Does not fit “{name}”: looking for {word}",
+      tileMisfitWantedMany: "Does not fit “{name}”: looking for {word}",
       tileNoThing: "“{name}” takes nothing from the list",
+      /** The open entry on a tile of its own values (0.17.2). */
+      tileSelf: {
+        automation: "This is the automation itself.",
+        script: "This is the script itself.",
+      },
       moving: "Waiting: a move is under way",
       alreadyIn: "Already in “{name}” | All {count} are already in “{name}”",
+      /** Dropped on "Ohne Bereich" (0.17.1, Fund 48): nothing to take away. */
+      noOwnArea: "Has no own area | None of the {count} has an own area",
     },
   },
   move: {
@@ -3162,6 +3514,21 @@ const en: MessageSchema = {
     allFineText: "Nothing points into the void, no forgotten helpers.",
     hidden: "{count} hidden",
     showHidden: "Show again",
+    /** The card "Name in der Datei weicht ab" (0.17.3, question 4b). */
+    names: {
+      alignAll: "Align all ({count})",
+      progress: "{done} of {total} …",
+      summary: "{done} aligned, {rest} not. The rows say why.",
+      lost: "Stopped, {count} aligned. What still differs is listed below.",
+      outcome: {
+        changed: "Not aligned: the name or the file changed in the meantime",
+        kept: "Not aligned: HomeAce Studio does not write this file",
+        failed: "Not aligned: Home Assistant refused or did not answer",
+        notTried: "Not tried: Home Assistant could no longer be reached",
+        unanswered: "Not aligned: no answer came back",
+        noVersion: "Not aligned: the version before could not be kept",
+      },
+    },
     ignore: "Hide",
     ignoreTitle: "Hide, do not report again",
     new: "New",
@@ -3178,6 +3545,7 @@ const en: MessageSchema = {
       stale: "Quiet for 30 days or never ran",
       trash: "Kept 30 days, with versions",
       behind: "Own blueprint, older version",
+      nameInFile: "File still says the old name",
     },
     kinds: {
       standStill: "Stands still",
@@ -3187,10 +3555,11 @@ const en: MessageSchema = {
       unused: "Not used anywhere",
       stale: "Idle for a long time",
       behind: "Older version",
+      nameInFile: "Name in the file differs",
     },
     hints: {
       standStill:
-        "Home Assistant cannot run these automations and scripts because their blueprint is missing, broken or now asks for something new.",
+        "Home Assistant cannot run these automations and scripts because their blueprint is missing, broken or not finished, now asks for something new, or Home Assistant refuses the values.",
       gone: "Uses a device that no longer exists in Home Assistant, so it does not run, or only partly.",
       unavailable: "Uses a device that cannot be reached right now (empty battery, offline).",
       failed: "The last run stopped with an error. The history shows where and why.",
@@ -3198,12 +3567,19 @@ const en: MessageSchema = {
       stale: "Not triggered for more than 30 days, or never. Is it still needed?",
       behind:
         "Runs on an older version of your own blueprint. That is fine; move it whenever you like.",
+      nameInFile:
+        "Renamed before HomeAce Studio wrote the name into the file too: the file (for helpers, Home Assistant's storage) still says the old name, which Home Assistant also shows in its own screens and in copies. “Align” writes only the name into it; Home Assistant reloads the entry. Automations, scripts and scenes get a version. Home Assistant rewrites the file while doing so: comments you wrote into it by hand are lost, as with every save through Home Assistant.",
     },
     rows: {
       standStill: {
         missing: "Blueprint “{name}” is missing",
         broken: "Blueprint “{name}” is broken",
         needsInput: "Blueprint “{name}” now asks for something new",
+        unfinished: "In the blueprint “{name}”, “{step}” is not filled in yet",
+        refused: "Home Assistant refuses what the blueprint “{name}” makes here",
+        fixedOnly:
+          "A trigger of the blueprint “{name}” reads “{detail}”, which has a helper here: never starts",
+        unknown: "Home Assistant does not load it with the blueprint “{name}”",
       },
       gone: "Uses what no longer exists:",
       unavailable: "Unavailable:",
@@ -3213,6 +3589,7 @@ const en: MessageSchema = {
       lastRun: "Last {time}",
       off: "switched off",
       behind: "Blueprint “{name}”: version {number}, version {latest} exists",
+      nameInFile: "File still says “{alias}”",
     },
     banner: {
       standStill: {
@@ -3222,6 +3599,16 @@ const en: MessageSchema = {
           "Home Assistant does not run this: it cannot load the file of the blueprint “{name}” ({path}).",
         needsInput:
           "Home Assistant does not run this: the blueprint “{name}” now asks for something missing here. Fill it in and save, then it runs again.",
+        unfinished:
+          "Home Assistant does not run this: in the blueprint “{name}”, “{step}” is not filled in yet. Once the step is filled in there and saved, it runs again.",
+        refused:
+          "Home Assistant does not run this: it refuses what the blueprint “{name}” makes with the values here ({detail}). Check the values and the own steps here.",
+        fixedOnly:
+          "Home Assistant never starts this, even though it is on: a trigger of the blueprint “{name}” reads “{detail}”, and Home Assistant computes no helper and no formula there. Enter a fixed value for “{detail}” and save, then it runs again.",
+        fixedOnlyOff:
+          "Switched off, and it would never start when switched on either: a trigger of the blueprint “{name}” reads “{detail}”, and Home Assistant computes no helper and no formula there. Enter a fixed value for “{detail}” and save; then it starts again once it is on.",
+        unknown:
+          "Home Assistant does not run this: it did not load it with the blueprint “{name}”. The reason is in Home Assistant's log.",
       },
       fillIn: "Fill in value",
       gone: "This flow uses {ids}. Home Assistant no longer has this; the flow marks it in red.",
@@ -3263,6 +3650,8 @@ const en: MessageSchema = {
     allInArea: "All {kinds} · {area}",
     allInAreaHint: "Also those added later",
     gone: "No longer exists in Home Assistant",
+    matchWords: { all: "All entities", none: "No entity" },
+    alone: "only works on its own, another choice replaces it",
     states: { unavailable: "unavailable", unknown: "unknown" },
     kinds: {
       light: "Light",
@@ -3363,6 +3752,12 @@ const en: MessageSchema = {
       deleted: "Area “{name}” deleted",
       assigned: "One entry is now in {name} | {count} entries are now in {name}",
       unassigned: "One entry has no own area any more | {count} entries have no own area any more",
+      alreadyIn: "“{name}” is already in {area}",
+      alreadyNone: "“{name}” has no own area",
+      allAlreadyIn: "1 is already in {area} | All {count} are already in {area}",
+      allAlreadyNone: "1 has no own area | None of the {count} has an own area",
+      alreadyThere: "1 was there already | {count} were there already",
+      alreadyThereNone: "1 had no own area already | {count} had no own area already",
     },
     deleteDialog: {
       title: "Delete area “{name}”?",
@@ -3427,10 +3822,13 @@ const en: MessageSchema = {
     loading: "Searching …",
     none: "No automation, script, scene or group uses this ID.",
     withReferences: "Rename one place in {where} too | Rename {count} places in {where} too",
+    runningRow: "Running right now: renaming ends the run",
     inFlows: "one flow | {count} flows",
     inGroups: "one group | {count} groups",
     inBoth: "{flows} and {groups}",
     places: "one place | {count} places",
+    draftPlaces: "one place in unsaved changes | {count} places in unsaved changes",
+    withDrafts: "Rename in unsaved changes too",
     manual: "please change it yourself (not in automations.yaml / scripts.yaml)",
     manualScene: "Scene or group: please change it yourself",
     otherTitle: "What else happens",
@@ -3445,7 +3843,22 @@ const en: MessageSchema = {
     doneWith:
       "The entity ID is now {id}, one reference updated | The entity ID is now {id}, {count} references updated",
     skipped:
-      "One entry still names the old ID; please change it yourself | {count} entries still name the old ID; please change them yourself",
+      "{names} still names the old ID; please change it yourself | {names} still name the old ID; please change them yourself",
+    manualBlueprint:
+      "one place in the blueprint {name}: please change it there yourself | {count} places in the blueprint {name}: please change them there yourself",
+    skippedFailed:
+      "{names} still names the old ID: Home Assistant refused the change there. Please change it yourself. | {names} still name the old ID: Home Assistant refused the change there. Please change them yourself.",
+    skippedUnreachable:
+      "{names} still names the old ID: Home Assistant could no longer be reached. Please change it yourself. | {names} still name the old ID: Home Assistant could no longer be reached. Please change them yourself.",
+    skippedBlueprint:
+      "{names} still names the old ID: it is in {blueprints}. Please change it there yourself. | {names} still name the old ID: it is in {blueprints}. Please change it there yourself.",
+    skippedBlueprintWhere: "the blueprint {names} | the blueprints {names}",
+    andMore: "{names} and one more | {names} and {count} more",
+    searching: "Still searching for the references.",
+    searchFailed:
+      "The search for the references failed. When you change the ID, HomeAce Studio searches again and rewrites them too.",
+    renamedCheck:
+      "The entity ID is now “{id}”. Not all references could be updated, please check them.",
   },
   visibility: {
     title: "Visibility & voice",
@@ -3485,6 +3898,10 @@ const en: MessageSchema = {
       automation:
         "No run kept yet. The next time the automation triggers, this shows what happened.",
       script: "No run kept yet. The next time the script starts, this shows what happened.",
+      automationDisabled:
+        "No run kept. The automation is disabled: Home Assistant does not start it until you enable it again.",
+      scriptDisabled:
+        "No run kept. The script is disabled: Home Assistant does not start it until you enable it again.",
     },
     keep: {
       automation: "Home Assistant keeps the last {count} runs of this automation.",
@@ -3495,12 +3912,25 @@ const en: MessageSchema = {
     showOnFlow: "Show on the flow",
     keepMore: "Keep the last {count}",
     keepMoreHint: "Adds trace: stored_traces to the config; nothing else changes.",
+    keepRunning: "Running right now: keeping more ends the run",
     kept: "Home Assistant now keeps the last {count} runs",
     overlay: {
       title: "Run {when}",
       text: "The blocks show what happened in it.",
+      placesOpen:
+        "Where a block shows nothing, the run cannot be matched for sure: it is a place or stands after one.",
+      noFit:
+        "The blocks show nothing: Home Assistant runs something other than the blueprint shows here, so the run cannot be matched for sure.",
       toHistory: "To the history",
       hide: "Hide",
+    },
+    configAtRun: {
+      older:
+        "The flow has changed since this run, so what each block did in it can no longer be shown.",
+      unknown:
+        "Home Assistant does not say what the flow looked like for this run, so what each block did cannot be shown.",
+      /** Unsaved edits of the blocks: the run is not put on them (0.17.3). */
+      unsaved: "The flow has unsaved changes, so what each block did in this run cannot be shown.",
     },
     took: "took {duration}",
     runningSince: "still running",
@@ -3564,6 +3994,25 @@ const en: MessageSchema = {
       other: "Home Assistant says: {error}",
     },
   },
+  /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */
+  stateWord: {
+    /** Under the field of a state window: a typed text that is no state, and what there is instead. */
+    savedAs: "Saved exactly as typed: “{text}”.",
+    thingKnows: "{thing} only knows {states}.",
+    onlyThese: "Only {states} are possible here.",
+    seeSuggestions: "What is possible here is listed under {suggestions}.",
+    statesUnknown: "HomeAce does not know which states are possible here.",
+    /** "Unbekannt" typed at a sensor, whose state could be that very word as well. */
+    savedAsState: "Saved as “{state}”, which is what Home Assistant calls “{text}”.",
+    /** A stored word that stands for a state, and the link that puts the state in its place. */
+    notState: "Home Assistant does not know “{text}” as a state.",
+    replace: "Replace with “{word}” ({state})",
+    /** A run whose two words read alike: the second one is a text, or both are other states. */
+    failedText: "Not met: was “{value}” ({raw}), wanted is the text “{wanted}”",
+    failedRaw: "Not met: was “{value}” ({raw}), wanted: “{wanted}” ({wantedRaw})",
+    /** The sign when a tile of an own blueprint is dragged over its flow. */
+    tileToFlow: "Tiles only go into a group above. An ingredient gets into the flow with “+”.",
+  },
   deps: {
     uses: "Uses",
     usedBy: "Used by",
@@ -3611,6 +4060,11 @@ const en: MessageSchema = {
     deleteWarning:
       "Still in use. These entries will then point into the void; flows show up in the check-up:",
     deleteAnyway: "Delete anyway",
+    unread:
+      "Not read: {names}. Home Assistant does not hand out disabled automations and scripts outside automations.yaml / scripts.yaml; please check yourself whether they use this.",
+    unreadMore: "{names} and one more | {names} and {count} more",
+    readFailed:
+      "Not read: {names}. Home Assistant did not answer in time or reported an error while reading them; please check yourself whether they use this.",
   },
   toast: {
     storedTracesFailed: "Created, but the number of kept runs could not be set.",
@@ -3632,15 +4086,41 @@ const en: MessageSchema = {
     undo: "Undo",
     undone: "Undone",
     renamedEntry: "Renamed to “{name}”",
+    renamedKeepsFile: "Renamed. The YAML file keeps “{alias}”.",
+    renamedRunStopped: "Renamed. The run in progress was ended.",
+    nameAligned: "Name in the file aligned: “{name}”",
+    nameAlignChanged: "Not aligned: the name or the file changed in the meantime.",
+    nameAlignKept: "Not aligned: HomeAce Studio does not write this file.",
+    nameAlignNoVersion: "Not aligned: the version before could not be kept.",
+    namesAligned: "{count} name aligned | {count} names aligned",
     duplicated: "Copy created, with folder, labels and area",
     duplicatedHelper:
       "Copy created, with settings, folder, labels and area. Its value starts fresh.",
     duplicatedOff:
       "Copy created, with folder, labels and area. It is switched off so nothing runs twice.",
+    duplicatedWithEdits: "The changes are in the copy, not saved yet.",
+    duplicatedEditsFailed:
+      "Copy created, but without the unsaved changes: they could not be carried over.",
     renamedFolder: "“{from}” is now “{to}”",
     orderSaved: "Order saved, only in HomeAce Studio",
     orderReset: "Folders alphabetical again",
     disabled: "“{name}” disabled",
+    enabledFlow: {
+      automation: "Enabled. Home Assistant reloaded the automation for it.",
+      script: "Enabled. Home Assistant reloaded its scripts for it.",
+      automationAll: "Enabled. Home Assistant reloaded its automations for it.",
+    },
+    enabledFlowPending: {
+      automation:
+        "Enabled, but Home Assistant has not loaded the automation yet. Reload the automations in Home Assistant, then it is there.",
+      script:
+        "Enabled, but Home Assistant has not loaded the script yet. Reload the scripts in Home Assistant, then it is there.",
+    },
+    enabledFlows: "Home Assistant reloaded the enabled automations and scripts for it.",
+    enabledFlowsPending:
+      "Enabled, but not loaded by Home Assistant yet: {names}. Reload the automations and scripts in Home Assistant.",
+    enabledFlowsAll: "Home Assistant reloaded all automations for that.",
+    enabledFlowsMore: "{names} and one more | {names} and {count} more",
     findingIgnored: "Will not be reported again",
     movedMany: "Moved one entry to {path} | Moved {count} entries to {path}",
     movedOutMany: "Took one entry out of its folder | Took {count} entries out of their folders",
@@ -4005,8 +4485,9 @@ const en: MessageSchema = {
       daysLeft: "1 day left | {count} days left",
       restore: "Restore",
       restored: "“{name}” is back, created in Home Assistant again.",
-      restoredNewId:
-        "“{name}” is back. Home Assistant gave it a new ID: {entityId} (was {before}).",
+      restoredNewId: "Home Assistant gave it a new ID: {entityId} (was {before}).",
+      restoredFixedOnly:
+        "Brought back. “{name}” only starts once you enter a fixed value for “{detail}”.",
     },
     summary: {
       fromTrash: "brought back from the trash",
@@ -4058,6 +4539,7 @@ const en: MessageSchema = {
       noDiffs: "No differences.",
       restoreKeep:
         "The current state stays as a version of its own, so bringing back can always be undone.",
+      runningRestore: "Running right now: bringing back ends the run",
       cancel: "Cancel",
       restoreConfirm: "Confirm bringing back",
       back: "Back to “version ↔ now”",

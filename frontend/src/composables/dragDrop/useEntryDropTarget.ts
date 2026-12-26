@@ -43,6 +43,17 @@ export type UseEntryDropTargetOptions = {
    * grey with "Liegt schon in …" (0.17.0, F5b: nothing silent). Areas leave it out.
    */
   folder?: { path: () => string | null; name: () => string };
+  /**
+   * The area this is (null: "Ohne Bereich"). Only the **own** area counts (0.17.1, Fund 48): rows
+   * that all have it as their own are refused in grey, "Liegt schon in …", or on "Ohne Bereich"
+   * "Hat keinen eigenen Bereich"; a row that only stands there derived may be dropped.
+   */
+  area?: {
+    id: () => string | null;
+    name: () => string;
+    /** The own area of an entry, null when it has none. */
+    ownAreaOf: (entityId: string) => string | null;
+  };
 };
 
 /** What this target does with a drag, before any pointer: one rule for `ready` and `over`. */
@@ -59,6 +70,7 @@ export function useEntryDropTarget({
   plainRefusal,
   blueprint,
   folder,
+  area,
 }: UseEntryDropTargetOptions): DropTarget {
   const { t } = useI18n();
   const entriesStore = useEntriesStore();
@@ -87,10 +99,13 @@ export function useEntryDropTarget({
     // A device ID is never an entity ID, a blueprint key never an entry: refused by name
     const refusal = refusalKeyOf(drag.kind);
     if (refusal) return no({ text: t(refusal), isOk: false, isSingle: true });
-    // Folders sort elsewhere; a blueprint place belongs to its recipe only
-    if (drag.kind === DRAG_KIND.folder || drag.kind === DRAG_KIND.place) {
-      return { ready: DROP_READY.none, status: null };
+    // A tile of an own blueprint belongs to its recipe only, and says so here (0.17.3). Not in
+    // `refusalKeyOf`: the groups of its recipe ask that first and would refuse their own tiles
+    if (drag.kind === DRAG_KIND.place) {
+      return no({ text: t("drag.why.tileOnlyGroup"), isOk: false, isSingle: true });
     }
+    // Folders sort elsewhere
+    if (drag.kind === DRAG_KIND.folder) return { ready: DROP_READY.none, status: null };
     if (drag.kind === DRAG_KIND.entity && !onPlainEntityDropped) {
       return plainRefusal
         ? no({ text: plainRefusal(), isOk: false })
@@ -104,6 +119,14 @@ export function useEntryDropTarget({
         text: t("drag.why.alreadyIn", { name: folder.name(), count }, count),
         isOk: false,
       });
+    }
+    if (area && drag.ids.every((id) => area.ownAreaOf(id) === area.id())) {
+      const count = drag.ids.length;
+      const refusal =
+        area.id() === null
+          ? t("drag.why.noOwnArea", { count }, count)
+          : t("drag.why.alreadyIn", { name: area.name(), count }, count);
+      return no({ text: refusal, isOk: false });
     }
     return { ready: DROP_READY.ok, status: { text: text(drag.ids.length), isOk: true } };
   }

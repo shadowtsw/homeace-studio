@@ -10,6 +10,7 @@ import { FileVersionsRepository } from "./repositories/file-versions.repository"
 import { HaVersionTargetRepository } from "./repositories/ha-version-target.repository";
 import { MemoryVersionsRepository } from "./repositories/memory-versions.repository";
 import type { VersionsRepository } from "./repositories/versions.repository";
+import { VersionRestoreGuard } from "./restore-guard";
 import {
   VERSION_TARGET_REPOSITORY,
   VERSIONS_CLOCK,
@@ -25,6 +26,7 @@ import { VersionsService } from "./versions.service";
   controllers: [VersionsController],
   providers: [
     VersionsService,
+    VersionRestoreGuard,
     {
       // Next to the overlay file: in the add-on /config/versions (part of HA backups).
       provide: VERSIONS_DIR,
@@ -49,6 +51,6 @@ import { VersionsService } from "./versions.service";
     { provide: VERSION_TARGET_REPOSITORY, useClass: HaVersionTargetRepository },
     { provide: VERSIONS_CLOCK, useValue: () => Date.now() },
   ],
-  exports: [VersionsService],
+  exports: [VersionsService, VersionRestoreGuard],
 })
 export class VersionsModule {}

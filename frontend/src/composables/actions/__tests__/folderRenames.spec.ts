@@ -28,26 +28,38 @@ vi.mock("@/services/categoriesService", () => ({
     },
   ),
 }));
-vi.mock("@/services/entriesService", async (original) => ({
-  ...(await original<object>()),
-  fetchEntries: vi.fn<() => Promise<Entry[]>>(async () => [automation(haPath)]),
-}));
-vi.mock("@/services/editorService", async (original) => ({
-  ...(await original<object>()),
-  // HA's entity list has the automation too; the studio leaves out what is an entry.
-  fetchEntities: vi.fn<() => Promise<EntityOption[]>>(async () => [
-    lamp(haPath),
-    lamp(null, "automation.licht"),
-  ]),
-}));
-vi.mock("@/services/foldersService", async (original) => ({
-  ...(await original<object>()),
-  fetchFolders: vi.fn<() => Promise<FolderOverview>>(async () => ({
-    saved: [],
-    colors: {},
-    order: {},
-  })),
-}));
+vi.mock("@/services/entriesService", async (original) => {
+  const actual = await original<object>();
+
+  return {
+    ...actual,
+    fetchEntries: vi.fn<() => Promise<Entry[]>>(async () => [automation(haPath)]),
+  };
+});
+vi.mock("@/services/editorService", async (original) => {
+  const actual = await original<object>();
+
+  return {
+    ...actual,
+    // HA's entity list has the automation too; the studio leaves out what is an entry.
+    fetchEntities: vi.fn<() => Promise<EntityOption[]>>(async () => [
+      lamp(haPath),
+      lamp(null, "automation.licht"),
+    ]),
+  };
+});
+vi.mock("@/services/foldersService", async (original) => {
+  const actual = await original<object>();
+
+  return {
+    ...actual,
+    fetchFolders: vi.fn<() => Promise<FolderOverview>>(async () => ({
+      saved: [],
+      colors: {},
+      order: {},
+    })),
+  };
+});
 
 const automation = (categoryPath: string): Entry =>
   ({ entityId: "automation.licht", kind: "automation", name: "Licht", categoryPath }) as Entry;

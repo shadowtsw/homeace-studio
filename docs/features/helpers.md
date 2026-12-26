@@ -18,7 +18,7 @@ als …" helpers are config-entry helpers HomeAce Studio can write too ([group h
 | What | File |
 | --- | --- |
 | "Neuer Helfer" dialog (type, name, icon, folder, settings) | `frontend/src/components/helpers/NewHelperDialog.vue` (tiles `NewHelperTypes.vue`, "Template" `templates/NewTemplatePart.vue`, required fields `composables/helpers/useNewHelperRequired.ts`) |
-| Settings fields per type, shared by the dialog and the tab | `frontend/src/components/helpers/HelperSettingsFields.vue` |
+| Settings fields per type, shared by the dialog and the tab | `frontend/src/components/helpers/HelperSettingsFields.vue`; which fields each type has in `constants/helperFields.ts` (`HELPER_FIELDS`); a timer's duration in `TimerDurationField.vue` |
 | "Einstellungen" tab (first tab of every helper), teleported save footer | `frontend/src/components/helpers/HelperSettingsView.vue` |
 | Checks while typing, never stricter than the backend | `frontend/src/utils/helperSettings.ts` (`helperSettingsProblem`, `badOptionIndexes`) |
 | Types, icons, form defaults (same as the backend's) | `frontend/src/constants/helpers.ts` |
@@ -63,7 +63,11 @@ the other in a narrow column (`FormField isHalf`, [layout → Edit fields](../ui
 Group helpers: "Art der Gruppe" (`GroupSettingsView`), then "Mitglieder" and "Verhalten" (`GroupFields` with
 `hasSections`; "Mitglieder verstecken", "Alle Entitäten", a sensor's "Typ" and "Nicht-numerisch ignorieren").
 The draft of a new group (`NewGroupView`) has the same sections, with "Identität" (name, folder, kind) first,
-since there the kind is a required field next to the name. The "Neuer Helfer" dialog stays flat as before (it
+since there the kind is a required field next to the name. On a wide screen (`CardColumns`) "Mitglieder", the
+drop area for entities dragged from the list, stands left under "Art der Gruppe" / "Identität", close to the
+list, and "Verhalten" right (0.17.0, Fund 31); both pages place the sections through the `part` of
+`GroupFields` (`members` or `behavior`; both without it). Narrow and on a phone the order stays Art der
+Gruppe / Identität, Mitglieder, Verhalten. The "Neuer Helfer" dialog stays flat as before (it
 has no "Einstellungen" heading and no outer card): without `hasSections` the section wrappers are
 `display: contents`.
 Problems (min/max, a circle, left-out members) stay where they were, above or below the sections.
@@ -72,21 +76,33 @@ Problems (min/max, a circle, left-out members) stay where they were, above or be
 
 - The frontend check (`helperSettings.ts`) shows problems while typing and marks the fields red. It must
   never refuse what the backend accepts. The backend is the authority.
-- Timer durations: HA stores `0:05:00`, and the form shows `00:05:00` (`helper-payload/stored-helper.ts`).
+- Timer durations: HA stores `0:05:00`, and the form gets `00:05:00` (`helper-payload/stored-helper.ts`). Since
+  0.17.3 (Fund 76) the form shows the fields of the flow, hours, minutes and seconds (`TimerDurationField`, on
+  `DurationFields`), in the tab and in "Neuer Helfer" alike; no "hh:mm:ss" to type. They write the text the
+  backend takes (`HH:MM:SS`, 90 minutes become `01:30:00`, `joinDuration`); a text of the same length stays as it
+  is, so opening never changes it. A part that is no whole number is written as typed and the check refuses it
+  (`helperSettings.problems.duration`, the fields framed red), as it does more than 99 hours, which the backend
+  (`DURATION_PATTERN`) does not take. Test: `TimerDurationField.spec.ts`; click case 145.
 - `input_text` max length is capped at HA's own limit.
 - Unsaved settings are kept per entry in `draftsStore` (`keepHelper`), so they survive switching tabs
   and entries. The tab reloads HA's settings on entity change and puts the kept draft on top; when HA's
-  settings differ from the draft's `base`, the footer says so (`save.remoteChanged`).
+  settings differ from the draft's `base`, the footer says so (`save.remoteChanged`). What is edited
+  while a save runs stays unsaved on top of the saved settings (`sendHelper`, `sendTemplate`,
+  `sendEdit` of a group; 0.17.1, [flow-editor.md](flow-editor.md#drafts-and-saving)).
 - Pitfall: the settings tab (helper, group, template) is the same component for every entry. A save that answers
   after another entry was opened only drops the saved entry's draft and shows its toast; it never writes
   into the open view (that would show the old entry's settings under the new title, and the next save
   would send them to the wrong entry). The same for a load that fails late.
-- **Pitfall: back to a helper while it saves** (0.16.3). The user saves, goes to another entry and back
-  while the save runs: the tab's load can be asked before the save ends and answer HA's settings from
-  before it, after the save. Shown, the next save writes them over the saved ones. Every settings tab
-  (helper, group; template since 0.17.0) and the scene editor load and save through
-  `frontend/src/stores/loadOrderStore.ts`: an answer asked before a save of the same entry ended asks
-  again (twice at most). HA itself answers the saved settings right away (measured 11.12., 0 old answers
+- **Pitfall: back to a helper while it saves** (0.16.3, 0.17.1). The user saves, goes to another tab or
+  entry and back while the save runs: a load asked before the save ends answers HA's settings from before
+  it. Shown, the form says "unsaved" for what is saved, "Verwerfen" shows the old value, and the next
+  save writes it over the saved one. Every settings tab (helper, group; template since 0.17.0), the scene
+  editor and the tiles of a blueprint flow (`BlueprintValuesView`, 0.17.1) load and save through
+  `frontend/src/stores/loadOrderStore.ts`: a load waits for the save that runs (the loading text stands
+  until then), and asks again when a save ended since it asked (three times at most). Before 0.17.1 only
+  an answer that came after the end of the save was asked again, not one that came during it
+  (counter-review Session 123, findings 2 and 4). The waiting ends by itself: every request gives up
+  after a minute (`GIVE_UP_REQUEST_MS`), and a save that failed counts as ended. Click case 117. HA itself answers the saved settings right away (measured 11.12., 0 old answers
   in about 7,000 reads), so a load asked after the save is fine.
 - **Save guard** (0.17.0, like the flow editor's): every settings tab (helper, group, template) sends what
   it shows as HA's settings along as `base`. When HA's differ, the backend saves nothing and answers
@@ -110,6 +126,12 @@ dialogs HA's own UI uses ("config flows", REST below `/api/config/config_entries
 | The kinds HomeAce Studio knows | `backend/src/helpers/groups/group-kinds.ts` |
 | Request shapes | `backend/src/helpers/dto/group.dto.ts` |
 | The dialogs in the demo | `backend/src/demo/fake-ha/groups.ts` |
+| The device classes of a group's members, for blueprint filters (0.17.3) | `backend/src/groups/group-classes.ts` |
+
+**A group in a blueprint (0.17.3).** While filling in a blueprint a group without a device class of its
+own counts as what all its members are: a group of motion sensors fits "Bewegungsmelder"
+([blueprints.md](blueprints.md), "Groups fit by their members"). The members are the list HA shows at
+the group (attribute `entity_id`), not HA's settings dialog, so nothing is asked of HA per group.
 
 **HA's dialogs.** Create: `POST flow {handler: "group"}` answers a menu of kinds, `POST flow/{flow_id}
 {next_step_id: kind}` the form, `POST flow/{flow_id}` with the fields `create_entry` with `result.entry_id`.
@@ -176,9 +198,11 @@ gets the group's settings tab, "Kopieren" and "Löschen" (`entryActions.ts`).
 | Requests (`/api/helpers/groups…`, `/api/helpers/:id/group`) | `frontend/src/services/groupHelpersService.ts` |
 | Members: drop area, rows with arrows, "wieder anzeigen?", missing members | `frontend/src/components/helpers/groups/GroupMembers.vue` |
 | "+ Mitglied" (search over every folder and area, only fitting domains) | `frontend/src/components/common/EntityPickButton.vue` (shared with the formula window, 0.17 #7) |
-| Fields of a kind ("Mitglieder verstecken", "Alle Entitäten", "Typ", "Nicht-numerisch ignorieren") | `frontend/src/components/helpers/groups/GroupFields.vue` |
+| Fields of a kind ("Mitglieder verstecken", "Alle Entitäten", "Typ", "Nicht-numerisch ignorieren"; `part` = one of the two sections) | `frontend/src/components/helpers/groups/GroupFields.vue` |
 | "Art der Gruppe" of a new group | `frontend/src/components/helpers/groups/GroupKindField.vue` |
-| Settings tab of a group helper, the refused circle, the copy's note | `frontend/src/components/helpers/groups/GroupSettingsView.vue` |
+| "Art der Gruppe" of an open group (the kind card) | `frontend/src/components/helpers/groups/GroupKindCard.vue` |
+| The note of a group made from ticked entities ("Nicht übernommen: …") | `frontend/src/composables/groups/useNewGroupLeftOut.ts` |
+| Settings tab of a group helper, the refused circle, the copy's note (a save reads the entity list again, for blueprint filters: `groupDraftsStore.sendEdit`) | `frontend/src/components/helpers/groups/GroupSettingsView.vue` |
 | The draft in the detail column, and its row in the list | `frontend/src/components/helpers/groups/NewGroupView.vue`, `GroupDraftRow.vue` |
 | Dropping an entity on the members (sign, flash) | `frontend/src/composables/groups/useGroupMemberDrop.ts` |
 | Pre-filter: the group open next to the list, pale rows that cannot join, the sign "Mitglied", left out in "Entitäten" with a switch under the tabs | `frontend/src/composables/groups/useOpenGroup.ts` (`misfitsChoice`, `setHidingMisfits`), `frontend/src/composables/studio/useStudioData.ts` (`groupMisfitCount`, `isHidingGroupMisfits`), `EntryListHead.vue`, `EntityListRow.vue` |
@@ -219,8 +243,9 @@ Gruppe" does the same in `NewHelperDialog` with "+ Mitglied" only (a dialog cove
   members are visible again afterwards (what the user hid stays hidden).
 - "Entity-ID ändern" counts the places in flows and in groups apart; group helpers are rewritten like flows.
 
-**Dragging.** The members' area lights like a flow's drop areas (dashed, solid under the pointer, a sign
-"Loslassen: …"); an entity that cannot join greys the area and the sign says why. The drag data comes from the
+**Dragging.** The members' area lights like a flow's drop areas (dashed, solid under the pointer); the sign
+"Loslassen: …" shows only while the pointer is over it, with the card's words and colour; an entity that cannot
+join greys the area and the sign says why. The drag data comes from the
 entity and entry rows (`usePlainEntityDrag`); the list's click and menu stay as they are.
 
 **A member opens its details (owner, 05.12., 0.16.0).** Next to the list (a group's "Einstellungen" and the
@@ -415,7 +440,8 @@ whether the switch shows again (HA unhides it only when it hid it itself, `hidde
    `buildHelperPayload`, `helperSettingsOf` and `buildUpdatePayload`. Add tests.
 2. Frontend: add it to `HELPER_TYPES`, `HELPER_TYPE_ICON` and `DEFAULT_HELPER_SETTINGS`
    (`constants/helpers.ts`), add it to `DELETABLE_HELPER_DOMAINS` (`constants/entries.ts`), add fields in
-   `HelperSettingsFields.vue` (each with its `section`, a heading under `helperSettings.sections`) and checks
+   `constants/helperFields.ts` (each with its `section`, a heading under `helperSettings.sections`; a duration
+   is `kind: "duration"`, never a text) and checks
    in `helperSettings.ts`, and add texts under `helper.*` / `helperSettings.*` in all five locales.
 3. Backend `HELPER_DOMAINS` (`entries/entries.constants.ts`) so it lists as a helper and its state
    changes reach the live updates, and `CHECKED_HELPER_DOMAINS` (`checkup/checkup-analysis.ts`) if unused

@@ -88,7 +88,7 @@ function moveByKeyboard(event: KeyboardEvent): void {
 .pane-splitter {
   position: relative;
   width: 0;
-  z-index: 20;
+  z-index: var(--layer-20);
   touch-action: none;
 }
 

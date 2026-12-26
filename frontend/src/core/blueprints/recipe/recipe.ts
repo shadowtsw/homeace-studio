@@ -10,18 +10,13 @@ import {
   type FieldKind,
   type Selector,
 } from "../import/blueprintFormat";
-import { ENTITY_ID, ENTITY_ID_IN_QUOTES, SHARED_ENTITIES } from "../../entityId";
+import { ENTITY_ID, ENTITY_ID_IN_QUOTES, SHARED_ENTITIES, THING_KEYS } from "../../entityId";
 import { entityIdsAsValue } from "../form/entityValues";
 import { addBridges, bridgesIn, isJinjaName, useVariableForEntity } from "../import/formulas";
 import { readBlueprint } from "../import/readBlueprint";
-import { fieldOf, THING_SELECTORS } from "../import/selectors";
+import { fieldOf, TARGET_KEYS, THING_SELECTORS, withoutEmptyValues } from "../import/selectors";
 import { substitute, type SubstituteResult } from "../form/substitute";
-import {
-  hiddenInputs,
-  visibilityInputs,
-  withoutEmptyValues,
-  type Visible,
-} from "../import/visibility";
+import { hiddenInputs, visibilityInputs, type Visible } from "../import/visibility";
 import {
   copyTree,
   hasOwn,
@@ -265,23 +260,23 @@ export function fillRecipe({
  * default and never asks for them. Empty values count as not given, as HomeAce stores them.
  */
 export function hiddenIngredients({
-  recipe,
+  recipe: { ingredients, sections },
   values,
 }: {
   recipe: Recipe;
   values: Raw;
 }): Set<string> {
   const inputs = visibilityInputs({
-    inputs: recipe.ingredients.map((item) => ({
+    inputs: ingredients.map((item) => ({
       key: item.key,
       section: item.section,
       hasDefault: item.role === INGREDIENT_ROLE.optional,
       ...(item.role === INGREDIENT_ROLE.optional ? { default: item.default } : {}),
       ...(item.visible !== undefined ? { visible: item.visible } : {}),
     })),
-    sections: recipe.sections,
+    sections,
   });
-  return hiddenInputs({ inputs, values: withoutEmptyValues(values) });
+  return hiddenInputs({ inputs, values: withoutEmptyValues({ values, inputs: ingredients }) });
 }
 
 // ---- Making and dropping ingredients (scene B, scene E) -----------------------------------------
@@ -480,12 +475,6 @@ export type ThingFound = {
 
 /** A domain or integration as HA writes it (`light`, `binary_sensor`, `mobile_app`). */
 const DOMAIN = /^[a-z0-9_]+$/;
-/** Keys whose value names one thing of the home. */
-const THING_KEYS: Record<string, ThingFound["kind"]> = {
-  entity_id: "entity",
-  device_id: "device",
-  area_id: "area",
-};
 /** An entity registry ID (32 hex): device blocks may name their entity this way. */
 export const REGISTRY_ID = /^[0-9a-f]{32}$/;
 
@@ -584,7 +573,7 @@ export function thingsIn(flow: Raw): ThingFound[] {
       add("entity", value, path);
       return false;
     }
-    const kind = THING_KEYS[key];
+    const kind = THING_KEYS.get(key);
     if (!kind || !isThingValue(value, kind)) return;
     add(kind, value, path);
     if (kind === "device") addDeviceFilter(found.get(`device:${JSON.stringify(value)}`), path);
@@ -637,7 +626,7 @@ function isThingValue(value: unknown, kind: ThingFound["kind"]): boolean {
 }
 
 function hasThing(target: Raw): boolean {
-  return ["entity_id", "device_id", "area_id", "floor_id", "label_id"].some((key) => {
+  return TARGET_KEYS.some((key) => {
     const value = own(target, key);
     return value !== undefined && !isTemplate(value) && value !== "all";
   });
@@ -702,8 +691,8 @@ export function selectorForThing(thing: ThingFound, deviceClass?: string | null)
  * Makes every thing of the flow a required ingredient (scene B: a device is an ingredient, unless
  * its block names an entity; by registry ID both stay fixed (`isPinnedDeviceBlock`), by entity ID
  * the device stays fixed and the entity is the ingredient (`isDeviceBesideEntityBlock`)). `nameOf`
- * gives the shown name (the frontend knows the entity's name); keys follow
- * from it. Answers the recipe and the values the automation had, by key, for its round trip.
+ * gives the shown name; keys follow from it, never a word Jinja keeps (`filter_2`, review 16.12.,
+ * 14). Answers the recipe and the values the automation had, by key, for its round trip.
  */
 export function withThingsAsIngredients({
   recipe,
@@ -720,10 +709,10 @@ export function withThingsAsIngredients({
 
   for (const thing of thingsIn(recipe.flow)) {
     const name = nameOf(thing);
-    const key = keyFromName(
-      name,
-      current.ingredients.map((ingredient) => ingredient.key),
-    );
+    const taken = current.ingredients.map((ingredient) => ingredient.key);
+    let key = keyFromName(name, taken);
+    if (thing.formulaPaths.length > 0 && !isJinjaName(key))
+      key = keyFromName(name, [...taken, key]);
     const single = typeof thing.value === "string" ? thing.value : null;
     const change = makeIngredient(current, {
       key,

@@ -102,14 +102,13 @@ import { computed, ref } from "vue";
 
 import { useTimelineLabels, type ShownPiece } from "@/composables/timeline/useTimelineLabels";
 import { useTimelinePointer } from "@/composables/timeline/useTimelinePointer";
-
 import type {
   TimelineDropLook,
   TimelineItem,
   TimelinePoint,
   TimelineRow,
   TimelineSign,
-} from "./timelineTypes";
+} from "@/types/timeline";
 
 /**
  * The time line with anchors (new pattern, 0.17.0; docs/ui/layout.md → Consistency): rows with the
@@ -215,7 +214,7 @@ defineExpose({ focusItem });
   position: relative;
   height: 16px;
   color: var(--faint);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-variant-numeric: tabular-nums;
 }
 
@@ -235,7 +234,7 @@ defineExpose({ focusItem });
 
 .timeline__day {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 700;
 }
 
@@ -246,7 +245,7 @@ defineExpose({ focusItem });
 .timeline__track {
   position: relative;
   height: var(--timeline-row-height, 40px);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   outline: 2px solid transparent;
   outline-offset: 1px;
   background-color: var(--surface-2);
@@ -261,25 +260,25 @@ defineExpose({ focusItem });
   transition: opacity 0.12s;
 }
 
-/* Dragging lights the rows like every drop area: fitting ones dashed, the one under the pointer
-   solid, the others step back; grey when it cannot be let go */
-.timeline--dragging .timeline__track {
+.timeline--dragging .timeline__row:not(.timeline__row--fit, .timeline__row--under) .timeline__track {
   opacity: 0.45;
 }
 
 .timeline--dragging .timeline__row--fit .timeline__track {
-  opacity: 1;
-  outline: 1.5px dashed var(--accent);
+  outline: 1px dashed color-mix(in srgb, var(--accent) var(--drop-fit-share), transparent);
 }
 
 .timeline--dragging .timeline__row--under .timeline__track {
-  opacity: 1;
   outline: 2px solid var(--accent);
+  background-color: color-mix(in srgb, var(--accent) var(--drop-here-tint), var(--surface-2));
+  box-shadow: var(--drop-here-shadow);
 }
 
 .timeline--refused .timeline__row--fit .timeline__track,
 .timeline--refused .timeline__row--under .timeline__track {
   outline-color: var(--faint);
+  background-color: var(--surface-2);
+  box-shadow: none;
 }
 
 .timeline__item {
@@ -295,7 +294,7 @@ defineExpose({ focusItem });
   border-radius: 6px;
   background: var(--tone-soft);
   color: var(--fg);
-  font: 600 11.5px/1 var(--font-body);
+  font: 600 var(--font-size-11-5)/1 var(--font-body);
   white-space: nowrap;
   cursor: grab;
   touch-action: none;
@@ -319,7 +318,6 @@ defineExpose({ focusItem });
 
 /* The chosen item: full accent, its text in --on-accent (owner 10.12., dummy v81) */
 .timeline__item--chosen {
-  z-index: 2;
   border-color: var(--accent);
   background: var(--accent);
   box-shadow: 0 0 0 2px var(--accent-soft);
@@ -371,41 +369,6 @@ defineExpose({ focusItem });
   pointer-events: none;
 }
 
-/* The anchors: small grips on the edge, half outside; shown on hover, focus and when chosen */
-.timeline__anchor {
-  position: absolute;
-  top: 50%;
-  z-index: 3;
-  width: 8px;
-  height: 22px;
-  margin-top: -11px;
-  border: 2px solid var(--accent);
-  border-radius: 4px;
-  background: var(--surface);
-  cursor: ew-resize;
-  opacity: 0;
-  touch-action: none;
-}
-
-.timeline__anchor--start {
-  left: -5px;
-}
-
-.timeline__anchor--end {
-  right: -5px;
-}
-
-.timeline__item:hover .timeline__anchor,
-.timeline__item:focus-visible .timeline__anchor,
-.timeline__item--chosen .timeline__anchor {
-  opacity: 1;
-}
-
-.timeline__item--group .timeline__anchor,
-.timeline__item--twin .timeline__anchor {
-  display: none;
-}
-
 /* Now: red with a small triangle at each end (owner 10.12.) */
 .timeline__now {
   position: absolute;
@@ -450,7 +413,7 @@ defineExpose({ focusItem });
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 1000;
+  z-index: var(--layer-1000);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -460,7 +423,7 @@ defineExpose({ focusItem });
   border-radius: 999px;
   background: var(--surface);
   box-shadow: var(--shadow);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
   white-space: nowrap;
   pointer-events: none;
@@ -477,3 +440,4 @@ defineExpose({ focusItem });
   font-weight: 500;
 }
 </style>
+<style scoped src="./anchorTimelineGrips.css"></style>

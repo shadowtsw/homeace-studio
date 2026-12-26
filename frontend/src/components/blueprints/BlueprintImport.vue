@@ -144,23 +144,12 @@
                 :folder="reservedFolder"
                 :author="checked.recipe.author"
               />
-              <p
-                v-if="importStore.preview?.exists || isNamedLikeOwn"
-                class="blueprint-import__note blueprint-import__note--info"
-                data-import-exists
-              >
-                <span class="mdi mdi-sync" />
-                <span>
-                  <b>{{ t("blueprints.import.existsTitle") }}</b>
-                  <template v-if="importStore.preview?.exists">{{
-                    t("blueprints.import.existsText")
-                  }}</template>
-                  <span v-if="isNamedLikeOwn" data-import-own-same-name>
-                    {{ t("blueprints.import.ownSameName") }}
-                  </span>
-                </span>
-              </p>
+              <ImportExistsNote
+                :exists="importStore.preview?.exists === true"
+                :recipe="checked.recipe"
+              />
               <ImportSourceNote :raw="importStore.sourceRaw" />
+              <ImportCutNote :cut="checked.text.cut" />
               <NewerHaNote :min-version="checked.recipe.minVersion" where="import" />
             </template>
 
@@ -201,7 +190,7 @@
     <footer v-if="isPreview" class="blueprint-import__footer">
       <template v-if="importStore.preview?.exists">
         <span class="blueprint-import__grow" />
-        <button class="btn" type="button" data-import-replace @click="isConfirmingReplace = true">
+        <button class="btn" type="button" data-import-replace @click="askReplace">
           {{ t("blueprints.import.replaceAsk") }}
         </button>
         <button
@@ -233,37 +222,12 @@
       </template>
     </footer>
 
-    <ConfirmDialog
+    <ImportReplaceDialog
       v-if="isConfirmingReplace"
-      :title="t('blueprints.import.replaceTitle')"
-      :text="replaceText"
-      :confirm-label="t('blueprints.import.replace')"
       :is-busy="importStore.isSaving"
       @cancel="isConfirmingReplace = false"
       @confirm="save('replace')"
-    >
-      <!-- Where each came from, older left and new right; marked when they differ or one is unknown -->
-      <div
-        class="blueprint-import__origin"
-        :class="{ 'blueprint-import__origin--differs': origin.note }"
-        data-import-origin
-      >
-        <div>
-          <span>{{ t("blueprints.import.origin.before") }}</span>
-          <b>{{ origin.before }}</b>
-        </div>
-        <div>
-          <span>{{ t("blueprints.import.origin.after") }}</span>
-          <b>{{ origin.after }}</b>
-        </div>
-        <p v-if="origin.note" data-import-origin-note>
-          <span class="mdi mdi-alert-outline" />{{ origin.note }}
-        </p>
-      </div>
-      <ul v-if="broughtLooks.length > 0" class="blueprint-import__brought" data-import-new-looks>
-        <li v-for="(line, index) in broughtLooks" :key="index">{{ line }}</li>
-      </ul>
-    </ConfirmDialog>
+    />
   </section>
 </template>
 
@@ -272,7 +236,6 @@ import { computed, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { GateProblem } from "@/core/blueprints/import/blueprintFormat";
-import { newLooks } from "@/core/blueprints/import/haveALook";
 import { INGREDIENT_ROLE } from "@/core/blueprints/recipe/recipe";
 import { useBlueprintImportStore, type ImportSaveMode } from "@/stores/blueprintImportStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
@@ -280,13 +243,14 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { useLookText } from "@/composables/blueprints/useLookText";
 import { useFileDragNearby } from "@/composables/dragDrop/useFileDragNearby";
-import { hasOwnNamed, sourceHost } from "@/utils/blueprints/blueprintList";
 import { refusalText } from "@/utils/blueprints/gateProblemText";
 
 import CardColumns from "@/components/common/CardColumns.vue";
-import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 
 import BlueprintImportHelp from "./import/BlueprintImportHelp.vue";
+import ImportCutNote from "./import/ImportCutNote.vue";
+import ImportExistsNote from "./import/ImportExistsNote.vue";
+import ImportReplaceDialog from "./import/ImportReplaceDialog.vue";
 import ImportReservedNote from "./import/ImportReservedNote.vue";
 import ImportSourceNote from "./import/ImportSourceNote.vue";
 import NewerHaNote from "./import/NewerHaNote.vue";
@@ -316,12 +280,6 @@ const isPreview = computed(() => importStore.stage === "preview");
 const checked = computed(() => importStore.preview);
 /** The author names Home Assistant's folder or the one of own blueprints; it goes to "imported". */
 const reservedFolder = computed(() => importStore.preview?.reservedFolder ?? null);
-
-/** Named like an own blueprint: it goes to "Importiert" next to it, the own one is never replaced. */
-const isNamedLikeOwn = computed(() => {
-  const preview = importStore.preview;
-  return preview?.isOk === true && hasOwnNamed(blueprints.rows, preview.recipe);
-});
 
 watch(isPreview, () => (isConfirmingReplace.value = false));
 
@@ -358,47 +316,11 @@ const looks = computed(() =>
   checked.value?.isOk ? checked.value.looks.map((look) => lookText(look)) : [],
 );
 
-/**
- * "Ersetzen" (A5-2): name and author only claim to be the same blueprint, so the dialog shows where
- * each came from (older left, new right) and what the new version brings.
- */
-const origin = computed(() => {
-  const before = sourceHost(importStore.preview?.existingSourceUrl ?? "");
-  const after = sourceHost(importStore.sourceUrl ?? "");
-  const isMissing = !before || !after;
-  return {
-    before: before || t("blueprints.import.origin.unknown"),
-    after: after || t("blueprints.import.fromText"),
-    note: isMissing
-      ? t("blueprints.import.origin.missing")
-      : before.toLowerCase() === after.toLowerCase()
-        ? ""
-        : t("blueprints.import.origin.differs"),
-  };
-});
-
-const broughtLooks = computed(() => {
-  const preview = importStore.preview;
-  if (!preview?.isOk) return [];
-  return newLooks(preview.looks, preview.existingLooks ?? []).map((look) =>
-    t("blueprints.import.lookNew", { look: lookText(look) }),
-  );
-});
-
-const existingUsers = computed(() => {
-  const preview = importStore.preview;
-  if (!preview?.isOk || !preview.existingPath) return 0;
-  const row = blueprints.rows.find(
-    (item) => item.domain === preview.recipe.domain && item.path === preview.existingPath,
-  );
-  return row?.users.length ?? 0;
-});
-
-const replaceText = computed(() =>
-  existingUsers.value > 0
-    ? t("blueprints.import.replaceText", { count: existingUsers.value }, existingUsers.value)
-    : t("blueprints.import.replaceTextUnused"),
-);
+/** "Bisherige ersetzen …": the dialog asks HA about the automations on it first (Fund 82). */
+function askReplace(): void {
+  isConfirmingReplace.value = true;
+  void importStore.planReplace();
+}
 
 /** A file anywhere over the window: the card lights up already (like every drop area). */
 const isFileNear = useFileDragNearby();
@@ -481,7 +403,7 @@ function leave(): void {
 
 .blueprint-import__kicker {
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -489,7 +411,7 @@ function leave(): void {
 
 .blueprint-import__head h1 {
   margin: 1px 0 0;
-  font: 700 26px/1.15 var(--font-display);
+  font: 700 var(--font-size-26)/1.15 var(--font-display);
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
@@ -522,8 +444,8 @@ function leave(): void {
   background: var(--surface);
 }
 
-/* A file over the window: the card lights up dashed; over the card itself it turns solid, like every
-   drop area of the app (outline, so nothing moves) */
+/* A file over the window: the card lights up finely dashed; over the card itself it gets frame, tint and
+   shadow, like every drop area of the app (outline, so nothing moves; styles/dropTarget.css) */
 @container blueprint-import (min-width: 1100px) {
   .blueprint-import__card {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -533,36 +455,36 @@ function leave(): void {
 }
 
 .blueprint-import__card--ready {
-  outline: 2px dashed var(--accent);
+  outline: 1px dashed color-mix(in srgb, var(--accent) var(--drop-fit-share), transparent);
   outline-offset: -1px;
-  background: color-mix(in srgb, var(--accent-soft) 50%, var(--surface));
 }
 
 .blueprint-import__card--drop {
   outline: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) var(--drop-here-tint), var(--surface));
+  box-shadow: var(--drop-here-shadow);
   outline-offset: -1px;
-  background: var(--accent-soft);
 }
 
 .blueprint-import__hint,
 .blueprint-import__shield {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .blueprint-import__shield {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .blueprint-import__box {
   min-height: 140px;
   resize: vertical;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .blueprint-import__sign {
@@ -588,14 +510,14 @@ function leave(): void {
   margin: 0;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--fg);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.45;
 }
 
-.blueprint-import__note .mdi {
+.blueprint-import__note :deep(.mdi) {
   color: var(--muted);
 }
 
@@ -625,7 +547,7 @@ function leave(): void {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
 .blueprint-import__does dt {
@@ -656,60 +578,6 @@ function leave(): void {
 
 .blueprint-import__grow {
   flex: 1;
-}
-
-/* Replace dialog: the two origins side by side, older left (stacked on narrow screens, older on top) */
-.blueprint-import__origin {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 6px 12px;
-  margin-top: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  font-size: 13px;
-}
-
-.blueprint-import__origin > div {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.blueprint-import__origin span {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.blueprint-import__origin b {
-  overflow-wrap: anywhere;
-}
-
-.blueprint-import__origin p {
-  display: flex;
-  grid-column: 1 / -1;
-  gap: 6px;
-  margin: 2px 0 0;
-}
-
-.blueprint-import__origin--differs {
-  border-color: var(--warn);
-}
-
-.blueprint-import__origin--differs .mdi {
-  color: var(--warn);
-}
-
-.blueprint-import__brought {
-  margin: 10px 0 0;
-  padding-left: 18px;
-  font-size: 13px;
-}
-
-@media (max-width: 480px) {
-  .blueprint-import__origin {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (max-width: 820px) {

@@ -49,6 +49,249 @@ export const RELEASES_URL = "https://github.com/shadowtsw/homeace-studio/release
  */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    version: "0.17.3",
+    items: [
+      {
+        icon: "mdi-history",
+        title: {
+          de: "Versionen bleiben beisammen",
+          en: "Versions stay together",
+          fr: "Les versions restent ensemble",
+          es: "Las versiones siguen juntas",
+          ru: "Версии остаются вместе",
+        },
+        text: {
+          de: "Wechselst du zwischen der Preview und der normalen App, stehen ältere Fassungen deiner eigenen Blueprint nicht mehr als eigene Blueprints in der Liste, sondern bei ihr unter „Versionen“. Kennt die App die Zeit einer Version nicht, steht dort „Zeit unbekannt“.",
+          en: "If you switch between the Preview and the normal app, older versions of your own blueprint no longer show as blueprints of their own in the list, but with it under “Versions”. If the app does not know when a version was made, it says “Time unknown”.",
+          fr: "Si vous passez de l'aperçu à l'application normale ou inversement, les anciennes versions de votre propre blueprint n'apparaissent plus comme des blueprints à part dans la liste, mais avec lui sous « Versions ». Si l'application ne connaît pas l'heure d'une version, « Heure inconnue » s'affiche.",
+          es: "Si cambias entre la vista previa y la aplicación normal, las versiones anteriores de tu propio blueprint ya no aparecen como blueprints aparte en la lista, sino con él en «Versiones». Si la aplicación no conoce la hora de una versión, se muestra «Hora desconocida».",
+          ru: "Если вы переключаетесь между превью и обычным приложением, прежние версии вашего собственного проекта больше не стоят в списке отдельными проектами, а находятся при нём в разделе «Версии». Если приложению неизвестно время версии, там написано «Время неизвестно».",
+        },
+        show: "blueprints",
+      },
+      {
+        icon: "mdi-map-marker-path",
+        title: {
+          de: "Durchläufe zeigen die richtigen Bausteine",
+          en: "Runs mark the right blocks",
+          fr: "Les exécutions marquent les bons blocs",
+          es: "Las ejecuciones marcan los bloques correctos",
+          ru: "Запуски отмечают нужные блоки",
+        },
+        text: {
+          de: "„Im Ablauf zeigen“ markiert jetzt auch bei Automationen aus einer Blueprint, welche Bausteine ein Durchlauf erreicht hat. Lief er auf einer älteren Fassung, markiert er keine Bausteine von heute und sagt, warum.",
+          en: "“Show on the flow” now also marks the blocks a run reached in automations made from a blueprint. If the run was made on an older version, it marks none of today's blocks and says why.",
+          fr: "« Afficher sur le déroulement » marque maintenant aussi, dans les automatisations créées à partir d'un blueprint, les blocs atteints par une exécution. Si elle a eu lieu sur une ancienne version, elle ne marque aucun bloc actuel et indique pourquoi.",
+          es: "«Mostrar en el flujo» ahora también marca, en las automatizaciones creadas a partir de un blueprint, los bloques a los que llegó una ejecución. Si se hizo con una versión anterior, no marca ningún bloque actual y dice por qué.",
+          ru: "«Показать в логике» теперь и в автоматизациях из проекта отмечает, до каких блоков дошёл запуск. Если запуск был на прежней версии, он не отмечает сегодняшние блоки и объясняет почему.",
+        },
+      },
+      {
+        icon: "mdi-tag-text-outline",
+        title: {
+          de: "Gleiche Namen, klar unterschieden",
+          en: "Same names, easy to tell apart",
+          fr: "Mêmes noms, faciles à distinguer",
+          es: "Mismos nombres, fáciles de distinguir",
+          ru: "Одинаковые имена легко различить",
+        },
+        text: {
+          de: "Tragen zwei Entitäten denselben Namen, steht ihre Entity-ID daneben: in Listen, Auswahl-Fenstern, im Ablauf und auf den Kacheln einer Blueprint.",
+          en: "When two entities share a name, their entity ID shows beside it: in lists, pickers, the flow and on the tiles of a blueprint.",
+          fr: "Quand deux entités portent le même nom, leur ID d'entité s'affiche à côté : dans les listes, les fenêtres de sélection, le déroulement et sur les tuiles d'un blueprint.",
+          es: "Cuando dos entidades tienen el mismo nombre, su ID de entidad aparece al lado: en las listas, las ventanas de selección, el flujo y en las fichas de un blueprint.",
+          ru: "Если у двух объектов одинаковое имя, рядом стоит их ID объекта: в списках, окнах выбора, в логике и на плитках проекта.",
+        },
+        show: "entities",
+      },
+      {
+        icon: "mdi-identifier",
+        title: {
+          de: "Auslöser-IDs gehen mit",
+          en: "Trigger IDs follow along",
+          fr: "Les ID de déclencheur suivent",
+          es: "Los ID de desencadenante acompañan",
+          ru: "ID триггера идёт следом",
+        },
+        text: {
+          de: "Änderst du den Wert eines Auslösers, folgt die vorgeschlagene ID, und jede Bedingung „Ausgelöst durch“ zieht mit. Bleibt eine ID stehen, steht daneben, warum.",
+          en: "If you change a trigger's value, the suggested ID follows, and every “Triggered by” condition goes along. If an ID stays as it is, it says why.",
+          fr: "Si vous changez la valeur d'un déclencheur, l'ID proposé suit, et chaque condition « Déclenché par » suit aussi. Si un ID reste tel quel, la raison est indiquée à côté.",
+          es: "Si cambias el valor de un desencadenante, el ID propuesto lo sigue, y cada condición «Desencadenado por» lo sigue también. Si un ID se queda como está, se indica por qué.",
+          ru: "Если вы меняете значение триггера, предложенный ID следует за ним, и каждое условие «Сработал триггер» обновляется вместе с ним. Если ID остаётся прежним, рядом написано почему.",
+        },
+      },
+      {
+        icon: "mdi-run-fast",
+        title: {
+          de: "Laufende Durchläufe vorher sehen",
+          en: "See running automations first",
+          fr: "Voir d'abord ce qui est en cours",
+          es: "Ver primero lo que está en marcha",
+          ru: "Сначала видно, что выполняется",
+        },
+        text: {
+          de: "Würde Speichern, Umbenennen, Ersetzen oder Zurückholen einen laufenden Durchlauf abbrechen, steht „Läuft gerade“ schon vor dem Klick da.",
+          en: "If saving, renaming, replacing or bringing back would end a run, “Running right now” shows before you click.",
+          fr: "Si enregistrer, renommer, remplacer ou restaurer devait interrompre une exécution, « En cours » s'affiche avant le clic.",
+          es: "Si guardar, renombrar, reemplazar o recuperar fuera a interrumpir una ejecución, «En marcha» aparece antes del clic.",
+          ru: "Если сохранение, переименование, замена или восстановление прервёт запуск, «Сейчас выполняется» видно ещё до нажатия.",
+        },
+      },
+    ],
+    more: 17,
+  },
+  {
+    version: "0.17.2",
+    items: [
+      {
+        icon: "mdi-clipboard-alert-outline",
+        title: {
+          de: "Unfertige Schritte fallen sofort auf",
+          en: "Unfinished steps show right away",
+          fr: "Les étapes inachevées se voient tout de suite",
+          es: "Los pasos sin terminar se ven enseguida",
+          ru: "Незаконченные шаги видны сразу",
+        },
+        text: {
+          de: "Fehlt im Ablauf deiner eigenen Blueprint noch etwas, steht es neben „In HA speichern“, und gespeichert wird erst, wenn alles ausgefüllt ist. Auch „Template“ lässt sich dort jetzt ausfüllen.",
+          en: "If something is still missing in the flow of your own blueprint, it says so next to “Save to HA”, and it is saved only when everything is filled in. “Template” can now be filled in there, too.",
+          fr: "S'il manque encore quelque chose dans le déroulement de votre propre blueprint, c'est indiqué à côté de « Enregistrer dans HA », et l'enregistrement n'est possible que lorsque tout est rempli. « Modèle » peut maintenant y être rempli aussi.",
+          es: "Si aún falta algo en el flujo de tu propio blueprint, se indica junto a «Guardar en HA», y solo se guarda cuando todo está rellenado. Ahora también se puede rellenar «Plantilla» ahí.",
+          ru: "Если в логике вашего собственного проекта чего-то ещё не хватает, это написано рядом с «Сохранить в HA», и сохранить можно, только когда всё заполнено. «Шаблон» там теперь тоже можно заполнить.",
+        },
+        show: "blueprints",
+      },
+      {
+        icon: "mdi-shield-check-outline",
+        title: {
+          de: "Neue Version, und alles läuft weiter",
+          en: "A new version, and everything keeps running",
+          fr: "Nouvelle version, et tout continue de fonctionner",
+          es: "Nueva versión, y todo sigue funcionando",
+          ru: "Новая версия, и всё продолжает работать",
+        },
+        text: {
+          de: "Würde Home Assistant eine Automation mit der neuen Version deiner Blueprint nicht laden, bleibt sie auf ihrer bisherigen, und du siehst den Grund. Steht schon eine still, geht sie beim nächsten Speichern mit.",
+          en: "If Home Assistant would not load an automation with the new version of your blueprint, it stays on the version it has, and you see why. One that already stands still goes along with the next save.",
+          fr: "Si Home Assistant ne chargeait pas une automatisation avec la nouvelle version de votre blueprint, elle reste sur sa version actuelle, et vous voyez pourquoi. Une automatisation déjà à l'arrêt suit au prochain enregistrement.",
+          es: "Si Home Assistant no cargara una automatización con la nueva versión de tu blueprint, se queda en la versión que tiene, y ves el motivo. Si alguna ya está parada, pasa a la nueva al guardar la próxima vez.",
+          ru: "Если Home Assistant не загрузил бы автоматизацию с новой версией вашего проекта, она остаётся на прежней, и вы видите причину. Та, что уже стоит, перейдёт при следующем сохранении.",
+        },
+      },
+      {
+        icon: "mdi-play-circle-outline",
+        title: {
+          de: "„Ausführen“ sagt, was los ist",
+          en: "“Run” says what is going on",
+          fr: "« Exécuter » dit ce qui se passe",
+          es: "«Ejecutar» dice lo que pasa",
+          ru: "«Выполнить» говорит, что происходит",
+        },
+        text: {
+          de: "Läuft eine Automation länger, kommt keine Fehlermeldung mehr. Läuft sie schon oder wurde sie nicht gestartet, steht es da.",
+          en: "When an automation takes longer, there is no error message any more. If it is already running or was not started, it says so.",
+          fr: "Quand une automatisation dure plus longtemps, il n'y a plus de message d'erreur. Si elle est déjà en cours ou n'a pas été lancée, c'est indiqué.",
+          es: "Cuando una automatización tarda más, ya no aparece un mensaje de error. Si ya está en marcha o no se inició, se indica.",
+          ru: "Если автоматизация выполняется дольше, сообщения об ошибке больше нет. Если она уже выполняется или не была запущена, об этом написано.",
+        },
+      },
+    ],
+    more: 3,
+  },
+  {
+    version: "0.17.1",
+    items: [
+      {
+        icon: "mdi-content-save-check-outline",
+        title: {
+          de: "Beim Speichern geht nichts mehr verloren",
+          en: "Nothing gets lost while saving",
+          fr: "Plus rien ne se perd pendant l'enregistrement",
+          es: "Ya no se pierde nada al guardar",
+          ru: "При сохранении больше ничего не теряется",
+        },
+        text: {
+          de: "Was du während des Speicherns änderst, bleibt erhalten und wartet auf das nächste „In HA speichern“. Nennt das Ziel einer Blueprint einen Bereich oder ein Gerät, bleibt das stehen, auch wenn du eine Lampe dazunimmst.",
+          en: "What you change while something is being saved stays and waits for the next “Save to HA”. If a blueprint's target names an area or a device, it stays there when you add a light.",
+          fr: "Ce que vous changez pendant un enregistrement est conservé et attend le prochain « Enregistrer dans HA ». Si la cible d'un blueprint nomme une pièce ou un appareil, elle les garde quand vous ajoutez une lampe.",
+          es: "Lo que cambias mientras se guarda se conserva y espera al siguiente «Guardar en HA». Si el objetivo de un blueprint nombra un área o un dispositivo, los mantiene cuando añades una luz.",
+          ru: "То, что вы меняете во время сохранения, остаётся и ждёт следующего «Сохранить в HA». Если цель проекта называет пространство или устройство, они остаются, когда вы добавляете лампу.",
+        },
+      },
+      {
+        icon: "mdi-content-copy",
+        title: {
+          de: "Duplizieren und Löschen direkt am Baustein",
+          en: "Duplicate and delete right at the block",
+          fr: "Dupliquer et supprimer directement sur le bloc",
+          es: "Duplicar y eliminar directamente en el bloque",
+          ru: "Дублировать и удалять прямо у блока",
+        },
+        text: {
+          de: "Im Ablauf stehen beide Knöpfe rechts in der Zeile, sobald du darüberfährst. Und „Rückgängig“ holt einen gelöschten Baustein zurück.",
+          en: "In the flow, both buttons are at the right of the row as soon as you point at it. And “Undo” brings a deleted block back.",
+          fr: "Dans le déroulement, les deux boutons sont à droite de la ligne dès que vous la survolez. Et « Annuler » ramène un bloc supprimé.",
+          es: "En el flujo, los dos botones están a la derecha de la fila en cuanto pasas por encima. Y «Deshacer» recupera un bloque eliminado.",
+          ru: "В логике обе кнопки стоят справа в строке, как только вы наводите на неё указатель. А «Отменить» возвращает удалённый блок.",
+        },
+      },
+      {
+        icon: "mdi-drag-variant",
+        title: {
+          de: "Kacheln durch Ziehen neu belegen",
+          en: "Drag something new onto a tile",
+          fr: "Glisser autre chose sur une tuile",
+          es: "Arrastrar algo nuevo a una tarjeta",
+          ru: "Перетащить на плитку что-то другое",
+        },
+        text: {
+          de: "Auch bei einer Automation, die schon eine Blueprint nutzt, ziehst du ein anderes Gerät, einen Helfer oder eine Szene einfach aus der Liste auf die Kachel.",
+          en: "Also in an automation that already uses a blueprint, you simply drag another device, a helper or a scene from the list onto the tile.",
+          fr: "Aussi dans une automatisation qui utilise déjà un blueprint, glissez simplement un autre appareil, une entrée ou une scène de la liste sur la tuile.",
+          es: "También en una automatización que ya usa un blueprint, arrastra simplemente otro dispositivo, un ayudante o una escena de la lista a la tarjeta.",
+          ru: "И в автоматизации, которая уже использует проект, просто перетащите из списка на плитку другое устройство, вспомогательный элемент или сцену.",
+        },
+      },
+      {
+        icon: "mdi-sort-variant",
+        title: {
+          de: "Das Nächstliegende steht oben",
+          en: "What is closest comes first",
+          fr: "Le plus proche vient en premier",
+          es: "Lo más cercano aparece primero",
+          ru: "Самое близкое стоит первым",
+        },
+        text: {
+          de: "Füllst du eine Blueprint aus, beginnt die Liste mit dem, was deinem Ordner oder Bereich am nächsten ist. Der Rest folgt unter Überschriften, die du zuklappen kannst.",
+          en: "When you fill in a blueprint, the list starts with what is closest to your folder or area. The rest follows under headings that you can fold.",
+          fr: "Quand vous remplissez un blueprint, la liste commence par ce qui est le plus proche de votre dossier ou de votre pièce. Le reste suit sous des titres que vous pouvez replier.",
+          es: "Al rellenar un blueprint, la lista empieza por lo más cercano a tu carpeta o área. El resto sigue bajo títulos que puedes contraer.",
+          ru: "Когда вы заполняете проект, список начинается с того, что ближе всего к вашей папке или пространству. Остальное идёт под заголовками, которые можно свернуть.",
+        },
+      },
+      {
+        icon: "mdi-play-circle-outline",
+        title: {
+          de: "Anleitung mit kurzen Filmen",
+          en: "Guide with short clips",
+          fr: "Guide avec de courts films",
+          es: "Guía con vídeos cortos",
+          ru: "Руководство с короткими видео",
+        },
+        text: {
+          de: "Die Einstellungen führen dich zur Anleitung im Netz: jeder Schritt mit einem kurzen Film.",
+          en: "The settings take you to the guide on the web: every step with a short clip.",
+          fr: "Les paramètres vous mènent au guide en ligne : chaque étape avec un court film.",
+          es: "Los ajustes te llevan a la guía en la web: cada paso con un vídeo corto.",
+          ru: "Из настроек можно перейти к руководству в интернете: каждый шаг с коротким видео.",
+        },
+        show: "settings",
+      },
+    ],
+    more: 8,
+  },
+  {
     version: "0.17.0",
     items: [
       {
@@ -106,18 +349,18 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
       {
         icon: "mdi-function-variant",
         title: {
-          de: "Formeln in Worten und „Je nachdem“",
-          en: "Formulas in words and “Depending on”",
-          fr: "Des formules en mots et « Selon »",
-          es: "Fórmulas con palabras y «Según»",
-          ru: "Формулы словами и «В зависимости от»",
+          de: "Einfache Formeln in Worten und „Je nachdem“",
+          en: "Simple formulas in words and “Depending on”",
+          fr: "Des formules simples en mots et « Selon »",
+          es: "Fórmulas sencillas con palabras y «Según»",
+          ru: "Простые формулы словами и «В зависимости от»",
         },
         text: {
-          de: "Formeln liest du im Ablauf als Worte, samt „Ergebnis jetzt“. Beim Ausfüllen einer Blueprint wählt „Je nachdem“ einen Wert nach Bedingungen.",
-          en: "Formulas read as words in the flow, with “Result now”. When you fill in a blueprint, “Depending on” picks a value by conditions.",
-          fr: "Les formules se lisent en mots dans le déroulement, avec « Résultat maintenant ». En remplissant un blueprint, « Selon » choisit une valeur d'après des conditions.",
-          es: "Las fórmulas se leen con palabras en el flujo, con «Resultado ahora». Al rellenar un blueprint, «Según» elige un valor por condiciones.",
-          ru: "Формулы в логике читаются словами, с «Результат сейчас». При заполнении проекта «В зависимости от» выбирает значение по условиям.",
+          de: "Einfache Formeln liest du im Ablauf als Worte, jede Formel änderst du in einem Fenster mit „Ergebnis jetzt“. Beim Ausfüllen einer Blueprint wählt „Je nachdem“ einen Wert nach Bedingungen.",
+          en: "Simple formulas read as words in the flow, and every formula is edited in one window with “Result now”. When you fill in a blueprint, “Depending on” picks a value by conditions.",
+          fr: "Les formules simples se lisent en mots dans le déroulement, et chaque formule se modifie dans une fenêtre avec « Résultat actuel ». En remplissant un blueprint, « Selon » choisit une valeur d'après des conditions.",
+          es: "Las fórmulas sencillas se leen con palabras en el flujo, y cada fórmula se edita en una ventana con «Resultado ahora». Al rellenar un blueprint, «Según» elige un valor por condiciones.",
+          ru: "Простые формулы в логике читаются словами, а любая формула правится в одном окне с «Результат сейчас». При заполнении проекта «В зависимости от» выбирает значение по условиям.",
         },
       },
       {
@@ -155,7 +398,7 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         },
       },
     ],
-    more: 28,
+    more: 40,
   },
   {
     version: "0.16.4",

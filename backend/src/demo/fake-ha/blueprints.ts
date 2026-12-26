@@ -3,8 +3,8 @@ import { readBlueprint } from "../../core/blueprints/import/readBlueprint";
 import { substitute } from "../../core/blueprints/form/substitute";
 import { isRecord, own } from "../../core/blueprints/import/tree";
 import { HaCommandError } from "../../ha/ha-command.error";
-import { DEMO_BLUEPRINTS } from "../demo-blueprints";
 import type { FakeHaData } from "./data";
+import { loadError, showLoaded } from "./loading";
 import { requireBlueprintRoom } from "./limits";
 import { flowKindOf, text, type FlowKind, type Payload } from "./shared";
 
@@ -18,19 +18,6 @@ const BLUEPRINT_ERROR = {
 
 const SUFFIX = ".yaml";
 const RELATED_SUFFIX = "_blueprint";
-
-/** Blueprint files by domain and path, read from the demo's own YAML. */
-export function seedBlueprints(): Map<FlowKind, Map<string, Payload>> {
-  const files = new Map<FlowKind, Map<string, Payload>>([
-    ["automation", new Map()],
-    ["script", new Map()],
-  ]);
-  for (const { domain, path, yaml } of DEMO_BLUEPRINTS) {
-    const read = readHaYaml(yaml);
-    if (read.isOk && isRecord(read.tree)) files.get(domain)?.set(path, read.tree);
-  }
-  return files;
-}
 
 function filesOf(ha: FakeHaData, payload: Payload): Map<string, Payload> {
   const kind = flowKindOf(payload.domain);
@@ -98,7 +85,19 @@ export function saveBlueprint({ ha, payload }: { ha: FakeHaData; payload: Payloa
   requireBlueprintRoom({ count: files.size, isNew: !exists, yaml: text(payload.yaml) });
   if (typeof payload.source_url === "string") header.source_url = payload.source_url;
   files.set(path, read.tree);
+  if (exists) reloadUsers({ ha, kind: flowKindOf(payload.domain), path });
   return { overrides_existing: exists };
+}
+
+/** HA loads every flow of a blueprint again once its file was overwritten. */
+function reloadUsers(of: { ha: FakeHaData; kind: FlowKind | undefined; path: string }): void {
+  const { ha, kind } = of;
+  if (!kind) return;
+  for (const entityId of usersOf(of)) {
+    const config = ha.flowConfigs.get(kind)?.get(ha.registry.get(entityId)?.unique_id ?? "");
+    const isLoaded = config !== undefined && blueprintFlowError({ ha, kind, config }) === null;
+    showLoaded({ ha, kind, entityId, isLoaded });
+  }
 }
 
 /** `blueprint/delete`: refused while an automation or script uses it. */
@@ -143,9 +142,13 @@ function usersOf({
       return isRecord(use) && own(use, "path") === path;
     })
     .map(([key]) => key);
-  return [...ha.registry.values()]
-    .filter((entry) => entry.platform === kind && keys.includes(entry.unique_id))
-    .map((entry) => entry.entity_id);
+  return (
+    [...ha.registry.values()]
+      .filter((entry) => entry.platform === kind && keys.includes(entry.unique_id))
+      // HA never sets up a disabled flow, so it is no user to it (0.17.3, Fund 85 b)
+      .filter((entry) => !entry.disabled_by)
+      .map((entry) => entry.entity_id)
+  );
 }
 
 const USE_BLUEPRINT = "use_blueprint";
@@ -170,8 +173,9 @@ export function filledIn({
 }
 
 /**
- * Why HA would refuse to save this flow: its blueprint is missing or a required value is (HA's
- * `Message malformed` text); null when it is fine or no blueprint flow.
+ * Why HA would refuse to save this flow: its blueprint is missing, a required value is, or a step of
+ * what comes out cannot be loaded, said like HA does (it names `use_blueprint`, not the step); null
+ * when it is fine or no blueprint flow.
  */
 export function blueprintFlowError({
   ha,
@@ -189,7 +193,10 @@ export function blueprintFlowError({
   const result = substituteUse({ ha, kind, use, config });
   if (!result)
     return `Message malformed: Failed to load blueprint: Unable to find ${text(use.path)}`;
-  return result.config ? null : `Message malformed: Missing input ${result.missing.join(", ")}`;
+  if (!result.config) return `Message malformed: Missing input ${result.missing.join(", ")}`;
+  return loadError({ ha, config: result.config }) === null
+    ? null
+    : "Message malformed: required key not provided at 'use_blueprint'";
 }
 
 function substituteUse({

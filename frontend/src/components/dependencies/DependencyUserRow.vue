@@ -105,7 +105,7 @@ const what = computed(() => {
 .dep-user--compact {
   gap: 8px;
   padding: 5px 6px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
 }
 
 .dep-user--compact + .dep-user--compact {
@@ -119,13 +119,13 @@ const what = computed(() => {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .dep-user--compact .dep-user__icon {
   width: 24px;
   height: 24px;
-  font-size: 14px;
+  font-size: var(--font-size-14);
 }
 
 .dep-user__icon--plain {
@@ -156,7 +156,7 @@ const what = computed(() => {
 .dep-user__main small {
   overflow: hidden;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -1,15 +1,13 @@
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
-import { changedInHa } from "src/common/api/save-guard";
-import { sameConfig } from "src/common/utils/same-config";
+import { refuseIfChangedInHa } from "src/common/api/save-guard";
 import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { createDeviceContext } from "../ha/device-context";
-import { HaCommandError } from "../ha/ha-command.error";
-import { HA_ERROR_CODE } from "../ha/ha.constants";
 import type { HaEntityRegistryEntry, HaState } from "../ha/ha.types";
 import { statePlacesOf } from "../ha/state-words";
+import { keepVersionBefore } from "../versions/version-before";
 import type { VersionUser } from "../versions/versions.model";
 import { VersionsService } from "../versions/versions.service";
 import { buildCatalog } from "./catalog.mapper";
@@ -23,15 +21,18 @@ import {
 } from "./editor.constants";
 import {
   FLOW_KIND,
+  type BlueprintUse,
   type DeviceWords,
   type EditorCatalog,
   type Flow,
   type FlowKind,
 } from "./editor.model";
 import { requireDescriptions } from "./descriptions";
+import { orShownOfDisabled, orStoredOfDisabled } from "./disabled-stored";
 import { collectEntityIds } from "./flow-entities";
 import { OwnSaves } from "./own-saves";
-import { toFlowError } from "./flow-errors";
+import { saveRebuilt } from "./blueprint-rebuild";
+import { toFlowError, toGoneError } from "./flow-errors";
 import type { EditorRepository } from "./repositories/editor.repository";
 
 type CachedCatalog = { catalog: EditorCatalog; loadedAt: number };
@@ -79,9 +80,6 @@ export type SaveFlowOptions = {
   now?: number;
 };
 
-/** The blueprint a flow is made from (`use_blueprint`), as stored. */
-export type BlueprintUse = { kind: FlowKind; path: string; input: Record<string, unknown> };
-
 export type SaveBlueprintInputOptions = {
   entityId: string;
   /** All values; inputs left out take the blueprint's default. */
@@ -93,9 +91,6 @@ export type MoveToBlueprintOptions = SaveBlueprintInputOptions & {
   /** The blueprint file it runs on from now on, below `blueprints/<domain>/`. */
   path: string;
 };
-
-/** Added to the description for the middle one of the three saves of a move. */
-const NUDGE = " ";
 
 /** What an automation or script keeps of its own when it switches onto a blueprint. */
 const ADOPT_KEPT_KEYS = ["id", "alias", "description"] as const;
@@ -194,11 +189,13 @@ export class EditorService {
    * HomeAce Studio can save it.
    *
    * @throws BadRequestException `FLOW_UNSUPPORTED` for anything but automations and scripts.
-   * @throws NotFoundException `FLOW_GONE` when HA does not find it (see {@link loadConfig}).
+   * @throws NotFoundException `FLOW_GONE` when HA does not find it (see {@link loadConfig}); one
+   *   disabled in HA is read from its file instead (0.17.3, Fund 109, see `shownOfDisabled`).
    */
   async getFlow(entityId: string): Promise<Flow> {
     const kind = requireFlowKind(entityId);
-    const config = await this.loadConfig({ kind, entityId });
+    const ref = { kind, entityId };
+    const config = await orShownOfDisabled(this.editor, ref, this.loadConfig(ref));
     this.ownSaves.noteShown({ entityId, shown: config, now: Date.now() });
     const found = await this.findStoredFlow({ kind, entityId, config });
     const blueprint = found ? blueprintOf(found.stored) : null;
@@ -247,23 +244,20 @@ export class EditorService {
       );
     }
 
+    // The id ties the automation to its entity; it must not change through an edit.
+    const configWithId = { ...config, id: storageKey };
+    const toSave = kind === FLOW_KIND.automation ? configWithId : config;
+
     // Someone else changed the flow since the editor loaded it (HA's editor, another tab): never
-    // overwrite that unseen. HA still loading HomeAce's own last saves is no such change.
+    // overwrite that unseen. HA still loading HomeAce's own last saves is no such change, nor is HA
+    // holding what is sent (an earlier try got through, only its answer was lost; Session 146).
     this.ownSaves.noteShown({ entityId, shown: current, now });
-    if (
-      base !== undefined &&
-      !sameConfig(base, current) &&
-      !this.ownSaves.isStillLoading({ entityId, base, current, now })
-    ) {
-      throw changedInHa(entityId);
+    if (!this.ownSaves.isStillLoading({ entityId, base, current, now })) {
+      refuseIfChangedInHa({ entityId, base, current, sent: toSave });
     }
 
     // A block's description typed in HomeAce (Fund 17): one line, at most 100 characters
     requireDescriptions({ config, before: [current, stored], prefix: "config" });
-
-    // The id ties the automation to its entity; it must not change through an edit.
-    const configWithId = { ...config, id: storageKey };
-    const toSave = kind === FLOW_KIND.automation ? configWithId : config;
 
     await this.editor
       .saveConfig({ kind, key: storageKey, config: toSave })
@@ -324,7 +318,7 @@ export class EditorService {
       );
     }
 
-    return { kind, path, input: isRecord(use.input) ? use.input : {} };
+    return { kind, path, input: isRecord(use.input) ? use.input : {}, stored };
   }
 
   /**
@@ -356,8 +350,8 @@ export class EditorService {
   /**
    * Puts a blueprint flow onto another blueprint file (a frozen copy, or a newer version) with these
    * values. HA compares the filled-in flow and keeps the old one when both fill in the same (seen on
-   * 2026.12, `moveToBlueprint` in scripts/ha-check): one save with a changed description and one
-   * back make HA build it anew. The flow's state before is kept as a version of its own first.
+   * 2026.12): saved three times like `saveRebuilt` says. The flow's state before is kept as a
+   * version of its own first.
    *
    * @throws BadRequestException `BLUEPRINT_NOT_USED`, `FLOW_INVALID` when HA refuses.
    */
@@ -371,16 +365,16 @@ export class EditorService {
       );
     }
 
-    await this.keepVersionBefore(entityId);
+    await keepVersionBefore({ versions: this.versions, entityId, logger: this.logger });
     const config = { ...stored, [BLUEPRINT_KEY]: { ...use, path, input } };
-    const description = typeof stored.description === "string" ? stored.description : "";
-    const nudged = { ...config, description: description + NUDGE };
-
-    for (const step of [config, nudged, config]) {
-      await this.editor.saveConfig({ kind, key, config: step }).catch((error: unknown) => {
-        throw toFlowError(error);
-      });
-    }
+    await saveRebuilt({
+      editor: this.editor,
+      versions: this.versions,
+      entityId,
+      kind,
+      key,
+      config,
+    });
 
     this.logger.log(`Moved ${entityId} onto blueprint ${path}`);
     await this.versions.recordSaved({ entityId, user });
@@ -404,7 +398,7 @@ export class EditorService {
       );
     }
 
-    await this.keepVersionBefore(entityId);
+    await keepVersionBefore({ versions: this.versions, entityId, logger: this.logger });
     const head = Object.fromEntries(
       ADOPT_KEPT_KEYS.filter((name) => stored[name] !== undefined).map((name) => [
         name,
@@ -412,27 +406,17 @@ export class EditorService {
       ]),
     );
     const config = { ...head, [BLUEPRINT_KEY]: { path, input } };
-    const description = typeof stored.description === "string" ? stored.description : "";
-    const nudged = { ...config, description: description + NUDGE };
-
-    for (const step of [config, nudged, config]) {
-      await this.editor.saveConfig({ kind, key, config: step }).catch((error: unknown) => {
-        throw toFlowError(error);
-      });
-    }
+    await saveRebuilt({
+      editor: this.editor,
+      versions: this.versions,
+      entityId,
+      kind,
+      key,
+      config,
+    });
 
     this.logger.log(`Put ${entityId} onto blueprint ${path}`);
     await this.versions.recordSaved({ entityId, user });
-  }
-
-  /** The current state as a closed version, so the next save starts a new one (never throws). */
-  private async keepVersionBefore(entityId: string): Promise<void> {
-    await this.versions.recordSaved({ entityId });
-    try {
-      await this.versions.closeOpen(entityId);
-    } catch (error) {
-      this.logger.warn(`Version of ${entityId} before the move not closed: ${String(error)}`);
-    }
   }
 
   /**
@@ -444,24 +428,22 @@ export class EditorService {
    *   outside automations.yaml / scripts.yaml.
    * @throws NotFoundException `FLOW_GONE` when HA does not find it.
    */
-  async requireStoredFlow(
-    entityId: string,
-  ): Promise<{ kind: FlowKind; key: string; stored: Record<string, unknown> }> {
+  async requireStoredFlow(entityId: string): Promise<StoredFlow & { kind: FlowKind }> {
     const { kind, key, stored } = await this.loadStoredFlow(entityId);
     return { kind, key, stored };
   }
 
-  /** {@link requireStoredFlow}, plus the config HA runs now (what the editor shows). */
-  private async loadStoredFlow(entityId: string): Promise<{
-    kind: FlowKind;
-    key: string;
-    stored: Record<string, unknown>;
-    current: Record<string, unknown>;
-  }> {
+  /**
+   * {@link requireStoredFlow}, plus the config HA runs now (what the editor shows); for a flow
+   * disabled in HA, which HA does not set up, the stored one (0.17.3, Fund 85 b).
+   */
+  private async loadStoredFlow(
+    entityId: string,
+  ): Promise<StoredFlow & { kind: FlowKind; current: Record<string, unknown> }> {
     const kind = requireFlowKind(entityId);
-    const current = await this.loadConfig({ kind, entityId });
+    const ref = { kind, entityId };
+    const current = await orStoredOfDisabled(this.editor, ref, this.loadConfig(ref));
     const found = await this.findStoredFlow({ kind, entityId, config: current });
-
     if (found === null) {
       throw new BadRequestException(
         apiError({ message: MESSAGE_ID.flowNotEditable, details: { params: { entityId } } }),
@@ -485,12 +467,7 @@ export class EditorService {
     try {
       return await this.editor.loadConfig({ kind, entityId });
     } catch (error) {
-      if (error instanceof HaCommandError && error.code === HA_ERROR_CODE.notFound) {
-        throw new NotFoundException(
-          apiError({ message: MESSAGE_ID.flowGone, details: { params: { entityId } } }),
-        );
-      }
-      throw error;
+      throw toGoneError(error, entityId);
     }
   }
 
@@ -505,11 +482,8 @@ export class EditorService {
     config: Record<string, unknown>;
   }): Promise<StoredFlow | null> {
     const key = await this.editor.loadStorageKey({ kind, entityId, config });
-
     if (key === null) return null;
-
     const stored = await this.editor.loadStoredConfig({ kind, key });
-
     return stored === null ? null : { key, stored };
   }
 

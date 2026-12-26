@@ -47,7 +47,7 @@ export default tseslint.config(
     },
   },
   {
-    // Tests are not checked for `!` yet (a test that reads a missing value simply fails); open decision.
+    // Tests may use `!` (owner 2026-12-16): a test that reads a missing value simply fails.
     files: ['**/*.spec.ts'],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',

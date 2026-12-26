@@ -28,7 +28,13 @@
       <span v-else class="area-node__name" @dblclick.stop="hasActions && (isRenaming = true)">{{
         name
       }}</span>
-      <span class="area-node__count">{{ count }}</span>
+      <!-- Rows on their way here (0.17.1, Fund 48): a spinner and how many are through, as folders -->
+      <MoveProgress
+        v-if="moveProgress"
+        class="area-node__count area-node__progress"
+        :progress="moveProgress"
+      />
+      <span v-else class="area-node__count">{{ count }}</span>
     </button>
     <span v-if="hasActions" class="area-node__actions">
       <button
@@ -59,15 +65,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppIcon from "@/components/common/AppIcon.vue";
 import InlineNameInput from "@/components/common/InlineNameInput.vue";
+import MoveProgress from "@/components/common/MoveProgress.vue";
 import RowMenuButton from "@/components/common/RowMenuButton.vue";
 
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useEntryDropTarget } from "@/composables/dragDrop/useEntryDropTarget";
+import { useEntriesStore } from "@/stores/entriesStore";
+import { MOVE_KIND, useMoveProgressStore } from "@/stores/moveProgressStore";
 import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
 
 /** One area in the tree of the area view; entries dropped on it get it as their own area. */
@@ -97,6 +106,9 @@ const emit = defineEmits<{
 const isRenaming = ref(false);
 
 const { t } = useI18n();
+const entriesStore = useEntriesStore();
+const moves = useMoveProgressStore();
+const moveProgress = computed(() => moves.progressFor(props.areaId, MOVE_KIND.area));
 const { isDropOver, zone } = useEntryDropTarget({
   text: (count) => {
     const name = props.name;
@@ -108,6 +120,13 @@ const { isDropOver, zone } = useEntryDropTarget({
   onEntryDropped: (entityId) => emit("dropEntry", entityId),
   // Only entries take an area by a drop; the chip says so instead of a silent refusal
   plainRefusal: () => t("drag.why.areaEntity"),
+  // "Liegt schon in …" only for the own area: one that is only derived there may be dropped (Fund 48)
+  area: {
+    id: () => props.areaId,
+    name: () => props.name,
+    ownAreaOf: (entityId) =>
+      entriesStore.entries.find((entry) => entry.entityId === entityId)?.area?.areaId ?? null,
+  },
 });
 </script>
 
@@ -129,7 +148,7 @@ const { isDropOver, zone } = useEntryDropTarget({
   align-items: center;
   gap: 9px;
   min-width: 0;
-  height: 32px;
+  height: 30px;
   padding: 0 8px;
   border: 0;
   background: none;
@@ -141,7 +160,7 @@ const { isDropOver, zone } = useEntryDropTarget({
 
 .area-node__main .mdi {
   color: var(--faint);
-  font-size: 17px;
+  font-size: var(--font-size-17);
 }
 
 .area-node__name {
@@ -153,7 +172,7 @@ const { isDropOver, zone } = useEntryDropTarget({
 
 .area-node__count {
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-variant-numeric: tabular-nums;
 }
 
@@ -172,24 +191,32 @@ const { isDropOver, zone } = useEntryDropTarget({
   font-weight: 600;
 }
 
-/* From the start of a drag (0.17.0): every fitting place lights up dashed, the one under the pointer
-   turns solid (--drop), places that do not fit step back. `data-drop` comes from v-drop-zone. */
+/* From the start of a drag (0.17.0): every fitting place lights up finely dashed, only the one under the
+   pointer gets frame, tint and shadow (--drop, shared numbers in styles/dropTarget.css), places that do not
+   fit step back. `data-drop` comes from v-drop-zone. */
 .area-node[data-drop="ok"],
 .area-node[data-drop="ok"]:hover {
-  outline: 1px dashed var(--accent);
+  outline: 1px dashed color-mix(in srgb, var(--accent) var(--drop-fit-share), transparent);
   outline-offset: -2px;
-  background: color-mix(in srgb, var(--accent-soft) 50%, transparent);
 }
 
 .area-node[data-drop="no"] {
   opacity: 0.35;
 }
 
-.area-node--drop,
-.area-node--drop:hover {
-  outline: none;
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 2px var(--accent);
+.area-node--drop[data-drop],
+.area-node--drop[data-drop]:hover {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--accent) var(--drop-here-tint), transparent);
+  box-shadow: var(--drop-here-shadow);
+}
+
+/* Same height as a folder row (30 px; the 2 px of air come from the list gap), 38 px on touch */
+@media (pointer: coarse) {
+  .area-node__main {
+    height: 38px;
+  }
 }
 
 .area-node__actions {
@@ -201,7 +228,7 @@ const { isDropOver, zone } = useEntryDropTarget({
 .area-node__actions .row-menu-button {
   width: 26px;
   height: 26px;
-  font-size: 15px;
+  font-size: var(--font-size-15);
 }
 
 .area-node:hover .area-node__actions,
@@ -214,13 +241,26 @@ const { isDropOver, zone } = useEntryDropTarget({
   display: none;
 }
 
+/* Rows on their way here: the progress stays visible, also while the actions show */
+.area-node--actions:hover .area-node__count.area-node__progress,
+.area-node--actions:focus-within .area-node__count.area-node__progress {
+  display: inline-flex;
+}
+
 @media (hover: none) {
-  .area-node--active .area-node__actions {
+  /* Like a folder row, every row with actions shows its count and "⋮" (not only the chosen one). */
+  .area-node__actions {
     display: flex;
   }
 
-  .area-node--active.area-node--actions .area-node__count {
+  /* Edit and delete live in the "⋮" menu; the row keeps the count and "⋮" only. */
+  .area-node__actions .icon-btn {
     display: none;
+  }
+
+  .area-node--actions:hover .area-node__count,
+  .area-node--actions:focus-within .area-node__count {
+    display: inline;
   }
 }
 </style>

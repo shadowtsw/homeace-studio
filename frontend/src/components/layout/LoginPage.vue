@@ -100,7 +100,7 @@ useEventListener(window, "pageshow", (event: PageTransitionEvent) => {
   width: min(440px, 100%);
   padding: 24px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow);
 }
@@ -117,7 +117,7 @@ useEventListener(window, "pageshow", (event: PageTransitionEvent) => {
 
 .login-page__small {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .login-page__why {
@@ -126,7 +126,7 @@ useEventListener(window, "pageshow", (event: PageTransitionEvent) => {
   gap: 6px;
   margin: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
   line-height: 1.45;
 }

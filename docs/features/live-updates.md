@@ -21,6 +21,12 @@ run of an automation or script started or ended (only `current` / `last_triggere
    ──LiveService.runEntityOf──► runs$ (debounce 500 ms per entity) ──► SSE {"type":"run","entityId":…}
         → only if that entry is open and its runs are loaded: tracesStore.refreshRuns (nothing else)
 
+members of a group or a device class may have changed (entity registry event; a state appears or
+goes; attribute `entity_id` or `device_class` differs, any domain)
+   ──changesGroupClasses──► LiveService.groups$ (debounce 500 ms, shared) ──► SSE {"type":"groups"}
+        → only while blueprint values are open (`fillStore.session`): lookups.loadEntities(true);
+          without them it is remembered, and the next ones opened read the list once
+
 event too large to read (answer limit) ──HaConnectionService.onEventDropped──► LiveService.skipped$
    ──debounce 500 ms──► SSE {"type":"skipped"} ──► useLiveUpdates.hasSkippedMessage (nothing reloads)
         → AppTopBar: "Verbunden" instead of "Live", tooltip connection.skipped, until the page reloads
@@ -30,8 +36,8 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 
 | What | File |
 | --- | --- |
-| Which events count | `backend/src/live/live-events.ts` (`LIVE_EVENT_TYPES`, `isRelevantChange`, `runEntityOf` for runs) |
-| Subscribing, debounce, `notify()` for own changes, `runs$` | `backend/src/live/live.service.ts` |
+| Which events count | `backend/src/live/live-events.ts` (`LIVE_EVENT_TYPES`, `isRelevantChange`, `runEntityOf` for runs, `changesGroupClasses` for what a group counts as in a blueprint) |
+| Subscribing, debounce, `notify()` for own changes, `runs$`, `groups$` | `backend/src/live/live.service.ts` |
 | SSE endpoint | `backend/src/live/live.controller.ts` |
 | HA subscriptions and reconnect | `backend/src/ha/ha-connection.service.ts` (`subscribe`) |
 | Browser side | `frontend/src/composables/useLiveUpdates.ts` (returns `isLive` and `hasSkippedMessage` for the top bar) |
@@ -74,6 +80,33 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   unavailable or coming back is no event. The browser hands every batch to `eventValuesStore.learn`
   before the visibility check: the flow editor's value menu (live learning, see
   [flow-editor.md](flow-editor.md)) shows a value pressed now even when the entity list is closed.
+- **What a group counts as in a blueprint (0.17.3):** a group fits a blueprint's filter by the
+  device classes of its members (`memberClasses` on the entities, see
+  [blueprints.md](blueprints.md), "Groups fit by their members"), and they come only with the entity
+  list. Changing a group's members in HA is no relevant change (a group of sensors is no shown
+  domain: HA takes the group away and brings it back, state `unavailable` in between), so it has
+  its own narrow message `groups`, like a run. `changesGroupClasses` counts, whatever the domain:
+  every `entity_registry_updated` (a member deleted, disabled, shown as another class), a state
+  that appears or goes, and a `state_changed` whose attribute `entity_id` (the members HA lists;
+  none while the group is unavailable or reloads) or `device_class` differs between old and new.
+  A new value alone never counts (a motion sensor or its group turning on: the list is the same,
+  compared item by item, HA sends a fresh one with every event). One message after a burst (the
+  same debounce, 500 ms). The browser reads the entity list again (`lookups.loadEntities(true)`,
+  one load at a time as always) **only while blueprint values are open** (`fillStore.session`: a
+  form being filled in, or a finished entry's tiles); the lists and the open flow do not reload for
+  it. Without them it only remembers the signal (`lookups.missGroups()`), and the next blueprint
+  values opened read the list once (`lookups.catchUpGroups()`): a group changed in HA while its
+  settings were open is right when the blueprint's entry is opened afterwards. A finished entry
+  does so when its values open (the watcher in `useLiveUpdates`); a form does so before it opens
+  (`blueprintFillStore.start` awaits it), because it suggests values from the list right then.
+  The marker lives in `lookupsStore` beside the load; any fresh read of the list that starts
+  after the signal settles it. A read that was already on its way when the signal came runs once
+  more (its answer may be old), and whoever waits gets the second answer. A read that fails
+  settles nothing: the signal stays owed for the next one. Saving a group in HomeAce
+  reads the list itself (`groupDraftsStore.sendEdit`); HA may still be reloading the group then,
+  and the message that follows brings the final answer. With the filter "Entitäten" on and blueprint
+  values open, a registry event reads the list twice in a row (once for `changed`, once for
+  `groups`); that is accepted.
 - Changes that do not come from HA (a new AI plan) call `LiveService.notify()`.
 - An event too large to read (64 MB, [architecture.md](../architecture.md), "Answer limit") is never parsed,
   so nobody knows whether it changed something shown. It is not silent (owner 11.12.): the top bar says
@@ -101,7 +134,12 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   the last save, never replaces a newer flow. Own saves send a live message too, and HA may still
   answer the old config to the reload it starts; for at most 30 s, then the open flow is read once more
   (0.17.0). Details: pitfall "late answers after saving" in [flow-editor.md](flow-editor.md#drafts-and-saving).
-- `HaConnectionService` reconnects every 5 s while subscriptions exist and subscribes again.
+- `HaConnectionService` reconnects every 5 s while subscriptions exist and subscribes again. **A command
+  that reconnects first** (a click within those 5 s) sends every subscription again before itself, all at
+  once (0.17.3, Session 126 finding 3; `resubscribeAll`, run by `connect`): HA handles a connection's
+  messages in order and registers a subscription at once, so what the command causes is heard. Before,
+  the events of up to 5 s after a drop were lost, and "Ausführen" waited 15 s for a start it never saw.
+  `onRestored` runs once they are back, whoever connected; a subscription added meanwhile goes with them.
 - Every quiet reload must keep what the user is doing: drafts stay, forms keep the user's edits
   (see [../ui/detail.md](../ui/detail.md)), and selections stay.
 - Except when the open entry is gone: a quiet reload without it closes its details with a message, and the

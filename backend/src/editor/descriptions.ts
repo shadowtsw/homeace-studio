@@ -2,6 +2,9 @@ import { BadRequestException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID, type MessageId } from "src/messages/message-ids";
+import { FIELD_KIND } from "../core/blueprints/import/blueprintFormat";
+import type { Raw } from "../core/blueprints/import/tree";
+import type { Recipe } from "../core/blueprints/recipe/recipe";
 import { newDescriptionProblems, type DescriptionProblem } from "../core/flow/descriptions";
 
 /** The validation message for each reason, as the frontend knows them. */
@@ -29,9 +32,11 @@ export function requireDescriptions({
   before: unknown;
   prefix: string;
 }): void {
-  const problems = newDescriptionProblems({ config, before });
-  if (problems.length === 0) return;
+  refuseProblems(newDescriptionProblems({ config, before }), prefix);
+}
 
+function refuseProblems(problems: DescriptionProblem[], prefix: string): void {
+  if (problems.length === 0) return;
   throw new BadRequestException(
     apiError({
       message: MESSAGE_ID.validationFailed,
@@ -43,4 +48,35 @@ export function requireDescriptions({
       },
     }),
   );
+}
+
+/**
+ * Checks the descriptions of the own steps in the blueprint's places again, as in a flow (review
+ * 16.12., finding 11): new or changed ones one line of at most 100 characters. One HA already had
+ * (`before`: the stored values) or the blueprint gives as default stays as it is. Other values
+ * are no steps; an `alias` there is none.
+ *
+ * @throws BadRequestException `VALIDATION_FAILED` with a field per description
+ *   (`values.also_do.0.alias`: `MAX_LENGTH`).
+ */
+export function requirePlaceDescriptions({
+  recipe,
+  values,
+  before = {},
+}: {
+  recipe: Recipe;
+  values: Raw;
+  before?: Raw;
+}): void {
+  const places = recipe.ingredients.filter((item) => item.field === FIELD_KIND.slot);
+  // By position, not by key: a place named "data", "target" or "options" would be skipped as a
+  // field of a step and its steps not checked at all (counter-review G12)
+  const config = places.map(({ key }) => values[key]);
+  const known = [Object.values(before), places.map((item) => item.default)];
+  const problems = newDescriptionProblems({ config, before: known }).map((problem) => {
+    const [index, ...rest] = problem.path.split(".");
+    return { ...problem, path: [places[Number(index)].key, ...rest].join(".") };
+  });
+
+  refuseProblems(problems, "values");
 }

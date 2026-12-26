@@ -4,13 +4,11 @@ import { makeSlot } from "@/core/blueprints/recipe/ownEdit";
 import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "@/core/blueprints/recipe/recipe";
 import type { OwnVersionRow } from "@/services/blueprintsService";
 
+import { isBehind, planNotices, sameNotices } from "../planNotices";
 import {
   TARGET_HINT,
   changesSince,
   emptiedPlaces,
-  isBehind,
-  planNotices,
-  sameNotices,
   startPicks,
   targetRows,
   valuesFor,
@@ -78,6 +76,20 @@ describe("version targets", () => {
     expect([...startPicks(rows)]).toEqual(["automation.ok"]);
   });
 
+  // Fund 93: HA would not set it up, but every HA version brings new kinds: said, never held back
+  it("says a kind of selector HA does not know and still picks the row", () => {
+    const rows = targetRows({
+      plan: [{ entityId: "script.a", missing: [], unused: [], unknownKinds: ["nope"], number: 1 }],
+      next: v3,
+      before: () => v1,
+      running: new Set(),
+    });
+
+    expect(rows[0]?.hints).toEqual([{ kind: TARGET_HINT.unknownKind, names: ["nope"] }]);
+    expect(rows[0]?.canPick).toBe(true);
+    expect(startPicks(rows)).toEqual(new Set(["script.a"]));
+  });
+
   it("keeps an unknown key as it is when a recipe cannot be read", () => {
     const rows = targetRows({
       plan: [{ entityId: "automation.x", missing: ["lamp"], unused: ["gone"], number: 1 }],
@@ -130,6 +142,31 @@ describe("version targets", () => {
     expect([...startPicks(rows)]).toEqual(["automation.plain"]);
   });
 
+  it("warns when own steps ask for an ID the new version no longer has (Session 140)", () => {
+    const after = ingredient("after", "Danach");
+    const rows = targetRows({
+      plan: [
+        {
+          entityId: "automation.heizung_bad",
+          missing: [],
+          unused: [],
+          lostAsks: [{ key: "after", ids: ["fenster_auf"] }],
+          number: 1,
+        },
+      ],
+      next: recipe(after),
+      before: () => recipe(after),
+      running: new Set(),
+    });
+
+    expect(rows[0]?.hints).toEqual([
+      { kind: TARGET_HINT.lostAsks, names: ["Danach"], ids: ["fenster_auf"] },
+    ]);
+    // It can be picked, but is not at the start: left alone it keeps its steps running
+    expect(rows[0]?.canPick).toBe(true);
+    expect(startPicks(rows).size).toBe(0);
+  });
+
   it("keeps only values for ingredients the new version still has", () => {
     expect(valuesFor({ door: "binary_sensor.tuer", delay: 5 }, v3)).toEqual({
       door: "binary_sensor.tuer",
@@ -166,6 +203,14 @@ describe("a new empty place where fixed steps were (0.17-Fund 15)", () => {
     expect(rowsFor(v2({ from: 2, count: 0 }))[0]?.hints).toEqual([{ kind: TARGET_HINT.fits }]);
   });
 
+  it("a default of one formula as text is not empty (Session 110, finding 1)", () => {
+    const next = v2({ from: 0, count: 2 });
+    const ingredients = next.ingredients.map((item) =>
+      item.field === "slot" ? { ...item, default: ["{{ is_state('sun.sun', 'on') }}"] } : item,
+    );
+    expect(emptiedPlaces({ ...next, ingredients }, v1)).toEqual([]);
+  });
+
   it("a place the old version had already is no news", () => {
     const next = v2({ from: 0, count: 2 });
     expect(emptiedPlaces(next, next)).toEqual([]);
@@ -183,6 +228,7 @@ describe("plan notices (said before saving)", () => {
     current: 2,
     currentRecipe: null,
     fileHash: "now",
+    isUnreadable: false,
   };
 
   it("says nothing for a plain save or before the plan is there", () => {
@@ -198,8 +244,26 @@ describe("plan notices (said before saving)", () => {
       ["dropping", `blueprints.versions.dropping {"numbers":"1, 4","count":2} #2`],
     ]);
     expect(sameNotices(notices, notices.slice())).toBe(true);
+    // A file broken outside: said before saving (review 16.12., finding 16)
+    expect(planNotices({ plan: { ...plan, isUnreadable: true }, t })[0]?.kind).toBe("unreadable");
     expect(sameNotices(notices, notices.slice(1))).toBe(false);
     expect(sameNotices([], [])).toBe(true);
+  });
+
+  it("says names HA does not know in a trigger, without stopping the save (0.17.3, Fund 101)", () => {
+    const nameHints = [
+      { name: "vacation", path: "triggers.0", kind: "template", fails: false },
+      { name: "limit", path: "triggers.1", kind: "template", fails: true },
+      { name: "vacation", path: "triggers.1", kind: "template", fails: false },
+    ];
+    const notices = planNotices({ plan: { ...plan, nameHints }, t });
+
+    expect(notices.map((notice) => [notice.kind, notice.text])).toEqual([
+      [
+        "names",
+        `blueprints.own.nameHintEmpty {"name":"vacation"} blueprints.own.nameHintFails {"name":"limit"}`,
+      ],
+    ]);
   });
 
   it("says first that saving overwrites what the file holds since the draft started (R36-1/2)", () => {

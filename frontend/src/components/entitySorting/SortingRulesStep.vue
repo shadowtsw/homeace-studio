@@ -229,10 +229,10 @@ function statsText({ rule, index }: { rule: SortingRule; index: number }): strin
   place-items: center;
   width: 24px;
   height: 24px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--sunken);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 700;
 }
 
@@ -248,12 +248,12 @@ function statsText({ rule, index }: { rule: SortingRule; index: number }): strin
   padding: 2px 8px;
   border-radius: 6px;
   background: var(--sunken);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .rules__and {
   color: var(--faint);
-  font-size: 10.5px;
+  font-size: var(--font-size-10-5);
   font-weight: 700;
   letter-spacing: 0.08em;
 }
@@ -276,7 +276,7 @@ function statsText({ rule, index }: { rule: SortingRule; index: number }): strin
 .rules__meta {
   width: 100%;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .rules__actions {
@@ -298,7 +298,7 @@ function statsText({ rule, index }: { rule: SortingRule; index: number }): strin
 
 .rules__ideas-label {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .rules__idea {
@@ -307,7 +307,7 @@ function statsText({ rule, index }: { rule: SortingRule; index: number }): strin
   border-radius: 999px;
   background: transparent;
   cursor: pointer;
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .rules__idea-count {
@@ -335,7 +335,7 @@ function statsText({ rule, index }: { rule: SortingRule; index: number }): strin
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
 .rules__option {
@@ -347,6 +347,6 @@ function statsText({ rule, index }: { rule: SortingRule; index: number }): strin
 .rules__option small {
   display: block;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 </style>

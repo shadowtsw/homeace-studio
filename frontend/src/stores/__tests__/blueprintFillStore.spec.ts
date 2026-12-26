@@ -9,14 +9,22 @@ import { useBlueprintFillStore, type BlueprintFill } from "@/stores/blueprintFil
 /** The real service module, for the types of its mocks. */
 type Service = typeof import("@/services/blueprintsService");
 
-vi.mock("@/services/blueprintsService", async (original) => ({
-  ...(await original<typeof import("@/services/blueprintsService")>()),
-  createBlueprintFlow: vi.fn<Service["createBlueprintFlow"]>(),
-}));
-vi.mock("@/services/entriesService", async (original) => ({
-  ...(await original<typeof import("@/services/entriesService")>()),
-  runEntryAction: vi.fn<typeof import("@/services/entriesService").runEntryAction>(),
-}));
+vi.mock("@/services/blueprintsService", async (original) => {
+  const actual = await original<typeof import("@/services/blueprintsService")>();
+
+  return {
+    ...actual,
+    createBlueprintFlow: vi.fn<Service["createBlueprintFlow"]>(),
+  };
+});
+vi.mock("@/services/entriesService", async (original) => {
+  const actual = await original<typeof import("@/services/entriesService")>();
+
+  return {
+    ...actual,
+    runEntryAction: vi.fn<typeof import("@/services/entriesService").runEntryAction>(),
+  };
+});
 
 const fillOf = (isOn: boolean): BlueprintFill => ({
   target: { domain: "automation", path: "demo/light_on_motion.yaml" },

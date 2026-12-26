@@ -8,10 +8,12 @@ import {
 } from "@nestjs/common";
 import type { Response } from "express";
 
+import { OwnHistoryBrokenError } from "src/blueprints/own/own-history-broken.error";
 import { DemoLimitError } from "src/demo/demo-limit.error";
 import { HaAnswerTooLargeError } from "src/ha/ha-answer-too-large.error";
 import { HaTimeoutError } from "src/ha/ha-timeout.error";
 import { HaTokenRejectedError } from "src/ha/ha-token-gate";
+import { HaUnreachableError } from "src/ha/ha-unreachable.error";
 import { HA_FLOW_ANSWER_MAX_BYTES } from "src/ha/ha.constants";
 import { isKnownMessageId } from "src/messages/catalog";
 import { MESSAGE_ID, type MessageId } from "src/messages/message-ids";
@@ -57,6 +59,19 @@ export class ApiExceptionFilter implements ExceptionFilter {
       return;
     }
 
+    // HA restarts or is gone (Fund 85 c): not our error either. Under a save place a sent request
+    // may have been done, and a save of several steps its first ones: that text says to save again;
+    // everything else (start, delete, on/off, reading) says to try again (Session 146 point 4)
+    if (exception instanceof HaUnreachableError) {
+      this.logger.warn(exception.message);
+      const message = exception.isWhileSaving
+        ? MESSAGE_ID.haUnreachableSaving
+        : MESSAGE_ID.haUnreachable;
+      const answer: ApiResponse = { message, error: true, data: null };
+      response.status(HttpStatus.SERVICE_UNAVAILABLE).json(answer);
+      return;
+    }
+
     // HA sent more than the app reads (ha.constants.ts): not our error, and nothing was parsed.
     // Only one flow is read with the narrow limit (a blueprint is refused as "limit" before), so
     // that text names the flow and where to edit it; any other answer gets the general text.
@@ -80,6 +95,18 @@ export class ApiExceptionFilter implements ExceptionFilter {
         this.logger.warn(`${exception.message} (logged once until the demo restarts)`);
       }
       const answer: ApiResponse = { message: MESSAGE_ID.demoLimitReached, error: true, data: null };
+      response.status(HttpStatus.CONFLICT).json(answer);
+      return;
+    }
+
+    // The version file of an own blueprint cannot be read (finding 6 v2): said with its name, the
+    // repository already logged it; "Versionsgeschichte neu beginnen" is the way out
+    if (exception instanceof OwnHistoryBrokenError) {
+      const answer: ApiResponse = {
+        message: MESSAGE_ID.blueprintVersionsBroken,
+        error: true,
+        data: { params: { file: exception.file } },
+      };
       response.status(HttpStatus.CONFLICT).json(answer);
       return;
     }

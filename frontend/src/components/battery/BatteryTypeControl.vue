@@ -103,11 +103,11 @@ async function save(): Promise<void> {
   gap: 5px;
   padding: 3px 9px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--sunken);
   color: var(--fg);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -119,7 +119,7 @@ async function save(): Promise<void> {
 
 .battery-type small {
   color: var(--faint);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 500;
 }
 

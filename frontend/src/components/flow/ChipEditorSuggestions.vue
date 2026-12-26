@@ -90,7 +90,7 @@ const isShown = computed(() => shown.value.length > 0 || hasAny.value || learnNo
 
 .chip-editor__subtitle {
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -101,7 +101,7 @@ const isShown = computed(() => shown.value.length > 0 || hasAny.value || learnNo
   gap: 6px;
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   line-height: 1.4;
 }
 
@@ -121,7 +121,7 @@ const isShown = computed(() => shown.value.length > 0 || hasAny.value || learnNo
   border-radius: 999px;
   background: var(--surface);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   cursor: pointer;
 }
 
@@ -136,10 +136,19 @@ const isShown = computed(() => shown.value.length > 0 || hasAny.value || learnNo
   color: var(--bg);
 }
 
+/* Chosen stays chosen under the pointer: the plain :hover above would turn the text to the
+   background colour of the filled pill; the ring is the hover feedback. */
+.chip-editor__suggestion--on:hover {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+  box-shadow: 0 0 0 2px var(--line-strong);
+}
+
 /* "Gerade gekommen": a value that came live while the window was open */
 .chip-editor__suggestion-sub {
   margin-left: 6px;
   opacity: 0.75;
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
 }
 </style>

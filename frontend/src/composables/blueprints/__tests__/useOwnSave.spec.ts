@@ -7,17 +7,22 @@ import { createI18n } from "vue-i18n";
 
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
-import type { BlueprintListRow, UpdatePlan } from "@/services/blueprintsService";
+import type { BlueprintListRow } from "@/services/blueprintsService";
+import type { UpdatePlan } from "@/types/ownPlan";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 
 import { useOwnSave } from "../useOwnSave";
 
-vi.mock("@/services/blueprintsService", async (original) => ({
-  ...(await original<typeof import("@/services/blueprintsService")>()),
-  fetchRunning: vi.fn<() => Promise<string[]>>(() => Promise.resolve([])),
-}));
+vi.mock("@/services/blueprintsService", async (original) => {
+  const actual = await original<typeof import("@/services/blueprintsService")>();
+
+  return {
+    ...actual,
+    fetchRunning: vi.fn<() => Promise<string[]>>(() => Promise.resolve([])),
+  };
+});
 
 const recipe = {
   domain: "automation",
@@ -45,6 +50,7 @@ const plan: UpdatePlan = {
   current: 2,
   currentRecipe: recipe,
   fileHash: "hash-2",
+  isUnreadable: false,
 };
 
 function draftWith(extra: Partial<OwnDraft> = {}): OwnDraft {
@@ -112,8 +118,28 @@ describe("useOwnSave", () => {
       stayOn: [],
       note: "Version 2 zurückgeholt",
       allowDrop: [],
+      allowUnreadable: false,
     });
     expect(marked.value).toBeNull();
+  });
+
+  it("an ingredient marked while it is saved stays marked: its window shows its places", async () => {
+    const own = useOwnBlueprintStore();
+    vi.spyOn(own, "plan").mockResolvedValue(plan);
+    let answer!: (unchanged: number | null) => void;
+    vi.spyOn(own, "save").mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    vi.spyOn(useBlueprintVersionsStore(), "load").mockResolvedValue(undefined as never);
+    vi.spyOn(useCheckupStore(), "load").mockResolvedValue(undefined as never);
+    const { save, marked } = setup(draftWith({ restoredFrom: 2 }));
+
+    const saving = save.askSave();
+    await flushPromises();
+    expect(marked.value).toBeNull();
+    marked.value = "b";
+    answer(null);
+    await saving;
+
+    expect(marked.value).toBe("b");
   });
 
   it("says the file changed meanwhile before saving over it; the next click saves (R36-1)", async () => {

@@ -1,3 +1,4 @@
+import { listedNeeds, missingIn } from "@/core/blueprints/recipe/stepNeeds";
 import type {
   BlockChip,
   BlockSection,
@@ -11,13 +12,20 @@ import { asRecord } from "@/utils/record";
 import { CLASSIC_ICON, iconForKey, iconForSection } from "../blockIcons";
 import { parsePath } from "../configPath";
 import { ADDABLE_CLASSIC_FIELDS, type BlockStates } from "../valueEditors";
-import { addableClassic, classicDefaults, missingChips, valueChips } from "./classicChips";
+import { addableClassic, classicDefaults } from "./classicChips";
+import { classicValues } from "./classicValues";
+import { COMMON_KEYS } from "./commonKeys";
 import { baseBlock, KEY_SEPARATOR, type Context, type Raw } from "./context";
 import { addableFields, defaultChips, fieldChips, missingFields } from "./fieldChips";
+import { ACTION_PARTS, withWholeParts } from "./keptParts";
+import { OPTIONS_KEY, type FieldPlace } from "./optionsPlace";
 import { stateSourceOf } from "./stateTexts";
 import { canHaveSeveralTargets, entityChip, missingTarget, targetChips } from "./targetChips";
 
 /** Classic kinds that cannot do without an entity; a missing one shows as a chip asking for it. */
+/** How a direct script call starts ("script.gute_nacht"); its rest is the script's key. */
+const SCRIPT_CALL_PREFIX = "script.";
+
 const ENTITY_KINDS: Record<BlockSection, Set<string>> = {
   trigger: new Set(["state", "numeric_state", "zone", "calendar"]),
   condition: new Set(["state", "numeric_state", "zone"]),
@@ -46,21 +54,6 @@ const REQUIRED_FIELDS: Record<BlockSection, Record<string, string[]>> = {
   action: {},
 };
 
-/** What every trigger and condition may have beside its own fields. */
-const COMMON_KEYS = new Set([
-  "trigger",
-  "platform",
-  "condition",
-  "id",
-  "alias",
-  "enabled",
-  "variables",
-  "note",
-  "target",
-  "options",
-  "metadata",
-]);
-
 /** Classic kinds whose `entity_id` may list several entities. */
 const MULTI_ENTITY_KINDS: Record<BlockSection, Set<string>> = {
   trigger: new Set(["state", "numeric_state", "zone"]),
@@ -73,6 +66,12 @@ const TRIGGER_DOMAINS: Record<string, string[]> = {
   zone: ["person", "device_tracker"],
   calendar: ["calendar"],
 };
+
+/** The parts of a trigger or condition that can be one formula. */
+const KIND_PARTS = [
+  { key: "target", part: "target" },
+  { key: OPTIONS_KEY, part: "options" },
+] as const;
 
 function catalogFor({
   section,
@@ -120,10 +119,12 @@ export function genericBlock({
 
   if (!entry && !key.includes(KEY_SEPARATOR)) return unknownBlock({ section, raw, id, context });
 
-  // Title: each script is its own action ("script.gute_nacht") without a translation; its name
-  // is known.
+  // Title: each script is its own action ("script.gute_nacht"). HA names it by its alias, which is
+  // not the name a script renamed in HomeAce has (Fund 104): the script's name now wins.
+  const scriptName = key.startsWith(SCRIPT_CALL_PREFIX) ? context.names[key] : undefined;
   const hasOwnName = entry !== undefined && entry.name !== key;
-  const title = hasOwnName ? entry.name : (context.names[key] ?? entry?.name ?? key);
+  const title =
+    scriptName ?? (hasOwnName ? entry.name : (context.names[key] ?? entry?.name ?? key));
   const block = baseBlock({ section, icon: iconForKey({ key, section }), title, id, raw });
   // Chips: the target, then the set fields; missing ones ask for a value
   const path = parsePath(id);
@@ -144,7 +145,9 @@ export function genericBlock({
   block.defaults = defaultChips({ ...fields, context, hasSeveralTargets });
   block.addable = addableFields(fields);
 
-  return block;
+  // A formula for the whole target or all fields is only shown, so no click replaces it
+  const keys = section === "action" ? ACTION_PARTS : KIND_PARTS;
+  return withWholeParts({ block, raw, keys, path, context });
 }
 
 /**
@@ -179,7 +182,7 @@ export type ClassicBlockOptions = {
   id: string;
   context: Context;
   /** Where the fields are when they do not stand beside the kind. */
-  place?: { values: Raw; id: string };
+  place?: FieldPlace;
 };
 
 /** Hand-made block: the kind's title, the entities of `entity_id`, then the listed fields. */
@@ -221,20 +224,38 @@ export function classicBlock({
   });
 
   // Fields: the set ones, the required empty ones, and what can be added
-  const addable = section === "action" ? [] : (ADDABLE_CLASSIC_FIELDS[section][kind] ?? []);
-  const required = REQUIRED_FIELDS[section][kind] ?? [];
+  const asked = askedOneOf({ section, kind, values });
+  const offered = section === "action" ? [] : (ADDABLE_CLASSIC_FIELDS[section][kind] ?? []);
+  const addable = offered.filter((field) => !asked.includes(field));
+  const required = [...(REQUIRED_FIELDS[section][kind] ?? []), ...asked];
 
   const classic = { raw: values, kind, id: place.id, context };
 
-  block.chips = [
-    ...entityChips,
-    ...valueChips({ ...classic, fields }),
-    ...missingChips({ ...classic, fields: required }),
-  ];
+  block.chips = [...entityChips, ...classicValues({ ...classic, fields, required })];
   block.defaults = section === "trigger" ? classicDefaults({ ...classic, fields }) : [];
   block.addable = addableClassic({ ...classic, fields: addable });
 
-  return block;
+  if (place.id === id) return block;
+  return withWholeParts({ block, raw, keys: KIND_PARTS, path: parsePath(id), context });
+}
+
+/**
+ * The first of the fields HA needs one of ("über" or "unter", "nach", "vor" or a weekday), while the
+ * block has none: HA refuses it like that. The others stay under "+ Option" and answer it as well.
+ */
+function askedOneOf({
+  section,
+  kind,
+  values,
+}: {
+  section: BlockSection;
+  kind: string;
+  values: Raw;
+}): string[] {
+  const needs = listedNeeds(section, kind);
+  const given = Object.entries(values).filter(([, value]) => value !== "");
+
+  return needs?.oneOf ? missingIn(Object.fromEntries(given), { ...needs, fields: [] }) : [];
 }
 
 /** The entity chip when the block has an entity; else one asking for it, if the kind needs one. */

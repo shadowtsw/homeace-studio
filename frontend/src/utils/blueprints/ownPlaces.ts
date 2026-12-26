@@ -1,4 +1,5 @@
 import type { Selector } from "@/core/blueprints/import/blueprintFormat";
+import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe/recipe";
 import type { BlockChip, ChipEdit, DisplayBlock, DisplayFlow } from "@/types/editor";
 
 /**
@@ -59,6 +60,29 @@ export function selectorForEdit(edit: ChipEdit): Selector | null {
   }
 }
 
+/** The "aktiv" of a block in a list, not a field of that name (`data.enabled`). */
+const ENABLED_OF_BLOCK = /\.\d+\.enabled$/;
+
+/**
+ * The value an ingredient's places get at "Fest". Without one it counts as missing, and its chip asks
+ * for it; a block's `enabled` has no chip with a value to fill in, so the block is on, as without the
+ * ingredient (Session 111, finding 3).
+ */
+export function valueWhenFixed({
+  ingredient,
+  fallback,
+  paths,
+}: {
+  ingredient: Ingredient;
+  /** The value it had before it became required. */
+  fallback: unknown;
+  paths: readonly string[];
+}): unknown {
+  const value = ingredient.role === INGREDIENT_ROLE.optional ? ingredient.default : fallback;
+  const isOnlyEnabled = paths.length > 0 && paths.every((path) => ENABLED_OF_BLOCK.test(path));
+  return isOnlyEnabled && (value === undefined || value === null || value === "") ? true : value;
+}
+
 /** The fixed values of a recipe's flow, top to bottom (branches included). */
 export function fixedPlacesIn(flow: DisplayFlow): FixedPlace[] {
   const found: FixedPlace[] = [];
@@ -104,9 +128,10 @@ function placeSelector(edit: ChipEdit): Selector | null {
   if (variants.length <= 1) return selectorForEdit(edit);
   const fixedKind = variants[0]?.key ?? "";
   if (edit.variant !== fixedKind || !FIXED_KINDS.has(fixedKind)) return null;
-  // A time trigger edits its times as rows: one time becomes a time, several stay
+  // A time trigger edits its times as rows: one time (or none yet) becomes a time, several stay
   if (edit.editor.type === "rows") {
-    return typeof edit.value === "string" ? { kind: "time", options: {} } : null;
+    const isOne = typeof edit.value === "string" || edit.value === null;
+    return isOne ? { kind: "time", options: {} } : null;
   }
   return selectorForEdit(edit);
 }

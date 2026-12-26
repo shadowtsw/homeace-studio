@@ -3,6 +3,7 @@ import { Injectable } from "@nestjs/common";
 import { groupHelpersOf } from "../groups/group-members";
 import { GroupsService } from "../groups/groups.service";
 import { HomeSnapshotService, type HomeSnapshot } from "../snapshot/home-snapshot.service";
+import { unreadFlowsOf, type UnreadFlow } from "../snapshot/unread-flows";
 import {
   buildDependencyIndex,
   memberRefs,
@@ -35,6 +36,13 @@ export type Dependencies = {
   entityId: string;
   uses: DependencyUse[];
   usedBy: DependencyUser[];
+  /**
+   * Automations and scripts HomeAce could not read: disabled in HA and in no file HA hands out
+   * (`snapshot.disabledUnread`, Fund 116), or HA did not hand the file out this time (`isFailed`).
+   * Whether they use the entity, nobody here knows; the tab says so. The same list for every
+   * entity, without the entity itself.
+   */
+  unread: UnreadFlow[];
 };
 
 /** What an entry uses, and who uses it (docs/api.md). */
@@ -77,13 +85,15 @@ export class DependenciesService {
       alsoUsedBy: usersOf({ id, except: entityId }),
     }));
 
-    return { entityId, uses, usedBy: usersOf({ id: entityId, except: entityId }) };
+    const unread = unreadFlowsOf(snapshot).filter((flow) => flow.entityId !== entityId);
+
+    return { entityId, uses, usedBy: usersOf({ id: entityId, except: entityId }), unread };
   }
 
   /**
-   * The index with the group helpers, for what one entity is asked about. The area view and the
-   * sorting tool go without them ({@link indexOf}): a group helper there would sort entries into
-   * folders and areas by its members.
+   * The index with the group helpers and the flows disabled in HA, for what one entity is asked
+   * about. The area view and the sorting tool go without them ({@link indexOf}): a group helper
+   * there would sort entries into folders and areas by its members.
    */
   private async indexWithGroupHelpers({
     snapshot,
@@ -93,6 +103,14 @@ export class DependenciesService {
     entityId: string;
   }): Promise<DependencyIndex> {
     const index: DependencyIndex = new Map(this.indexOf(snapshot));
+
+    // Flows disabled in HA still name what they use, and use it again once enabled (0.17.3, Fund
+    // 111); the area view and the sorting tool go without them, as before
+    const ofDisabled = buildDependencyIndex({ ...snapshot, configs: snapshot.disabledConfigs });
+    for (const flowId of snapshot.disabledConfigs.keys()) {
+      const refs = ofDisabled.get(flowId);
+      if (refs) index.set(flowId, refs);
+    }
 
     for (const helper of groupHelpersOf(snapshot)) {
       index.set(helper.entityId, memberRefs(helper.memberIds));

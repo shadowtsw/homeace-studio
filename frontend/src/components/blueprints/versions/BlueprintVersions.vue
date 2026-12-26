@@ -3,6 +3,11 @@
     <p v-if="!read || read.status === 'loading'" class="blueprint-versions__note">
       {{ t("versions.loading") }}
     </p>
+    <VersionsBrokenNote
+      v-else-if="read.status === 'error' && isVersionsBroken(read.error)"
+      :target="target"
+      :error="read.error"
+    />
     <p v-else-if="read.status === 'error'" class="blueprint-versions__note">
       {{ messages.textFor({ error: read.error, fallback: t("versions.loadFailed") }) }}
     </p>
@@ -16,6 +21,21 @@
           data-blueprint-trimmed
           >{{ t("blueprints.versions.trimmed") }}</small
         >
+        <!-- Built from the files in HA: versions of another installation are not known (Fund 118) -->
+        <small
+          v-if="read.view.isRebuilt"
+          class="blueprint-versions__trimmed"
+          data-blueprint-rebuilt
+          >{{ t("blueprints.versions.rebuilt") }}</small
+        >
+        <!-- Another app's frozen copies: named, read only, no buttons (Fund 118, finding 4) -->
+        <small v-if="foreignText" class="blueprint-versions__trimmed" data-blueprint-foreign>{{
+          foreignText
+        }}</small>
+        <!-- Changed outside HomeAce: the file is "jetzt", not the newest version (Fund 96) -->
+        <small v-if="isChangedOutside" class="blueprint-versions__trimmed" data-blueprint-outside>{{
+          t("blueprints.versions.changedOutside")
+        }}</small>
       </div>
 
       <!-- A frozen copy nobody runs on any more: removing it is only offered (E3 d) -->
@@ -44,10 +64,11 @@
           :key="item.number"
           :data-blueprint-version="item.number"
           :version="asVersion(item)"
-          :when="`${t('blueprints.versions.number', { number: item.number })} · ${whenOf(item.at)}`"
+          :when="`${t('blueprints.versions.number', { number: item.number })} · ${timeOf(item)}`"
+          :when-hint="hintOf(item)"
           :between="null"
           :summary="item.note"
-          :is-newest="item.number === newestNumber"
+          :is-newest="item.number === newestNumber && !isChangedOutside"
           :sub="subOf(item)"
           @open="emit('open', item.number)"
         />
@@ -58,19 +79,24 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import VersionRow from "@/components/versions/VersionRow.vue";
-import { useVersionLines } from "@/composables/versions/useVersionLines";
+import { outsideFileOf } from "@/composables/blueprints/useOutsideFile";
+import { useOwnVersionTime } from "@/composables/blueprints/useOwnVersionTime";
 import {
   OWN_VERSION_SOURCE,
   type BlueprintRef,
   type OwnVersionRow,
 } from "@/services/blueprintsService";
+import { isVersionsBroken } from "@/services/ownHistoryService";
 import type { Version } from "@/services/versionsService";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
+
+import VersionsBrokenNote from "./VersionsBrokenNote.vue";
 
 /** Versions without a frozen copy the backend keeps per blueprint (`own-history.ts`). */
 const MAX_OWN_VERSIONS = 30;
@@ -82,16 +108,39 @@ const MAX_OWN_VERSIONS = 30;
 const props = defineProps<{ target: BlueprintRef }>();
 const emit = defineEmits<{ open: [number: number] }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const messages = useMessagesStore();
 const versions = useBlueprintVersionsStore();
-const { whenOf } = useVersionLines({ entry: ref(null) });
+// "Heute 12:51", or "Zeit unbekannt" for a version whose time this app does not know (Fund 119)
+const { timeOf, hintOf } = useOwnVersionTime();
 const isRemoving = ref(false);
 
 const read = computed(() => versions.readOf(props.target));
 const list = computed(() => (read.value?.status === "ok" ? read.value.view.versions : []));
 const newestFirst = computed(() => [...list.value].reverse());
 const newestNumber = computed(() => list.value.at(-1)?.number ?? 0);
+
+// The file as HA hands it now, read again on opening the tab: HA says nothing live when a blueprint
+// file changes. Changed outside HomeAce, no version is "= jetzt" (Fund 96, as the version dialog).
+const blueprints = useBlueprintsStore();
+onMounted(() => void blueprints.read(props.target, { force: true }));
+const isChangedOutside = computed(() => {
+  const written = read.value?.status === "ok" ? (read.value.view.fileHash ?? null) : null;
+  return outsideFileOf(blueprints.readOf(props.target), written) !== null;
+});
+
+/**
+ * "In Home Assistant liegen außerdem die Versionen 6 und 7 …": frozen copies another app froze that
+ * the history here does not hold (Fund 118). One version or several: the word before the list, so
+ * the form never follows a count (in Russian 21 would pick the form of 1).
+ */
+const foreignText = computed(() => {
+  const copies = read.value?.status === "ok" ? (read.value.view.foreignCopies ?? []) : [];
+  const numbers = [...new Set(copies.map((copy) => String(copy.number)))];
+  if (numbers.length === 0) return "";
+  const list = new Intl.ListFormat(locale.value, { type: "conjunction" }).format(numbers);
+  return t("blueprints.versions.foreign", { numbers: list }, numbers.length === 1 ? 1 : 2);
+});
 
 /** Frozen copies still in HA that no automation runs on. */
 const unusedCopies = computed(() =>
@@ -145,7 +194,7 @@ async function remove(path: string): Promise<void> {
 .blueprint-versions__foot {
   margin: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .blueprint-versions__head {
@@ -156,7 +205,7 @@ async function remove(path: string): Promise<void> {
 }
 
 .blueprint-versions__head b {
-  font: 700 17px/1.2 var(--font-display);
+  font: 700 var(--font-size-17)/1.2 var(--font-display);
 }
 
 .blueprint-versions__trimmed {
@@ -165,7 +214,7 @@ async function remove(path: string): Promise<void> {
 
 .blueprint-versions__head small {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .blueprint-versions__list {
@@ -183,7 +232,7 @@ async function remove(path: string): Promise<void> {
   border-radius: 12px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .blueprint-versions__offer > span:nth-child(2) {

@@ -68,7 +68,7 @@ const flowNames = computed(() =>
 .label-delete__intro,
 .label-delete__final {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
   line-height: 1.5;
 }
 
@@ -88,7 +88,7 @@ const flowNames = computed(() =>
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
 }
 
 .label-delete__list .mdi {

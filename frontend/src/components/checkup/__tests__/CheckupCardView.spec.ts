@@ -46,3 +46,37 @@ describe("CheckupCardView: an automation on an older version", () => {
     );
   });
 });
+
+// Fund 3 of the counter-review of Session 154: the card called a helper unused without a word
+// about the disabled flows HomeAce cannot read, while the tab "Abhängigkeiten" named them
+describe("CheckupCardView: unused helpers", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const unused: CheckupFinding = {
+    ...behind,
+    key: "unused:input_boolean.a",
+    kind: "unused",
+    entityId: "input_boolean.a",
+    entryKind: "helper",
+    older: undefined,
+  };
+  const mountCard = () =>
+    mount(CheckupCardView, {
+      props: { card: "unused", allCategoryPaths: [] },
+      global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+    });
+
+  it("names the disabled flows HomeAce could not read under the list", () => {
+    const checkup = useCheckupStore();
+    checkup.findings = [unused];
+    checkup.unread = [{ entityId: "automation.pack", name: "Paket" }];
+
+    expect(mountCard().get("[data-deps-unread]").text()).toContain("„Paket“");
+  });
+
+  it("says nothing of them when no helper is called unused", () => {
+    useCheckupStore().unread = [{ entityId: "automation.pack", name: "Paket" }];
+
+    expect(mountCard().find("[data-deps-unread]").exists()).toBe(false);
+  });
+});

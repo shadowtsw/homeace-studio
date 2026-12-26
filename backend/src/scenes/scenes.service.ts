@@ -11,6 +11,7 @@ import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import type { VersionUser } from "../versions/versions.model";
 import { VersionsService } from "../versions/versions.service";
+import { checkedSceneBase, checkedSceneEntities } from "./scene-entities";
 import { SCENE_REPOSITORY } from "./scenes.constants";
 import type { SceneDevice, SceneValue, SceneView } from "./scene.model";
 import type { SceneRepository } from "./repositories/scene.repository";
@@ -146,15 +147,20 @@ export class ScenesService {
    * HA's own editor writes metadata only for single entities and shows the others under their
    * device; giving those `entity_only` too would move them out of their device there for good.
    *
-   * @throws BadRequestException `SCENE_NOT_EDITABLE` for scenes outside scenes.yaml.
+   * @throws BadRequestException `SCENE_NOT_EDITABLE` for scenes outside scenes.yaml;
+   *   `SCENE_TOO_MANY_DEVICES` or `SCENE_VALUES_INVALID` (checkedSceneEntities), nothing written.
    * @throws ConflictException `FLOW_CHANGED_IN_HA` when HA's devices and values are no longer
    *   `base`; nothing is written. Name and icon do not count: a save keeps HA's.
    */
-  async save({ entityId, entities, base, user }: SaveOptions): Promise<SceneView> {
+  async save(options: SaveOptions): Promise<SceneView> {
+    const { entityId, user } = options;
+    const entities = checkedSceneEntities(options.entities);
+    // HA's scene as loaded: it may be bigger, saving it smaller stays possible
+    const base = options.base === undefined ? undefined : checkedSceneBase(options.base);
     const found = await this.findConfig(entityId);
     if (!found) throw notEditable(entityId);
     // Someone else changed the scene since the editor loaded it (HA's editor, another tab)
-    refuseIfChangedInHa({ entityId, base, current: entitiesOf(found.config) });
+    refuseIfChangedInHa({ entityId, base, current: entitiesOf(found.config), sent: entities });
 
     const metadata = (found.config.metadata ?? {}) as Record<string, unknown>;
     const before = entitiesOf(found.config);
@@ -183,8 +189,13 @@ export class ScenesService {
   /**
    * Shows the given values on the devices now. The first time a device is touched, its state is
    * kept, so restore() can bring it back; later calls (live edits) only apply.
+   *
+   * @throws BadRequestException `SCENE_TOO_MANY_DEVICES` or `SCENE_VALUES_INVALID`
+   *   (checkedSceneEntities); nothing is switched.
    */
-  async preview({ sceneId, entities }: PreviewOptions): Promise<void> {
+  async preview(options: PreviewOptions): Promise<void> {
+    const { sceneId } = options;
+    const entities = checkedSceneEntities(options.entities);
     const snapshot = this.snapshots.get(sceneId) ?? new Map<string, SceneValue>();
     const missing = Object.keys(entities).filter((id) => !snapshot.has(id));
 

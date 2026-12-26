@@ -1,6 +1,7 @@
 <template>
   <!-- List layout: the topics, then each topic as a page of its own -->
   <template v-if="settingsWindow.isListLayout">
+    <SettingsWatchLine v-if="!settingsWindow.topic" />
     <SettingsTopicText v-if="settingsWindow.topic" :topic="settingsWindow.topic" />
     <nav v-else class="good-to-know__list" :aria-label="t('settings.tabs.goodToKnow')">
       <button
@@ -20,25 +21,28 @@
   </template>
 
   <!-- Tab layout: topics on the left, the text on the right -->
-  <div v-else class="good-to-know">
-    <nav class="good-to-know__topics" :aria-label="t('settings.tabs.goodToKnow')">
-      <button
-        v-for="entry in GOOD_TO_KNOW_TOPICS"
-        :key="entry.topic"
-        class="good-to-know__topic"
-        :class="{ 'good-to-know__topic--on': entry.topic === settingsWindow.goodToKnowTopic }"
-        type="button"
-        :aria-current="entry.topic === settingsWindow.goodToKnowTopic"
-        @click="settingsWindow.showTopic(entry.topic)"
-      >
-        <span class="mdi" :class="entry.icon" />
-        {{ t(`settings.goodToKnow.${entry.topic}.title`) }}
-      </button>
-    </nav>
+  <div v-else class="good-to-know-page">
+    <SettingsWatchLine />
+    <div class="good-to-know">
+      <nav class="good-to-know__topics" :aria-label="t('settings.tabs.goodToKnow')">
+        <button
+          v-for="entry in GOOD_TO_KNOW_TOPICS"
+          :key="entry.topic"
+          class="good-to-know__topic"
+          :class="{ 'good-to-know__topic--on': entry.topic === settingsWindow.goodToKnowTopic }"
+          type="button"
+          :aria-current="entry.topic === settingsWindow.goodToKnowTopic"
+          @click="settingsWindow.showTopic(entry.topic)"
+        >
+          <span class="mdi" :class="entry.icon" />
+          {{ t(`settings.goodToKnow.${entry.topic}.title`) }}
+        </button>
+      </nav>
 
-    <article ref="text" class="good-to-know__text">
-      <SettingsTopicText :topic="settingsWindow.goodToKnowTopic" />
-    </article>
+      <article ref="text" class="good-to-know__text">
+        <SettingsTopicText :topic="settingsWindow.goodToKnowTopic" />
+      </article>
+    </div>
   </div>
 </template>
 
@@ -50,6 +54,7 @@ import { GOOD_TO_KNOW_TOPICS } from "@/constants/settings";
 import { useSettingsWindowStore } from "@/stores/settingsWindowStore";
 
 import SettingsTopicText from "./SettingsTopicText.vue";
+import SettingsWatchLine from "./SettingsWatchLine.vue";
 
 /**
  * "Gut zu wissen": short texts on how HomeAce Studio behaves, never how it is built; it is no
@@ -67,12 +72,19 @@ watch(
 </script>
 
 <style scoped>
-/* Topics and text scroll on their own, so the topics stay in place. */
+/* The line on top stays; below it topics and text scroll on their own, so the topics stay in place. */
+.good-to-know-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
 .good-to-know {
   display: grid;
+  flex: 1;
   grid-template-columns: 230px minmax(0, 1fr);
   gap: 22px;
-  height: 100%;
+  min-height: 0;
 }
 
 .good-to-know__topics,
@@ -98,7 +110,7 @@ watch(
   border-radius: 9px;
   background: none;
   color: var(--fg);
-  font-size: 13.5px;
+  font-size: var(--font-size-13-5);
   text-align: left;
   cursor: pointer;
 }
@@ -109,7 +121,7 @@ watch(
 
 .good-to-know__topic .mdi {
   color: var(--muted);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .good-to-know__topic--on,
@@ -145,7 +157,7 @@ watch(
 
 .good-to-know__row .mdi {
   color: var(--muted);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .good-to-know__row-title {
@@ -155,6 +167,6 @@ watch(
 
 .good-to-know__row .good-to-know__chevron {
   color: var(--faint);
-  font-size: 20px;
+  font-size: var(--font-size-20);
 }
 </style>

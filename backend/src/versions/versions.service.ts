@@ -14,17 +14,24 @@ import {
 } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { forEachLimited } from "src/common/utils/for-each-limited";
 import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
+import { isHaAway } from "../ha/ha-away";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { numberNotExact } from "../ha/ha-rest.service";
 import type { HaEvent } from "../ha/ha.types";
 import type { VersionTargetRepository } from "./repositories/version-target.repository";
 import type { VersionsRepository } from "./repositories/versions.repository";
+import { OwnSaveGrace } from "./own-save-grace";
+import { isReload, isRemoval } from "./reload-events";
+import { VersionRestoreGuard } from "./restore-guard";
+import { unsupported, versionNotFound } from "./version-errors";
 import {
   addVersion,
   applyRenames,
   closeOpenVersion,
+  entryNameOf,
   isOpen,
   nameVersion,
   sameConfig,
@@ -32,13 +39,10 @@ import {
 import {
   CALL_SERVICE_EVENT,
   REGISTRY_EVENT,
-  REGISTRY_REMOVE,
   COMPARE_CONCURRENCY,
   MAX_NAMED_VERSIONS,
   MAX_UNNAMED_VERSIONS,
-  RELOAD_DOMAINS,
   RELOAD_EVENTS,
-  RELOAD_SERVICE,
   RELOAD_SETTLE_MS,
   VERSION_TARGET_REPOSITORY,
   DAY_MS,
@@ -49,17 +53,16 @@ import {
 import {
   VERSION_KIND,
   VERSION_SOURCE,
+  versionKeyOf,
   type DeletedWhere,
   type EntityRename,
+  type RecordSavedOptions,
   type VersionKind,
   type Version,
   type VersionHistory,
   type VersionRef,
   type VersionUser,
 } from "./versions.model";
-
-/** How long a save in HomeAce Studio keeps the compare after HA's reload from calling it "outside". */
-const OWN_SAVE_GRACE_MS = 15_000;
 
 /** What the UI gets: the versions, oldest first, and which one is still open. */
 export type VersionsView = {
@@ -102,8 +105,7 @@ type CompareSource = typeof VERSION_SOURCE.outside | typeof VERSION_SOURCE.offli
 @Injectable()
 export class VersionsService implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(VersionsService.name);
-  /** Storage keys HomeAce Studio just saved, until this time (epoch ms). */
-  private readonly ownSaves = new Map<string, number>();
+  private readonly grace = new OwnSaveGrace(() => this.now());
   private compareTimer: NodeJS.Timeout | null = null;
   private comparing: Promise<void> = Promise.resolve();
   /**
@@ -119,6 +121,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     @Inject(VERSION_TARGET_REPOSITORY) private readonly target: VersionTargetRepository,
     @Inject(VERSIONS_CLOCK) private readonly now: () => number,
     private readonly ha: HaConnectionService,
+    private readonly guard: VersionRestoreGuard,
   ) {}
 
   onModuleInit(): void {
@@ -146,15 +149,19 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
   /**
    * Takes a version after HomeAce Studio saved an entry: the config as HA stored it, so it never
    * differs from what the next compare reads. Never throws; a failure only costs the version.
+   *
+   * @returns Whether the versions hold that state now; false for an entry that keeps none.
+   * @throws only with `whenHaAway: "throw"`: HA being away or too slow, which is no failed version.
    */
-  async recordSaved({ entityId, user }: { entityId: string; user?: VersionUser }): Promise<void> {
+  async recordSaved({ entityId, user, whenHaAway }: RecordSavedOptions): Promise<boolean> {
     try {
       const ref = await this.target.resolveRef(entityId);
-      if (!ref) return;
+      if (!ref) return false;
 
-      this.ownSaves.set(refId(ref), this.now() + OWN_SAVE_GRACE_MS);
+      const write = this.grace.start(ref);
       const stored = await this.target.loadStoredConfig(ref);
-      if (!stored) return;
+      if (!stored) return false;
+      this.grace.keepSaved({ ref, write, saved: stored });
 
       await this.versions.update({
         ref,
@@ -168,8 +175,48 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
             user,
           }),
       });
+      return true;
     } catch (error) {
+      if (whenHaAway === "throw" && isHaAway(error)) throw error;
       this.logger.warn(`No version for ${entityId}: ${String(error)}`);
+      return false;
+    }
+  }
+
+  /**
+   * Runs a write of HomeAce in several steps under the grace of an own save, so a compare in
+   * between never keeps a step as "outside" (moving onto a blueprint saves three times); a write
+   * that fails ends the grace again. `recordSaved` afterwards keeps the result.
+   */
+  async writeAsOwn({ entityId, write }: { entityId: string; write: () => Promise<void> }) {
+    const ref = await this.target.resolveRef(entityId);
+    await (ref ? this.grace.during(ref, write) : write());
+  }
+
+  /**
+   * Keeps what HA stores now as a version, before HomeAce writes an entry on its own
+   * (`keepVersionBefore`). It is no save of HomeAce, so unlike `recordSaved` it starts no grace: a
+   * write HA refuses afterwards would else hide a change from outside for 15 s (0.17.3, Session
+   * 217). A state no compare has seen yet becomes `outside`, as before bringing a version back, and
+   * never joins (and replaces) the open version of a save in HomeAce.
+   *
+   * @returns Whether the versions hold that state now; false for an entry that keeps none.
+   * @throws only with `whenHaAway: "throw"`: HA being away or too slow, which is no failed version.
+   */
+  async keepCurrent({ entityId, whenHaAway }: Omit<RecordSavedOptions, "user">): Promise<boolean> {
+    try {
+      const ref = await this.target.resolveRef(entityId);
+      if (!ref) return false;
+
+      const stored = await this.target.loadStoredConfig(ref);
+      if (!stored) return false;
+
+      await this.keepLatest({ ref, config: stored });
+      return true;
+    } catch (error) {
+      if (whenHaAway === "throw" && isHaAway(error)) throw error;
+      this.logger.warn(`No version of ${entityId} before the write: ${String(error)}`);
+      return false;
     }
   }
 
@@ -276,7 +323,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
    * before stays in the list and bringing back can be undone. Entity IDs renamed since then are
    * replaced by their current ones.
    *
-   * @throws NotFoundException `VERSION_NOT_FOUND`.
+   * @throws NotFoundException `VERSION_NOT_FOUND`; what `VersionRestoreGuard` refuses (Fund 80).
    */
   async restore({
     entityId,
@@ -300,15 +347,17 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     });
     // The id ties an automation or scene to its entity; it never changes, whatever the version says.
     const toSave = ref.kind === VERSION_KIND.script ? config : { ...config, id: ref.key };
+    await this.guard.check({ kind: ref.kind, config: toSave });
 
     // What HA has now stays a version, also when no compare has seen it yet (a change from outside a
     // moment ago, or one within the grace after an own save); the dialog promises it stays.
     const before = await this.target.loadStoredConfig(ref);
     if (before) await this.keepLatest({ ref, config: before });
 
-    this.ownSaves.set(refId(ref), this.now() + OWN_SAVE_GRACE_MS);
-    await this.target.saveStoredConfig({ ref, config: toSave });
+    const save = () => this.target.saveStoredConfig({ ref, config: toSave });
+    const write = await this.grace.during(ref, save);
     const savedConfig = (await this.target.loadStoredConfig(ref)) ?? toSave;
+    this.grace.keepSaved({ ref, write, saved: savedConfig });
 
     const history = await this.versions.update({
       ref,
@@ -350,9 +399,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     }, RELOAD_SETTLE_MS);
   }
 
-  private async runCompare(
-    source: typeof VERSION_SOURCE.outside | typeof VERSION_SOURCE.offline,
-  ): Promise<void> {
+  private async runCompare(source: CompareSource): Promise<void> {
     try {
       const since = await this.versions.readLastSeen();
       const refs = await this.target.listRefs();
@@ -388,14 +435,12 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     since,
   }: {
     ref: VersionRef;
-    source: typeof VERSION_SOURCE.outside | typeof VERSION_SOURCE.offline;
+    source: CompareSource;
     since: string | null;
   }): Promise<boolean> {
-    const ownUntil = this.ownSaves.get(refId(ref));
-    if (ownUntil !== undefined && this.now() < ownUntil) return false;
-
+    const mark = this.grace.mark();
     const config = await this.target.loadStoredConfig(ref);
-    if (!config) return false;
+    if (!config || this.grace.covers(ref, config)) return false;
 
     const stored = await this.versions.read(ref);
     const newest = stored?.versions.at(-1);
@@ -413,14 +458,18 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     await this.versions.update({
       ref,
       change: (history) =>
-        addVersion({
-          history: withRef({ history, ref }),
-          config,
-          source: firstSource,
-          now: this.now(),
-          newId: randomUUID,
-          since: offlineSince ?? undefined,
-        }),
+        // HomeAce wrote since HA was read: that read may be the state it replaced (Fund 5); one no
+        // version holds yet stays (Session 247 Fund 1)
+        this.grace.dropsRead({ ref, mark, read: config, versions: history.versions })
+          ? history
+          : addVersion({
+              history: withRef({ history, ref }),
+              config,
+              source: firstSource,
+              now: this.now(),
+              newId: randomUUID,
+              since: offlineSince ?? undefined,
+            }),
     });
     return !isFirst;
   }
@@ -459,7 +508,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
       await this.versions.update({
         ref,
         change: (history) => {
-          const name = nameOf(history.versions.at(-1)?.config) ?? ref.entityId;
+          const name = entryNameOf(history.versions.at(-1)?.config) ?? ref.entityId;
           const deleted = { at: new Date(this.now()).toISOString(), where, name };
           return { ...closeOpenVersion(history), deleted };
         },
@@ -493,10 +542,10 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
   }
 
   /**
-   * Brings a deleted entry back: writes its last config to HA under the same storage key (HA then
-   * gives it its entity ID again) and keeps a version "aus dem Papierkorb".
+   * Brings a deleted entry back under its storage key (HA gives it its entity ID again) and keeps a
+   * version "aus dem Papierkorb"; also when the guard says it would not run (`still`, Fund 80).
    *
-   * @throws NotFoundException `TRASH_NOT_FOUND` when it is not in the trash.
+   * @throws NotFoundException `TRASH_NOT_FOUND` when it is not in the trash; `forTrash`'s answer.
    */
   async restoreFromTrash({
     kind,
@@ -506,7 +555,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     kind: VersionKind;
     key: string;
     user?: VersionUser;
-  }): Promise<{ entityId: string; name: string }> {
+  }): Promise<{ entityId: string; name: string; still: Record<string, unknown> | null }> {
     const history = await this.versions.read({ kind, key });
     const last = history?.versions.at(-1);
     if (!history?.deleted || !last) {
@@ -517,15 +566,18 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
 
     const ref = history.ref;
     const config = ref.kind === VERSION_KIND.script ? last.config : { ...last.config, id: ref.key };
-    this.ownSaves.set(refId(ref), this.now() + OWN_SAVE_GRACE_MS);
-    await this.target.saveStoredConfig({ ref, config });
+    const refusal = await this.guard.forTrash({ kind: ref.kind, config });
+    const write = await this.grace.during(ref, () => this.target.saveStoredConfig({ ref, config }));
     const entityId = (await this.target.waitForEntityId(ref)) ?? ref.entityId;
     const restoredRef = { ...ref, entityId };
+    // Only narrows the grace (Fund 4); unread, it skips every reload for 15 s as before
+    const saved = await this.target.loadStoredConfig(restoredRef).catch(() => null);
+    if (saved) this.grace.keepSaved({ ref, write, saved });
 
     await this.versions.update({
       ref: restoredRef,
-      change: (current) => {
-        const back = addVersion({
+      change: (current) =>
+        addVersion({
           history: withRef({ history: current, ref: restoredRef }),
           config,
           source: VERSION_SOURCE.restore,
@@ -533,15 +585,11 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
           newId: randomUUID,
           user,
           fromTrash: true,
-        });
-        const restored = { ...back };
-        delete restored.deleted;
-        return restored;
-      },
+        }),
     });
     this.logger.log(`Brought ${entityId} back from the trash`);
 
-    return { entityId, name: history.deleted.name };
+    return { entityId, name: history.deleted.name, still: refusal?.why ?? null };
   }
 
   /** Entries deleted outside HomeAce Studio go into the trash; the trash forgets after TRASH_DAYS. */
@@ -559,8 +607,8 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
 
   /** Histories of entries HA no longer lists (deleted ones, or ones HA did not report). */
   private async missingHistories(refs: readonly VersionRef[]): Promise<VersionHistory[]> {
-    const known = new Set(refs.map(refId));
-    const missing = (await this.versions.listKeys()).filter((key) => !known.has(refId(key)));
+    const known = new Set(refs.map(versionKeyOf));
+    const missing = (await this.versions.listKeys()).filter((key) => !known.has(versionKeyOf(key)));
     // A broken file only costs its own entry, not the whole trash or the compare.
     const histories = await Promise.all(
       missing.map((key) =>
@@ -625,69 +673,4 @@ function withRef({ history, ref }: { history: VersionHistory; ref: VersionRef })
   const current: VersionHistory = { ...history, ref };
   delete current.deleted;
   return current;
-}
-
-function refId(ref: Pick<VersionRef, "kind" | "key">): string {
-  return `${ref.kind}:${ref.key}`;
-}
-
-function isReload(event: HaEvent): boolean {
-  if (RELOAD_EVENTS.includes(event.event_type)) return true;
-  if (event.event_type !== CALL_SERVICE_EVENT) return false;
-
-  return (
-    event.data.service === RELOAD_SERVICE &&
-    typeof event.data.domain === "string" &&
-    RELOAD_DOMAINS.includes(event.data.domain)
-  );
-}
-
-const DOMAIN_SEPARATOR = ".";
-
-/** An automation, script or scene left HA's entity registry (deleted in HA, no reload follows). */
-function isRemoval(event: HaEvent): boolean {
-  if (event.event_type !== REGISTRY_EVENT || event.data.action !== REGISTRY_REMOVE) return false;
-  const entityId = event.data.entity_id;
-  const domain = typeof entityId === "string" ? entityId.split(DOMAIN_SEPARATOR)[0] : undefined;
-
-  return domain !== undefined && RELOAD_DOMAINS.includes(domain);
-}
-
-async function forEachLimited<T>({
-  items,
-  limit,
-  task,
-}: {
-  items: readonly T[];
-  limit: number;
-  task: (item: T) => Promise<void>;
-}): Promise<void> {
-  let next = 0;
-  const worker = async (): Promise<void> => {
-    while (next < items.length) {
-      const item = items[next];
-      next++;
-      await task(item);
-    }
-  };
-
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-}
-
-function unsupported(entityId: string): NotFoundException {
-  return new NotFoundException(
-    apiError({ message: MESSAGE_ID.versionsUnsupported, details: { params: { entityId } } }),
-  );
-}
-
-function versionNotFound(versionId: string): NotFoundException {
-  return new NotFoundException(
-    apiError({ message: MESSAGE_ID.versionNotFound, details: { params: { versionId } } }),
-  );
-}
-
-/** The name a config gives its entry: `alias` (automations, scripts) or `name` (scenes). */
-function nameOf(config: Record<string, unknown> | undefined): string | null {
-  const name = config?.alias ?? config?.name;
-  return typeof name === "string" && name !== "" ? name : null;
 }

@@ -40,6 +40,23 @@ describe("editorStore and a flow HA does not find", () => {
     expect(logged).not.toHaveBeenCalled();
   });
 
+  // Fund 116: an automation from a package that is disabled in HA is not gone
+  it("opening one HomeAce cannot read says what is, not that it is gone", async () => {
+    vi.mocked(fetchFlow).mockRejectedValueOnce(new ApiError("FLOW_DISABLED_ELSEWHERE", 404));
+    const editor = useEditorStore();
+
+    await editor.loadFlow("automation.licht");
+
+    expect(editor.isFlowDisabledElsewhere).toBe(true);
+    expect(editor.isFlowGone).toBe(false);
+    expect(editor.hasFlowError).toBe(false);
+    expect(logged).not.toHaveBeenCalled();
+
+    vi.mocked(fetchFlow).mockResolvedValueOnce(FLOW);
+    await editor.loadFlow("automation.licht");
+    expect(editor.isFlowDisabledElsewhere).toBe(false);
+  });
+
   it("reloading it in the background says nothing; the list shows that it went", async () => {
     vi.mocked(fetchFlow).mockResolvedValueOnce(FLOW).mockRejectedValueOnce(GONE);
     const editor = useEditorStore();

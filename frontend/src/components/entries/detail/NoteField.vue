@@ -50,6 +50,6 @@ watch(
 
 .note-field__hint {
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 </style>

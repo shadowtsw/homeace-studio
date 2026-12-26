@@ -1,26 +1,22 @@
-import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
-import { promisify } from "node:util";
-import { gunzip, gzip } from "node:zlib";
-
 import type { BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
-import {
-  OWN_HISTORY_MAX_LENGTH,
-  emptyOwnHistory,
-  indexOfHistory,
-  type OwnHistory,
-  type OwnHistoryIndex,
-} from "../own/own-history";
+import type { OwnHistory, OwnHistoryIndex } from "../own/own-history";
+import type { OwnHistoryKey } from "./own-history-files";
+
+export type { OwnHistoryKey } from "./own-history-files";
 
 export const OWN_HISTORY_REPOSITORY = Symbol("OWN_HISTORY_REPOSITORY");
 export const OWN_HISTORY_DIR = Symbol("OWN_HISTORY_DIR");
 /** Next to the overlay: in the add-on `/config/blueprint-versions` (part of HA backups). */
 export const OWN_HISTORY_FOLDER = "blueprint-versions";
 
-export type OwnHistoryKey = { domain: BlueprintDomain; path: string };
-
 export type UpdateOwnHistoryOptions = OwnHistoryKey & {
   change: (history: OwnHistory) => OwnHistory;
+};
+
+/** `isStale`: whether the history as stored now is still one to keep aside; `why` for the log. */
+export type PutAsideOptions = OwnHistoryKey & {
+  isStale: (history: OwnHistory) => boolean;
+  why: string;
 };
 
 /** The versions of own blueprints, one history per main file. */
@@ -36,174 +32,22 @@ export interface OwnHistoryRepository {
    */
   list(domain: BlueprintDomain): Promise<OwnHistoryIndex[]>;
   remove(key: OwnHistoryKey): Promise<void>;
-}
-
-const zip = promisify(gzip);
-const unzip = promisify(gunzip);
-const FILE_NOT_FOUND = "ENOENT";
-const SUFFIX = ".json.gz";
-const TEMP_SUFFIX = ".tmp";
-
-/**
- * One gzipped JSON file per own blueprint, like the versions of automations. The index of all of
- * them is read once and then kept in step with every change, so listing never reads the recipes
- * again. Only HomeAce writes these files.
- */
-export class FileOwnHistoryRepository implements OwnHistoryRepository {
-  private readonly queues = new Map<string, Promise<unknown>>();
-  /** By file path; null until the folder was read once. */
-  private index: Map<string, OwnHistoryIndex> | null = null;
-  private indexLoading: Promise<Map<string, OwnHistoryIndex>> | null = null;
-
-  constructor(
-    private readonly dir: string,
-    readonly maxLength = OWN_HISTORY_MAX_LENGTH,
-  ) {}
-
-  async read(key: OwnHistoryKey): Promise<OwnHistory | null> {
-    return this.readFile(this.pathOf(key));
-  }
-
-  update({ change, ...key }: UpdateOwnHistoryOptions): Promise<OwnHistory> {
-    const path = this.pathOf(key);
-    return this.queued(path, async () => {
-      const stored = await this.readFile(path);
-      const changed = change(stored ?? emptyOwnHistory(key));
-      await mkdir(this.dir, { recursive: true });
-      const zipped = await zip(JSON.stringify(changed));
-      await writeFile(path + TEMP_SUFFIX, zipped);
-      await rename(path + TEMP_SUFFIX, path);
-      const entry = indexOfHistory(changed);
-      this.changeIndex((index) => index.set(path, entry));
-      return changed;
-    });
-  }
-
-  async list(domain: BlueprintDomain): Promise<OwnHistoryIndex[]> {
-    const index = await this.loadIndex();
-    return [...index.values()].filter((item) => item.domain === domain);
-  }
-
-  remove(key: OwnHistoryKey): Promise<void> {
-    const path = this.pathOf(key);
-    return this.queued(path, async () => {
-      await rm(path, { force: true });
-      this.changeIndex((index) => index.delete(path));
-    });
-  }
-
-  /** A change while the index is still being read is applied once it is there, never lost. */
-  private changeIndex(change: (index: Map<string, OwnHistoryIndex>) => void): void {
-    if (this.index) change(this.index);
-    else void this.indexLoading?.then(change, () => undefined);
-  }
-
-  /** Reads every history once (at the first list) and keeps only its index. */
-  private loadIndex(): Promise<Map<string, OwnHistoryIndex>> {
-    if (this.index) return Promise.resolve(this.index);
-    this.indexLoading ??= this.readIndex().then(
-      (index) => {
-        this.index = index;
-        return index;
-      },
-      (error: unknown) => {
-        this.indexLoading = null;
-        throw error;
-      },
-    );
-    return this.indexLoading;
-  }
-
-  private async readIndex(): Promise<Map<string, OwnHistoryIndex>> {
-    let names: string[];
-    try {
-      names = await readdir(this.dir);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === FILE_NOT_FOUND) return new Map();
-      throw error;
-    }
-    const index = new Map<string, OwnHistoryIndex>();
-    for (const name of names.filter((item) => item.endsWith(SUFFIX))) {
-      const path = join(this.dir, name);
-      // One at a time: a large history is in memory only while it is read
-      const history = await this.readFile(path);
-      if (history) index.set(path, indexOfHistory(history));
-    }
-    return index;
-  }
-
-  /** The path in the file name, encoded so any path gives a valid name. */
-  private pathOf({ domain, path }: OwnHistoryKey): string {
-    return join(this.dir, `${domain}-${Buffer.from(path, "utf8").toString("base64url")}${SUFFIX}`);
-  }
-
-  private async readFile(path: string): Promise<OwnHistory | null> {
-    try {
-      const zipped = await readFile(path);
-      const text = await unzip(zipped);
-      return JSON.parse(text.toString("utf8")) as OwnHistory;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === FILE_NOT_FOUND) return null;
-      throw error;
-    }
-  }
-
-  private queued<T>(path: string, task: () => Promise<T>): Promise<T> {
-    const next = (this.queues.get(path) ?? Promise.resolve()).then(task);
-    // A failed change must not block the ones after it
-    this.queues.set(
-      path,
-      next.catch(() => undefined),
-    );
-    return next;
-  }
-}
-
-/**
- * The demo keeps the versions in memory, like its overlay. With `maxHistories` the history changed
- * longest ago drops out beyond that number; the one just changed always stays. `maxLength` is
- * smaller there (`DEMO_LIMITS`), so all histories together stay well within the demo app's memory.
- */
-export class MemoryOwnHistoryRepository implements OwnHistoryRepository {
-  /** In the order of their last change, the oldest first. */
-  private readonly histories = new Map<string, OwnHistory>();
-
-  constructor(
-    private readonly maxHistories = Number.POSITIVE_INFINITY,
-    readonly maxLength = OWN_HISTORY_MAX_LENGTH,
-  ) {}
-
-  read(key: OwnHistoryKey): Promise<OwnHistory | null> {
-    return Promise.resolve(copy(this.histories.get(keyOf(key)) ?? null));
-  }
-
-  update({ change, ...key }: UpdateOwnHistoryOptions): Promise<OwnHistory> {
-    const changed = change(copy(this.histories.get(keyOf(key)) ?? null) ?? emptyOwnHistory(key));
-    this.histories.delete(keyOf(key));
-    this.histories.set(keyOf(key), copy(changed));
-    for (const oldest of this.histories.keys()) {
-      if (this.histories.size <= this.maxHistories) break;
-      this.histories.delete(oldest);
-    }
-    return Promise.resolve(copy(changed));
-  }
-
-  list(domain: BlueprintDomain): Promise<OwnHistoryIndex[]> {
-    return Promise.resolve(
-      [...this.histories.values()]
-        .filter((history) => history.domain === domain)
-        .map((history) => indexOfHistory(history)),
-    );
-  }
-
-  remove(key: OwnHistoryKey): Promise<void> {
-    this.histories.delete(keyOf(key));
-    return Promise.resolve();
-  }
-}
-
-const keyOf = ({ domain, path }: OwnHistoryKey): string => `${domain}:${path}`;
-
-function copy<T>(value: T): T {
-  return value === null ? value : (JSON.parse(JSON.stringify(value)) as T);
+  /**
+   * "Versionsgeschichte neu beginnen" (finding 6 v2): a history file that cannot be read is kept
+   * aside under another name (never deleted), so the next save starts a new history. Answers that
+   * name; null when the history can be read or is not there (nothing is touched).
+   */
+  restart(key: OwnHistoryKey): Promise<string | null>;
+  /**
+   * Refuses a new history for a frozen copy of a main file whose history cannot be read (finding 6
+   * v2); asked before a new file is written into HA (counter-review G9).
+   *
+   * @throws OwnHistoryBrokenError naming the main file's history.
+   */
+  requireNoBrokenMain(key: OwnHistoryKey): Promise<void>;
+  /**
+   * Keeps a readable history aside as `<name>.orphan-<day>` (never deleted) while `isStale` holds
+   * for it (Fund 118). Answers that name; null when it is not there, cannot be read or does not hold.
+   */
+  putAside(options: PutAsideOptions): Promise<string | null>;
 }

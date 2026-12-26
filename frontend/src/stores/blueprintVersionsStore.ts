@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
+import type { Raw } from "@/core/blueprints/import/tree";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { i18n } from "@/i18n";
 import {
@@ -16,12 +17,8 @@ import {
   type OwnVersionsView,
 } from "@/services/blueprintsService";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
-import {
-  changesSince,
-  targetRows,
-  valuesFor,
-  type TargetRow,
-} from "@/utils/blueprints/versionTargets";
+import type { FillingMove, MoveDialog, VersionsRead } from "@/types/blueprintVersions";
+import { changesSince, targetRows, valuesFor } from "@/utils/blueprints/versionTargets";
 
 import { useBlueprintsStore } from "./blueprintsStore";
 import { useCheckupStore } from "./checkupStore";
@@ -30,35 +27,9 @@ import { useMessagesStore } from "./messagesStore";
 import { useSettingsStore } from "./settingsStore";
 import { useToastStore } from "./toastStore";
 
-/** The versions of one own blueprint, or why they could not be read. */
-export type VersionsRead =
-  | { status: "loading" }
-  | { status: "ok"; view: OwnVersionsView }
-  | { status: "error"; error: unknown };
-
-/** The dialog "Für welche Automationen soll Version N gelten?" while moving on (E3 c). */
-export type MoveDialog = {
-  target: BlueprintRef;
-  /** The newest version: where they move to. */
-  number: number;
-  /** Only these (the head of one automation); null: every one on an older version. */
-  only: string[] | null;
-  /**
-   * Opened for one automation (its head, a check-up card), not from "Benutzt von": the dialog says
-   * where several move at once.
-   */
-  isFromEntry: boolean;
-  rows: TargetRow[] | null;
-  changes: string[];
-  changesFrom: number | undefined;
-};
-
 /** What a version list is made of; another one means other recipes behind the numbers. */
 const listOf = (view: OwnVersionsView): string =>
   view.versions.map((version) => `${version.number}@${version.at}`).join(",");
-
-/** "Wert eintragen …": the automation that moves once its values are saved (E3 c). */
-export type FillingMove = { entityId: string; target: BlueprintRef; number: number };
 
 /**
  * Versions of own blueprints (0.17 package 6): the list per blueprint (tab "Versionen"), moving
@@ -219,6 +190,8 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
           entityId,
           number: current.number,
           values: valuesFor(values, next),
+          // Changed in HA between reading and moving: nothing moved, the toast says it (Fund 65)
+          base: values,
         });
         moved += 1;
         if (done.unusedCopy) left.add(done.unusedCopy);
@@ -323,7 +296,8 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
   function startFilling(entityId: string): FillingMove | null {
     const current = move.value;
     if (!current) return null;
-    filling.value = { entityId, target: current.target, number: current.number };
+    const hints = current.rows?.find((row) => row.entityId === entityId)?.hints ?? [];
+    filling.value = { entityId, target: current.target, number: current.number, hints };
     move.value = null;
     return filling.value;
   }
@@ -336,32 +310,22 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
     filling.value = null;
   }
 
-  /** Saving the values entered for the newest version moves the automation onto it. */
-  async function finishFilling(values: Record<string, unknown>): Promise<boolean> {
+  /**
+   * Saving the values entered for the newest version moves the automation onto it. A refusal throws
+   * and it stays filling: the page says why, like for any save of values (`base`: Fund 65).
+   */
+  async function finishFilling(values: Raw, base?: Raw): Promise<boolean> {
     const current = filling.value;
     if (!current) return false;
     isBusy.value = true;
     try {
-      const done = await moveToVersion({
-        entityId: current.entityId,
-        number: current.number,
-        values,
-      });
+      const { entityId, number, target } = current;
+      const done = await moveToVersion({ entityId, number, values, base });
       filling.value = null;
-      movedToast({
-        target: current.target,
-        entityIds: [current.entityId],
-        number: current.number,
-        left: new Set(done.unusedCopy ? [done.unusedCopy] : []),
-      });
-      await refresh(current.target);
+      const left = new Set(done.unusedCopy ? [done.unusedCopy] : []);
+      movedToast({ target, entityIds: [entityId], number, left });
+      await refresh(target);
       return true;
-    } catch (error) {
-      toasts.show({
-        text: messages.textFor({ error, fallback: t("blueprints.versions.moveFailed") }),
-        tone: "error",
-      });
-      return false;
     } finally {
       isBusy.value = false;
     }

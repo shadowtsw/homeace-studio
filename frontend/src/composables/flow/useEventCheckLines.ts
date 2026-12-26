@@ -1,12 +1,19 @@
-import { computed, type ComputedRef, type Ref } from "vue";
+import { computed, inject, type ComputedRef, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { FLOW_TEMPLATES } from "@/composables/flow/flowEditing";
+import { useStateWords } from "@/composables/texts/useStateWords";
 import { useEventValuesStore } from "@/stores/eventValuesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { ConfigPath, DisplayFlow, EntityOption, FlowChange } from "@/types/editor";
 import { eventTypesAt } from "@/utils/flow/eventCheckKinds";
 import { allBlocks, checksOf, eventTriggerOf, triggerIdOf } from "@/utils/flow/eventChecks";
 import { keysOfEntity, keysOfType, sendsEventValues } from "@/utils/flow/eventValues";
+import { knownStates } from "@/utils/flow/knownStates";
+import { idNameOf, readsTriggerId, staleTriggerIdPart } from "@/utils/flow/ownTriggerIds";
+import { staleValuePart } from "@/utils/flow/triggerIdValueFollow";
+import { asList } from "@/utils/list";
+import { asRecord } from "@/utils/record";
 
 import { useEventValuePicker } from "./useEventValuePicker";
 import type { OpenMenuOptions } from "./useFlowPopover";
@@ -47,18 +54,22 @@ function keysSeen(options: Parameters<typeof keysOfType>[0]): string[] {
 export function useEventCheckLines({
   flow,
   isLane = false,
+  blockId = (id: string): string => id,
   openMenu,
   send,
 }: {
   flow: Ref<DisplayFlow | null>;
   /** A blueprint place: its triggers are checked in the steps after it, not in its own "Dann". */
   isLane?: boolean;
+  /** The id a block has on the page, where it differs from its id in the flow (a lane's steps). */
+  blockId?: (id: string) => string;
   openMenu?: (options: OpenMenuOptions) => void;
   send?: (change: FlowChange) => void;
 }): EventCheckLines {
   const { t } = useI18n();
   const lookups = useLookupsStore();
   const eventValues = useEventValuesStore();
+  const stateWords = useStateWords();
   const picker = openMenu && send && !isLane ? useEventValuePicker({ flow, openMenu, send }) : null;
 
   // #region Link to one more value
@@ -80,6 +91,63 @@ export function useEventCheckLines({
   }
   // #endregion Link to one more value
 
+  // #region ID that stays
+  /** The formulas of an automation whose trigger IDs follow kind and device (Fund 33). */
+  const templates = inject(FLOW_TEMPLATES, null);
+  /** The names event entities give a trigger ID, to tell another device's name. */
+  const eventNames = computed(() =>
+    lookups.entities.filter((item) => item.entityId.startsWith("event.")).map(idNameOf),
+  );
+
+  /**
+   * Why an ID that no longer fits stayed, as the key of its sentence: a formula reads it (owner
+   * 17.12., "ja b"), or another trigger has it too (0.17.3); null where it would have followed.
+   * Only where IDs follow at all (an automation, `FLOW_TEMPLATES`).
+   */
+  function keptWhy({ id, sharedIds }: { id: string; sharedIds: Set<string> }): string | null {
+    if (!templates) return null;
+    if (readsTriggerId({ templates: templates.value, id })) return "flow.eventCheck.idKept";
+    return sharedIds.has(id) ? "flow.eventCheck.idKeptShared" : null;
+  }
+
+  /**
+   * " Die ID nennt noch „press“. …" when the ID HomeAce gave an event trigger no longer fits and a
+   * lock kept it (`keptWhy`). Empty otherwise.
+   */
+  function keptNote(options: {
+    id: string;
+    kinds: string[];
+    entity?: EntityOption;
+    sharedIds: Set<string>;
+  }) {
+    const { id, kinds, entity, sharedIds } = options;
+    const why = keptWhy({ id, sharedIds });
+    if (!why) return "";
+    const old = staleTriggerIdPart({
+      id,
+      kinds,
+      knownKinds: entity?.attributeValues?.event_type ?? [],
+      name: entity ? idNameOf(entity) : null,
+      otherNames: eventNames.value,
+    });
+    return old ? ` ${t(why, { old })}` : "";
+  }
+
+  /** The same for any other trigger: its ID still names a value it no longer waits for (0.17.3). */
+  function keptValueNote(options: { raw: unknown; id: string; sharedIds: Set<string> }) {
+    const { raw, id, sharedIds } = options;
+    const why = keptWhy({ id, sharedIds });
+    if (!why) return "";
+    const entityIds = asList(asRecord(raw).entity_id).filter(
+      (item): item is string => typeof item === "string",
+    );
+    const of = { entityIds };
+    const states = knownStates({ of, entities: lookups.entities, lookup: stateWords.value }) ?? [];
+    const old = staleValuePart({ raw, id, states });
+    return old ? t(why, { old }) : "";
+  }
+  // #endregion ID that stays
+
   // #region Lines
   const lines = computed(() => {
     const result = new Map<string, EventCheckLine>();
@@ -87,21 +155,33 @@ export function useEventCheckLines({
     if (!current) return result;
 
     const topIds = new Set(current.triggers.map((block) => block.id));
+    // IDs two of the flow's own triggers have: neither follows (`renameTo`)
+    const ownIds = allBlocks(current.triggers).flatMap((block) =>
+      block.section === "trigger" ? (triggerIdOf(block.raw) ?? []) : [],
+    );
+    const sharedIds = new Set(ownIds.filter((id, index) => ownIds.indexOf(id) !== index));
     const triggers = allBlocks([...current.triggers, ...current.actions]).filter(
       (block) => block.section === "trigger",
     );
     for (const block of triggers) {
+      const isTop = !isLane && topIds.has(block.id);
       const trigger = eventTriggerOf(block.raw);
-      if (!trigger) continue;
+      if (!trigger) {
+        const id = isTop ? triggerIdOf(block.raw) : null;
+        const text = id ? keptValueNote({ raw: block.raw, id, sharedIds }) : "";
+        if (text) result.set(blockId(block.id), { text });
+        continue;
+      }
       const { entityId, types } = trigger;
       const entity = lookups.entities.find((item) => item.entityId === entityId);
-      const isTop = !isLane && topIds.has(block.id);
 
       // What "Dann" checks for this trigger (only the flow's own triggers have such checks)
       const triggerId = triggerIdOf(block.raw);
       const checks =
         isTop && triggerId ? checksOf({ actions: current.actions, triggerId, entityId }) : [];
       const checkedKeys = [...new Set(checks.flatMap(({ combo }) => Object.keys(combo)))];
+      const kept =
+        isTop && triggerId ? keptNote({ id: triggerId, kinds: types, entity, sharedIds }) : "";
 
       const history = eventValues.historyOf(entityId);
       const [eventType = ""] = types;
@@ -128,7 +208,7 @@ export function useEventCheckLines({
           keys: keysText,
           values: [...new Set(values)].join("; "),
         });
-        result.set(block.id, { text, ...withMore });
+        result.set(blockId(block.id), { text: text + kept, ...withMore });
         continue;
       }
 
@@ -140,7 +220,8 @@ export function useEventCheckLines({
       const last =
         lastValues.length > 0 ? t("flow.eventCheck.last", { values: lastValues.join(", ") }) : "";
       const key = isTop ? "flow.eventCheck.every" : "flow.eventCheck.everyAfter";
-      result.set(block.id, { text: t(key, { keys: keysText, last }), ...withMore });
+      const everyText = t(key, { keys: keysText, last }) + kept;
+      result.set(blockId(block.id), { text: everyText, ...withMore });
     }
 
     return result;

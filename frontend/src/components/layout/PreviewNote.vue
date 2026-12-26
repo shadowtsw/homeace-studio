@@ -40,10 +40,10 @@ import { PREFERENCES } from "@/constants/preferences";
 import { previewFeedbackUrl } from "@/utils/releaseChannel";
 
 /**
- * The text's edition. Raise it when the text changes (planned for 0.15), so the dot shows again on
+ * The text's edition. Raise it when the text changes, so the dot shows again on
  * every device that read the old one.
  */
-const NOTE_EDITION = "0.14";
+const NOTE_EDITION = "0.18";
 const PARAGRAPHS = ["welcome", "purpose", "release", "storage", "feedback"] as const;
 const FEEDBACK_URL = previewFeedbackUrl(__APP_VERSION__);
 
@@ -74,7 +74,7 @@ function open(): void {
   background: var(--accent-soft);
   color: var(--accent);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -110,7 +110,7 @@ function open(): void {
   border-radius: 8px;
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   line-height: 1.45;
 }
 </style>

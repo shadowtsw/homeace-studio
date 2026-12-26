@@ -40,7 +40,25 @@ export type McpOverview = {
   /** False in the demo app: there the AI access is off and cannot be switched on. */
   isAvailable: boolean;
   lastConnection: McpConnection | null;
+  /**
+   * A token is kept that HomeAce Studio did not make (typed into its data file by hand, a broken
+   * file): it opens nothing, and the dialog says to create a new one.
+   */
+  isTokenForeign: boolean;
 };
+
+/** The form createMcpToken gives: the prefix, then MCP_TOKEN_LENGTH characters of the alphabet. */
+const MCP_TOKEN_FORM = new RegExp(
+  `^${MCP_TOKEN_PREFIX}[${MCP_TOKEN_ALPHABET}]{${MCP_TOKEN_LENGTH}}$`,
+);
+
+/**
+ * True for a token in the form createMcpToken makes. A token in any other form (short, guessable,
+ * typed by hand) never opens the AI access (owner 17.12.2026, BE-12 floor).
+ */
+export function hasMcpTokenForm(token: string): boolean {
+  return MCP_TOKEN_FORM.test(token);
+}
 
 export function createMcpToken(): string {
   let token = MCP_TOKEN_PREFIX;
@@ -58,6 +76,8 @@ export class McpAccessService {
   private readonly logger = new Logger(McpAccessService.name);
   /** Only in memory: "last connected" is a hint, not worth a write on every request. */
   private lastConnection: McpConnection | null = null;
+  /** The log says once that a foreign token refuses every request; again after a new token. */
+  private hasLoggedForeignToken = false;
 
   constructor(
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
@@ -78,20 +98,23 @@ export class McpAccessService {
         isAddon: this.endpoint.isAddon,
         isAvailable: false,
         lastConnection: null,
+        isTokenForeign: false,
       };
     }
 
     const [overlay, hostPort] = await Promise.all([this.overlay.read(), this.findHostPort()]);
+    const { token } = overlay.mcp;
 
     return {
       isEnabled: overlay.mcp.isEnabled,
-      token: overlay.mcp.token,
+      token,
       path: MCP_PATH,
       containerPort: this.port,
       hostPort,
       isAddon: this.endpoint.isAddon,
       isAvailable: true,
       lastConnection: this.lastConnection,
+      isTokenForeign: token !== null && !hasMcpTokenForm(token),
     };
   }
 
@@ -115,6 +138,7 @@ export class McpAccessService {
       mcp: { ...current.mcp, token: createMcpToken() },
     }));
     this.lastConnection = null;
+    this.hasLoggedForeignToken = false;
     this.logger.log("MCP token renewed");
 
     return this.overview();
@@ -123,7 +147,8 @@ export class McpAccessService {
   /**
    * Checks a request's Authorization header.
    *
-   * @returns "off" while access is switched off, "denied" for a missing or wrong token.
+   * @returns "off" while access is switched off, "denied" for a missing or wrong token and for any
+   *   request while the kept token is foreign (hasMcpTokenForm). The caller learns no reason.
    */
   async authorize(header: string | undefined): Promise<"ok" | "off" | "denied"> {
     if (this.isDemoAddon) return "off";
@@ -131,11 +156,30 @@ export class McpAccessService {
     const { mcp } = await this.overlay.read();
 
     if (!mcp.isEnabled) return "off";
-    if (!mcp.token || !header?.startsWith(BEARER_PREFIX)) return "denied";
+    if (!mcp.token) return "denied";
 
-    return isSameToken({ given: header.slice(BEARER_PREFIX.length).trim(), expected: mcp.token })
-      ? "ok"
-      : "denied";
+    const given = header?.startsWith(BEARER_PREFIX)
+      ? header.slice(BEARER_PREFIX.length).trim()
+      : "";
+    // Compared in constant time as before, every time; a foreign token gets a wrong one's answer
+    const isSame = isSameToken({ given, expected: mcp.token });
+
+    if (!hasMcpTokenForm(mcp.token)) {
+      this.logForeignTokenOnce();
+      return "denied";
+    }
+
+    return isSame ? "ok" : "denied";
+  }
+
+  private logForeignTokenOnce(): void {
+    if (this.hasLoggedForeignToken) return;
+
+    this.hasLoggedForeignToken = true;
+    this.logger.warn(
+      "AI access refused: the kept token was not made by HomeAce Studio, so it opens nothing. " +
+        "Create a new one: Settings → AI access → Create new.",
+    );
   }
 
   private requireAvailable(): void {

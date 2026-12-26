@@ -30,17 +30,24 @@
         <span v-else>
           <b>{{ t("scene.calm") }}</b> {{ t("scene.calmText") }}
         </span>
+        <!-- Too many devices: dimmed, a click says why (useBlockedReason); stopping always works -->
         <button
           type="button"
           class="btn btn--small"
-          :class="{ 'btn--primary': preview.isPreviewing }"
+          :class="{
+            'btn--primary': preview.isPreviewing,
+            'btn--dimmed': previewBlocked.isBlocked.value,
+          }"
           :disabled="order.length === 0 || busy.isBusy(BUSY_KEY.scenePreview(entry.entityId))"
           :aria-busy="busy.isBusy(BUSY_KEY.scenePreview(entry.entityId))"
-          @click="preview.togglePreview"
+          :aria-disabled="previewBlocked.isBlocked.value || undefined"
+          :title="previewBlocked.reason.value ?? undefined"
+          @click="previewBlocked.run(preview.togglePreview)"
         >
           <span class="mdi" :class="preview.isPreviewing ? 'mdi-stop' : 'mdi-eye-outline'" />
           {{ preview.isPreviewing ? t("scene.previewStop") : t("scene.preview") }}
         </button>
+        <MissingNote :labels="[]" :reason="previewBlocked.shown.value" data-blocked-reason />
       </div>
 
       <!-- Plain entities from the list can be dropped here; they join with their current state. -->
@@ -53,9 +60,9 @@
           'scene-editor__list--drop-over': entityDrop.isDropOver.value,
         }"
       >
-        <!-- Steps aside while the chip at the pointer says the same -->
+        <!-- Only under the pointer; the card at the pointer says the same words in the same colour -->
         <span
-          v-if="entityDrop.sign.value && !entityDrop.isPointerOver.value"
+          v-if="entityDrop.sign.value && entityDrop.isPointerOver.value"
           class="scene-editor__drop-sign"
           :class="{ 'scene-editor__drop-sign--no': !entityDrop.sign.value.isOk }"
         >
@@ -71,6 +78,7 @@
           :value="draft[id] ?? {}"
           :is-trying="preview.trying.has(id)"
           :is-technical-details-visible="isTechnicalDetailsVisible"
+          :is-double-name="lookups.doubleNameIds.has(id)"
           :temperature-unit="view?.temperatureUnit"
           @change="(value) => change({ id, value })"
           @try="preview.tryDevice(id)"
@@ -86,6 +94,7 @@
         :selected="order"
         :area-id="entry.area?.areaId ?? null"
         :is-technical-details-visible="isTechnicalDetailsVisible"
+        :blocked-by="limit.addBlocked"
         @pick="add"
       />
     </template>
@@ -96,7 +105,9 @@
       <SaveFooter
         v-if="isFooterShown"
         :is-saving="isSaving"
-        :note="hasRemoteChange ? t('save.remoteChanged') : null"
+        :label="limit.isTooBig && !isDirty ? t('scene.limit.label') : undefined"
+        :note="limit.note ?? (hasRemoteChange ? t('save.remoteChanged') : null)"
+        :blocked-by="limit.tooBig"
         :auto-status="autoSave.isAutoSave ? (isDirty ? 'pending' : 'saved') : null"
         :saved-at="autoSave.undo?.savedAt ?? null"
         :can-undo-all="autoSave.undo !== null"
@@ -112,9 +123,12 @@
 import { toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import MissingNote from "@/components/common/MissingNote.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
+import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSceneEditor } from "@/composables/scenes/useSceneEditor";
 import type { Entry } from "@/types/entry";
 
@@ -128,6 +142,8 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const busy = useBusyStore();
+/** Two devices of the scene with one name: their rows show the entity ID (0.17.3). */
+const lookups = useLookupsStore();
 
 const {
   view,
@@ -143,6 +159,7 @@ const {
   preview,
   autoSave,
   entityDrop,
+  limit,
   isFooterShown,
   change,
   takeCurrent,
@@ -151,6 +168,9 @@ const {
   save,
   discard,
 } = useSceneEditor({ entry: toRef(props, "entry") });
+
+/** Too many devices for a preview of the whole scene; stopping a running one always works. */
+const previewBlocked = useBlockedReason(() => (preview.isPreviewing ? null : limit.tooBig));
 </script>
 
 <style scoped>
@@ -166,11 +186,11 @@ const {
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .scene-editor__bar > span:not(.mdi) {
@@ -200,14 +220,15 @@ const {
 
 /* While an entity is dragged: the list lights up, or steps back with the reason. */
 .scene-editor__list--drop-ok {
-  outline: 2px dashed var(--kind-scene);
+  outline: 1px dashed color-mix(in srgb, var(--kind-scene) var(--drop-fit-share), transparent);
   outline-offset: 6px;
   border-radius: 12px;
 }
 
 .scene-editor__list--drop-over {
-  outline-style: solid;
-  background: var(--kind-scene-soft);
+  outline: 2px solid var(--kind-scene);
+  background: color-mix(in srgb, var(--kind-scene) var(--drop-here-tint), transparent);
+  box-shadow: var(--drop-here-shadow);
 }
 
 .scene-editor__list--drop-no > .scene-row {
@@ -227,7 +248,7 @@ const {
   border-radius: 999px;
   background: var(--kind-scene);
   color: #fff;
-  font-size: 12px;
+  font-size: var(--font-size-12);
   font-weight: 600;
 }
 
@@ -244,14 +265,14 @@ const {
   gap: 8px;
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .scene-editor__readonly {
   margin: 0;
   padding-left: 20px;
   color: var(--fg);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.6;
 }
 </style>

@@ -1,12 +1,7 @@
 import { computed, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type {
-  TimelineDropLook,
-  TimelineItem,
-  TimelineRow,
-  TimelineSign,
-} from "@/components/common/timeline/timelineTypes";
+import type { TimelineDropLook, TimelineItem, TimelineRow, TimelineSign } from "@/types/timeline";
 import type { useScheduleEditor } from "@/composables/schedules/useScheduleEditor";
 import type { ScheduleEditScope } from "@/constants/schedules";
 import {

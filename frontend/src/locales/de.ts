@@ -27,7 +27,7 @@ export default {
     release:
       "Alles, was du hier nutzt, kommt genau so ins Release. In der Preview gibt es nur noch Fixes und optische Anpassungen.",
     storage:
-      "Was du an Automationen, Skripten, Szenen und Helfern änderst, landet direkt in Home Assistant und gilt überall. Favoriten, Notizen und Ordnerfarben merkt sich die Preview getrennt von der normalen App.",
+      "Was du an Automationen, Skripten, Szenen und Helfern änderst, landet direkt in Home Assistant und gilt überall. Favoriten, Notizen, Ordnerfarben und die Versionsgeschichte von Automationen, Skripten, Szenen und Blueprints merkt sich die Preview getrennt von der normalen App.",
     feedback:
       "Falls dir etwas auffällt, melde es gern über „Feedback geben“. Vielen Dank und viel Spaß mit HomeAce Studio!",
     feedbackHint:
@@ -135,7 +135,7 @@ export default {
       },
       whereStored: {
         title: "Was wo gespeichert wird",
-        text: "Was du bewusst einstellst, folgt dir auf jedes Gerät: Sprache, Theme und eigene Themes, Technische Details, Labels in der Liste, Szenen automatisch speichern, Durchläufe merken, Details beim Öffnen eines Eintrags.",
+        text: "Was du bewusst einstellst, folgt dir auf jedes Gerät: Sprache, Theme und eigene Themes, Technische Details, Labels in der Liste, „Deaktivierte ausblenden“, „Unpassende ausblenden“, Szenen automatisch speichern, Durchläufe merken, Details beim Öffnen eines Eintrags.",
         more: "Auf diesem Gerät bleiben die Helligkeit, weil sie vom Gerät abhängt, und was HomeAce sich von selbst merkt: Spaltenbreiten, eingeklappte Details, Ordner oder Bereiche, gewählte Filter. Öffnest du HomeAce ohne Home Assistant davor, gilt alles nur auf diesem Gerät. Für das ganze Haus gelten die Batterie-Einstellungen: Schwelle, Regeln, Batterietypen und „Nicht überwachen“. Sie liegen bei HomeAce und sind in den Backups von Home Assistant enthalten.",
       },
       filters: {
@@ -428,6 +428,11 @@ export default {
     allChangesHint: "Der vollständige Changelog auf GitHub.",
     issues: "Fehler melden oder Idee vorschlagen",
     issuesHint: "Auf GitHub, gern auch auf Deutsch.",
+    tutorial: "Anleitung mit kurzen Filmen",
+    tutorialHint: "Auf Englisch, öffnet sich im Browser",
+    /** The line on top of "Gut zu wissen"; {link} is the tutorial site's name, a link. */
+    watchInstead: "Lieber ansehen? Die {link} zeigt jeden Handgriff als kurzen Film (Englisch).",
+    watchInsteadLink: "Tutorial-Seite",
     previewFeedback: "Feedback zur Preview",
     previewFeedbackHint:
       "Was ist dir aufgefallen? Öffnet ein vorbereitetes Formular auf GitHub, die Version ist schon eingetragen. Aus der App wird nichts gesendet.",
@@ -498,6 +503,13 @@ export default {
     default: "Standardfarbe",
     inherit: "Wie Oberordner",
   },
+  /** "Duplizieren" of an entry with unsaved edits asks first (owner 22.12.). */
+  duplicate: {
+    title: "„{name}“ duplizieren",
+    text: "Der Eintrag hat ungespeicherte Änderungen. Sollen sie in die Kopie mitkommen?",
+    without: "Ohne Änderungen",
+    with: "Mit Änderungen",
+  },
   delete: {
     title: {
       helper: "Helfer löschen?",
@@ -537,6 +549,75 @@ export default {
       last: " (zuletzt {values})",
       more: { button: "Weitere Taste prüfen …", other: "Weiteren Wert prüfen …" },
       first: { button: "Taste prüfen …", other: "Wert prüfen …" },
+      /** A trigger ID HomeAce gave that no longer fits, kept because a formula reads it (Fund 33). */
+      idKept: "Die ID nennt noch „{old}“. Eine Formel liest sie, darum bleibt sie.",
+      /** The same when another trigger has the ID too (0.17.3). */
+      idKeptShared:
+        "Die ID nennt noch „{old}“. Ein weiterer Auslöser hat dieselbe ID, darum bleibt sie.",
+    },
+    /** The IDs of the triggers (0.17.0, G2): "Ausgelöst durch" names its triggers by their sentences. */
+    triggerId: {
+      quoted: "„{text}“",
+      /** The second line of a trigger in the choice: the ID it has, or the one it gets. */
+      has: "ID „{id}“",
+      gets: "bekommt die ID „{id}“",
+      /** A blueprint's place for own triggers, grey in the choice. */
+      place:
+        "Die Auslöser in diesem Platz wählt jeder selbst, darum kann er hier keine ID bekommen.",
+      other: "Andere ID …",
+      orphan: "Kein Auslöser hat diese ID",
+      none: "Kein Auslöser hat die ID „{id}“",
+      follow:
+        "1 Bedingung „Ausgelöst durch“ zieht mit. | {count} Bedingungen „Ausgelöst durch“ ziehen mit.",
+      usedBy:
+        "Wird von 1 Bedingung „Ausgelöst durch“ benutzt. | Wird von {count} Bedingungen „Ausgelöst durch“ benutzt.",
+      formulaKeeps:
+        "Eine Formel liest die ID: dort bleibt {ids} stehen. | Eine Formel liest die IDs: dort bleiben {ids} stehen.",
+      /** Conditions in the default of a blueprint's place, shown nowhere in the flow. */
+      inDefaults:
+        "Die Vorgabe von {names} fragt nach dieser ID. | Die Vorgaben von {names} fragen nach dieser ID.",
+      ownStepsElsewhere:
+        "Eigene Schritte in {names} ziehen nicht mit: Fragt eine Automation aus dieser Blueprint dort nach dieser ID, laufen sie danach nicht mehr.",
+      /** Own steps of automations in places of an own blueprint, by name (Session 140). */
+      ownAsks:
+        "{names} fragt in {places} nach „{id}“. Danach laufen diese Schritte nicht mehr. | {names} fragen in {places} nach „{id}“. Danach laufen diese Schritte nicht mehr.",
+      ownReads:
+        "Eine Formel von {names} in {places} liest die Auslöser-ID. Prüf dort, ob sie „{id}“ braucht. | Formeln von {names} in {places} lesen die Auslöser-ID. Prüf dort, ob sie „{id}“ brauchen.",
+      andMore: "{names} und 1 weitere | {names} und {count} weitere",
+      taken:
+        "Diese ID hat schon {names}. Bedingungen gelten dann für beide. | Diese ID haben schon {names}. Bedingungen gelten dann für alle.",
+    },
+    /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
+    kept: {
+      /** Under a block: {parts} is "das Ziel", "die Daten" or both. The second two where nothing else of it can be changed. */
+      formula: "Eine Formel legt {parts} fest.",
+      input: "Die Zutat „{name}“ legt {parts} fest.",
+      formulaOnly: "Nur lesen: Eine Formel legt {parts} fest.",
+      inputOnly: "Nur lesen: Die Zutat „{name}“ legt {parts} fest.",
+      target: "das Ziel",
+      data: "die Daten",
+      options: "die Optionen",
+      both: "{first} und {second}",
+      /** Under the grey "Deaktivieren" and "Beschreibung" of the block menu. */
+      enabledFormula: "Ob der Baustein aktiv ist, steht in einer Formel.",
+      enabledInput: "Ob der Baustein aktiv ist, legt die Zutat „{name}“ fest.",
+      shortForm: "Der Baustein steht in YAML als Kurzform, dafür ist dort kein Platz.",
+      /** Added to these lines, except in a blueprint's own flow. */
+      inHa: "Ändern geht in Home Assistant.",
+    },
+    /** HA's threshold (0.17.0, G7): how it reads, and why HomeAce does not set it. */
+    threshold: {
+      above: "über {value}",
+      below: "unter {value}",
+      between: "zwischen {from} und {to}",
+      outside: "außerhalb von {from} bis {to}",
+      any: "jede Änderung",
+    },
+    /** A field HomeAce has no editor for: under the grey type in "+ Auslöser" and under a block. */
+    lock: {
+      threshold: "Die Schwelle stellst du in Home Assistant ein.",
+      /** In an own blueprint: Home Assistant has no editor for it. */
+      thresholdOwnBlueprint: "Die Schwelle lässt sich hier noch nicht ändern.",
     },
     scriptStart: {
       title: "Skript starten, ohne zu warten",
@@ -682,6 +763,8 @@ export default {
       "Diesen Baustein kennt HomeAce Studio noch nicht. Er bleibt beim Speichern unverändert.",
     templateActionHint: "Nur lesen: Welche Aktion das ist, steht erst beim Ausführen fest.",
     deviceHint: "Nur lesen: Geräte-Bausteine änderst du in Home Assistant.",
+    deviceTriggerHint:
+      "Nur lesen: Geräte-Bausteine änderst du in Home Assistant. Nur die ID vergibst du hier.",
     /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
     unknownEntity: "unbekannte Entität",
     editHint:
@@ -721,6 +804,32 @@ export default {
       describeTooLong:
         "Höchstens {max} Zeichen, jetzt {count}. Enter übernimmt erst, wenn es kürzer ist.",
     },
+    /** After "Löschen" of a block, an option or "Sonst" (0.17.1); the button is `toast.undo`. */
+    undo: {
+      deleted: "Gelöscht",
+      tooLate:
+        "Geht nicht mehr rückgängig: Der Ablauf hat sich seitdem geändert. Er bleibt, wie er jetzt ist.",
+    },
+    branch: {
+      menuLabel: "Menü von „{name}“",
+      addOption: "Option {number}",
+      addFallback: "Sonst",
+      removeWith: "Mit {count} Baustein darin. | Mit {count} Bausteinen darin.",
+      removeLast:
+        "Eine Option bleibt: ohne Option wählt „Auswählen“ nichts aus. Den ganzen Baustein löscht sein ⋮.",
+      leadNoCondition: "Keine Bedingung",
+      leadNoActiveCondition: "Keine aktive Bedingung",
+      leadEmpty: "Leer",
+      leadNothingActive: "Nichts Aktives darin",
+      alwaysOption: "{lead}: Home Assistant nimmt diese Option immer.",
+      alwaysOptionBlocks:
+        "{lead}: Home Assistant nimmt diese Option immer. Was danach kommt, läuft nie.",
+      alwaysIf: "{lead}: „Dann“ läuft immer.",
+      alwaysIfElse: "{lead}: „Dann“ läuft immer, „Sonst“ nie.",
+      alwaysWhile: "{lead}: Home Assistant wiederholt 10.000-mal und bricht den Durchlauf dann ab.",
+      emptyGroupNever: "{lead}: so nie erfüllt.",
+      emptyGroupMet: "{lead}: zählt als erfüllt.",
+    },
     move: {
       title: "„{name}“ verschieben",
       atEnd: "Ans Ende von …",
@@ -750,6 +859,13 @@ export default {
       more: "+ {count} weiterer | + {count} weitere",
       missing: "Wert fehlt",
       gone: "Benutzt, was es nicht mehr gibt",
+      alwaysWhile: "Schleife ohne Bedingung",
+      emptyGroupNever: "Leer: nie erfüllt",
+      emptyGroupMet: "Leer: erfüllt",
+      /** The same with conditions inside that are all disabled. */
+      alwaysWhileActive: "Schleife ohne aktive Bedingung",
+      emptyGroupNeverActive: "Nichts aktiv: nie erfüllt",
+      emptyGroupMetActive: "Nichts aktiv: erfüllt",
     },
     mode: {
       automation: "Wird sie erneut ausgelöst, während sie läuft:",
@@ -768,6 +884,8 @@ export default {
     },
     edit: {
       apply: "Übernehmen",
+      changedInHa:
+        "Nicht übernommen: Der Ablauf wurde inzwischen in Home Assistant geändert. Öffne die Stelle noch einmal.",
       remove: "Entfernen",
       search: "Suchen …",
       nothingFound: "Nichts gefunden",
@@ -841,6 +959,7 @@ export default {
       no: "falsch",
       emptyResult: "(leer)",
       emptyFormula: "Noch keine Formel.",
+      fromInputs: "steht erst in der Automation fest, es hängt von {names} ab.",
       error: "Fehler:",
       warning: "Warnung:",
       notNow: "Gerade nicht abrufbar. Speichern geht trotzdem.",
@@ -851,6 +970,11 @@ export default {
       didYouMean: "Meintest du {name} ({id})?",
       replace: "Ersetzen",
       hint: "Home Assistant rechnet nach einer kurzen Tipp-Pause, nur lesend. Es wird nichts geschaltet, und nur du siehst das Ergebnis.",
+      fixedOnly:
+        "Ein Auslöser liest {names}: Dafür geht dann nur ein fester Wert, kein Helfer und keine Formel. | Ein Auslöser liest {names}: Dafür gehen dann nur feste Werte, keine Helfer und keine Formeln.",
+      /** A thing of this home in a blueprint's formula (0.17.3, Fund 95). */
+      fixedThing:
+        "{names} steht fest in der Formel: Jede Automation aus dieser Blueprint liest genau dieses Gerät. Für ein Gerät je Automation nimm eine Zutat. | {names} stehen fest in der Formel: Jede Automation aus dieser Blueprint liest genau diese Geräte. Für ein Gerät je Automation nimm Zutaten.",
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     /** The ways HA has to give a value, e.g. a limit: a number or the value of an entity. */
@@ -945,6 +1069,8 @@ export default {
       before_offset: "Versatz",
       value_template: "Template",
       event_type: "Ereignistyp",
+      event_data: "Ereignis-Daten",
+      context: "Kontext",
       state: "ist",
       after: "nach",
       before: "vor",
@@ -955,6 +1081,8 @@ export default {
       thenBranch: "Dann",
       else: "Sonst",
       option: "Option",
+      optionConditions: "Bedingungen",
+      optionActions: "Aktionen",
       default: "Sonst",
       count: "Anzahl",
       while: "solange",
@@ -986,7 +1114,14 @@ export default {
       calendar_event: "Termin",
       set_conversation_response: "Antwort",
       no_response: "leer",
+      enabled: "Aktiv, wenn",
+      whole_target: "Ziel",
+      whole_data: "Daten",
+      whole_options: "Optionen",
     },
+    /** Disabled in HA and in no file HA hands out (a package): not gone, HomeAce just cannot read it (Fund 116). */
+    disabledElsewhere:
+      "Dieser Eintrag ist in Home Assistant deaktiviert und steht nicht in automations.yaml bzw. scripts.yaml (z. B. in einem Package). Solange er deaktiviert ist, gibt Home Assistant ihn nicht heraus, deshalb kann HomeAce ihn nicht zeigen. Aktiviere ihn, dann steht sein Ablauf hier, nur zum Lesen.",
   },
   helper: {
     new: "Neuer Helfer",
@@ -1037,7 +1172,7 @@ export default {
       maximum: "Maximum (optional)",
       restore: "Neustart",
       restoreHint: "Wert nach Neustart wiederherstellen",
-      duration: "Dauer (hh:mm:ss)",
+      duration: "Dauer",
       timerRestore: "Neustart",
       timerRestoreHint: "Laufenden Timer wiederherstellen",
     },
@@ -1351,7 +1486,7 @@ export default {
       optionsTwice: "Jede Option darf nur einmal vorkommen.",
       dateOrTime: "Datum, Uhrzeit oder beides: Mindestens eins muss an sein.",
       minimumMaximum: "Das Minimum darf nicht größer sein als das Maximum.",
-      duration: "Die Dauer bitte als hh:mm:ss angeben, z. B. 00:05:00.",
+      duration: "Die Dauer bitte in ganzen Stunden, Minuten und Sekunden, höchstens 99 Stunden.",
     },
   },
   save: {
@@ -1360,6 +1495,8 @@ export default {
     save: "In HA speichern",
     saving: "Speichert …",
     remoteChanged: "Inzwischen in Home Assistant geändert. Speichern überschreibt das.",
+    runningNote:
+      "Läuft gerade. Speichern bricht den Durchlauf ab; was danach noch käme, passiert nicht mehr.",
     autoPending: "Speichert gleich von selbst …",
     autoSaved: "Automatisch gespeichert · {time}",
     undoAll: "Alles rückgängig",
@@ -1369,6 +1506,11 @@ export default {
     open: "Noch offen: {names}",
   },
   scene: {
+    limit: {
+      reason: "Höchstens {max} Geräte in einer Szene.",
+      note: "Diese Szene hat {count} Geräte, HomeAce Studio speichert höchstens {max}. Entferne Geräte oder bearbeite die Szene in Home Assistant.",
+      label: "Zu viele Geräte zum Speichern",
+    },
     drop: {
       add: "Loslassen: Gerät kommt in die Szene, mit seinem jetzigen Zustand",
       already: "Schon in der Szene",
@@ -1696,6 +1838,7 @@ export default {
   },
   list: {
     moreEntities: "Weitere {count} anzeigen",
+    moreEntitiesWithOpen: "Weitere {count} anzeigen (darunter „{name}“)",
     noEntitiesHere:
       "Noch keine Entitäten in diesem Ordner. Die übrigen warten unter „Ohne Kategorie“: zieh sie auf einen Ordner im Baum.",
     rename: "Umbenennen (Doppelklick oder F2)",
@@ -1704,6 +1847,8 @@ export default {
     waitForMove: "Wartet, bis das Verschieben fertig ist",
     movingInto: "Wird gerade nach „{path}“ verschoben. Gleich wieder frei.",
     movingOut: "Wird gerade aus dem Ordner genommen. Gleich wieder frei.",
+    movingIntoArea: "Bekommt gerade den Bereich „{name}“. Gleich wieder frei.",
+    movingOutArea: "Verliert gerade den eigenen Bereich. Gleich wieder frei.",
     bulk: "Ausgewählte Einträge",
     checkedCount: "{count} ausgewählt",
     checkedEntities: "1 Entität ausgewählt | {count} Entitäten ausgewählt",
@@ -1818,6 +1963,16 @@ export default {
     yes: "Ja",
     no: "Nein",
     none: "–",
+    nameStaysInFile:
+      "Steht nicht in automations.yaml bzw. scripts.yaml: Umbenennen ändert nur den Namen in Home Assistant, in der YAML-Datei bleibt „{alias}“.",
+    nameStaysInFileNumber:
+      "Eine sehr große Zahl ohne Anführungszeichen hält HomeAce Studio aus der Datei heraus: Umbenennen ändert nur den Namen in Home Assistant, in der YAML-Datei bleibt „{alias}“.",
+    nameStaysInYaml:
+      "Umbenennen ändert nur den Namen in Home Assistant, in der YAML-Datei bleibt „{alias}“.",
+    nameInFile: "In der Datei steht noch „{alias}“.",
+    nameAlign: "Angleichen",
+    nameRunningRename: "Läuft gerade: Umbenennen bricht den Durchlauf ab",
+    nameRunningAlign: "Läuft gerade: Angleichen bricht den Durchlauf ab",
     notInRegistry:
       "Diese Entität stammt aus YAML ohne unique_id. Ordner, Labels und Bereich lassen sich dafür nicht setzen.",
     categoryPlaceholder: "z. B. Haus/Terrasse",
@@ -1862,6 +2017,12 @@ export default {
       usedBy: {
         automation: "Wird von 1 Automation benutzt | Wird von {count} Automationen benutzt",
         script: "Wird von 1 Skript benutzt | Wird von {count} Skripten benutzt",
+      },
+      standStill: {
+        automation:
+          "Wird noch von 1 stillstehenden Automation gebraucht | Wird noch von {count} stillstehenden Automationen gebraucht",
+        script:
+          "Wird noch von 1 stillstehenden Skript gebraucht | Wird noch von {count} stillstehenden Skripten gebraucht",
       },
     },
     link: "Aus Blueprint: {name}",
@@ -1932,10 +2093,16 @@ export default {
       settingsHint: "die eine kannst du so lassen | alle {count} kannst du so lassen",
       search: "In den Einstellungen suchen",
       noMatch: "Keine Einstellung passt zur Suche.",
-      mine: "Nur meine",
-      mineHint: "Nur was dieser Eintrag gesetzt hat, was du änderst und was nicht passt",
-      noneMine: "Hier ist nichts gesetzt, überall gilt die Vorgabe. „Nur meine“ aus zeigt alle.",
+      viewLabel: "Anzeige",
+      all: "Alle",
+      changed: "Geändert",
+      changedHint:
+        "Nur was dieser Eintrag selbst festlegt, auch wenn es der Vorgabe gleicht. Dazu, was du gerade änderst und was nicht passt.",
+      nothingChanged: "Nichts geändert, hier gilt die Vorgabe.",
+      showAll: "Alle zeigen",
       nothing: "keine",
+      nothingToFill: "Diese Blueprint hat nichts zum Ausfüllen.",
+      nothingVisible: "Gerade ist nichts zum Ausfüllen sichtbar.",
     },
     window: {
       required: "Pflicht",
@@ -1969,6 +2136,10 @@ export default {
       makeFailed: "Daraus ließ sich keine Blueprint machen.",
       makeKicker: "Neue eigene Blueprint",
       noName: "Ohne Namen",
+      skipped: {
+        title: "Bleibt fest:",
+        text: "{names}. Eine Formel nennt es so, dass HomeAce es nicht sicher durch eine Zutat ersetzen kann, etwa in einem Kommentar. Diese Stellen bleiben, wie sie sind.",
+      },
       makeHint:
         "Geräte stehen schon unter „Das brauchst du“, alles andere unter „Fest eingestellt“. Zieh eine Stelle in eine andere Gruppe oder klick sie an.",
       title: "Name der Blueprint",
@@ -1976,14 +2147,19 @@ export default {
       optionalWord: "optional",
       author: "Autor",
       authorHint: "Steht in der Datei, wenn du sie teilst. Bleibt leer, wenn du nichts einträgst.",
+      tagsStripped: "Wird ohne HTML-Tags gespeichert: „{text}“",
       source: "Quelle (Link)",
       sourcePlaceholder: "https://… (optional)",
       sourceHint: "Wo andere sie finden, z. B. dein GitHub. Nur http oder https.",
       sourceStored: "Gespeichert wird: {url} (ohne Benutzer, Query und Fragment)",
       sourceInvalid: "Die Quelle muss ein Link mit http:// oder https:// sein.",
-      stays: "„{name}“ bleibt, wie sie ist.",
+      stays: {
+        automation: "„{name}“ bleibt, wie sie ist.",
+        script: "„{name}“ bleibt, wie es ist.",
+      },
       saveNew: "In HA speichern",
       savedNew: "Blueprint „{blueprint}“ gespeichert. „{name}“ läuft weiter wie bisher.",
+      savedToast: "Blueprint „{blueprint}“ gespeichert.",
       adopted: "„{name}“ läuft jetzt aus der Blueprint.",
       adopt: {
         automation: "Automation auf die Blueprint umstellen …",
@@ -2007,10 +2183,27 @@ export default {
         "„{name}“ läuft danach aus der Blueprint, genau wie jetzt. Name, Erklärung, Bereich, Labels und Ordner bleiben. Der Stand davor wird als Version gesichert.",
       adoptDifferent:
         "Achtung: Mit der Blueprint läuft „{name}“ danach anders als jetzt. Name, Erklärung, Bereich, Labels und Ordner bleiben. Der Stand davor wird als Version gesichert.",
-      adoptMissing:
-        "Der Blueprint fehlt ein Pflichtwert, den „{name}“ nicht hat. So würde sie stillstehen.",
+      adoptMissing: {
+        automation:
+          "Der Blueprint fehlt ein Pflichtwert, den „{name}“ nicht hat. So würde sie stillstehen.",
+        script:
+          "Der Blueprint fehlt ein Pflichtwert, den „{name}“ nicht hat. So würde es stillstehen.",
+      },
+      adoptEmpty: {
+        automation:
+          "Ein Pflichtwert der Blueprint ist bei „{name}“ leer, und leer zählt als fehlend. So würde sie stillstehen.",
+        script:
+          "Ein Pflichtwert der Blueprint ist bei „{name}“ leer, und leer zählt als fehlend. So würde es stillstehen.",
+      },
+      adoptLater: {
+        automation: "Nach dem Speichern lässt sich „{name}“ so nicht umstellen: {reason}",
+        script: "Nach dem Speichern lässt sich „{name}“ so nicht umstellen: {reason}",
+      },
       adoptDone: "„{name}“ läuft jetzt aus der Blueprint. Der Stand davor liegt im Verlauf.",
-      adoptFailed: "Umstellen hat nicht geklappt. „{name}“ ist unverändert.",
+      adoptFailed: {
+        automation: "Umstellen hat nicht geklappt. „{name}“ ist unverändert.",
+        script: "Umstellen hat nicht geklappt. „{name}“ ist unverändert.",
+      },
       valueMissing: "Wert fehlt",
       modeLabel: "Wie gilt diese Stelle?",
       value: "Wert",
@@ -2028,6 +2221,8 @@ export default {
       lockThing: "Geräte bleiben offen: jede Automation schließt ihr eigenes an.",
       lockSlot: "Ein Platz für eigene Schritte bleibt offen.",
       lockFormula: "Eine Formel liest diesen Wert, darum bleibt er offen.",
+      lockDifferent:
+        "Die Stellen haben inzwischen verschiedene Werte, eine Zutat hat nur einen. Gib ihnen wieder denselben Wert.",
       hintMissing: "Der Wert fehlt noch. Trag ihn ein, sonst lässt sich nicht speichern.",
       hintOptional: "Jede Automation darf das ändern, sonst gilt die Vorgabe.",
       dropRequired: "Hierher ziehen: jede Automation muss das ausfüllen.",
@@ -2056,6 +2251,8 @@ export default {
       },
       droppedWithStep: "Mit dem Schritt ist auch {names} weg.",
       removeNote: "Damit fällt auch {names} weg. | Damit fallen auch {names} weg.",
+      removeAsked:
+        "Die Vorgabe von {names} fragt nach seiner ID: danach hat kein Auslöser mehr diese ID. | Die Vorgaben von {names} fragen nach seiner ID: danach hat kein Auslöser mehr diese ID.",
       newIngredient: "Neue Zutat",
       newIngredientSub: "Pflicht: jede Automation schließt ihr eigenes Gerät an",
       whichIngredient: "Welche Zutat für „{what}“?",
@@ -2079,6 +2276,14 @@ export default {
         makeSub: "Fragt gleich: leer lassen (Standard) oder die bisherigen Schritte als Vorgabe",
         makeAll: "Alle {count} Schritte von hier zum Platz machen",
         makeAllSub: "Ein Platz für den ganzen Zweig",
+        lockParallel:
+          "Geht hier nicht: Die Schritte laufen gleichzeitig. In einem Platz liefen sie nacheinander.",
+        lockVariables:
+          "Geht hier nicht: Dieser Schritt setzt eine Variable. In einem Platz gälte sie nur dort, nicht für die Schritte danach.",
+        lockVariablesInner:
+          "Geht hier nicht: Ein Schritt darin setzt eine Variable. In einem Platz gälte sie nur dort, nicht für die Schritte danach.",
+        lockVariablesAll:
+          "Geht hier nicht: Ein Schritt davon setzt eine Variable. In einem Platz gälte sie nur dort, nicht für die Schritte danach. | Geht hier nicht: {count} Schritte davon setzen Variablen. In einem Platz gälten sie nur dort, nicht für die Schritte danach.",
         askTitle: "Platz „{name}“",
         askHeading: "Wenn eine Automation nichts einsetzt",
         empty: "Leer lassen",
@@ -2087,6 +2292,8 @@ export default {
         keepSub: "Wer den Platz leer lässt, bekommt {steps}",
         keepNo:
           "Geht hier nicht: die Schritte benutzen {names}, und eine Vorgabe kann keine Zutat lesen",
+        keepMissing: "Geht erst, wenn der feste Wert in diesen Schritten eingetragen ist",
+        keepUnfinished: "Geht erst, wenn diese Schritte ausgefüllt sind",
         made: "„{name}“ ist jetzt ein Platz für eigene Schritte, als Zutat unter „{group}“.",
         madeEmpty: "Vorgabe: leer, dort passiert dann nichts.",
         madeKeep: "Wer ihn leer lässt, bekommt {steps}.",
@@ -2102,6 +2309,8 @@ export default {
         backDoneEmpty:
           "Platz „{name}“ entfernt. Seine Vorgabe war leer, an der Stelle steht jetzt nichts.",
         leftEmpty: "Leer gelassen: {steps}",
+        /** A step of a place with its target (0.17.3, Fund 98): „Einschalten · Wohnzimmer“. */
+        stepWithTarget: "{title} · {things}",
         andMore: "{steps} und 1 weiterer | {steps} und {count} weitere",
         name: {
           button: "Taste {number} {press}",
@@ -2116,7 +2325,17 @@ export default {
       changes: "1 Änderung | {count} Änderungen",
       save: "In HA speichern",
       blockedMissing: "Es fehlt noch 1 fester Wert. | Es fehlen noch {count} feste Werte.",
+      blockedUnfinished: "Im Ablauf ist „{name}“ noch nicht ausgefüllt.",
+      blockedUnfinishedMany:
+        "Im Ablauf ist 1 Schritt noch nicht ausgefüllt. | Im Ablauf sind {count} Schritte noch nicht ausgefüllt.",
+      blockedUnfinishedPlace: "In der Vorgabe von „{place}“ ist „{name}“ noch nicht ausgefüllt.",
+      blockedUnknownName:
+        "Der Auslöser „{step}“ liest „{name}“. Das kennt Home Assistant beim Auslösen nicht, so würde die Automation nie starten.",
+      nameHintEmpty: "„{name}“ kennt Home Assistant beim Auslösen nicht, dort zählt es als leer.",
+      nameHintFails:
+        "„{name}“ kennt Home Assistant beim Auslösen nicht. Kommt ein Auslöser an diese Stelle, scheitert er dort.",
       saved: "Blueprint gespeichert.",
+      savedUnchanged: "Schon als Version {number} gespeichert.",
       saveFailed: "Speichern hat nicht geklappt.",
       change: {
         added: "„{name}“ ist neu",
@@ -2147,6 +2366,12 @@ export default {
           value: "Wert im Ablauf geändert",
           slot: "Platz für eigene Schritte angelegt",
           unslot: "Platz wieder zu festen Schritten gemacht",
+          optionAdded: "Option hinzugefügt",
+          optionMoved: "Option verschoben",
+          optionDuplicated: "Option verdoppelt",
+          optionRemoved: "Option entfernt",
+          fallbackAdded: "„Sonst“ hinzugefügt",
+          fallbackRemoved: "„Sonst“ entfernt",
         },
       },
     },
@@ -2154,6 +2379,7 @@ export default {
       slot: "Platz für eigene Schritte: {name}",
       formula: "ƒ Formel aus",
       formulaText: "Text",
+      formulaChange: "Ändern",
     },
     fill: {
       kicker: "Neu aus Blueprint „{name}“",
@@ -2166,11 +2392,11 @@ export default {
       steps: "1 Schritt | {count} Schritte",
       on: "an",
       off: "aus",
-      durationHint: "Stunden:Minuten:Sekunden, zum Beispiel 0:05:00",
-      durationUnit: "h:mm:ss",
       fixedAgain: "Wieder fester Wert",
       fromHelper: "aus „{name}“",
       helperNow: "aus dem Helfer, gerade {state}",
+      /** Lead of flow.branch.alwaysWhile on the tile of a place "Wiederholen, solange" takes its condition from. */
+      endlessLoopLead: "Ohne Bedingung",
       clear: "{name} leeren",
       more: "+ {count}",
       missing: "fehlt noch",
@@ -2201,6 +2427,7 @@ export default {
         outOfRange: "außerhalb des vorgesehenen Bereichs",
         notAnOption: "keine der Möglichkeiten",
         wrongType: "passt nicht zur Art des Werts",
+        notADuration: "keine Dauer, die Home Assistant liest, zum Beispiel 0:05:00",
       },
       wrongNote: "Hinweis bei {names}: Home Assistant nimmt es trotzdem an.",
       notInHa: "Noch nicht in Home Assistant",
@@ -2224,6 +2451,8 @@ export default {
         fits: "Passt zu: {name}",
         unmark: "Filter aufheben",
         pick: "Klick eine Zutat an, dann zeigt die Liste, was hinein kann.",
+        ingredients: "Zutaten",
+        canStay: "kannst du so lassen",
         default: "Vorgabe",
         search: "Suchen",
         more: "… und {count} weitere. Die Suche grenzt ein.",
@@ -2232,8 +2461,10 @@ export default {
         nothingAtAll: "Nichts davon gibt es bei dir.",
         everywhere: "Überall zeigen ({count})",
         loose: "Gehört zu keinem Raum",
+        /** Heading of things in no folder in the fill list, with their area (0.17.1, Fund 53). */
+        groupNoFolder: "{name} · ohne Ordner",
         /** After "Nicht gefiltert ·" in the line under the search (0.17-Fund 5, 7). */
-        narrowHint: "Bereich links wählen grenzt ein.",
+        narrowHint: "Ordner oder Bereich links wählen grenzt ein.",
         /** The line under the search (0.17-Fund 7): which filter the navigation sets, always shown. */
         filteredArea: "Gefiltert: Bereich „{name}“",
         filteredFolder: "Gefiltert: Ordner „{name}“",
@@ -2241,6 +2472,35 @@ export default {
         showEverywhere: "Überall zeigen",
         others: "Passt eigentlich nicht",
         showOthers: "Auch zeigen, was nicht passt",
+        othersWhyPlain:
+          "Diese hier führt Home Assistant nicht als passend, auswählen geht trotzdem.",
+        othersWhy:
+          "Gesucht ist {word}. Diese hier führt Home Assistant nicht so, auswählen geht trotzdem.",
+        othersWhyMany:
+          "Gesucht sind {word}. Diese hier führt Home Assistant nicht so, auswählen geht trotzdem.",
+        /** The line under the search when it found only another domain (0.18, owner 26.12.). */
+        otherKind: {
+          one: "„{name}“ ist {kind}, {wanted}.",
+          plain: "„{name}“ ist von anderer Art, {wanted}.",
+          more: "„{name}“ und {count} weiterer Treffer sind von anderer Art, {wanted}. | „{name}“ und {count} weitere Treffer sind von anderer Art, {wanted}.",
+          wanted: "gesucht ist {word}",
+          wantedMany: "gesucht sind {word}",
+          field: "„{name}“ passt nicht zu „{field}“.",
+          fieldMore:
+            "„{name}“ und {count} weiterer Treffer passen nicht zu „{field}“. | „{name}“ und {count} weitere Treffer passen nicht zu „{field}“.",
+        },
+        /** Under "Passt eigentlich nicht" when the value holds something of another domain (0.18). */
+        otherKindKept:
+          "Ein Wert mit Warndreieck ist von anderer Art und steht hier, weil er schon drin ist. Ein Klick nimmt ihn heraus, wieder wählen lässt er sich dann nicht.",
+        otherKindRow: "Andere Art, passt hier nicht. Ein Klick nimmt es heraus.",
+        // Above the list when a group is offered because of its members (0.17.3)
+        groupsFit:
+          "Gruppen stehen dabei, wenn alle ihre Mitglieder passen. Home Assistant selbst bietet sie hier nicht an.",
+        // Under "Passt eigentlich nicht" when a group is there because of a member
+        groupsMisfit: "Eine Gruppe steht hier, wenn nicht alle ihre Mitglieder passen.",
+        // Under "Passt eigentlich nicht" when a group is there because nothing is left in it
+        groupsEmpty:
+          "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle gelöscht oder deaktiviert sind.",
         helperHint: "Statt eines festen Werts geht ein Helfer: Dann gilt immer, was er gerade hat.",
         fixedOnly: "Hier geht nur ein fester Wert. Tipp ihn rechts in die Kachel.",
         typed: "Den Wert tippst du direkt in die Kachel.",
@@ -2249,6 +2509,12 @@ export default {
         /** A place the flow does not use, or only in a formula: list and tile (0.17.0, Fund 26) */
         unused: "„{name}“ wird im Ablauf nicht benutzt.",
         device: "Gerät",
+        area: "Bereich",
+        /** Things a target names that have no row in the list (0.17.3, Fund 59): floors, labels, "ohne …", unknown IDs. */
+        /** `entity_id: all` or `none` in a target: the picker's word and line (Fund 102) */
+        targetWord: "Im Ziel: {word} ({alone}).",
+        targetRest:
+          "Steht auch im Ziel, hier ohne eigene Zeile: {names}. Es bleibt drin, bis du das Ziel mit „×“ an der Kachel leerst.",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {
           automation: "diese Automation",
@@ -2322,18 +2588,34 @@ export default {
     },
     versions: {
       number: "Version {number}",
+      /** A version built from a file in HA: when it was saved is not known (Fund 119). */
+      timeUnknown: "Zeit unbekannt",
+      timeUnknownFile:
+        "Diese App weiß nicht, wann diese Version gespeichert wurde: Sie stammt aus einer Datei in Home Assistant.",
+      timeUnknownOutside:
+        "Diese App weiß nicht, wann diese Version gespeichert wurde: Sie wurde außerhalb von HomeAce geändert.",
       title: "Versionen",
       keepNote:
         "Versionen, auf denen eine Automation läuft, bleiben immer; von den übrigen die letzten {max}.",
       copyUnused:
         "Version {number} wird nicht mehr benutzt. Ihre Datei liegt noch in Home Assistant.",
       removeCopy: "Datei entfernen",
+      restart: "Versionsgeschichte neu beginnen",
+      restartTitle: "Versionsgeschichte neu beginnen?",
+      restartText:
+        "Die beschädigte Datei bleibt unter neuem Namen daneben liegen, nichts wird gelöscht. Die Blueprint beginnt mit ihrem jetzigen Stand neu. Ältere Versionen mit eigener Datei in Home Assistant zeigt HomeAce weiter, die übrigen nicht mehr. Die Nummern zählen dann nach der höchsten erhaltenen Version weiter. Eingefrorene Kopien und die Automationen darauf laufen weiter.",
+      restartConfirm: "Neu beginnen",
+      restarted: "Versionsgeschichte neu begonnen. Die beschädigte Datei liegt daneben.",
+      restartedAlready: "Nichts zu tun: Die Versionsgeschichte wurde schon neu begonnen.",
       noUsers: "keine Automation",
       users: "1 Automation | {count} Automationen",
       ownFile: "eigene Datei {file}",
       foot: "Jedes Speichern gibt eine neue Nummer. Läuft eine Automation auf einer älteren Version, liegt diese als eigene Blueprint-Datei in Home Assistant und läuft auch ohne HomeAce.",
       restore: "Version {number} zurückholen …",
       restored: "Version {number} zurückgeholt",
+      changedOutside: "Die Datei wurde außerhalb von HomeAce geändert.",
+      restoreOutside:
+        "Die Datei wurde außerhalb von HomeAce geändert. Zurückholen setzt sie auf Version {number}.",
       madeFrom: "aus deiner Automation „{name}“ gemacht",
       savedStay:
         "Gespeichert. 1 Automation bleibt auf der vorigen Version. | Gespeichert. {count} Automationen bleiben auf der vorigen Version.",
@@ -2341,8 +2623,14 @@ export default {
       olderGroup: "Auf älteren Versionen",
       moveTo: "Auf Version {number} umstellen …",
       newerExists: ", es gibt Version {number}",
+      otherInstallation: "andere Installation",
       filling:
         "Trag die fehlenden Werte für Version {number} ein. Erst das Speichern stellt die Automation um.",
+      fillingWhy: "Für Version {number}: {why}. Erst das Speichern stellt die Automation um.",
+      fillingRefused:
+        "Home Assistant nimmt die Werte für Version {number} so nicht ({reason}). Erst das Speichern stellt die Automation um.",
+      fillingCheck:
+        "Prüf die Werte für Version {number}. Erst das Speichern stellt die Automation um.",
       fillSave: "Speichern und umstellen",
       runningNote:
         "Läuft gerade. Speichern bricht den Durchlauf ab; was danach noch käme, passiert nicht mehr.",
@@ -2353,12 +2641,20 @@ export default {
         "Version {numbers} wird nicht mehr benutzt; ihre Datei liegt noch in Home Assistant. | Versionen {numbers} werden nicht mehr benutzt; ihre Dateien liegen noch in Home Assistant.",
       copyRemoved:
         "Datei entfernt. Die Version bleibt im Reiter „Versionen“. | {count} Dateien entfernt. Die Versionen bleiben im Reiter „Versionen“.",
+      unchanged: "Keine Änderung seit Version {number}. Speichern legt keine neue Version an.",
       outsideChanged:
         "Die Datei wurde außerhalb von HomeAce geändert. Dieser Stand ist jetzt Version {outside}, deine Änderung wird Version {next}. Wer auf der bisherigen Version bleibt, behält Version {outside}.",
+      outsideUnreadable:
+        "Die Datei wurde außerhalb von HomeAce so geändert, dass sie sich nicht lesen lässt. Speichern überschreibt sie; dieser Stand wird keine Version.",
       dropping:
         "Beim Speichern fällt Version {numbers} weg, weil alle Versionen zusammen zu groß werden. Versionen, auf denen eine Automation läuft, bleiben. | Beim Speichern fallen die Versionen {numbers} weg, weil alle Versionen zusammen zu groß werden. Versionen, auf denen eine Automation läuft, bleiben.",
       trimmed:
         "Ältere Versionen sind weggefallen, weil alle zusammen zu groß wurden. Versionen, auf denen eine Automation läuft, bleiben.",
+      rebuilt:
+        "Diese Versionsgeschichte wurde aus den Dateien in Home Assistant aufgebaut. Ältere Versionen ohne eigene Datei stammen aus einer anderen Installation von HomeAce Studio (z. B. Preview) oder aus einer neu begonnenen Versionsgeschichte und sind hier nicht bekannt.",
+      /** Another app's frozen copies (Fund 118): one version or several, never a count. */
+      foreign:
+        "In Home Assistant liegt außerdem Version {numbers} dieser Blueprint aus einer anderen Installation von HomeAce Studio (z. B. Preview). Hier lässt sie sich nicht öffnen; die Automationen darauf laufen weiter. | In Home Assistant liegen außerdem die Versionen {numbers} dieser Blueprint aus einer anderen Installation von HomeAce Studio (z. B. Preview). Hier lassen sie sich nicht öffnen; die Automationen darauf laufen weiter.",
       compare: {
         ingredient: "Zutat",
         optional: "Vorgabe {fallback}",
@@ -2388,12 +2684,28 @@ export default {
           "{names}: die eigenen Schritte hier laufen in Version {number} nicht mehr mit. Ohne Haken bleibt sie auf ihrer Version.",
         lostStepsMove:
           "{names}: die eigenen Schritte hier gibt es in Version {number} nicht mehr, sie fallen beim Umstellen weg. Der Stand davor bleibt in den Versionen der Automation.",
+        lostAsksSave:
+          "{names}: die eigenen Schritte hier fragen nach {ids}. In Version {number} hat kein Auslöser diese ID, sie laufen dann nicht mehr. Ohne Haken bleibt sie auf ihrer Version.",
+        lostAsksMove:
+          "{names}: die eigenen Schritte hier fragen nach {ids}. In Version {number} hat kein Auslöser diese ID, sie laufen nach dem Umstellen nicht mehr. Der Stand davor bleibt in den Versionen der Automation.",
         emptiedStepsSave:
           "{names}: in Version {number} ein leerer Platz, wo jetzt feste Schritte stehen. Sie laufen dort nicht mehr. Ohne Haken bleibt sie auf ihrer Version.",
         emptiedStepsMove:
           "{names}: in Version {number} ein leerer Platz, wo jetzt feste Schritte stehen. Sie laufen nach dem Umstellen nicht mehr, bis du dort eigene einsetzt. Der Stand davor bleibt in den Versionen der Automation.",
         runningSave: "Läuft gerade: Speichern bricht den Durchlauf ab",
         runningMove: "Läuft gerade: Umstellen bricht den Durchlauf ab",
+        unknownKind:
+          "{names}: unbekannte Art (Stand Home Assistant {version}). Home Assistant lehnt sie vielleicht ab. | {names}: unbekannte Arten (Stand Home Assistant {version}). Home Assistant lehnt sie vielleicht ab.",
+        stillUnfinished: "Steht still, weil Version {from} unfertig ist. Geht deshalb mit.",
+        stillRefused:
+          "Steht still, weil Home Assistant Version {from} hier nicht lädt. Geht deshalb mit.",
+        stillAfterMissing: "Steht auch danach still, bis du dort {names} einträgst",
+        stillAfterRefused:
+          "Steht auch danach still: Home Assistant lädt Version {number} hier nicht ({reason})",
+        refused:
+          "Bleibt auf Version {from}: Home Assistant würde Version {number} hier nicht laden ({reason})",
+        refusedWhy: "Bleibt auf Version {from}: {why}",
+        stillAfterWhy: "Steht auch danach still: {why}",
         fits: "Passt",
         now: "jetzt Version {number}",
         moveNone: "Keine gewählt",
@@ -2401,6 +2713,24 @@ export default {
         saveNone: "Speichern, alle bleiben auf Version {from}",
         saveFor: "Für {count} von {total} speichern",
       },
+    },
+    /** Why HA would not run it, found by HomeAce itself (0.17.3, Fund 79 and 93). */
+    why: {
+      runMax:
+        "{name} ergibt als Höchstzahl der Durchläufe {value}, Home Assistant verlangt eine ganze Zahl ab 2",
+      runMode:
+        "{name} ergibt den Modus „{value}“, Home Assistant kennt nur single, restart, queued und parallel",
+      fixedOnly:
+        "{name} braucht hier einen festen Wert, weil ein Auslöser ihn liest; Helfer und Formeln rechnet Home Assistant dort nicht aus",
+      runMaxExceeded:
+        "{name} ergibt als Meldung bei zu vielen Durchläufen „{value}“, Home Assistant kennt nur silent, critical, fatal, error, warning, warn, info, debug und notset",
+      trace:
+        "{name} ergibt bei den gemerkten Durchläufen „{value}“, Home Assistant nimmt dort nur stored_traces, eine ganze Zahl ab 0",
+      initialState:
+        "{name} ergibt als Zustand beim Start „{value}“, Home Assistant verlangt an oder aus (true/false, on/off, yes/no, 1/0)",
+      icon: "{name} ergibt als Symbol „{value}“, Home Assistant verlangt die Form präfix:name ohne Leerzeichen, etwa mdi:home",
+      fields:
+        "{name} ergibt bei den Feldern des Skripts „{value}“, Home Assistant nimmt je Feld nur name, description, example, default, advanced, required und einen selector mit genau einer Art",
     },
     values: {
       loading: "Werte werden geladen …",
@@ -2413,6 +2743,7 @@ export default {
       save: "In HA speichern",
       saved: "In HA gespeichert.",
       awake: "Gespeichert, sie läuft wieder.",
+      savedOnVersion: "Gespeichert, auf Version {number}.",
       backToList: "Zurück zur Liste",
     },
     import: {
@@ -2492,6 +2823,11 @@ export default {
         "Eine Blueprint mit diesem Namen gibt es schon. Als Kopie gespeichert bleibt die bisherige, wie sie ist.",
       ownSameName:
         "Eine eigene Blueprint heißt genauso. Diese kommt unter „Importiert“ dazu, deine eigene bleibt, wie sie ist.",
+      cut: {
+        title: "Ohne HTML-Tags.",
+        text: "Zum Schutz übernimmt HomeAce Namen und Beschreibungen ohne HTML-Tags, hier in einem Text. | Zum Schutz übernimmt HomeAce Namen und Beschreibungen ohne HTML-Tags, hier in {count} Texten.",
+        example: "Zum Beispiel wird „{before}“ zu „{after}“.",
+      },
       source: {
         stored: "Als Quelle gespeichert: {url} (ohne Benutzer, Query und Fragment)",
         none: "Kein Quell-Link gespeichert",
@@ -2524,7 +2860,15 @@ export default {
       },
       replaceTitle: "Bisherige Blueprint ersetzen?",
       replaceText:
-        "{count} Eintrag nutzt sie und läuft danach mit der neuen Fassung. Verlangt die neue etwas, das fehlt, steht er still, bis du es einträgst. | {count} Einträge nutzen sie und laufen danach mit der neuen Fassung. Verlangt die neue etwas, das fehlt, stehen sie still, bis du es einträgst.",
+        "{count} Eintrag nutzt sie und läuft danach mit der neuen Fassung. Was Home Assistant dazu sagt: | {count} Einträge nutzen sie und laufen danach mit der neuen Fassung. Was Home Assistant dazu sagt:",
+      replaceMissing: "Steht danach still, bis du dort {names} einträgst",
+      replaceRefused:
+        "Steht danach still: Home Assistant lädt die neue Fassung hier nicht ({reason})",
+      replaceWhy: "Steht danach still: {why}",
+      replaceLostAsks:
+        "{names}: die eigenen Schritte hier fragen nach {ids}. In der neuen Fassung hat kein Auslöser diese ID, sie laufen nach dem Ersetzen nicht mehr.",
+      replaceGoesOn: "Ersetzen geht trotzdem; die Durchsicht nennt sie danach.",
+      replaceRunning: "Läuft gerade: Ersetzen bricht den Durchlauf ab",
       replaceTextUnused: "Die bisherige Fassung wird überschrieben. Kein Eintrag nutzt sie.",
       replace: "Ersetzen",
       replaceAsk: "Bisherige ersetzen …",
@@ -2532,6 +2876,13 @@ export default {
       save: "In HA speichern",
       saved: "„{name}“ ist gespeichert.",
       replaced: "„{name}“ ist ersetzt.",
+      /** Own steps or values whose ingredient the new text no longer has (counter-review of Session 149). */
+      replaceLostSteps:
+        "{names}: die eigenen Schritte hier gibt es in der neuen Fassung nicht mehr, sie laufen nach dem Ersetzen nicht mehr.",
+      replaceUnused: "{names}: der eigene Wert hier hat in der neuen Fassung keine Wirkung mehr",
+      /** The blueprint so far cannot be read: places for own steps and their trigger IDs are not known. */
+      replaceOldUnread:
+        "HomeAce kann die bisherige Datei nicht lesen: Ob eigene Schritte hier nach dem Ersetzen noch laufen, bitte selbst prüfen.",
     },
     // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
     share: {
@@ -2553,6 +2904,8 @@ export default {
         person: "Person",
         zone: "Zone",
         phone: "Handy",
+        notify: "Eigener Benachrichtigungsdienst",
+        contact: "Kontakt (E-Mail, Nummer, Chat-ID)",
         webhook: "Webhook-ID",
         url: "Adresse",
         coordinates: "Koordinaten",
@@ -2641,6 +2994,10 @@ export default {
       weather: "Wettervorhersagen",
       remote: "Fernbedienungen",
       entity: "Entitäten",
+      device: "Geräte",
+      area: "Bereiche",
+      floor: "Stockwerke",
+      label: "Labels",
     },
     thingCount: {
       binary_sensor: "{count} Sensor mit an/aus | {count} Sensoren mit an/aus",
@@ -2900,6 +3257,8 @@ export default {
     show: "Anzeigen",
     hide: "Verbergen",
     renew: "Neu erzeugen",
+    tokenForeign:
+      "Dieses Token stammt nicht von HomeAce Studio und öffnet nichts. „Neu erzeugen“ macht ein gültiges.",
     canTitle: "Die KI darf",
     can1: "Ordner und Einträge lesen: Name, Art, Ordner, Bereich, Labels",
     can2: "Ordner-Pläne vorschlagen",
@@ -2965,6 +3324,9 @@ export default {
     tileInsert: "Loslassen: in „{name}“ einsetzen",
     tileReplace: "Loslassen: in „{name}“ ersetzen",
     tileAdd: "Loslassen: zu „{name}“ hinzufügen",
+    tileInsertAnyway: "Loslassen: trotzdem in „{name}“ einsetzen",
+    tileReplaceAnyway: "Loslassen: trotzdem in „{name}“ ersetzen",
+    tileAddAnyway: "Loslassen: trotzdem zu „{name}“ hinzufügen",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Loslassen: in „{name}“ ausfüllen",
     why: {
@@ -2972,15 +3334,28 @@ export default {
       sortLevel: "Nur zwischen Ordnern derselben Ebene",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "Ein Gerät passt nur in eine Kachel",
+      areaOnlyTile: "Ein Bereich passt nur in eine Kachel",
       /** A blueprint anywhere but on a folder. */
       blueprintOnlyFolder: "Eine Blueprint geht nur auf einen Ordner",
       /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */
       blockOnlyFlow: "Ein Baustein bleibt in seinem Ablauf",
+      /** A tile of an own blueprint anywhere but on its groups (0.17.3). */
+      tileOnlyGroup: "Eine Kachel geht nur in eine Gruppe ihrer Blueprint",
       tileTaken: "Ist schon in „{name}“",
       tileMisfit: "Passt nicht zu „{name}“",
+      /** A thing of another kind, on any tile (0.18); {word} as in "Gesucht ist …". */
+      tileMisfitWanted: "Passt nicht zu „{name}“: gesucht ist {word}",
+      tileMisfitWantedMany: "Passt nicht zu „{name}“: gesucht sind {word}",
       tileNoThing: "„{name}“ nimmt nichts aus der Liste",
+      /** The open entry on a tile of its own values (0.17.2). */
+      tileSelf: {
+        automation: "Das ist diese Automation selbst.",
+        script: "Das ist dieses Skript selbst.",
+      },
       moving: "Wartet: es wird gerade verschoben",
       alreadyIn: "Liegt schon in „{name}“ | Alle {count} liegen schon in „{name}“",
+      /** Dropped on "Ohne Bereich" (0.17.1, Fund 48): nothing to take away. */
+      noOwnArea: "Hat keinen eigenen Bereich | Keiner der {count} hat einen eigenen Bereich",
     },
   },
   move: {
@@ -3204,6 +3579,21 @@ export default {
     allFineText: "Keine Verweise ins Leere, keine vergessenen Helfer.",
     hidden: "{count} ausgeblendet",
     showHidden: "Wieder zeigen",
+    /** The card "Name in der Datei weicht ab" (0.17.3, question 4b). */
+    names: {
+      alignAll: "Alle angleichen ({count})",
+      progress: "{done} von {total} …",
+      summary: "{done} angeglichen, {rest} nicht. Warum, steht bei den Zeilen.",
+      lost: "Abgebrochen, {count} angeglichen. Was noch abweicht, steht unten.",
+      outcome: {
+        changed: "Nicht angeglichen: Name oder Datei inzwischen geändert",
+        kept: "Nicht angeglichen: Diese Datei schreibt HomeAce Studio nicht",
+        failed: "Nicht angeglichen: Home Assistant hat abgelehnt oder nicht geantwortet",
+        notTried: "Nicht versucht: Home Assistant war nicht mehr erreichbar",
+        unanswered: "Nicht angeglichen: keine Antwort bekommen",
+        noVersion: "Nicht angeglichen: Die Version davor ließ sich nicht sichern",
+      },
+    },
     ignore: "Ausblenden",
     ignoreTitle: "Ausblenden, nicht mehr melden",
     new: "Neu",
@@ -3220,6 +3610,7 @@ export default {
       stale: "Seit 30 Tagen still oder nie gelaufen",
       trash: "30 Tage aufgehoben, samt Versionen",
       behind: "Eigene Blueprint, ältere Version",
+      nameInFile: "Datei sagt noch den alten Namen",
     },
     kinds: {
       standStill: "Steht still",
@@ -3229,10 +3620,11 @@ export default {
       unused: "Wird nirgends benutzt",
       stale: "Lange nicht gelaufen",
       behind: "Ältere Version",
+      nameInFile: "Name in der Datei weicht ab",
     },
     hints: {
       standStill:
-        "Home Assistant kann diese Automationen und Skripte nicht ausführen, weil ihre Blueprint fehlt, fehlerhaft ist oder jetzt etwas Neues verlangt.",
+        "Home Assistant kann diese Automationen und Skripte nicht ausführen, weil ihre Blueprint fehlt, fehlerhaft oder unfertig ist, jetzt etwas Neues verlangt oder Home Assistant die Werte ablehnt.",
       gone: "Benutzt ein Gerät, das es in Home Assistant nicht mehr gibt. Läuft deshalb nicht oder nur halb.",
       unavailable: "Benutzt ein Gerät, das gerade nicht erreichbar ist (Akku leer, offline).",
       failed:
@@ -3242,12 +3634,19 @@ export default {
       stale: "Seit mehr als 30 Tagen nicht ausgelöst, oder noch nie. Wird sie noch gebraucht?",
       behind:
         "Läuft auf einer älteren Version deiner eigenen Blueprint. Das ist erlaubt; umstellen kannst du, wann du willst.",
+      nameInFile:
+        "Umbenannt, bevor HomeAce Studio den Namen auch in die Datei schrieb: Die Datei (bei Helfern der Speicher von Home Assistant) sagt noch den alten Namen, den Home Assistant auch in seiner eigenen Oberfläche und in Kopien zeigt. „Angleichen“ schreibt nur den Namen hinein; Home Assistant lädt den Eintrag dabei neu. Automationen, Skripte und Szenen bekommen eine Version. Home Assistant schreibt die Datei dabei neu: Kommentare, die du von Hand hineingeschrieben hast, gehen verloren, wie bei jedem Speichern über Home Assistant.",
     },
     rows: {
       standStill: {
         missing: "Blueprint „{name}“ fehlt",
         broken: "Blueprint „{name}“ ist fehlerhaft",
         needsInput: "Blueprint „{name}“ verlangt jetzt etwas Neues",
+        unfinished: "In der Blueprint „{name}“ ist „{step}“ noch nicht ausgefüllt",
+        refused: "Home Assistant lehnt ab, was die Blueprint „{name}“ hier ergibt",
+        fixedOnly:
+          "Ein Auslöser der Blueprint „{name}“ liest „{detail}“, hier steht dafür ein Helfer: startet nie",
+        unknown: "Home Assistant lädt es mit der Blueprint „{name}“ nicht",
       },
       gone: "Benutzt, was es nicht mehr gibt:",
       unavailable: "Nicht erreichbar:",
@@ -3257,6 +3656,7 @@ export default {
       lastRun: "Zuletzt {time}",
       off: "ausgeschaltet",
       behind: "Blueprint „{name}“: Version {number}, es gibt Version {latest}",
+      nameInFile: "In der Datei noch „{alias}“",
     },
     banner: {
       standStill: {
@@ -3266,6 +3666,16 @@ export default {
           "Home Assistant führt das nicht aus: Es kann die Datei der Blueprint „{name}“ nicht laden ({path}).",
         needsInput:
           "Home Assistant führt das nicht aus: Die Blueprint „{name}“ verlangt jetzt etwas, das hier fehlt. Trag es ein und speichere, dann läuft es wieder.",
+        unfinished:
+          "Home Assistant führt das nicht aus: In der Blueprint „{name}“ ist „{step}“ noch nicht ausgefüllt. Sobald der Schritt dort ausgefüllt und gespeichert ist, läuft es wieder.",
+        refused:
+          "Home Assistant führt das nicht aus: Es lehnt ab, was die Blueprint „{name}“ mit den Werten hier ergibt ({detail}). Prüf die Werte und die eigenen Schritte hier.",
+        fixedOnly:
+          "Home Assistant startet das nie, obwohl es an ist: Ein Auslöser der Blueprint „{name}“ liest „{detail}“, und dort rechnet Home Assistant keinen Helfer und keine Formel aus. Trag für „{detail}“ einen festen Wert ein und speichere, dann läuft es wieder.",
+        fixedOnlyOff:
+          "Ist ausgeschaltet und startet auch eingeschaltet nie: Ein Auslöser der Blueprint „{name}“ liest „{detail}“, und dort rechnet Home Assistant keinen Helfer und keine Formel aus. Trag für „{detail}“ einen festen Wert ein und speichere, dann startet es wieder, sobald es an ist.",
+        unknown:
+          "Home Assistant führt das nicht aus: Es hat das mit der Blueprint „{name}“ nicht geladen. Der Grund steht im Protokoll von Home Assistant.",
       },
       fillIn: "Wert eintragen",
       gone: "Dieser Ablauf benutzt {ids}. Das gibt es in Home Assistant nicht mehr; im Ablauf ist es rot markiert.",
@@ -3306,6 +3716,9 @@ export default {
     allInArea: "Alle {kinds} · {area}",
     allInAreaHint: "Auch solche, die später dazukommen",
     gone: "Gibt es in Home Assistant nicht mehr",
+    /** HA's words for every and no entity (`entity_id: all`, `none`), Fund 64 */
+    matchWords: { all: "Alle Entitäten", none: "Keine Entität" },
+    alone: "steht nur allein, eine andere Auswahl ersetzt es",
     states: { unavailable: "nicht erreichbar", unknown: "unbekannt" },
     kinds: {
       light: "Licht",
@@ -3409,6 +3822,12 @@ export default {
       assigned: "Ein Eintrag liegt jetzt in {name} | {count} Einträge liegen jetzt in {name}",
       unassigned:
         "Ein Eintrag hat keinen eigenen Bereich mehr | {count} Einträge haben keinen eigenen Bereich mehr",
+      alreadyIn: "„{name}“ liegt schon in {area}",
+      alreadyNone: "„{name}“ hat keinen eigenen Bereich",
+      allAlreadyIn: "1 liegt schon in {area} | Alle {count} liegen schon in {area}",
+      allAlreadyNone: "1 hat keinen eigenen Bereich | Keiner der {count} hat einen eigenen Bereich",
+      alreadyThere: "1 lag schon dort | {count} lagen schon dort",
+      alreadyThereNone: "1 hatte keinen eigenen Bereich | {count} hatten keinen eigenen Bereich",
     },
     deleteDialog: {
       title: "Bereich „{name}“ löschen?",
@@ -3475,10 +3894,15 @@ export default {
     none: "Kein Ablauf, kein Skript, keine Szene und keine Gruppe benutzt diese ID.",
     withReferences:
       "Eine Stelle in {where} mit umbenennen | {count} Stellen in {where} mit umbenennen",
+    runningRow: "Läuft gerade: Umbenennen bricht den Durchlauf ab",
     inFlows: "einem Ablauf | {count} Abläufen",
     inGroups: "einer Gruppe | {count} Gruppen",
     inBoth: "{flows} und {groups}",
     places: "eine Stelle | {count} Stellen",
+    /** Unsaved edits that name the ID get the new one too (Frage 3). */
+    draftPlaces:
+      "eine Stelle in ungespeicherten Änderungen | {count} Stellen in ungespeicherten Änderungen",
+    withDrafts: "In ungespeicherten Änderungen mit umbenennen",
     manual: "bitte selbst anpassen (liegt nicht in automations.yaml / scripts.yaml)",
     manualScene: "Szene oder Gruppe: bitte selbst anpassen",
     otherTitle: "Was sonst passiert",
@@ -3493,7 +3917,31 @@ export default {
     doneWith:
       "Entity-ID ist jetzt {id}, ein Verweis angepasst | Entity-ID ist jetzt {id}, {count} Verweise angepasst",
     skipped:
-      "Ein Eintrag nennt noch die alte ID; bitte selbst anpassen | {count} Einträge nennen noch die alte ID; bitte selbst anpassen",
+      "{names} nennt noch die alte ID; bitte selbst anpassen | {names} nennen noch die alte ID; bitte selbst anpassen",
+    /** The flow's blueprint file names the ID itself; `name` comes quoted (0.17.3, Session 154). */
+    manualBlueprint:
+      "eine Stelle in der Blueprint {name}: bitte dort selbst anpassen | {count} Stellen in der Blueprint {name}: bitte dort selbst anpassen",
+    /**
+     * After the rename: who still names the old ID and why, by name (`names` come quoted). No number
+     * stands in these sentences, so the form is picked as "one" or "several" only (ru: 21 is several).
+     */
+    skippedFailed:
+      "{names} nennt noch die alte ID: Home Assistant hat die Änderung dort abgelehnt. Bitte selbst anpassen. | {names} nennen noch die alte ID: Home Assistant hat die Änderung dort abgelehnt. Bitte selbst anpassen.",
+    skippedUnreachable:
+      "{names} nennt noch die alte ID: Home Assistant war nicht mehr erreichbar. Bitte selbst anpassen. | {names} nennen noch die alte ID: Home Assistant war nicht mehr erreichbar. Bitte selbst anpassen.",
+    skippedBlueprint:
+      "{names} nennt noch die alte ID: Sie steht in {blueprints}. Bitte dort selbst anpassen. | {names} nennen noch die alte ID: Sie steht in {blueprints}. Bitte dort selbst anpassen.",
+    /** `blueprints` of the sentence above: one blueprint or several (`names` come quoted). */
+    skippedBlueprintWhere: "der Blueprint {names} | den Blueprints {names}",
+    andMore: "{names} und ein weiterer | {names} und {count} weitere",
+    /** Why "ID ändern" waits while the references are searched (tooltip, and next to it on a click). */
+    searching: "Die Verweise werden noch gesucht.",
+    /** The search for the references failed: who names the ID is not known, and what the rename does. */
+    searchFailed:
+      "Die Suche nach den Verweisen ist gescheitert. Beim Ändern sucht HomeAce Studio noch einmal und passt sie mit an.",
+    /** The request failed after Home Assistant had renamed: the entry is open under the new ID. */
+    renamedCheck:
+      "Entity-ID ist jetzt „{id}“. Nicht alle Verweise ließen sich anpassen, bitte prüfen.",
   },
   visibility: {
     title: "Sichtbarkeit & Sprache",
@@ -3535,6 +3983,10 @@ export default {
         "Noch kein Durchlauf gespeichert. Sobald die Automation das nächste Mal auslöst, steht hier, was passiert ist.",
       script:
         "Noch kein Durchlauf gespeichert. Sobald das Skript das nächste Mal startet, steht hier, was passiert ist.",
+      automationDisabled:
+        "Kein Durchlauf gespeichert. Die Automation ist deaktiviert: Home Assistant startet sie nicht, bis du sie wieder aktivierst.",
+      scriptDisabled:
+        "Kein Durchlauf gespeichert. Das Skript ist deaktiviert: Home Assistant startet es nicht, bis du es wieder aktivierst.",
     },
     keep: {
       automation: "Home Assistant merkt sich die letzten {count} Durchläufe dieser Automation.",
@@ -3545,12 +3997,28 @@ export default {
     showOnFlow: "Im Ablauf zeigen",
     keepMore: "Die letzten {count} merken",
     keepMoreHint: "Trägt trace: stored_traces in die Konfiguration ein; sonst ändert sich nichts.",
+    keepRunning: "Läuft gerade: Merken bricht den Durchlauf ab",
     kept: "Home Assistant merkt sich jetzt die letzten {count} Durchläufe",
     overlay: {
       title: "Durchlauf {when}",
       text: "Die Bausteine zeigen, was dabei passiert ist.",
+      /** An entry made from a blueprint: blocks the run cannot surely be put on (0.17.3, Fund 55). */
+      placesOpen:
+        "Wo ein Baustein nichts zeigt, lässt sich der Durchlauf nicht sicher zuordnen: Er ist ein Platz oder steht hinter einem.",
+      noFit:
+        "Die Bausteine zeigen nichts: Home Assistant führt etwas anderes aus, als die Blueprint hier zeigt. Der Durchlauf lässt sich darum nicht sicher zuordnen.",
       toHistory: "Zum Verlauf",
       hide: "Ausblenden",
+    },
+    /** A run of another flow than today's marks no block (0.17.3, old runs). */
+    configAtRun: {
+      older:
+        "Seit diesem Durchlauf wurde der Ablauf geändert. Welcher Baustein dabei was getan hat, lässt sich darum nicht mehr zeigen.",
+      unknown:
+        "Home Assistant sagt nicht, wie der Ablauf bei diesem Durchlauf aussah. Welcher Baustein dabei was getan hat, lässt sich darum nicht zeigen.",
+      /** Unsaved edits of the blocks: the run is not put on them (0.17.3). */
+      unsaved:
+        "Der Ablauf hat ungespeicherte Änderungen. Welcher Baustein bei diesem Durchlauf was getan hat, lässt sich darum nicht zeigen.",
     },
     took: "Dauer {duration}",
     runningSince: "läuft noch",
@@ -3595,7 +4063,7 @@ export default {
       passed: "Erfüllt",
       passedWas: "Erfüllt: war „{value}“",
       passedWith: "Erfüllt: war „{value}“ (verlangt: {wanted})",
-      option: "Möglichkeit {number} genommen",
+      option: "Option {number} genommen",
       branchThen: "„Dann“ genommen",
       branchElse: "„Sonst“ genommen",
       failed: "Nicht erfüllt. Hier endet dieser Teil.",
@@ -3613,6 +4081,25 @@ export default {
       unavailable: "{name} war nicht erreichbar. Diese Aktion und alles danach liefen nicht.",
       other: "Home Assistant meldet: {error}",
     },
+  },
+  /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */
+  stateWord: {
+    /** Under the field of a state window: a typed text that is no state, and what there is instead. */
+    savedAs: "Wird so gespeichert: „{text}“.",
+    thingKnows: "{thing} kennt nur {states}.",
+    onlyThese: "Möglich sind hier nur {states}.",
+    seeSuggestions: "Was hier möglich ist, steht unter {suggestions}.",
+    statesUnknown: "Welche Zustände hier möglich sind, weiß HomeAce nicht.",
+    /** "Unbekannt" typed at a sensor, whose state could be that very word as well. */
+    savedAsState: "Wird als „{state}“ gespeichert, so heißt „{text}“ in Home Assistant.",
+    /** A stored word that stands for a state, and the link that puts the state in its place. */
+    notState: "Home Assistant kennt „{text}“ nicht als Zustand.",
+    replace: "Ersetzen durch „{word}“ ({state})",
+    /** A run whose two words read alike: the second one is a text, or both are other states. */
+    failedText: "Nicht erfüllt: war „{value}“ ({raw}), verlangt wird der Text „{wanted}“",
+    failedRaw: "Nicht erfüllt: war „{value}“ ({raw}), verlangt: „{wanted}“ ({wantedRaw})",
+    /** The sign when a tile of an own blueprint is dragged over its flow. */
+    tileToFlow: "Kacheln gehen nur in eine Gruppe oben. In den Ablauf kommt eine Zutat über „+“.",
   },
   deps: {
     uses: "Benutzt",
@@ -3661,6 +4148,13 @@ export default {
     deleteWarning:
       "Wird noch benutzt. Diese Einträge zeigen danach ins Leere; Abläufe erscheinen dann in der Durchsicht:",
     deleteAnyway: "Trotzdem löschen",
+    /** Under "Wird benutzt von": flows HomeAce could not read (`names` quoted, the rest counted with `unreadMore`). */
+    unread:
+      "Nicht gelesen: {names}. Deaktivierte Automationen und Skripte außerhalb von automations.yaml / scripts.yaml gibt Home Assistant nicht heraus; ob sie das hier benutzen, bitte selbst prüfen.",
+    unreadMore: "{names} und ein weiterer | {names} und {count} weitere",
+    /** The same place: flows Home Assistant did not hand out this time (time limit, an error). */
+    readFailed:
+      "Nicht gelesen: {names}. Home Assistant hat beim Lesen nicht rechtzeitig geantwortet oder einen Fehler gemeldet; ob sie das hier benutzen, bitte selbst prüfen.",
   },
   toast: {
     storedTracesFailed: "Angelegt, aber die Zahl der gemerkten Durchläufe ließ sich nicht setzen.",
@@ -3684,15 +4178,44 @@ export default {
     undo: "Rückgängig",
     undone: "Rückgängig gemacht",
     renamedEntry: "Umbenannt in „{name}“",
+    renamedKeepsFile: "Umbenannt. In der YAML-Datei bleibt „{alias}“.",
+    renamedRunStopped: "Umbenannt. Der laufende Durchlauf wurde abgebrochen.",
+    nameAligned: "Name in der Datei angeglichen: „{name}“",
+    nameAlignChanged: "Nicht angeglichen: Name oder Datei haben sich inzwischen geändert.",
+    nameAlignKept: "Nicht angeglichen: Diese Datei schreibt HomeAce Studio nicht.",
+    nameAlignNoVersion: "Nicht angeglichen: Die Version davor ließ sich nicht sichern.",
+    namesAligned: "Ein Name angeglichen | {count} Namen angeglichen",
     duplicated: "Kopie angelegt, mit Ordner, Labels und Bereich",
     duplicatedHelper:
       "Kopie angelegt, mit Einstellungen, Ordner, Labels und Bereich. Der Wert startet neu.",
     duplicatedOff:
       "Kopie angelegt, mit Ordner, Labels und Bereich. Sie ist ausgeschaltet, damit nichts doppelt läuft.",
+    duplicatedWithEdits: "Die Änderungen liegen ungespeichert in der Kopie.",
+    duplicatedEditsFailed:
+      "Kopie angelegt, aber ohne die ungespeicherten Änderungen: Sie ließen sich nicht übernehmen.",
     renamedFolder: "„{from}“ heißt jetzt „{to}“",
     orderSaved: "Reihenfolge gespeichert, nur in HomeAce Studio",
     orderReset: "Ordner wieder alphabetisch",
     disabled: "„{name}“ deaktiviert",
+    /** Enabling an automation or script: HA reloads for it (Fund 112); `pending` when it did not. */
+    enabledFlow: {
+      automation: "Aktiviert. Home Assistant hat die Automation dafür neu geladen.",
+      script: "Aktiviert. Home Assistant hat dafür seine Skripte neu geladen.",
+      /** Home Assistant refused to reload the one automation, so all of them were reloaded. */
+      automationAll: "Aktiviert. Home Assistant hat dafür seine Automationen neu geladen.",
+    },
+    enabledFlowPending: {
+      automation:
+        "Aktiviert, aber Home Assistant hat die Automation noch nicht geladen. Lade in Home Assistant die Automationen neu, dann ist sie da.",
+      script:
+        "Aktiviert, aber Home Assistant hat das Skript noch nicht geladen. Lade in Home Assistant die Skripte neu, dann ist es da.",
+    },
+    enabledFlows: "Home Assistant hat die aktivierten Automationen und Skripte dafür neu geladen.",
+    /** `names`: up to three names in quotes, the rest counted with `enabledFlowsMore`. */
+    enabledFlowsPending:
+      "Aktiviert, aber von Home Assistant noch nicht geladen: {names}. Lade in Home Assistant die Automationen und Skripte neu.",
+    enabledFlowsAll: "Dabei hat Home Assistant alle Automationen neu geladen.",
+    enabledFlowsMore: "{names} und ein weiterer | {names} und {count} weitere",
     findingIgnored: "Wird nicht mehr gemeldet",
     movedMany: "Ein Eintrag nach {path} verschoben | {count} Einträge nach {path} verschoben",
     movedOutMany: "Ein Eintrag aus dem Ordner genommen | {count} Einträge aus dem Ordner genommen",
@@ -4066,8 +4589,9 @@ export default {
       daysLeft: "noch 1 Tag | noch {count} Tage",
       restore: "Wiederherstellen",
       restored: "„{name}“ ist wieder da, in Home Assistant neu angelegt.",
-      restoredNewId:
-        "„{name}“ ist wieder da. Home Assistant hat eine neue ID vergeben: {entityId} (vorher {before}).",
+      restoredNewId: "Home Assistant hat eine neue ID vergeben: {entityId} (vorher {before}).",
+      restoredFixedOnly:
+        "Zurückgeholt. „{name}“ startet erst, wenn du für „{detail}“ einen festen Wert einträgst.",
     },
     summary: {
       fromTrash: "aus dem Papierkorb wiederhergestellt",
@@ -4119,6 +4643,7 @@ export default {
       noDiffs: "Keine Unterschiede.",
       restoreKeep:
         "Der jetzige Stand bleibt als eigene Version erhalten. Du kannst das Zurückholen also jederzeit wieder umkehren.",
+      runningRestore: "Läuft gerade: Zurückholen bricht den Durchlauf ab",
       cancel: "Abbrechen",
       restoreConfirm: "Zurückholen bestätigen",
       back: "Zurück zu „Version ↔ jetzt“",

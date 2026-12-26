@@ -102,7 +102,7 @@ function isShown(child: DisplayBlock): boolean {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  font-size: 14px;
+  font-size: var(--font-size-14);
 }
 
 .run-step__icon--ok {
@@ -137,7 +137,7 @@ function isShown(child: DisplayBlock): boolean {
 
 .run-step__kind {
   color: var(--faint);
-  font-size: 11px;
+  font-size: var(--font-size-11);
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -149,17 +149,17 @@ function isShown(child: DisplayBlock): boolean {
 
 .run-step__note {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .run-step__error {
   margin-top: 2px;
   color: var(--err, var(--warn));
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .run-step__tech {
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: var(--font-size-11-5);
 }
 </style>

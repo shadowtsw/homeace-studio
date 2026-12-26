@@ -93,6 +93,7 @@ export function useDisplayFlow({ entry }: { entry: ComputedRef<Entry | null> }) 
       stateText,
       attributeText,
       deviceWords: editorStore.deviceWords[settings.locale],
+      doubleNameIds: lookups.doubleNameIds,
     });
     // Entities the check-up found missing show in red.
     const gone = new Set(
@@ -109,6 +110,7 @@ export function useDisplayFlow({ entry }: { entry: ComputedRef<Entry | null> }) 
       flow: markGoneChips({ flow: display, gone }),
       known: lookups.knownEntities,
       names: entityNames,
+      doubleNameIds: lookups.doubleNameIds,
     });
   });
 

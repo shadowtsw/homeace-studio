@@ -620,3 +620,29 @@ describe("things in a flow", () => {
     expect(emptyRecipe("script").flow).toEqual({ sequence: [] });
   });
 });
+
+describe("thingsIn: a zone and a scene are things too (counter-review G6)", () => {
+  const flow = {
+    triggers: [{ trigger: "zone", entity_id: "person.anna", zone: "zone.work", event: "enter" }],
+    conditions: [{ condition: "zone", entity_id: "person.anna", zone: "zone.home" }],
+    actions: [{ scene: "scene.abend" }, { variables: { constructor: "light.x" } }],
+  };
+
+  it("names zone.work and scene.abend; zone.home stays fixed as in every home", () => {
+    const found = thingsIn(flow).map((thing) => [thing.kind, thing.value, thing.paths]);
+
+    expect(found).toEqual(
+      expect.arrayContaining([
+        ["entity", "zone.work", ["triggers.0.zone"]],
+        ["entity", "scene.abend", ["actions.0.scene"]],
+      ]),
+    );
+    expect(found.map(([, value]) => value)).not.toContain("zone.home");
+  });
+
+  it("takes no key from the prototype of the list of keys", () => {
+    const paths = thingsIn(flow).flatMap((thing) => thing.paths);
+
+    expect(paths).not.toContain("actions.1.variables.constructor");
+  });
+});

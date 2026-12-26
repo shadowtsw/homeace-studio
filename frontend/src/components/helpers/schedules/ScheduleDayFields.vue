@@ -113,10 +113,10 @@ const scopeHint = computed(() =>
   height: 30px;
   padding: 0 6px;
   border: 1px solid var(--line-strong);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
   font-weight: 600;
   cursor: pointer;
 }
@@ -140,7 +140,7 @@ const scopeHint = computed(() =>
 
 .schedule-panel__pale {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .schedule-panel__scope {

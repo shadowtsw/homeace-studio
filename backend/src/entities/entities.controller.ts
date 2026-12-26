@@ -1,18 +1,8 @@
-import {
-  BadRequestException,
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  HttpStatus,
-  Param,
-  Patch,
-  Post,
-  type PipeTransform,
-} from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post } from "@nestjs/common";
 
-import { apiError } from "../common/api/api-response";
 import { ResponseMessage } from "../common/api/response-message.decorator";
+import { SavePlace } from "../common/api/save-place.decorator";
+import { EntityIdPipe } from "../common/pipes/entity-id.pipe";
 import { MESSAGE_ID } from "../messages/message-ids";
 import {
   BulkEntitiesDto,
@@ -28,21 +18,6 @@ import {
   type EntityUpdateResult,
 } from "./entities.service";
 import type { EntityProperties } from "./entity-properties";
-
-/** `domain.object_id` as HA writes it; anything else never reaches HA. */
-const ENTITY_ID = /^[a-z0-9_]{1,64}\.[a-z0-9_]{1,255}$/;
-
-/** Refuses an entity ID in the path that HA could not have. */
-export class EntityIdPipe implements PipeTransform<string, string> {
-  transform(value: string): string {
-    if (typeof value !== "string" || !ENTITY_ID.test(value)) {
-      throw new BadRequestException(
-        apiError({ message: MESSAGE_ID.entryIdInvalid, details: { params: { entityId: "" } } }),
-      );
-    }
-    return value;
-  }
-}
 
 /**
  * Plain entities (lights, sensors …): their properties in HA's entity registry, the area of their
@@ -74,6 +49,7 @@ export class EntitiesController {
 
   /** Name, icon, area, labels, aliases, hidden, disabled, "Show as". */
   @Patch(":entityId")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.entryUpdated)
   update(
     @Param("entityId", EntityIdPipe) entityId: string,
@@ -84,6 +60,7 @@ export class EntitiesController {
 
   /** Unit and decimal places. */
   @Patch(":entityId/display")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.entryUpdated)
   updateDisplay(
     @Param("entityId", EntityIdPipe) entityId: string,
@@ -93,6 +70,7 @@ export class EntitiesController {
   }
 
   @Patch(":entityId/extras")
+  @SavePlace()
   @ResponseMessage(MESSAGE_ID.entryExtrasSaved)
   async updateExtras(
     @Param("entityId", EntityIdPipe) entityId: string,

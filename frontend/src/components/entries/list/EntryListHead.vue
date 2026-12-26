@@ -235,7 +235,7 @@ function pickBlueprint(event: MouseEvent): void {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  z-index: 30;
+  z-index: var(--layer-30);
   display: grid;
   gap: 1px;
   min-width: 190px;
@@ -275,18 +275,18 @@ function pickBlueprint(event: MouseEvent): void {
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 7px;
-  font-size: 17px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-17);
 }
 
 .entry-list-head__crumb {
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .entry-list-head__title h2 {
   margin: 0;
-  font: 700 22px/1.15 var(--font-display);
+  font: 700 var(--font-size-22)/1.15 var(--font-display);
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
@@ -294,7 +294,7 @@ function pickBlueprint(event: MouseEvent): void {
 .entry-list-head__subtitle {
   margin-top: 3px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 /* Under the tabs, above the list: one quiet line that wraps in a narrow list (Dummy 83, variant B) */
@@ -307,7 +307,7 @@ function pickBlueprint(event: MouseEvent): void {
   padding: 8px 16px 0;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--font-size-12-5);
 }
 
 .entry-list-head__searching {
@@ -318,7 +318,7 @@ function pickBlueprint(event: MouseEvent): void {
 .entry-list-head__clear {
   padding: 1px 4px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--accent);
   font: inherit;
@@ -347,7 +347,7 @@ function pickBlueprint(event: MouseEvent): void {
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--faint);
-  font-size: 18px;
+  font-size: var(--font-size-18);
 }
 
 .entry-list-head__search:focus-within {
@@ -362,7 +362,7 @@ function pickBlueprint(event: MouseEvent): void {
   outline: 0;
   background: transparent;
   color: var(--fg);
-  font-size: 14px;
+  font-size: var(--font-size-14);
 }
 
 @media (max-width: 1180px) {
