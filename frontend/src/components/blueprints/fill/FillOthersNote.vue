@@ -10,6 +10,10 @@
   <p v-if="groups?.empty" class="fill-list__say" data-fill-others-empty-groups>
     {{ t("blueprints.fill.list.groupsEmpty") }}
   </p>
+  <!-- A value of another domain set before stays here, ticked with a triangle (0.18) -->
+  <p v-if="hasKept" class="fill-list__say" data-fill-others-kept>
+    {{ t("blueprints.fill.list.otherKindKept") }}
+  </p>
 </template>
 
 <script setup lang="ts">
@@ -25,9 +29,9 @@ import { thingWordKey } from "@/utils/blueprints/ingredientText";
  * What the field asks for ("ein Bewegungsmelder", "Lampen"), and that HA does not list these so. Where
  * only "Entität" or "Gerät" would be left to say, just the second half (Session 108, finding 9).
  * `groups` adds why a group is listed here: not all its members fit (`misfit`), or it has none
- * that HA runs (`empty`).
+ * that HA runs (`empty`). `hasKept`: a value of another domain set before is among the rows.
  */
-const props = defineProps<{ ingredient: Ingredient; groups?: GroupNotes }>();
+const props = defineProps<{ ingredient: Ingredient; groups?: GroupNotes; hasKept?: boolean }>();
 
 const { t } = useI18n();
 const why = computed(() => {

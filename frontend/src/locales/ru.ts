@@ -2427,6 +2427,21 @@ const ru: MessageSchema = {
         othersWhy: "Нужно: {word}. Home Assistant ведёт эти иначе, но выбрать их всё равно можно.",
         othersWhyMany:
           "Нужно: {word}. Home Assistant ведёт эти иначе, но выбрать их всё равно можно.",
+        /** The line under the search when it found only another domain (0.18, owner 26.12.). */
+        otherKind: {
+          one: "«{name}» — {kind}, {wanted}.",
+          plain: "«{name}» другого вида, {wanted}.",
+          more: "«{name}» и ещё {count} результат другого вида, {wanted}. | «{name}» и ещё {count} результата другого вида, {wanted}. | «{name}» и ещё {count} результатов другого вида, {wanted}.",
+          wanted: "нужно: {word}",
+          wantedMany: "нужно: {word}",
+          field: "«{name}» не подходит к «{field}».",
+          fieldMore:
+            "«{name}» и ещё {count} результат не подходят к «{field}». | «{name}» и ещё {count} результата не подходят к «{field}». | «{name}» и ещё {count} результатов не подходят к «{field}».",
+        },
+        /** Under "Passt eigentlich nicht" when the value holds something of another domain (0.18). */
+        otherKindKept:
+          "Значение с предупреждающим знаком другого вида и стоит здесь, потому что оно уже выбрано. Щелчок убирает его, снова выбрать его потом нельзя.",
+        otherKindRow: "Другой вид, здесь не подходит. Щелчок убирает его.",
         // Above the list when a group is offered because of its members (0.17.3)
         groupsFit:
           "Группы показаны, если подходят все их участники. Сам Home Assistant их здесь не предлагает.",
@@ -3271,6 +3286,8 @@ const ru: MessageSchema = {
       tileOnlyGroup: "Плитку можно бросить только в группу её проекта",
       tileTaken: "Уже в «{name}»",
       tileMisfit: "Не подходит к «{name}»",
+      tileMisfitWanted: "Не подходит к «{name}». Нужно: {word}",
+      tileMisfitWantedMany: "Не подходит к «{name}». Нужно: {word}",
       tileNoThing: "«{name}» ничего не берёт из списка",
       /** The open entry on a tile of its own values (0.17.2). */
       tileSelf: {

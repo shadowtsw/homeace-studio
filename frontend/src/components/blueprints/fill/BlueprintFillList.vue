@@ -102,6 +102,10 @@
             {{ t("blueprints.fill.list.narrowHint") }}
           </template>
         </p>
+        <!-- The search found only things of another domain: which, and what is asked for (0.18) -->
+        <p v-if="otherKindNote" class="fill-list__filter" data-fill-other-kind>
+          {{ otherKindNote }}
+        </p>
         <!-- A target: what it holds without a row here stays, and is named (Fund 59) -->
         <p v-if="targetRest" class="fill-list__say" data-fill-target-rest>{{ targetRest }}</p>
         <!-- "Je nachdem" (D1): where a helper goes in as a formula, rows of conditions go too -->
@@ -171,33 +175,15 @@
           @toggle="toggle"
         />
 
-        <template v-if="candidates.others.length > 0">
-          <template v-if="isOthersShown">
-            <FillOthersNote :ingredient="ingredient" :groups="groupNotes" />
-            <FillListRow
-              v-for="row in shown(candidates.others)"
-              :key="rowKeyOf(row)"
-              :row="row"
-              :is-chosen="isChosen(row)"
-              v-bind="blockedOf(row.id)"
-              :area-name="areaName(row.areaId)"
-              @toggle="toggle(row)"
-            />
-          </template>
-          <button
-            v-else
-            type="button"
-            class="pick-row fill-list__row"
-            @click="isOthersShown = true"
-          >
-            <span class="pick-icon fill-list__icon"><span class="mdi mdi-dots-horizontal" /></span>
-            <span class="pick-main fill-list__main">
-              <span class="pick-clip fill-list__name">{{
-                t("blueprints.fill.list.showOthers")
-              }}</span>
-            </span>
-          </button>
-        </template>
+        <FillOthersRows
+          v-if="candidates.others.length > 0"
+          :key="ingredient.key"
+          v-bind="{ ingredient, isChosen, blockedOf, areaName }"
+          :rows="candidates.others"
+          :groups="groupNotes"
+          :limit="LIMIT"
+          @toggle="toggle"
+        />
       </template>
 
       <!-- A value whose places take only a fixed one -->
@@ -233,23 +219,21 @@ import { useI18n } from "vue-i18n";
 import { useFillPick } from "@/composables/blueprints/useFillPick";
 import { useFillScope } from "@/composables/blueprints/useFillScope";
 import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
+import { useOtherKindNote } from "@/composables/blueprints/useOtherKindNote";
 import { useSlotList } from "@/composables/blueprints/useSlotList";
 import { useTargetRest } from "@/composables/blueprints/useTargetRest";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useConditionalStore } from "@/stores/conditionalStore";
-import type { FillRow } from "@/utils/blueprints/fillCandidates";
 import { canBeConditional, conditionalOf } from "@/utils/blueprints/conditionalValues";
 import { isPickable, isTypedIngredient, selectOptions } from "@/utils/blueprints/fillValues";
 import { HELPER_DOMAINS, helperUseOf } from "@/utils/blueprints/helperValues";
-import { rowKeyOf } from "@/utils/blueprints/targetCandidates";
 
 import FillIngredientList from "./FillIngredientList.vue";
 import FillGroupedRows from "./FillGroupedRows.vue";
 import FillListHelp from "./FillListHelp.vue";
 import FillLooseRows from "./FillLooseRows.vue";
-import FillListRow from "./FillListRow.vue";
-import FillOthersNote from "./FillOthersNote.vue";
+import FillOthersRows from "./FillOthersRows.vue";
 import FillYamlField from "./FillYamlField.vue";
 
 /** Rows shown at once; the search narrows a long list. */
@@ -270,7 +254,6 @@ const { catalog } = useFlowDisplayOptions();
 const fillStore = useBlueprintFillStore();
 const conditionalStore = useConditionalStore();
 const search = ref("");
-const isOthersShown = ref(false);
 
 const current = computed(() => fillStore.session);
 const ingredient = computed(() => {
@@ -303,13 +286,10 @@ const chosenOption = computed(() =>
 const isIngredientsShown = computed(() => !ingredient.value && current.value?.isEntry === false);
 const isTyped = computed(() => (ingredient.value ? isTypedIngredient(ingredient.value) : false));
 
-// Another ingredient starts with an empty search and without what does not fit
+// Another ingredient starts with an empty search (and "Passt eigentlich nicht" folded: its key)
 watch(
   () => ingredient.value?.key,
-  () => {
-    search.value = "";
-    isOthersShown.value = false;
-  },
+  () => (search.value = ""),
 );
 
 // What the navigation narrows the list to (area, folder, or all)
@@ -318,8 +298,7 @@ const { scope, areaName, scopeName, filterLabel, showEverywhere } = useFillScope
 const pick = { ingredient, value, scope, search, catalog, slotSection, isSlot, helperUse };
 const { candidates, groupNotes, isChosen, toggle } = useFillPick({ ...pick, appendStep });
 const targetRest = useTargetRest({ ingredient, value });
-
-const shown = (rows: FillRow[]): FillRow[] => rows.slice(0, LIMIT);
+const otherKindNote = useOtherKindNote({ ingredient, candidates, search });
 </script>
 
 <style scoped>

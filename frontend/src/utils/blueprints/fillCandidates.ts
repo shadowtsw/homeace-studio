@@ -5,6 +5,7 @@ import type { DeviceOption } from "@/services/blueprintsService";
 import type { BlockSection, EditorCatalog, EntityOption } from "@/types/editor";
 import { entityFit } from "@/utils/flow/entityBlocks";
 
+import { deviceFitOf, entityFitOf, rowFitOf, split } from "./fillFit";
 import {
   foldersInScope,
   inFolder,
@@ -34,6 +35,8 @@ export type FillRow = {
   isArea?: boolean;
   /** What a helper holds right now, for a value ("21 °C"). */
   state?: string;
+  /** Another domain the value holds already (0.18): ticked under "Passt eigentlich nicht", with a triangle. */
+  isOtherKind?: boolean;
 };
 
 export type FillCandidates = {
@@ -41,8 +44,10 @@ export type FillCandidates = {
   here: FillRow[];
   /** What fits and belongs to no room and no folder: always shown below (persons, weather …). */
   loose: FillRow[];
-  /** What does not fit, where the navigation points; only on request. */
+  /** The same kind of another class (`FIT.near`), where the navigation points; only on request. */
   others: FillRow[];
+  /** Another domain, where the navigation points (0.18): the line under the search names it. */
+  otherKind: FillRow[];
   /** Everything that fits, anywhere (for "Überall zeigen (n)"). */
   fitCount: number;
 };
@@ -54,6 +59,7 @@ export function candidatesFor({
   home,
   scope,
   search,
+  isKept,
 }: {
   ingredient: Ingredient;
   entities: readonly EntityOption[];
@@ -61,6 +67,8 @@ export function candidatesFor({
   home: HomeFacts;
   scope: FillScope;
   search: string;
+  /** What the value holds: a row of another domain stays then (see `split`). */
+  isKept?: (row: FillRow) => boolean;
 }): FillCandidates {
   const words = search.trim().toLocaleLowerCase();
   const named = (name: string): boolean => !words || name.toLocaleLowerCase().includes(words);
@@ -73,49 +81,42 @@ export function candidatesFor({
     const inScope = (id: string): string[] => foldersInScope({ folders: folderOf(id), scope });
     const rows = devices
       .filter((device) => named(device.name))
-      .map((device) => {
-        const fact = facts.get(device.deviceId);
-        return {
-          row: {
-            id: device.deviceId,
-            name: device.name,
-            areaId: device.areaId,
-            folder: innermostFolder(inScope(device.deviceId)),
-            folders: inScope(device.deviceId),
-            isDevice: true,
-          },
-          fits: fact ? deviceFits(fact, filter) : false,
-          isHere:
-            scope.kind === "all" ||
-            (scope.kind === "area"
-              ? device.areaId === scope.areaId
-              : folderOf(device.deviceId).some((path) => inFolder(path, scope.path))),
-          isLoose:
-            device.areaId === null && folderOf(device.deviceId).every((path) => path === null),
-        };
-      });
-    return split(rows, scope);
+      .map((device) => ({
+        row: {
+          id: device.deviceId,
+          name: device.name,
+          areaId: device.areaId,
+          folder: innermostFolder(inScope(device.deviceId)),
+          folders: inScope(device.deviceId),
+          isDevice: true,
+        },
+        ...rowFitOf(deviceFitOf(facts.get(device.deviceId), filter)),
+        isHere:
+          scope.kind === "all" ||
+          (scope.kind === "area"
+            ? device.areaId === scope.areaId
+            : folderOf(device.deviceId).some((path) => inFolder(path, scope.path))),
+        isLoose: device.areaId === null && folderOf(device.deviceId).every((path) => path === null),
+      }));
+    return split(rows, scope, isKept);
   }
 
   const facts = new Map(home.entities.map((entity) => [entity.entityId, entity]));
   const rows = entities
     .filter((entity) => named(entity.name) || named(entity.entityId))
-    .map((entity) => {
-      const fact = facts.get(entity.entityId);
-      return {
-        row: {
-          id: entity.entityId,
-          name: entity.name,
-          areaId: entity.areaId,
-          folder: entity.categoryPath,
-          isDevice: false,
-        },
-        fits: fact ? entityFits(fact, filter) : false,
-        isHere: isInScope({ areaId: entity.areaId, folder: entity.categoryPath }, scope),
-        isLoose: entity.areaId === null && entity.categoryPath === null,
-      };
-    });
-  return split(rows, scope);
+    .map((entity) => ({
+      row: {
+        id: entity.entityId,
+        name: entity.name,
+        areaId: entity.areaId,
+        folder: entity.categoryPath,
+        isDevice: false,
+      },
+      ...rowFitOf(entityFitOf(facts.get(entity.entityId), filter)),
+      isHere: isInScope({ areaId: entity.areaId, folder: entity.categoryPath }, scope),
+      isLoose: entity.areaId === null && entity.categoryPath === null,
+    }));
+  return split(rows, scope, isKept);
 }
 
 /**
@@ -236,23 +237,6 @@ export function stepFitCountsFor({
       areaId: entity.areaId,
     })),
   );
-}
-
-/** The rows split by what fits and where the navigation points. */
-export function split(
-  rows: { row: FillRow; fits: boolean; isHere: boolean; isLoose: boolean }[],
-  scope: FillScope,
-): FillCandidates {
-  const fitting = rows.filter((item) => item.fits);
-  return {
-    here: fitting.filter((item) => item.isHere).map((item) => item.row),
-    loose:
-      scope.kind === "all"
-        ? []
-        : fitting.filter((item) => !item.isHere && item.isLoose).map((item) => item.row),
-    others: rows.filter((item) => !item.fits && item.isHere).map((item) => item.row),
-    fitCount: fitting.length,
-  };
 }
 
 /** How many fitting things lie in a folder (with its subfolders) or an area; for the navigation. */

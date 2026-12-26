@@ -3,6 +3,7 @@ import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import { isEmptyFor, isMultiple } from "@/core/blueprints/import/selectors";
 import { isEmptyValue } from "@/core/blueprints/import/tree";
 
+import { FIT } from "./fillFit";
 import { hasThing, isPickable, withThing } from "./fillValues";
 import { helperIdOf, helperUseOf, helperValue } from "./helperValues";
 import { takesKind, thingFit } from "./targetCandidates";
@@ -29,8 +30,10 @@ export type TileDropKind = (typeof TILE_DROP)[keyof typeof TILE_DROP];
 export const TILE_REFUSAL = {
   /** It is in there already. */
   taken: "taken",
-  /** It does not fit what the tile asks for (another kind, filter, a device for an entity). */
+  /** It does not fit what the tile asks for (filter, a device for an entity, a helper of another kind). */
   misfit: "misfit",
+  /** A thing of another domain (`FIT.other`, 0.18): no tile takes it, the marked one neither. */
+  otherKind: "otherKind",
   /** The tile takes nothing from the list (a number without helpers, a text …). */
   noThing: "noThing",
   /** It is the open automation or script itself (0.17.2). */
@@ -38,7 +41,10 @@ export const TILE_REFUSAL = {
 } as const;
 export type TileRefusal = (typeof TILE_REFUSAL)[keyof typeof TILE_REFUSAL];
 
-/** `isMisfit`: the thing does not fit the filter, the marked tile takes it anyway (as a click does). */
+/**
+ * `isMisfit`: the same domain, another class, integration or maker (`FIT.near`), the marked tile takes it anyway (as a
+ * click does).
+ */
 export type TileDrop =
   { kind: TileDropKind; value: unknown; isMisfit?: boolean } | { refusal: TileRefusal };
 
@@ -47,8 +53,9 @@ export type TileDrop =
  * not. Things go in like a click in the list (a single field takes it instead, a list adds it);
  * a value that can come from a helper takes the helper in the way the recipe uses it.
  * `isMarked`: it is the marked tile, the one the list belongs to. A click in the list puts in a
- * row that does not fit the filter ("Passt eigentlich nicht"), so that tile takes it by dragging
- * too (0.17-Fund 44); every other tile still refuses it.
+ * row of the same domain ("Passt eigentlich nicht"), so that tile takes it by
+ * dragging too (0.17-Fund 44); every other tile still refuses it. Another domain (a CPU sensor for
+ * "Bewegungsmelder") no tile takes (owner 25.12.): HA does not check it and the flow never runs.
  * `selfId`: the open entry (A4), which no tile takes; empty while filling in a new one (A3). A value
  * that names it already stays as it is.
  *
@@ -102,11 +109,12 @@ function thingDrop({
 }): TileDrop {
   const { kind, id } = dragged;
   if (!takesKind(ingredient, kind)) return { refusal: TILE_REFUSAL.misfit };
-  // Only what the home has: the marked tile takes a row that does not fit, never one from nowhere
-  const isFitting = thingFit({ ingredient, kind, id, home });
-  if (isFitting === null) return { refusal: TILE_REFUSAL.misfit };
-  if (!isFitting && !isMarked) return { refusal: TILE_REFUSAL.misfit };
-  const flag = isFitting ? {} : { isMisfit: true };
+  // Only what the home has, of the same domain: the marked tile takes a near miss, nothing else
+  const fit = thingFit({ ingredient, kind, id, home });
+  if (fit === null) return { refusal: TILE_REFUSAL.misfit };
+  if (fit === FIT.other) return { refusal: TILE_REFUSAL.otherKind };
+  if (fit === FIT.near && !isMarked) return { refusal: TILE_REFUSAL.misfit };
+  const flag = fit === FIT.fits ? {} : { isMisfit: true };
 
   if (hasThing({ ingredient, value, id, kind })) return { refusal: TILE_REFUSAL.taken };
   const { selector } = ingredient;

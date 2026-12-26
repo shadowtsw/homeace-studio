@@ -4,6 +4,7 @@ import {
   entityFits,
   readThingFilter,
   type DeviceFacts,
+  type ThingFilter,
 } from "@/core/blueprints/import/selectors";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import type { DeviceOption } from "@/services/blueprintsService";
@@ -14,12 +15,12 @@ import {
   candidatesFor,
   countsOf,
   fitCountsFor,
-  split,
   type FillCandidates,
   type FillRow,
   type FillScope,
   type FitCounts,
 } from "./fillCandidates";
+import { deviceFitOf, domainOnlyOf, entityFitOf, FIT, rowFitOf, split, type Fit } from "./fillFit";
 import { isInScope } from "./fillFolders";
 import type { ThingKind } from "./targetValue";
 
@@ -56,14 +57,22 @@ function asDeviceField<T extends Pick<Ingredient, "selector">>(ingredient: T): T
   return { ...ingredient, selector: { kind: "device", options } };
 }
 
-/** The areas with something that fits the target; null: every area (the target has no filter). */
+/**
+ * The areas with something that fits the target; null: every area (the target has no filter).
+ * `isDomainOnly`: with something of the domain asked for, of any class or maker (`FIT.near`, 0.18).
+ */
 function fittingAreaIds(
   ingredient: Pick<Ingredient, "selector">,
   home: HomeFacts,
+  isDomainOnly = false,
 ): Set<string> | null {
-  const filter = readThingFilter(ingredient.selector);
+  const read = (selector: Ingredient["selector"]): ThingFilter => {
+    const filter = readThingFilter(selector);
+    return isDomainOnly ? domainOnlyOf(filter) : filter;
+  };
+  const filter = read(ingredient.selector);
   if (filter.entities.length === 0 && filter.devices.length === 0) return null;
-  const deviceFilter = readThingFilter(asDeviceField(ingredient).selector);
+  const deviceFilter = read(asDeviceField(ingredient).selector);
   const fitting = new Set<string>();
   for (const entity of home.entities) {
     if (entity.areaId && entityFits(entity, filter)) fitting.add(entity.areaId);
@@ -74,14 +83,26 @@ function fittingAreaIds(
   return fitting;
 }
 
-/** Whether a device fits a target (see above). */
-function targetDeviceFits(device: DeviceFacts, ingredient: Pick<Ingredient, "selector">): boolean {
-  return deviceFits(device, readThingFilter(asDeviceField(ingredient).selector));
+/** How a device fits a target (see above). */
+function targetDeviceFit(
+  device: DeviceFacts | undefined,
+  ingredient: Pick<Ingredient, "selector">,
+): Fit | null {
+  return deviceFitOf(device, readThingFilter(asDeviceField(ingredient).selector));
 }
 
+/** How an area fits: it has something that fits (`fitting`), or something of the domain asked for (`near`). */
+function areaFitIn(id: string, fitting: Set<string> | null, near: Set<string> | null): Fit {
+  if (fitting?.has(id) ?? true) return FIT.fits;
+  return near?.has(id) ? FIT.near : FIT.other;
+}
+
+const areaFit = (ingredient: Pick<Ingredient, "selector">, home: HomeFacts, id: string): Fit =>
+  areaFitIn(id, fittingAreaIds(ingredient, home), fittingAreaIds(ingredient, home, true));
+
 /**
- * Whether the home has this thing and it fits what the tile asks for; null when the home does not
- * know it (a tile never takes a thing from nowhere).
+ * Whether the home has this thing and how it fits what the tile asks for (`FIT`); null when the
+ * home does not know it (a tile never takes a thing from nowhere).
  */
 export function thingFit({
   ingredient,
@@ -93,19 +114,15 @@ export function thingFit({
   kind: ThingKind;
   id: string;
   home: HomeFacts;
-}): boolean | null {
-  if (kind === "area") {
-    if (!home.areaIds.includes(id)) return null;
-    return fittingAreaIds(ingredient, home)?.has(id) ?? true;
-  }
+}): Fit | null {
+  if (kind === "area") return home.areaIds.includes(id) ? areaFit(ingredient, home, id) : null;
   if (kind === "device") {
     const device = home.devices.find((item) => item.id === id);
-    if (!device) return null;
-    if (isTarget(ingredient)) return targetDeviceFits(device, ingredient);
-    return deviceFits(device, readThingFilter(ingredient.selector));
+    if (isTarget(ingredient)) return targetDeviceFit(device, ingredient);
+    return deviceFitOf(device, readThingFilter(ingredient.selector));
   }
   const entity = home.entities.find((item) => item.entityId === id);
-  return entity ? entityFits(entity, readThingFilter(ingredient.selector)) : null;
+  return entityFitOf(entity, readThingFilter(ingredient.selector));
 }
 
 type CandidateOptions = {
@@ -115,6 +132,8 @@ type CandidateOptions = {
   home: HomeFacts;
   scope: FillScope;
   search: string;
+  /** What the value holds: a row of another domain stays then (`split`). */
+  isKept?: (row: FillRow) => boolean;
 };
 
 /** The areas as rows; an area lies in no folder and in its own area. */
@@ -124,9 +143,11 @@ function areaCandidates({
   home,
   scope,
   search,
+  isKept,
 }: CandidateOptions & { areas: readonly Area[] }): FillCandidates {
   const words = search.trim().toLocaleLowerCase();
   const fitting = fittingAreaIds(ingredient, home);
+  const near = fittingAreaIds(ingredient, home, true);
   const rows = areas
     .filter((area) => !words || area.name.toLocaleLowerCase().includes(words))
     .map((area) => ({
@@ -138,11 +159,11 @@ function areaCandidates({
         isDevice: false,
         isArea: true,
       },
-      fits: fitting?.has(area.areaId) ?? true,
+      ...rowFitOf(areaFitIn(area.areaId, fitting, near)),
       isHere: isInScope({ areaId: area.areaId, folder: null }, scope),
       isLoose: false,
     }));
-  return split(rows, scope);
+  return split(rows, scope, isKept);
 }
 
 function joined(parts: FillCandidates[]): FillCandidates {
@@ -150,6 +171,7 @@ function joined(parts: FillCandidates[]): FillCandidates {
     here: parts.flatMap((part) => part.here),
     loose: parts.flatMap((part) => part.loose),
     others: parts.flatMap((part) => part.others),
+    otherKind: parts.flatMap((part) => part.otherKind),
     fitCount: parts.reduce((sum, part) => sum + part.fitCount, 0),
   };
 }

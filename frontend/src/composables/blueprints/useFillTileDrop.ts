@@ -10,8 +10,11 @@ import {
   type DropZone,
 } from "@/composables/dragDrop/useDragSession";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
+import { isMultiple } from "@/core/blueprints/import/selectors";
+import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { flashElement } from "@/utils/flash";
+import { thingWordKey } from "@/utils/blueprints/ingredientText";
 import { selfKindOf } from "@/utils/blueprints/slotTileDrop";
 import {
   TILE_DROP,
@@ -19,6 +22,7 @@ import {
   tileDropFor,
   type TileDragged,
   type TileDrop,
+  type TileRefusal,
 } from "@/utils/blueprints/tileDrop";
 
 import { useSlotTileDrop, type TileDropPlaces } from "./useSlotTileDrop";
@@ -44,8 +48,11 @@ const MISFIT_TEXT = {
 const REFUSAL_TEXT = {
   [TILE_REFUSAL.taken]: "drag.why.tileTaken",
   [TILE_REFUSAL.misfit]: "drag.why.tileMisfit",
+  [TILE_REFUSAL.otherKind]: "drag.why.tileMisfit",
   [TILE_REFUSAL.noThing]: "drag.why.tileNoThing",
 } as const;
+/** Another domain: "Passt nicht zu „…“: gesucht ist ein Bewegungsmelder" where the field has a word (0.18). */
+const WANTED_TEXT = { one: "drag.why.tileMisfitWanted", many: "drag.why.tileMisfitWantedMany" };
 /** The open entry on a tile of its own values (A4, 0.17.2). */
 const SELF_TEXT = {
   automation: "drag.why.tileSelf.automation",
@@ -105,16 +112,27 @@ export function useFillTileDrop(places: TileDropPlaces): FillTileDrop {
     });
   }
 
+  /** Why not, in grey; another domain names what the field asks for when there is a word for it. */
+  function refusalText(
+    refusal: TileRefusal,
+    ingredient: Ingredient | undefined,
+    name: string,
+  ): string {
+    if (refusal === TILE_REFUSAL.self) {
+      return t(SELF_TEXT[selfKindOf(fillStore.session?.entityId ?? "")]);
+    }
+    const wordKey =
+      ingredient && refusal === TILE_REFUSAL.otherKind ? thingWordKey(ingredient) : null;
+    if (!ingredient || wordKey === null) return t(REFUSAL_TEXT[refusal], { name });
+    const text = isMultiple(ingredient.selector) ? WANTED_TEXT.many : WANTED_TEXT.one;
+    return t(text, { name, word: t(wordKey) });
+  }
+
   function statusOf(key: string, answer: TileDrop): DropStatus {
-    const name =
-      fillStore.session?.recipe.ingredients.find((item) => item.key === key)?.name ?? key;
+    const ingredient = fillStore.session?.recipe.ingredients.find((item) => item.key === key);
+    const name = ingredient?.name ?? key;
     if ("refusal" in answer) {
-      const { refusal } = answer;
-      const text =
-        refusal === TILE_REFUSAL.self
-          ? t(SELF_TEXT[selfKindOf(fillStore.session?.entityId ?? "")])
-          : t(REFUSAL_TEXT[refusal], { name });
-      return { text, isOk: false, isSingle: true };
+      return { text: refusalText(answer.refusal, ingredient, name), isOk: false, isSingle: true };
     }
     const texts = answer.isMisfit ? MISFIT_TEXT : DROP_TEXT;
     return { text: t(texts[answer.kind], { name }), isOk: true, isSingle: true };

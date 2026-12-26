@@ -29,6 +29,14 @@
         <span class="pick-clip fill-row__name-text" :title="row.name">{{ name }}</span>
         <!-- The open entry itself: pale like a row that cannot join, the click says why -->
         <span v-if="selfLabel" class="fill-row__badge" data-fill-self>{{ selfLabel }}</span>
+        <!-- A value of another domain set before (0.18): the triangle of the tile, a click takes it out -->
+        <span
+          v-if="row.isOtherKind"
+          class="mdi mdi-alert-outline fill-row__warn"
+          :title="t('blueprints.fill.list.otherKindRow')"
+          :aria-label="t('blueprints.fill.list.otherKindRow')"
+          data-fill-other-kind-row
+        />
       </template>
       <template #sub>
         <!-- After a click on the pale row: why, in place of the second line (Fund 19) -->
@@ -195,6 +203,13 @@ const sub = computed(() => {
   color: var(--muted);
   font-size: var(--font-size-11);
   font-weight: 600;
+}
+
+/* A value of another domain set before: the warning sign of its tile (0.18) */
+.fill-row__warn {
+  flex: none;
+  color: var(--warn);
+  font-size: var(--font-size-14);
 }
 
 /* The reason is read whole: it wraps instead of ending in an ellipsis */

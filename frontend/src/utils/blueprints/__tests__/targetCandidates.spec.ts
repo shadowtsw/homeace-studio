@@ -95,11 +95,19 @@ describe("dropping an area or a device onto the tile of a target (Fund 59)", () 
     });
   });
 
-  it("refuses what does not fit, unless the tile is the marked one", () => {
-    expect(drop(lights, undefined, { kind: "area", id: "cellar" })).toEqual({ refusal: "misfit" });
-    expect(drop(lights, undefined, { kind: "device", id: "meter" })).toEqual({ refusal: "misfit" });
-    expect(drop(lights, undefined, { kind: "area", id: "cellar" }, true)).toMatchObject({
-      isMisfit: true,
+  it("refuses what does not fit; another kind on the marked tile too (0.18)", () => {
+    expect(drop(lights, undefined, { kind: "area", id: "cellar" })).toEqual({
+      refusal: "otherKind",
+    });
+    expect(drop(lights, undefined, { kind: "device", id: "meter" })).toEqual({
+      refusal: "otherKind",
+    });
+    // The cellar has only a sensor, no light of any class: no "trotzdem" (owner 25.12.)
+    expect(drop(lights, undefined, { kind: "area", id: "cellar" }, true)).toEqual({
+      refusal: "otherKind",
+    });
+    expect(drop(lights, undefined, { kind: "device", id: "meter" }, true)).toEqual({
+      refusal: "otherKind",
     });
     expect(drop(anything, undefined, { kind: "area", id: "cellar" })).toMatchObject({
       kind: "insert",
@@ -152,7 +160,7 @@ describe("the rows and counts of a target (Fund 59)", () => {
   const rowsOf = (scope: Parameters<typeof thingCandidatesFor>[0]["scope"], search = "") =>
     thingCandidatesFor({ ingredient: lights, entities, devices, home, areas, scope, search });
 
-  it("lists areas first, then devices, then entities; what does not fit on request", () => {
+  it("lists areas first, then devices, then entities; another kind not even on request", () => {
     const { here, others, fitCount } = rowsOf(all);
 
     expect(here.map((row) => row.id)).toEqual([
@@ -163,7 +171,8 @@ describe("the rows and counts of a target (Fund 59)", () => {
       "light.attic",
     ]);
     expect(here[0]).toMatchObject({ isArea: true, areaId: "kitchen", folder: null });
-    expect(others.map((row) => row.id)).toEqual(["cellar", "meter", "sensor.cellar"]);
+    // The cellar, its meter and its sensor hold no light (0.18: not under "Passt eigentlich nicht")
+    expect(others).toEqual([]);
     expect(fitCount).toBe(5);
   });
 
