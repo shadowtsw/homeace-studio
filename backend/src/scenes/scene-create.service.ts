@@ -3,7 +3,7 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import { CATEGORY_SCOPE } from "../categories/categories.constants";
 import { CategoriesService } from "../categories/categories.service";
 import { ENTITY_LOOKUP_WAIT } from "../common/utils/wait";
-import { FLOW_LOOKUP_ATTEMPTS, FLOW_LOOKUP_DELAY_MS } from "../editor/editor.constants";
+import { FLOW_LOOKUP_DELAYS_MS } from "../editor/editor.constants";
 import { toFlowError } from "../editor/flow-errors";
 import { scriptKeyFor } from "../editor/flow-key";
 import type { CreateSceneDto } from "./dto/create-scene.dto";
@@ -96,11 +96,11 @@ export class SceneCreateService {
   }
 
   private async waitForEntityId(id: string): Promise<string | null> {
-    for (let attempt = 0; attempt < FLOW_LOOKUP_ATTEMPTS; attempt++) {
+    for (const delay of FLOW_LOOKUP_DELAYS_MS) {
       const entityId = await this.scenes.findEntityId(id);
       if (entityId) return entityId;
 
-      await this.pause(FLOW_LOOKUP_DELAY_MS);
+      await this.pause(delay);
     }
 
     return null;
