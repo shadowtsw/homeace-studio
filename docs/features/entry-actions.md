@@ -187,6 +187,10 @@ ends a run of another flow. Every way that enables goes through one of two route
   rename. With unsaved edits it asks first (0.17.3): „Abbrechen · Ohne Änderungen · Mit Änderungen“; with
   them they lie on the copy as unsaved work, never saved with it (see
   [flow-editor.md](flow-editor.md#drafts-and-saving)). Frontend: `useDuplicateEntry.ts`, `DuplicateDialog.vue`.
+  A duplicate loads the list of entries **once**, for the original: every load asks HA for the whole
+  entity registry and every state. The copy is written through `EntriesService.placeCopy` and
+  `switchOffCopy`, which ask for its registry entry only; do not use `update` or `runAction` here,
+  they load the list before (and `update` after) every write.
 - **Disable:** asks first and lists who still uses the entry (dependencies).
 - **Delete:** removes the flow from its file or the helper from HA, then its extras and its category if
   that became empty and HomeAce owns it. The details close (the switch of a "Schalter als …" opens), see

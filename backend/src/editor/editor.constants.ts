@@ -23,7 +23,8 @@ export const FLOW_CLOCK = Symbol("FLOW_CLOCK");
 
 /**
  * HA registers the entity of a new flow after reloading all automations or scripts, which takes
- * longer than for a helper; look for it up to 25 × 200 ms.
+ * longer than for a helper; look for it up to 100 × 50 ms. The short pause keeps a duplicate from
+ * standing still after HA has registered the entity.
  */
-export const FLOW_LOOKUP_ATTEMPTS = 25;
-export const FLOW_LOOKUP_DELAY_MS = 200;
+export const FLOW_LOOKUP_ATTEMPTS = 100;
+export const FLOW_LOOKUP_DELAY_MS = 50;
