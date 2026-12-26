@@ -46,6 +46,8 @@ const entity = (entityId: string, deviceClass: string | null): EntityOption =>
 /** A group made in HA's interface has no device class: it does not fit "Bewegungsmelder". */
 const group = entity("binary_sensor.motion_group", null);
 const hall = entity("binary_sensor.hall", "motion");
+/** The finding of 0.17.3-test1: another kind, which no tile takes (owner 25.12.). */
+const cpu = entity("sensor.cpu", "temperature");
 
 const dragOf = (option: EntityOption): Drag =>
   ({
@@ -56,7 +58,7 @@ const dragOf = (option: EntityOption): Drag =>
   }) as unknown as Drag;
 
 function setup(marked: string) {
-  useLookupsStore().entities = [group, hall];
+  useLookupsStore().entities = [group, hall, cpu];
   const store = useBlueprintFillStore();
   store.fill = {
     target: { domain: "automation", path: "demo/x.yaml" },
@@ -97,6 +99,17 @@ describe("useFillTileDrop: what does not really fit (0.17-Fund 44)", () => {
     const { zone } = setup("front");
     const status = zone("back").over?.(dragOf(group), { x: 0, y: 0 } as never);
     expect(status).toMatchObject({ text: "Passt nicht zu „Hinten“", isOk: false });
+  });
+
+  it("another kind: refused on the marked tile too, saying what is asked for (0.18)", () => {
+    const { zone, store } = setup("front");
+    expect(zone("front").over?.(dragOf(cpu), { x: 0, y: 0 } as never)).toMatchObject({
+      text: "Passt nicht zu „Eingang“: gesucht ist ein Bewegungsmelder",
+      isOk: false,
+    });
+    expect(zone("front").ready?.(dragOf(cpu))).toBe("no");
+    zone("front").drop?.(dragOf(cpu), { x: 0, y: 0 } as never);
+    expect(store.fill?.values.front).toBeUndefined();
   });
 
   it("a row that fits is dropped without „trotzdem“", () => {

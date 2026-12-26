@@ -135,6 +135,7 @@ describe("fillCandidates", () => {
     }),
     entity("binary_sensor.loose", { deviceClass: "motion" }),
     entity("light.cellar", { areaId: "cellar" }),
+    entity("binary_sensor.door", { deviceClass: "door", areaId: "cellar" }),
   ];
   const devices: DeviceOption[] = [];
   const home = homeFactsOf({ entities, devices, areaIds: ["cellar", "hall"] });
@@ -163,7 +164,8 @@ describe("fillCandidates", () => {
       "binary_sensor.loose",
     ]);
     expect(found.loose).toEqual([]);
-    expect(found.others.map((row) => row.id)).toEqual(["light.cellar"]);
+    // Another class of the same kind on request; a light is another kind and stands nowhere (0.18)
+    expect(found.others.map((row) => row.id)).toEqual(["binary_sensor.door"]);
   });
 
   it("narrows to a folder and keeps what belongs to no room below", () => {

@@ -45,6 +45,7 @@ const home: HomeFacts = {
   entities: [
     sensor("binary_sensor.hall", "motion"),
     sensor("binary_sensor.door", "door"),
+    sensor("sensor.cpu", "temperature"),
     sensor("light.a", null),
     sensor("light.b", null),
     sensor("input_number.level", null),
@@ -100,7 +101,7 @@ describe("tileDropFor", () => {
     expect(drop(note, entity("light.a"))).toEqual({ refusal: "noThing" });
   });
 
-  it("lets the marked tile take what does not fit the filter, like a click does (Fund 44)", () => {
+  it("lets the marked tile take the same kind of another class, like a click does (Fund 44)", () => {
     const marked = (item: Ingredient, dragged: TileDragged, value?: unknown) =>
       tileDropFor({ ingredient: item, recipe, value, home, dragged, isMarked: true });
     expect(marked(motion, entity("binary_sensor.door"))).toEqual({
@@ -112,18 +113,13 @@ describe("tileDropFor", () => {
       kind: "replace",
       isMisfit: true,
     });
-    expect(marked(phone, device("plug"))).toEqual({
-      kind: "insert",
-      value: "plug",
-      isMisfit: true,
-    });
     // What fits is not called a misfit; every other tile refuses as before
     expect(marked(motion, entity("binary_sensor.hall"))).toEqual({
       kind: "insert",
       value: "binary_sensor.hall",
     });
     expect(drop(motion, entity("binary_sensor.door"))).toEqual({ refusal: "misfit" });
-    // Unchanged for the marked tile: another kind, already in, nothing from nowhere
+    // Unchanged for the marked tile: a device, already in, nothing from nowhere
     expect(marked(motion, device("pixel"))).toEqual({ refusal: "misfit" });
     expect(marked(phone, entity("light.a"))).toEqual({ refusal: "misfit" });
     expect(marked(motion, entity("binary_sensor.door"), "binary_sensor.door")).toEqual({
@@ -132,9 +128,20 @@ describe("tileDropFor", () => {
     expect(marked(motion, entity("binary_sensor.unknown"))).toEqual({ refusal: "misfit" });
   });
 
+  it("refuses another kind on every tile, the marked one too (owner 25.12.)", () => {
+    const marked = (item: Ingredient, dragged: TileDragged) =>
+      tileDropFor({ ingredient: item, recipe, value: undefined, home, dragged, isMarked: true });
+    // The finding of 0.17.3-test1: a CPU sensor went into "Bewegungsmelder" with "trotzdem"
+    expect(marked(motion, entity("sensor.cpu"))).toEqual({ refusal: "otherKind" });
+    expect(marked(motion, entity("light.a"))).toEqual({ refusal: "otherKind" });
+    expect(drop(motion, entity("sensor.cpu"))).toEqual({ refusal: "otherKind" });
+    // A device of another integration is another kind too: a plug is no phone
+    expect(marked(phone, device("plug"))).toEqual({ refusal: "otherKind" });
+  });
+
   it("takes a device only on a device tile, and an entity never there", () => {
     expect(drop(phone, device("pixel"))).toEqual({ kind: "insert", value: "pixel" });
-    expect(drop(phone, device("plug"))).toEqual({ refusal: "misfit" });
+    expect(drop(phone, device("plug"))).toEqual({ refusal: "otherKind" });
     expect(drop(phone, entity("light.a"))).toEqual({ refusal: "misfit" });
     // A device ID never becomes the value of an entity field or of a value tile
     expect(drop(motion, device("pixel"))).toEqual({ refusal: "misfit" });

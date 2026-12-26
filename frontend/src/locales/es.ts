@@ -3253,6 +3253,8 @@ const es: MessageSchema = {
       tileOnlyGroup: "Una tarjeta solo va a un grupo de su blueprint",
       tileTaken: "Ya está en “{name}”",
       tileMisfit: "No encaja en “{name}”",
+      tileMisfitWanted: "No encaja en “{name}”: se busca {word}",
+      tileMisfitWantedMany: "No encaja en “{name}”: se buscan {word}",
       tileNoThing: "“{name}” no admite nada de la lista",
       /** The open entry on a tile of its own values (0.17.2). */
       tileSelf: {

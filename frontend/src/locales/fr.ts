@@ -3296,6 +3296,8 @@ const fr: MessageSchema = {
       tileOnlyGroup: "Une tuile ne va que dans un groupe de son blueprint",
       tileTaken: "Déjà dans « {name} »",
       tileMisfit: "Ne convient pas à « {name} »",
+      tileMisfitWanted: "Ne convient pas à « {name} » : on cherche {word}",
+      tileMisfitWantedMany: "Ne convient pas à « {name} » : on cherche {word}",
       tileNoThing: "« {name} » ne prend rien de la liste",
       /** The open entry on a tile of its own values (0.17.2). */
       tileSelf: {

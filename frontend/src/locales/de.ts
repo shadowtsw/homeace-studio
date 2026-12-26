@@ -3278,6 +3278,9 @@ export default {
       tileOnlyGroup: "Eine Kachel geht nur in eine Gruppe ihrer Blueprint",
       tileTaken: "Ist schon in „{name}“",
       tileMisfit: "Passt nicht zu „{name}“",
+      /** A thing of another kind, on any tile (0.18); {word} as in "Gesucht ist …". */
+      tileMisfitWanted: "Passt nicht zu „{name}“: gesucht ist {word}",
+      tileMisfitWantedMany: "Passt nicht zu „{name}“: gesucht sind {word}",
       tileNoThing: "„{name}“ nimmt nichts aus der Liste",
       /** The open entry on a tile of its own values (0.17.2). */
       tileSelf: {

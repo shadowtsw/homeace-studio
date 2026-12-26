@@ -3265,6 +3265,8 @@ const ru: MessageSchema = {
       tileOnlyGroup: "Плитку можно бросить только в группу её проекта",
       tileTaken: "Уже в «{name}»",
       tileMisfit: "Не подходит к «{name}»",
+      tileMisfitWanted: "Не подходит к «{name}». Нужно: {word}",
+      tileMisfitWantedMany: "Не подходит к «{name}». Нужно: {word}",
       tileNoThing: "«{name}» ничего не берёт из списка",
       /** The open entry on a tile of its own values (0.17.2). */
       tileSelf: {
