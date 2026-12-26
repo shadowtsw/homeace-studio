@@ -338,10 +338,10 @@ shows a "Preview" mark in the top bar and "Give feedback" under About HomeAce, w
 needs the label `preview` once.
 
 The "Preview" mark is a button (`components/layout/PreviewNote.vue`): it opens a note on what the Preview is,
-what carries over to the normal app (changes in HA do; favorites, notes and folder colors stay per app, since
-each app has its own config folder) and how to give feedback. It never opens by itself; a dot shows until the
+what carries over to the normal app (changes in HA do; favorites, notes, folder colors and the version
+history stay per app, since each app has its own config folder) and how to give feedback. It never opens by itself; a dot shows until the
 note was opened once on this device (`homeace.previewNoteRead`). When the text changes, raise `NOTE_EDITION`
-there, so the dot shows again (planned with new wording for 0.15).
+there, so the dot shows again (last raised to "0.18", the version history).
 
 The rules the maintainer works by:
 

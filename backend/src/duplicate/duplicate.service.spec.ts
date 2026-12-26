@@ -42,8 +42,9 @@ function setup() {
   const ha = new DemoHaConnectionService(fake);
   const overlay = new MemoryOverlayRepository({});
   const categories = new CategoriesService(new HaCategoriesRepository(ha), overlay);
+  const repository = new HaEntriesRepository(ha);
   const entries = new EntriesService(
-    new HaEntriesRepository(ha),
+    repository,
     overlay,
     categories,
     new FlowRunsService(new HaFlowRunRepository(ha)),
@@ -108,7 +109,17 @@ function setup() {
     sceneCreate,
   );
 
-  return { service, entries, editor, flows, helpers, groupHelpers, fake, sceneRepository };
+  return {
+    service,
+    entries,
+    repository,
+    editor,
+    flows,
+    helpers,
+    groupHelpers,
+    fake,
+    sceneRepository,
+  };
 }
 
 describe("DuplicateService", () => {
@@ -138,6 +149,22 @@ describe("DuplicateService", () => {
     });
     expect(config.triggers).toEqual(source.triggers);
     expect(config.id).not.toBe(source.id);
+  });
+
+  // Every load asks HA for the whole entity registry and every state; it was up to four per copy
+  it.each([
+    "automation.terrace_light_on_motion",
+    "script.terrace_evening_mood",
+    "scene.terrace_barbecue",
+    "input_number.terrace_brightness",
+    "light.outdoor_lights",
+  ])("loads the list of entries only once to copy %s", async (entityId) => {
+    const { service, repository } = setup();
+    const load = jest.spyOn(repository, "findAll");
+
+    await service.duplicate({ entityId, name: "Once" });
+
+    expect(load).toHaveBeenCalledTimes(1);
   });
 
   it("copies a script under a new key", async () => {

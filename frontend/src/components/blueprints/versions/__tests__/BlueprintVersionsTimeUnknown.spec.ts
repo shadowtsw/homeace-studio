@@ -9,7 +9,7 @@ import de from "@/locales/de";
 import BlueprintVersions from "../BlueprintVersions.vue";
 
 /** 6 to 8 built from the copies, 9 the main file at building, 10 (when there) saved in this app. */
-const state = vi.hoisted(() => ({ newest: 10 }));
+const state = vi.hoisted(() => ({ newest: 10, outside: 0 }));
 
 vi.mock("@/stores/blueprintVersionsStore", () => ({
   useBlueprintVersionsStore: () => ({
@@ -28,6 +28,7 @@ vi.mock("@/stores/blueprintVersionsStore", () => ({
             path: number === state.newest ? "homeace/flur.yaml" : `homeace/flur_v${number}.yaml`,
             users: ["automation.flur"],
             ...(number < 10 ? { isTimeUnknown: true } : {}),
+            ...(number === state.outside ? { source: "outside" } : {}),
           })),
       },
     }),
@@ -69,6 +70,24 @@ describe("BlueprintVersions: versions whose time is not known (0.17.3, Fund 119)
     const saved = whenOf(wrapper, 10);
     expect(saved).not.toContain("Zeit unbekannt");
     expect(saved).toMatch(/^Version 10 · .*\d{1,2}:\d{2}/);
+  });
+
+  it("says on the words why there is no time: a file, or a change outside", async () => {
+    state.newest = 10;
+    state.outside = 7;
+    const wrapper = setup();
+    await flushPromises();
+
+    const hintOf = (number: number) =>
+      wrapper
+        .get(`[data-blueprint-version="${number}"] .version-row__when [title]`)
+        .attributes("title");
+    expect(hintOf(6)).toBe(de.blueprints.versions.timeUnknownFile);
+    expect(hintOf(7)).toBe(de.blueprints.versions.timeUnknownOutside);
+    expect(wrapper.find('[data-blueprint-version="10"] .version-row__when [title]').exists()).toBe(
+      false,
+    );
+    state.outside = 0;
   });
 
   it("the newest built version too, with its tag „jetzt“", async () => {

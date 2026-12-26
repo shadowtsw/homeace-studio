@@ -10,7 +10,7 @@
       >
         <header class="version-dialog__head">
           <h2>{{ title }}</h2>
-          <p>{{ subtitle }}</p>
+          <p><HintedText :text="subtitle" :hint="subtitleHint" /></p>
           <button
             class="icon-btn version-dialog__x"
             type="button"
@@ -47,6 +47,8 @@
 </template>
 
 <script setup lang="ts">
+import HintedText from "@/components/common/HintedText.vue";
+import type { TextHint } from "@/types/textHint";
 import { onKeyStroke } from "@vueuse/core";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
@@ -64,7 +66,13 @@ import { COMPARE_SHOWS, type CompareShow } from "@/utils/versions/compareLines";
  */
 defineOptions({ inheritAttrs: false });
 
-defineProps<{ title: string; subtitle: string; diffCount: number }>();
+defineProps<{
+  title: string;
+  subtitle: string;
+  /** Why a word of the subtitle stands there, on hover. */
+  subtitleHint?: TextHint;
+  diffCount: number;
+}>();
 const emit = defineEmits<{ close: [] }>();
 // Only a press that began on the backdrop closes: marking text and letting go outside stays open
 const backdrop = useBackdropClose(() => emit("close"));

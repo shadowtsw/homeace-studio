@@ -3,6 +3,7 @@
     v-model:show="show"
     :title="title"
     :subtitle="subtitle"
+    :subtitle-hint="hintOf(version)"
     :diff-count="diffCount"
     data-blueprint-version-dialog
     @close="emit('close')"
@@ -24,7 +25,8 @@
             <b>{{ t("blueprints.versions.number", { number: previous.number }) }}</b>
           </template>
           <template v-else>
-            <b>{{ t("blueprints.versions.number", { number }) }}</b> · {{ timeOf(version) }}
+            <b>{{ t("blueprints.versions.number", { number }) }}</b> ·
+            <HintedText :text="timeOf(version)" :hint="hintOf(version)" />
           </template>
         </div>
         <div class="version-dialog__right">
@@ -99,6 +101,7 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import HintedText from "@/components/common/HintedText.vue";
 import VersionCompareRows from "@/components/versions/VersionCompareRows.vue";
 import VersionDialogFrame from "@/components/versions/VersionDialogFrame.vue";
 import VersionPicker from "@/components/versions/VersionPicker.vue";
@@ -107,8 +110,9 @@ import { useOwnVersionTime } from "@/composables/blueprints/useOwnVersionTime";
 import { useVersionLines } from "@/composables/versions/useVersionLines";
 import type { BlueprintDomain } from "@/core/blueprints/import/blueprintFormat";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
-import type { BlueprintRef, OwnVersionRow, OwnVersionsView } from "@/services/blueprintsService";
+import type { BlueprintRef, OwnVersionsView } from "@/services/blueprintsService";
 import type { Version } from "@/services/versionsService";
+import { BLANK_VERSION } from "@/types/ownVersion";
 import { ingredientLines, namedFlow, placeNamesOf } from "@/utils/blueprints/recipeVersionLines";
 import { alignLines, type CompareShow, type VersionLine } from "@/utils/versions/compareLines";
 
@@ -145,19 +149,12 @@ const mode = ref<Mode>("view");
 
 const kind = computed(() => ({ kind: props.target.domain, entityId: "" }));
 const { linesFor } = useVersionLines({ entry: kind });
-const { timeOf } = useOwnVersionTime();
+const { timeOf, hintOf } = useOwnVersionTime();
 
 const index = computed(() => props.view.versions.findIndex((item) => item.number === props.number));
-const blank: OwnVersionRow = {
-  number: 0,
-  at: new Date(0).toISOString(),
-  note: "",
-  path: null,
-  users: [],
-};
-const version = computed(() => props.view.versions[index.value] ?? blank);
+const version = computed(() => props.view.versions[index.value] ?? BLANK_VERSION);
 const previous = computed(() => props.view.versions[index.value - 1] ?? null);
-const newest = computed(() => props.view.versions.at(-1) ?? blank);
+const newest = computed(() => props.view.versions.at(-1) ?? BLANK_VERSION);
 const isNewest = computed(() => version.value.number === newest.value.number);
 
 watch(

@@ -3,6 +3,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from "@nes
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { CategoriesService } from "../categories/categories.service";
+import { FLOW_KIND } from "../editor/editor.model";
 import { FlowSetUp } from "../editor/flow-set-up";
 import { FlowWriteGate } from "../editor/flow-write-gate";
 import { HaCommandError } from "../ha/ha-command.error";
@@ -42,6 +43,12 @@ export type UpdateOptions = {
   changes: EntryChanges;
 };
 
+export type PlaceCopyOptions = {
+  entityId: string;
+  labelIds: string[];
+  areaId: string | null;
+};
+
 export type RunActionOptions = {
   entityId: string;
   action: EntryAction;
@@ -51,6 +58,12 @@ export type UpdateExtrasOptions = {
   entityId: string;
   extras: EntryExtras;
 };
+
+function notFound(entityId: string): NotFoundException {
+  return new NotFoundException(
+    apiError({ message: MESSAGE_ID.entryNotFound, details: { params: { entityId } } }),
+  );
+}
 
 @Injectable()
 export class EntriesService {
@@ -129,9 +142,7 @@ export class EntriesService {
     const entry = await this.requireRegistered(entityId);
     const wanted = normalizeChanges(changes);
 
-    if (wanted.areaId && !(await this.entries.hasArea(wanted.areaId))) {
-      throw new NotFoundException(apiError({ message: MESSAGE_ID.areaNotFound }));
-    }
+    await this.requireArea(wanted.areaId);
 
     const write = async (): Promise<void> => {
       // The config first: refused there, nothing has changed yet
@@ -149,6 +160,30 @@ export class EntriesService {
     const saved = await this.requireEntry(entityId);
 
     return flowSetUp ? { ...saved, flowSetUp } : saved;
+  }
+
+  /**
+   * Gives a copy HomeAce has just made its labels and area, and takes away a name HA remembered for
+   * its key. Asks HA for this one registry entry only: {@link update} loads the whole list before and
+   * after, which a duplicate does not need.
+   *
+   * @throws NotFoundException `ENTRY_NOT_FOUND`, `AREA_NOT_FOUND`.
+   * @throws BadRequestException like {@link update}.
+   */
+  async placeCopy({ entityId, labelIds, areaId }: PlaceCopyOptions): Promise<void> {
+    if (!(await this.entries.findDetails(entityId))) throw notFound(entityId);
+
+    const changes = normalizeChanges({ name: null, labelIds, areaId });
+    await this.requireArea(changes.areaId);
+    await this.save({ entityId, changes });
+  }
+
+  /** Switches off an automation copy {@link placeCopy} has just found, without loading the list. */
+  async switchOffCopy(entityId: string): Promise<void> {
+    const domain = FLOW_KIND.automation;
+    const service = SERVICE_BY_ACTION[ENTRY_ACTION.turnOff][domain] as string;
+
+    await this.entries.callService({ domain, service, entityId });
   }
 
   /**
@@ -216,14 +251,16 @@ export class EntriesService {
     }
   }
 
+  private async requireArea(areaId: string | null | undefined): Promise<void> {
+    if (areaId && !(await this.entries.hasArea(areaId))) {
+      throw new NotFoundException(apiError({ message: MESSAGE_ID.areaNotFound }));
+    }
+  }
+
   private async requireEntry(entityId: string): Promise<Entry> {
     const entry = await this.entries.findOne(entityId);
 
-    if (!entry) {
-      throw new NotFoundException(
-        apiError({ message: MESSAGE_ID.entryNotFound, details: { params: { entityId } } }),
-      );
-    }
+    if (!entry) throw notFound(entityId);
 
     const [withOverlay] = withExtras({ entries: [entry], overlay: await this.overlay.read() });
 
