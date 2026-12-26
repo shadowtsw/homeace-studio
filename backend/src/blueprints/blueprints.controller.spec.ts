@@ -52,6 +52,8 @@ describe("BlueprintsController", () => {
       const result = await controller.list();
 
       expect(blueprints.list).toHaveBeenCalledWith(still);
+      // The rows too: frozen copies no history knows are found by their files (Fund 118)
+      expect(marks.marks).toHaveBeenCalledWith(rows);
       expect(result[0]).toEqual({ ...rows[0], version: mark });
       expect(result[1]).toEqual(rows[1]);
     });

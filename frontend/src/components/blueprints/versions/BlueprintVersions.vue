@@ -21,6 +21,17 @@
           data-blueprint-trimmed
           >{{ t("blueprints.versions.trimmed") }}</small
         >
+        <!-- Built from the files in HA: versions of another installation are not known (Fund 118) -->
+        <small
+          v-if="read.view.isRebuilt"
+          class="blueprint-versions__trimmed"
+          data-blueprint-rebuilt
+          >{{ t("blueprints.versions.rebuilt") }}</small
+        >
+        <!-- Another app's frozen copies: named, read only, no buttons (Fund 118, finding 4) -->
+        <small v-if="foreignText" class="blueprint-versions__trimmed" data-blueprint-foreign>{{
+          foreignText
+        }}</small>
         <!-- Changed outside HomeAce: the file is "jetzt", not the newest version (Fund 96) -->
         <small v-if="isChangedOutside" class="blueprint-versions__trimmed" data-blueprint-outside>{{
           t("blueprints.versions.changedOutside")
@@ -53,7 +64,7 @@
           :key="item.number"
           :data-blueprint-version="item.number"
           :version="asVersion(item)"
-          :when="`${t('blueprints.versions.number', { number: item.number })} · ${whenOf(item.at)}`"
+          :when="`${t('blueprints.versions.number', { number: item.number })} · ${timeOf(item)}`"
           :between="null"
           :summary="item.note"
           :is-newest="item.number === newestNumber && !isChangedOutside"
@@ -72,7 +83,7 @@ import { useI18n } from "vue-i18n";
 
 import VersionRow from "@/components/versions/VersionRow.vue";
 import { outsideFileOf } from "@/composables/blueprints/useOutsideFile";
-import { useVersionLines } from "@/composables/versions/useVersionLines";
+import { useOwnVersionTime } from "@/composables/blueprints/useOwnVersionTime";
 import {
   OWN_VERSION_SOURCE,
   type BlueprintRef,
@@ -96,10 +107,11 @@ const MAX_OWN_VERSIONS = 30;
 const props = defineProps<{ target: BlueprintRef }>();
 const emit = defineEmits<{ open: [number: number] }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const messages = useMessagesStore();
 const versions = useBlueprintVersionsStore();
-const { whenOf } = useVersionLines({ entry: ref(null) });
+// "Heute 12:51", or "Zeit unbekannt" for a version whose time this app does not know (Fund 119)
+const { timeOf } = useOwnVersionTime();
 const isRemoving = ref(false);
 
 const read = computed(() => versions.readOf(props.target));
@@ -114,6 +126,19 @@ onMounted(() => void blueprints.read(props.target, { force: true }));
 const isChangedOutside = computed(() => {
   const written = read.value?.status === "ok" ? (read.value.view.fileHash ?? null) : null;
   return outsideFileOf(blueprints.readOf(props.target), written) !== null;
+});
+
+/**
+ * "In Home Assistant liegen außerdem die Versionen 6 und 7 …": frozen copies another app froze that
+ * the history here does not hold (Fund 118). One version or several: the word before the list, so
+ * the form never follows a count (in Russian 21 would pick the form of 1).
+ */
+const foreignText = computed(() => {
+  const copies = read.value?.status === "ok" ? (read.value.view.foreignCopies ?? []) : [];
+  const numbers = [...new Set(copies.map((copy) => String(copy.number)))];
+  if (numbers.length === 0) return "";
+  const list = new Intl.ListFormat(locale.value, { type: "conjunction" }).format(numbers);
+  return t("blueprints.versions.foreign", { numbers: list }, numbers.length === 1 ? 1 : 2);
 });
 
 /** Frozen copies still in HA that no automation runs on. */

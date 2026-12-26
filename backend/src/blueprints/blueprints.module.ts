@@ -26,10 +26,10 @@ import { OwnHistoryRestartService } from "./own/own-history-restart.service";
 import { OwnLocksService } from "./own/own-locks.service";
 import { OwnNamesService } from "./own/own-names.service";
 import { OwnVersionMarksService } from "./own/own-version-marks";
+import { FileOwnHistoryRepository } from "./repositories/file-own-history.repository";
 import { HaBlueprintRepository } from "./repositories/ha-blueprint.repository";
 import { MemoryOwnHistoryRepository } from "./repositories/memory-own-history.repository";
 import {
-  FileOwnHistoryRepository,
   OWN_HISTORY_DIR,
   OWN_HISTORY_FOLDER,
   OWN_HISTORY_REPOSITORY,

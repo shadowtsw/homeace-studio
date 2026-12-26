@@ -11,7 +11,7 @@ import type { VersionUser } from "../../versions/versions.model";
 export type OwnVersion = {
   /** Fixed: 1, 2, 3 …; never reused. */
   number: number;
-  /** When it was saved, ISO 8601. */
+  /** When it was saved, ISO 8601; with `isTimeUnknown` only when HomeAce took it (the order). */
   at: string;
   /** What changed, in the user's words; plain text. */
   note: string;
@@ -22,6 +22,14 @@ export type OwnVersion = {
   copyPath?: string;
   /** "outside": the main file as found, changed outside HomeAce since the version before. */
   source?: OwnVersionSource;
+  /**
+   * Taken from a file in HA this app never saw saved: built from frozen copies (`rebuiltHistory`,
+   * Fund 118), version 1 at the first look at a file without copies (`own-main-history.ts`), or the
+   * state of a file changed outside HomeAce (`source: "outside"`, Fund 96). When it was saved is not
+   * known (HA's API gives no file dates), so `at` is the moment HomeAce took it, kept only for the
+   * order; the tab "Versionen" shows "Zeit unbekannt" (Fund 119). Saves here never set it.
+   */
+  isTimeUnknown?: true;
 };
 
 export const OWN_VERSION_SOURCE = { outside: "outside" } as const;
@@ -59,6 +67,18 @@ export type OwnHistory = {
   fileHash?: string;
   /** Versions dropped out because all together grew too large (the tab "Versionen" says so). */
   isTrimmedForSize?: boolean;
+  /**
+   * Built from the frozen copies found in HA, because this app had no history of the main file
+   * (Fund 118: the history of another installation, like the Preview, stays in that app). Versions
+   * without a copy of their own are not known here; the tab "Versionen" says so.
+   */
+  isRebuilt?: boolean;
+  /**
+   * Made in this app (`create`: "Neu", "Blueprint daraus machen"), so never begun by itself at a
+   * first look: never built again from copies found later, like one HA wrote after it gave no answer
+   * (Fund 85). Missing in histories from before 0.17.3; those made in the add-on name their user.
+   */
+  isCreated?: boolean;
 };
 
 /** What the list of own blueprints needs of a history, without the recipes. */
@@ -68,6 +88,8 @@ export type OwnHistoryIndex = {
   /** The name in its newest version. */
   name: string;
   versions: { number: number; copyPath?: string }[];
+  /** Begun by itself at a first look and never saved since ({@link isUntouchedHistory}). */
+  isUntouched?: boolean;
 };
 
 /** Versions without a frozen copy kept per blueprint; ones with a copy never drop out. */
@@ -112,6 +134,8 @@ export type AddOwnVersionOptions = {
   at: string;
   user?: VersionUser;
   source?: OwnVersionSource;
+  /** A file this app has never seen, taken as it is: when it was saved is not known (Fund 119). */
+  isTimeUnknown?: true;
 };
 
 /**
@@ -125,11 +149,14 @@ export function addOwnVersion({
   at,
   user,
   source,
+  isTimeUnknown,
 }: AddOwnVersionOptions): OwnHistory {
   const number = (latestVersion(history)?.number ?? 0) + 1;
   const version: OwnVersion = { number, at, note, recipe };
   if (user) version.user = user;
   if (source) version.source = source;
+  // A file changed outside HomeAce: when is not known, only when HomeAce noticed (Fund 96 and 119)
+  if (isTimeUnknown === true || source === OWN_VERSION_SOURCE.outside) version.isTimeUnknown = true;
 
   const versions = [...history.versions, version];
   let dropping = versions.length - MAX_OWN_VERSIONS;
@@ -202,7 +229,21 @@ export function indexOfHistory(history: OwnHistory): OwnHistoryIndex {
     versions: history.versions.map(({ number, copyPath }) =>
       copyPath ? { number, copyPath } : { number },
     ),
+    ...(isUntouchedHistory(history) ? { isUntouched: true } : {}),
   };
+}
+
+/**
+ * A history begun by itself at the first look at a file and never saved since: exactly one version,
+ * no note, no user, no copy, nothing from outside, not made from an automation, not built from
+ * copies (Fund 118). Only such a history may be kept aside or built again; one with a real save never.
+ */
+export function isUntouchedHistory(history: OwnHistory): boolean {
+  const [only, ...more] = history.versions;
+  if (!only || more.length > 0) return false;
+  const isPlain = only.note === "" && !only.user && !only.copyPath && !only.source;
+  const isBare = history.fromEntityId === undefined && history.isRebuilt !== true;
+  return isPlain && isBare && history.isCreated !== true && history.isTrimmedForSize !== true;
 }
 
 /** Marks version `number` as frozen in `copyPath`. */
