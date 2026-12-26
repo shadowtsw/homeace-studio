@@ -31,7 +31,7 @@ const fr: MessageSchema = {
     release:
       "Tout ce que vous utilisez ici arrive tel quel dans la version publiée. L’aperçu ne reçoit plus que des corrections et des ajustements visuels.",
     storage:
-      "Ce que vous modifiez dans les automatisations, scripts, scènes et entrées va directement dans Home Assistant et s’applique partout. Les favoris, notes et couleurs de dossiers sont conservés par l’aperçu séparément de l’application normale.",
+      "Ce que vous modifiez dans les automatisations, scripts, scènes et entrées va directement dans Home Assistant et s’applique partout. Les favoris, notes, couleurs de dossiers et l’historique des versions des automatisations, scripts, scènes et blueprints sont conservés par l’aperçu séparément de l’application normale.",
     feedback:
       "Si vous remarquez quelque chose, signalez-le via « Donner un avis ». Merci beaucoup et amusez-vous bien avec HomeAce Studio !",
     feedbackHint:
@@ -1028,6 +1028,8 @@ const fr: MessageSchema = {
       before_offset: "Décalage",
       value_template: "Modèle",
       event_type: "Type d'événement",
+      event_data: "Données d’événement",
+      context: "Contexte",
       state: "est",
       after: "après",
       before: "avant",
@@ -2547,6 +2549,10 @@ const fr: MessageSchema = {
     versions: {
       number: "Version {number}",
       timeUnknown: "Heure inconnue",
+      timeUnknownFile:
+        "Cette application ne sait pas quand cette version a été enregistrée : elle provient d’un fichier dans Home Assistant.",
+      timeUnknownOutside:
+        "Cette application ne sait pas quand cette version a été enregistrée : elle a été modifiée en dehors de HomeAce.",
       title: "Versions",
       keepNote:
         "Les versions sur lesquelles tourne une automatisation sont toujours gardées ; des autres, les {max} dernières.",

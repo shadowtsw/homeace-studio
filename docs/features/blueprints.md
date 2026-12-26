@@ -1126,6 +1126,8 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
     owner 25.12.): its `at` is the moment of building and only keeps the order, the tab "Versionen"
     and its compare dialog show "Version 6 · Zeit unbekannt" (`blueprints.versions.timeUnknown`,
     `useOwnVersionTime`), also on the newest with "JETZT"; saves in this app have their real time.
+    On the words "Zeit unbekannt" a hint says why (0.18, `HintedText`): `timeUnknownOutside` for a
+    version with `source: "outside"`, else `timeUnknownFile` (built from a file in HA).
     The history file takes the flag only as `true` or missing (`isHistoryOf`). Histories built by
     test builds before Fund 119 have no flag and keep showing the time of building. The same holds
     for version 1 of a main file this app sees first without copies (`start` in `own-main-history.ts`:

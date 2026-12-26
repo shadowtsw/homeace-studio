@@ -68,6 +68,7 @@
         :is-editable="isChipEditable(chip)"
         :is-missing="chip.isMissing || marks?.isFixedMissing?.(fixedOf(chip) ?? '')"
         :is-gone="chip.isGone"
+        :is-cut="chip.isCut"
         :path="pathOf(chip)"
         @open="(event) => openChip({ chip, event })"
       />
@@ -83,6 +84,7 @@
       :is-editable="isChipEditable(chip)"
       :is-missing="chip.isMissing"
       :is-gone="chip.isGone"
+      :is-cut="chip.isCut"
       :path="pathOf(chip)"
       :formula-look="chip.formulaLook"
       @open="(event) => openChip({ chip, event })"

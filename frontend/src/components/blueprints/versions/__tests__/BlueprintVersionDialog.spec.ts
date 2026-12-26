@@ -123,6 +123,11 @@ describe("BlueprintVersionDialog: a version whose time is not known (0.17.3, Fun
 
     expect(wrapper.get(".version-dialog__head p").text()).toBe("Flur · Zeit unbekannt");
     expect(wrapper.get(".version-dialog__sides > div").text()).toBe("Version 1 · Zeit unbekannt");
+    for (const place of [".version-dialog__head p", ".version-dialog__sides > div"]) {
+      expect(wrapper.get(`${place} [title]`).attributes("title")).toBe(
+        de.blueprints.versions.timeUnknownFile,
+      );
+    }
   });
 
   it("a version saved here keeps its time", async () => {
