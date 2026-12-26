@@ -23,7 +23,11 @@ export const FLOW_CLOCK = Symbol("FLOW_CLOCK");
 
 /**
  * HA registers the entity of a new flow after reloading all automations or scripts, which takes
- * longer than for a helper; look for it up to 25 × 200 ms.
+ * longer than for a helper. These are the pauses after each look-up, 5 s in all: a few short ones,
+ * so nothing stands still once HA has it (usually within half a second), then long ones, because
+ * every look-up loads the whole entity registry while HA is busy reloading.
  */
-export const FLOW_LOOKUP_ATTEMPTS = 25;
-export const FLOW_LOOKUP_DELAY_MS = 200;
+export const FLOW_LOOKUP_DELAYS_MS: readonly number[] = [
+  ...Array<number>(8).fill(50),
+  ...Array<number>(23).fill(200),
+];

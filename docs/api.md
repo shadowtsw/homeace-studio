@@ -952,7 +952,7 @@ limit; the first answer only, then unsubscribed). Nothing is saved, nothing runs
 automations.yaml / scripts.yaml (REST `POST /api/config/<kind>/config/<key>`) and sorts it into the folder.
 An automation gets the current time in milliseconds as `id` (like HA's editor), no triggers and no actions,
 so it never runs on its own; a script gets a key from its name (`Gute Nacht` → `gute_nacht`, `_2`, `_3`, …
-when taken) and an empty sequence. The backend waits up to 25 × 200 ms for HA to register the entity.
+when taken) and an empty sequence. The backend waits up to 5 s for HA to register the entity.
 Returns `{ "entityId": "automation.licht_flur" }` with `FLOW_CREATED`; `400 FLOW_INVALID` when HA
 rejects it.
 

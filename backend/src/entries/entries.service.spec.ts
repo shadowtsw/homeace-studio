@@ -462,6 +462,42 @@ describe("EntriesService", () => {
     );
   });
 
+  it("places a copy and switches it off without loading every entry", async () => {
+    const { service, update, callService, findAll, findOne } = setup([]);
+
+    await service.placeCopy({
+      entityId: "automation.copy",
+      labelIds: ["garden"],
+      areaId: "kitchen",
+    });
+    await service.switchOffCopy("automation.copy");
+
+    expect(update).toHaveBeenCalledWith({
+      entityId: "automation.copy",
+      changes: { name: null, labelIds: ["garden"], areaId: "kitchen" },
+    });
+    expect(callService).toHaveBeenCalledWith({
+      domain: "automation",
+      service: "turn_off",
+      entityId: "automation.copy",
+    });
+    expect(findAll).not.toHaveBeenCalled();
+    expect(findOne).not.toHaveBeenCalled();
+  });
+
+  it("writes nothing for a copy HA has no entry for, or an area that is gone", async () => {
+    const { service, update, findDetails } = setup([]);
+
+    await expect(
+      service.placeCopy({ entityId: "automation.copy", labelIds: [], areaId: "gone" }),
+    ).rejects.toMatchObject({ response: { message: "AREA_NOT_FOUND" } });
+    findDetails.mockResolvedValueOnce(null);
+    await expect(
+      service.placeCopy({ entityId: "automation.copy", labelIds: [], areaId: null }),
+    ).rejects.toMatchObject({ response: { message: "ENTRY_NOT_FOUND" } });
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("reads the details of one entry without loading every entry", async () => {
     const { service, findAll, findOne, findDetails } = setup([entry({})]);
 

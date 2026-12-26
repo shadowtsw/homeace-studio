@@ -44,7 +44,7 @@ Checklists for changes that touch several places. Feature-specific recipes are o
    that quick check to the HA check as well: an entry `{ area, name, run }` in
    `scripts/ha-check/checks-home.mjs` or `checks-flows.mjs`, with the area named as in the row.
 4. If HA's answer can arrive later than the call (new entities after create or reload), poll briefly like
-   `waitForEntityId` (helpers) or `FLOW_LOOKUP_ATTEMPTS` (flows).
+   `waitForEntityId` (helpers) or `FLOW_LOOKUP_DELAYS_MS` (flows).
 
 ## New overlay field (own data HA does not know)
 

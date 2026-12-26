@@ -3,6 +3,7 @@ import { ServiceUnavailableException } from "@nestjs/common";
 import { Logger } from "@nestjs/common";
 
 import type { CategoriesService } from "../categories/categories.service";
+import { wait } from "../common/utils/wait";
 import { HaRestError } from "../ha/ha-rest.service";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import { EditorService } from "./editor.service";
@@ -22,7 +23,10 @@ const noVersions = {
 
 const NOW = 1_763_600_000_000;
 
-function setup(overrides: Partial<EditorRepository> = {}) {
+function setup(
+  overrides: Partial<EditorRepository> = {},
+  pause: (milliseconds: number) => Promise<void> = () => Promise.resolve(),
+) {
   const saveConfig = jest.fn().mockResolvedValue(undefined);
   const deleteConfig = jest.fn().mockResolvedValue(undefined);
   const repository: EditorRepository = {
@@ -54,7 +58,7 @@ function setup(overrides: Partial<EditorRepository> = {}) {
     new EditorService(repository, noVersions),
     categories as unknown as CategoriesService,
     overlay as unknown as OverlayRepository,
-    () => Promise.resolve(),
+    pause,
     () => NOW,
     noVersions,
   );
@@ -82,6 +86,30 @@ describe("scriptKeyFor and firstFreeKey", () => {
 describe("FlowsService", () => {
   beforeAll(() => {
     Logger.overrideLogger(false);
+  });
+
+  // Every look-up loads the whole entity registry, while HA is busy reloading
+  it("looks for a new entity quickly at first, then slowly, and gives up after 5 s", async () => {
+    jest.useFakeTimers();
+    try {
+      const findEntityId = jest.fn().mockResolvedValue(null);
+      const { service } = setup({ findEntityId }, wait);
+      let isDone = false;
+      const created = service
+        .create({ dto: { kind: "automation", name: "Neu" } })
+        .then(() => (isDone = true));
+
+      await jest.advanceTimersByTimeAsync(400);
+      expect(findEntityId).toHaveBeenCalledTimes(9);
+
+      await jest.advanceTimersByTimeAsync(4599);
+      expect(isDone).toBe(false);
+      await jest.advanceTimersByTimeAsync(1);
+      await created;
+      expect(findEntityId).toHaveBeenCalledTimes(31);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("creates an empty automation with a time-based id and sorts it into the folder", async () => {
