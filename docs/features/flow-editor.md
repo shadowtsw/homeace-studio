@@ -317,9 +317,11 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   either one puts the old flow back in the editor, and the next save writes it over the newer one. So
   `loadFlow` and `refreshFlow` number every request (`useFlowAnswers`, `ask`); per flow an answer only counts when it
   was asked after the newest one shown and after the last save (`newest`, `newestAt`). Right after a save
-  HA's old config (`lastSave.before`) shows as the saved one until HA answers the saved config or another
-  one, at most 30 s (`SAVE_LOADING_WINDOW_MS`): then `forgetSaveLater` forgets the save and reads the open
-  flow once more, so a change in HA back to exactly the config before the save, made before HA ever
+  HA's old config shows as the saved one until HA answers the saved config or another one, at most 30 s
+  (`SAVE_LOADING_WINDOW_MS`). That is kept per flow (0.18; before, saving a second flow made the first one show
+  its old state again) and for several saves of one flow in a row (`SaveChain`), for at most 20 flows; a new
+  entity ID takes it along (`move`). After the 30 s `forgetLater` forgets the saves and reads the open flow
+  once more, so a change in HA back to exactly the config before the save, made before HA ever
   answered the saved one, shows then, with the footer note if there are edits (0.17.0). Unit test
   `editorStoreRace.spec.ts`, click case `Werkzeuge/flow-probe/54-speichern-wettlauf.mjs` (internals, in pruefen).
 - **Save guard (0.17.0):** saving sends `base` along (after the footer's note: `flow.config`, the version it

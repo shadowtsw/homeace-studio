@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fetchFlow, saveFlow } from "@/services/editorService";
-import { SAVE_LOADING_WINDOW_MS } from "@/composables/flow/useFlowAnswers";
+import { MAX_FLOWS_LOADING, SAVE_LOADING_WINDOW_MS } from "@/composables/flow/useFlowAnswers";
 import { useEditorStore } from "@/stores/editorStore";
 import type { Flow } from "@/types/editor";
 
@@ -195,6 +195,118 @@ describe("editorStore: a late or old answer never replaces a newer save (0.16.3)
 
     expect(editor.flow).toBeNull();
     expect(editor.isFlowLoading).toBe(false);
+  });
+});
+
+describe("editorStore: several saves HA has not loaded yet (0.18, Fund 127)", () => {
+  const OTHER = "automation.kueche";
+  /** What HA answers for each flow; saving changes nothing here, HA is slow. */
+  let inHa: Record<string, string>;
+
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    inHa = { [ID]: "v1", [OTHER]: "k1" };
+    vi.mocked(fetchFlow)
+      .mockReset()
+      .mockImplementation(async (entityId) => flowWith(inHa[entityId] ?? "?", entityId));
+    vi.mocked(saveFlow)
+      .mockReset()
+      .mockImplementation(async ({ entityId, config }) =>
+        flowWith(String(config.description), entityId),
+      );
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  async function change(editor: ReturnType<typeof useEditorStore>, value: string) {
+    editor.applyChange({ type: "set", path: ["description"], value });
+    await editor.save();
+  }
+
+  it("two flows saved one after the other: back at the first, it shows what was saved", async () => {
+    const editor = useEditorStore();
+    await editor.loadFlow(ID);
+    await change(editor, "v2");
+    await editor.loadFlow(OTHER);
+    await change(editor, "k2");
+
+    await editor.loadFlow(ID);
+    expect(description(editor.flow)).toBe("v2");
+    await editor.loadFlow(OTHER);
+    expect(description(editor.flow)).toBe("k2");
+  });
+
+  it("each flow counts HA's old config as set back 30 s after its own save", async () => {
+    const editor = useEditorStore();
+    await editor.loadFlow(ID);
+    await change(editor, "v2");
+    await vi.advanceTimersByTimeAsync(SAVE_LOADING_WINDOW_MS / 2);
+    await editor.loadFlow(OTHER);
+    await change(editor, "k2");
+    await vi.advanceTimersByTimeAsync(SAVE_LOADING_WINDOW_MS / 2);
+
+    await editor.refreshFlow();
+    expect(description(editor.flow)).toBe("k2");
+    await editor.loadFlow(ID);
+    expect(description(editor.flow)).toBe("v1");
+  });
+
+  it("the same flow saved three times: none of the older ones comes back", async () => {
+    const editor = useEditorStore();
+    await editor.loadFlow(ID);
+    for (const value of ["v2", "v3", "v4"]) await change(editor, value);
+
+    for (const loading of ["v1", "v2", "v3"]) {
+      inHa[ID] = loading;
+      await editor.refreshFlow();
+      expect(description(editor.flow)).toBe("v4");
+    }
+    inHa[ID] = "v4";
+    await editor.refreshFlow();
+    // HA has loaded the last one: an older one now is a change made there
+    inHa[ID] = "v2";
+    await editor.refreshFlow();
+    expect(description(editor.flow)).toBe("v2");
+  });
+
+  it("changed and changed back: what was saved in between is not shown", async () => {
+    const editor = useEditorStore();
+    await editor.loadFlow(ID);
+    await change(editor, "v2");
+    await change(editor, "v1");
+
+    for (const loading of ["v1", "v2", "v1"]) {
+      inHa[ID] = loading;
+      await editor.refreshFlow();
+      expect(description(editor.flow)).toBe("v1");
+    }
+  });
+
+  it("a new entity ID right after saving: the save goes along", async () => {
+    const renamed = "automation.licht_neu";
+    const editor = useEditorStore();
+    await editor.loadFlow(ID);
+    await change(editor, "v2");
+    inHa[renamed] = "v1";
+    editor.moveDraft({ from: ID, to: renamed });
+
+    await editor.loadFlow(renamed);
+    expect(description(editor.flow)).toBe("v2");
+  });
+
+  it("keeps the saves of a few flows only, the newest ones", async () => {
+    const editor = useEditorStore();
+    const ids = Array.from({ length: MAX_FLOWS_LOADING + 1 }, (_, n) => `automation.nr_${n}`);
+    for (const id of ids) {
+      inHa[id] = "alt";
+      await editor.loadFlow(id);
+      await change(editor, "neu");
+    }
+
+    await editor.loadFlow(ids[1] ?? "");
+    expect(description(editor.flow)).toBe("neu");
+    await editor.loadFlow(ids[0] ?? "");
+    expect(description(editor.flow)).toBe("alt");
   });
 });
 
