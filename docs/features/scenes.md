@@ -104,7 +104,9 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
   rückgängig") and loading go through `frontend/src/stores/loadOrderStore.ts`: a load waits for a save of
   the same scene that runs, and asks again when one ended since it asked; else the editor would show the
   values from before it and the next save write them back. HA reads scenes.yaml on every request, so it never hands
-  out an old scene after a save (measured 11.12.). Same rule as the helper settings (helpers.md).
+  out an old scene after a save (measured 11.12.). Same rule as the helper settings (helpers.md). An answer for
+  a scene left meanwhile changes nothing, also not `isLoading`: it once ended the loading of the next scene,
+  which then showed the values of the one before for a moment.
 - **Save guard** (0.17.0): saving (by hand, automatic, "Alles rückgängig") sends the values the editor
   shows as HA's (`saved`) along as `base`. When HA's differ, nothing is saved (`409 FLOW_CHANGED_IN_HA`,
   devices and values only, name and icon do not count); `useSceneDraft.showChangeInHa` loads HA's values

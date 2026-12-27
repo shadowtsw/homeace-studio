@@ -67,9 +67,10 @@ export function useSceneDraft({ sceneId }: { sceneId: () => string }) {
       if (entityId !== sceneId()) return;
       show(result);
     } catch {
-      hasError.value = true;
+      if (entityId === sceneId()) hasError.value = true;
     } finally {
-      isLoading.value = false;
+      // The next scene is still loading then: ended here, it would show this one's values
+      if (entityId === sceneId()) isLoading.value = false;
     }
   }
 
