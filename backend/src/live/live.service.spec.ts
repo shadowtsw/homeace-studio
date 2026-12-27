@@ -19,6 +19,7 @@ describe("LiveService", () => {
     const handlers = new Map<string, HaEventHandler>();
     const ha = {
       subscribe: ({ eventType, handler }: HaSubscribeOptions) => handlers.set(eventType, handler),
+      onRestored: () => undefined,
       onEventDropped: () => undefined,
     } as unknown as HaConnectionService;
     const service = new LiveService(ha);
@@ -49,6 +50,7 @@ describe("LiveService", () => {
     let dropped: () => void = () => undefined;
     const ha = {
       subscribe: () => undefined,
+      onRestored: () => undefined,
       onEventDropped: (handler: () => void) => {
         dropped = handler;
       },
@@ -73,6 +75,26 @@ describe("LiveService", () => {
     jest.useRealTimers();
   });
 
+  it("reads again after the connection was down: nobody heard what changed meanwhile", () => {
+    jest.useFakeTimers();
+    let restored: () => void = () => undefined;
+    const ha = {
+      subscribe: () => undefined,
+      onRestored: (handler: () => void) => (restored = handler),
+      onEventDropped: () => undefined,
+    } as unknown as HaConnectionService;
+    const service = new LiveService(ha);
+    service.onModuleInit();
+    const changed = jest.fn();
+    service.changes$.subscribe(changed);
+
+    restored();
+    jest.advanceTimersByTime(LIVE_DEBOUNCE_MS);
+
+    expect(changed).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+  });
+
   it("names each automation once after a burst of its runs, every automation on its own", () => {
     jest.useFakeTimers();
     let stateHandler: HaEventHandler = () => undefined;
@@ -80,6 +102,7 @@ describe("LiveService", () => {
       subscribe: ({ eventType, handler }: HaSubscribeOptions) => {
         if (eventType === "state_changed") stateHandler = handler;
       },
+      onRestored: () => undefined,
       onEventDropped: () => undefined,
     } as unknown as HaConnectionService;
     const service = new LiveService(ha);
@@ -118,6 +141,7 @@ describe("LiveService", () => {
       subscribe: ({ eventType, handler }: HaSubscribeOptions) => {
         if (eventType === "state_changed") stateHandler = handler;
       },
+      onRestored: () => undefined,
       onEventDropped: () => undefined,
     } as unknown as HaConnectionService;
     const service = new LiveService(ha);
@@ -162,6 +186,7 @@ describe("LiveService", () => {
       const handlers = new Map<string, HaEventHandler>();
       const ha = {
         subscribe: ({ eventType, handler }: HaSubscribeOptions) => handlers.set(eventType, handler),
+        onRestored: () => undefined,
         onEventDropped: () => undefined,
       } as unknown as HaConnectionService;
       const service = new LiveService(ha);

@@ -186,7 +186,7 @@ HA restarting is no "gone" (0.18): entries and entities HA knows only as a state
 until HA has loaded them. The backend keeps them in the lists as "nicht verfügbar" meanwhile
 ([architecture](../architecture.md), `RestartProofStates`), and an open entity's details say "kurz nicht
 erreichbar" (`entities/entity-not-found.ts`) instead of closing. One really deleted from YAML goes when HA says
-`homeassistant_started`: the lists are read again then.
+`homeassistant_started` or the connection is back: the lists are read again then.
 
 A gone entry that was not open says something only if it had unsaved edits. After every gone entry the
 entity list (`lookupsStore`) reloads once: without it the entity stayed under "Entitäten" and opened as a
