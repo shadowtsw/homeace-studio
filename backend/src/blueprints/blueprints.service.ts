@@ -8,6 +8,7 @@ import {
 } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { logError } from "src/common/utils/log-text";
 import { HaAnswerTooLargeError } from "src/ha/ha-answer-too-large.error";
 import { HaCommandError } from "src/ha/ha-command.error";
 import { MESSAGE_ID } from "src/messages/message-ids";
@@ -199,7 +200,7 @@ export class BlueprintsService {
     try {
       view = await this.read(ref);
     } catch (error) {
-      this.logger.warn(`Could not read ${ref.domain}/${ref.path} to compare: ${String(error)}`);
+      this.logger.warn(`Could not read ${ref.domain}/${ref.path} to compare: ${logError(error)}`);
     }
     return {
       existingPath: ref.path,

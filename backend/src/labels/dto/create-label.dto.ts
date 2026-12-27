@@ -1,5 +1,6 @@
 import { IsNotEmpty, IsOptional, IsString, Matches, MaxLength, ValidateIf } from "class-validator";
 
+import { IsPlainName } from "../../common/pipes/is-plain-name";
 import {
   LABEL_COLOR_PATTERN,
   LABEL_ICON_PATTERN,
@@ -10,6 +11,7 @@ export class CreateLabelDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(LABEL_NAME_MAX_LENGTH)
+  @IsPlainName()
   name!: string;
 
   /** One of HA's colour names ("indigo") or a hex value; null or missing: no colour. */

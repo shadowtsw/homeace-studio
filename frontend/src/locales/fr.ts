@@ -456,6 +456,9 @@ const fr: MessageSchema = {
     save: "Enregistrer",
     reset: "Réinitialiser",
     close: "Fermer",
+    /** A name for HA with a control character or half a character pair (core isPlainName). */
+    nameCharacters:
+      "Le nom contient un caractère de contrôle, comme une tabulation, ou un demi-caractère. Supprimez-le.",
     /** A name or value quoted the way this language does it. */
     quoted: "« {text} »",
     /** A percentage the way this language writes it (as Home Assistant does): "25 %" or "25%". */

@@ -39,4 +39,11 @@ describe("RenameCategoryDialog: „Diesen Ordner gibt es schon.“", () => {
 
     expect(wrapper.text()).toContain(de.rename.exists);
   });
+
+  it("says before the click that a tab cannot go into the new name", async () => {
+    const wrapper = mountDialog(["Haus", "Haus/A"]);
+
+    await wrapper.find("input").setValue(`B${String.fromCharCode(9)}C`);
+    expect(wrapper.text()).toContain(de.common.nameCharacters);
+  });
 });

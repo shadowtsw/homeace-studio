@@ -160,4 +160,40 @@ describe("MCP endpoint", () => {
 
     await client.close();
   });
+
+  it("takes a folder path only with the rules of the app: no line break, at most 255 characters", async () => {
+    const { token } = await context.access.setEnabled(true);
+    const client = await context.connect(token ?? "");
+    const lineBreak = String.fromCharCode(10);
+    const plan = (operation: Record<string, unknown>) =>
+      context.call(client, "propose_folder_plan", {
+        title: "Odd",
+        reasoning: "Test",
+        operations: [operation],
+      });
+
+    const broken = await plan({
+      type: "moveEntry",
+      entityId: "script.all_off",
+      to: `Haus${lineBreak}X`,
+    });
+    expect(broken.isError).toBe(true);
+    expect(broken.content[0].text).toContain("control character");
+
+    const renamed = await plan({ type: "renameFolder", from: "House", to: `Heim${lineBreak}X` });
+    expect(renamed.isError).toBe(true);
+    expect(renamed.content[0].text).toContain("control character");
+
+    const huge = "x".repeat(50_000);
+    for (const operation of [
+      { type: "moveEntry", entityId: "script.all_off", to: huge },
+      { type: "renameFolder", from: huge, to: "Heim" },
+      { type: "renameFolder", from: "House", to: huge },
+    ]) {
+      expect((await plan(operation)).isError).toBe(true);
+    }
+    expect(await context.plans.list()).toEqual([]);
+
+    await client.close();
+  });
 });

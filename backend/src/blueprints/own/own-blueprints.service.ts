@@ -3,6 +3,7 @@ import { BadRequestException, ConflictException, Inject, Injectable, Logger } fr
 import { apiError } from "src/common/api/api-response";
 import { refuseIfChangedInHa } from "src/common/api/save-guard";
 import { blueprintPathInvalid, blueprintVersionInvalid } from "../blueprint-errors";
+import { logError } from "src/common/utils/log-text";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { checkAdopt } from "../../core/blueprints/recipe/adopt";
 import type { Recipe } from "../../core/blueprints/recipe/recipe";
@@ -564,7 +565,7 @@ export class OwnBlueprintsService {
         return (await this.blueprints.readFile(ref)).hash ?? UNKNOWN_FILE_HASH;
       } catch (error) {
         this.logger.warn(
-          `Could not read ${ref.domain}/${ref.path} back (${attempt}): ${String(error)}`,
+          `Could not read ${ref.domain}/${ref.path} back (${attempt}): ${logError(error)}`,
         );
       }
     }

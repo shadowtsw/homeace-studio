@@ -16,6 +16,7 @@ import {
   ValidateNested,
 } from "class-validator";
 
+import { IsPlainName } from "../../common/pipes/is-plain-name";
 import { HELPER_NAME_MAX_LENGTH, ICON_MAX_LENGTH } from "../../helpers/helpers.constants";
 import { MaxLabels } from "../../labels/max-labels";
 import { PRECISION_MAX, PRECISION_MIN } from "../entity-properties";
@@ -44,6 +45,7 @@ export class UpdateEntityDto {
   @IsOptional()
   @IsString()
   @MaxLength(HELPER_NAME_MAX_LENGTH)
+  @IsPlainName()
   name?: string | null;
 
   @IsOptional()
@@ -67,6 +69,7 @@ export class UpdateEntityDto {
   @ArrayMaxSize(ALIASES_MAX)
   @IsString({ each: true })
   @MaxLength(HELPER_NAME_MAX_LENGTH, { each: true })
+  @IsPlainName({ each: true })
   aliases?: string[];
 
   @IsOptional()

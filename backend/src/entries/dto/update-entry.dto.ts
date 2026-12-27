@@ -52,6 +52,7 @@ export class UpdateEntryDto {
   @ArrayMaxSize(ALIASES_MAX)
   @IsString({ each: true })
   @MaxLength(HELPER_NAME_MAX_LENGTH, { each: true })
+  @IsPlainName({ each: true })
   aliases?: string[];
 
   @IsOptional()

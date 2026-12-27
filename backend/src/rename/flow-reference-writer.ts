@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 
+import { logError } from "../common/utils/log-text";
 import { countEntityId, replaceEntityId } from "../core/entityIdRefs";
 import { EDITOR_REPOSITORY } from "../editor/editor.constants";
 import { EditorService } from "../editor/editor.service";
@@ -68,7 +69,7 @@ export class FlowReferenceWriter {
       return isWritten;
     } catch (error) {
       if (error instanceof HaUnreachableError) throw error;
-      this.logger.warn(`${flowId} still names ${from}: ${(error as Error).message}`);
+      this.logger.warn(`${flowId} still names ${from}: ${logError(error)}`);
       return false;
     }
   }

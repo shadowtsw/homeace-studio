@@ -11,7 +11,7 @@ import {
   CATEGORY_SCOPES,
   type CategoryScope,
 } from "./categories.constants";
-import { logText } from "../common/utils/log-text";
+import { logError, logText } from "../common/utils/log-text";
 import { ENTITY_MOVE_STATUS, type EntityMoveResult } from "../entity-sorting/entity-sorting.model";
 import { moveSortingPaths } from "../entity-sorting/sorting-memory";
 import { HaCommandError } from "../ha/ha-command.error";
@@ -176,7 +176,7 @@ export class CategoriesService {
       } catch (error) {
         const isMissing = error instanceof HaCommandError && error.code === HA_ERROR_CODE.notFound;
 
-        this.logger.warn(`Could not move ${logText(move.entityId)}: ${String(error)}`);
+        this.logger.warn(`Could not move ${logText(move.entityId)}: ${logError(error)}`);
         result(isMissing ? ENTITY_MOVE_STATUS.notInRegistry : ENTITY_MOVE_STATUS.failed);
       }
     }

@@ -61,6 +61,7 @@ import { computed, onMounted, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { CATEGORY_SEPARATOR } from "@/constants/entries";
+import { isPlainName } from "@/core/entries/plainName";
 import DialogFrame from "@/components/common/DialogFrame.vue";
 import FormField from "@/components/common/FormField.vue";
 import FormSection from "@/components/common/FormSection.vue";
@@ -113,6 +114,7 @@ const affectedPaths = computed(() =>
 
 const problem = computed(() => {
   if (trimmedName.value.includes(CATEGORY_SEPARATOR)) return t("rename.slashNotAllowed");
+  if (!isPlainName(newPath.value)) return t("common.nameCharacters");
 
   const isTaken = newPath.value !== props.folderPath && pathsAtOpen.includes(newPath.value);
 

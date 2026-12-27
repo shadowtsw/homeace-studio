@@ -19,16 +19,18 @@ function mountPicker({
   addBlockedBy,
   labels = [label("licht"), label("abend")],
   checkedIds = ["licht"],
+  labelCountInHa,
 }: {
   addBlockedBy?: (labelId: string | null) => string | null;
   labels?: Label[];
   checkedIds?: string[];
+  labelCountInHa?: number;
 } = {}) {
   const field = document.createElement("div");
   document.body.append(field);
   return mount(LabelPicker, {
     attachTo: document.body,
-    props: { field, labels, checkedIds, counts: {}, isBusy: false, addBlockedBy },
+    props: { field, labels, checkedIds, counts: {}, isBusy: false, addBlockedBy, labelCountInHa },
     global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
   });
 }
@@ -90,6 +92,27 @@ describe("LabelPicker: at the label limit, adding says why before anything is se
 
     await all[0]?.trigger("click");
     expect(wrapper.emitted("toggle")).toEqual([["l0"]]);
+  });
+
+  it("a form with 60 labels from HA: two taken away, one of them goes back, a third does not", async () => {
+    const fromHa = Array.from({ length: 60 }, (_, index) => label(`l${index}`));
+    const wrapper = mountPicker({
+      labels: fromHa,
+      checkedIds: fromHa.slice(2).map((item) => item.labelId),
+      labelCountInHa: 60,
+    });
+
+    const [first, second] = rows(wrapper);
+    expect(first?.classes()).not.toContain("btn--dimmed");
+    await first?.trigger("click");
+    expect(wrapper.emitted("toggle")).toEqual([["l0"]]);
+
+    await wrapper.setProps({ checkedIds: fromHa.slice(1).map((item) => item.labelId) });
+    expect(second?.classes()).not.toContain("btn--dimmed");
+
+    await wrapper.setProps({ checkedIds: fromHa.map((item) => item.labelId) });
+    await wrapper.find("input").setValue("Neu");
+    expect(wrapper.find(".label-picker__create").classes()).toContain("btn--dimmed");
   });
 
   it("adds as before below the limit", async () => {

@@ -76,6 +76,7 @@
           :field="labelField"
           :labels="labels"
           :checked-ids="labelIds"
+          :label-count-in-ha="labelCountInHa"
           :counts="labelActions.counts.value"
           :is-busy="labelActions.isBusy.value"
           @toggle="toggleLabel"
@@ -140,7 +141,7 @@ const form = useEntityForm({
   properties: toRef(props, "properties"),
   onSave: (changes) => props.saveChanges(changes),
 });
-const { name, icon, labelIds, isEdited, isSaving, mayOwnArea, reset } = form;
+const { name, icon, labelIds, labelCountInHa, isEdited, isSaving, mayOwnArea, reset } = form;
 const isLocked = computed(() => props.isBusy || isSaving.value);
 
 const areaName = (id: string | null): string =>

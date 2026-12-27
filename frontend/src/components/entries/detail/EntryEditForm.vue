@@ -56,6 +56,7 @@
           :field="labelField"
           :labels="labels"
           :checked-ids="labelIds"
+          :label-count-in-ha="labelCountInHa"
           :counts="labelActions.counts.value"
           :is-busy="labelActions.isBusy.value"
           @toggle="toggleLabel"
@@ -117,7 +118,7 @@ const { t } = useI18n();
 
 // The area stays in the form values but is never edited here: "Ort" saves it, and only what the
 // user changed is sent, so this form never sends it.
-const { name, icon, labelIds, isDirty, reset, save } = useEntryForm({
+const { name, icon, labelIds, labelCountInHa, isDirty, reset, save } = useEntryForm({
   entry: toRef(props, "entry"),
   onSave: (changes) => emit("save", changes),
 });

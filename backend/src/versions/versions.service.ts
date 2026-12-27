@@ -15,6 +15,7 @@ import {
 
 import { apiError } from "src/common/api/api-response";
 import { forEachLimited } from "src/common/utils/for-each-limited";
+import { logError } from "src/common/utils/log-text";
 import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { isHaAway } from "../ha/ha-away";
@@ -178,7 +179,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
       return true;
     } catch (error) {
       if (whenHaAway === "throw" && isHaAway(error)) throw error;
-      this.logger.warn(`No version for ${entityId}: ${String(error)}`);
+      this.logger.warn(`No version for ${entityId}: ${logError(error)}`);
       return false;
     }
   }
@@ -215,7 +216,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
       return true;
     } catch (error) {
       if (whenHaAway === "throw" && isHaAway(error)) throw error;
-      this.logger.warn(`No version of ${entityId} before the write: ${String(error)}`);
+      this.logger.warn(`No version of ${entityId} before the write: ${logError(error)}`);
       return false;
     }
   }
@@ -225,7 +226,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     try {
       await this.versions.addRename({ from, to, at: new Date(this.now()).toISOString() });
     } catch (error) {
-      this.logger.warn(`Rename ${from} → ${to} not kept for versions: ${String(error)}`);
+      this.logger.warn(`Rename ${from} → ${to} not kept for versions: ${logError(error)}`);
     }
   }
 
@@ -413,7 +414,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
           try {
             if (await this.compareOne({ ref, source, since })) changed++;
           } catch (error) {
-            this.logger.warn(`Versions compare of ${ref.entityId} failed: ${String(error)}`);
+            this.logger.warn(`Versions compare of ${ref.entityId} failed: ${logError(error)}`);
           }
         },
       });
@@ -424,7 +425,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
       if (changed > 0)
         this.logger.log(`Versions: ${changed} changed ${source} (${refs.length} checked)`);
     } catch (error) {
-      this.logger.warn(`Versions compare failed: ${String(error)}`);
+      this.logger.warn(`Versions compare failed: ${logError(error)}`);
     }
   }
 
@@ -495,7 +496,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
       return ref;
     } catch (error) {
       if (error instanceof BadRequestException) throw error;
-      this.logger.warn(`No trash entry prepared for ${entityId}, not deleted: ${String(error)}`);
+      this.logger.warn(`No trash entry prepared for ${entityId}, not deleted: ${logError(error)}`);
       throw new ServiceUnavailableException(
         apiError({ message: MESSAGE_ID.trashNotKept, details: { params: { entityId } } }),
       );
@@ -514,7 +515,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
         },
       });
     } catch (error) {
-      this.logger.warn(`${ref.entityId} not put into the trash: ${String(error)}`);
+      this.logger.warn(`${ref.entityId} not put into the trash: ${logError(error)}`);
     }
   }
 
@@ -613,7 +614,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     const histories = await Promise.all(
       missing.map((key) =>
         this.versions.read(key).catch((error: unknown) => {
-          this.logger.warn(`Versions of ${key.kind} ${key.key} unreadable: ${String(error)}`);
+          this.logger.warn(`Versions of ${key.kind} ${key.key} unreadable: ${logError(error)}`);
           return null;
         }),
       ),

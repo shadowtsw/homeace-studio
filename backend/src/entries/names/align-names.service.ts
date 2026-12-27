@@ -1,5 +1,6 @@
 import { HttpException, Inject, Injectable, Logger } from "@nestjs/common";
 
+import { logError } from "../../common/utils/log-text";
 import { FlowWriteGate } from "../../editor/flow-write-gate";
 import { HaCommandError } from "../../ha/ha-command.error";
 import { HaRestError } from "../../ha/ha-rest.service";
@@ -94,7 +95,7 @@ export class AlignNamesService {
     try {
       return await this.alignOne({ entry, item });
     } catch (error) {
-      this.logger.warn(`Name of ${item.entityId} not aligned: ${String(error)}`);
+      this.logger.warn(`Name of ${item.entityId} not aligned: ${logError(error)}`);
       return isRefusal(error) ? "failed" : "lost";
     }
   }

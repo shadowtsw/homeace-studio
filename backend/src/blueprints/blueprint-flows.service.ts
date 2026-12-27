@@ -9,6 +9,7 @@ import {
 import { apiError } from "src/common/api/api-response";
 import { changedInHa, isBehindHa, refuseIfChangedInHa } from "src/common/api/save-guard";
 import { blueprintRefused } from "./blueprint-errors";
+import { logError } from "src/common/utils/log-text";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import {
   BLUEPRINT_DOMAIN,
@@ -253,7 +254,7 @@ export class BlueprintFlowsService {
       await this.entries.runAction({ entityId, action: ENTRY_ACTION.turnOff });
       return false;
     } catch (error) {
-      this.logger.warn(`${entityId} stayed switched on: ${String(error)}`);
+      this.logger.warn(`${entityId} stayed switched on: ${logError(error)}`);
       return true;
     }
   }
@@ -283,7 +284,7 @@ export class BlueprintFlowsService {
       });
       return true;
     } catch (error) {
-      this.logger.warn(`Icon, area or labels of ${entityId} not set: ${String(error)}`);
+      this.logger.warn(`Icon, area or labels of ${entityId} not set: ${logError(error)}`);
       return false;
     }
   }

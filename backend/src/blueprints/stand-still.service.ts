@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 
+import { logError } from "../common/utils/log-text";
 import { EDITOR_REPOSITORY } from "../editor/editor.constants";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import { HomeSnapshotService, type HomeSnapshot } from "../snapshot/home-snapshot.service";
@@ -155,7 +156,7 @@ export class BlueprintStandStillService {
       return checked.isOk ? checked.recipe : null;
     } catch (error) {
       this.logger.warn(
-        `Could not read ${domain}/${path}, which a flow stands still on: ${String(error)}`,
+        `Could not read ${domain}/${path}, which a flow stands still on: ${logError(error)}`,
       );
       return null;
     }

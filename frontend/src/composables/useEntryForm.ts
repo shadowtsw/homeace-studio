@@ -116,6 +116,8 @@ export function useEntryForm({ entry, onSave }: UseEntryFormOptions) {
   );
 
   const isDirty = computed(() => isFormEdited({ form: formValues(), base: base.value }));
+  /** How many labels the entry has in HA as the form knows it: up to that many stay allowed. */
+  const labelCountInHa = computed(() => new Set(base.value.labelIds).size);
 
   /**
    * Sends only what the user changed since the form was filled, so a save never undoes a change
@@ -132,5 +134,5 @@ export function useEntryForm({ entry, onSave }: UseEntryFormOptions) {
     );
   }
 
-  return { name, icon, areaId, labelIds, isDirty, reset, save };
+  return { name, icon, areaId, labelIds, labelCountInHa, isDirty, reset, save };
 }

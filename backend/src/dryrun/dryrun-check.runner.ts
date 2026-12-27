@@ -8,6 +8,7 @@ import {
   type OnApplicationBootstrap,
   type OnModuleDestroy,
 } from "@nestjs/common";
+import { logError } from "../common/utils/log-text";
 import { DryRunCheckService, type DryRunCheckReport } from "./dryrun-check.service";
 
 /** When the check runs: a while after the start (HA and the app settle first), then once a day. */
@@ -64,7 +65,7 @@ export class DryRunCheckRunner implements OnApplicationBootstrap, OnModuleDestro
       );
       return report;
     } catch (error) {
-      this.logger.warn(`Counter-check failed: ${String(error)}`);
+      this.logger.warn(`Counter-check failed: ${logError(error)}`);
       return null;
     } finally {
       this.isRunning = false;

@@ -23,7 +23,7 @@ icon, delete). The UI sides are in [../ui/detail.md](../ui/detail.md) (propertie
 | API (create, update, delete, usage) | `backend/src/labels/labels.controller.ts`, `labels.service.ts` |
 | Who uses a label (entries, entities, devices, areas, flows as target) | `backend/src/labels/label-usage.ts` |
 | Limits (name length, icon and colour patterns) | `backend/src/labels/labels.constants.ts` |
-| At most 50 labels per entry (one with more from HA may lose some, never grow) | `core/labels/limits.ts`, backend `labels/max-labels.ts` (`requireLabelsFit`), frontend `composables/labels/useLabelLimit.ts`, the picker's clicks `useLabelPick.ts`, its last line `components/labels/LabelPickerFoot.vue` |
+| At most 50 labels per entry (one with more from HA may lose some, never grow) | `core/labels/limits.ts`, backend `labels/max-labels.ts` (`requireLabelsFit`), frontend `composables/labels/useLabelLimit.ts` (the same rule: a form passes how many the entry has in HA, `labelCountInHa` of `useEntryForm` / `useEntityForm`), the picker's clicks `useLabelPick.ts`, its last line `components/labels/LabelPickerFoot.vue` |
 | HA colour names → CSS, free colour for a new label | `frontend/src/utils/labelColors.ts` |
 | Calls | `frontend/src/services/labelsService.ts` |
 | Busy state, delete in two steps, reload | `frontend/src/stores/labelsStore.ts` |
@@ -47,8 +47,10 @@ icon, delete). The UI sides are in [../ui/detail.md](../ui/detail.md) (propertie
   would add a label and "anlegen" (`useLabelPick`, `useBlockedReason`); a click shows "Höchstens 50
   Labels pro Eintrag." in place of the footer line, so the picker keeps its size. Taking a label away
   always works, also on one that got more than 50 in HA. In the bulk bar a row is dimmed when one of the
-  ticked entries that lacks the label is full (`addBlockedBy`); one entry's picker (the forms, a new
-  flow) counts its ticked labels by itself. The server checks again (`TOO_MANY_LABELS`).
+  ticked entries that lacks the label is full (`addBlockedBy`); one entry's picker counts its ticked
+  labels by itself, against 50 or, in a form, against as many as the entry has in HA (`labelCountInHa`,
+  the backend's rule `labelsFit`): 60 from HA, two taken away, one of them can go back (Session 258). A
+  new flow counts against 50. The server checks again (`TOO_MANY_LABELS`).
 
 ## Picker placement
 

@@ -1,5 +1,6 @@
 import { IsNotEmpty, IsString, MaxLength, ValidateIf } from "class-validator";
 
+import { IsPlainName } from "../../common/pipes/is-plain-name";
 import { CATEGORY_PATH_MAX_LENGTH } from "../categories.constants";
 
 export class MoveEntityDto {
@@ -8,5 +9,6 @@ export class MoveEntityDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(CATEGORY_PATH_MAX_LENGTH)
+  @IsPlainName()
   categoryPath!: string | null;
 }

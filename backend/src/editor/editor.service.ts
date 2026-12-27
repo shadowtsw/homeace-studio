@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common"
 
 import { apiError } from "src/common/api/api-response";
 import { refuseIfChangedInHa } from "src/common/api/save-guard";
+import { logError } from "src/common/utils/log-text";
 import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { createDeviceContext } from "../ha/device-context";
@@ -580,7 +581,7 @@ export class EditorService {
         entityNames: Object.fromEntries(found.map((id) => [id, nameOfEntity(id)])),
       };
     } catch (error) {
-      this.logger.warn(`Reading devices of device blocks failed: ${String(error)}`);
+      this.logger.warn(`Reading devices of device blocks failed: ${logError(error)}`);
       return NO_DEVICE_NAMES;
     }
   }
@@ -592,7 +593,7 @@ export class EditorService {
     try {
       return await this.editor.loadRegistryEntries(entityIds);
     } catch (error) {
-      this.logger.warn(`Reading registry entries failed: ${String(error)}`);
+      this.logger.warn(`Reading registry entries failed: ${logError(error)}`);
       return {};
     }
   }

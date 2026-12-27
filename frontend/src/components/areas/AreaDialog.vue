@@ -77,6 +77,7 @@ import FormField from "@/components/common/FormField.vue";
 import FormSection from "@/components/common/FormSection.vue";
 import MissingNote from "@/components/common/MissingNote.vue";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
+import { isPlainName } from "@/core/entries/plainName";
 import type { Area } from "@/types/entry";
 import { AREA_ICONS, DEFAULT_AREA_ICON, guessAreaIcon } from "@/utils/areas/areaIcons";
 import { mdiIconClass } from "@/utils/text";
@@ -124,10 +125,17 @@ const isTaken = computed(() => {
     (area) => area.areaId !== props.area?.areaId && area.name.toLocaleLowerCase() === wanted,
   );
 });
-const problem = computed(() =>
-  isTaken.value ? t("areas.dialog.taken", { name: name.value.trim() }) : "",
+/** A typed name HA would get with a control character; the old one stays as it is (not sent). */
+const hasOddCharacters = computed(
+  () => name.value.trim() !== props.area?.name && !isPlainName(name.value.trim()),
 );
-const canSave = computed(() => name.value.trim() !== "" && !isTaken.value);
+const problem = computed(() => {
+  if (hasOddCharacters.value) return t("common.nameCharacters");
+  return isTaken.value ? t("areas.dialog.taken", { name: name.value.trim() }) : "";
+});
+const canSave = computed(
+  () => name.value.trim() !== "" && !isTaken.value && !hasOddCharacters.value,
+);
 
 function guessIcon(): void {
   if (!isIconPicked.value) icon.value = guessAreaIcon(name.value);

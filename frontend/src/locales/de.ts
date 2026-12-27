@@ -448,6 +448,9 @@ export default {
     save: "Speichern",
     reset: "Zurücksetzen",
     close: "Schließen",
+    /** A name for HA with a control character or half a character pair (core isPlainName). */
+    nameCharacters:
+      "Der Name enthält ein Steuerzeichen, etwa einen Tabulator, oder ein halbes Zeichen. Entferne es.",
     /** A name or value quoted the way this language does it. */
     quoted: "„{text}“",
     /** A percentage the way this language writes it (as Home Assistant does): "25 %" or "25%". */

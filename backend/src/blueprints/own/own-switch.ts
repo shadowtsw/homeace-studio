@@ -1,6 +1,7 @@
 import { ConflictException, HttpException, type Logger } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { logError } from "src/common/utils/log-text";
 import { HaCommandError } from "src/ha/ha-command.error";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { EditorService } from "../../editor/editor.service";
@@ -100,7 +101,7 @@ async function takeBackFrom(
       await editor.moveToBlueprint({ entityId, path, input, user });
     } catch (error) {
       isBack = false;
-      logger.warn(`${entityId} stays on ${copyPath}, it could not go back: ${String(error)}`);
+      logger.warn(`${entityId} stays on ${copyPath}, it could not go back: ${logError(error)}`);
     }
   }
   if (!isNew || !isBack) return;
@@ -111,7 +112,7 @@ async function takeBackFrom(
       return;
     } catch (error) {
       if (attempt < REMOVE_ATTEMPTS) await pause(REMOVE_PAUSE_MS);
-      else logger.warn(`${domain}/${copyPath} is left over: ${String(error)}`);
+      else logger.warn(`${domain}/${copyPath} is left over: ${logError(error)}`);
     }
   }
 }

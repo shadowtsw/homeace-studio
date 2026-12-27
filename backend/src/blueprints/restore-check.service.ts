@@ -1,5 +1,6 @@
 import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 
+import { logError } from "../common/utils/log-text";
 import { BLUEPRINT_DOMAIN, type BlueprintDomain } from "../core/blueprints/import/blueprintFormat";
 import { isRecord, own, type Raw } from "../core/blueprints/import/tree";
 import type { Recipe } from "../core/blueprints/recipe/recipe";
@@ -56,7 +57,7 @@ export class BlueprintRestoreCheckService implements OnModuleInit {
       const { checked } = await this.blueprints.read({ domain, path });
       return checked.isOk ? checked.recipe : null;
     } catch (error) {
-      this.logger.warn(`Could not read ${domain}/${path} before bringing back: ${String(error)}`);
+      this.logger.warn(`Could not read ${domain}/${path} before bringing back: ${logError(error)}`);
       return null;
     }
   }

@@ -44,4 +44,18 @@ describe("AreaDialog: „vergeben“ hint", () => {
 
     expect(wrapper.text()).toContain(takenText("Küche"));
   });
+
+  it("says before the click that a tab cannot go into a typed name", async () => {
+    const wrapper = mountDialog({ area: null, areas: [kitchen] });
+
+    await wrapper.find("input").setValue(`Gar${String.fromCharCode(9)}ten`);
+    expect(wrapper.text()).toContain(de.common.nameCharacters);
+  });
+
+  it("leaves an old name from HA with a tab alone, so the icon can still change", async () => {
+    const odd: Area = { areaId: "flur", name: `Flur${String.fromCharCode(9)}oben`, icon: null };
+    const wrapper = mountDialog({ area: odd, areas: [kitchen, odd] });
+
+    expect(wrapper.text()).not.toContain(de.common.nameCharacters);
+  });
 });

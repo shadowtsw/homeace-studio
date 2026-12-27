@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
 
 import { requireWholeCharacters } from "src/common/utils/half-character";
+import { logError, stackFrames } from "src/common/utils/log-text";
 import { HaAnswerTooLargeError } from "./ha-answer-too-large.error";
 import { HaCommandError } from "./ha-command.error";
 import type {
@@ -363,7 +364,8 @@ export class HaConnectionService implements OnModuleDestroy {
       try {
         handler(event);
       } catch (error) {
-        this.logger.error(`Handler for "${event.event_type}" failed`, error);
+        const failed = `Handler for "${event.event_type}" failed: ${logError(error)}`;
+        this.logger.error(failed, stackFrames(error));
       }
     });
   }
@@ -373,7 +375,7 @@ export class HaConnectionService implements OnModuleDestroy {
     try {
       await this.call({ type: HA_COMMAND.subscribeEvents, payload: { event_type: eventType } });
     } catch (error) {
-      this.logger.warn(`Subscribing to "${eventType}" failed: ${String(error)}`);
+      this.logger.warn(`Subscribing to "${eventType}" failed: ${logError(error)}`);
       this.scheduleReconnect();
     }
   }
@@ -418,7 +420,7 @@ export class HaConnectionService implements OnModuleDestroy {
         for (const handler of this.restoredHandlers) handler();
       },
       (error: unknown) => {
-        this.logger.warn(`Subscribing again failed: ${String(error)}`);
+        this.logger.warn(`Subscribing again failed: ${logError(error)}`);
         this.scheduleReconnect();
       },
     );

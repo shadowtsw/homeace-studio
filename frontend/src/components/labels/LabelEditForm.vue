@@ -157,7 +157,15 @@ function save(): void {
   if (isTaken) problem.value = t("labels.nameTaken", { name: trimmed });
   // Nothing to send: "Speichern" then just leads back, like after a save
   else if (isUnchanged) emit("back");
-  else emit("save", { name: trimmed, color: color.value, icon: iconValue.value });
+  // The name only when it changed: an old name from HA (a tab in it) never blocks a new colour
+  else {
+    const isRenamed = trimmed !== props.label.name;
+    emit("save", {
+      ...(isRenamed ? { name: trimmed } : {}),
+      color: color.value,
+      icon: iconValue.value,
+    });
+  }
 }
 </script>
 

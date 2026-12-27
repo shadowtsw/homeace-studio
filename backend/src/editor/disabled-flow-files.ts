@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 import { Subject, type Observable } from "rxjs";
 
+import { logError } from "../common/utils/log-text";
 import { isRecord } from "../common/utils/record";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import type { HaEntityRegistryEntry, HaEvent } from "../ha/ha.types";
@@ -133,7 +134,9 @@ export class DisabledFlowFiles implements OnModuleInit {
             if (config) stored.set(flow.entityId, config);
           } catch (error) {
             failed.push(flow.entityId);
-            this.logger.warn(`Disabled ${flow.entityId} not read from its file: ${String(error)}`);
+            this.logger.warn(
+              `Disabled ${flow.entityId} not read from its file: ${logError(error)}`,
+            );
           }
         }
       }),

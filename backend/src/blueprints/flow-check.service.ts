@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { logError } from "src/common/utils/log-text";
 import { HaCommandError } from "src/ha/ha-command.error";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { BLUEPRINT_DOMAIN, type BlueprintDomain } from "../core/blueprints/import/blueprintFormat";
@@ -139,7 +140,7 @@ export class FlowCheckService {
       if (error instanceof HaCommandError) {
         return { actions: { valid: false, error: error.message } };
       }
-      this.logger.warn(`Home Assistant could not check a flow: ${String(error)}`);
+      this.logger.warn(`Home Assistant could not check a flow: ${logError(error)}`);
       throw new ServiceUnavailableException(apiError({ message: MESSAGE_ID.blueprintNotChecked }));
     }
   }
