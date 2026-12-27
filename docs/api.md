@@ -1744,8 +1744,8 @@ any letter case, as Express routes them); every other spelling of `/api` needs a
 - `GET /api/auth/login` → `302` to HA's login page (`HA_PUBLIC_URL/auth/authorize`) with a fresh
   `state`; sets the cookie `homeace_login_<16 characters of the state's hash>` (HttpOnly, SameSite lax,
   10 min; one per start). Too many open or recent starts → `302` to `HOMEACE_URL?login=busy`. Loaded
-  by another page (`Sec-Fetch-Site` other than same-origin/none, or `Sec-Fetch-Mode` other than
-  navigate) → `302` to `HOMEACE_URL`, nothing started.
+  by another site's page (`Sec-Fetch-Site` other than same-origin or none) → `302` to `HOMEACE_URL`,
+  nothing started.
 - `GET /api/auth/callback?code&state` (HA sends the browser here) → `302` to `HOMEACE_URL` with the
   cookie `homeace_session` (HttpOnly, SameSite strict, 7 days), or to `HOMEACE_URL?login=<problem>`:
   `expired` (no or unknown state, other browser), `not-admin`, `failed` (HA refused the code or could

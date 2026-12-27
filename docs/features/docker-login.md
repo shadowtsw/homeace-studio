@@ -14,7 +14,7 @@ there is no `HOMEACE_URL`, or the Supervisor token / demo turns it off; the page
 
 ```text
 browser ──GET /api/auth/login──► AuthController.login
-   isOwnLoginStart: another page's image, frame or link (Sec-Fetch-*) → home, nothing started
+   isOwnLoginStart: another site's image, frame or link (Sec-Fetch-Site) → home, nothing started
    LoginStates.create: state (random, 10 min, once) + browserKey in cookie homeace_login_<hash of state>
      (HttpOnly, lax; one per start, so two tabs logging in at once keep theirs)
    ──302──► HA_PUBLIC_URL/auth/authorize?client_id=HOMEACE_URL&redirect_uri=HOMEACE_URL/api/auth/callback&state=…
@@ -136,9 +136,9 @@ towards HA (outside HA only)
 - **No code to HA without a valid state.** A refused code counts at HA as a failed login from
   HomeAce's address; with HA's IP ban on, junk at the callback could otherwise lock HomeAce out. Login
   starts are limited (20 per minute, 50 open). Only HomeAce's own page or the address bar starts one
-  (`Sec-Fetch-Site` same-origin or none, `Sec-Fetch-Mode` navigate, missing headers count as own):
-  another page's `<img>` cannot use the limit up and keep everybody at "busy". From the home network a
-  script can still do it; that is known and stays.
+  (`Sec-Fetch-Site` same-origin or none; a missing header counts as own): another site's `<img>`
+  cannot use the limit up and keep everybody at "busy". `Sec-Fetch-Mode` is not asked (Node's fetch
+  always sends "cors"). From the home network a script can still do it; that is known and stays.
 - **A new login ends the browser's earlier session** (the one its cookie still named), here and at
   HA, so "Neu anmelden" does not pile up logins in HA's profile. A cookie of no session here (another
   HomeAce on the same host) is ignored.

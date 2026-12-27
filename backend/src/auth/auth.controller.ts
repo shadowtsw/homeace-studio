@@ -55,17 +55,14 @@ export class AuthController {
   ) {}
 
   /**
-   * Sends the browser to HA's login page. A start that another page loads (an image, a frame) goes
-   * home without starting anything, so it cannot use up the limit for everybody (Session 260 F3).
+   * Sends the browser to HA's login page. A start that another site's page loads (an image, a frame,
+   * a link) goes home without starting anything, so it cannot use up the limit for everybody
+   * (Session 260 F3).
    */
   @Get(AUTH_PATH.login)
   login(@Req() request: Request, @Res() response: Response): void {
     const config = this.requireConfig();
-    const isOwn = isOwnLoginStart({
-      fetchSite: headerText(request.headers["sec-fetch-site"]),
-      fetchMode: headerText(request.headers["sec-fetch-mode"]),
-    });
-    if (!isOwn) {
+    if (!isOwnLoginStart(headerText(request.headers["sec-fetch-site"]))) {
       this.backHome({ response, config, problem: null });
       return;
     }
