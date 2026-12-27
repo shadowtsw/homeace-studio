@@ -113,6 +113,7 @@ import type { useCategoryActions } from "@/composables/actions/useCategoryAction
 import type { useEntityActions } from "@/composables/actions/useEntityActions";
 import type { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove";
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
+import { useSaveRefusal } from "@/composables/forms/useSaveRefusal";
 import { useDetailBack } from "@/composables/studio/useDetailBack";
 import type { useStudioData } from "@/composables/studio/useStudioData";
 import { CATEGORY_FILTER, type EntryAction } from "@/constants/entries";
@@ -166,6 +167,7 @@ const toasts = useToastStore();
 const messages = useMessagesStore();
 const groupDrafts = useGroupDraftsStore();
 const detailTabs = useDetailTabsStore();
+const saveRefusal = useSaveRefusal();
 
 const isNewGroup = computed(
   () => studio.selectedEntityId === NEW_GROUP_ID && groupDrafts.newGroup !== null,
@@ -207,10 +209,7 @@ const onSaveFlow = onSelected(async (entry) => {
     // Not saved because HA's version changed meanwhile: the footer says so, no toast
     if (await editorStore.save()) toasts.show({ text: t("toast.flowSaved", { name: entry.name }) });
   } catch (error) {
-    toasts.show({
-      text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
-      tone: "error",
-    });
+    saveRefusal.show({ error, entityId: entry.entityId });
   }
 });
 

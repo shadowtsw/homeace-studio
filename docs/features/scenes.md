@@ -137,7 +137,8 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
   like saving by hand, shows below HA's old state and is saved next (`useSceneEditor.spec.ts`).
 - **On to the next scene while it saves** (0.17.3, Fund 67): an edit made during the automatic save waits as a
   draft; once the save ends and the editor shows another scene, `saveKept` in `useSceneAutoSave.ts` sends it from the
-  draft, so the list loses its dot. A refusal leaves the draft (dot stays, nothing is lost).
+  draft, so the list loses its dot. A refusal leaves the draft (dot stays, nothing is lost) and says so with
+  the scene's name (0.18, [detail.md](../ui/detail.md#save-footer)); the scene opened meanwhile goes on saving by itself.
 
 ## Recipe: support a new device kind
 

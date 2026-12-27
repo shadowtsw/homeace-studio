@@ -57,12 +57,12 @@ import { computed, ref, watch, toRaw, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { HelperSettings, HelperType } from "@/constants/helpers";
-import { isChangedInHa } from "@/services/api";
 import { fetchHelperSettings, saveHelperSettings } from "@/services/helpersService";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
+import { useSaveRefusal } from "@/composables/forms/useSaveRefusal";
+import { useSavingIds } from "@/composables/forms/useSavingIds";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
-import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
 import { isSameData } from "@/utils/drafts";
@@ -84,7 +84,7 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const toasts = useToastStore();
-const messages = useMessagesStore();
+const refusal = useSaveRefusal();
 const drafts = useDraftsStore();
 const loadOrder = useLoadOrderStore();
 
@@ -96,7 +96,7 @@ const saved = ref<HelperSettings | null>(null);
 const draft = ref<HelperSettings | null>(null);
 const isLoading = ref(false);
 const hasError = ref(false);
-const isSaving = ref(false);
+const { isSaving, ...saving } = useSavingIds(() => props.entry.entityId);
 /** The helper the shown settings belong to; null while another one loads. */
 const loadedId = ref<string | null>(null);
 
@@ -164,7 +164,7 @@ async function save(): Promise<void> {
   if (!draft.value || !required.check() || problem.value) return;
 
   const { entityId, name } = props.entry;
-  isSaving.value = true;
+  saving.start(entityId);
   const sending = drafts.sendHelper(entityId);
 
   try {
@@ -183,35 +183,20 @@ async function save(): Promise<void> {
     if (!isEditedOn) draft.value = structuredClone(view.settings);
   } catch (error) {
     sending.failed();
-    if (isChangedInHa(error)) {
-      await showChangeInHa({ entityId, error });
-      return;
-    }
-    toasts.show({
-      text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
-      tone: "error",
-    });
+    await refusal.tell({ error, entityId, showHa: () => showChangeInHa(entityId) });
   } finally {
-    isSaving.value = false;
+    saving.end(entityId);
   }
 }
 
 /**
  * Someone changed the helper in HA since the form loaded it, and nothing was saved: HA's settings
- * become the saved ones, the edits stay, and the footer says so (`hasRemoteChange`) instead of a
- * toast; saving again overwrites them. Without HA's settings the refusal's own text says it
- * (0.17.0, Session 27).
+ * become the saved ones, the edits stay, and the footer says so (`hasRemoteChange`).
  */
-async function showChangeInHa({ entityId, error }: { entityId: string; error: unknown }) {
-  try {
-    const view = await loadOrder.load({ entityId, fetch: () => fetchHelperSettings(entityId) });
-    if (entityId === props.entry.entityId) saved.value = view.settings;
-  } catch {
-    toasts.show({
-      text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
-      tone: "error",
-    });
-  }
+async function showChangeInHa(entityId: string): Promise<boolean> {
+  const view = await loadOrder.load({ entityId, fetch: () => fetchHelperSettings(entityId) });
+  if (entityId === props.entry.entityId) saved.value = view.settings;
+  return true;
 }
 
 function discard(): void {

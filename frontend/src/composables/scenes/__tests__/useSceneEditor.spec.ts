@@ -19,6 +19,7 @@ import {
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { EntityOption } from "@/types/editor";
 import type { Entry } from "@/types/entry";
@@ -76,6 +77,7 @@ async function openScene({
 
 beforeEach(() => {
   setActivePinia(createPinia());
+  useStudioStore().selectEntry(ID);
   vi.mocked(fetchScene).mockReset();
   vi.mocked(saveScene).mockReset();
 });
@@ -426,6 +428,38 @@ describe("useSceneEditor: saved while the next scene is open already", () => {
     const [toast] = useToastStore().toasts;
     expect(toast?.text).toContain("Abend");
     expect(toast?.text).not.toContain("Morgen");
+  });
+});
+
+describe("useSceneEditor: a save refused after the next scene was opened", () => {
+  it("names the scene; the open one goes on saving by itself and says nothing of it", async () => {
+    vi.useFakeTimers();
+    useSettingsStore().isSceneAutoSave = true;
+    const studio = useStudioStore();
+    studio.selectEntry(ID);
+    const entry = ref({ entityId: ID, name: "Abend", labels: [] } as unknown as Entry);
+    const editor = await openScene({ entry });
+    let refuse!: (error: unknown) => void;
+    vi.mocked(saveScene).mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)));
+    editor.change({ id: "light.flur", value: { state: "off" } });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(editor.isSaving.value).toBe(true);
+
+    vi.mocked(fetchScene).mockResolvedValue({ ...sceneWith("on"), entityId: "scene.morgen" });
+    entry.value = { entityId: "scene.morgen", name: "Morgen", labels: [] } as unknown as Entry;
+    studio.selectEntry("scene.morgen");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(editor.isSaving.value).toBe(false);
+    refuse(changedInHa());
+    await vi.advanceTimersByTimeAsync(10);
+
+    expect(useToastStore().toasts.map((toast) => toast.text)).toEqual([
+      "„scene.abend“ ist nicht gespeichert, deine Änderungen daran bleiben.",
+    ]);
+    expect(vi.mocked(saveScene)).toHaveBeenCalledTimes(1);
+    expect(useDraftsStore().scenes[ID]?.value).toEqual(valuesWith("off"));
+    expect(editor.autoSave.isAutoSave).toBe(true);
+    expect(editor.hasRemoteChange.value).toBe(false);
   });
 });
 

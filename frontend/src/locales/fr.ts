@@ -1514,6 +1514,7 @@ const fr: MessageSchema = {
       "Modifié entre-temps dans Home Assistant. L'enregistrement écrase cette modification.",
     runningNote:
       "En cours. Enregistrer interrompt l’exécution ; ce qui devait suivre n’a plus lieu.",
+    leftNotSaved: "« {name} » n’est pas enregistré ; vos modifications sont conservées.",
     autoPending: "Enregistrement automatique dans un instant …",
     autoSaved: "Enregistré automatiquement · {time}",
     undoAll: "Tout annuler",

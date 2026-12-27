@@ -1515,6 +1515,7 @@ export default {
     remoteChanged: "Inzwischen in Home Assistant geändert. Speichern überschreibt das.",
     runningNote:
       "Läuft gerade. Speichern bricht den Durchlauf ab; was danach noch käme, passiert nicht mehr.",
+    leftNotSaved: "„{name}“ ist nicht gespeichert, deine Änderungen daran bleiben.",
     autoPending: "Speichert gleich von selbst …",
     autoSaved: "Automatisch gespeichert · {time}",
     undoAll: "Alles rückgängig",

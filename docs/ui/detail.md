@@ -132,6 +132,15 @@ so the picked tab stays when clicking through), and no save footer: each part sa
 
 The footer `<div id="entry-detail-footer">` always exists while an entry is open.
 
+HA answers a save after a moment, and the next entry may be open by then. Every save line follows two rules (0.18):
+
+- **"Speichert …" is per entry** (`composables/forms/useSavingIds.ts`): the save line of the next entry says nothing
+  of a save of the one before, and the end of that save does not end its own.
+- **A refusal is about the entry it was for** (`composables/forms/useSaveRefusal.ts`). Still open: the reason as an error
+  toast, or for a change in HA the note in the save line (`save.remoteChanged`). Left meanwhile: an error toast that
+  names it, "„Licht im Flur“ ist nicht gespeichert, deine Änderungen daran bleiben.", with the reason below it. A new
+  form with a save line uses `tell`, never its own toast.
+
 - **Flows:** `EntryDetail` renders the `SaveFooter` itself (`editorStore.isDirty`, note when HA changed
   meanwhile).
 - **Helper settings and scenes:** the tab teleports its own `SaveFooter` in

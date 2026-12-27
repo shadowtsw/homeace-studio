@@ -75,6 +75,7 @@ function setUp() {
 
 beforeEach(() => {
   setActivePinia(createPinia());
+  useStudioStore().selectEntry("light.group_a");
   answers.clear();
   saves.clear();
 });

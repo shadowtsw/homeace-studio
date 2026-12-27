@@ -1480,6 +1480,7 @@ const en: MessageSchema = {
     remoteChanged: "Changed in Home Assistant meanwhile. Saving overwrites that.",
     runningNote:
       "Running right now. Saving ends the run; whatever would come next no longer happens.",
+    leftNotSaved: "“{name}” was not saved; your changes to it stay.",
     autoPending: "Saving by itself in a moment …",
     autoSaved: "Saved automatically · {time}",
     undoAll: "Undo all",

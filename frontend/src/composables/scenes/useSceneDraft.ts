@@ -1,5 +1,6 @@
 import { computed, reactive, ref, toRaw, watch } from "vue";
 
+import { useSavingIds } from "@/composables/forms/useSavingIds";
 import { fetchScene, saveScene, type SceneDevice, type SceneView } from "@/services/scenesService";
 import { useDraftsStore, type SceneEntities } from "@/stores/draftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
@@ -27,9 +28,9 @@ export function useSceneDraft({ sceneId }: { sceneId: () => string }) {
   const order = ref<string[]>([]);
   const isLoading = ref(false);
   const hasError = ref(false);
-  const isSaving = ref(false);
   /** The scene the shown values belong to; null while another one loads. */
   const loadedId = ref<string | null>(null);
+  const saving = useSavingIds(() => loadedId.value);
 
   const entities = (): SceneEntities =>
     Object.fromEntries(order.value.map((id) => [id, draft.value[id] ?? {}]));
@@ -159,11 +160,13 @@ export function useSceneDraft({ sceneId }: { sceneId: () => string }) {
    * saved ones quietly (no loading state), the edits stay, and `hasRemoteChange` tells the footer
    * (0.17.0, Session 27).
    *
+   * @returns Whether the footer says it: with no edits there is nothing to save over.
    * @throws when HA's scene does not load.
    */
-  async function showChangeInHa(entityId: string): Promise<void> {
+  async function showChangeInHa(entityId: string): Promise<boolean> {
     const result = await loadOrder.load({ entityId, fetch: () => fetchScene(entityId) });
     if (loadedId.value === entityId) showSaved(result);
+    return hasRemoteChange.value;
   }
 
   /**
@@ -217,7 +220,8 @@ export function useSceneDraft({ sceneId }: { sceneId: () => string }) {
     order,
     isLoading,
     hasError,
-    isSaving,
+    saving,
+    isSaving: saving.isSaving,
     loadedId,
     entities,
     isDirty,

@@ -1498,6 +1498,7 @@ const es: MessageSchema = {
     saving: "Guardando …",
     remoteChanged: "Se cambió mientras tanto en Home Assistant. Guardar lo sobrescribe.",
     runningNote: "En marcha. Guardar interrumpe la ejecución; lo que vendría después ya no ocurre.",
+    leftNotSaved: "«{name}» no se guardó; tus cambios se conservan.",
     autoPending: "Se guardará solo en un momento …",
     autoSaved: "Guardado automáticamente · {time}",
     undoAll: "Deshacer todo",

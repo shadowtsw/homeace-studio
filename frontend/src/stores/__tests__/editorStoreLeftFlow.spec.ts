@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ApiError } from "@/services/api";
 import { fetchFlow, saveFlow } from "@/services/editorService";
 import { useEditorStore } from "@/stores/editorStore";
 import type { Flow } from "@/types/editor";
@@ -81,5 +82,50 @@ describe("editorStore: while the next flow loads, nothing acts on the one that w
     vi.mocked(fetchFlow).mockReturnValueOnce(new Promise(() => undefined));
     void editor.loadFlow(LEFT);
     expect(editor.flow?.entityId).toBe(LEFT);
+  });
+});
+
+describe("editorStore: the next flow opened while one is saved", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(fetchFlow).mockReset();
+    vi.mocked(saveFlow).mockReset();
+  });
+
+  /** One flow is being saved, the next one is open with edits of its own. */
+  async function goOnWhileSaving() {
+    vi.mocked(fetchFlow).mockResolvedValueOnce(flowOf(LEFT)).mockResolvedValueOnce(flowOf(NEXT));
+    const editor = useEditorStore();
+    await editor.loadFlow(LEFT);
+    editor.applyChange({ type: "set", path: ["description"], value: "v2" });
+    let end!: { ok: (flow: Flow) => void; refuse: (error: unknown) => void };
+    vi.mocked(saveFlow).mockReturnValueOnce(new Promise((ok, refuse) => (end = { ok, refuse })));
+    const saving = editor.save();
+    expect(editor.isSaving).toBe(true);
+    await editor.loadFlow(NEXT);
+    editor.applyChange({ type: "set", path: ["description"], value: "v2" });
+    return { editor, saving, end };
+  }
+
+  it("only the one being saved says so, and its end does not end the save of the other", async () => {
+    const { editor, saving, end } = await goOnWhileSaving();
+    expect(editor.isSaving).toBe(false);
+
+    vi.mocked(saveFlow).mockReturnValueOnce(new Promise(() => undefined));
+    void editor.save();
+    expect(editor.isSaving).toBe(true);
+    end.ok(flowOf(LEFT, "v2"));
+    await saving;
+    expect(editor.isSaving).toBe(true);
+  });
+
+  it("changed in HA: the caller hears it, no save line of that flow is there to say it", async () => {
+    const { editor, saving, end } = await goOnWhileSaving();
+    const changed = new ApiError("FLOW_CHANGED_IN_HA", 409);
+    end.refuse(changed);
+
+    await expect(saving).rejects.toBe(changed);
+    expect([...editor.unsavedIds].sort()).toEqual([LEFT, NEXT]);
+    expect(editor.hasRemoteChange).toBe(false);
   });
 });

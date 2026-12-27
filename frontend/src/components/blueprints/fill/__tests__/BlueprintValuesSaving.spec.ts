@@ -18,6 +18,7 @@ import {
 } from "@/services/blueprintsService";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useFlowUndoStore } from "@/stores/flowUndoStore";
+import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
 
@@ -121,6 +122,7 @@ const offers = () => useToastStore().toasts.filter((toast) => toast.undo).length
 
 beforeEach(() => {
   setActivePinia(createPinia());
+  useStudioStore().selectEntry(ID);
   recipe.value = {
     ...emptyRecipe("automation"),
     name: "Hall",

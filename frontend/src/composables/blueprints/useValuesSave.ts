@@ -1,10 +1,11 @@
-import { computed, ref, type ComputedRef, type Ref } from "vue";
+import { computed, type ComputedRef, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useSaveRefusal } from "@/composables/forms/useSaveRefusal";
+import { useSavingIds } from "@/composables/forms/useSavingIds";
 import { withoutEmptyValues } from "@/core/blueprints/import/selectors";
 import type { Raw } from "@/core/blueprints/import/tree";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
-import { isChangedInHa } from "@/services/api";
 import {
   fetchBlueprintValues,
   saveBlueprintValues,
@@ -15,7 +16,6 @@ import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
-import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { useTracesStore } from "@/stores/tracesStore";
 import { isSameData } from "@/utils/drafts";
@@ -51,10 +51,10 @@ export function useValuesSave(options: Options) {
   const versions = useBlueprintVersionsStore();
   const blueprints = useBlueprintsStore();
   const loadOrder = useLoadOrderStore();
-  const messages = useMessagesStore();
+  const refusal = useSaveRefusal();
   const toasts = useToastStore();
   const traces = useTracesStore();
-  const isSaving = ref(false);
+  const { isSaving, ...saving } = useSavingIds(entityId);
 
   /** HA has other values than when the edits started. */
   const hasRemoteChange = computed(() => {
@@ -85,8 +85,8 @@ export function useValuesSave(options: Options) {
         if (!(await loadOrder.save({ entityId: id, send }))) return sending.failed();
       } catch (error) {
         sending.failed();
-        if (isChangedInHa(error)) return showChangeInHa(id, error);
-        return showError(error, "blueprints.versions.moveFailed");
+        const fallback = t("blueprints.versions.moveFailed");
+        return refusal.tell({ error, entityId: id, fallback, showHa: () => showChangeInHa(id) });
       }
       sending.saved(next);
       // The page shows the new values before HA reloaded the flow: no old run on them meanwhile
@@ -95,7 +95,7 @@ export function useValuesSave(options: Options) {
       stored.value = null;
       return options.load(id);
     }
-    isSaving.value = true;
+    saving.start(id);
     try {
       const saved = await loadOrder.save({
         entityId: id,
@@ -109,23 +109,19 @@ export function useValuesSave(options: Options) {
       toasts.show({ text: savedText({ saved, shown, wasStill }) });
     } catch (error) {
       sending.failed();
-      if (isChangedInHa(error)) await showChangeInHa(id, error);
-      else showError(error);
+      await refusal.tell({ error, entityId: id, showHa: () => showChangeInHa(id) });
     } finally {
-      isSaving.value = false;
+      saving.end(id);
     }
   }
 
-  /** HA's values become the stored ones, the edits stay; without them the refusal's text says it. */
-  async function showChangeInHa(id: string, error: unknown): Promise<void> {
-    try {
-      const answer = await loadOrder.load({ entityId: id, fetch: () => fetchBlueprintValues(id) });
-      if (id !== entityId()) return;
-      stored.value = answer;
-      await blueprints.read({ domain: answer.domain, path: answer.path });
-    } catch {
-      showError(error);
-    }
+  /** HA's values become the stored ones, the edits stay, and the save line says so. */
+  async function showChangeInHa(id: string): Promise<boolean> {
+    const answer = await loadOrder.load({ entityId: id, fetch: () => fetchBlueprintValues(id) });
+    if (id !== entityId()) return false;
+    stored.value = answer;
+    await blueprints.read({ domain: answer.domain, path: answer.path });
+    return true;
   }
 
   /**
@@ -137,10 +133,6 @@ export function useValuesSave(options: Options) {
       return t("blueprints.values.savedOnVersion", { number: saved.version });
     }
     return wasStill ? t("blueprints.values.awake") : t("blueprints.values.saved");
-  }
-
-  function showError(error: unknown, fallback = "errors.actionFailed"): void {
-    toasts.show({ text: messages.textFor({ error, fallback: t(fallback) }), tone: "error" });
   }
 
   return { isSaving, remoteNote, save };

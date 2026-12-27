@@ -10,6 +10,7 @@ import de from "@/locales/de";
 import { ApiError } from "@/services/api";
 import { fetchTemplate, saveTemplate, type TemplateView } from "@/services/templateHelpersService";
 import { useDraftsStore } from "@/stores/draftsStore";
+import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
 
@@ -74,6 +75,7 @@ function setUp(entityId: string) {
 
 beforeEach(() => {
   setActivePinia(createPinia());
+  useStudioStore().selectEntry("sensor.solar_surplus");
   vi.mocked(fetchTemplate).mockImplementation((entityId) =>
     Promise.resolve(
       { "switch.wallbox_charging": WALLBOX, "binary_sensor.too_cold": TOO_COLD_OLD_HA }[entityId] ??
