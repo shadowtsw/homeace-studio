@@ -13,6 +13,9 @@ import { useToastStore } from "@/stores/toastStore";
 
 import SettingsAboutTab from "../SettingsAboutTab.vue";
 
+const TIM = { userId: "u1", userName: "Tim" };
+const ANNA = { userId: "u2", userName: "Anna" };
+
 function mountTab() {
   return mount(SettingsAboutTab, {
     global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
@@ -22,19 +25,20 @@ function mountTab() {
 function inContainer(): ReturnType<typeof useAuthStore> {
   const auth = useAuthStore();
   auth.mode = "session";
-  auth.userName = "Tim";
+  auth.userId = TIM.userId;
+  auth.userName = TIM.userName;
   return auth;
 }
 
 vi.mock("@/services/authTabs", async (original) => ({
   ...(await original<typeof authTabs>()),
-  askTabsForUnsavedWork: vi.fn<() => Promise<boolean>>(),
+  askTabsForUnsavedWork: vi.fn<typeof authTabs.askTabsForUnsavedWork>(),
 }));
 
 describe("Settings → Über: logging out in HomeAce's own container", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
-    vi.mocked(authTabs.askTabsForUnsavedWork).mockResolvedValue(false);
+    vi.mocked(authTabs.askTabsForUnsavedWork).mockResolvedValue([]);
   });
 
   it("shows nothing of it in the app inside HA", () => {
@@ -64,7 +68,7 @@ describe("Settings → Über: logging out in HomeAce's own container", () => {
   it("asks when another tab has unsaved work; „Abbrechen“ keeps everybody logged in", async () => {
     const auth = inContainer();
     const logout = vi.spyOn(auth, "logout").mockResolvedValue();
-    vi.mocked(authTabs.askTabsForUnsavedWork).mockResolvedValue(true);
+    vi.mocked(authTabs.askTabsForUnsavedWork).mockResolvedValue([TIM]);
     const tab = mountTab();
 
     await tab.get("[data-login-account] button").trigger("click");
@@ -82,7 +86,7 @@ describe("Settings → Über: logging out in HomeAce's own container", () => {
   it("names both places when this tab and another one have unsaved work", async () => {
     inContainer();
     useDraftsStore().helpers = { "input_number.level": {} as never };
-    vi.mocked(authTabs.askTabsForUnsavedWork).mockResolvedValue(true);
+    vi.mocked(authTabs.askTabsForUnsavedWork).mockResolvedValue([TIM]);
     const tab = mountTab();
 
     await tab.get("[data-login-account] button").trigger("click");
@@ -90,6 +94,25 @@ describe("Settings → Über: logging out in HomeAce's own container", () => {
 
     expect(tab.text()).toContain(de.login.logoutText);
     expect(tab.text()).toContain(de.login.logoutOtherTabText);
+  });
+
+  it.each([
+    { owners: [ANNA], names: "Anna" },
+    { owners: [ANNA, TIM, ANNA], names: "Anna und Tim" },
+    // Only text, never markup
+    { owners: [{ userId: "u3", userName: "<b>Eve</b>" }], names: "<b>Eve</b>" },
+  ])("names whose work it is when a tab still holds another user's: $names", async (work) => {
+    inContainer();
+    vi.mocked(authTabs.askTabsForUnsavedWork).mockResolvedValue(work.owners);
+    const tab = mountTab();
+
+    await tab.get("[data-login-account] button").trigger("click");
+    await flushPromises();
+
+    expect(tab.text()).toContain(
+      `In einem anderen Tab sind noch nicht gespeicherte Änderungen von ${work.names}, sie gehen dabei verloren.`,
+    );
+    expect(tab.text()).not.toContain(de.login.logoutOtherTabText);
   });
 
   it("asks the app's question about unsaved work first", async () => {

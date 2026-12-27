@@ -1,8 +1,9 @@
 import { useEventListener } from "@vueuse/core";
-import { reactive, ref } from "vue";
+import { onScopeDispose, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { previewScene, restoreScene, restoreSceneOnLeave } from "@/services/scenesService";
+import { provideSceneTrial } from "@/services/sceneTrial";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import type { SceneEntities } from "@/stores/draftsStore";
 import { useToastStore } from "@/stores/toastStore";
@@ -31,13 +32,28 @@ export function useScenePreview({ sceneId, entities, nameOf, fail }: ScenePrevie
   const isPreviewing = ref(false);
   /** Devices shown on their own with "Ausprobieren". */
   const trying = reactive(new Set<string>());
+  /** Live edits that wait, and previews on their way to HA. */
   const pending = new Map<string, ReturnType<typeof setTimeout>>();
+  const underWay = new Set<Promise<void>>();
 
   const isShown = (deviceId: string): boolean => isPreviewing.value || trying.has(deviceId);
   const isShowingAny = (): boolean => isPreviewing.value || trying.size > 0;
   const valueOf = (deviceId: string): SceneEntities => ({
     [deviceId]: entities()[deviceId] ?? {},
   });
+
+  function show(shown: SceneEntities): Promise<void> {
+    const request = previewScene({ entityId: sceneId(), entities: shown });
+    underWay.add(request);
+    void request.catch(() => undefined).finally(() => underWay.delete(request));
+
+    return request;
+  }
+
+  function forgetPending(): void {
+    pending.forEach((timer) => clearTimeout(timer));
+    pending.clear();
+  }
 
   /** An edit of a device that is shown right now goes to HA after a short wait. */
   function showLive(deviceId: string): void {
@@ -48,7 +64,7 @@ export function useScenePreview({ sceneId, entities, nameOf, fail }: ScenePrevie
       deviceId,
       setTimeout(() => {
         pending.delete(deviceId);
-        previewScene({ entityId: sceneId(), entities: valueOf(deviceId) }).catch(fail);
+        show(valueOf(deviceId)).catch(fail);
       }, PREVIEW_DELAY_MS),
     );
   }
@@ -66,7 +82,7 @@ export function useScenePreview({ sceneId, entities, nameOf, fail }: ScenePrevie
         toasts.show({ text: t("scene.toast.restored") });
       } else {
         const shown = entities();
-        await previewScene({ entityId: sceneId(), entities: shown });
+        await show(shown);
         isPreviewing.value = true;
         trying.clear();
         toasts.show({ text: t("scene.toast.previewOn", Object.keys(shown).length) });
@@ -89,7 +105,7 @@ export function useScenePreview({ sceneId, entities, nameOf, fail }: ScenePrevie
         trying.delete(deviceId);
         toasts.show({ text: t("scene.toast.triedBack", { name }) });
       } else {
-        await previewScene({ entityId: sceneId(), entities: valueOf(deviceId) });
+        await show(valueOf(deviceId));
         trying.add(deviceId);
         toasts.show({ text: t("scene.toast.tried", { name }) });
       }
@@ -108,11 +124,12 @@ export function useScenePreview({ sceneId, entities, nameOf, fail }: ScenePrevie
 
   /** The values changed as a whole (discarded, undone): a running preview shows them. */
   function showAgain(): void {
-    if (isPreviewing.value) previewScene({ entityId: sceneId(), entities: entities() }).catch(fail);
+    if (isPreviewing.value) show(entities()).catch(fail);
   }
 
   /** Leaving the scene: the devices go back to how they were. */
   function leave(leftSceneId: string): void {
+    forgetPending();
     if (!isShowingAny()) return;
 
     isPreviewing.value = false;
@@ -121,6 +138,27 @@ export function useScenePreview({ sceneId, entities, nameOf, fail }: ScenePrevie
       .then(() => toasts.show({ text: t("scene.toast.restored") }))
       .catch(fail);
   }
+
+  /**
+   * The login ends while the devices are shown (HomeAce's own container): they go back first. A
+   * preview still on its way would land after that, so it is waited for.
+   */
+  async function putBack(key: string | null): Promise<void> {
+    forgetPending();
+    await Promise.allSettled(underWay);
+
+    try {
+      await restoreScene({ entityId: sceneId(), key });
+      isPreviewing.value = false;
+      trying.clear();
+      toasts.show({ text: t("scene.toast.restored") });
+    } catch (error) {
+      fail(error);
+    }
+  }
+  onScopeDispose(
+    provideSceneTrial({ isRunning: () => isShowingAny() || underWay.size > 0, putBack }),
+  );
 
   // A normal request would be cancelled when the page closes; sendBeacon still gets through.
   useEventListener(window, "pagehide", () => {

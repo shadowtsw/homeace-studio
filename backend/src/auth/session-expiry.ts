@@ -1,8 +1,7 @@
+import { AUTH_TIMING } from "./auth.constants";
 import type { AuthClock } from "./auth.service";
 import type { SessionStore } from "./session-store";
-
-/** A timer that fires a little early finds nothing over yet and waits again, never in a busy loop. */
-const MIN_WAIT_MS = 1_000;
+import { timerWaitMs } from "./timer-wait";
 
 /**
  * Ends sessions at their fixed end even when nobody asks any more (owner 27.12.2026): the store
@@ -29,7 +28,7 @@ export class SessionExpiry {
         this.sessions.dropOver(this.clock.now());
         this.schedule();
       },
-      Math.max(endsInMs, MIN_WAIT_MS),
+      timerWaitMs({ dueInMs: endsInMs, atMostMs: AUTH_TIMING.sessionMs }),
     );
     this.timer.unref();
   }

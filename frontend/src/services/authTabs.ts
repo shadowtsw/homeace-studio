@@ -1,6 +1,9 @@
 import { ownName } from "@/utils/auth/ownFolder";
 
-import { isSessionKey } from "./sessionKey";
+import { isSceneTrialRunning, PUT_BACK_MS, putSceneTrialBack } from "./sceneTrial";
+import type { SessionUser } from "./session";
+import { newestKey, onNewStoredKey } from "./sessionKey";
+import { readTabMessage, TAB_MESSAGE, type TabMessage } from "./tabMessages";
 
 /**
  * What the tabs of one browser tell each other about the login in HomeAce's own container
@@ -10,37 +13,29 @@ import { isSessionKey } from "./sessionKey";
 const AUTH_CHANNEL = "homeace.auth";
 
 /** A tab answers within a few milliseconds; one that sleeps (frozen by the browser) never does. */
-export const UNSAVED_ANSWER_MS = 500;
-const MAX_ID_LENGTH = 64;
-
-const TAB_MESSAGE = {
-  loggedIn: "loggedIn",
-  loggedOut: "loggedOut",
-  askUnsaved: "askUnsaved",
-  hasUnsaved: "hasUnsaved",
-} as const;
-
-type TabMessage =
-  /** `key` only when the browser's storage took none; else it is read there. */
-  | { type: typeof TAB_MESSAGE.loggedIn; key: string | null }
-  | { type: typeof TAB_MESSAGE.loggedOut }
-  /** "Is anything not saved yet?"; only a tab with such work answers, with the question's ID. */
-  | { type: typeof TAB_MESSAGE.askUnsaved; id: string }
-  | { type: typeof TAB_MESSAGE.hasUnsaved; id: string };
+export const TAB_ANSWER_MS = 500;
 
 export type TabListeners = {
   /** Another tab or the login window logged in; its key when the storage does not hold it. */
   onLoggedIn: (key: string | null) => void;
   onLoggedOut: () => void;
+  /** Whose page this tab is, for what it says about its work. */
+  user: () => SessionUser;
 };
 
 let channel: BroadcastChannel | null = null;
+let stopStorage: (() => void) | null = null;
 let unsavedCheck: (() => boolean) | null = null;
-/** The own question that waits for an answer. */
-let question: { id: string; onYes: () => void } | null = null;
+/** The own questions that wait for answers, by their ID. */
+const questions = new Map<string, (answer: TabMessage) => void>();
 
-/** Starts listening, once; without BroadcastChannel (very old browsers) every tab is on its own. */
+/**
+ * Starts listening, once. A login counts from the channel and from the storage, whichever comes
+ * first: the second finds the key already taken. Without BroadcastChannel (very old browsers) a tab
+ * hears only new logins.
+ */
 export function listenToTabs(listeners: TabListeners): void {
+  stopStorage ??= onNewStoredKey(() => listeners.onLoggedIn(null));
   if (channel || typeof BroadcastChannel === "undefined") return;
 
   channel = new BroadcastChannel(ownName(AUTH_CHANNEL));
@@ -59,17 +54,32 @@ function hear({ message, listeners }: { message: TabMessage; listeners: TabListe
       listeners.onLoggedOut();
       break;
     case TAB_MESSAGE.askUnsaved:
-      if (hasUnsavedWorkHere()) send({ type: TAB_MESSAGE.hasUnsaved, id: message.id });
+      if (hasUnsavedWorkHere()) {
+        send({ type: TAB_MESSAGE.hasUnsaved, id: message.id, user: listeners.user() });
+      }
       break;
-    case TAB_MESSAGE.hasUnsaved:
-      if (question?.id === message.id) question.onYes();
+    case TAB_MESSAGE.putBack:
+      void putBackFor(message.id);
       break;
+    default:
+      questions.get(message.id)?.(message);
   }
+}
+
+/** Another tab logs out: the devices of a scene trial here go back first. */
+async function putBackFor(id: string): Promise<void> {
+  if (!isSceneTrialRunning()) return;
+
+  send({ type: TAB_MESSAGE.puttingBack, id });
+  await putSceneTrialBack(newestKey());
+  send({ type: TAB_MESSAGE.putBackDone, id });
 }
 
 export function stopListeningToTabs(): void {
   channel?.close();
   channel = null;
+  stopStorage?.();
+  stopStorage = null;
 }
 
 export function tellLoggedIn(key: string | null): void {
@@ -99,40 +109,73 @@ export function hasUnsavedWorkHere(): boolean {
 }
 
 /**
- * Asks the other tabs whether one of them has unsaved work: true with the first yes, false when none
- * came within {@link UNSAVED_ANSWER_MS}.
+ * Asks the other tabs for unsaved work: whose it is, one per tab that has some. Every tab gets
+ * {@link TAB_ANSWER_MS} to answer, so nobody's work is left out.
  */
-export function askTabsForUnsavedWork(): Promise<boolean> {
-  if (!channel) return Promise.resolve(false);
+export function askTabsForUnsavedWork(): Promise<SessionUser[]> {
+  if (!channel) return Promise.resolve([]);
 
   return new Promise((resolve) => {
-    // Only tells questions apart; crypto.randomUUID is missing over plain http
-    const id = Math.random().toString(36).slice(2);
-    const finish = (isYes: boolean): void => {
-      clearTimeout(timer);
-      if (question?.id === id) question = null;
-      resolve(isYes);
-    };
-    const timer = setTimeout(() => finish(false), UNSAVED_ANSWER_MS);
-    question = { id, onYes: () => finish(true) };
-    send({ type: TAB_MESSAGE.askUnsaved, id });
+    const owners: SessionUser[] = [];
+    const id = ask({
+      type: TAB_MESSAGE.askUnsaved,
+      onAnswer: (answer) => {
+        if (answer.type === TAB_MESSAGE.hasUnsaved) owners.push(answer.user);
+      },
+    });
+    setTimeout(() => {
+      questions.delete(id);
+      resolve(owners);
+    }, TAB_ANSWER_MS);
   });
+}
+
+/**
+ * Has the other tabs put back what a scene trial switched there, and waits for those that say they
+ * do; for a tab or an HA that does not answer no longer than {@link PUT_BACK_MS}.
+ */
+export function askTabsToPutBack(): Promise<void> {
+  if (!channel) return Promise.resolve();
+
+  return new Promise((resolve) => {
+    let running = 0;
+    let hasEveryoneSpoken = false;
+    const finish = (): void => {
+      clearTimeout(answerTimer);
+      clearTimeout(endTimer);
+      questions.delete(id);
+      resolve();
+    };
+    const answerTimer = setTimeout(() => {
+      hasEveryoneSpoken = true;
+      if (running === 0) finish();
+    }, TAB_ANSWER_MS);
+    const endTimer = setTimeout(finish, PUT_BACK_MS);
+    const id = ask({
+      type: TAB_MESSAGE.putBack,
+      onAnswer: (answer) => {
+        running += answer.type === TAB_MESSAGE.puttingBack ? 1 : -1;
+        if (hasEveryoneSpoken && running === 0) finish();
+      },
+    });
+  });
+}
+
+/** @returns The question's ID; it only tells questions apart (crypto.randomUUID needs https). */
+function ask({
+  type,
+  onAnswer,
+}: {
+  type: typeof TAB_MESSAGE.askUnsaved | typeof TAB_MESSAGE.putBack;
+  onAnswer: (answer: TabMessage) => void;
+}): string {
+  const id = Math.random().toString(36).slice(2);
+  questions.set(id, onAnswer);
+  send({ type, id });
+
+  return id;
 }
 
 function send(message: TabMessage): void {
   channel?.postMessage(message);
-}
-
-/** Builds a fresh message with only the known fields; anything else is none. */
-export function readTabMessage(value: unknown): TabMessage | null {
-  if (typeof value !== "object" || value === null) return null;
-
-  const { type, key, id } = value as Record<string, unknown>;
-  if (type === TAB_MESSAGE.loggedOut) return { type };
-  if (type === TAB_MESSAGE.loggedIn) return { type, key: isSessionKey(key) ? key : null };
-  if (type === TAB_MESSAGE.askUnsaved || type === TAB_MESSAGE.hasUnsaved) {
-    return typeof id === "string" && id.length <= MAX_ID_LENGTH ? { type, id } : null;
-  }
-
-  return null;
 }

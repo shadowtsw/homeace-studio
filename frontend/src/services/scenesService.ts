@@ -68,11 +68,17 @@ export async function previewScene({ entityId, entities }: PreviewSceneOptions):
 export type RestoreSceneOptions = {
   entityId: string;
   entityIds?: string[];
+  /** The login to ask with when it is not this page's own (a login that ends or changed). */
+  key?: string | null;
 };
 
 /** Brings the given devices (or all previewed ones) back to how they were. */
-export async function restoreScene({ entityId, entityIds }: RestoreSceneOptions): Promise<void> {
-  await apiPost<null>({ path: `${scenePath(entityId)}/restore`, body: { entityIds } });
+export async function restoreScene({
+  entityId,
+  entityIds,
+  key,
+}: RestoreSceneOptions): Promise<void> {
+  await apiPost<null>({ path: `${scenePath(entityId)}/restore`, body: { entityIds }, key });
 }
 
 /**

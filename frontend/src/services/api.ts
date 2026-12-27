@@ -121,7 +121,8 @@ export async function apiFetch<T>({ path, options }: ApiFetchOptions): Promise<T
 
 /**
  * In HomeAce's own container every request carries the key half of the login session
- * (services/sessionKey.ts), unless the caller names one (logging out); everywhere else the options
+ * (services/sessionKey.ts), unless the caller names one (logging out,
+ * a scene trial put back after another login); everywhere else the options
  * stay exactly as the caller gave them.
  */
 function withSessionKey(options: RequestInit | undefined): RequestInit | undefined {
@@ -150,15 +151,20 @@ export type ApiSendOptions = {
   method: BodyMethod;
   path: string;
   body: unknown;
+  /** Another login's key than this page's own (services/sessionKey.ts). */
+  key?: string | null;
 };
 
 /** Sends a JSON body with POST, PATCH or PUT. */
-export function apiSend<T>({ method, path, body }: ApiSendOptions): Promise<T> {
+export function apiSend<T>({ method, path, body, key }: ApiSendOptions): Promise<T> {
   return apiFetch<T>({
     path,
     options: {
       method,
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(key ? { [SESSION_KEY_HEADER]: key } : {}),
+      },
       body: JSON.stringify(body),
     },
   });
@@ -167,11 +173,12 @@ export function apiSend<T>({ method, path, body }: ApiSendOptions): Promise<T> {
 export type ApiPostOptions = {
   path: string;
   body?: unknown;
+  key?: string | null;
 };
 
 /** Sends a JSON body with POST. */
-export function apiPost<T>({ path, body = {} }: ApiPostOptions): Promise<T> {
-  return apiSend<T>({ method: "POST", path, body });
+export function apiPost<T>({ path, body = {}, key }: ApiPostOptions): Promise<T> {
+  return apiSend<T>({ method: "POST", path, body, key });
 }
 
 /** A proxy error page or an empty body is no envelope; treat it as "no usable answer". */

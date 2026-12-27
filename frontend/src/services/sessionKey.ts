@@ -52,6 +52,14 @@ export function readStoredKey(): string | null {
 }
 
 /**
+ * The key of the login this browser has now: another tab may have logged in anew a moment ago while
+ * this page still works with an older key.
+ */
+export function newestKey(): string | null {
+  return readStoredKey() ?? sessionKey;
+}
+
+/**
  * Keeps the key of a new login for every tab of this browser.
  *
  * @returns false when the browser keeps nothing (storage blocked or full): the login then lasts as
@@ -77,6 +85,19 @@ export function removeStoredKey(): void {
   } catch {
     // Storage off: nothing was kept
   }
+}
+
+/**
+ * Another tab kept the key of a new login. The browser says so once this tab can read it, while the
+ * tabs' channel (`authTabs.ts`) may be a moment faster than the storage.
+ */
+export function onNewStoredKey(listener: () => void): () => void {
+  const hear = ({ key, newValue }: StorageEvent): void => {
+    if (key === storageKey() && isSessionKey(newValue)) listener();
+  };
+  window.addEventListener("storage", hear);
+
+  return () => window.removeEventListener("storage", hear);
 }
 
 function storageKey(): string {

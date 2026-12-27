@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref, watch } from "vue";
 
+import { useUnsavedForm } from "@/composables/forms/useUnsavedForm";
 import { SETTINGS_SUB_PAGE } from "@/constants/settings";
 import { cleanText } from "@/core/themes/checkTheme";
 import { isHexColor } from "@/core/themes/color";
@@ -8,11 +9,8 @@ import { deriveDarkColors } from "@/core/themes/deriveDark";
 import {
   COLOR_MODE,
   MAX_THEME_NAME_LENGTH,
-  STANDARD_COLORS,
-  THEME_COLOR_KEYS,
   type CheckedTheme,
   type ColorMode,
-  type FineTokens,
   type ThemeColorKey,
   type ThemeColors,
   type ThemeTokens,
@@ -20,76 +18,16 @@ import {
 import { useOwnThemesStore } from "@/stores/ownThemesStore";
 import { useSettingsWindowStore } from "@/stores/settingsWindowStore";
 import { useThemeStore } from "@/stores/themeStore";
-import { STANDARD_THEME_ID, themeTokens, type ThemeDefinition } from "@/utils/themes/builtInThemes";
+import { themeTokens, type ThemeDefinition } from "@/utils/themes/builtInThemes";
 import { STANDARD_TOKENS } from "@/utils/themes/standardTokens";
 import { contrastChecks, withSuggestion, type ContrastCheck } from "@/utils/themes/contrastChecks";
 import { floorFindings, type ThemeReportLine } from "@/utils/themes/floorReport";
-
-/** What the editor works on until "Speichern" or "Verwerfen". */
-export type EditorDraft = {
-  /** The own theme being changed; null for a new one (made from scratch or as a copy). */
-  ownId: string | null;
-  /** A new theme: the ready-made one it starts from; null when an own theme is changed. */
-  startId: string | null;
-  name: string;
-  author: string | null;
-  /** null: the theme is dark only (a copy of Mitternacht). */
-  light: ThemeColors | null;
-  /** The hand-made dark version; not used while it is derived. */
-  dark: ThemeColors;
-  /** "Dunkel automatisch ableiten". */
-  isDarkDerived: boolean;
-  isStrong: boolean;
-  /** Fine-tuned values of an imported theme stay as they are (no UI yet). */
-  fineTokens: FineTokens;
-};
-
-/** How a draft starts: a new theme from a ready-made one, or an own theme to change. */
-export type EditorStart =
-  { kind: "new"; theme: ThemeDefinition; name: string } | { kind: "edit"; theme: ThemeDefinition };
+import { draftFrom, type EditorDraft, type EditorStart } from "@/utils/themes/themeDraft";
 
 export type SavedTheme = { name: string; findings: ThemeReportLine[] };
 
 /** The draft is no stored theme yet; its previews use this id. */
 const DRAFT_ID = "draft";
-
-function sameColors(colors: ThemeColors, other: ThemeColors): boolean {
-  return THEME_COLOR_KEYS.every((key) => colors[key] === other[key]);
-}
-
-/** Own colours for the draft, so editing never changes the theme it started from. */
-function copyOf(colors: ThemeColors | null): ThemeColors | null {
-  if (!colors) return null;
-
-  return { ...colors };
-}
-
-/**
- * The draft from a theme. A new theme from Standard derives its dark version (like the dummy); a
- * copy of another ready-made theme keeps its hand-made one. An own theme derives it when its dark
- * version is exactly the derived one, so no extra field is needed in the file.
- */
-function draftFrom(start: EditorStart): EditorDraft {
-  const { theme } = start;
-  const light = theme.light;
-  const dark = theme.dark ?? deriveDarkColors(light ?? STANDARD_COLORS.light);
-  const isFromStandard = start.kind === "new" && theme.id === STANDARD_THEME_ID;
-  const isExactlyDerived = light !== null && sameColors(dark, deriveDarkColors(light));
-  const isEdit = start.kind === "edit";
-  const name = start.kind === "edit" ? (theme.ownName ?? "") : start.name;
-
-  return {
-    ownId: isEdit ? theme.id : null,
-    startId: isEdit ? null : theme.id,
-    name,
-    author: theme.author ?? null,
-    light: copyOf(light),
-    dark: { ...dark },
-    isDarkDerived: light !== null && (isFromStandard || isExactlyDerived),
-    isStrong: theme.isStrong,
-    fineTokens: { light: theme.fineTokens?.light ?? {}, dark: theme.fineTokens?.dark ?? {} },
-  };
-}
 
 /**
  * The theme editor: four base colours and the three flow colours per version, the rest derived. The
@@ -156,6 +94,7 @@ export const useThemeEditorStore = defineStore("themeEditor", () => {
   const isDirty = computed(
     () => Boolean(draft.value) && JSON.stringify(draft.value) !== startedAs.value,
   );
+  useUnsavedForm(isDirty);
 
   // Starting, resuming, leaving
   async function open(start: EditorStart): Promise<void> {

@@ -86,6 +86,8 @@ export default {
     logoutText: "HomeAce meldet dich ab. Was du noch nicht gespeichert hast, geht dabei verloren.",
     logoutOtherTabText:
       "HomeAce meldet dich in allen Tabs ab. In einem anderen Tab hast du noch nicht gespeicherte Änderungen, sie gehen dabei verloren.",
+    logoutOtherUserText:
+      "HomeAce meldet dich in allen Tabs ab. In einem anderen Tab sind noch nicht gespeicherte Änderungen von {name}, sie gehen dabei verloren.",
     logoutConfirm: "Trotzdem abmelden",
     logoutFailed: "Abmelden hat nicht geklappt. Versuche es noch einmal.",
   },

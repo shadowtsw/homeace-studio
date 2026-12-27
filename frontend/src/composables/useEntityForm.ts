@@ -1,5 +1,6 @@
 import { computed, ref, watch, type Ref } from "vue";
 
+import { useUnsavedForm } from "@/composables/forms/useUnsavedForm";
 import type { EntityChanges, EntityProperties } from "@/types/entity";
 import { isFormEdited, type EntryFormValues } from "@/utils/entries/entryForm";
 import { canOwnArea, entityFormChanges, entityFormValuesOf } from "@/utils/entities/entityForm";
@@ -48,6 +49,7 @@ export function useEntityForm({ properties, onSave }: UseEntityFormOptions) {
   }
 
   const isEdited = computed(() => isFormEdited({ form: formValues(), base: base.value }));
+  useUnsavedForm(isEdited);
   /** How many labels the entity has in HA as the form knows it: up to that many stay allowed. */
   const labelCountInHa = computed(() => new Set(base.value.labelIds).size);
   /** With this name it may have an area of its own (see `canOwnArea`). */

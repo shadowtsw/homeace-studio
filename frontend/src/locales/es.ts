@@ -88,6 +88,8 @@ const es: MessageSchema = {
     logoutText: "HomeAce cierra tu sesión. Lo que aún no hayas guardado se perderá.",
     logoutOtherTabText:
       "HomeAce cierra tu sesión en todas las pestañas. En otra pestaña tienes cambios que aún no has guardado, se perderán.",
+    logoutOtherUserText:
+      "HomeAce cierra tu sesión en todas las pestañas. En otra pestaña hay cambios de {name} que aún no se han guardado, se perderán.",
     logoutConfirm: "Cerrar sesión de todos modos",
     logoutFailed: "No se pudo cerrar la sesión. Inténtalo de nuevo.",
   },

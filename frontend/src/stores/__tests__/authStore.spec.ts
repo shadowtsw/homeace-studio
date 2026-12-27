@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PREFERENCES } from "@/constants/preferences";
 import { apiFetch } from "@/services/api";
-import { provideUnsavedCheck, stopListeningToTabs } from "@/services/authTabs";
+import { provideUnsavedCheck, stopListeningToTabs, tellLoggedIn } from "@/services/authTabs";
 import { reportAnswer, watchAuth } from "@/services/authWatch";
+import { provideSceneTrial } from "@/services/sceneTrial";
+import { restoreScene } from "@/services/scenesService";
 import { LOGIN_URL } from "@/services/session";
 import {
   currentSessionKey,
@@ -58,15 +60,26 @@ async function heardByOtherTabs(run: () => Promise<unknown>): Promise<unknown[]>
   const heard: unknown[] = [];
   otherTab.onmessage = (event: MessageEvent<unknown>) => heard.push(event.data);
   await run();
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  // Sent last, so once it is heard everything before it was too
+  const last = "l".repeat(43);
+  tellLoggedIn(last);
+  await vi.waitFor(() => expect(heard.at(-1)).toEqual({ type: "loggedIn", key: last }));
   otherTab.close();
-  return heard;
+  return heard.slice(0, -1);
 }
 
 function sayFromOtherTab(message: unknown): void {
   const otherTab = new BroadcastChannel("homeace.auth");
   otherTab.postMessage(message);
   otherTab.close();
+}
+
+/** The scene editor shows "scene.abend" on the devices. */
+function haveSceneTrial(): () => void {
+  return provideSceneTrial({
+    isRunning: () => true,
+    putBack: (key) => restoreScene({ entityId: "scene.abend", key }),
+  });
 }
 
 function stubFetch(...responses: Response[]): ReturnType<typeof vi.fn<typeof globalThis.fetch>> {
@@ -372,6 +385,61 @@ describe("authStore when another tab logs in", () => {
     expect(auth.sessionState).toBe("otherUser");
   });
 
+  it("says that the work here is the first user's when another tab asks before logging out", async () => {
+    haveUnsavedWork();
+    const auth = await working();
+    newKeyFromOtherTab(annaLoggedIn());
+    await vi.waitFor(() => expect(auth.sessionState).toBe("otherUser"));
+
+    const otherTab = new BroadcastChannel("homeace.auth");
+    const heard: unknown[] = [];
+    otherTab.onmessage = (event: MessageEvent<unknown>) => heard.push(event.data);
+    otherTab.postMessage({ type: "askUnsaved", id: "q" });
+    await vi.waitFor(() => expect(heard).toHaveLength(1));
+    otherTab.close();
+
+    expect(heard).toEqual([
+      { type: "hasUnsaved", id: "q", user: { userId: "u1", userName: "Tim" } },
+    ]);
+  });
+
+  it.each([
+    { hasWork: false, outcome: "shows the fresh page" },
+    { hasWork: true, outcome: "stays with the unsaved work" },
+  ])(
+    "puts a scene trial back with the new login, nothing else, and $outcome",
+    async ({ hasWork }) => {
+      if (hasWork) haveUnsavedWork();
+      const auth = await working();
+      const endTrial = haveSceneTrial();
+
+      const fetch = newKeyFromOtherTab(annaLoggedIn(), answer(200, "OK"));
+      await vi.waitFor(() =>
+        expect(auth.isLeaving || auth.sessionState === "otherUser").toBe(true),
+      );
+      endTrial();
+
+      expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+        "api/auth/session",
+        "api/scenes/scene.abend/restore",
+      ]);
+      const sent = new Headers(fetch.mock.calls[1]?.[1]?.headers);
+      expect(sent.get("x-homeace-session")).toBe(NEW_KEY);
+      expect(currentSessionKey()).toBe(hasWork ? KEY : null);
+    },
+  );
+
+  it("keeps a scene trial running when the same user logs in anew", async () => {
+    const auth = await working();
+    const endTrial = haveSceneTrial();
+
+    const fetch = newKeyFromOtherTab(loggedIn());
+    await vi.waitFor(() => expect(auth.renewals).toBe(1));
+    endTrial();
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("goes on when the first user logs in again", async () => {
     haveUnsavedWork();
     const auth = await working();
@@ -408,6 +476,39 @@ describe("authStore when another tab logs in", () => {
 
     await vi.waitFor(() => expect(auth.sessionState).toBe("ok"));
     expect(currentSessionKey()).toBe(NEW_KEY);
+  });
+
+  /** The browser's own word that another tab changed the storage. */
+  const storageChanged = (newValue: string | null): boolean =>
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: PREFERENCES.sessionKey.storageKey, newValue }),
+    );
+
+  it("takes the new key from the storage event alone: the message may come before it (Session 269 F6)", async () => {
+    const auth = await working();
+    const fetch = stubFetch(loggedIn());
+
+    storeKey(NEW_KEY);
+    storageChanged(NEW_KEY);
+
+    await vi.waitFor(() => expect(auth.renewals).toBe(1));
+    expect(currentSessionKey()).toBe(NEW_KEY);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks once when message and storage event both come, and ignores a removed key", async () => {
+    const auth = await working();
+    storageChanged(null);
+    storeKey(NEW_KEY);
+    const fetch = stubFetch(loggedIn());
+
+    sayFromOtherTab({ type: "loggedIn", key: null });
+    storageChanged(NEW_KEY);
+    await vi.waitFor(() => expect(auth.renewals).toBe(1));
+    storageChanged(NEW_KEY);
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(auth.renewals).toBe(1);
   });
 
   it("ignores a late refusal of the key it no longer uses", async () => {
@@ -547,7 +648,35 @@ describe("authStore.logout", () => {
     const auth = await working();
     stubFetch(answer(200, "OK"));
 
-    expect(await heardByOtherTabs(() => auth.logout())).toEqual([{ type: "loggedOut" }]);
+    expect(await heardByOtherTabs(() => auth.logout())).toEqual([
+      { type: "putBack", id: expect.any(String) },
+      { type: "loggedOut" },
+    ]);
+  });
+
+  it("puts a scene trial back while the login still counts, then ends it", async () => {
+    const auth = await working();
+    const takeBack = haveSceneTrial();
+    const fetch = stubFetch(answer(200, "OK"), answer(200, "OK"));
+
+    await auth.logout();
+    takeBack();
+
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      "api/scenes/scene.abend/restore",
+      "api/auth/logout",
+    ]);
+  });
+
+  it("logs out all the same when the devices could not be put back", async () => {
+    const auth = await working();
+    const takeBack = haveSceneTrial();
+    stubFetch(answer(502, "HA_UNREACHABLE"), answer(200, "OK"));
+
+    await auth.logout();
+    takeBack();
+
+    expect(pageAddress.replacePage).toHaveBeenCalledWith("http://localhost:3000/?login=logged-out");
   });
 
   it("another tab logged out: this one forgets the key and shows a fresh login page too", async () => {

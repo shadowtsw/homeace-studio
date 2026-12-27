@@ -1,5 +1,6 @@
 import { computed, ref, watch, type Ref } from "vue";
 
+import { useUnsavedForm } from "@/composables/forms/useUnsavedForm";
 import { useAreasStore } from "@/stores/areasStore";
 import { cleanFolderPath } from "@/utils/categories/categoryPath";
 
@@ -82,6 +83,7 @@ export function usePlaceForm({ id, values, onSave }: UsePlaceFormOptions) {
   });
 
   const isEdited = computed(() => Object.keys(changes.value).length > 0);
+  useUnsavedForm(isEdited);
 
   async function save(): Promise<void> {
     if (isSaving.value || !isEdited.value) return;

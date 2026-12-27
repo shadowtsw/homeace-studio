@@ -160,7 +160,8 @@ the action bar (phone preview · Abbrechen · Speichern) fixed at the bottom.
   when something changed ("Änderungen verwerfen?" · "Weiter bearbeiten"). Closing the settings window
   (✕, Escape, a click beside it, a tool or "Was ist neu") asks the same while the draft has changes,
   also from another tab; "Weiter bearbeiten" shows the editor again (`closeWindow` in
-  `SettingsWindow.vue`, review B2-03). An unchanged draft is dropped without a question. Fine-tuned values of an imported theme
+  `SettingsWindow.vue`, review B2-03). An unchanged draft is dropped without a question. A changed one
+  counts as unsaved work (`useUnsavedForm`): closing the page and logging out ask first. Fine-tuned values of an imported theme
   stay as they are (no UI yet).
 
 ## "Wie mein HA"
@@ -203,7 +204,7 @@ A ready-made card after Kontrast: HomeAce in the colours HA shows right now (`ut
 | Gate (Web Worker, size, time limit), what the floor will do | `frontend/src/utils/themes/themeGate.ts`, `themeCheck.worker.ts`, `floorReport.ts` |
 | Chosen theme, brightness, applying, escape hatch | `frontend/src/stores/themeStore.ts` |
 | "Wie mein HA": reading HA's colours, colour parser | `frontend/src/utils/themes/haTheme.ts` |
-| Own themes, import steps, copy page text, editor draft | `frontend/src/stores/ownThemesStore.ts`, `themeImportStore.ts`, `themeEditorStore.ts` |
+| Own themes, import steps, copy page text, editor draft | `frontend/src/stores/ownThemesStore.ts`, `themeImportStore.ts`, `themeEditorStore.ts`, how a draft starts `utils/themes/themeDraft.ts` |
 | Contrast warnings and suggestions of the editor | `frontend/src/utils/themes/contrastChecks.ts` |
 | Page "Aussehen", cards, actions, import, copy and editor pages, previews, report | `frontend/src/components/settings/SettingsAppearanceTab.vue`, `components/settings/appearance/` |
 | Names, notes, report and editor texts | `settings.appearance.*` in `frontend/src/locales/*.ts`, `composables/texts/useThemeTexts.ts` |

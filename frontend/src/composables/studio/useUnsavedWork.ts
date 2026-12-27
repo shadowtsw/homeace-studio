@@ -1,5 +1,6 @@
 import { computed, type ComputedRef } from "vue";
 
+import { hasUnsavedForm } from "@/composables/forms/useUnsavedForm";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useEditorStore } from "@/stores/editorStore";
@@ -7,8 +8,9 @@ import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 
 /**
- * Whether anything in this tab is not saved yet: flows, helper settings, scenes, groups, and
- * blueprint work. The browser asks before such work is lost on leaving the page, and so does
+ * Whether anything in this tab is not saved yet: flows, helper settings, scenes, groups,
+ * blueprint work, and what counts itself (`useUnsavedForm`): a changed theme draft and the open forms
+ * under "Eigenschaften". The browser asks before such work is lost on leaving the page, and so does
  * logging out in HomeAce's own container.
  */
 export function useUnsavedWork(): {
@@ -42,6 +44,8 @@ export function useUnsavedWork(): {
 
   return {
     unsavedIds,
-    hasUnsavedWork: computed(() => unsavedIds.value.size > 0 || hasBlueprintWork.value),
+    hasUnsavedWork: computed(
+      () => unsavedIds.value.size > 0 || hasBlueprintWork.value || hasUnsavedForm.value,
+    ),
   };
 }

@@ -2,7 +2,10 @@
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it } from "vitest";
-import { computed, defineComponent } from "vue";
+import { computed, defineComponent, nextTick, ref } from "vue";
+
+import { useEntryForm } from "@/composables/useEntryForm";
+import { usePlaceForm } from "@/composables/usePlaceForm";
 
 import { useBlueprintFillStore, type BlueprintFill } from "@/stores/blueprintFillStore";
 import { useOwnBlueprintStore, type FreshDraft, type OwnDraft } from "@/stores/ownBlueprintStore";
@@ -124,5 +127,39 @@ describe("useStudioWindowEvents: the browser asks before unsaved work goes (R36-
       values: {},
     } as unknown as BlueprintFill;
     expect(leaving()).toBe(true);
+  });
+
+  it("something typed in an open form under „Eigenschaften“: it asks until reset or closed", async () => {
+    let identity!: ReturnType<typeof useEntryForm>;
+    let place!: ReturnType<typeof usePlaceForm>;
+    const entry = { entityId: "script.a", name: "A", icon: null, area: null, labels: [] };
+    const page = mount(
+      defineComponent({
+        setup() {
+          identity = useEntryForm({
+            entry: ref(entry as unknown as Entry),
+            onSave: () => undefined,
+          });
+          place = usePlaceForm({
+            id: ref("script.a"),
+            values: ref({ folder: "", areaId: null }),
+            onSave: () => undefined,
+          });
+          return () => null;
+        },
+      }),
+    );
+    expect(leaving()).toBe(false);
+
+    identity.name.value = "B";
+    expect(leaving()).toBe(true);
+    identity.reset();
+    expect(leaving()).toBe(false);
+
+    place.folder.value = "Flur";
+    expect(leaving()).toBe(true);
+    page.unmount();
+    await nextTick();
+    expect(leaving()).toBe(false);
   });
 });
