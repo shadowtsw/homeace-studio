@@ -3,6 +3,7 @@ import { ConfigModule } from "@nestjs/config";
 import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 
 import { AiModule } from "./ai/ai.module";
+import { AuthModule } from "./auth/auth.module";
 import { LOCAL_ENV_FILE } from "./app.constants";
 import { CheckupModule } from "./checkup/checkup.module";
 import { CategoriesModule } from "./categories/categories.module";
@@ -37,6 +38,7 @@ import { TemplatesModule } from "./templates/templates.module";
   imports: [
     ConfigModule.forRoot({ isGlobal: true, envFilePath: LOCAL_ENV_FILE }),
     HaModule,
+    AuthModule,
     MessagesModule,
     CategoriesModule,
     EntitiesModule,

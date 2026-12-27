@@ -7,6 +7,7 @@ const en: MessageSchema = {
     previewAbout: "What is the Preview?",
     demo: "Demo",
     demoAbout: "What is the demo?",
+    noLoginUnsafe: "Started without a login: for tests on this computer only.",
   },
   /** The note behind the "DEMO" mark of the demo app. */
   demoNote: {
@@ -40,6 +41,42 @@ const en: MessageSchema = {
     failed: "Not connected",
     skipped:
       "A message from Home Assistant was too large and was skipped. A change may be missing here. Reload the page to see the current state.",
+  },
+  /** HomeAce in its own container (docs/features/docker-login.md); never inside HA. */
+  login: {
+    title: "Log in",
+    text: "HomeAce uses your Home Assistant account. Only admins can use it.",
+    go: "Log in with Home Assistant",
+    how: "You log in on your Home Assistant's own page and come back here afterwards.",
+    workStays: "Your work in the other window stays as it is.",
+    closeWindow: "Close window",
+    reason: {
+      notAdmin:
+        "Your Home Assistant account is not an admin. Only admins can use HomeAce Studio. In Home Assistant: Settings → People → Users → “Administrator”.",
+      failed:
+        "Home Assistant did not confirm the login. Check that Home Assistant is running and try again.",
+      busy: "A lot of logins were started just now. Wait a minute and then try again.",
+      stale: "The login took too long or was started in another tab. Please try again.",
+      expired:
+        "Your login has expired, for example after HomeAce restarted or after 7 days without use. Please log in again.",
+      loggedOut: "You are logged out.",
+    },
+    state: {
+      loggedOut: "Logged out",
+      waiting: "Waiting for Home Assistant",
+    },
+    again: "Log in again",
+    waitingNote:
+      "Home Assistant cannot be reached right now to confirm your login. HomeAce keeps trying by itself, your work stays.",
+    windowBlocked:
+      "Your browser blocked the login window. Allow pop-ups for HomeAce and click “Log in again” once more.",
+    signedInAs: "Logged in as {name}",
+    signedInHint:
+      "With your Home Assistant account. Logging out also ends the login in Home Assistant.",
+    logout: "Log out",
+    logoutText: "HomeAce logs you out. Anything you have not saved yet is lost.",
+    logoutConfirm: "Log out anyway",
+    logoutFailed: "Logging out did not work. Please try again.",
   },
   settings: {
     demoHome: "Demo home",

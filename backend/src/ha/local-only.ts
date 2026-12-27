@@ -6,9 +6,9 @@ import type { NextFunction, Request, Response } from "express";
 const LOCALHOST = "localhost";
 const IPV6_BRACKETS = /^\[|\]$/g;
 /** Requests that only read; every endpoint that changes something uses another method. */
-const READING_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS"]);
+export const READING_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS"]);
 /** Values of Sec-Fetch-Site a page of HomeAce Studio, or no page at all, sends. */
-const OWN_FETCH_SITES: ReadonlySet<string> = new Set(["same-origin", "none"]);
+export const OWN_FETCH_SITES: ReadonlySet<string> = new Set(["same-origin", "none"]);
 
 const REFUSAL = {
   host: "HomeAce Studio has no login here, so it only opens under localhost or an IP address.",
@@ -54,7 +54,7 @@ export function isOwnPage({ host, origin, fetchSite }: IsOwnPageOptions): boolea
 }
 
 /** The single value of a header; a repeated header is never one of ours. */
-function headerText(value: string | string[] | undefined): string | undefined {
+export function headerText(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value.join(", ") : value;
 }
 

@@ -22,6 +22,11 @@ export const CATALOG_FR: Catalog = {
   DEMO_LIMIT_REACHED:
     "La démo s'arrête ici : la maison de démo est pleine. Supprimez quelque chose ou redémarrez la démo. La vraie app n'a pas cette limite.",
   DEMO_UNAVAILABLE: "Non disponible dans la démo.",
+  AUTH_REQUIRED: "Connectez-vous avec Home Assistant.",
+  AUTH_HA_UNREACHABLE:
+    "Home Assistant est injoignable pour confirmer votre connexion. Réessayez dans un instant.",
+  HA_TOKEN_REFUSED:
+    "Home Assistant a refusé le jeton d'accès de HomeAce (HA_TOKEN). HomeAce redemande dans quelques minutes. Vérifiez le jeton et redémarrez HomeAce.",
 
   INVALID_VALUE: "Valeur non valide.",
   IS_NOT_EMPTY: "Ne doit pas être vide.",

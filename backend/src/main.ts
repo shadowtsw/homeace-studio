@@ -7,18 +7,29 @@ import { getHeapStatistics } from "node:v8";
 
 import { API_BODY_LIMIT, API_PREFIX, APP_ENV, DEFAULT_PORT } from "./app.constants";
 import { AppModule } from "./app.module";
+import type { AuthConfig } from "./auth/auth-config";
+import { AUTH_CONFIG, NO_LOGIN_UNSAFE, REQUEST_GUARD } from "./auth/auth.constants";
+import { AuthService } from "./auth/auth.service";
+import { createOwnAddressGuard } from "./auth/own-address-guard";
+import { plainHttpWarning } from "./auth/plain-http-warning";
+import { securityHeaders } from "./auth/security-headers";
+import { createSessionGuard } from "./auth/session-guard";
 import { refuseBodyOverShape } from "./blueprints/blueprint-body-shape";
 import { BLUEPRINT_BODY_LIMIT, BLUEPRINTS_ROUTE } from "./blueprints/blueprints.constants";
 import { VALIDATION_PIPE_OPTIONS } from "./common/pipes/validation-pipe.options";
 import { DEMO_DELAY_ENV, demoDelayMs } from "./demo/demo-delay";
 import { demoStartLog } from "./demo/demo-start-log";
 import { isEnvFlagOn } from "./common/utils/env-flag";
-import { DEMO_ENV, INGRESS_ONLY_ENV, isDemoMode } from "./demo/demo.constants";
-import { HA_ENDPOINT, HA_ENV, LISTEN_HOST } from "./ha/ha.constants";
-import type { HaEndpoint } from "./ha/ha-endpoint";
+import { DEMO_ENV, isDemoMode } from "./demo/demo.constants";
+import { HA_ENV, LISTEN_HOST } from "./ha/ha.constants";
 import { createIngressOnly } from "./ha/ingress-only";
 import { localOnly } from "./ha/local-only";
-import { isSupervisorTokenSet, REQUEST_GUARD_LOG, requestGuard } from "./ha/request-guard";
+import {
+  checkOpenWithoutLogin,
+  NO_LOGIN_UNSAFE_ENV,
+  OPEN_WITHOUT_LOGIN_TEXT,
+} from "./ha/open-without-login";
+import { isSupervisorTokenSet, REQUEST_GUARD_LOG, type RequestGuard } from "./ha/request-guard";
 
 async function bootstrap(): Promise<void> {
   // Body parsers come below, after the guard, with their limits set here and not left to Express:
@@ -30,14 +41,28 @@ async function bootstrap(): Promise<void> {
   // First of all, so it stands before the UI's files and the API (ha/request-guard.ts)
   const isDemo = isDemoMode(config.get<string>(DEMO_ENV));
   const hasSupervisorToken = isSupervisorTokenSet(config.get<string>(HA_ENV.supervisorToken));
-  const guard = requestGuard({
-    isAddon: app.get<HaEndpoint>(HA_ENDPOINT).isAddon,
-    isDemo,
-    isIngressOnly: isEnvFlagOn(config.get<string>(INGRESS_ONLY_ENV)),
-    hasSupervisorToken,
+  const authConfig = app.get<AuthConfig | null>(AUTH_CONFIG);
+  const guard = app.get<RequestGuard>(REQUEST_GUARD);
+  // Never open to the network without a login (protection a); throws before anything listens
+  checkOpenWithoutLogin({
+    guard,
+    listenHost: app.get<string | null>(LISTEN_HOST),
+    isNoLoginConfirmed: isEnvFlagOn(config.get<string>(NO_LOGIN_UNSAFE_ENV)),
   });
+  // The same answer, worked out once for the UI's strip (auth/request-guard.providers.ts)
+  if (app.get<boolean>(NO_LOGIN_UNSAFE)) {
+    new Logger("Bootstrap").warn(OPEN_WITHOUT_LOGIN_TEXT.confirmed);
+  }
+
   if (guard === "ingress") {
     app.use(createIngressOnly());
+  } else if (guard === "login" && authConfig) {
+    // Own address first (protections c, d), then the browser rules (e), then the session
+    app.use(createOwnAddressGuard(authConfig.clientId));
+    app.use(securityHeaders);
+    app.use(createSessionGuard(app.get(AuthService)));
+    const httpWarning = plainHttpWarning(authConfig.clientId);
+    if (httpWarning) new Logger("Bootstrap").warn(httpWarning);
   } else if (guard === "local") {
     app.use(localOnly);
   }

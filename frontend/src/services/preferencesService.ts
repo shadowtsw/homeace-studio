@@ -13,6 +13,8 @@ export type PreferencesAnswer = {
   values: UserPreferences | null;
   /** The demo app: an invented home inside HA without rights in HA (docs/api.md). */
   demoAddon: boolean;
+  /** Started open without a login on HOMEACE_NO_LOGIN_UNSAFE (tests only): a strip at the top. */
+  noLoginUnsafe?: boolean;
 };
 
 export function fetchPreferences(): Promise<PreferencesAnswer> {

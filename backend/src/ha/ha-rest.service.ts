@@ -7,10 +7,12 @@ import { MESSAGE_ID } from "src/messages/message-ids";
 import { HaAnswerTooLargeError } from "./ha-answer-too-large.error";
 import type { HaEndpoint } from "./ha-endpoint";
 import { HaTimeoutError } from "./ha-timeout.error";
+import { HaTokenGate } from "./ha-token-gate";
 import { HaUnreachableError } from "./ha-unreachable.error";
 import { HA_ANSWER_MAX_BYTES, HA_ENDPOINT, HA_REQUEST_TIMEOUT_MS } from "./ha.constants";
 
 const HTTP_NOT_FOUND = 404;
+const HTTP_UNAUTHORIZED = 401;
 const PATH_SEPARATOR = "/";
 const CONTENT_LENGTH_HEADER = "content-length";
 /** What fetch throws when `AbortSignal.timeout` ends the request. */
@@ -67,7 +69,11 @@ export type HaPostOptions = {
 export class HaRestService {
   private readonly logger = new Logger(HaRestService.name);
 
-  constructor(@Inject(HA_ENDPOINT) private readonly endpoint: HaEndpoint) {}
+  /** @param tokenGate - Shared with HaConnectionService; after a refused token HA is left alone a while. */
+  constructor(
+    @Inject(HA_ENDPOINT) private readonly endpoint: HaEndpoint,
+    private readonly tokenGate = new HaTokenGate(false),
+  ) {}
 
   /**
    * @param path - Below `/api`, e.g. "config/automation/config/1718034411822".
@@ -123,6 +129,7 @@ export class HaRestService {
     body?: unknown;
   }): Promise<Response> {
     requireWholeCharacters(body);
+    this.tokenGate.assertOpen();
 
     return fetch(this.endpoint.restUrl + PATH_SEPARATOR + path, {
       method,
@@ -132,17 +139,27 @@ export class HaRestService {
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(HA_REQUEST_TIMEOUT_MS),
-    }).catch((error: unknown) => {
-      // The time limit above: said as "HA did not answer in time", not as an unexpected error
-      // A DOMException; checked by name, it is no Error in every runtime (Jest)
-      if ((error as { name?: unknown } | null)?.name === TIMEOUT_ERROR_NAME) {
-        throw new HaTimeoutError(`${method} ${pathOf(path)}`);
-      }
-      // Refused or dropped (HA restarts): said as such, not as an unexpected error (Fund 85 c)
-      throw new HaUnreachableError(`Cannot reach Home Assistant for ${method} ${pathOf(path)}`, {
-        cause: error,
+    })
+      .then((response) => {
+        if (response.status === HTTP_UNAUTHORIZED) {
+          // HA answers 401 also when the token's user is no admin (Session 260 F8)
+          this.tokenGate.refused(
+            `HTTP 401 on ${method} ${pathOf(path)}: token wrong, or its user is no admin`,
+          );
+        }
+        return response;
+      })
+      .catch((error: unknown) => {
+        // The time limit above: said as "HA did not answer in time", not as an unexpected error
+        // A DOMException; checked by name, it is no Error in every runtime (Jest)
+        if ((error as { name?: unknown } | null)?.name === TIMEOUT_ERROR_NAME) {
+          throw new HaTimeoutError(`${method} ${pathOf(path)}`);
+        }
+        // Refused or dropped (HA restarts): said as such, not as an unexpected error (Fund 85 c)
+        throw new HaUnreachableError(`Cannot reach Home Assistant for ${method} ${pathOf(path)}`, {
+          cause: error,
+        });
       });
-    });
   }
 
   /**
@@ -200,7 +217,7 @@ function parseOrNull(text: string): unknown {
  *
  * @throws HaAnswerTooLargeError
  */
-async function readLimited({
+export async function readLimited({
   response,
   what,
   maxBytes,

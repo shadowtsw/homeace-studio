@@ -3,6 +3,7 @@ import { computed, readonly, ref, watch, type ComputedRef, type Ref } from "vue"
 
 import { isRecord } from "@/core/blueprints/import/tree";
 import { useAiStore } from "@/stores/aiStore";
+import { useAuthStore } from "@/stores/authStore";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
@@ -13,6 +14,8 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useTracesStore } from "@/stores/tracesStore";
 import { readLiveStates, type LiveStates } from "@/utils/live/liveStates";
+
+import { useLiveStream } from "./useLiveStream";
 
 /** Relative, like every API call, so it also works behind HA ingress. */
 const EVENTS_URL = "api/events";
@@ -77,8 +80,15 @@ export function useLiveUpdates(): {
   const entityDetail = useEntityDetailStore();
   const traces = useTracesStore();
   const eventValues = useEventValuesStore();
+  const auth = useAuthStore();
+  // In HomeAce's own container the stream must carry the session key, which EventSource cannot
+  const { data, status } = auth.isContainer
+    ? useLiveStream({
+        url: EVENTS_URL,
+        canConnect: computed(() => auth.sessionState !== "loggedOut"),
+      })
+    : useEventSource(EVENTS_URL, [], { autoReconnect: true });
   const fillStore = useBlueprintFillStore();
-  const { data, status } = useEventSource(EVENTS_URL, [], { autoReconnect: true });
   const visibility = useDocumentVisibility();
   /**
    * Stays until the page reloads: the quiet reloads below never read everything an event can
@@ -156,13 +166,25 @@ export function useLiveUpdates(): {
     },
   );
 
-  watch(visibility, (current) => {
-    if (current !== VISIBLE) return;
-
+  /** Events may have been missed meanwhile; one quiet reload shows the current state. */
+  function catchUp(): void {
     void entriesStore.refresh();
     void foldersStore.load();
     void ai.loadPlans();
+  }
+
+  watch(visibility, (current) => {
+    if (current === VISIBLE) catchUp();
   });
+
+  // In the container: after "Abgemeldet" or "Wartet auf Home Assistant" requests were refused, so
+  // the list may say "Keine Verbindung" and changes are missing until it reads again
+  watch(
+    () => auth.sessionState,
+    (current, previous) => {
+      if (current === "ok" && previous !== "ok") catchUp();
+    },
+  );
 
   return {
     isLive: computed(() => status.value === "OPEN"),

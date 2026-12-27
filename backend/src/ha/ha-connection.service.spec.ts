@@ -4,6 +4,7 @@ import { HaCommandError } from "./ha-command.error";
 import { HaConnectionService } from "./ha-connection.service";
 import type { HaEndpoint } from "./ha-endpoint";
 import { HaTimeoutError } from "./ha-timeout.error";
+import { HA_TOKEN_RETRY_MS, HaTokenGate, HaTokenRejectedError } from "./ha-token-gate";
 import { HaUnreachableError } from "./ha-unreachable.error";
 import { HA_REQUEST_TIMEOUT_MS } from "./ha.constants";
 
@@ -416,6 +417,56 @@ describe("HaConnectionService", () => {
     await expect(result).rejects.toThrow("Home Assistant disconnected");
     // Said as "kurz nicht erreichbar", not as an unexpected error (Fund 85 c)
     await expect(result).rejects.toBeInstanceOf(HaUnreachableError);
+
+    void service.call({ type: "get_states" }).catch(() => undefined);
+    expect(FakeSocket.instances).toHaveLength(2);
+  });
+
+  describe("after HA refused the token (outside HA)", () => {
+    const refuse = (socket: FakeSocket): void => {
+      socket.receive({ type: "auth_required" });
+      socket.receive({ type: "auth_invalid", message: "Invalid access token" });
+      socket.close();
+    };
+
+    beforeEach(() => {
+      service.onModuleDestroy();
+      service = new HaConnectionService(ENDPOINT, new HaTokenGate(true));
+    });
+
+    it("sends nothing to HA for the next commands, they fail at once", async () => {
+      const first = service.call({ type: "get_states" });
+      refuse(FakeSocket.instances[0]);
+      await expect(first).rejects.toThrow("Home Assistant rejected the token");
+
+      await expect(service.call({ type: "get_states" })).rejects.toBeInstanceOf(
+        HaTokenRejectedError,
+      );
+      expect(FakeSocket.instances).toHaveLength(1);
+    });
+
+    it("reconnects only after the wait, not every few seconds", async () => {
+      jest.useFakeTimers({ doNotFake: ["setImmediate"] });
+      service.subscribe({ eventType: "state_changed", handler: jest.fn() });
+      refuse(FakeSocket.instances[0]);
+      await flushPromises();
+
+      jest.advanceTimersByTime(HA_TOKEN_RETRY_MS - 1_000);
+      await flushPromises();
+      expect(FakeSocket.instances).toHaveLength(1);
+
+      jest.advanceTimersByTime(1_000);
+      await flushPromises();
+      expect(FakeSocket.instances).toHaveLength(2);
+    });
+  });
+
+  it("without an active gate (the app inside HA) tries again on the next command, as before", async () => {
+    const first = service.call({ type: "get_states" });
+    const socket = FakeSocket.instances[0];
+    socket.receive({ type: "auth_required" });
+    socket.receive({ type: "auth_invalid", message: "Invalid access token" });
+    await expect(first).rejects.toThrow("Home Assistant rejected the token");
 
     void service.call({ type: "get_states" }).catch(() => undefined);
     expect(FakeSocket.instances).toHaveLength(2);

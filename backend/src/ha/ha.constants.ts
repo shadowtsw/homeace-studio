@@ -20,6 +20,8 @@ export const LISTEN_HOST_ENV = "HOST";
 export const HA_ENV = {
   url: "HA_URL",
   token: "HA_TOKEN",
+  /** A file holding HA_TOKEN instead (a Docker secret); `ha-token-file.ts`. */
+  tokenFile: "HA_TOKEN_FILE",
   /**
    * Set by the Supervisor inside an add-on (without API rights too? a test build shows it); reaches
    * HA only with `homeassistant_api: true`.

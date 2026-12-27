@@ -13,6 +13,7 @@ import { logError, stackFrames } from "src/common/utils/log-text";
 import { DemoLimitError } from "src/demo/demo-limit.error";
 import { HaAnswerTooLargeError } from "src/ha/ha-answer-too-large.error";
 import { HaTimeoutError } from "src/ha/ha-timeout.error";
+import { HaTokenRejectedError } from "src/ha/ha-token-gate";
 import { HaUnreachableError } from "src/ha/ha-unreachable.error";
 import { HA_FLOW_ANSWER_MAX_BYTES } from "src/ha/ha.constants";
 import { isKnownMessageId } from "src/messages/catalog";
@@ -49,6 +50,13 @@ export class ApiExceptionFilter implements ExceptionFilter {
       this.logger.warn(exception.message);
       const answer: ApiResponse = { message: MESSAGE_ID.haTimeout, error: true, data: null };
       response.status(HttpStatus.GATEWAY_TIMEOUT).json(answer);
+      return;
+    }
+
+    // HA refused HA_TOKEN a short while ago (ha-token-gate.ts, which logs it once): said as such
+    if (exception instanceof HaTokenRejectedError) {
+      const answer: ApiResponse = { message: MESSAGE_ID.haTokenRefused, error: true, data: null };
+      response.status(HttpStatus.SERVICE_UNAVAILABLE).json(answer);
       return;
     }
 
