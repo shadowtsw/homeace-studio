@@ -175,8 +175,8 @@
           @toggle="toggle"
         />
 
+        <!-- No v-if: opened stays open while its rows are gone for a moment (FillOthersRows) -->
         <FillOthersRows
-          v-if="candidates.others.length > 0"
           :key="ingredient.key"
           v-bind="{ ingredient, isChosen, blockedOf, areaName }"
           :rows="candidates.others"

@@ -1880,6 +1880,12 @@ in (one with a formula comes back reading a variable).
 
 ## Pitfalls
 
+- **"Passt eigentlich nicht" stays mounted without rows** (0.18, click case 165 red after the tile
+  fix). `FillOthersRows.vue` holds whether the user opened it; the parent gives it a key per
+  ingredient and no `v-if`, and it renders nothing while it has no rows. With a `v-if` on its rows a
+  group whose members change live (only fitting ones for a moment, then none) unmounted it and came
+  back folded: the empty group seemed gone from the list. Test: `BlueprintFillListSelf.spec.ts`
+  ("opened stays open while a group's members change").
 - **A tile that changes group is a new element** (0.17.0, Fund 35, owner on preview.3: „der anker
   verschwindet, weil optional ins zugeklappte verschwindet und das popup klebt sich an die seite oben
   links“). Pflicht, Optional and Fest stand in different groups of the card, each its own `v-for`, so
