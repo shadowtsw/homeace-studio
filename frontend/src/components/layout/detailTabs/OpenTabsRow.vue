@@ -4,7 +4,7 @@
       <OpenTabItem
         v-for="tab in detailTabs.tabs"
         :key="tab.key"
-        :tab-id="openTabId(tab.key)"
+        :tab-key="tab.key"
         :look="lookOf(tab.entityId)"
         :is-active="tab.key === detailTabs.active.key"
         :is-unsaved="tab.entityId !== null && unsavedIds.has(tab.entityId)"
@@ -12,22 +12,29 @@
         @close="close(tab.key)"
       />
     </div>
-    <button
-      ref="addButton"
-      type="button"
-      class="btn open-tabs__add"
-      :class="{ 'btn--dimmed': full.isBlocked.value }"
-      :aria-disabled="full.isBlocked.value || undefined"
-      :title="full.reason.value ?? t('openTabs.add')"
-      :aria-label="t('openTabs.add')"
-      @click="full.run(detailTabs.add)"
+    <!-- Entries dragged onto "+" or the free space get a tab of their own -->
+    <div
+      v-drop-zone="drop.zone"
+      class="open-tabs__new"
+      :class="{ 'open-tabs__new--drop': drop.sign.value?.isOk }"
     >
-      <span class="mdi mdi-plus" />
-    </button>
-    <!-- Beside "+" where there is room, else below the row: the tabs never change their width -->
-    <div class="open-tabs__rest">
-      <div v-if="full.shown.value" class="open-tabs__why">
-        <MissingNote :labels="[]" :reason="full.shown.value" data-blocked-reason />
+      <button
+        ref="addButton"
+        type="button"
+        class="btn open-tabs__add"
+        :class="{ 'btn--dimmed': full.isBlocked.value }"
+        :aria-disabled="full.isBlocked.value || undefined"
+        :title="full.reason.value ?? t('openTabs.add')"
+        :aria-label="t('openTabs.add')"
+        @click="full.run(detailTabs.add)"
+      >
+        <span class="mdi mdi-plus" />
+      </button>
+      <!-- Beside "+" where there is room, else below the row: the tabs never change their width -->
+      <div class="open-tabs__rest">
+        <div v-if="full.shown.value" class="open-tabs__why">
+          <MissingNote :labels="[]" :reason="full.shown.value" data-blocked-reason />
+        </div>
       </div>
     </div>
   </div>
@@ -40,9 +47,11 @@ import { useI18n } from "vue-i18n";
 
 import MissingNote from "@/components/common/MissingNote.vue";
 import { useOpenTabLook } from "@/composables/detailTabs/useOpenTabLook";
+import { NEW_TAB, useTabDrop } from "@/composables/detailTabs/useTabDrop";
+import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import { useUnsavedWork } from "@/composables/studio/useUnsavedWork";
-import { MAX_OPEN_TABS, openTabId } from "@/constants/detailTabs";
+import { MAX_OPEN_TABS } from "@/constants/detailTabs";
 import { useDetailTabsStore } from "@/stores/detailTabsStore";
 
 import OpenTabItem from "./OpenTabItem.vue";
@@ -52,6 +61,8 @@ const { t } = useI18n();
 const detailTabs = useDetailTabsStore();
 const { lookOf } = useOpenTabLook();
 const { unsavedIds } = useUnsavedWork();
+
+const drop = useTabDrop(() => NEW_TAB);
 
 const row = useTemplateRef("row");
 const full = useBlockedReason(() =>
@@ -104,7 +115,7 @@ function onKey(event: KeyboardEvent): void {
   align-items: center;
   gap: 6px;
   height: 40px;
-  padding: 0 12px 0 16px;
+  padding: 0 4px 0 16px;
   border-bottom: 1px solid var(--line);
   background: var(--surface-2);
 }
@@ -114,6 +125,32 @@ function onKey(event: KeyboardEvent): void {
   flex: 0 1 auto;
   gap: 4px;
   min-width: 0;
+}
+
+/* Up to the end of the row, as a drop target too */
+.open-tabs__new {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  align-self: stretch;
+  gap: 6px;
+  margin-block: 4px;
+  padding-right: 8px;
+  border-radius: 8px;
+}
+
+.open-tabs__new[data-drop="ok"] {
+  outline: 1px dashed color-mix(in srgb, var(--accent) var(--drop-fit-share), transparent);
+}
+
+.open-tabs__new[data-drop="no"] {
+  opacity: 0.35;
+}
+
+.open-tabs__new--drop[data-drop] {
+  outline: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) var(--drop-here-tint), transparent);
+  box-shadow: var(--drop-here-shadow);
 }
 
 .open-tabs__add {
@@ -136,7 +173,7 @@ function onKey(event: KeyboardEvent): void {
 .open-tabs__why {
   display: flex;
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 10px);
   right: 0;
   width: max-content;
   max-width: 350px;

@@ -3343,7 +3343,17 @@ const ru: MessageSchema = {
     tileAddAnyway: "Отпустите: всё равно добавить в «{name}»",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Отпустите: заполнить, попадёт в «{name}»",
+    /** Onto the row of open tabs or into an empty tab (0.18). */
+    tabNew:
+      "Отпустите: открыть в новой вкладке | Отпустите: открыть {count} новые вкладки | Отпустите: открыть {count} новых вкладок",
+    tabReplace: "Отпустите: заменить вкладку «{name}»",
+    tabHere: "Отпустите: открыть здесь",
+    tabShow: "Отпустите: перейти к открытой вкладке",
     why: {
+      /** Several rows onto the open tabs (0.18). */
+      tabsLeft:
+        "Осталась {count} свободная вкладка | Остались {count} свободные вкладки | Осталось {count} свободных вкладок",
+      tabTakesOne: "В одной вкладке помещается одна запись. Несколько перетащите на «+».",
       areaEntity: "Пространство здесь получают только записи",
       sortLevel: "Только между папками одного уровня",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */

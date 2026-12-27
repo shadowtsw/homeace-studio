@@ -3359,7 +3359,15 @@ export default {
     tileAddAnyway: "Loslassen: trotzdem zu „{name}“ hinzufügen",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Loslassen: in „{name}“ ausfüllen",
+    /** Onto the row of open tabs or into an empty tab (0.18). */
+    tabNew: "Loslassen: In neuem Tab öffnen | Loslassen: {count} neue Tabs öffnen",
+    tabReplace: "Loslassen: Tab „{name}“ ersetzen",
+    tabHere: "Loslassen: Hier öffnen",
+    tabShow: "Loslassen: Zum offenen Tab",
     why: {
+      /** Several rows onto the open tabs (0.18). */
+      tabsLeft: "Nur noch {count} Tab frei | Nur noch {count} Tabs frei",
+      tabTakesOne: "Auf einen Tab passt ein Eintrag. Mehrere auf „+“ ziehen.",
       areaEntity: "Einen Bereich bekommen hier nur Einträge",
       sortLevel: "Nur zwischen Ordnern derselben Ebene",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */

@@ -3376,7 +3376,15 @@ const fr: MessageSchema = {
     tileAddAnyway: "Relâcher : ajouter quand même à « {name} »",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Relâcher : remplir, va dans « {name} »",
+    /** Onto the row of open tabs or into an empty tab (0.18). */
+    tabNew: "Relâcher : ouvrir dans un nouvel onglet | Relâcher : ouvrir {count} nouveaux onglets",
+    tabReplace: "Relâcher : remplacer l’onglet « {name} »",
+    tabHere: "Relâcher : ouvrir ici",
+    tabShow: "Relâcher : aller à l’onglet ouvert",
     why: {
+      /** Several rows onto the open tabs (0.18). */
+      tabsLeft: "Plus que {count} onglet libre | Plus que {count} onglets libres",
+      tabTakesOne: "Un onglet contient une seule entrée. Glissez-en plusieurs sur « + ».",
       areaEntity: "Ici, seules les entrées reçoivent une pièce",
       sortLevel: "Seulement entre dossiers du même niveau",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */

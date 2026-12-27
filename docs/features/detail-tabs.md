@@ -3,9 +3,9 @@
 Several entries stay open at once in the [detail column](../ui/detail.md), like tabs in a browser: the
 user switches between them and comes back to where they were.
 
-**State of the work (0.18):** the row is there and works with mouse and keyboard. Still missing: dragging
-an entry onto a tab or beside the tabs (the empty tab's text names it already), the tabs after a reload,
-and the switch in the settings (`isEnabled` in `detailTabsStore` is always true).
+**State of the work (0.18):** the row is there and works with mouse and keyboard, entries can be dragged
+onto it. Still missing: the tabs after a reload, and the switch in the settings (`isEnabled` in
+`detailTabsStore` is always true).
 
 Three things are called "tab". Keep them apart in names:
 
@@ -23,6 +23,7 @@ Three things are called "tab". Keep them apart in names:
 | The state, and how it and the selection follow each other | `frontend/src/stores/detailTabsStore.ts` |
 | Where the detail shows a tab, and the card or blueprint it shows elsewhere | `frontend/src/composables/detailTabs/useTabPlace.ts` (part of the store) |
 | The row: tabs, "x", "+", the keys; the details below it as its panel | `frontend/src/components/layout/detailTabs/OpenTabsRow.vue`, `OpenTabItem.vue`, `OpenTabsFrame.vue` (in `StudioView`) |
+| Dragging onto a tab, beside the tabs, into the window of an empty tab | `frontend/src/composables/detailTabs/useTabDrop.ts` |
 | Name, icon and colour of what is open | `frontend/src/composables/detailTabs/useOpenTabLook.ts`, also for the folded details (`DetailFoldRail`) |
 | An empty tab | `frontend/src/components/entries/detail/EntryDetailEmpty.vue` |
 | Ways back: the steps, and how one is put on top | `frontend/src/utils/detailTabs/trail.ts`; which of them still lead somewhere, "← …" itself: `stores/detailTrailStore.ts`, `composables/studio/useDetailBack.ts` |
@@ -68,6 +69,27 @@ Three things are called "tab". Keep them apart in names:
   the first and the last. "x" and "+" are buttons of their own; after "x" the focus is on the tab shown now.
   ↑ ↓ still go through the list, and the active tab follows.
 - Folded details have no row; the slim strip names the active tab.
+
+## Dragging onto the tabs
+
+The app's own drag ([layout → Consistency](../ui/layout.md#consistency), `useDragSession`); one answer for all
+places in `useTabDrop`, so the light and the words never disagree. Entries and plain entities are taken, disabled
+entities too: everything the details can open.
+
+| Dropped on | One | Several ticked |
+| --- | --- | --- |
+| "+" or the free space of the row | a new tab, shown at once | a new tab for each that is not open yet, the last one shown; all or none |
+| a tab | takes the place of what it shows, and the tab is shown | refused: one entry fits into a tab |
+| the window of an empty tab | opens in this tab | refused the same way |
+
+- **Open already** means a jump to its tab from every place, with five open too.
+- **Refused** with five open (the words of "+") and with fewer free tabs than new entries ("Nur noch 2 Tabs frei").
+- Replacing asks nothing: unsaved edits stay with their entry, as with a click in the list.
+- A window that shows something is no place for the tabs; what lies in it (flow, scene, group) keeps its own.
+- Devices, areas, blueprints and blocks are refused with their usual words (`refusalKeyOf`), folders and tiles of an
+  own blueprint are no business of the row.
+- An outline takes no width: no tab moves while something is dragged. A tab that closes during the drag takes nothing.
+- Rows that cannot be dragged at all stay so: entries HA does not have in its registry (YAML without an `id`).
 
 ## Pages without tabs
 

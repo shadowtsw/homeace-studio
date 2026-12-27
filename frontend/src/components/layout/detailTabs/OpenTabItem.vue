@@ -1,8 +1,14 @@
 <template>
-  <div class="open-tab" :class="{ 'open-tab--active': isActive }" role="presentation">
+  <!-- An entry dragged onto it takes the place of what it shows -->
+  <div
+    v-drop-zone="drop.zone"
+    class="open-tab"
+    :class="{ 'open-tab--active': isActive, 'open-tab--drop': drop.sign.value?.isOk }"
+    role="presentation"
+  >
     <!-- Keyboard: one stop for all tabs; the arrow keys go from tab to tab (OpenTabsRow) -->
     <button
-      :id="tabId"
+      :id="openTabId(tabKey)"
       type="button"
       role="tab"
       class="open-tab__pick"
@@ -41,11 +47,14 @@ import { useI18n } from "vue-i18n";
 
 import AppIcon from "@/components/common/AppIcon.vue";
 import type { OpenTabLook } from "@/composables/detailTabs/useOpenTabLook";
-import { OPEN_TAB_PANEL_ID } from "@/constants/detailTabs";
+import { useTabDrop } from "@/composables/detailTabs/useTabDrop";
+import { vDropZone } from "@/composables/dragDrop/useDragSession";
+import { OPEN_TAB_PANEL_ID, openTabId } from "@/constants/detailTabs";
+import { useDetailTabsStore } from "@/stores/detailTabsStore";
 
 /** One open tab above the details: what it shows, whether something is unsaved there, and "x". */
-defineProps<{
-  tabId: string;
+const props = defineProps<{
+  tabKey: number;
   look: OpenTabLook;
   isActive: boolean;
   isUnsaved: boolean;
@@ -54,11 +63,15 @@ defineProps<{
 const emit = defineEmits<{ pick: []; close: [] }>();
 
 const { t } = useI18n();
+const detailTabs = useDetailTabsStore();
+// Closed meanwhile (gone in HA during the drag): it takes nothing
+const drop = useTabDrop(() => detailTabs.tabs.find((tab) => tab.key === props.tabKey) ?? null);
 </script>
 
 <style scoped>
 /* All tabs share the row and get narrower together; none is hidden, nothing scrolls sideways. */
 .open-tab {
+  --tab-ground: var(--surface);
   container: open-tab / inline-size;
   display: flex;
   flex: 0 1 auto;
@@ -68,7 +81,7 @@ const { t } = useI18n();
   height: 30px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--surface);
+  background: var(--tab-ground);
   color: var(--muted);
 }
 
@@ -79,10 +92,27 @@ const { t } = useI18n();
 
 /* The one that is shown keeps room for a piece of its name */
 .open-tab--active {
+  --tab-ground: var(--accent-soft);
   min-width: 96px;
   border-color: var(--accent);
-  background: var(--accent-soft);
   color: var(--fg);
+}
+
+/* Drop target (docs/ui/layout.md); an outline takes no width, so no tab moves during a drag */
+.open-tab[data-drop="ok"] {
+  outline: 1px dashed color-mix(in srgb, var(--accent) var(--drop-fit-share), transparent);
+}
+
+.open-tab[data-drop="no"] {
+  opacity: 0.35;
+}
+
+.open-tab--drop[data-drop],
+.open-tab--drop[data-drop]:hover {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  background: color-mix(in srgb, var(--accent) var(--drop-here-tint), var(--tab-ground));
+  box-shadow: var(--drop-here-shadow);
 }
 
 .open-tab__pick {

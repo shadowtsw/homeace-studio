@@ -23,10 +23,21 @@ const PLACES = [
   "helpers/groups/GroupMembers.vue",
   "common/timeline/AnchorTimeline.vue",
   "blueprints/BlueprintImport.vue",
+  "layout/detailTabs/OpenTabItem.vue",
+  "layout/detailTabs/OpenTabsRow.vue",
+  "entries/detail/EntryDetailEmpty.vue",
 ];
 
-const SHARED_NUMBERS = ["var(--drop-fit-share)", "var(--drop-here-tint)", "var(--drop-here-shadow)"];
-const OLD_FORMS = ["outline: 2px dashed", "outline: 1.5px dashed var(--accent)", "outline-style: solid"];
+const SHARED_NUMBERS = [
+  "var(--drop-fit-share)",
+  "var(--drop-here-tint)",
+  "var(--drop-here-shadow)",
+];
+const OLD_FORMS = [
+  "outline: 2px dashed",
+  "outline: 1.5px dashed var(--accent)",
+  "outline-style: solid",
+];
 
 describe("every drop place uses the shared look", () => {
   it.each(PLACES)("%s uses the three shared numbers", (place) => {

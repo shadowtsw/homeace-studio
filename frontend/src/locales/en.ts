@@ -3298,7 +3298,15 @@ const en: MessageSchema = {
     tileAddAnyway: "Drop: add to “{name}” anyway",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Drop: fill in, goes into “{name}”",
+    /** Onto the row of open tabs or into an empty tab (0.18). */
+    tabNew: "Drop: open in a new tab | Drop: open {count} new tabs",
+    tabReplace: "Drop: replace the tab “{name}”",
+    tabHere: "Drop: open here",
+    tabShow: "Drop: go to the open tab",
     why: {
+      /** Several rows onto the open tabs (0.18). */
+      tabsLeft: "Only {count} tab left | Only {count} tabs left",
+      tabTakesOne: "A tab holds one entry. Drag several onto “+”.",
       areaEntity: "Only entries get an area here",
       sortLevel: "Only between folders on the same level",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */

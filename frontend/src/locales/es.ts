@@ -3332,7 +3332,15 @@ const es: MessageSchema = {
     tileAddAnyway: "Suelta: añadir igualmente a “{name}”",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Suelta: rellenar, va a “{name}”",
+    /** Onto the row of open tabs or into an empty tab (0.18). */
+    tabNew: "Suelta: abrir en una pestaña nueva | Suelta: abrir {count} pestañas nuevas",
+    tabReplace: "Suelta: reemplazar la pestaña “{name}”",
+    tabHere: "Suelta: abrir aquí",
+    tabShow: "Suelta: ir a la pestaña abierta",
     why: {
+      /** Several rows onto the open tabs (0.18). */
+      tabsLeft: "Solo queda {count} pestaña libre | Solo quedan {count} pestañas libres",
+      tabTakesOne: "En una pestaña cabe una entrada. Arrastra varias a “+”.",
       areaEntity: "Aquí solo las entradas reciben un área",
       sortLevel: "Solo entre carpetas del mismo nivel",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
