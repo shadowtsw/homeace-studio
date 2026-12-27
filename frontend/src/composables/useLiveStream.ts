@@ -1,7 +1,7 @@
 import { onScopeDispose, readonly, ref, watch, type Ref } from "vue";
 
 import { reportAnswer } from "@/services/authWatch";
-import { sessionHeaders } from "@/services/sessionKey";
+import { currentSessionKey, sessionHeaders } from "@/services/sessionKey";
 import { createSseParser } from "@/utils/live/sseParser";
 
 /** A new try after the stream ended or was refused; "alle paar Sekunden" (decision 15.12.2026). */
@@ -51,6 +51,7 @@ export function useLiveStream({ url, canConnect }: { url: string; canConnect: Re
 
   async function read(stop: AbortController): Promise<void> {
     let response: Response;
+    const sentKey = currentSessionKey();
     try {
       response = await fetch(url, {
         headers: { Accept: "text/event-stream", ...sessionHeaders() },
@@ -62,11 +63,11 @@ export function useLiveStream({ url, canConnect }: { url: string; canConnect: Re
     }
 
     if (!response.ok || !response.body) {
-      reportAnswer({ ok: false, messageId: await messageIdOf(response) });
+      reportAnswer({ ok: false, messageId: await messageIdOf(response), sentKey });
       return;
     }
 
-    reportAnswer({ ok: true, messageId: null });
+    reportAnswer({ ok: true, messageId: null, sentKey });
     status.value = "OPEN";
     await readEvents({ body: response.body, stop });
   }

@@ -77,6 +77,10 @@ const es: MessageSchema = {
       "Home Assistant no está disponible ahora mismo para confirmar tu sesión. HomeAce lo sigue intentando solo, tu trabajo se conserva.",
     windowBlocked:
       "Tu navegador bloqueó la ventana de inicio de sesión. Permite las ventanas emergentes para HomeAce y vuelve a hacer clic en “Volver a iniciar sesión”.",
+    otherUser:
+      "Ahora ha iniciado sesión {other}. Los cambios sin guardar aquí siguen siendo de {own}.",
+    discardAndReload: "Descartar y recargar",
+    switched: "Sesión iniciada como {name}.",
     signedInAs: "Sesión iniciada como {name}",
     signedInHint:
       "Con tu cuenta de Home Assistant. Cerrar sesión también termina la sesión en Home Assistant.",

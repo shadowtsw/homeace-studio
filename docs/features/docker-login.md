@@ -71,6 +71,11 @@ authWatch ── AUTH_REQUIRED → "Abgemeldet · Neu anmelden" · AUTH_HA_UNREA
    → HA → back to HOMEACE_URL in that window: it exchanges its code, stores the key, says "loggedIn"
    (services/authTabs.ts, BroadcastChannel "homeace.auth"), finds itself marked on its opener and
    closes; the working window takes the new key from the storage and goes on, drafts untouched
+"loggedIn" from another tab ── GET api/auth/session with the new key: whose is it?
+   same user → on with the new key, also in a tab that had noticed no end; the list reads again
+   other user, nothing unsaved → fresh page HOMEACE_URL?login=switched → toast "Angemeldet als Anna."
+   other user, something unsaved → state "otherUser": strip in TopStrips, no request with the new key
+   on the login page → reload, which starts with the kept key
 Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the other tabs, 0.5 s for a yes
    → "Ungespeicherte Änderungen" when this tab (useUnsavedWork) or another one has such work
    → POST api/auth/logout → key out of memory and storage, "loggedOut" to the other tabs
@@ -97,6 +102,14 @@ Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the 
   `Origin` (`own-page.ts`). The check stays as strict and the log names it as before; the page says the
   address must match HOMEACE_URL, http or https too. The login window shows its reason even while
   another login lives in this browser, instead of closing without a word.
+- **No tab goes on as another user without a word** (owner 27.12.2026; Session 263 D9). A tab belongs to
+  the user it started with (`userId` in `authStore`) and takes a new key only after the backend said
+  whose it is. With unsaved work it stays and says "Jetzt ist Anna angemeldet. Die ungespeicherten
+  Änderungen hier sind noch von Tim." with "Neu anmelden" (the first user logs in again and saves) and
+  "Verwerfen und neu laden". Until then it asks nothing in Anna's name: it keeps the old key, which no
+  longer fits the cookie, and the live stream stays closed. A tab that slept through the message finds
+  the new key in the storage at its next refused request. Answers to requests sent with an older key do
+  not count (`sentKey` in `authWatch.ts`), else a late 401 would log the fresh login out.
 - **Logging out loads a fresh page, in every tab** (owner 27.12.2026), so nothing of the user stays in
   memory (a shared computer). Unsaved work in any tab is asked about before, once, in the tab where
   "Abmelden" was clicked; "Abbrechen" keeps every tab logged in. A session already gone counts as
@@ -244,7 +257,8 @@ towards HA (outside HA only)
 | Page: what the tabs tell each other | `services/authTabs.ts` |
 | Page: what the guard said → top bar | `frontend/src/services/authWatch.ts`, `stores/authStore.ts`, `components/layout/AppTopBar.vue` |
 | Page: login page, reasons, address | `components/layout/LoginPage.vue`, `utils/auth/loginReason.ts`, `utils/auth/pageAddress.ts` |
-| Page: window "Neu anmelden" | `utils/auth/loginWindow.ts` |
+| Page: window "Neu anmelden" | `utils/auth/loginWindow.ts`, the button's action `composables/useRelogin.ts` |
+| Page: another user logged in | `takeNewSession` in `stores/authStore.ts`, strip `components/layout/TopStrips.vue`, toast `App.vue` |
 | Page: live stream with the header | `composables/useLiveStream.ts`, `utils/live/sseParser.ts` |
 | Page: who is logged in, log out | `components/settings/SettingsLoginAccount.vue`, `composables/studio/useUnsavedWork.ts`, handed to the other tabs by `useStudioWindowEvents.ts` |
 

@@ -74,8 +74,10 @@ Choosing a tree node always sets `isNavOpen = false`, and opening an entry alway
   (`isLive`), entry count, the language menu (`LanguageMenu`, "DE ▾", the only quick setting) and the
   gear, which opens the settings window (see below).
 - `TopStrips`: the strips across the page under the top bar (row 2 of `StudioView`): HA could not be
-  read ("Erneut versuchen", error colour), and in HomeAce's own container started without a login on
-  `HOMEACE_NO_LOGIN_UNSAFE` (warning colour, stays, no button; [docker-login](../features/docker-login.md)).
+  read ("Erneut versuchen", error colour), and in HomeAce's own container
+  ([docker-login](../features/docker-login.md)), both in the warning colour: started without a login on
+  `HOMEACE_NO_LOGIN_UNSAFE` (stays, no button), and another user logged in while this tab has unsaved
+  work ("Neu anmelden", "Verwerfen und neu laden").
 - `WhatsNewMenu`: after an update, a gift with a dot next to the gear and a popover with the highlights.
   "Zeigen" leads to the feature (`utils/flash.ts` lets it light up): `show` in an item is `settings`
   ("Über HomeAce"), `appearance` (the page "Aussehen"), `helpers`, `scenes` or `entities`. Only "OK" confirms.

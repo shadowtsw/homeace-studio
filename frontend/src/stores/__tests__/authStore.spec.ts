@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PREFERENCES } from "@/constants/preferences";
 import { apiFetch } from "@/services/api";
-import { stopListeningToTabs } from "@/services/authTabs";
+import { provideUnsavedCheck, stopListeningToTabs } from "@/services/authTabs";
 import { reportAnswer, watchAuth } from "@/services/authWatch";
 import { LOGIN_URL } from "@/services/session";
 import {
@@ -21,6 +21,7 @@ vi.mock("@/utils/auth/pageAddress", async (original) => ({
   ...(await original<typeof import("@/utils/auth/pageAddress")>()),
   goTo: vi.fn<(url: string) => void>(),
   replacePage: vi.fn<(url: string) => void>(),
+  reloadPage: vi.fn<() => void>(),
   openWindow: vi.fn<(options: { url: string; name: string }) => Window | null>(),
   closeThisWindow: vi.fn<() => void>(),
 }));
@@ -37,6 +38,8 @@ function answer(status: number, message: string, data: unknown = null): Response
 
 /** The kept key is still good: a reload, a second tab. */
 const loggedIn = () => answer(200, "OK", { userId: "u1", userName: "Tim" });
+/** The key belongs to somebody else. */
+const annaLoggedIn = () => answer(200, "OK", { userId: "u2", userName: "Anna" });
 /** The answer to the one-time code of a login just done. */
 const newLogin = () => answer(200, "OK", { userId: "u1", userName: "Tim", key: NEW_KEY });
 
@@ -197,7 +200,7 @@ describe("authStore while working in the container", () => {
   it("is logged out when the session guard refuses, and stays on the page", async () => {
     const auth = await working();
 
-    reportAnswer({ ok: false, messageId: "AUTH_REQUIRED" });
+    reportAnswer({ ok: false, messageId: "AUTH_REQUIRED", sentKey: KEY });
 
     expect(auth.sessionState).toBe("loggedOut");
     expect(auth.mode).toBe("session");
@@ -206,26 +209,26 @@ describe("authStore while working in the container", () => {
   it("waits for HA while it cannot confirm the login, and comes back by itself", async () => {
     const auth = await working();
 
-    reportAnswer({ ok: false, messageId: "AUTH_HA_UNREACHABLE" });
+    reportAnswer({ ok: false, messageId: "AUTH_HA_UNREACHABLE", sentKey: KEY });
     expect(auth.sessionState).toBe("waiting");
 
-    reportAnswer({ ok: true, messageId: null });
+    reportAnswer({ ok: true, messageId: null, sentKey: KEY });
     expect(auth.sessionState).toBe("ok");
   });
 
   it("does not turn 'Abgemeldet' into 'Wartet' or back to fine without a new login", async () => {
     const auth = await working();
-    reportAnswer({ ok: false, messageId: "AUTH_REQUIRED" });
+    reportAnswer({ ok: false, messageId: "AUTH_REQUIRED", sentKey: KEY });
 
-    reportAnswer({ ok: false, messageId: "AUTH_HA_UNREACHABLE" });
-    reportAnswer({ ok: true, messageId: null });
+    reportAnswer({ ok: false, messageId: "AUTH_HA_UNREACHABLE", sentKey: KEY });
+    reportAnswer({ ok: true, messageId: null, sentKey: KEY });
 
     expect(auth.sessionState).toBe("loggedOut");
   });
 
   it("goes on with the new key once the login window logged in", async () => {
     const auth = await working();
-    reportAnswer({ ok: false, messageId: "AUTH_REQUIRED" });
+    reportAnswer({ ok: false, messageId: "AUTH_REQUIRED", sentKey: KEY });
     storeKey(NEW_KEY);
     const fetch = stubFetch(loggedIn());
 
@@ -238,7 +241,7 @@ describe("authStore while working in the container", () => {
 
   it("takes the key from the message when the browser's storage took none", async () => {
     const auth = await working();
-    reportAnswer({ ok: false, messageId: "AUTH_REQUIRED" });
+    reportAnswer({ ok: false, messageId: "AUTH_REQUIRED", sentKey: KEY });
     stubFetch(loggedIn());
 
     sayFromOtherTab({ type: "loggedIn", key: NEW_KEY });
@@ -305,6 +308,167 @@ describe("authStore while working in the container", () => {
 
     expect(auth.isWindowBlocked).toBe(true);
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("authStore when another tab logs in", () => {
+  let takeBack: (() => void) | null = null;
+
+  afterEach(() => {
+    takeBack?.();
+    takeBack = null;
+  });
+
+  function haveUnsavedWork(): void {
+    takeBack = provideUnsavedCheck(() => true);
+  }
+
+  /** Another tab logged in: its key is in the storage, `answers` say whose it is. */
+  function newKeyFromOtherTab(...answers: Response[]) {
+    storeKey(NEW_KEY);
+    const fetch = stubFetch(...answers);
+    sayFromOtherTab({ type: "loggedIn", key: null });
+    return fetch;
+  }
+
+  it("takes the same user's new key without a word, also when it noticed no end", async () => {
+    haveUnsavedWork();
+    const auth = await working();
+
+    newKeyFromOtherTab(loggedIn());
+
+    await vi.waitFor(() => expect(currentSessionKey()).toBe(NEW_KEY));
+    expect(auth.sessionState).toBe("ok");
+    expect(auth.renewals).toBe(1);
+    expect(pageAddress.replacePage).not.toHaveBeenCalled();
+  });
+
+  it("shows a fresh page for another user when nothing is unsaved", async () => {
+    const auth = await working();
+
+    newKeyFromOtherTab(annaLoggedIn());
+
+    await vi.waitFor(() =>
+      expect(pageAddress.replacePage).toHaveBeenCalledWith("http://localhost:3000/?login=switched"),
+    );
+    expect(auth.isLeaving).toBe(true);
+    expect(currentSessionKey()).toBeNull();
+  });
+
+  it("stays with unsaved work, and never works with the other user's key", async () => {
+    haveUnsavedWork();
+    const auth = await working();
+
+    newKeyFromOtherTab(annaLoggedIn());
+
+    await vi.waitFor(() => expect(auth.sessionState).toBe("otherUser"));
+    expect(auth.otherUserName).toBe("Anna");
+    expect(auth.userName).toBe("Tim");
+    expect(currentSessionKey()).toBe(KEY);
+    expect(pageAddress.replacePage).not.toHaveBeenCalled();
+
+    // The refusals of the first user's old key change nothing
+    reportAnswer({ ok: false, messageId: "AUTH_REQUIRED", sentKey: KEY });
+    expect(auth.sessionState).toBe("otherUser");
+  });
+
+  it("goes on when the first user logs in again", async () => {
+    haveUnsavedWork();
+    const auth = await working();
+    newKeyFromOtherTab(annaLoggedIn());
+    await vi.waitFor(() => expect(auth.sessionState).toBe("otherUser"));
+    const thirdKey = "t".repeat(43);
+
+    storeKey(thirdKey);
+    stubFetch(loggedIn());
+    sayFromOtherTab({ type: "loggedIn", key: null });
+
+    await vi.waitFor(() => expect(auth.sessionState).toBe("ok"));
+    expect(currentSessionKey()).toBe(thirdKey);
+  });
+
+  it("goes on as the other user once the work is given up", async () => {
+    haveUnsavedWork();
+    const auth = await working();
+    newKeyFromOtherTab(annaLoggedIn());
+    await vi.waitFor(() => expect(auth.sessionState).toBe("otherUser"));
+
+    auth.goOnAsOtherUser();
+
+    expect(auth.isLeaving).toBe(true);
+    expect(pageAddress.replacePage).toHaveBeenCalledWith("http://localhost:3000/?login=switched");
+  });
+
+  it("finds the new login in the storage when it slept through the message", async () => {
+    const auth = await working();
+    storeKey(NEW_KEY);
+    stubFetch(loggedIn());
+
+    reportAnswer({ ok: false, messageId: "AUTH_REQUIRED", sentKey: KEY });
+
+    await vi.waitFor(() => expect(auth.sessionState).toBe("ok"));
+    expect(currentSessionKey()).toBe(NEW_KEY);
+  });
+
+  it("ignores a late refusal of the key it no longer uses", async () => {
+    const auth = await working();
+    newKeyFromOtherTab(loggedIn());
+    await vi.waitFor(() => expect(currentSessionKey()).toBe(NEW_KEY));
+
+    reportAnswer({ ok: false, messageId: "AUTH_REQUIRED", sentKey: KEY });
+
+    expect(auth.sessionState).toBe("ok");
+  });
+
+  it("follows the newest login when two come in one after the other", async () => {
+    haveUnsavedWork();
+    const auth = await working();
+    let answerFirst: (response: Response) => void = () => undefined;
+    const first = new Promise<Response>((resolve) => (answerFirst = resolve));
+    storeKey(NEW_KEY);
+    const fetch = vi.fn<typeof globalThis.fetch>().mockReturnValueOnce(first);
+    vi.stubGlobal("fetch", fetch);
+    sayFromOtherTab({ type: "loggedIn", key: null });
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+
+    const thirdKey = "t".repeat(43);
+    storeKey(thirdKey);
+    fetch.mockResolvedValueOnce(loggedIn());
+    sayFromOtherTab({ type: "loggedIn", key: null });
+    await vi.waitFor(() => expect(currentSessionKey()).toBe(thirdKey));
+    answerFirst(annaLoggedIn());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(auth.sessionState).toBe("ok");
+    expect(currentSessionKey()).toBe(thirdKey);
+  });
+
+  it("starts the login page anew with the kept key", async () => {
+    stubFetch(answer(401, "AUTH_REQUIRED"));
+    await useAuthStore().init();
+
+    newKeyFromOtherTab();
+
+    await vi.waitFor(() => expect(pageAddress.reloadPage).toHaveBeenCalledTimes(1));
+  });
+
+  it("leaves the login page as it is when the storage took no key", async () => {
+    stubFetch(answer(401, "AUTH_REQUIRED"));
+    await useAuthStore().init();
+
+    sayFromOtherTab({ type: "loggedIn", key: NEW_KEY });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(pageAddress.reloadPage).not.toHaveBeenCalled();
+  });
+
+  it("knows on the fresh page that the user has changed, once", async () => {
+    window.history.replaceState(null, "", "/?login=switched");
+    const auth = await working();
+
+    expect(auth.hasSwitchedUser).toBe(true);
+    expect(window.location.search).toBe("");
+    expect(auth.reason).toBeNull();
   });
 });
 

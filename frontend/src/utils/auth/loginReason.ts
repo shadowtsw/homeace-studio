@@ -26,6 +26,8 @@ export const LOGIN_REASON_PARAM = "login";
 export const LOGGED_OUT_CODE = "logged-out";
 /** The page's own code for the login window when the start was refused. */
 export const REFUSED_CODE = "refused";
+/** No reason but the fresh page after another user logged in: "Angemeldet als Anna." */
+export const SWITCHED_CODE = "switched";
 
 /** Codes on the address → reasons; only these (backend `LOGIN_PROBLEM`, plus the page's own). */
 const REASON_BY_CODE: Readonly<Record<string, LoginReason>> = {

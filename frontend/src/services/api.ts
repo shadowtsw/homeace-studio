@@ -5,7 +5,7 @@ import {
   reportGivenUpRequest,
   reportSlowRequest,
 } from "./requestWatch";
-import { currentSessionKey, sessionHeaders } from "./sessionKey";
+import { currentSessionKey, SESSION_KEY_HEADER, sessionHeaders } from "./sessionKey";
 
 /**
  * Relative on purpose: behind HA ingress the app runs under /api/hassio_ingress/<token>/, and the
@@ -88,14 +88,14 @@ export async function apiFetch<T>({ path, options }: ApiFetchOptions): Promise<T
   const slowTimer = setTimeout(reportSlowRequest, SLOW_REQUEST_MS);
   const giveUpTimer = setTimeout(() => stop.abort(), GIVE_UP_REQUEST_MS);
 
+  const init = withSessionKey(options);
+  const sentKey = new Headers(init?.headers).get(SESSION_KEY_HEADER);
+
   try {
     let response: Response;
 
     try {
-      response = await fetch(`${API_BASE_URL}${path}`, {
-        ...withSessionKey(options),
-        signal: stop.signal,
-      });
+      response = await fetch(`${API_BASE_URL}${path}`, { ...init, signal: stop.signal });
     } catch {
       throw givenUpOr(stop, new ApiError(NETWORK_ERROR_ID, NO_RESPONSE_STATUS));
     }
@@ -105,7 +105,7 @@ export async function apiFetch<T>({ path, options }: ApiFetchOptions): Promise<T
     if (stop.signal.aborted) throw givenUpOr(stop, null);
 
     const isOk = response.ok && body !== null && !body.error;
-    reportAnswer({ ok: isOk, messageId: body?.message ?? null });
+    reportAnswer({ ok: isOk, messageId: body?.message ?? null, sentKey });
 
     if (!isOk) {
       const messageId = body?.message ?? INTERNAL_ERROR_ID;

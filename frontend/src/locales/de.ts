@@ -75,6 +75,10 @@ export default {
       "Home Assistant ist gerade nicht erreichbar, um deine Anmeldung zu bestätigen. HomeAce versucht es von selbst weiter, deine Arbeit bleibt erhalten.",
     windowBlocked:
       "Dein Browser hat das Fenster zum Anmelden blockiert. Erlaube Pop-ups für HomeAce und klicke noch einmal auf „Neu anmelden“.",
+    otherUser:
+      "Jetzt ist {other} angemeldet. Die ungespeicherten Änderungen hier sind noch von {own}.",
+    discardAndReload: "Verwerfen und neu laden",
+    switched: "Angemeldet als {name}.",
     signedInAs: "Angemeldet als {name}",
     signedInHint:
       "Mit deinem Home-Assistant-Konto. Abmelden beendet die Anmeldung auch in Home Assistant.",

@@ -34,7 +34,8 @@
       </a>
     </SettingsRow>
     <!-- HomeAce's own container: who is logged in, and the way out (decision 15.12.2026) -->
-    <SettingsLoginAccount v-if="auth.mode === 'session'" />
+    <!-- Not while another user is logged in: the name here and the login would not match -->
+    <SettingsLoginAccount v-if="auth.mode === 'session' && auth.sessionState !== 'otherUser'" />
     <!-- The demo app works on an invented home, not on the HA of the user it sees -->
     <SettingsRow
       v-if="preferences.isDemoAddon"

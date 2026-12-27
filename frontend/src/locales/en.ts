@@ -73,6 +73,9 @@ const en: MessageSchema = {
       "Home Assistant cannot be reached right now to confirm your login. HomeAce keeps trying by itself, your work stays.",
     windowBlocked:
       "Your browser blocked the login window. Allow pop-ups for HomeAce and click “Log in again” once more.",
+    otherUser: "{other} is logged in now. The unsaved changes here are still {own}'s.",
+    discardAndReload: "Discard and reload",
+    switched: "Logged in as {name}.",
     signedInAs: "Logged in as {name}",
     signedInHint:
       "With your Home Assistant account. Logging out also ends the login in Home Assistant.",

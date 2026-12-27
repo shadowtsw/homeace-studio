@@ -78,6 +78,10 @@ const fr: MessageSchema = {
       "Home Assistant est injoignable pour le moment et ne peut pas confirmer votre connexion. HomeAce réessaie tout seul, votre travail est conservé.",
     windowBlocked:
       "Votre navigateur a bloqué la fenêtre de connexion. Autorisez les fenêtres pop-up pour HomeAce et cliquez de nouveau sur « Se reconnecter ».",
+    otherUser:
+      "{other} est maintenant connecté. Les modifications non enregistrées ici sont encore celles de {own}.",
+    discardAndReload: "Abandonner et recharger",
+    switched: "Connecté en tant que {name}.",
     signedInAs: "Connecté en tant que {name}",
     signedInHint:
       "Avec votre compte Home Assistant. Se déconnecter met aussi fin à la connexion dans Home Assistant.",

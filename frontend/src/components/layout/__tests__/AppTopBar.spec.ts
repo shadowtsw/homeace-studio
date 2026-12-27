@@ -54,6 +54,16 @@ describe("AppTopBar", () => {
     expect(relogin).toHaveBeenCalled();
   });
 
+  it("says Abgemeldet without a button while another user is logged in (the strip has it)", () => {
+    const auth = useAuthStore();
+    auth.mode = "session";
+    auth.sessionState = "otherUser";
+    const { status } = setup({ isLive: false });
+
+    expect(status().text()).toBe(de.login.state.loggedOut);
+    expect(status().find("button").exists()).toBe(false);
+  });
+
   it("says Wartet auf Home Assistant without a button, the tooltip says why", () => {
     const auth = useAuthStore();
     auth.mode = "session";
