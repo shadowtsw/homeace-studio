@@ -2,6 +2,7 @@ import { useI18n } from "vue-i18n";
 
 import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
+import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 
 import { useKnownEntries } from "./useKnownEntries";
@@ -23,12 +24,18 @@ export type OpenTabLook = {
  */
 export function useOpenTabLook(): { lookOf: (entityId: string | null) => OpenTabLook } {
   const { t } = useI18n();
+  const detailTabs = useDetailTabsStore();
   const lookups = useLookupsStore();
   const { entryOf, entityOf } = useKnownEntries();
 
   function lookOf(entityId: string | null): OpenTabLook {
     if (entityId === null) {
       const name = t("openTabs.add");
+      return { name, title: name, icon: null, fallback: "mdi-tab", tone: "" };
+    }
+    // Restored after a reload: nothing is known but an ID from the browser's storage
+    if (detailTabs.isWaitingFor(entityId)) {
+      const name = t("openTabs.loading");
       return { name, title: name, icon: null, fallback: "mdi-tab", tone: "" };
     }
 

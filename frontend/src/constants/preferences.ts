@@ -56,6 +56,11 @@ export const PREFERENCES = {
    * HomeAce Studio like the column widths, so it stays on this device.
    */
   flowFolded: { storageKey: "homeace.flowFolded", scope: PREFERENCE_SCOPE.device },
+  /**
+   * The entity IDs of the open tabs and which one is active, for the next start (0.18): it belongs to
+   * the screen in front of the user. Read and written only by `useKeptTabs`.
+   */
+  openTabs: { storageKey: "homeace.openTabs", scope: PREFERENCE_SCOPE.device },
   navMode: { storageKey: "homeace.navMode", scope: PREFERENCE_SCOPE.device },
   listScopes: { storageKey: "homeace.scopes", scope: PREFERENCE_SCOPE.device },
   /**

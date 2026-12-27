@@ -49,7 +49,10 @@ const focused = () => tabs().findIndex((tab) => tab.element === document.activeE
 const add = () => wrapper?.get('[aria-label="Neuer Tab"].btn');
 const reason = () => wrapper?.find("[data-blocked-reason]");
 
-beforeEach(() => setActivePinia(createPinia()));
+beforeEach(() => {
+  localStorage.clear();
+  setActivePinia(createPinia());
+});
 afterEach(() => {
   wrapper?.unmount();
   wrapper = null;

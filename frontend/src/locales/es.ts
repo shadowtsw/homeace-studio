@@ -1927,6 +1927,12 @@ const es: MessageSchema = {
     closeNamed: "Cerrar pestaña: {name}",
     full: "Como máximo {max} pestañas. Cierra una para abrir otra.",
     pick: "Elige algo de la lista o arrástralo aquí.",
+    loading: "Cargando …",
+    haStarts:
+      "Home Assistant todavía está arrancando. La pestaña se abrirá en cuanto su entrada esté disponible.",
+    restoredGone:
+      "Una pestaña está cerrada porque su entrada ya no existe. | {count} pestañas están cerradas porque sus entradas ya no existen.",
+    notRestored: "No se pudieron restaurar tus pestañas abiertas.",
   },
   detail: {
     noFolder: "Sin carpeta",

@@ -74,7 +74,10 @@ function mountDetail() {
   });
 }
 
-beforeEach(() => setActivePinia(createPinia()));
+beforeEach(() => {
+  localStorage.clear();
+  setActivePinia(createPinia());
+});
 
 it("an automation made from a blueprint is the entry of the active tab", async () => {
   const studio = useStudioStore();

@@ -14,6 +14,8 @@ import { useFoldersStore } from "@/stores/foldersStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useTracesStore } from "@/stores/tracesStore";
 
+import { useListRetry } from "./useListRetry";
+
 /** How often battery levels are read again while the page is open. */
 const BATTERY_REFRESH_MS = 60_000;
 const VISIBLE = "visible";
@@ -35,6 +37,7 @@ export function useStudioLoading(): void {
   const battery = useBatteryStore();
   const entityExtras = useEntityExtrasStore();
   const blueprints = useBlueprintsStore();
+  useListRetry();
 
   // Proposals follow the categories: after moves, renames and live updates from HA.
   watch(

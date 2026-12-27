@@ -43,6 +43,7 @@ const drag = (...ids: string[]) =>
 const openIds = () => useDetailTabsStore().tabs.map((tab) => tab.entityId);
 
 beforeEach(() => {
+  localStorage.clear();
   setActivePinia(createPinia());
   useEntriesStore().entries = [entry(A), entry(B), entry(DELETED)];
   useLookupsStore().entities = [{ entityId: LIGHT, name: "Flur" } as EntityOption];

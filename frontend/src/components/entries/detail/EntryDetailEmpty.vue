@@ -18,20 +18,34 @@
       class="mdi entry-detail-empty__icon"
       :class="detailTabs.isLive ? 'mdi-tab' : 'mdi-gesture-tap'"
     />
-    <p>{{ t(detailTabs.isLive ? "openTabs.pick" : "detail.empty") }}</p>
+    <p>{{ text }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useTabDrop } from "@/composables/detailTabs/useTabDrop";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useDetailTabsStore } from "@/stores/detailTabsStore";
+import { useEntriesStore } from "@/stores/entriesStore";
+import { LIST_STATE } from "@/utils/live/haList";
 
-/** Nothing is open: an empty tab, or without tabs the empty details. */
+/**
+ * Nothing is open: an empty tab, or without tabs the empty details. Or a tab from before a reload
+ * whose entry is not in HA's list yet.
+ */
 const { t } = useI18n();
 const detailTabs = useDetailTabsStore();
+const entriesStore = useEntriesStore();
+
+const text = computed(() => {
+  if (!detailTabs.isLive) return t("detail.empty");
+  if (!detailTabs.isWaitingFor(detailTabs.active.entityId)) return t("openTabs.pick");
+  const isStarting = entriesStore.listState === LIST_STATE.starting;
+  return t(isStarting ? "openTabs.haStarts" : "connection.loading");
+});
 // An entry that is not in the list yet shows no details either: its tab is not empty
 const drop = useTabDrop(() => (detailTabs.active.entityId === null ? detailTabs.active : null));
 </script>
