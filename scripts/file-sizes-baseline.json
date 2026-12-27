@@ -64,7 +64,6 @@
     "frontend/src/components/common/timeline/AnchorTimeline.vue#style": 254,
     "frontend/src/components/entities/EntityBulkMoreDialog.vue": 244,
     "frontend/src/components/entities/EntityDetail.vue": 273,
-    "frontend/src/components/entities/EntityDisplayForm.vue": 228,
     "frontend/src/components/entities/EntityProperties.vue": 216,
     "frontend/src/components/entitySorting/SortingRuleEditor.vue": 223,
     "frontend/src/components/entitySorting/SortingRulesStep.vue": 204,

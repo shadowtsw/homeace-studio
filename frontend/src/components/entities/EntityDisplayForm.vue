@@ -80,12 +80,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import FormField from "@/components/common/FormField.vue";
 import FormSection from "@/components/common/FormSection.vue";
 import SelectField from "@/components/common/SelectField.vue";
+import { DISPLAY_DEFAULT, useEntityDisplayForm } from "@/composables/useEntityDisplayForm";
 import type { EntityChanges, EntityDisplayChanges, EntityProperties } from "@/types/entity";
 import { deviceClassLabel, PRECISION_CHOICES } from "@/utils/entities/entityDisplay";
 
@@ -107,46 +108,13 @@ const props = defineProps<{
 const { t, locale } = useI18n();
 
 const display = computed(() => props.properties.display);
-/** "" stands for HA's default (a select value cannot be null in every case). */
-const DEFAULT = "";
-const deviceClass = ref<string>(DEFAULT);
-const unit = ref<string | null>(null);
-const precision = ref<string>(DEFAULT);
-const isSaving = ref(false);
-const isLocked = computed(() => props.isBusy || isSaving.value);
-
-type DisplayValues = { deviceClass: string; unit: string | null; precision: string };
-const valuesOf = (properties: EntityProperties): DisplayValues => ({
-  deviceClass: properties.display.isDeviceClassChanged
-    ? (properties.display.deviceClass ?? DEFAULT)
-    : DEFAULT,
-  unit: properties.display.unit,
-  precision: properties.display.precision === null ? DEFAULT : String(properties.display.precision),
+const form = useEntityDisplayForm({
+  properties: toRef(props, "properties"),
+  saveClass: (changes) => props.saveClass(changes),
+  saveDisplay: (changes) => props.saveDisplay(changes),
 });
-const base = ref<DisplayValues>(valuesOf(props.properties));
-
-function reset(): void {
-  base.value = valuesOf(props.properties);
-  deviceClass.value = base.value.deviceClass;
-  unit.value = base.value.unit;
-  precision.value = base.value.precision;
-}
-
-const isEdited = computed(
-  () =>
-    deviceClass.value !== base.value.deviceClass ||
-    unit.value !== base.value.unit ||
-    precision.value !== base.value.precision,
-);
-
-watch(
-  () => props.properties,
-  (next, previous) => {
-    const isOther = !previous || next.entityId !== previous.entityId;
-    if (isOther || (!isSaving.value && !isEdited.value)) reset();
-  },
-  { immediate: true },
-);
+const { deviceClass, unit, precision, isUnitEdited, isEdited, isSaving, reset, save } = form;
+const isLocked = computed(() => props.isBusy || isSaving.value);
 
 const classOptions = computed(() => {
   const own = display.value.isDeviceClassChanged ? null : display.value.deviceClass;
@@ -154,7 +122,7 @@ const classOptions = computed(() => {
     ? t("entity.display.standardWith", { value: deviceClassLabel({ t, deviceClass: own }) })
     : t("entity.display.standard");
   return [
-    { value: DEFAULT, label: standard },
+    { value: DISPLAY_DEFAULT, label: standard },
     ...display.value.deviceClassChoices.map((choice) => ({
       value: choice,
       label: deviceClassLabel({ t, deviceClass: choice }),
@@ -182,7 +150,7 @@ const precisionOptions = computed(() => {
   const standard = formatted(null);
   return [
     {
-      value: DEFAULT,
+      value: DISPLAY_DEFAULT,
       label: standard
         ? t("entity.display.standardWith", { value: standard })
         : t("entity.display.standard"),
@@ -195,35 +163,14 @@ const precisionOptions = computed(() => {
 });
 
 const preview = computed(() => {
-  if (!display.value.canSetPrecision || unit.value !== base.value.unit) return "";
-  return formatted(precision.value === DEFAULT ? null : Number(precision.value));
+  if (!display.value.canSetPrecision || isUnitEdited.value) return "";
+  return formatted(precision.value === DISPLAY_DEFAULT ? null : Number(precision.value));
 });
 
 const unitWarning = computed(() => {
-  if (unit.value === base.value.unit || props.flowNames.length === 0) return "";
+  if (!isUnitEdited.value || props.flowNames.length === 0) return "";
   return t("entity.display.unitWarning", { flows: props.flowNames.join(", ") });
 });
-
-async function save(): Promise<void> {
-  if (isSaving.value) return;
-  isSaving.value = true;
-  let saved: EntityProperties | null = null;
-
-  try {
-    if (deviceClass.value !== base.value.deviceClass) {
-      saved = await props.saveClass({ deviceClass: deviceClass.value || null });
-      if (!saved) return;
-    }
-    const changes: EntityDisplayChanges = {};
-    if (unit.value !== base.value.unit) changes.unit = unit.value;
-    if (precision.value !== base.value.precision)
-      changes.precision = precision.value === DEFAULT ? null : Number(precision.value);
-    if (Object.keys(changes).length > 0) saved = await props.saveDisplay(changes);
-  } finally {
-    isSaving.value = false;
-    if (saved) reset();
-  }
-}
 </script>
 
 <style scoped>
