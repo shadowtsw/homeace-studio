@@ -65,7 +65,7 @@
         <DetailFoldButton />
       </PaneSplitter>
 
-      <div class="studio-view__detail">
+      <OpenTabsFrame class="studio-view__detail">
         <StudioDetail
           :data="data"
           :actions="actions"
@@ -78,7 +78,7 @@
           @select="selectEntry"
           @show-folder="showFolder"
         />
-      </div>
+      </OpenTabsFrame>
       <DetailFoldRail v-if="layout.isDetailFolded" class="studio-view__rail" />
     </main>
 
@@ -141,6 +141,7 @@ import AppTopBar from "@/components/layout/AppTopBar.vue";
 import TopStrips from "@/components/layout/TopStrips.vue";
 import DetailFoldButton from "@/components/layout/DetailFoldButton.vue";
 import DetailFoldRail from "@/components/layout/DetailFoldRail.vue";
+import OpenTabsFrame from "@/components/layout/detailTabs/OpenTabsFrame.vue";
 import PaneSplitter from "@/components/layout/PaneSplitter.vue";
 import StudioDetail from "@/components/layout/StudioDetail.vue";
 import StudioDialogs from "@/components/layout/StudioDialogs.vue";
@@ -203,10 +204,7 @@ useGoneEntries({ closeDetail: () => (isDetailOpen.value = false) });
 
 // A check-up card shown from elsewhere ("Was ist neu → Zeigen") opens like a click on the card
 const checkup = useCheckupStore();
-watch(
-  () => checkup.showRequests,
-  () => openCard(),
-);
+watch(() => checkup.showRequests, openCard);
 /** The folder whose color dialog is open; null when closed. */
 const colorPath = ref<string | null>(null);
 const { labelTarget, toggleBarLabels, labelIds } = useBulkLabels();

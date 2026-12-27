@@ -1898,6 +1898,14 @@ const en: MessageSchema = {
     },
     resize: "Resize list",
   },
+  openTabs: {
+    list: "Open tabs in the details",
+    add: "New tab",
+    close: "Close tab",
+    closeNamed: "Close tab: {name}",
+    full: "At most {max} tabs. Close one to open a new one.",
+    pick: "Pick something in the list or drag it here.",
+  },
   detail: {
     noFolder: "No folder",
     showFolder: "Show in the list: {path}",

@@ -23,7 +23,7 @@
   />
   <!-- Check-up: the chosen card's content, until an entry or a plain entity is opened from it -->
   <CheckupCardView
-    v-else-if="isCheckup && !data.selectedEntry.value && !data.selectedEntity.value"
+    v-else-if="isCheckup && isPageShown"
     :card="checkup.card"
     :all-category-paths="data.allCategoryPaths.value"
     @select="(entityId) => emit('select', entityId)"
@@ -31,20 +31,14 @@
   />
   <!-- "Blueprint holen" (A5): link, file or text → check → preview → saved on a click -->
   <BlueprintImport
-    v-else-if="
-      importStore.isOpen && isBlueprints && !data.selectedEntry.value && !data.selectedEntity.value
-    "
+    v-else-if="importStore.isOpen && isBlueprints && isPageShown"
     :is-technical-details-visible="settings.isTechnicalDetailsVisible"
   />
   <!-- "Blueprint teilen" (0.17): an own blueprint's saved state, checked, each finding decided -->
-  <BlueprintShare
-    v-else-if="
-      shareStore.open && isBlueprints && !data.selectedEntry.value && !data.selectedEntity.value
-    "
-  />
+  <BlueprintShare v-else-if="shareStore.open && isBlueprints && isPageShown" />
   <!-- Blueprints: the open one, until an entry made from it is opened -->
   <BlueprintDetail
-    v-else-if="isBlueprints && !data.selectedEntry.value && !data.selectedEntity.value"
+    v-else-if="isBlueprints && isPageShown"
     :is-technical-details-visible="settings.isTechnicalDetailsVisible"
     @back="emit('back')"
     @return="returnFromBlueprint"
@@ -127,6 +121,7 @@ import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useBlueprintImportStore } from "@/stores/blueprintImportStore";
 import { useBlueprintShareStore } from "@/stores/blueprintShareStore";
 import { useCheckupStore } from "@/stores/checkupStore";
+import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
@@ -170,6 +165,7 @@ const checkup = useCheckupStore();
 const toasts = useToastStore();
 const messages = useMessagesStore();
 const groupDrafts = useGroupDraftsStore();
+const detailTabs = useDetailTabsStore();
 
 const isNewGroup = computed(
   () => studio.selectedEntityId === NEW_GROUP_ID && groupDrafts.newGroup !== null,
@@ -242,6 +238,9 @@ const shareStore = useBlueprintShareStore();
 const entriesStore = useEntriesStore();
 const isCheckup = computed(() => studio.category === CATEGORY_FILTER.checkup);
 const isBlueprints = computed(() => studio.category === CATEGORY_FILTER.blueprints);
+const opened = computed(() => props.data.selectedEntry.value ?? props.data.selectedEntity.value);
+/** The page of these nodes, until something is open or the user turns to an empty tab. */
+const isPageShown = computed(() => !opened.value && !detailTabs.isEmptyInFront);
 // Leaving the blueprints drops a half-done import (nothing of it was saved) and the share page
 watch(isBlueprints, (isShown) => {
   if (!isShown) {
@@ -257,7 +256,7 @@ function openCreated(entityId: string): void {
 }
 
 const { backLabel, onBack, jumpFromDependencies, returnFromBlueprint } = useDetailBack({
-  openDetail: computed(() => props.data.selectedEntry.value ?? props.data.selectedEntity.value),
+  openDetail: opened,
   select: (entityId) => emit("select", entityId),
   toList: () => emit("back"),
 });

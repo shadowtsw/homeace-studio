@@ -17,9 +17,10 @@ beforeEach(() => {
   setActivePinia(createPinia());
 });
 
-/** The studio with automation.a open, and its trail. */
+/** The studio with automation.a open and the open tabs switched off (with them: detailTabsWays.spec.ts). */
 function setUp() {
   const studio = useStudioStore();
+  useDetailTabsStore().isEnabled = false;
   const trail = useDetailTrailStore();
   studio.selectEntry("automation.a");
   const returnTab = (entityId: string) => useDetailTabsStore().takeMemory(entityId)?.view ?? null;

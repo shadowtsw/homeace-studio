@@ -1919,6 +1919,14 @@ const es: MessageSchema = {
     },
     resize: "Cambiar el tamaño de la lista",
   },
+  openTabs: {
+    list: "Pestañas abiertas en los detalles",
+    add: "Nueva pestaña",
+    close: "Cerrar pestaña",
+    closeNamed: "Cerrar pestaña: {name}",
+    full: "Como máximo {max} pestañas. Cierra una para abrir otra.",
+    pick: "Elige algo de la lista o arrástralo aquí.",
+  },
   detail: {
     noFolder: "Sin carpeta",
     showFolder: "Mostrar en la lista: {path}",

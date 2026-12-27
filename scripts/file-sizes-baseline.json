@@ -68,7 +68,7 @@
     "frontend/src/components/entitySorting/SortingRuleEditor.vue": 223,
     "frontend/src/components/entitySorting/SortingRulesStep.vue": 204,
     "frontend/src/components/entitySorting/suggestions/SortingSuggestionsStep.vue": 203,
-    "frontend/src/components/entries/detail/EntryDetail.vue": 229,
+    "frontend/src/components/entries/detail/EntryDetail.vue": 225,
     "frontend/src/components/entries/detail/EntryDetailHeader.vue": 212,
     "frontend/src/components/entries/list/EntryList.vue": 282,
     "frontend/src/components/entries/list/EntryListHead.vue": 205,
@@ -85,7 +85,7 @@
     "frontend/src/components/helpers/NewHelperDialog.vue": 292,
     "frontend/src/components/helpers/schedules/ScheduleBlockPanel.vue": 224,
     "frontend/src/components/helpers/templates/TemplateFields.vue": 245,
-    "frontend/src/components/layout/StudioDetail.vue": 264,
+    "frontend/src/components/layout/StudioDetail.vue": 263,
     "frontend/src/components/layout/StudioNav.vue": 246,
     "frontend/src/components/layout/WhatsNewMenu.vue#style": 162,
     "frontend/src/components/scenes/SceneDeviceRow.vue": 208,
@@ -117,7 +117,7 @@
     "frontend/src/utils/flow/formatValue.ts": 318,
     "frontend/src/utils/flow/toDisplayFlow/classicChips.ts": 498,
     "frontend/src/utils/flow/valueEditors.ts": 613,
-    "frontend/src/views/StudioView.vue": 289,
+    "frontend/src/views/StudioView.vue": 287,
     "frontend/src/views/StudioView.vue#style": 152
   }
 }

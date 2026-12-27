@@ -1,9 +1,6 @@
 <template>
   <section class="entry-detail">
-    <div v-if="!entry" class="entry-detail__empty">
-      <span class="mdi mdi-gesture-tap" />
-      <p>{{ t("detail.empty") }}</p>
-    </div>
+    <EntryDetailEmpty v-if="!entry" />
 
     <template v-else>
       <!-- Header and tabs stay; only what is below them scrolls (owner's wish). -->
@@ -137,7 +134,6 @@
 
 <script setup lang="ts">
 import { computed, toRef, useTemplateRef } from "vue";
-import { useI18n } from "vue-i18n";
 
 import { DETAIL_TAB, ENTRY_ACTION, type EntryAction } from "@/constants/entries";
 import CheckupBanner from "@/components/checkup/CheckupBanner.vue";
@@ -152,6 +148,7 @@ import { useEditorStore } from "@/stores/editorStore";
 import type { DisplayFlow, EditorCatalog } from "@/types/editor";
 import type { Area, Entry, EntryChanges, Label } from "@/types/entry";
 
+import EntryDetailEmpty from "./EntryDetailEmpty.vue";
 import EntryDetailHeader from "./EntryDetailHeader.vue";
 import FlowSaveFooter from "./FlowSaveFooter.vue";
 import EntryDetailTabs from "./EntryDetailTabs.vue";
@@ -205,7 +202,6 @@ const emit = defineEmits<{
   showFolder: [path: string | null];
 }>();
 
-const { t } = useI18n();
 const editorStore = useEditorStore();
 
 const { hasFlow, tabs, activeTab, selectTab, showRunOnFlow, dependencyCount } = useDetailTabs({
@@ -245,20 +241,6 @@ const hasProblemFinding = computed(() =>
   flex: 1;
   min-height: 0;
   overflow: auto;
-}
-
-.entry-detail__empty {
-  display: grid;
-  place-content: center;
-  height: 100%;
-  padding: 40px;
-  color: var(--muted);
-  text-align: center;
-}
-
-.entry-detail__empty .mdi {
-  color: var(--faint);
-  font-size: var(--font-size-34);
 }
 
 .entry-detail__body {

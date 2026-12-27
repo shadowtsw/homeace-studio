@@ -1945,6 +1945,14 @@ const fr: MessageSchema = {
     },
     resize: "Redimensionner la liste",
   },
+  openTabs: {
+    list: "Onglets ouverts dans les détails",
+    add: "Nouvel onglet",
+    close: "Fermer l’onglet",
+    closeNamed: "Fermer l’onglet : {name}",
+    full: "{max} onglets au maximum. Fermez-en un pour en ouvrir un nouveau.",
+    pick: "Choisissez quelque chose dans la liste ou glissez-le ici.",
+  },
   detail: {
     noFolder: "Sans dossier",
     showFolder: "Afficher dans la liste : {path}",

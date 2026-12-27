@@ -8,6 +8,8 @@ detail ([Entity detail](#entity-detail)).
 
 | What | File |
 | --- | --- |
+| The open tabs above the details (0.18) | `components/layout/detailTabs/`, see [detail-tabs](../features/detail-tabs.md) |
+| Nothing open: an empty tab, or the empty details | `components/entries/detail/EntryDetailEmpty.vue` |
 | Column frame, which tab body shows, save footer slot | `components/entries/detail/EntryDetail.vue` |
 | Settings tab of a helper: which settings page its kind gets | `components/entries/detail/EntrySettingsTab.vue` |
 | Every "← …" of the column: after a jump by link, from the check-up card, from a blueprint's "Benutzt von", back from a blueprint | `composables/studio/useDetailBack.ts`, the steps in `stores/detailTrailStore.ts`, kept per open tab in `stores/detailTabsStore.ts` |

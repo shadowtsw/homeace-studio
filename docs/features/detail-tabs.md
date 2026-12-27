@@ -3,9 +3,9 @@
 Several entries stay open at once in the [detail column](../ui/detail.md), like tabs in a browser: the
 user switches between them and comes back to where they were.
 
-**State of the work (0.18):** the state is there, tested and switched off (`isEnabled` in
-`detailTabsStore` is false). The row with the tabs is not built yet, so the app shows one open entry as
-before.
+**State of the work (0.18):** the row is there and works with mouse and keyboard. Still missing: dragging
+an entry onto a tab or beside the tabs (the empty tab's text names it already), the tabs after a reload,
+and the switch in the settings (`isEnabled` in `detailTabsStore` is always true).
 
 Three things are called "tab". Keep them apart in names:
 
@@ -21,6 +21,10 @@ Three things are called "tab". Keep them apart in names:
 | --- | --- |
 | The rules as pure functions: open, add, close, switch, several at once, new entity ID, gone | `frontend/src/utils/detailTabs/tabList.ts` |
 | The state, and how it and the selection follow each other | `frontend/src/stores/detailTabsStore.ts` |
+| Where the detail shows a tab, and the card or blueprint it shows elsewhere | `frontend/src/composables/detailTabs/useTabPlace.ts` (part of the store) |
+| The row: tabs, "x", "+", the keys; the details below it as its panel | `frontend/src/components/layout/detailTabs/OpenTabsRow.vue`, `OpenTabItem.vue`, `OpenTabsFrame.vue` (in `StudioView`) |
+| Name, icon and colour of what is open | `frontend/src/composables/detailTabs/useOpenTabLook.ts`, also for the folded details (`DetailFoldRail`) |
+| An empty tab | `frontend/src/components/entries/detail/EntryDetailEmpty.vue` |
 | Ways back: the steps, and how one is put on top | `frontend/src/utils/detailTabs/trail.ts`; which of them still lead somewhere, "← …" itself: `stores/detailTrailStore.ts`, `composables/studio/useDetailBack.ts` |
 | Which tab inside the detail and which run come back | `composables/useDetailTabs.ts` (entries), `composables/detailTabs/useEntityView.ts` (plain entities) |
 | The place scrolled to | `frontend/src/composables/detailTabs/useKeptScroll.ts` |
@@ -44,6 +48,26 @@ Three things are called "tab". Keep them apart in names:
   (`resting`): what is open, with the way back from it, as before there were tabs. Awake again, the list
   takes over what is open, like a click on it, and its way back.
 
+## The row
+
+- It stands above the details wherever they show a tab (`isLive && isTabPlace`), also with only one. It is
+  40 px high and always there, so nothing below jumps when a tab opens or closes.
+- **Names come from the lists**, never from the tab, so a new name shows at once. An entry has its own icon in
+  the colour of its kind, a plain entity the grey icon of its domain. One line with "…", the whole name in the
+  tooltip, with the entity ID where another entity has the same name.
+- **The dot** is the one of the list (`useUnsavedWork().unsavedIds`). "x" never asks: unsaved edits stay with
+  their entry, and the dot in the list still shows them.
+- **Narrow details:** the tabs shrink together, none is hidden and nothing scrolls sideways. A tab below 84 px
+  shows only icon and "x" (container query on the tab), the active one keeps 96 px for a piece of its name. Five
+  fit into 380 px, the least the details get beside the list.
+- **"+" with five open** is a button that cannot act now ([layout → Consistency](../ui/layout.md#consistency)): a
+  click says why. The reason stands beside "+" where 440 px are free, else below the row, over the details. It never
+  takes width from the tabs, and goes with a click elsewhere or once a tab is closed.
+- **Keyboard:** the tabs are one stop of the tab key. ← → go round and show the tab at once, Home and End go to
+  the first and the last. "x" and "+" are buttons of their own; after "x" the focus is on the tab shown now.
+  ↑ ↓ still go through the list, and the active tab follows.
+- Folded details have no row; the slim strip names the active tab.
+
 ## Pages without tabs
 
 `isTabPlace` is false while the detail shows a page of its own: a blueprint being filled in
@@ -51,6 +75,12 @@ Three things are called "tab". Keep them apart in names:
 "Blueprints" while no entry is open (a card, a blueprint, import and share). The tabs wait behind it as
 they are. When the page ends and nothing was opened, the active tab shows its entry again; an entry opened
 from the page opens like any other.
+
+**The empty tab in front.** "+" on an entry opened from a card, or "x" with an empty tab as the next one, shows
+the empty tab although the navigation still stands on "Durchsicht" or "Blueprints" (`isEmptyInFront`, set in one
+place: `apply` in the store). It goes with the next entry, with a card or a blueprint chosen on the left (also
+the same one again: every `selectEntry` that is not the store's own ends it), and with a tab that shows something.
+Whoever shows a page of these nodes asks `isPageShown` in `StudioDetail`, not only the category.
 
 ## What a tab remembers
 

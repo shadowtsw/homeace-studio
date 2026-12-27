@@ -1936,6 +1936,15 @@ export default {
     },
     resize: "Breite der Liste ändern",
   },
+  /** Several entries open at once: the row of tabs above the details. */
+  openTabs: {
+    list: "Offene Tabs im Detail",
+    add: "Neuer Tab",
+    close: "Tab schließen",
+    closeNamed: "Tab schließen: {name}",
+    full: "Höchstens {max} Tabs. Schließe einen, um einen neuen zu öffnen.",
+    pick: "Wähle etwas in der Liste oder zieh es hierher.",
+  },
   detail: {
     noFolder: "Ohne Ordner",
     showFolder: "In der Liste zeigen: {path}",

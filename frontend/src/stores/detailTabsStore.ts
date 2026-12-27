@@ -2,13 +2,8 @@ import { useMediaQuery } from "@vueuse/core";
 import { defineStore } from "pinia";
 import { computed, ref, shallowRef, watch } from "vue";
 
+import { useTabPlace } from "@/composables/detailTabs/useTabPlace";
 import { NO_OPEN_TABS_MEDIA_QUERY } from "@/constants/detailTabs";
-import { CATEGORY_FILTER } from "@/constants/entries";
-import { ENTITY_ID } from "@/core/entityId";
-import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
-import { useBlueprintsStore } from "@/stores/blueprintsStore";
-import { useCheckupStore } from "@/stores/checkupStore";
-import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { useStudioStore } from "@/stores/studioStore";
 import {
   activateTab,
@@ -27,14 +22,12 @@ import {
   rememberIn,
   showInTab,
   stepBack,
+  tabWith,
   withTrail,
   type TabList,
   type TabMemory,
 } from "@/utils/detailTabs/tabList";
-import { isEntryStep, type AnyStep, type PageStep, type TrailStep } from "@/utils/detailTabs/trail";
-
-/** Nodes of the navigation that show a page of their own while no entry is open. */
-const PAGE_CATEGORIES: readonly string[] = [CATEGORY_FILTER.checkup, CATEGORY_FILTER.blueprints];
+import { isEntryStep, type AnyStep, type TrailStep } from "@/utils/detailTabs/trail";
 
 /**
  * The open tabs of the detail column: several entries at once, one of them shown. These are neither
@@ -51,14 +44,11 @@ const PAGE_CATEGORIES: readonly string[] = [CATEGORY_FILTER.checkup, CATEGORY_FI
  */
 export const useDetailTabsStore = defineStore("detailTabs", () => {
   const studio = useStudioStore();
-  const fillStore = useBlueprintFillStore();
-  const own = useOwnBlueprintStore();
-  const checkup = useCheckupStore();
-  const blueprints = useBlueprintsStore();
+  const { isEmptyInFront, isTabPlace, openPage, pageBehind, pickPage } = useTabPlace();
   const isPhone = useMediaQuery(NO_OPEN_TABS_MEDIA_QUERY);
 
-  /** Off until the row with the tabs is there: the detail then shows the one open entry. */
-  const isEnabled = ref(false);
+  /** Switched off, the detail shows the one open entry. */
+  const isEnabled = ref(true);
   /** Whether the tabs count. While they rest, this store neither follows nor writes the selection. */
   const isLive = computed(() => isEnabled.value && !isPhone.value);
 
@@ -69,27 +59,6 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
   const resting = shallowRef<TabList>(restingOn(studio.selectedEntityId));
   /** The open entry with what is remembered about it, whether the tabs count or rest. */
   const current = computed(() => activeTabOf(isLive.value ? list.value : resting.value));
-
-  /**
-   * Whether the detail shows a tab, perhaps an empty one, instead of a page without tabs: a
-   * blueprint being filled in or made, a new group, and a card or a blueprint while no entry is
-   * open. The tabs wait behind such a page as they are.
-   */
-  const isTabPlace = computed(() => {
-    if (fillStore.fill || own.fresh) return false;
-    if (studio.selectedEntityId !== null) return ENTITY_ID.test(studio.selectedEntityId);
-    return !PAGE_CATEGORIES.includes(studio.category);
-  });
-
-  /** The card or the blueprint an entry opens from now; null elsewhere. */
-  function openPage(): PageStep | null {
-    if (studio.category === CATEGORY_FILTER.checkup) return { card: checkup.card };
-    const blueprint = blueprints.selected;
-    if (studio.category !== CATEGORY_FILTER.blueprints || !blueprint) return null;
-
-    const { domain, path, name } = blueprint;
-    return { blueprint: { domain, path }, name };
-  }
 
   /** Something was opened the normal way: a click, a search, or the app itself. */
   function follow(entityId: string): void {
@@ -117,8 +86,15 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
   /** The user acts on the tabs: the list changes and the detail shows its active tab. */
   function apply(next: TabList): void {
     list.value = next;
-    if (isLive.value) showActive();
+    if (!isLive.value) return;
+    // An empty tab shows too while a card or a blueprint is chosen on the left (as in the dummy)
+    isEmptyInFront.value = active.value.entityId === null;
+    showActive();
   }
+  // A card or a blueprint chosen on the left, also the same one again, closes what is open
+  studio.$onAction(({ name }) => {
+    if (name === "selectEntry" && !isOwnWrite) isEmptyInFront.value = false;
+  });
 
   /** The tabs count again: they take over what is open now, like a click on it. */
   function wake(): void {
@@ -140,6 +116,7 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
     const isShown = entityId === studio.selectedEntityId;
     const next = restingOn(studio.selectedEntityId);
     resting.value = isShown ? withTrail(next, trail.filter(isEntryStep)) : next;
+    isEmptyInFront.value = false;
   }
 
   watch(
@@ -147,7 +124,7 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
     (entityId, previous) => {
       if (isOwnWrite) return;
       if (!isLive.value) resting.value = restingOn(entityId);
-      if (!isLive.value || !isTabPlace.value) return;
+      if (!isLive.value || !isTabPlace.value || isRenamed({ from: previous, to: entityId })) return;
 
       if (entityId !== null) follow(entityId);
       // What was open is closed. After a page without a tab the tab comes back instead (below)
@@ -202,23 +179,49 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
     return isOpen;
   }
 
+  // #region Entries renamed or gone
+  /** New entity IDs by the old one, for what still comes in about the old one. */
+  const movedIds = new Map<string, string>();
+
   /** An entry has a new entity ID: its tab goes on with it. Whoever renames selects the new ID. */
-  function move(change: { from: string; to: string }): void {
-    list.value = moveEntry(list.value, change);
+  function move({ from, to }: { from: string; to: string }): void {
+    movedIds.set(from, to);
+    list.value = moveEntry(list.value, { from, to });
   }
 
-  /** Entries deleted here or in HA: their tabs close, also those in the background. */
-  function dropGone(entityIds: readonly string[]): void {
-    const isShown = isTabPlace.value && studio.selectedEntityId === active.value.entityId;
-    const next = dropEntries(list.value, new Set(entityIds));
-    if (isShown) apply(next);
-    else list.value = next;
+  /** The new ID of the open entry was selected: nothing new was opened, the tab has it already. */
+  function isRenamed({ from, to }: { from: string | null; to: string | null }): boolean {
+    return from !== null && movedIds.get(from) === to && active.value.entityId === to;
   }
+
+  /**
+   * Entries deleted here or in HA: their tabs close, also those in the background. The neighbour of
+   * the open one takes its place, or the card or the blueprint it was opened from. While the tabs
+   * rest nothing takes its place: the detail is empty.
+   */
+  function dropGone(entityIds: readonly string[]): void {
+    const openId = studio.selectedEntityId;
+    const isOpenGone = openId !== null && entityIds.includes(openId);
+    const isShown = isLive.value && isTabPlace.value && openId === active.value.entityId;
+    const page = isShown && isOpenGone ? pageBehind(active.value.trail) : null;
+
+    const next = dropEntries(list.value, new Set(entityIds));
+    if (isShown && !page) return apply(next);
+
+    list.value = next;
+    if (page) pickPage(page);
+    if (isOpenGone) select(null);
+    if (isOpenGone && !isLive.value) resting.value = restingOn(null);
+  }
+  // #endregion Entries renamed or gone
 
   // #region What a tab remembers
   /** Notes how an entry is looked at now, in its tab. Nothing is remembered while the tabs rest. */
-  function remember(memory: { entityId: string } & Partial<TabMemory>): void {
-    if (isLive.value) list.value = rememberIn(list.value, memory);
+  function remember({ entityId, ...memory }: { entityId: string } & Partial<TabMemory>): void {
+    if (!isLive.value) return;
+    // The detail notes the place it was scrolled to once the new ID shows, still under the old one
+    const movedId = tabWith(list.value, entityId) ? null : movedIds.get(entityId);
+    list.value = rememberIn(list.value, { entityId: movedId ?? entityId, ...memory });
   }
 
   /**
@@ -251,8 +254,8 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
     }
 
     target.value = withTrail(target.value, left);
-    if ("card" in step) checkup.pick(step.card);
-    else blueprints.pick(step.blueprint);
+    pickPage(step);
+    isEmptyInFront.value = false;
     select(null);
   }
   // #endregion What a tab remembers
@@ -261,6 +264,7 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
     isEnabled,
     isLive,
     isTabPlace,
+    isEmptyInFront,
     tabs,
     active,
     current,

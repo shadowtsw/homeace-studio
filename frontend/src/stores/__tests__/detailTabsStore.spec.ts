@@ -149,6 +149,30 @@ describe("detailTabsStore: one entry, one tab", () => {
 
     expect(ids()).toEqual([A, "script.new"]);
   });
+
+  it("a new entity ID keeps what the tab remembers and its way back", () => {
+    const { studio, tabs, ids } = setUp(A);
+    tabs.jump({ from: { entityId: A, name: "A", tab: "flow" }, to: B });
+    tabs.remember({ entityId: B, view: "versions" });
+
+    tabs.move({ from: B, to: "script.new" });
+    // The detail notes the place it was scrolled to under the old ID, once the new one shows
+    studio.selectEntry("script.new");
+    tabs.remember({ entityId: B, scrollTop: 120 });
+
+    expect(ids()).toEqual(["script.new"]);
+    expect(tabs.takeMemory("script.new")).toMatchObject({ view: "versions", scrollTop: 120 });
+    expect(tabs.active.trail).toHaveLength(1);
+  });
+
+  it("a new entity ID in the background changes nothing that is shown", () => {
+    const { studio, tabs, ids } = setUp(A, B);
+
+    tabs.move({ from: A, to: "automation.new" });
+
+    expect(ids()).toEqual(["automation.new", B]);
+    expect(studio.selectedEntityId).toBe(B);
+  });
 });
 
 describe("detailTabsStore: pages without tabs (F4)", () => {
@@ -204,6 +228,82 @@ describe("detailTabsStore: pages without tabs (F4)", () => {
     expect(studio.selectedEntityId).toBe(A);
   });
 
+  // Open with the owner (27.12.): "+" while a card or a blueprint is chosen. One place in the
+  // store decides it (`isEmptyInFront` in `apply`)
+  it("„+“ in the check-up shows the empty tab until a card is chosen, also the same one", async () => {
+    const { studio, tabs, ids } = setUp(A);
+    studio.selectCategory(CATEGORY_FILTER.checkup);
+    studio.selectEntry(null);
+    studio.selectEntry(B);
+
+    tabs.add();
+    expect(tabs.isTabPlace).toBe(true);
+    expect(studio.selectedEntityId).toBeNull();
+
+    // A click on the card that is chosen already: nothing but this call
+    studio.selectEntry(null);
+    await nextTick();
+    expect(tabs.isTabPlace).toBe(false);
+    expect(ids()).toEqual([B, null]);
+  });
+
+  it("the empty tab in front of a card takes the next entry", () => {
+    const { studio, tabs, ids } = setUp(A);
+    studio.selectCategory(CATEGORY_FILTER.checkup);
+    studio.selectEntry(null);
+    studio.selectEntry(B);
+    tabs.add();
+
+    studio.selectEntry(C);
+
+    expect(ids()).toEqual([B, C]);
+    expect(tabs.isEmptyInFront).toBe(false);
+  });
+
+  it("„x“ with an empty tab as the next one shows that tab, not the card", () => {
+    const { studio, tabs } = setUp();
+    studio.selectCategory(CATEGORY_FILTER.checkup);
+    studio.selectEntry(null);
+    studio.selectEntry(B);
+
+    tabs.close(tabs.active.key);
+
+    expect(tabs.isTabPlace).toBe(true);
+    expect(tabs.active.entityId).toBeNull();
+  });
+
+  // Open with the owner (27.12.): one place decides it (`pageBehind` in `useTabPlace`)
+  it("an entry opened from a card and deleted: the card is back, its tab closes", async () => {
+    const { studio, tabs, ids } = setUp(A);
+    tabs.add();
+    studio.selectCategory(CATEGORY_FILTER.checkup);
+    studio.selectEntry(null);
+    studio.selectEntry(B);
+
+    tabs.dropGone([B]);
+    await nextTick();
+
+    expect(ids()).toEqual([A]);
+    expect(tabs.isTabPlace).toBe(false);
+    expect(studio.selectedEntityId).toBeNull();
+
+    studio.selectCategory(CATEGORY_FILTER.all);
+    await nextTick();
+    expect(studio.selectedEntityId).toBe(A);
+  });
+
+  it("one that was not opened from the card gives way to its neighbour", async () => {
+    const { studio, tabs, keyOf } = setUp(A, B);
+    studio.selectCategory(CATEGORY_FILTER.checkup);
+    tabs.activate(keyOf(B));
+
+    tabs.dropGone([B]);
+    await nextTick();
+
+    expect(studio.selectedEntityId).toBe(A);
+    expect(tabs.isTabPlace).toBe(true);
+  });
+
   it("what a filled blueprint creates opens in the active tab", async () => {
     const { studio, ids } = setUp(A, B);
     const fillStore = useBlueprintFillStore();
@@ -235,8 +335,19 @@ describe("detailTabsStore: resting", () => {
     expect(studio.selectedEntityId).toBeNull();
   });
 
-  it("is off at first", () => {
-    expect(useDetailTabsStore().isLive).toBe(false);
+  it("is on at first", () => {
+    expect(useDetailTabsStore().isLive).toBe(true);
+  });
+
+  it("an entry gone while the tabs rest leaves empty details, its tab is closed all the same", () => {
+    const { studio, tabs, ids } = setUp(A, B);
+    tabs.isEnabled = false;
+
+    tabs.dropGone([B]);
+
+    expect(ids()).toEqual([A]);
+    expect(studio.selectedEntityId).toBeNull();
+    expect(tabs.current.entityId).toBeNull();
   });
 
   it("switched on again it takes over what is open, like a click", () => {
