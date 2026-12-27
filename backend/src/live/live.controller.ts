@@ -1,6 +1,7 @@
 import { Controller, Sse, type MessageEvent } from "@nestjs/common";
 import { defer, finalize, interval, map, merge, type Observable } from "rxjs";
 
+import { LIVE_STREAM_ROUTE } from "./live.constants";
 import { LiveService } from "./live.service";
 
 /** Keeps proxies (HA ingress) from closing an idle event stream. */
@@ -38,7 +39,7 @@ export class LiveController {
    * `{ "type": "groups", "seq": n }` after the members of a group or their device classes may have
    * changed, and a "ping" event as heartbeat. The browser reconnects on its own.
    */
-  @Sse("events")
+  @Sse(LIVE_STREAM_ROUTE)
   events(): Observable<MessageEvent> {
     // Values are collected only while a browser listens (0.17-Fund 12)
     return defer(() => {

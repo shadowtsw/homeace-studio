@@ -64,12 +64,25 @@ describe("HttpHaLoginRepository", () => {
     expect(String(error)).not.toContain("refresh_token=");
   });
 
-  it("does not read an answer larger than the limit", async () => {
+  it("does not read an answer larger than the limit: 'unreachable', so the login ends as failed", async () => {
     fetchMock.mockResolvedValue(
       answer(200, { access_token: "a".repeat(70_000), refresh_token: "r" }),
     );
 
-    await expect(new HttpHaLoginRepository(CONFIG).exchangeCode("c")).rejects.toThrow();
+    await expect(new HttpHaLoginRepository(CONFIG).exchangeCode("c")).rejects.toThrow(
+      HaLoginUnreachableError,
+    );
+  });
+
+  it("calls an answer cut off while reading 'unreachable' too (Session 260 F4)", async () => {
+    const cutOff = new ReadableStream<Uint8Array>({
+      start: (controller) => controller.error(new Error("socket hang up")),
+    });
+    fetchMock.mockResolvedValue(new Response(cutOff, { status: 200 }));
+
+    await expect(new HttpHaLoginRepository(CONFIG).refreshAccess("r")).rejects.toThrow(
+      HaLoginUnreachableError,
+    );
   });
 
   it("revokes at /auth/revoke", async () => {

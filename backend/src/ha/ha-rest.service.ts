@@ -142,7 +142,10 @@ export class HaRestService {
     })
       .then((response) => {
         if (response.status === HTTP_UNAUTHORIZED) {
-          this.tokenGate.refused(`HTTP 401 on ${method} ${pathOf(path)}`);
+          // HA answers 401 also when the token's user is no admin (Session 260 F8)
+          this.tokenGate.refused(
+            `HTTP 401 on ${method} ${pathOf(path)}: token wrong, or its user is no admin`,
+          );
         }
         return response;
       })

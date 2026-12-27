@@ -32,11 +32,16 @@ function setUp() {
   } satisfies HaLoginRepository;
   const service = new AuthService(CONFIG, ha, clock);
 
-  const startAndFinish = async (): Promise<AuthSession> => {
+  const startAndFinish = async (previousSessionId: string | null = null): Promise<AuthSession> => {
     const start = service.startLogin();
     if (start === LOGIN_PROBLEM.busy) throw new Error("busy");
-    const state = new URL(start.authorizeUrl).searchParams.get("state") ?? "";
-    const result = await service.finishLogin({ code: "code", state, browserKey: start.browserKey });
+    const { state, browserKey } = start;
+    const result = await service.finishLogin({
+      code: "code",
+      state,
+      browserKey,
+      previousSessionId,
+    });
     if (typeof result === "string") throw new Error(result);
     return result;
   };
@@ -61,6 +66,7 @@ describe("AuthService login", () => {
     expect(url.searchParams.get("redirect_uri")).toBe(CONFIG.redirectUri);
     expect(url.searchParams.get("response_type")).toBe("code");
     expect(url.searchParams.get("state")).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(url.searchParams.get("state")).toBe(start.state);
   });
 
   it("makes a session for an admin", async () => {
@@ -74,7 +80,12 @@ describe("AuthService login", () => {
 
   it("never sends a code to HA without a valid state (no junk counted against HomeAce)", async () => {
     const { ha, service } = setUp();
-    const result = await service.finishLogin({ code: "junk", state: "forged", browserKey: "x" });
+    const result = await service.finishLogin({
+      code: "junk",
+      state: "forged",
+      browserKey: "x",
+      previousSessionId: null,
+    });
 
     expect(result).toBe(LOGIN_PROBLEM.expired);
     expect(ha.exchangeCode).not.toHaveBeenCalled();
@@ -85,9 +96,14 @@ describe("AuthService login", () => {
     ha.currentUser.mockResolvedValue({ ...ADMIN, isAdmin: false });
     const start = service.startLogin();
     if (start === LOGIN_PROBLEM.busy) throw new Error("busy");
-    const state = new URL(start.authorizeUrl).searchParams.get("state") ?? "";
+    const { state, browserKey } = start;
 
-    const result = await service.finishLogin({ code: "c", state, browserKey: start.browserKey });
+    const result = await service.finishLogin({
+      code: "c",
+      state,
+      browserKey,
+      previousSessionId: null,
+    });
 
     expect(result).toBe(LOGIN_PROBLEM.notAdmin);
     expect(ha.revoke).toHaveBeenCalledWith(TOKENS.refreshToken);
@@ -98,8 +114,8 @@ describe("AuthService login", () => {
     const finish = async () => {
       const start = service.startLogin();
       if (start === LOGIN_PROBLEM.busy) throw new Error("busy");
-      const state = new URL(start.authorizeUrl).searchParams.get("state") ?? "";
-      return service.finishLogin({ code: "c", state, browserKey: start.browserKey });
+      const { state, browserKey } = start;
+      return service.finishLogin({ code: "c", state, browserKey, previousSessionId: null });
     };
 
     ha.exchangeCode.mockResolvedValueOnce(null);

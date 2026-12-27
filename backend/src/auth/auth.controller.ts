@@ -14,13 +14,20 @@ import {
 import type { Request, Response } from "express";
 
 import { apiError } from "../common/api/api-response";
+import { headerText } from "../ha/local-only";
 import { MESSAGE_ID } from "../messages/message-ids";
 import type { AuthConfig } from "./auth-config";
-import { clearCookie, readCookie, setLoginCookie, setSessionCookie } from "./auth-cookies";
+import {
+  clearCookie,
+  loginCookieName,
+  readCookie,
+  setLoginCookie,
+  setSessionCookie,
+} from "./auth-cookies";
 import {
   AUTH_CONFIG,
+  AUTH_PATH,
   AUTH_ROUTE,
-  LOGIN_COOKIE,
   LOGIN_PROBLEM,
   LOGIN_PROBLEM_PARAM,
   SESSION_COOKIE,
@@ -29,6 +36,7 @@ import {
 } from "./auth.constants";
 import { AuthService } from "./auth.service";
 import { LoginCallbackQuery } from "./dto/login-callback.query";
+import { isOwnLoginStart } from "./own-login-start";
 
 /** What the page gets about its session: who, and the key half it sends in a header. */
 export type SessionView = { userId: string; userName: string; key: string };
@@ -46,35 +54,56 @@ export class AuthController {
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig | null,
   ) {}
 
-  /** Sends the browser to HA's login page. */
-  @Get("login")
-  login(@Res() response: Response): void {
+  /**
+   * Sends the browser to HA's login page. A start that another page loads (an image, a frame) goes
+   * home without starting anything, so it cannot use up the limit for everybody (Session 260 F3).
+   */
+  @Get(AUTH_PATH.login)
+  login(@Req() request: Request, @Res() response: Response): void {
     const config = this.requireConfig();
+    const isOwn = isOwnLoginStart({
+      fetchSite: headerText(request.headers["sec-fetch-site"]),
+      fetchMode: headerText(request.headers["sec-fetch-mode"]),
+    });
+    if (!isOwn) {
+      this.backHome({ response, config, problem: null });
+      return;
+    }
+
     const started = this.auth.startLogin();
     if (started === LOGIN_PROBLEM.busy) {
       this.backHome({ response, config, problem: started });
       return;
     }
 
-    setLoginCookie({ response, config, browserKey: started.browserKey });
+    setLoginCookie({ response, config, state: started.state, browserKey: started.browserKey });
     response.redirect(HttpStatus.FOUND, started.authorizeUrl);
   }
 
-  /** HA sends the browser back here; it always ends on HomeAce's own address, nowhere else. */
-  @Get("callback")
+  /**
+   * HA sends the browser back here; it always ends on HomeAce's own address, nowhere else. Only the
+   * cookie of this start is read and cleared: another tab's login stays open (D10).
+   */
+  @Get(AUTH_PATH.callback)
   async callback(
     @Query() query: LoginCallbackQuery,
     @Req() request: Request,
     @Res() response: Response,
   ): Promise<void> {
     const config = this.requireConfig();
-    const browserKey = readCookie({ request, name: LOGIN_COOKIE });
-    clearCookie({ response, config, name: LOGIN_COOKIE });
-
     const { code, state } = query;
+    const cookieName = state ? loginCookieName(state) : null;
+    const browserKey = cookieName ? readCookie({ request, name: cookieName }) : null;
+    if (cookieName) clearCookie({ response, config, name: cookieName });
+
     const result =
       code && state && browserKey
-        ? await this.auth.finishLogin({ code, state, browserKey })
+        ? await this.auth.finishLogin({
+            code,
+            state,
+            browserKey,
+            previousSessionId: readCookie({ request, name: SESSION_COOKIE }),
+          })
         : LOGIN_PROBLEM.expired;
     if (typeof result === "string") {
       this.backHome({ response, config, problem: result });
@@ -86,7 +115,7 @@ export class AuthController {
   }
 
   /** Who is logged in, with the key half; by cookie alone, so the page can start. */
-  @Get("session")
+  @Get(AUTH_PATH.session)
   session(@Req() request: Request, @Res({ passthrough: true }) response: Response): SessionView {
     this.requireConfig();
     response.setHeader("Cache-Control", NO_STORE);
@@ -98,7 +127,7 @@ export class AuthController {
   }
 
   /** Ends the session here and its login at HA; needs both halves like every change. */
-  @Post("logout")
+  @Post(AUTH_PATH.logout)
   @HttpCode(HttpStatus.OK)
   async logout(
     @Req() request: Request,

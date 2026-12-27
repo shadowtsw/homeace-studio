@@ -16,7 +16,7 @@ import type { HaEndpoint } from "./ha-endpoint";
 import { errorOfRefusal } from "./ha-starting";
 import { readMessageHead } from "./ha-message-head";
 import { HaTimeoutError } from "./ha-timeout.error";
-import { HaTokenGate } from "./ha-token-gate";
+import { HaTokenGate, tokenRefusedError } from "./ha-token-gate";
 import { HaUnreachableError } from "./ha-unreachable.error";
 import {
   HA_ANSWER_MAX_BYTES,
@@ -272,7 +272,7 @@ export class HaConnectionService implements OnModuleDestroy {
         return;
       case HA_MESSAGE.authInvalid:
         this.tokenGate.refused(message.message ?? HA_MESSAGE.authInvalid);
-        onLoginFailed(new Error(`Home Assistant rejected the token: ${message.message ?? ""}`));
+        onLoginFailed(tokenRefusedError(message.message));
         return;
       case HA_MESSAGE.result:
         this.settleRequest(message);

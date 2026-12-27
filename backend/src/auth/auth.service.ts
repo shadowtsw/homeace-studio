@@ -12,14 +12,21 @@ import {
 } from "./auth.constants";
 import { LoginStates } from "./login-states";
 import { HaLoginUnreachableError, type HaLoginRepository } from "./repositories/login.repository";
+import { SessionEnds, type SessionEndHandler } from "./session-ends";
 import { SessionStore, type AuthSession } from "./session-store";
 
 /** The time, injected so tests never depend on the wall clock. */
 export type AuthClock = { now: () => number };
 
-export type StartedLogin = { authorizeUrl: string; browserKey: string };
+export type StartedLogin = { authorizeUrl: string; state: string; browserKey: string };
 
-export type FinishLoginOptions = { code: string; state: string; browserKey: string };
+export type FinishLoginOptions = {
+  code: string;
+  state: string;
+  browserKey: string;
+  /** The session cookie this browser still sends, if any: it ends once the new login is done. */
+  previousSessionId: string | null;
+};
 
 export type FindSessionOptions = { id: string; key: string };
 
@@ -34,7 +41,8 @@ const LOGGED_ID_LENGTH = 8;
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private readonly states = new LoginStates();
-  private readonly sessions = new SessionStore((session) => this.endAtHa(session));
+  private readonly sessions = new SessionStore((session) => this.dropped(session));
+  private readonly ends = new SessionEnds();
   /** Running rechecks by session ID: parallel requests wait for the same one. */
   private readonly rechecks = new Map<string, Promise<boolean>>();
 
@@ -64,6 +72,7 @@ export class AuthService {
 
     return {
       authorizeUrl: `${config.haPublicUrl}/auth/authorize?${query.toString()}`,
+      state: start.state,
       browserKey: start.browserKey,
     };
   }
@@ -77,18 +86,46 @@ export class AuthService {
     code,
     state,
     browserKey,
+    previousSessionId,
   }: FinishLoginOptions): Promise<AuthSession | LoginProblem> {
     if (!this.states.consume({ state, browserKey, now: this.clock.now() })) {
       return LOGIN_PROBLEM.expired;
     }
 
+    let result: AuthSession | LoginProblem;
     try {
-      return await this.sessionFromCode(code);
+      result = await this.sessionFromCode(code);
     } catch (error) {
       if (!(error instanceof HaLoginUnreachableError)) throw error;
       this.logger.warn(error.message);
       return LOGIN_PROBLEM.failed;
     }
+    if (typeof result !== "string" && previousSessionId) {
+      await this.endReplaced({ previousId: previousSessionId, currentId: result.id });
+    }
+
+    return result;
+  }
+
+  /**
+   * The browser logged in again while its cookie still named a session (Session 260 F6): that one
+   * ends here and at HA, so "Neu anmelden" does not pile up logins in HA's profile. The cookie alone
+   * is enough, since it came along with this browser's own completed login.
+   */
+  private async endReplaced({
+    previousId,
+    currentId,
+  }: {
+    previousId: string;
+    currentId: string;
+  }): Promise<void> {
+    if (previousId === currentId) return;
+    const session = this.sessions.delete(previousId);
+    if (!session) return;
+
+    this.ends.ended(session.id);
+    this.logger.log(`Replaced an earlier session of user ${shortId(session.userId)}`);
+    await this.revokeQuietly(session.refreshToken);
   }
 
   private async sessionFromCode(code: string): Promise<AuthSession | LoginProblem> {
@@ -119,19 +156,39 @@ export class AuthService {
    * @returns The session, or null (no session, wrong key, idle too long, no admin any more).
    * @throws HaLoginUnreachableError when a due recheck cannot ask HA: nobody gets in then.
    */
-  async findSession({ id, key }: FindSessionOptions): Promise<AuthSession | null> {
+  async findSession(options: FindSessionOptions): Promise<AuthSession | null> {
+    const session = await this.confirmSession(options);
+    if (session) session.lastUsedAt = this.clock.now();
+
+    return session;
+  }
+
+  /**
+   * Like {@link findSession}, but it does not count as use: an open live stream asks with it every
+   * few minutes, and a tab left open must still idle out after 7 days (Session 260 F2).
+   */
+  async confirmSession({ id, key }: FindSessionOptions): Promise<AuthSession | null> {
     const session = this.sessionByCookie(id);
     if (!session || !isSameToken({ given: key, expected: session.key })) return null;
 
     const now = this.clock.now();
     if (now - session.checkedAt >= AUTH_TIMING.recheckMs) {
       const isStillAdmin = await this.recheckOnce(session);
-      if (!isStillAdmin) return null;
+      // Logged out or replaced while HA was being asked (Session 260 F5)
+      if (!isStillAdmin || this.sessionByCookie(id) !== session) return null;
       session.checkedAt = now;
     }
-    session.lastUsedAt = now;
 
     return session;
+  }
+
+  /**
+   * Calls `onEnd` once when the session ends: logout, no admin any more, idle, room made, replaced.
+   *
+   * @returns Stops waiting.
+   */
+  watchEnd({ sessionId, onEnd }: { sessionId: string; onEnd: SessionEndHandler }): () => void {
+    return this.ends.watch({ sessionId, onEnd });
   }
 
   /**
@@ -154,6 +211,7 @@ export class AuthService {
     if (!session || !isSameToken({ given: key, expected: session.key })) return false;
 
     this.sessions.delete(session.id);
+    this.ends.ended(session.id);
     this.logger.log(`Logged out: user ${shortId(session.userId)}`);
     await this.revokeQuietly(session.refreshToken);
 
@@ -179,13 +237,15 @@ export class AuthService {
 
     this.logger.warn(`Session ended: user ${shortId(session.userId)} is no active admin any more`);
     this.sessions.delete(session.id);
+    this.ends.ended(session.id);
     await this.revokeQuietly(session.refreshToken);
 
     return false;
   }
 
-  /** A session the store let go (idle, full): its login at HA ends too. */
-  private endAtHa(session: AuthSession): void {
+  /** A session the store let go (idle, full): its streams close, its login at HA ends too. */
+  private dropped(session: AuthSession): void {
+    this.ends.ended(session.id);
     void this.revokeQuietly(session.refreshToken);
   }
 

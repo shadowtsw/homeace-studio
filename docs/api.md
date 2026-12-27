@@ -829,6 +829,11 @@ Relevant are: registry changes (entities, categories, labels, areas) and real st
 automations, scripts, scenes and HA-managed helpers. Sensor and attribute-only changes are ignored
 (they reach the UI only as `states`).
 
+In HomeAce's own container (`HOMEACE_URL`) the stream needs both halves of a session like every request,
+and it stays tied to it: logging out, the end of the session (no admin any more, idle, room made, a new
+login in the same browser) and a failed check every 5 minutes close it. The page opens it again and then
+hears `401` or `503` ([features/docker-login.md](features/docker-login.md)).
+
 ## GET /api/editor/catalog?lang=de
 
 All trigger, condition and action types HA describes, with translated names and fields:
@@ -1733,15 +1738,19 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 ## Login with Home Assistant (own container): /api/auth
 
 Only with `HOMEACE_URL` ([features/docker-login.md](features/docker-login.md)); otherwise, as inside HA,
-every route answers `404 NOT_FOUND`. The session guard lets these routes through.
+every route answers `404 NOT_FOUND`. The session guard lets exactly these four routes through (in
+any letter case, as Express routes them); every other spelling of `/api` needs a session.
 
 - `GET /api/auth/login` → `302` to HA's login page (`HA_PUBLIC_URL/auth/authorize`) with a fresh
-  `state`; sets the cookie `homeace_login` (HttpOnly, SameSite lax, 10 min). Too many open or recent
-  starts → `302` to `HOMEACE_URL?login=busy`.
+  `state`; sets the cookie `homeace_login_<16 characters of the state's hash>` (HttpOnly, SameSite lax,
+  10 min; one per start). Too many open or recent starts → `302` to `HOMEACE_URL?login=busy`. Loaded
+  by another page (`Sec-Fetch-Site` other than same-origin/none, or `Sec-Fetch-Mode` other than
+  navigate) → `302` to `HOMEACE_URL`, nothing started.
 - `GET /api/auth/callback?code&state` (HA sends the browser here) → `302` to `HOMEACE_URL` with the
   cookie `homeace_session` (HttpOnly, SameSite strict, 7 days), or to `HOMEACE_URL?login=<problem>`:
   `expired` (no or unknown state, other browser), `not-admin`, `failed` (HA refused the code or could
-  not be reached). Never another address.
+  not be reached, or its answer was unreadable). Never another address. Reads and clears only the
+  login cookie of its own `state`; a session the browser's cookie still named ends.
 - `GET /api/auth/session` (cookie only, `Cache-Control: no-store`) → `{ userId, userName, key }`; the
   page sends `key` as header `x-homeace-session` on every request. `401 AUTH_REQUIRED` without a
   session.

@@ -39,7 +39,7 @@ describe("HaTokenGate", () => {
 
     expect(error).toHaveBeenCalledTimes(1);
     const line = String(error.mock.calls[0][0]);
-    expect(line).toContain("refused HA_TOKEN (Invalid access token)");
+    expect(line).toContain('refused HA_TOKEN ("Invalid access token")');
     expect(line).toContain("5 minutes");
     expect(line).toContain("restart HomeAce");
   });

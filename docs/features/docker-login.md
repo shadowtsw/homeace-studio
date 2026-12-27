@@ -14,18 +14,26 @@ there is no `HOMEACE_URL`, or the Supervisor token / demo turns it off; the page
 
 ```text
 browser ──GET /api/auth/login──► AuthController.login
-   LoginStates.create: state (random, 10 min, once) + browserKey in cookie homeace_login (HttpOnly, lax)
+   isOwnLoginStart: another page's image, frame or link (Sec-Fetch-*) → home, nothing started
+   LoginStates.create: state (random, 10 min, once) + browserKey in cookie homeace_login_<hash of state>
+     (HttpOnly, lax; one per start, so two tabs logging in at once keep theirs)
    ──302──► HA_PUBLIC_URL/auth/authorize?client_id=HOMEACE_URL&redirect_uri=HOMEACE_URL/api/auth/callback&state=…
 HA's login page (password, 2FA: all HA's) ──302──► GET /api/auth/callback?code&state
-   LoginStates.consume(state, cookie) ── no? → HOMEACE_URL?login=expired (code never sent to HA)
+   LoginStates.consume(state, its own cookie, read and cleared) ── no? → HOMEACE_URL?login=expired
+     (code never sent to HA)
    HttpHaLoginRepository.exchangeCode (HA_URL/auth/token) ─► currentUser (WS auth/current_user)
    no admin → revoke at HA, HOMEACE_URL?login=not-admin
    SessionStore.create: new id (cookie homeace_session, HttpOnly, strict) + key ─► 302 HOMEACE_URL
+   the session this browser's cookie still named ends (here and at HA)
 page ──GET /api/auth/session (cookie)──► { userId, userName, key }   (no-store)
 page ──every /api request: cookie + header x-homeace-session──► createSessionGuard
+   path read as Express routes (api-path.ts): any spelling of /api needs a session, only the four
+     login routes are open
    AuthService.findSession: both halves, idle < 7 days, recheck at HA every 5 min
    ok → x-remote-user-id / -display-name set from the session (outside values removed first)
    no → 401 AUTH_REQUIRED · HA cannot be asked during a due recheck → 503 AUTH_HA_UNREACHABLE
+   /api/events: watchStream ties the open stream to its session; it closes when the session ends
+     (logout, recheck, idle, room made, replaced) and when its own check every 5 min fails
 ```
 
 ## The page (package 3)
@@ -117,9 +125,23 @@ towards HA (outside HA only)
   there with HomeAce's address, no name) → the session ends and its login at HA is revoked.
 - **No backdoor.** When a recheck is due and HA cannot be asked, the answer is 503; the session stays
   and works again once HA answers.
+- **Guards read the path as Express routes** (`auth/api-path.ts`, Session 260 F1). Express matches
+  routes without regard to case and with one trailing slash or none: `/API/entries` reaches the handler
+  of `/api/entries`. "Needs a session" therefore takes any spelling that might reach the API (upper
+  case, doubled slashes, backslashes, `;` parameters, escapes), "open" only the exact login routes the
+  router sends there (`AUTH_PATH`). Never compare `request.path` with `startsWith` in a guard.
+- **An open live stream ends with its session.** It is checked once when it opens; `watchStream`
+  closes it when the session ends and checks every 5 minutes on its own, without counting as use (a tab
+  left open still idles out after 7 days). The page opens it again and hears 401 or 503.
 - **No code to HA without a valid state.** A refused code counts at HA as a failed login from
   HomeAce's address; with HA's IP ban on, junk at the callback could otherwise lock HomeAce out. Login
-  starts are limited (20 per minute, 50 open).
+  starts are limited (20 per minute, 50 open). Only HomeAce's own page or the address bar starts one
+  (`Sec-Fetch-Site` same-origin or none, `Sec-Fetch-Mode` navigate, missing headers count as own):
+  another page's `<img>` cannot use the limit up and keep everybody at "busy". From the home network a
+  script can still do it; that is known and stays.
+- **A new login ends the browser's earlier session** (the one its cookie still named), here and at
+  HA, so "Neu anmelden" does not pile up logins in HA's profile. A cookie of no session here (another
+  HomeAce on the same host) is ignored.
 - **The way back is fixed**: always `HOMEACE_URL`, with `?login=<problem>` at most (`not-admin`,
   `expired`, `failed`, `busy`). No address from outside is followed.
 - **Addresses are checked at start** (`auth-config.ts`): `HOMEACE_URL`, `HA_URL`, `HA_PUBLIC_URL` only
@@ -144,6 +166,9 @@ towards HA (outside HA only)
 | Cookies (read without a parser, set) | `backend/src/auth/auth-cookies.ts` |
 | HA's side: `/auth/token`, `/auth/revoke`, WS `auth/current_user` | `backend/src/auth/repositories/ha-login.repository.ts`, interface `login.repository.ts` |
 | Guard in front of `/api` | `backend/src/auth/session-guard.ts`, installed in `main.ts` for `requestGuard() === "login"` |
+| How guards read the path | `backend/src/auth/api-path.ts` |
+| Live stream tied to its session | `backend/src/auth/stream-watch.ts`, `session-ends.ts` |
+| Login start only from the own page | `backend/src/auth/own-login-start.ts` |
 | Own host name and origin (c, d) | `backend/src/auth/own-address-guard.ts` |
 | CSP and other browser rules (e) | `backend/src/auth/security-headers.ts` |
 | Warning for http outside the home network (i) | `backend/src/auth/plain-http-warning.ts` |

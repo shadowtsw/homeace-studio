@@ -99,7 +99,14 @@ export class HttpHaLoginRepository implements HaLoginRepository {
       throw new HaLoginUnreachableError(`${response.status} from ${path}`);
     }
 
-    const text = await readLimited({ response, what: path, maxBytes: AUTH_LIMITS.haAnswerBytes });
+    let text: string;
+    try {
+      text = await readLimited({ response, what: path, maxBytes: AUTH_LIMITS.haAnswerBytes });
+    } catch {
+      // Too large (a proxy's error page) or cut off: like no answer, so the login ends as "failed"
+      // on HomeAce's page instead of an error page (Session 260 F4)
+      throw new HaLoginUnreachableError(`no readable answer to ${path}`);
+    }
 
     return { status: response.status, body: parseJson(text) };
   }

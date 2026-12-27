@@ -18,12 +18,15 @@ const SESSION: AuthSession = {
 };
 
 function setUp(findSession: AuthService["findSession"] = () => Promise.resolve(SESSION)) {
-  const auth = { findSession: jest.fn(findSession) } as unknown as AuthService;
+  // A plain function, not a method: the tests hand it to expect() on its own
+  const watchEnd = jest.fn(() => () => undefined);
+  const auth = { findSession: jest.fn(findSession), watchEnd } as unknown as AuthService;
   const guard = createSessionGuard(auth, { error: jest.fn() } as unknown as Logger);
 
-  const send = async (path: string, headers: Record<string, string> = {}) => {
+  const send = async (path: string, headers: Record<string, string> = {}, method = "GET") => {
     const request = {
       path,
+      method,
       headers: { ...headers },
       header: (name: string) => headers[name],
     } as unknown as Request;
@@ -36,13 +39,14 @@ function setUp(findSession: AuthService["findSession"] = () => Promise.resolve(S
     const next = jest.fn(() => resolveDone());
     json.mockImplementation(() => resolveDone());
 
-    guard(request, { status } as unknown as Response, next);
+    const response = { status, destroyed: false, once: jest.fn() };
+    guard(request, response as unknown as Response, next);
     await done;
 
-    return { request, next, status, json };
+    return { request, response, next, status, json };
   };
 
-  return { auth, send };
+  return { auth, watchEnd, send };
 }
 
 const BOTH_HALVES = { cookie: "homeace_session=sessionid", "x-homeace-session": "sessionkey" };
@@ -53,6 +57,49 @@ describe("createSessionGuard", () => {
 
     expect((await send("/index.html")).next).toHaveBeenCalled();
     expect((await send("/api/auth/login")).next).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["GET", "/API/entries"],
+    ["GET", "/Api/events"],
+    ["GET", "/api/AUTH/sessionx"],
+    ["GET", "//api/entries"],
+    ["GET", "/api/../api/entries"],
+    ["GET", "/%2Fapi/entries"],
+    ["GET", "/%61pi/entries"],
+    ["POST", "/API/entries"],
+  ])(
+    "refuses %s %s without a session: the path is read as Express routes (Session 260 F1)",
+    async (method, path) => {
+      const { send } = setUp();
+      const { next, status } = await send(path, {}, method);
+
+      expect(next).not.toHaveBeenCalled();
+      expect(status).toHaveBeenCalledWith(401);
+    },
+  );
+
+  it("lets the login routes through in any spelling the router sends there", async () => {
+    const { send } = setUp();
+
+    expect((await send("/API/AUTH/SESSION")).next).toHaveBeenCalled();
+    expect((await send("/api/auth/logout/", {}, "POST")).next).toHaveBeenCalled();
+  });
+
+  it("ties the live stream to its session, and nothing else", async () => {
+    // The stream's 5-minute check must not outlive the test
+    jest.useFakeTimers();
+    const { watchEnd, send } = setUp();
+
+    await send("/api/entries", BOTH_HALVES);
+    expect(watchEnd).not.toHaveBeenCalled();
+    const { next, response } = await send("/API/events", BOTH_HALVES);
+
+    expect(next).toHaveBeenCalled();
+    expect(watchEnd).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "sessionid" }));
+    expect(response.once).toHaveBeenCalledWith("close", expect.any(Function));
+    jest.clearAllTimers();
+    jest.useRealTimers();
   });
 
   it("refuses the API without both halves", async () => {

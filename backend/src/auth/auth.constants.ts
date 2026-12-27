@@ -19,8 +19,15 @@ export const REQUEST_GUARD = Symbol("REQUEST_GUARD");
 /** HOMEACE_NO_LOGIN_UNSAFE took effect: no login, open on the word of who runs it. */
 export const NO_LOGIN_UNSAFE = Symbol("NO_LOGIN_UNSAFE");
 
-/** Route of the controller below /api; the session guard lets these through. */
+/** Route of the controller below /api. */
 export const AUTH_ROUTE = "auth";
+/** The controller's routes below AUTH_ROUTE; the session guard lets exactly these through. */
+export const AUTH_PATH = {
+  login: "login",
+  callback: "callback",
+  session: "session",
+  logout: "logout",
+} as const;
 
 /** Where HA sends the browser back to, below HOMEACE_URL. */
 export const CALLBACK_PATH = "api/auth/callback";
@@ -31,8 +38,11 @@ export const CALLBACK_PATH = "api/auth/callback";
  */
 export const SESSION_COOKIE = "homeace_session";
 export const SESSION_KEY_HEADER = "x-homeace-session";
-/** Ties a login start to the browser that started it (no login planted by another page). */
-export const LOGIN_COOKIE = "homeace_login";
+/**
+ * Ties a login start to the browser that started it (no login planted by another page). One cookie
+ * per start, named after its state, so two tabs that log in at once keep theirs (D10).
+ */
+export const LOGIN_COOKIE_PREFIX = "homeace_login_";
 
 /** Random bytes of every session ID, key and state: 256 bits. */
 export const SECRET_BYTES = 32;
