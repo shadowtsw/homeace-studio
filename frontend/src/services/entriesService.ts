@@ -1,7 +1,7 @@
 import type { EntryAction } from "@/constants/entries";
 import type { Entry, EntryChanges, EntryDetails } from "@/types/entry";
 
-import { apiFetch, apiPost, apiSend } from "./api";
+import { apiFetch, apiFetchList, apiPost, apiSend, type HaList } from "./api";
 
 /** URL path segment per action (POST /api/entries/:id/<segment>). */
 const ACTION_PATH: Record<EntryAction, string> = {
@@ -13,8 +13,8 @@ const ACTION_PATH: Record<EntryAction, string> = {
 const entryPath = (entityId: string): string => `/entries/${encodeURIComponent(entityId)}`;
 
 /** All automations, scripts, scenes and helpers, sorted by name. */
-export function fetchEntries(): Promise<Entry[]> {
-  return apiFetch<Entry[]>({ path: "/entries" });
+export function fetchEntries(): Promise<HaList<Entry>> {
+  return apiFetchList<Entry>({ path: "/entries" });
 }
 
 export type MoveEntryOptions = {

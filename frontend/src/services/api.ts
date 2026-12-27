@@ -27,7 +27,15 @@ type ApiResponse<T> = {
   message: string;
   error: boolean;
   data: T | null;
+  /** Lists of HA only (`HaList`). */
+  isHaStarting?: true;
 };
+
+/**
+ * A list as HA has it. With `isHaStarting` HA had not started yet when it answered: something may be
+ * missing without being deleted (docs/api.md, "While Home Assistant starts").
+ */
+export type HaList<T> = T[] & { isHaStarting?: true };
 
 export type ApiErrorData = {
   params?: Record<string, string | number>;
@@ -83,7 +91,19 @@ export type ApiFetchOptions = {
  * @throws ApiError with the backend's message ID, NETWORK_ERROR when no answer arrived, or
  *   NO_ANSWER when HomeAce stopped waiting.
  */
-export async function apiFetch<T>({ path, options }: ApiFetchOptions): Promise<T> {
+export async function apiFetch<T>(request: ApiFetchOptions): Promise<T> {
+  return (await fetchAnswer<T>(request)).data as T;
+}
+
+/** Like {@link apiFetch}, for a list of HA. */
+export async function apiFetchList<T>(request: ApiFetchOptions): Promise<HaList<T>> {
+  const { data, isHaStarting } = await fetchAnswer<T[]>(request);
+  const items = data ?? [];
+  return isHaStarting === true ? Object.assign(items, { isHaStarting }) : items;
+}
+
+/** @throws ApiError, see {@link apiFetch}. */
+async function fetchAnswer<T>({ path, options }: ApiFetchOptions): Promise<ApiResponse<T>> {
   const stop = new AbortController();
   const slowTimer = setTimeout(reportSlowRequest, SLOW_REQUEST_MS);
   const giveUpTimer = setTimeout(() => stop.abort(), GIVE_UP_REQUEST_MS);
@@ -112,7 +132,7 @@ export async function apiFetch<T>({ path, options }: ApiFetchOptions): Promise<T
       throw new ApiError(messageId, response.status, (body?.data as ApiErrorData | null) ?? null);
     }
 
-    return body.data as T;
+    return body;
   } finally {
     clearTimeout(slowTimer);
     clearTimeout(giveUpTimer);

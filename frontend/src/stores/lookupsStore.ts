@@ -9,6 +9,7 @@ import { doubleNameIdsOf } from "@/utils/entities/doubleNames";
 import { withEntryFolders } from "@/utils/entries/entryFolders";
 import { withEntryNames } from "@/utils/entries/entryNames";
 import { hasUnknownEntry } from "@/utils/entries/unknownEntries";
+import { LIST_STATE, listStateOf, withKept, type ListState } from "@/utils/live/haList";
 import type { LiveState } from "@/utils/live/liveStates";
 import { knownEntitiesOf, type KnownEntities } from "@/utils/templates/formulaPatterns";
 
@@ -27,6 +28,8 @@ export const useLookupsStore = defineStore("lookups", () => {
   const entitiesWithFolders = computed(() =>
     withEntryFolders(entities.value, entriesStore.entries),
   );
+  /** Whether an entity missing in both lists is really gone, or HA is only starting. */
+  const listState = ref<ListState>(LIST_STATE.unread);
   /** Disabled entities of the registry (no state): only the list and their details show them. */
   const disabledEntities = ref<EntityOption[]>([]);
 
@@ -150,7 +153,9 @@ export const useLookupsStore = defineStore("lookups", () => {
         const owed = hasMissedGroups;
         hasMissedGroups = false;
         try {
-          const all = await fetchEntities(true);
+          const list = await fetchEntities(true);
+          listState.value = listStateOf(list);
+          const all = withKept({ list, known: entities.value });
           // An entry's name is the one the list has: one source for names (finding 10)
           const named = withEntryNames(all, entriesStore.entries);
           entities.value = named.filter((entity) => !entity.isDisabled);
@@ -222,6 +227,7 @@ export const useLookupsStore = defineStore("lookups", () => {
     tags,
     entities,
     disabledEntities,
+    listState,
     doubleNameIds,
     entityNames,
     entitiesWithFolders,

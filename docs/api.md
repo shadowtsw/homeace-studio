@@ -4,6 +4,13 @@ All routes are under `/api`. Every response uses one envelope:
 `{ message, error, data }`. `message` is always a message ID; the texts live in the
 backend catalog (`GET /api/messages`). Below, "returns" means the content of `data`.
 
+**While Home Assistant starts** (0.18), `GET /api/entries` and `GET /api/entities` carry one more field beside
+`data`: `isHaStarting: true`. HA said so itself (`get_config`, asked with every read of these lists): something
+may be missing from `data` without being deleted, e.g. an automation from YAML without `id`. Whoever takes
+"not in the list" for "gone" waits for an answer without the field. It is left out at every other time, and when
+HA does not say. In code: the handler returns a `HaList` (`common/api/ha-list.ts`), the envelope interceptor puts
+the field beside the items; in the frontend `apiFetchList` and `LIST_STATE` (`utils/live/haList.ts`).
+
 Errors every route can send: an unexpected one is `500 INTERNAL_ERROR` (logged, no details). When
 Home Assistant gives no answer within 15 s (`HA_REQUEST_TIMEOUT_MS`, WebSocket or REST) the answer
 is `504 HA_TIMEOUT` instead ("Home Assistant antwortet nicht rechtzeitig …", a warning in the log):
@@ -180,6 +187,7 @@ All automations, scripts, scenes and helpers, sorted by name (case-insensitive).
   categorized. Labels HA no longer knows are left out.
 - `state` is `null` for disabled entities (HA has no state for them).
 - `statePlaces`: where HA's words for its states are, as for `GET /api/entities`.
+- While HA starts: `isHaStarting: true` beside `data` (above).
 - `isInRegistry: false`: the entity exists only as state (YAML without `unique_id`); it cannot have a category,
   labels or an area.
 - `haPage`: HA's own page of the entry, the way HA links to it: `/config/automation/edit/<id>`,
@@ -444,7 +452,7 @@ Tags `[{ tagId, name }]` (NFC, QR codes) are for triggers that wait for one; not
 tag (when and where it was scanned) leaves the backend. Without HA's integration "tag" the list is empty.
 
 `GET /api/entities` lists every entity HA has, for the entity picker of the flow editor and the entities
-in the list, sorted by name:
+in the list, sorted by name (while HA starts with `isHaStarting: true` beside `data`, see the top):
 
 ```json
 [{ "entityId": "sensor.front_door_battery", "name": "Front door sensor Battery", "shortName": "Battery",

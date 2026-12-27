@@ -21,18 +21,18 @@ import {
   type NewHelper,
 } from "@/services/helpersService";
 import { deleteScene as deleteSceneRequest } from "@/services/scenesService";
+import type { HaList } from "@/services/api";
 import type { Entry, EntryChanges, FlowSetUp } from "@/types/entry";
+import { LIST_STATE, listStateOf, withKept, type ListState } from "@/utils/live/haList";
 
-/**
- * An entry HomeAce takes away itself: deleted (`opens`: what shows in its place, e.g. the switch of a
- * "Schalter als …"), or renamed to a new entity ID (the caller opens the new one).
- */
-export type OwnRemoval = { reason: "delete"; opens: string | null } | { reason: "rename" };
+import { createOwnRemovals } from "./ownRemovals";
 
 export const useEntriesStore = defineStore("entries", () => {
   const entries = ref<Entry[]>([]);
   const isLoading = ref(false);
   const hasLoadError = ref(false);
+  /** Whether an entry missing in the list is really gone, or HA is only starting. */
+  const listState = ref<ListState>(LIST_STATE.unread);
   /** Actions waiting for HA, per entity ID: the run button spins, the switch is locked. */
   const pendingActions = ref<Record<string, EntryAction>>({});
   /** Entries shown in their new folder while the move is on its way (blass, with a spinner). */
@@ -43,12 +43,14 @@ export const useEntriesStore = defineStore("entries", () => {
    * that arrives after a newer one would show the older list again (review B3-02).
    */
   let lastRequest = 0;
-  /**
-   * Entries HomeAce itself takes away (deleting, a new entity ID), until the list shows them gone:
-   * their disappearance is no news from HA (`useGoneEntries`). A list answered before the change can
-   * still arrive after it, so a mark stays until the entry is seen gone, not only while the request runs.
-   */
-  const ownRemovals = new Map<string, OwnRemoval>();
+  const { removing, isRemoving, takeOwnRemoval } = createOwnRemovals((entityId) =>
+    entries.value.some((entry) => entry.entityId === entityId),
+  );
+
+  function show(list: HaList<Entry>): void {
+    listState.value = listStateOf(list);
+    entries.value = withKept({ list, known: entries.value });
+  }
 
   async function load(): Promise<void> {
     const request = ++lastRequest;
@@ -57,7 +59,7 @@ export const useEntriesStore = defineStore("entries", () => {
 
     try {
       const answer = await fetchEntries();
-      if (request === lastRequest) entries.value = answer;
+      if (request === lastRequest) show(answer);
     } catch (error) {
       if (request === lastRequest) hasLoadError.value = true;
       console.error("Loading entries failed", error);
@@ -75,7 +77,7 @@ export const useEntriesStore = defineStore("entries", () => {
     try {
       const answer = await fetchEntries();
       if (request !== lastRequest) return;
-      entries.value = answer;
+      show(answer);
       hasLoadError.value = false;
     } catch (error) {
       console.error("Refreshing entries failed", error);
@@ -329,47 +331,11 @@ export const useEntriesStore = defineStore("entries", () => {
     });
   }
 
-  /**
-   * Runs `work` with `entityId` marked as taken away by HomeAce. If the work fails, the mark goes;
-   * otherwise it stays until the list shows the entry gone (`takeOwnRemoval`).
-   */
-  async function removing<T>({
-    entityId,
-    removal,
-    work,
-  }: {
-    entityId: string;
-    removal: OwnRemoval;
-    work: () => Promise<T>;
-  }): Promise<T> {
-    ownRemovals.set(entityId, removal);
-    try {
-      const result = await work();
-      // Seen gone already (the mark is used up), or never in the list (a plain entity)
-      if (!entries.value.some((entry) => entry.entityId === entityId)) ownRemovals.delete(entityId);
-      return result;
-    } catch (error) {
-      ownRemovals.delete(entityId);
-      throw error;
-    }
-  }
-
-  /** Whether HomeAce is taking this entity away right now (a plain entity has no list row to wait for). */
-  function isRemoving(entityId: string): boolean {
-    return ownRemovals.has(entityId);
-  }
-
-  /** Why HomeAce took this entry away, if it did; the mark is used up. */
-  function takeOwnRemoval(entityId: string): OwnRemoval | null {
-    const removal = ownRemovals.get(entityId) ?? null;
-    ownRemovals.delete(entityId);
-    return removal;
-  }
-
   return {
     entries,
     isLoading,
     hasLoadError,
+    listState,
     load,
     refresh,
     moveEntry,

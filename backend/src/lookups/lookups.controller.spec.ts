@@ -176,7 +176,7 @@ describe("LookupsController", () => {
     const call = jest.fn(({ type }: HaCallOptions) => Promise.resolve(answers[type]));
     const controller = new LookupsController({ call } as unknown as HaConnectionService);
 
-    const entities = await controller.entities();
+    const entities = (await controller.entities()).items;
 
     expect(entities.map((entity) => entity.entityId)).toEqual(["light.flur", "input_select.modus"]);
     expect(entities[0]).toMatchObject({

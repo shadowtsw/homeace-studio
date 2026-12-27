@@ -86,7 +86,8 @@ starts and has not loaded the integration yet) the command fails with `HaUnreach
 know (`tag/list` without tags, number units on HA 2025.8). An entity without a registry entry (YAML without `id`
 or `unique_id`) is only a state and missing while HA starts: the entry list and the entity list read through
 `RestartProofStates` (`ha/restart-proof-states.ts`, 0.18), which keeps those known before as `unavailable` until
-HA runs. HomeAce started together with HA knows none from before; they appear once HA has loaded them. `subscribe(eventType, handler)` adds a listener. After
+HA runs. HomeAce started together with HA knows none from before; they appear once HA has loaded them, and until then
+the answer says that it may not be whole (`isHaStarting`, [api.md](api.md)). `subscribe(eventType, handler)` adds a listener. After
 a disconnect it reconnects every 5 s while subscriptions exist and sends them again; a command that
 reconnects first sends them all before itself (0.17.3), so nothing it causes goes unheard. It uses Node's
 built-in `WebSocket` (Node 22+), with no `ws` package. HA works through our messages in order and sends

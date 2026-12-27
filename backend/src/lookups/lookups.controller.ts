@@ -9,6 +9,7 @@ import {
 
 import { CATEGORY_SCOPE } from "../categories/categories.constants";
 import { apiError } from "../common/api/api-response";
+import { HaList } from "../common/api/ha-list";
 import { EntityIdPipe } from "../common/pipes/entity-id.pipe";
 import { entityIdsIn } from "../common/utils/entity-ids";
 import { ENTITY_ID } from "../core/entityId";
@@ -75,21 +76,22 @@ export class LookupsController {
    * the list only.
    */
   @Get("entities")
-  async entities(@Query("withDisabled") withDisabled?: string): Promise<EntityOption[]> {
-    const [{ states, registry }, devices, areas, labels, entityCategories] = await Promise.all([
-      this.states.read(),
-      this.ha.call<HaDevice[]>({ type: HA_COMMAND.deviceRegistryList }),
-      this.ha.call<HaArea[]>({ type: HA_COMMAND.areaRegistryList }),
-      this.ha.call<HaLabel[]>({ type: HA_COMMAND.labelRegistryList }),
-      this.ha.call<HaCategory[]>({
-        type: HA_COMMAND.categoryRegistryList,
-        payload: {
-          scope: CATEGORY_SCOPE.entities,
-        },
-      }),
-    ]);
+  async entities(@Query("withDisabled") withDisabled?: string): Promise<HaList<EntityOption>> {
+    const [{ states, registry, isHaStarting }, devices, areas, labels, entityCategories] =
+      await Promise.all([
+        this.states.read(),
+        this.ha.call<HaDevice[]>({ type: HA_COMMAND.deviceRegistryList }),
+        this.ha.call<HaArea[]>({ type: HA_COMMAND.areaRegistryList }),
+        this.ha.call<HaLabel[]>({ type: HA_COMMAND.labelRegistryList }),
+        this.ha.call<HaCategory[]>({
+          type: HA_COMMAND.categoryRegistryList,
+          payload: {
+            scope: CATEGORY_SCOPE.entities,
+          },
+        }),
+      ]);
 
-    return toEntityOptions({
+    const items = toEntityOptions({
       states,
       registry,
       devices,
@@ -98,6 +100,7 @@ export class LookupsController {
       entityCategories,
       withDisabled: withDisabled === "true",
     });
+    return new HaList({ items, isHaStarting });
   }
 
   /**

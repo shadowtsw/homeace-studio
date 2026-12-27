@@ -5,6 +5,7 @@ import type { FlowSetUp } from "../editor/flow-set-up";
 import { FlowWriteGate } from "../editor/flow-write-gate";
 import { HaCommandError } from "../ha/ha-command.error";
 import { EMPTY_OVERLAY, type Overlay } from "../overlay/overlay.model";
+import { HaList } from "../common/api/ha-list";
 import { EntriesService } from "./entries.service";
 import type { Entry } from "./entry.model";
 import type { NameInFileService } from "./names/name-in-file.service";
@@ -36,7 +37,10 @@ function entry(overrides: Partial<Entry>): Entry {
 function setup(entries: Entry[], overlayData: Overlay = structuredClone(EMPTY_OVERLAY)) {
   const update = jest.fn().mockResolvedValue(undefined);
   const callService = jest.fn().mockResolvedValue(undefined);
-  const findAll = jest.fn().mockResolvedValue(entries);
+  const findAll = jest.fn<Promise<Entry[]>, []>().mockResolvedValue(entries);
+  const findList = jest
+    .fn()
+    .mockImplementation(async () => new HaList({ items: await findAll(), isHaStarting: false }));
   const findOne = jest.fn((entityId: string) =>
     Promise.resolve(entries.find((item) => item.entityId === entityId) ?? null),
   );
@@ -45,6 +49,7 @@ function setup(entries: Entry[], overlayData: Overlay = structuredClone(EMPTY_OV
   const hasArea = jest.fn((areaId: string) => Promise.resolve(areaId === "kitchen"));
   const repository: EntryRepository = {
     findAll,
+    findList,
     findOne,
     update,
     callService,

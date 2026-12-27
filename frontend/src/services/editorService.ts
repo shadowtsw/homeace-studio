@@ -1,6 +1,6 @@
 import type { DeviceWords, EditorCatalog, EntityOption, Flow } from "@/types/editor";
 
-import { apiFetch, apiPost, apiSend } from "./api";
+import { apiFetch, apiFetchList, apiPost, apiSend, type HaList } from "./api";
 
 /** All trigger, condition and action types with names in this language. */
 export function fetchCatalog(language: string): Promise<EditorCatalog> {
@@ -48,8 +48,8 @@ export function saveFlow({ entityId, config, base }: SaveFlowOptions): Promise<F
  * Every entity HA has, for the entity picker and the entities in the list; with `withDisabled` also
  * the disabled ones of the registry (no state, `isDisabled`).
  */
-export function fetchEntities(withDisabled = false): Promise<EntityOption[]> {
-  return apiFetch<EntityOption[]>({
+export function fetchEntities(withDisabled = false): Promise<HaList<EntityOption>> {
+  return apiFetchList<EntityOption>({
     path: withDisabled ? "/entities?withDisabled=true" : "/entities",
   });
 }

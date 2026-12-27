@@ -64,3 +64,8 @@ export type RemoveExtrasOptions = {
 export function removeExtras({ overlay, entityId }: RemoveExtrasOptions): Overlay {
   return applyExtras({ overlay, entityId, extras: { isFavorite: false, note: null } });
 }
+
+/** The order of the list: by name, upper and lower case alike. */
+export function byName(first: Entry, second: Entry): number {
+  return first.name.localeCompare(second.name, undefined, { sensitivity: "base" });
+}

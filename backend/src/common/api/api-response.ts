@@ -5,6 +5,8 @@ export interface ApiResponse<T = unknown> {
   message: MessageId;
   error: boolean;
   data: T | null;
+  /** Only while HA starts: something may still be missing from the list in `data` (`HaList`). */
+  isHaStarting?: true;
 }
 
 /**
