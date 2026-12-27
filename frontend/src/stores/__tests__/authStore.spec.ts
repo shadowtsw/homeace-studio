@@ -785,9 +785,9 @@ describe("authStore.logout when the page closes before it is through (Session 27
     const auth = await working();
     const fetch = stubFetch(answer(503, "HA_UNREACHABLE"));
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const failed = expect(auth.logout()).rejects.toThrow("HA_UNREACHABLE");
+    const failed = auth.logout().catch((error: Error) => error.message);
     await vi.advanceTimersByTimeAsync(5_000);
-    await failed;
+    expect(await failed).toContain("HA_UNREACHABLE");
     vi.useRealTimers();
 
     closePage();
