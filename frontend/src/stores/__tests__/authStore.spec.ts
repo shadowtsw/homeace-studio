@@ -19,6 +19,7 @@ vi.mock("@/utils/auth/pageAddress", async (original) => ({
 }));
 
 const KEY = "k".repeat(43);
+const HA_PAGE = "http://ha.example:8123/auth/authorize?state=s";
 const WAS_LOGGED_IN = PREFERENCES.wasLoggedIn.storageKey;
 
 function answer(status: number, message: string, data: unknown = null): Response {
@@ -144,23 +145,70 @@ describe("authStore while working in the container", () => {
     expect(auth.sessionState).toBe("loggedOut");
   });
 
-  it("opens HA's page in a new window for 'Neu anmelden'", async () => {
+  it("opens a window during the click for 'Neu anmelden', then sends it to HA's page", async () => {
     const auth = await working();
-    vi.mocked(pageAddress.openWindow).mockReturnValue({} as Window);
+    const assign = vi.fn<(url: string) => void>();
+    vi.mocked(pageAddress.openWindow).mockReturnValue({
+      location: { assign },
+    } as unknown as Window);
+    // Every call answers: tabs of earlier tests may still ask on the channel while this one waits
+    const fetch = vi.fn<typeof globalThis.fetch>(() =>
+      Promise.resolve(answer(200, "OK", { url: HA_PAGE })),
+    );
+    vi.stubGlobal("fetch", fetch);
 
     auth.relogin();
 
-    expect(pageAddress.openWindow).toHaveBeenCalledWith({ url: LOGIN_URL, name: "homeace-login" });
+    expect(pageAddress.openWindow).toHaveBeenCalledWith({
+      url: "about:blank",
+      name: "homeace-login",
+    });
     expect(auth.isWindowBlocked).toBe(false);
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith(HA_PAGE));
+    expect(fetch).toHaveBeenCalledWith(LOGIN_URL, expect.objectContaining({ method: "POST" }));
   });
 
-  it("says so when the browser blocked that window", async () => {
+  it("says so when the browser blocked that window, and starts no login", async () => {
     const auth = await working();
     vi.mocked(pageAddress.openWindow).mockReturnValue(null);
+    const fetch = stubFetch();
 
     auth.relogin();
 
     expect(auth.isWindowBlocked).toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("authStore.login (Session 263 G2)", () => {
+  it("starts with a POST and goes where the answer says (HA's page)", async () => {
+    const fetch = stubFetch(answer(200, "OK", { url: HA_PAGE }));
+    const auth = useAuthStore();
+    auth.reason = "expired";
+
+    await auth.login();
+
+    expect(fetch).toHaveBeenCalledWith(LOGIN_URL, expect.objectContaining({ method: "POST" }));
+    expect(pageAddress.goTo).toHaveBeenCalledWith(HA_PAGE);
+    expect(auth.reason).toBeNull();
+  });
+
+  it("goes home with 'busy' when the answer says so", async () => {
+    stubFetch(answer(200, "OK", { url: "http://nas:8099/?login=busy" }));
+
+    await useAuthStore().login();
+
+    expect(pageAddress.goTo).toHaveBeenCalledWith("http://nas:8099/?login=busy");
+  });
+
+  it("falls back to the plain start address without a usable answer (as a link would)", async () => {
+    stubFetch(answer(403, "x"));
+    await useAuthStore().login();
+    stubFetch(answer(200, "OK", { url: "javascript:alert(1)" }));
+    await useAuthStore().login();
+
+    expect(pageAddress.goTo).toHaveBeenNthCalledWith(1, LOGIN_URL);
+    expect(pageAddress.goTo).toHaveBeenNthCalledWith(2, LOGIN_URL);
   });
 });
 

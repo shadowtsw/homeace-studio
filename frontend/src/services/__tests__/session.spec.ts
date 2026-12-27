@@ -1,13 +1,19 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/services/api";
 import { watchAuth } from "@/services/authWatch";
 import {
+  BACKGROUND_HEADER,
   checkSession,
   forgetSessionKey,
   hasSessionKey,
+  noticeUse,
   readSessionView,
+  readStartTarget,
   SESSION_KEY_HEADER,
+  sessionHeaders,
+  USE_WINDOW_MS,
 } from "@/services/session";
 
 const KEY = "k".repeat(43);
@@ -140,5 +146,61 @@ describe("apiFetch with a session", () => {
     expect(onLoggedOut).toHaveBeenCalledTimes(1);
     expect(onWaiting).toHaveBeenCalledTimes(1);
     expect(onAnswer).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("readStartTarget (Session 263 G2)", () => {
+  it("takes an http(s) address from the answer", () => {
+    expect(readStartTarget({ data: { url: "https://ha.example/auth/authorize?x=1" } })).toBe(
+      "https://ha.example/auth/authorize?x=1",
+    );
+    expect(readStartTarget({ data: { url: "http://nas:8099/?login=busy" } })).toBe(
+      "http://nas:8099/?login=busy",
+    );
+  });
+
+  it("takes nothing else", () => {
+    expect(readStartTarget({ data: { url: "javascript:alert(1)" } })).toBeNull();
+    expect(readStartTarget({ data: { url: "relative/path" } })).toBeNull();
+    expect(readStartTarget({ data: { url: 5 } })).toBeNull();
+    expect(readStartTarget({ data: null })).toBeNull();
+    expect(readStartTarget(null)).toBeNull();
+  });
+});
+
+describe("background mark (Session 263 G4)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  async function logIn(): Promise<void> {
+    stubFetch(
+      answer(200, {
+        message: "OK",
+        error: false,
+        data: { userId: "u1", userName: "Tim", key: KEY },
+      }),
+    );
+    await checkSession();
+  }
+
+  it("marks requests as background after 5 min without a click, key or scroll", async () => {
+    vi.useFakeTimers();
+    await logIn();
+    noticeUse();
+    window.dispatchEvent(new Event("pointerdown"));
+
+    vi.advanceTimersByTime(USE_WINDOW_MS - 1);
+    expect(sessionHeaders()[BACKGROUND_HEADER]).toBeUndefined();
+    vi.advanceTimersByTime(1);
+    expect(sessionHeaders()).toEqual({ [SESSION_KEY_HEADER]: KEY, [BACKGROUND_HEADER]: "1" });
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
+    expect(sessionHeaders()[BACKGROUND_HEADER]).toBeUndefined();
+  });
+
+  it("sends no mark inside HA (no key)", () => {
+    vi.useFakeTimers();
+    vi.advanceTimersByTime(USE_WINDOW_MS * 2);
+
+    expect(sessionHeaders()).toEqual({});
   });
 });
