@@ -43,8 +43,9 @@ const runOf = (...ids: string[]) =>
 /** The flow tab; `close` as when another tab is opened. */
 function openTab({
   showing = 1,
+  isShownAgain = false,
   run = null,
-}: { showing?: number; run?: ReturnType<typeof runOf> | null } = {}) {
+}: { showing?: number; isShownAgain?: boolean; run?: ReturnType<typeof runOf> | null } = {}) {
   const scope = effectScope();
   const states = shallowRef(run);
   const shown = shallowRef(showing);
@@ -53,6 +54,7 @@ function openTab({
       flowId: () => FLOW_ID,
       flow: () => flow,
       showing: () => shown.value,
+      isShownAgain: () => isShownAgain,
       states: () => states.value,
     });
     return useFlowFolds({ flowId: shallowRef(FLOW_ID) });
@@ -142,5 +144,18 @@ describe("useRunFolds: what a shown run opens stays open (0.17.1, Fund 46)", () 
     await tab.show(runOf("actions.0.then.1"), 2);
 
     expect(tab.open()).toEqual(["actions.0"]);
+  });
+
+  it("opens nothing for a run that comes back with its tab, but what it reaches from then on", async () => {
+    openTab({ run: runOf("actions.0.then.1") }).close();
+    // Another entry was looked at meanwhile
+    useFlowFoldsStore().endView();
+
+    const tab = openTab({ isShownAgain: true });
+    await tab.show(runOf("actions.0.then.1"));
+    expect(tab.open()).toEqual([]);
+
+    await tab.show(runOf("actions.0.then.1", "actions.1.then.0"));
+    expect(tab.open()).toEqual(["actions.1"]);
   });
 });

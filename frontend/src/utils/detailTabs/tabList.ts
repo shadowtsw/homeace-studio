@@ -1,9 +1,25 @@
 import { MAX_OPEN_TABS } from "@/constants/detailTabs";
+import type { DetailTab } from "@/constants/entries";
+import { ENTITY_ID } from "@/core/entityId";
+
+import { isEntryStep, pushStep, type AnyStep, type TrailStep } from "./trail";
+
+/** How a tab was left, to show its entry that way again; all null for one just opened. */
+export type TabMemory = {
+  /** The tab inside the detail ("Ablauf", "Eigenschaften" …). */
+  view: DetailTab | null;
+  /** How far the detail was scrolled down, in px. */
+  scrollTop: number | null;
+  /** The run shown on the flow; null: the plain flow. */
+  runId: string | null;
+};
 
 /** What one of the open tabs of the detail column shows. */
-export type TabContent = {
+export type TabContent = TabMemory & {
   /** The open entry or plain entity; null in an empty tab. */
   entityId: string | null;
+  /** The way back from it ("← …"), the last step at the end. */
+  trail: readonly AnyStep[];
 };
 
 /** One of the open tabs. Its key stays while its content changes. */
@@ -24,7 +40,7 @@ export type TabList = {
 
 /** Content nobody has looked at yet. */
 export function freshContent(entityId: string | null): TabContent {
-  return { entityId };
+  return { entityId, trail: [], view: null, scrollTop: null, runId: null };
 }
 
 /** The start: one empty tab. */
@@ -71,6 +87,61 @@ export function openEntry(list: TabList, entityId: string): TabList {
   return showInTab(list, { key: list.activeKey, entityId });
 }
 
+/** Notes something about an entry in the tab that has it; without one nothing changes. */
+export function rememberIn(
+  list: TabList,
+  { entityId, ...memory }: { entityId: string } & Partial<TabMemory>,
+): TabList {
+  const tab = tabWith(list, entityId);
+  return tab ? setContent(list, { key: tab.key, content: { ...tab, ...memory } }) : list;
+}
+
+/** Another way back for the active tab. */
+export function withTrail(list: TabList, trail: readonly AnyStep[]): TabList {
+  const active = activeTabOf(list);
+  return setContent(list, { key: active.key, content: { ...active, trail } });
+}
+
+/** Opens an entry, with one more step on the way back from it. */
+export function openFrom(
+  list: TabList,
+  { entityId, step }: { entityId: string; step: AnyStep },
+): TabList {
+  const next = openEntry(list, entityId);
+  return withTrail(next, pushStep(activeTabOf(next).trail, step));
+}
+
+/**
+ * A link from one detail to another. In the same tab the way so far goes on; an entry open in another
+ * tab is shown there, with the step on top of that tab's own way.
+ */
+export function jumpTo(list: TabList, { from, to }: { from: TrailStep; to: string }): TabList {
+  const active = activeTabOf(list);
+  const isElsewhere = tabWith(list, to) !== null;
+  // A new group is in no tab: what the tab showed before it has no part in this way
+  const isGoingOn = !isElsewhere && active.entityId === from.entityId;
+  if (!isGoingOn) return openFrom(list, { entityId: to, step: from });
+
+  return withTrail(openEntry(list, to), pushStep(active.trail, from));
+}
+
+/**
+ * "← …": back to the place of a step, with the rest of the way kept. An entry still open in another
+ * tab is shown there as it was left, else the active tab shows it on the tab the step names.
+ */
+export function stepBack(
+  list: TabList,
+  { step, left }: { step: TrailStep; left: readonly AnyStep[] },
+): TabList {
+  const popped = withTrail(list, left);
+  // A new group is a page without a tab
+  if (!ENTITY_ID.test(step.entityId)) return popped;
+  if (tabWith(popped, step.entityId)) return openEntry(popped, step.entityId);
+
+  const content = { ...freshContent(step.entityId), trail: left, view: step.tab };
+  return setContent(popped, { key: popped.activeKey, content });
+}
+
 /** Empties a tab, which stays where it is. */
 export function clearTab(list: TabList, key: number): TabList {
   return setContent(list, { key, content: freshContent(null) });
@@ -107,15 +178,23 @@ export function dropEntries(list: TabList, entityIds: ReadonlySet<string>): TabL
   return withoutTabs(list, (tab) => tab.entityId !== null && entityIds.has(tab.entityId));
 }
 
-/** An entry has a new entity ID: its tab goes on with it, as it is. */
+/** An entry has a new entity ID: its tab goes on with it, as it is, and so do the ways back to it. */
 export function moveEntry(list: TabList, { from, to }: { from: string; to: string }): TabList {
-  const tab = tabWith(list, from);
-  if (!tab || from === to) return list;
+  if (from === to) return list;
+  const renamed = { ...list, tabs: list.tabs.map((tab) => withStepsMoved(tab, { from, to })) };
+  const tab = tabWith(renamed, from);
+  if (!tab) return renamed;
 
   // A tab that has the new ID already (opened before the news came) goes: one entry, one tab
-  const others = dropEntries(list, new Set([to]));
+  const others = dropEntries(renamed, new Set([to]));
   const moved = setContent(others, { key: tab.key, content: { ...tab, entityId: to } });
   return tabWith(list, to)?.key === list.activeKey ? activateTab(moved, tab.key) : moved;
+}
+
+function withStepsMoved(tab: OpenTab, { from, to }: { from: string; to: string }): OpenTab {
+  const move = (step: AnyStep): AnyStep =>
+    isEntryStep(step) && step.entityId === from ? { ...step, entityId: to } : step;
+  return { ...tab, trail: tab.trail.map(move) };
 }
 
 function setContent(

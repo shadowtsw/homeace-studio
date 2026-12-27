@@ -7,6 +7,7 @@ import { createI18n } from "vue-i18n";
 
 import { CATEGORY_FILTER } from "@/constants/entries";
 import de from "@/locales/de";
+import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useDetailTrailStore } from "@/stores/detailTrailStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { EntityOption } from "@/types/editor";
@@ -99,6 +100,29 @@ describe("StudioDetail: a link to a plain entity from the check-up (review T1)",
     await wrapper.vm.$nextTick();
 
     expect(wrapper.find(".entity-detail").text()).not.toBe("");
+    await wrapper.find(".entity-detail").trigger("click");
+    expect(wrapper.find(".checkup-card-view").exists()).toBe(true);
+  });
+});
+
+describe("StudioDetail: several open tabs, the check-up shown", () => {
+  it("only the tab opened from the card has the way back to it", async () => {
+    const { wrapper, studio } = setUp();
+    const tabs = useDetailTabsStore();
+    tabs.isEnabled = true;
+    studio.selectEntry(GROUP);
+    tabs.add();
+    studio.selectCategory(CATEGORY_FILTER.checkup);
+    studio.selectEntry(MEMBER);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find(".entity-detail").text()).not.toBe("");
+
+    tabs.activate(tabs.tabs[0]?.key ?? -1);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find(".entry-detail").text()).toBe("");
+
+    tabs.activate(tabs.tabs[1]?.key ?? -1);
+    await wrapper.vm.$nextTick();
     await wrapper.find(".entity-detail").trigger("click");
     expect(wrapper.find(".checkup-card-view").exists()).toBe(true);
   });

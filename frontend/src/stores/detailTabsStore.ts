@@ -6,6 +6,8 @@ import { NO_OPEN_TABS_MEDIA_QUERY } from "@/constants/detailTabs";
 import { CATEGORY_FILTER } from "@/constants/entries";
 import { ENTITY_ID } from "@/core/entityId";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
+import { useCheckupStore } from "@/stores/checkupStore";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { useStudioStore } from "@/stores/studioStore";
 import {
@@ -16,12 +18,20 @@ import {
   closeTab,
   dropEntries,
   emptyTabList,
+  freshContent,
+  jumpTo,
   moveEntry,
   openEntry,
+  openFrom,
   openInNewTabs,
+  rememberIn,
   showInTab,
+  stepBack,
+  withTrail,
   type TabList,
+  type TabMemory,
 } from "@/utils/detailTabs/tabList";
+import { isEntryStep, type AnyStep, type PageStep, type TrailStep } from "@/utils/detailTabs/trail";
 
 /** Nodes of the navigation that show a page of their own while no entry is open. */
 const PAGE_CATEGORIES: readonly string[] = [CATEGORY_FILTER.checkup, CATEGORY_FILTER.blueprints];
@@ -34,12 +44,17 @@ const PAGE_CATEGORIES: readonly string[] = [CATEGORY_FILTER.checkup, CATEGORY_FI
  * One rule holds after every step: where the detail shows a tab (`isTabPlace`),
  * `studio.selectedEntityId` is the entry of the active tab. The app keeps opening entries through
  * `studio.selectEntry`; this store follows, and writes the selection only when the user acts on the
- * tabs themselves.
+ * tabs themselves or goes a way back.
+ *
+ * While the tabs rest, a list of one takes their place (`resting`): what is open now, with the way
+ * back from it. Anything opened the normal way starts it anew.
  */
 export const useDetailTabsStore = defineStore("detailTabs", () => {
   const studio = useStudioStore();
   const fillStore = useBlueprintFillStore();
   const own = useOwnBlueprintStore();
+  const checkup = useCheckupStore();
+  const blueprints = useBlueprintsStore();
   const isPhone = useMediaQuery(NO_OPEN_TABS_MEDIA_QUERY);
 
   /** Off until the row with the tabs is there: the detail then shows the one open entry. */
@@ -50,6 +65,10 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
   const list = shallowRef<TabList>(emptyTabList());
   const tabs = computed(() => list.value.tabs);
   const active = computed(() => activeTabOf(list.value));
+
+  const resting = shallowRef<TabList>(restingOn(studio.selectedEntityId));
+  /** The open entry with what is remembered about it, whether the tabs count or rest. */
+  const current = computed(() => activeTabOf(isLive.value ? list.value : resting.value));
 
   /**
    * Whether the detail shows a tab, perhaps an empty one, instead of a page without tabs: a
@@ -62,16 +81,37 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
     return !PAGE_CATEGORIES.includes(studio.category);
   });
 
+  /** The card or the blueprint an entry opens from now; null elsewhere. */
+  function openPage(): PageStep | null {
+    if (studio.category === CATEGORY_FILTER.checkup) return { card: checkup.card };
+    const blueprint = blueprints.selected;
+    if (studio.category !== CATEGORY_FILTER.blueprints || !blueprint) return null;
+
+    const { domain, path, name } = blueprint;
+    return { blueprint: { domain, path }, name };
+  }
+
+  /** Something was opened the normal way: a click, a search, or the app itself. */
+  function follow(entityId: string): void {
+    const step = openPage();
+    list.value = step ? openFrom(list.value, { entityId, step }) : openEntry(list.value, entityId);
+  }
+
   let isOwnWrite = false;
 
-  /** The entry of the active tab becomes the open one. */
-  function showActive(): void {
+  /** This store opens an entry; following it would forget the way back. */
+  function select(entityId: string | null): void {
     isOwnWrite = true;
     try {
-      studio.selectEntry(active.value.entityId);
+      studio.selectEntry(entityId);
     } finally {
       isOwnWrite = false;
     }
+  }
+
+  /** The entry of the active tab becomes the open one. */
+  function showActive(): void {
+    select(active.value.entityId);
   }
 
   /** The user acts on the tabs: the list changes and the detail shows its active tab. */
@@ -80,19 +120,36 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
     if (isLive.value) showActive();
   }
 
-  /** The tabs take over what is open now, like a click on it. */
-  function catchUp(): void {
-    if (!isLive.value || !isTabPlace.value) return;
-    if (studio.selectedEntityId === null) showActive();
-    else list.value = openEntry(list.value, studio.selectedEntityId);
+  /** The tabs count again: they take over what is open now, like a click on it. */
+  function wake(): void {
+    if (!isTabPlace.value) return;
+    if (studio.selectedEntityId === null) {
+      showActive();
+      return;
+    }
+
+    follow(studio.selectedEntityId);
+    const page = openPage();
+    const { trail } = activeTabOf(resting.value);
+    list.value = withTrail(list.value, page ? [page, ...trail] : trail);
+  }
+
+  /** The tabs rest: what is open stays open, with the ways back to entries. */
+  function rest(): void {
+    const { entityId, trail } = active.value;
+    const isShown = entityId === studio.selectedEntityId;
+    const next = restingOn(studio.selectedEntityId);
+    resting.value = isShown ? withTrail(next, trail.filter(isEntryStep)) : next;
   }
 
   watch(
     () => studio.selectedEntityId,
     (entityId, previous) => {
-      if (isOwnWrite || !isLive.value || !isTabPlace.value) return;
+      if (isOwnWrite) return;
+      if (!isLive.value) resting.value = restingOn(entityId);
+      if (!isLive.value || !isTabPlace.value) return;
 
-      if (entityId !== null) list.value = openEntry(list.value, entityId);
+      if (entityId !== null) follow(entityId);
       // What was open is closed. After a page without a tab the tab comes back instead (below)
       else if (previous === active.value.entityId)
         list.value = clearTab(list.value, active.value.key);
@@ -100,12 +157,19 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
     { flush: "sync" },
   );
   // Tabs switched on, or a phone turned into a wide window
-  watch(isLive, catchUp, { flush: "sync", immediate: true });
+  watch(isLive, (isOn) => (isOn ? wake() : rest()), { flush: "sync" });
+  if (isLive.value) wake();
   // A page without tabs is left and nothing was opened: the tab behind it shows its entry again.
   // Not sync: leaving takes several steps (the page closes, the folder is chosen, an entry opens)
   watch(
-    () => isTabPlace.value && studio.selectedEntityId === null && active.value.entityId !== null,
-    catchUp,
+    () =>
+      isLive.value &&
+      isTabPlace.value &&
+      studio.selectedEntityId === null &&
+      active.value.entityId !== null,
+    (isWaiting) => {
+      if (isWaiting) showActive();
+    },
   );
 
   /** "+": an empty tab at the end. False with as many open as there may be. */
@@ -151,12 +215,55 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
     else list.value = next;
   }
 
+  // #region What a tab remembers
+  /** Notes how an entry is looked at now, in its tab. Nothing is remembered while the tabs rest. */
+  function remember(memory: { entityId: string } & Partial<TabMemory>): void {
+    if (isLive.value) list.value = rememberIn(list.value, memory);
+  }
+
+  /**
+   * How the open entry was left, to show it that way again; null for one just opened. While the tabs
+   * rest that is only the tab a way back leads to, and only once.
+   */
+  function takeMemory(entityId: string): TabMemory | null {
+    const tab = current.value;
+    if (tab.entityId !== entityId) return null;
+    if (!isLive.value) resting.value = rememberIn(resting.value, { entityId, view: null });
+
+    const { view, scrollTop, runId } = tab;
+    return { view, scrollTop, runId };
+  }
+
+  /** A link to another detail: it opens with a way back to where the link was. */
+  function jump({ from, to }: { from: TrailStep; to: string }): void {
+    const target = isLive.value ? list : resting;
+    target.value = jumpTo(target.value, { from, to });
+    select(to);
+  }
+
+  /** "← …": to an entry, a card or a blueprint; `left` is the way that is left from there. */
+  function goBack({ step, left }: { step: AnyStep; left: readonly AnyStep[] }): void {
+    const target = isLive.value ? list : resting;
+    if (isEntryStep(step)) {
+      target.value = stepBack(target.value, { step, left });
+      select(step.entityId);
+      return;
+    }
+
+    target.value = withTrail(target.value, left);
+    if ("card" in step) checkup.pick(step.card);
+    else blueprints.pick(step.blueprint);
+    select(null);
+  }
+  // #endregion What a tab remembers
+
   return {
     isEnabled,
     isLive,
     isTabPlace,
     tabs,
     active,
+    current,
     add,
     activate,
     close,
@@ -164,5 +271,15 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
     openMany,
     move,
     dropGone,
+    remember,
+    takeMemory,
+    jump,
+    goBack,
   };
 });
+
+/** A list of one, on what is open, nothing known about it. */
+function restingOn(entityId: string | null): TabList {
+  const start = emptyTabList();
+  return { ...start, tabs: [{ ...freshContent(entityId), key: start.activeKey }] };
+}

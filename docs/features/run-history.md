@@ -15,7 +15,7 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
 | Run → state per display block (`fired`, `passed`, `failed`, `notReached`, …) | `frontend/src/utils/runs/runStates.ts` (`tracePathOf`, `runStatesFor`) |
 | A run on the blueprint's flow, for an entry made from a blueprint (0.17.3, Fund 55): which blocks are surely the steps HA ran, and whether HA runs what the page shows | `frontend/src/utils/runs/blueprintRunStates.ts` (`blueprintRunStatesFor`, `ranAsBlueprint`), wired in `frontend/src/composables/flow/useBlueprintRun.ts` |
 | Durations and times | `frontend/src/utils/runs/runTime.ts` |
-| Store: runs of the open entry, `shownRunId`, `showings` (counts each "Im Ablauf zeigen"), `fitOf` (may a run go onto the blocks shown now) | `frontend/src/stores/tracesStore.ts`, `services/tracesService.ts`; the rule in `utils/runs/runFit.ts` (pure) |
+| Store: runs of the open entry, `shownRunId`, `showings` (counts each "Im Ablauf zeigen"), `showAgain` (an [open tab](detail-tabs.md) comes back with its run), `fitOf` (may a run go onto the blocks shown now) | `frontend/src/stores/tracesStore.ts`, `services/tracesService.ts`; the rule in `utils/runs/runFit.ts` (pure) |
 | Texts per run state, and per run (start, duration, list line, day, when); a state stands beside its word when "war" and "verlangt" read the same (0.17.0, Fund 43) | `frontend/src/composables/texts/useRunTexts.ts` |
 
 ## Flow

@@ -27,7 +27,7 @@
         />
       </div>
 
-      <div class="entry-detail__scroll">
+      <div ref="box" class="entry-detail__scroll">
         <CheckupBanner
           v-if="findings.length"
           :findings="findings"
@@ -136,7 +136,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, toRef } from "vue";
+import { computed, toRef, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { DETAIL_TAB, ENTRY_ACTION, type EntryAction } from "@/constants/entries";
@@ -206,11 +206,11 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-
 const editorStore = useEditorStore();
 
 const { hasFlow, tabs, activeTab, selectTab, showRunOnFlow, dependencyCount } = useDetailTabs({
   entry: toRef(props, "entry"),
+  box: useTemplateRef("box"),
 });
 
 /** The flow comes from a package or other YAML, where HA cannot edit it either. */

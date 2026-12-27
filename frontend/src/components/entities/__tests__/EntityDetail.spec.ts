@@ -8,8 +8,10 @@ import { createI18n } from "vue-i18n";
 import de from "@/locales/de";
 import type { Dependencies } from "@/services/dependenciesService";
 import { fetchEntityProperties } from "@/services/entitiesService";
+import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import { useStudioStore } from "@/stores/studioStore";
 import type { EntityOption } from "@/types/editor";
 import type { EntityProperties } from "@/types/entity";
 
@@ -135,5 +137,34 @@ describe("EntityDetail: same name twice (0.17.3)", () => {
 
     expect(idLine("sensor.mitte_temperatur_2").text()).toBe("sensor.mitte_temperatur_2");
     expect(idLine("sensor.mitte_batterie").exists()).toBe(false);
+  });
+});
+
+describe("EntityDetail: the tab inside it, with several entities open", () => {
+  it("each comes back on its own; a new one keeps the tab that is shown", async () => {
+    const studio = useStudioStore();
+    const tabs = useDetailTabsStore();
+    tabs.isEnabled = true;
+    studio.selectEntry("light.kitchen");
+    tabs.openMany(["light.hall"]);
+    studio.selectEntry("light.kitchen");
+
+    const wrapper = mountDetail("light.kitchen");
+    const bar = () => wrapper.findComponent({ name: "EntryDetailTabs" });
+    const go = async (entityId: string) => {
+      studio.selectEntry(entityId);
+      await wrapper.setProps({ entity: entityOf(entityId) });
+    };
+    bar().vm.$emit("select", "dependencies");
+    await go("light.hall");
+    expect(bar().props("activeTab")).toBe("dependencies");
+    bar().vm.$emit("select", "properties");
+
+    await go("light.kitchen");
+    expect(bar().props("activeTab")).toBe("dependencies");
+    await go("light.hall");
+    expect(bar().props("activeTab")).toBe("properties");
+    await go("light.new");
+    expect(bar().props("activeTab")).toBe("properties");
   });
 });

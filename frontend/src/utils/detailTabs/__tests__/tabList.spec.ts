@@ -10,12 +10,18 @@ import {
   closeTab,
   dropEntries,
   emptyTabList,
+  jumpTo,
   moveEntry,
   openEntry,
+  openFrom,
   openInNewTabs,
+  rememberIn,
   showInTab,
+  stepBack,
+  withTrail,
   type TabList,
 } from "../tabList";
+import type { TrailStep } from "../trail";
 
 const A = "automation.a";
 const B = "script.b";
@@ -165,5 +171,84 @@ describe("tabList: entries gone or with a new ID", () => {
 
     expect(ids(list)).toEqual([C, B]);
     expect(activeId(list)).toBe(C);
+  });
+});
+
+describe("tabList: what a tab remembers", () => {
+  it("stays with the tab while others are looked at, and goes with new content", () => {
+    const start = rememberIn(open(A, B), { entityId: A, view: "history", scrollTop: 120 });
+
+    const back = activeTabOf(openEntry(start, A));
+    expect(back).toMatchObject({ view: "history", scrollTop: 120, runId: null });
+
+    const other = activeTabOf(openEntry(openEntry(start, A), C));
+    expect(other).toMatchObject({ view: null, scrollTop: null, trail: [] });
+  });
+
+  it("notes nothing about an entry that is in no tab", () => {
+    const start = open(A);
+
+    expect(rememberIn(start, { entityId: B, view: "history" })).toBe(start);
+  });
+});
+
+describe("tabList: ways back", () => {
+  const from = (entityId: string): TrailStep => ({ entityId, name: entityId, tab: "dependencies" });
+
+  it("a link opens in the same tab and lengthens its way", () => {
+    const list = jumpTo(jumpTo(open(A), { from: from(A), to: B }), { from: from(B), to: C });
+
+    expect(ids(list)).toEqual([C]);
+    expect(activeTabOf(list).trail).toEqual([from(A), from(B)]);
+  });
+
+  it("a link to an entry of another tab goes there, on top of that tab's own way", () => {
+    const start = openEntry(withTrail(open(A, B), [from(C)]), A);
+    const list = jumpTo(start, { from: from(A), to: B });
+
+    expect(ids(list)).toEqual([A, B]);
+    expect(activeId(list)).toBe(B);
+    expect(activeTabOf(list).trail).toEqual([from(C), from(A)]);
+  });
+
+  it("going to and fro between two tabs does not pile up steps", () => {
+    let list = open(A, B);
+    for (let round = 0; round < 3; round++) {
+      list = jumpTo(list, { from: from(B), to: A });
+      list = jumpTo(list, { from: from(A), to: B });
+    }
+
+    expect(list.tabs.map((tab) => tab.trail)).toEqual([[from(B)], [from(A)]]);
+  });
+
+  it("a new group is no part of the way the tab had before", () => {
+    const start = withTrail(open(A), [from(C)]);
+    const group: TrailStep = { entityId: "homeace:new-group", name: "Neue Gruppe", tab: null };
+    const list = jumpTo(start, { from: group, to: B });
+
+    expect(activeTabOf(list).trail).toEqual([group]);
+    expect(ids(stepBack(list, { step: group, left: [] }))).toEqual([B]);
+  });
+
+  it("back opens the place in the same tab, on the tab of the step", () => {
+    const start = jumpTo(open(A), { from: from(A), to: B });
+    const list = stepBack(start, { step: from(A), left: [] });
+
+    expect(ids(list)).toEqual([A]);
+    expect(activeTabOf(list)).toMatchObject({ view: "dependencies", trail: [] });
+  });
+
+  it("only the last card counts, and it goes on top", () => {
+    const first = openFrom(open(A), { entityId: B, step: { card: "gone" } });
+    const list = openFrom(first, { entityId: B, step: { card: "stale" } });
+
+    expect(activeTabOf(list).trail).toEqual([{ card: "stale" }]);
+  });
+
+  it("a new entity ID moves the ways back to it too", () => {
+    const start = jumpTo(open(A), { from: from(A), to: B });
+    const list = moveEntry(start, { from: A, to: "automation.new" });
+
+    expect(activeTabOf(list).trail).toEqual([{ ...from(A), entityId: "automation.new" }]);
   });
 });

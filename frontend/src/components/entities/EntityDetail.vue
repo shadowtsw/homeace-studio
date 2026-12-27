@@ -66,9 +66,9 @@
       </header>
     </div>
 
-    <div class="entity-detail__scroll">
+    <div ref="box" class="entity-detail__scroll">
       <EntryDetailTabs
-        :tabs="TABS"
+        :tabs="views"
         :active-tab="activeTab"
         :dependency-count="users.length"
         @select="(tab) => (activeTab = tab)"
@@ -132,7 +132,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, toRef, watch } from "vue";
+import { computed, onBeforeUnmount, toRef, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import HeadSymbol from "@/components/common/HeadSymbol.vue";
@@ -142,8 +142,9 @@ import EntryDetailTabs from "@/components/entries/detail/EntryDetailTabs.vue";
 import type { useEntityActions } from "@/composables/actions/useEntityActions";
 import type { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove";
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
+import { useEntityView } from "@/composables/detailTabs/useEntityView";
 import { useEntityHeadTexts } from "@/composables/entities/useEntityHeadTexts";
-import { DETAIL_TAB, type DetailTab } from "@/constants/entries";
+import { DETAIL_TAB } from "@/constants/entries";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
 import { useDetailTrailStore } from "@/stores/detailTrailStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
@@ -180,8 +181,6 @@ const emit = defineEmits<{
   showFolder: [path: string | null];
 }>();
 
-const TABS: DetailTab[] = [DETAIL_TAB.properties, DETAIL_TAB.dependencies];
-
 const { t } = useI18n();
 const detail = useEntityDetailStore();
 const extras = useEntityExtrasStore();
@@ -190,15 +189,15 @@ const trail = useDetailTrailStore();
 const lookups = useLookupsStore();
 const entriesStore = useEntriesStore();
 
-const activeTab = ref<DetailTab>(DETAIL_TAB.properties);
+const { views, activeTab } = useEntityView({
+  entityId: () => props.entity.entityId,
+  box: useTemplateRef("box"),
+});
 
-// Another entity: its properties and who uses it; the tab stays, like between entries. "← …"
-// after a jump by link returns to the tab the jump started from.
+// Another entity: its properties and who uses it
 watch(
   () => props.entity.entityId,
   (entityId) => {
-    const returnTab = trail.takeReturnTab(entityId);
-    if (returnTab && TABS.includes(returnTab)) activeTab.value = returnTab;
     void detail.load(entityId);
     void deps.load(entityId);
   },
