@@ -31,6 +31,7 @@ import {
 import { requireDescriptions } from "./descriptions";
 import { orShownOfDisabled, orStoredOfDisabled } from "./disabled-stored";
 import { collectEntityIds } from "./flow-entities";
+import { requireNewFlowNamePlain } from "./flow-name";
 import { OwnSaves } from "./own-saves";
 import { saveRebuilt } from "./blueprint-rebuild";
 import { toFlowError, toGoneError } from "./flow-errors";
@@ -259,6 +260,7 @@ export class EditorService {
 
     // A block's description typed in HomeAce (Fund 17): one line, at most 100 characters
     requireDescriptions({ config, before: [current, stored], prefix: "config" });
+    requireNewFlowNamePlain({ config, before: [current, stored] });
 
     await this.editor
       .saveConfig({ kind, key: storageKey, config: toSave })

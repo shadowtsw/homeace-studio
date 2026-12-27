@@ -3,6 +3,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from "@nes
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { CategoriesService } from "../categories/categories.service";
+import { requireNewNamesPlain } from "../common/pipes/is-plain-name";
 import { FLOW_KIND } from "../editor/editor.model";
 import { FlowSetUp } from "../editor/flow-set-up";
 import { FlowWriteGate } from "../editor/flow-write-gate";
@@ -138,7 +139,8 @@ export class EntriesService {
    * @throws NotFoundException `AREA_NOT_FOUND`; older HA versions would keep an area that is gone.
    * @throws BadRequestException `ENTRY_AREA_NEEDS_NAME` (`…_REST_SAVED` when the other changes went
    *   through) for an area of its own without a name of its own; `ENTRY_UPDATE_REFUSED` with HA's reason;
-   *   `TOO_MANY_LABELS` for more than 50 labels and more than it has now (`requireLabelsFit`).
+   *   `TOO_MANY_LABELS` for more than 50 labels and more than it has now (`requireLabelsFit`);
+   *   `ENTRY_NAME_CHARACTERS` for a new alias with a control character (`requireNewNamesPlain`).
    */
   async update({ entityId, changes }: UpdateOptions): Promise<Entry> {
     const entry = await this.requireRegistered(entityId);
@@ -151,6 +153,10 @@ export class EntriesService {
         next: wanted.labelIds,
         current: entry.labels.map((label) => label.labelId),
       });
+    }
+    if (wanted.aliases) {
+      const inHa = await this.entries.findDetails(entityId);
+      requireNewNamesPlain({ next: wanted.aliases, current: inHa?.aliases });
     }
 
     const write = async (): Promise<void> => {

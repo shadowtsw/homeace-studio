@@ -21,6 +21,9 @@
         <span v-if="!normalizeFolderPath(to)" class="cleanup__tag cleanup__tag--warn">
           <span class="mdi mdi-alert-circle-outline" />{{ t("cleanup.invalidPath") }}
         </span>
+        <span v-else-if="!isPlainName(to)" class="cleanup__tag cleanup__tag--warn">
+          <span class="mdi mdi-alert-circle-outline" />{{ t("cleanup.targetCharacters") }}
+        </span>
         <span v-if="!choice.isCertain" class="cleanup__tag cleanup__tag--warn">
           <span class="mdi mdi-help-circle-outline" />{{ t("cleanup.uncertain") }}
         </span>
@@ -51,6 +54,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useCleanupTexts } from "@/composables/texts/useCleanupTexts";
+import { isPlainName } from "@/core/entries/plainName";
 import {
   normalizeFolderPath,
   sameTargetAs,

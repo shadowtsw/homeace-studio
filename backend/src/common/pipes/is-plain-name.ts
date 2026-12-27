@@ -1,6 +1,8 @@
+import { BadRequestException } from "@nestjs/common";
 import { ValidateBy } from "class-validator";
 
 import { isPlainName } from "../../core/entries/plainName";
+import { apiError } from "../api/api-response";
 import { MESSAGE_ID } from "../../messages/message-ids";
 import { withOwnMessage } from "./validation-errors";
 
@@ -10,7 +12,7 @@ import { withOwnMessage } from "./validation-errors";
  * character pair (core `isPlainName`), refused with words of its own (`400 ENTRY_NAME_CHARACTERS`).
  * Null and missing stay allowed (`@IsOptional`, `@ValidateIf`).
  *
- * @param each - Every name of a list (`aliases`).
+ * @param each - Every name of a list.
  */
 export function IsPlainName({ each = false }: { each?: boolean } = {}): PropertyDecorator {
   return ValidateBy(
@@ -23,4 +25,31 @@ export function IsPlainName({ each = false }: { each?: boolean } = {}): Property
     },
     { ...withOwnMessage({ message: MESSAGE_ID.entryNameCharacters }), each },
   );
+}
+
+/**
+ * Refuses a list of names with a new one that has a control character or half a character pair
+ * (`400 ENTRY_NAME_CHARACTERS`). Names HA has already stay allowed, also with one: the forms send
+ * the aliases as a whole list, and a tab in an old alias must not block the other fields (owner,
+ * way A as for labels, 0.18.0). A kept one may come back trimmed (`cleanAliases`).
+ *
+ * @param next - The names it would have.
+ * @param current - The names it has in HA now, read from HA, never from the request; HA's null
+ *   (the name itself) is skipped.
+ * @throws BadRequestException `ENTRY_NAME_CHARACTERS`.
+ */
+export function requireNewNamesPlain({
+  next,
+  current,
+}: {
+  next: readonly string[];
+  current: readonly (string | null)[] | undefined;
+}): void {
+  const kept = new Set(
+    (current ?? []).flatMap((name) => (typeof name === "string" ? [name, name.trim()] : [])),
+  );
+
+  if (next.every((name) => kept.has(name) || isPlainName(name))) return;
+
+  throw new BadRequestException(apiError({ message: MESSAGE_ID.entryNameCharacters }));
 }

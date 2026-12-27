@@ -107,7 +107,9 @@ const path = computed(() => {
 
 const problem = computed(() => {
   if (trimmedName.value.includes(CATEGORY_SEPARATOR)) return t("rename.slashNotAllowed");
-  if (!isPlainName(path.value)) return t("common.nameCharacters");
+  // Only the parent can have one when the name is plain: it is renamed first (0.18.0)
+  if (!isPlainName(trimmedName.value)) return t("common.nameCharacters");
+  if (!isPlainName(path.value)) return t("common.parentNameCharacters");
 
   return pathsAtOpen.includes(path.value) ? t("rename.exists") : "";
 });

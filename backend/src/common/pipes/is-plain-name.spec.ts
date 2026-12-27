@@ -28,6 +28,7 @@ import { CreateTemplateDto } from "../../helpers/dto/template.dto";
 import { CreateLabelDto } from "../../labels/dto/create-label.dto";
 import { UpdateLabelDto } from "../../labels/dto/update-label.dto";
 import { CreateSceneDto } from "../../scenes/dto/create-scene.dto";
+import { requireNewNamesPlain } from "./is-plain-name";
 import { VALIDATION_PIPE_OPTIONS } from "./validation-pipe.options";
 
 const TAB = String.fromCharCode(9);
@@ -37,7 +38,7 @@ const HALF_PAIR = String.fromCharCode(0xd83d);
 type DtoClass = new () => object;
 
 /** Every way a name or folder path goes into HA's files or registry, with the field it comes in. */
-const NAME_WAYS: { dto: DtoClass; field: string; isList?: boolean }[] = [
+const NAME_WAYS: { dto: DtoClass; field: string }[] = [
   { dto: CreateFlowDto, field: "name" },
   { dto: CreateFlowDto, field: "categoryPath" },
   { dto: DuplicateEntryDto, field: "name" },
@@ -59,9 +60,7 @@ const NAME_WAYS: { dto: DtoClass; field: string; isList?: boolean }[] = [
   { dto: CreateLabelDto, field: "name" },
   { dto: UpdateLabelDto, field: "name" },
   { dto: UpdateEntityDto, field: "name" },
-  { dto: UpdateEntityDto, field: "aliases", isList: true },
   { dto: UpdateEntryDto, field: "name" },
-  { dto: UpdateEntryDto, field: "aliases", isList: true },
   { dto: CreateFolderDto, field: "path" },
   { dto: RenameCategoryDto, field: "to" },
   { dto: CleanupChangeDto, field: "to" },
@@ -88,13 +87,11 @@ async function constraintsOf({
 describe("IsPlainName: one rule for every name HomeAce writes into HA", () => {
   it.each(NAME_WAYS.map((way) => [way.dto.name, way.field, way] as const))(
     "%s.%s refuses a tab, a line break and half a character pair, takes a plain name",
-    async (_dtoName, _field, { dto, field, isList }) => {
-      const wrap = (name: string): unknown => (isList ? ["Flur", name] : name);
-
+    async (_dtoName, _field, { dto, field }) => {
       for (const bad of [`Flur${TAB}aus`, `Flur${LINE_BREAK}aus`, `Flur ${HALF_PAIR}`]) {
-        expect(await constraintsOf({ dto, field, value: wrap(bad) })).toContain("isPlainName");
+        expect(await constraintsOf({ dto, field, value: bad })).toContain("isPlainName");
       }
-      expect(await constraintsOf({ dto, field, value: wrap("Büro – Licht") })).not.toContain(
+      expect(await constraintsOf({ dto, field, value: "Büro – Licht" })).not.toContain(
         "isPlainName",
       );
     },
@@ -121,6 +118,14 @@ describe("IsPlainName: one rule for every name HomeAce writes into HA", () => {
     expect(await answer(CreateFolderDto, { path: "Haus/Terrasse" })).toBeNull();
   });
 
+  it("lets aliases through the request: the service checks only new ones against HA", async () => {
+    for (const dto of [UpdateEntryDto, UpdateEntityDto]) {
+      expect(
+        await constraintsOf({ dto, field: "aliases", value: ["Flur", `Flur${TAB}aus`] }),
+      ).toEqual([]);
+    }
+  });
+
   it("leaves null for no folder, and an old folder's name to rename or clean up from", async () => {
     expect(await constraintsOf({ dto: MoveEntryDto, field: "categoryPath", value: null })).toEqual(
       [],
@@ -130,6 +135,29 @@ describe("IsPlainName: one rule for every name HomeAce writes into HA", () => {
         "isPlainName",
       );
     }
+  });
+});
+
+describe("requireNewNamesPlain: aliases HA has stay, new ones need a plain name", () => {
+  const refused = { response: { message: "ENTRY_NAME_CHARACTERS" } };
+
+  it("keeps an alias HA has with a tab, also trimmed, and skips HA's null", () => {
+    const current = [null, `Flur${TAB}aus`, `Bad ${TAB}`];
+
+    expect(() =>
+      requireNewNamesPlain({ next: [`Flur${TAB}aus`, "Bad", "Licht"], current }),
+    ).not.toThrow();
+  });
+
+  it("refuses a new alias with a tab, a line break or half a pair", () => {
+    for (const bad of [`Neu${TAB}x`, `Neu${LINE_BREAK}x`, `Neu${HALF_PAIR}`]) {
+      expect(() => requireNewNamesPlain({ next: ["Flur", bad], current: ["Flur"] })).toThrow(
+        expect.objectContaining(refused),
+      );
+    }
+    expect(() => requireNewNamesPlain({ next: [`A${TAB}B`], current: undefined })).toThrow(
+      BadRequestException,
+    );
   });
 });
 
@@ -149,13 +177,33 @@ function dtoFiles(dir: string): string[] {
  * until it carries @IsPlainName() or is named here.
  */
 const NOT_WRITTEN: Record<string, string> = {
+  "blueprints/dto/blueprint.dto.ts:path": "a blueprint file, its own path rules (WRITABLE_PATH)",
+  "blueprints/dto/import-blueprint.dto.ts:path": "a blueprint file, its own path rules",
+  "categories/cleanup/cleanup.dto.ts:from": "an old name to find, never written",
+  "categories/dto/rename-category.dto.ts:from": "an old name to find, never written",
+  "categories/dto/set-folder-color.dto.ts:path": "a folder's colour, kept in HomeAce's storage",
+  "categories/dto/set-folder-order.dto.ts:parent": "folder order, kept in HomeAce's storage",
+  "entity-sorting/dto/sorting-memory.dto.ts:target":
+    "sorting memory, kept in HomeAce's storage; a move to it comes as SortingMoveDto",
+  "entity-sorting/dto/sorting-memory.dto.ts:paths": "sorting memory, kept in HomeAce's storage",
+  "entity-sorting/dto/sorting-memory.dto.ts:areaParent":
+    "sorting memory, kept in HomeAce's storage",
   "entries/dto/align-names.dto.ts:name": "compared with HA's name only, never written",
+  "entries/dto/align-names.dto.ts:alias": "compared with the file's name only, never written",
+  "entries/dto/update-entry.dto.ts:aliases":
+    "aliases HA has stay allowed; the service checks new ones (requireNewNamesPlain)",
+  "entities/dto/entity.dto.ts:aliases":
+    "aliases HA has stay allowed; the service checks new ones (requireNewNamesPlain)",
   "versions/dto/name-version.dto.ts:name": "a version's name, kept in HomeAce's own storage",
 };
 
 describe("IsPlainName guard: every name and folder path field of a DTO", () => {
-  /** `name`, `categoryPath`, `aliases`: fields that hold a name for HA. */
-  const FIELD = /^\s+(name|categoryPath|aliases)[?!]:/;
+  /** Fields that may hold a name or folder path for HA (0.18.0: also title, label, to, path …). */
+  const NAME_FIELDS = [
+    ["name", "categoryPath", "aliases", "alias", "title", "label", "newName"],
+    ["to", "from", "path", "paths", "parent", "target", "areaParent"],
+  ].flat();
+  const FIELD = new RegExp(`^\\s+(${NAME_FIELDS.join("|")})[?!]:`);
 
   it("carries the rule or is named as never written", () => {
     const missing: string[] = [];

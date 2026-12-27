@@ -46,4 +46,20 @@ describe("RenameCategoryDialog: „Diesen Ordner gibt es schon.“", () => {
     await wrapper.find("input").setValue(`B${String.fromCharCode(9)}C`);
     expect(wrapper.text()).toContain(de.common.nameCharacters);
   });
+
+  it("a tab only in the parent folder has its own text: rename that one first", async () => {
+    const folderPath = `Ha${String.fromCharCode(9)}us/A`;
+    const wrapper = mount(RenameCategoryDialog, {
+      props: { folderPath, allPaths: [folderPath], isBusy: false },
+      global: {
+        plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
+        stubs: { teleport: true },
+      },
+    });
+
+    await wrapper.find("input").setValue("B");
+
+    expect(wrapper.text()).toContain(de.common.parentNameCharacters);
+    expect(wrapper.text()).not.toContain(de.common.nameCharacters);
+  });
 });

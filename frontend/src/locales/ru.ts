@@ -489,6 +489,8 @@ const ru: MessageSchema = {
     /** A name for HA with a control character or half a character pair (core isPlainName). */
     nameCharacters:
       "Название содержит управляющий символ, например табуляцию, или половину символа. Удалите его.",
+    parentNameCharacters:
+      "Родительская папка содержит управляющий символ, например табуляцию, или половину символа. Сначала переименуйте её.",
     /** A name or value quoted the way this language does it. */
     quoted: "«{text}»",
     /** A percentage the way this language writes it (as Home Assistant does): "25 %" or "25%". */
@@ -3183,6 +3185,7 @@ const ru: MessageSchema = {
     checkCertain: "Отметить все однозначные",
     uncertain: "Дефис без пробелов: возможно, это часть названия",
     invalidPath: "Недопустимое название папки",
+    targetCharacters: "Содержит управляющий символ, например табуляцию: так не будет преобразовано",
     sameTarget: "попадёт в ту же папку, что и «{name}»",
     targetExists: "папка уже есть, добавится к ней",
     mergeName: "Название:",

@@ -1,3 +1,4 @@
+import { logText } from "../../common/utils/log-text";
 import type { BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
 import { BLUEPRINT_DOMAINS } from "../blueprints.constants";
 import type { OwnHistory } from "../own/own-history";
@@ -31,7 +32,7 @@ export function keyOfHistoryFile(name: string): OwnHistoryKey | null {
 /** A history file for the log: its name and its blueprint (`automation homeace/a.yaml`). */
 export function historyFileForLog(name: string): string {
   const key = keyOfHistoryFile(name);
-  return JSON.stringify(key ? `${name} (${key.domain} ${key.path})` : name);
+  return logText(key ? `${name} (${key.domain} ${key.path})` : name);
 }
 
 /** What JSON parsing gave is a history of this blueprint (not `{}`, not another one's). */

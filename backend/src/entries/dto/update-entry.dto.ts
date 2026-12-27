@@ -52,7 +52,7 @@ export class UpdateEntryDto {
   @ArrayMaxSize(ALIASES_MAX)
   @IsString({ each: true })
   @MaxLength(HELPER_NAME_MAX_LENGTH, { each: true })
-  @IsPlainName({ each: true })
+  // Only new ones need a plain name; the service compares with HA's list (requireNewNamesPlain)
   aliases?: string[];
 
   @IsOptional()

@@ -5,6 +5,7 @@ import { gunzip, gzip } from "node:zlib";
 
 import { Logger } from "@nestjs/common";
 
+import { logText } from "../../common/utils/log-text";
 import type { BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
 import { OwnHistoryBrokenError } from "../own/own-history-broken.error";
 import {
@@ -119,7 +120,7 @@ export class FileOwnHistoryRepository implements OwnHistoryRepository {
     this.broken.delete(path);
     this.changeIndex((index) => index.delete(path));
     this.logger.warn(
-      `Version file ${historyFileForLog(basename(path))} kept aside as ${name}: ${why}`,
+      `Version file ${historyFileForLog(basename(path))} kept aside as ${name}: ${logText(why)}`,
     );
     return name;
   }
@@ -201,7 +202,7 @@ export class FileOwnHistoryRepository implements OwnHistoryRepository {
           ? [error.file, error.why]
           : [basename(path), `not readable now: ${String(error)}`];
       this.logger.warn(
-        `Version file ${historyFileForLog(file)} cannot be read, left as it is: ${why}`,
+        `Version file ${historyFileForLog(file)} cannot be read, left as it is: ${logText(why)}`,
       );
       return null;
     }

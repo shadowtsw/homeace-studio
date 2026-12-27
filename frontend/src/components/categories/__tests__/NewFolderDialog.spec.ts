@@ -44,4 +44,20 @@ describe("NewFolderDialog: „Diesen Ordner gibt es schon.“", () => {
     await wrapper.find("form").trigger("submit");
     expect(wrapper.emitted("confirm")).toBeUndefined();
   });
+
+  it("a tab only in the parent folder has its own text: rename that one first", async () => {
+    const parent = `Ha${String.fromCharCode(9)}us`;
+    const wrapper = mount(NewFolderDialog, {
+      props: { parent, allPaths: [parent], isBusy: false, isTechnicalDetailsVisible: false },
+      global: {
+        plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
+        stubs: { teleport: true },
+      },
+    });
+
+    await wrapper.find("input").setValue("Garten");
+
+    expect(wrapper.text()).toContain(de.common.parentNameCharacters);
+    expect(wrapper.text()).not.toContain(de.common.nameCharacters);
+  });
 });

@@ -58,7 +58,10 @@ unchanged, keeps the `category_id` on rename, and refuses a duplicate name withi
 
 A new path (`to`, a new folder's `path`, every `categoryPath` of a move) has no control character and no
 half character pair (`@IsPlainName`, `400 ENTRY_NAME_CHARACTERS`, 0.18.0); `from` stays open, so a folder
-with a tab from HA can be renamed away. The new-folder and rename dialogs say it before the click.
+with a tab from HA can be renamed away. The new-folder and rename dialogs say it before the click, with
+its own text when only the parent folder has one (`common.parentNameCharacters`: rename that first). The
+clean-up never suggests such a target when a plain name is there (merge), cleans split targets (core
+`plainNameOf`), and marks a line whose target still has one (`cleanup.targetCharacters`); it is not sent.
 
 
 1. Refuse a move into itself (`CATEGORY_MOVE_INTO_ITSELF`).

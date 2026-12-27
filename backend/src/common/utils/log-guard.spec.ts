@@ -29,9 +29,52 @@ function loggerCalls(text: string): string[] {
   return calls;
 }
 
-/** A raw error text: `String(error)`, `error.message`, `(error as Error).message`. */
-const RAW_ERROR =
-  /String\(\s*(?:error|err|e|exception)\s*\)|\b(?:error|err|exception)\)?\.message\b/i;
+/** An error by any name: `error`, `err`, `e`, `exception`, `askError`, `saveErr`. */
+const ERROR_NAME = String.raw`(?:\w*(?:error|err|exception)|e)`;
+
+/**
+ * A raw error text: `String(error)`, `${error}`, `error.message`, `(error as Error).message`, also of
+ * an error with another name (`askError.message`, `String(saveErr)`).
+ */
+const RAW_ERROR = new RegExp(
+  [
+    String.raw`String\(\s*${ERROR_NAME}\s*\)`,
+    String.raw`\$\{\s*${ERROR_NAME}\s*\}`,
+    String.raw`\b\w*(?:error|err|exception)\)?\.message\b`,
+  ].join("|"),
+  "i",
+);
+
+/** Calls that mask what they get (one level of inner parentheses); a name inside is no raw text. */
+const MASKED = /\b(?:logText|logError|historyFileForLog)\([^()]*(?:\([^()]*\)[^()]*)*\)/g;
+
+/**
+ * Names that hold a raw error text, up to the end of their statement: `const why = String(error)`,
+ * also destructured (`const [file, why] = … String(error) …`).
+ */
+function rawNames(text: string): Set<string> {
+  const names = new Set<string>();
+  const declaration = /\b(?:const|let|var)\s+(\[[^\]]*\]|\{[^}]*\}|\w+)[^=;]*=([^;]*);/g;
+
+  for (const [, target, value] of text.matchAll(declaration)) {
+    if (!RAW_ERROR.test(value)) continue;
+    for (const [name] of target.matchAll(/\w+/g)) names.add(name);
+  }
+  return names;
+}
+
+/**
+ * Whether a logger call carries a raw error text, directly or through a name that holds one: the
+ * name as a value (`${why}`, `warn(why)`, `, why)`), not as a word of the text ("Version file").
+ */
+function isRaw(call: string, names: ReadonlySet<string>): boolean {
+  if (RAW_ERROR.test(call)) return true;
+
+  const unmasked = call.replace(MASKED, "");
+  return [...names].some((name) =>
+    new RegExp(String.raw`(?:\$\{|[(,])\s*${name}\s*(?:\}|[),])`).test(unmasked),
+  );
+}
 
 /**
  * Logged raw on purpose: errors whose whole text is HomeAce's own (no word of HA or the user in it),
@@ -54,9 +97,11 @@ describe("log guard: an error text reaches the log only through logError (L3)", 
 
     for (const path of sourceFiles(SRC)) {
       const key = relative(SRC, path).split(sep).join("/");
-      for (const call of loggerCalls(readFileSync(path, "utf8"))) {
+      const text = readFileSync(path, "utf8");
+      const names = rawNames(text);
+      for (const call of loggerCalls(text)) {
         const named = `${key}: ${call}`;
-        if (RAW_ERROR.test(call) && !OWN_TEXT.has(named)) raw.push(named);
+        if (isRaw(call, names) && !OWN_TEXT.has(named)) raw.push(named);
       }
     }
 
@@ -71,5 +116,28 @@ describe("log guard: an error text reaches the log only through logError (L3)", 
     ].join("\n");
 
     expect(loggerCalls(sample).map((call) => RAW_ERROR.test(call))).toEqual([true, true, false]);
+  });
+
+  it("finds it under another name and through a name that holds it (Gegenprüfung 265, F5)", () => {
+    const sample = [
+      "const [file, why] = isOwn ? [a, b] : [name, `not readable: ${String(error)}`];",
+      "this.logger.warn(`The file ${historyFileForLog(file)} left: ${why}`);",
+      "this.logger.warn(`The file ${historyFileForLog(file)} left: ${logText(why)}`);",
+      "this.logger.warn(`Ask failed: ${askError.message}`);",
+      "this.logger.warn(`Ask failed: ${error}`);",
+      "this.logger.warn(`Ask failed: ${String(saveErr)}`);",
+      "this.logger.warn(`Ask failed: ${logError(saveErr)}`);",
+    ].join("\n");
+    const names = rawNames(sample);
+
+    expect([...names]).toEqual(["file", "why"]);
+    expect(loggerCalls(sample).map((call) => isRaw(call, names))).toEqual([
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+    ]);
   });
 });

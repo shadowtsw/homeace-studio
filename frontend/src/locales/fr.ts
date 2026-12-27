@@ -497,6 +497,8 @@ const fr: MessageSchema = {
     /** A name for HA with a control character or half a character pair (core isPlainName). */
     nameCharacters:
       "Le nom contient un caractère de contrôle, comme une tabulation, ou un demi-caractère. Supprimez-le.",
+    parentNameCharacters:
+      "Le dossier parent contient un caractère de contrôle, comme une tabulation, ou un demi-caractère. Renommez-le d'abord.",
     /** A name or value quoted the way this language does it. */
     quoted: "« {text} »",
     /** A percentage the way this language writes it (as Home Assistant does): "25 %" or "25%". */
@@ -3217,6 +3219,8 @@ const fr: MessageSchema = {
     checkCertain: "Cocher tous les cas évidents",
     uncertain: "Tiret sans espaces : peut faire partie du nom",
     invalidPath: "Nom de dossier non valide",
+    targetCharacters:
+      "Contient un caractère de contrôle, par exemple une tabulation : pas converti ainsi",
     sameTarget: "aboutit dans le même dossier que « {name} »",
     targetExists: "le dossier existe déjà, il le rejoint",
     mergeName: "Nom :",

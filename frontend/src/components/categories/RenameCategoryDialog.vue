@@ -114,7 +114,8 @@ const affectedPaths = computed(() =>
 
 const problem = computed(() => {
   if (trimmedName.value.includes(CATEGORY_SEPARATOR)) return t("rename.slashNotAllowed");
-  if (!isPlainName(newPath.value)) return t("common.nameCharacters");
+  if (!isPlainName(trimmedName.value)) return t("common.nameCharacters");
+  if (!isPlainName(newPath.value)) return t("common.parentNameCharacters");
 
   const isTaken = newPath.value !== props.folderPath && pathsAtOpen.includes(newPath.value);
 

@@ -1,3 +1,4 @@
+import { isPlainName, plainNameOf } from "../../core/entries/plainName";
 import { CATEGORY_SCOPES, CATEGORY_SEPARATOR, type CategoryScope } from "../categories.constants";
 import type { Category } from "../category.model";
 
@@ -20,7 +21,11 @@ export type MergeProposal = {
   key: string;
   kind: "merge";
   names: string[];
-  /** Suggested common name: the one with the most entries. */
+  /**
+   * Suggested common name: the one with the most entries, a name without a control character first
+   * (the backend refuses a target with one). Only when every name has one, the target has one too;
+   * the dialog then says so on the line and does not send it.
+   */
   to: string;
   counts: Record<string, ScopeCounts>;
 };
@@ -158,7 +163,8 @@ export function findCleanupProposals({
         key: PROPOSAL_KEY_PREFIX.split + name,
         kind: "split",
         from: name,
-        to: head.trim() + CATEGORY_SEPARATOR + tail.trim(),
+        // A tab in an old name becomes a space: the backend refuses a target with one (0.18.0)
+        to: plainNameOf(head).trim() + CATEGORY_SEPARATOR + plainNameOf(tail).trim(),
         isCertain: dash.trim() !== dash,
         counts: counts.get(name) ?? {},
       });
@@ -170,9 +176,12 @@ export function findCleanupProposals({
 
   const merges: MergeProposal[] = groupSimilar(plainNames).map((names) => {
     const nameCounts = Object.fromEntries(names.map((name) => [name, counts.get(name) ?? {}]));
-    // Most entries wins; on a tie the longer name, usually the plural ("Routines").
+    // A name HA can take first; then most entries; on a tie the longer name, usually the plural.
     const biggest = [...names].sort(
-      (a, b) => total(nameCounts[b]) - total(nameCounts[a]) || b.length - a.length,
+      (a, b) =>
+        Number(isPlainName(b)) - Number(isPlainName(a)) ||
+        total(nameCounts[b]) - total(nameCounts[a]) ||
+        b.length - a.length,
     )[0];
 
     return {

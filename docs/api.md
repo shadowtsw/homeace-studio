@@ -108,8 +108,9 @@ characters (U+0085, U+009B …) and U+2028/U+2029, which JSON leaves raw, become
 (HA's answers carry what HA was given) go through the same mask with `logError` (up to 1,000
 characters); a server error is logged that way with its code places (`stackFrames`), never its raw
 message (0.18.0, Session 258). A unit test (`common/utils/log-guard.spec.ts`) turns red for a logger call
-with a raw error text (`String(error)`, `error.message`); errors whose whole text is HomeAce's own are
-listed there. Header values the Docker login refuses and the short user IDs of its log lines go
+with a raw error text (`String(error)`, `${error}`, `error.message`, also of `askError` or `saveErr`, and
+through a name that holds one: `const why = String(error)` logged as `${why}`); errors whose whole text
+is HomeAce's own are listed there. Header values the Docker login refuses and the short user IDs of its log lines go
 through `logText` too.
 
 **Names for HA** follow one rule everywhere (0.18.0, Session 258): a name or folder path that goes into
@@ -120,17 +121,28 @@ character pair (core `entries/plainName.ts`, `@IsPlainName()` in `common/pipes/i
 `POST /api/battery/notify`, `POST /api/helpers`, `/helpers/groups`, `/helpers/templates`;
 `categoryPath` of `POST /api/helpers/switch-as`; `name` of `POST /api/entries/:entityId/duplicate`,
 `POST`/`PATCH /api/areas`, `POST`/`PATCH /api/labels`, `PATCH /api/entries/:entityId` and
-`PATCH /api/entities/:entityId` (with each of their `aliases`); folder paths of `POST /api/folders`
+`PATCH /api/entities/:entityId`; folder paths of `POST /api/folders`
 (`path`), `POST /api/categories/rename` and the clean-up (`to`), and every move into a folder
 (`categoryPath` of `POST /api/entries/:entityId/move`, `/api/entities/:entityId/move`,
 `/api/entities/move` and `/api/entity-sorting/moves`). Left open on purpose: a folder's old name
 (`from` of the rename and the clean-up), so one with a tab from HA can be renamed away; `null` (no
 folder). The forms send a name only when it changed (entries, entities, areas, labels), so an old name
-from HA with a tab never blocks another field. The folder dialogs and the area dialog say it before the
-click (`common.nameCharacters`); the other name fields have no check before the click, the answer names
-it. A unit test (`is-plain-name.spec.ts`) turns red for a new `name`, `categoryPath` or `aliases` field of
-a DTO without the rule unless it is listed there as never written (the names of "Alle angleichen", a
-version's name in HomeAce's own storage).
+from HA with a tab never blocks another field. Aliases go as a whole list: only the ones HA does not
+have yet need a plain name, checked in the service against HA's list read fresh, never the request's
+(`requireNewNamesPlain`, like the labels' way A), so an old alias with a tab stays and never blocks
+adding another. `PUT /api/editor/flows/:entityId` checks the flow's `alias` the same way: only a name
+that differs from the one in HA's file and in what HA runs (compared on the server, not with `base`).
+Names HomeAce suggests from an old HA name get a space for each run of control characters (core
+`plainNameOf`): the copy's name of "Duplizieren" and the clean-up's targets; the clean-up prefers a
+plain name as the target of a merge, and a line whose target still has one says so
+(`cleanup.targetCharacters`) and is not sent. The folder dialogs and the area dialog say it before the
+click (`common.nameCharacters`; `common.parentNameCharacters` when only the parent folder has one,
+which is renamed first); the other name fields have no check before the click, the answer names
+it. A unit test (`is-plain-name.spec.ts`) turns red for a new name or path field of a DTO (`name`,
+`categoryPath`, `aliases`, `alias`, `title`, `label`, `newName`, `to`, `from`, `path`, `parent`,
+`target` …) without the rule unless it is listed there with why (an old name to find, blueprint file
+paths, HomeAce's own storage, the aliases checked in the service). The MCP plan's folder paths (`to`)
+are checked per proposal (`ai-plan-rules.ts`), so the plan names the one that is wrong.
 
 ## GET /api/entries
 

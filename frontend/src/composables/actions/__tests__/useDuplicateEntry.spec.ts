@@ -44,7 +44,12 @@ const copyInHa: Flow = {
   entityId: COPY,
   config: { ...original.config, id: "200", alias: "Flur aus (Kopie)" },
 };
-const automation = { entityId: ORIGINAL, name: "Flur aus", kind: "automation", labels: [] } as unknown as Entry;
+const automation = {
+  entityId: ORIGINAL,
+  name: "Flur aus",
+  kind: "automation",
+  labels: [],
+} as unknown as Entry;
 
 function setUp() {
   let actions!: ReturnType<typeof useEntryActions>;
@@ -74,6 +79,20 @@ beforeEach(() => {
   vi.mocked(fetchFlow).mockReset().mockResolvedValue(copyInHa);
   vi.mocked(saveFlow).mockReset();
   vi.spyOn(useEntriesStore(), "load").mockResolvedValue();
+});
+
+describe("useEntryActions: the copy's name (0.18.0)", () => {
+  it("an old HA name with a tab and a line break gets spaces, so the copy is not refused", async () => {
+    const TAB = String.fromCharCode(9);
+    const LINE_BREAK = String.fromCharCode(10);
+    const actions = setUp();
+
+    await actions.duplicate({
+      entry: { ...automation, name: `Flur${TAB}${TAB}aus${LINE_BREAK}` } as Entry,
+    });
+
+    expect(duplicateEntry).toHaveBeenCalledWith({ entityId: ORIGINAL, name: "Flur aus (Kopie)" });
+  });
 });
 
 describe("useEntryActions: duplicating an entry with unsaved edits (Frage 1, owner 22.12.)", () => {

@@ -417,6 +417,24 @@ describe("EntriesService", () => {
     expect(sent.changes.aliases).toEqual(["Licht", "Lampe"]);
   });
 
+  it("keeps an alias HA has with a tab, read from HA; refuses a new one (way A, 0.18.0)", async () => {
+    const TAB = String.fromCharCode(9);
+    const { service, update, findDetails } = setup([entry({})]);
+    findDetails.mockResolvedValue({ aliases: [`Licht${TAB}Flur`] });
+
+    await service.update({
+      entityId: "script.example",
+      changes: { aliases: [`Licht${TAB}Flur`, "Lampe"] },
+    });
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(findDetails).toHaveBeenCalledWith("script.example");
+
+    await expect(
+      service.update({ entityId: "script.example", changes: { aliases: [`Lampe${TAB}Neu`] } }),
+    ).rejects.toMatchObject({ response: { message: "ENTRY_NAME_CHARACTERS" } });
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
   it("maps actions to the service of the domain", async () => {
     const { service, callService } = setup([
       entry({ entityId: "automation.licht", domain: "automation", kind: "automation" }),

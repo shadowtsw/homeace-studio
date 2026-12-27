@@ -78,6 +78,22 @@ describe("clean-up analysis", () => {
     ).toEqual([]);
   });
 
+  it("never suggests a target with a tab when a plain name is there (0.18.0)", () => {
+    const TAB = String.fromCharCode(9);
+    const { categories, assignments } = state({
+      script: {
+        [`Licht${TAB}`]: ["script.a", "script.b"],
+        Licht: ["script.c"],
+        [`Büro${TAB}OG - Alt`]: ["script.d"],
+      },
+    });
+
+    expect(findCleanupProposals({ categories, assignments, ignored: new Set() })).toEqual([
+      expect.objectContaining({ kind: "split", to: "Büro OG/Alt" }),
+      expect.objectContaining({ kind: "merge", names: ["Licht", `Licht${TAB}`], to: "Licht" }),
+    ]);
+  });
+
   it("groups singular and plural forms, also in English, and skips empty categories", () => {
     const { categories, assignments } = state({
       script: {

@@ -589,6 +589,24 @@ describe("EditorService", () => {
     expect(saveConfig).toHaveBeenCalled();
   });
 
+  it("refuses a new name with a tab, keeps one HA has in its file (265 F6)", async () => {
+    const TAB = String.fromCharCode(9);
+    const stored = { ...CONFIG, alias: `Licht${TAB}an` };
+    const { service, saveConfig } = setup({
+      loadConfig: jest.fn().mockResolvedValue(stored),
+      loadStoredConfig: jest.fn().mockResolvedValue(stored),
+    });
+    const renamed = { ...stored, alias: `Licht${TAB}neu` };
+
+    await expect(
+      service.saveFlow({ entityId: "automation.licht", config: renamed }),
+    ).rejects.toMatchObject({ response: { message: "ENTRY_NAME_CHARACTERS" } });
+    expect(saveConfig).not.toHaveBeenCalled();
+
+    await service.saveFlow({ entityId: "automation.licht", config: { ...stored, mode: "single" } });
+    expect(saveConfig).toHaveBeenCalled();
+  });
+
   it("saves scripts without adding an id", async () => {
     const script = { alias: "Gute Nacht", sequence: [] };
     const { service, saveConfig } = setup({
