@@ -131,6 +131,9 @@ Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the 
   memory (a shared computer). Unsaved work in any tab is asked about before, once, in the tab where
   "Abmelden" was clicked; "Abbrechen" keeps every tab logged in. A session already gone counts as
   logged out; any other failure keeps the pages and says so.
+- **What counts as unsaved work** (`useUnsavedWork`): entries with the yellow dot, blueprint work, a
+  changed theme draft, and an edited card under "Eigenschaften". Not a dialog with something typed in
+  it ("Neue Automation", an import), nor a scene trial.
 - **A sleeping tab does not answer** (known, owner 27.12.2026): a tab the browser has frozen says
   nothing within the half second, so its unsaved work is not asked about, and when it wakes it reads
   "loggedOut", loads the fresh page and the work is gone. Without a login it could not have been saved

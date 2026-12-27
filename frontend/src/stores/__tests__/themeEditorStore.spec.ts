@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "vue";
 import { createMemoryHistory, createRouter, type Router } from "vue-router";
 
+import { hasUnsavedForm } from "@/composables/forms/useUnsavedForm";
 import { deriveDarkColors } from "@/core/themes/deriveDark";
 import { STANDARD_COLORS } from "@/core/themes/themeFormat";
 import { useOwnThemesStore } from "@/stores/ownThemesStore";
@@ -45,6 +46,18 @@ describe("themeEditorStore", () => {
     expect(editor.draft?.isDarkDerived).toBe(false);
     expect(editor.draft?.ownId).toBeNull();
     expect(editor.draft?.startId).toBe("forest");
+  });
+
+  it("counts as unsaved work while the draft has changes (Session 269 F2)", async () => {
+    const editor = useThemeEditorStore();
+    await editor.open({ kind: "new", theme: STANDARD_THEME, name: "Mein Theme" });
+    expect(hasUnsavedForm.value).toBe(false);
+
+    editor.setName("Abend");
+    expect(hasUnsavedForm.value).toBe(true);
+
+    editor.discard();
+    expect(hasUnsavedForm.value).toBe(false);
   });
 
   it("takes only #rrggbb, and nothing while the dark version is derived", async () => {

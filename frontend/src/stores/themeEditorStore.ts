@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref, watch } from "vue";
 
+import { useUnsavedForm } from "@/composables/forms/useUnsavedForm";
 import { SETTINGS_SUB_PAGE } from "@/constants/settings";
 import { cleanText } from "@/core/themes/checkTheme";
 import { isHexColor } from "@/core/themes/color";
@@ -93,6 +94,7 @@ export const useThemeEditorStore = defineStore("themeEditor", () => {
   const isDirty = computed(
     () => Boolean(draft.value) && JSON.stringify(draft.value) !== startedAs.value,
   );
+  useUnsavedForm(isDirty);
 
   // Starting, resuming, leaving
   async function open(start: EditorStart): Promise<void> {

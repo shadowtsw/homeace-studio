@@ -1,5 +1,6 @@
 import { computed, ref, watch, type Ref } from "vue";
 
+import { useUnsavedForm } from "@/composables/forms/useUnsavedForm";
 import type { Entry, EntryChanges } from "@/types/entry";
 import {
   entryFormChanges,
@@ -116,6 +117,7 @@ export function useEntryForm({ entry, onSave }: UseEntryFormOptions) {
   );
 
   const isDirty = computed(() => isFormEdited({ form: formValues(), base: base.value }));
+  useUnsavedForm(isDirty);
   /** How many labels the entry has in HA as the form knows it: up to that many stay allowed. */
   const labelCountInHa = computed(() => new Set(base.value.labelIds).size);
 

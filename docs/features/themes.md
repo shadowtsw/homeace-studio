@@ -160,7 +160,8 @@ the action bar (phone preview · Abbrechen · Speichern) fixed at the bottom.
   when something changed ("Änderungen verwerfen?" · "Weiter bearbeiten"). Closing the settings window
   (✕, Escape, a click beside it, a tool or "Was ist neu") asks the same while the draft has changes,
   also from another tab; "Weiter bearbeiten" shows the editor again (`closeWindow` in
-  `SettingsWindow.vue`, review B2-03). An unchanged draft is dropped without a question. Fine-tuned values of an imported theme
+  `SettingsWindow.vue`, review B2-03). An unchanged draft is dropped without a question. A changed one
+  counts as unsaved work (`useUnsavedForm`): closing the page and logging out ask first. Fine-tuned values of an imported theme
   stay as they are (no UI yet).
 
 ## "Wie mein HA"

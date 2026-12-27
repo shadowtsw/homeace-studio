@@ -102,7 +102,7 @@ so the picked tab stays when clicking through), and no save footer: each part sa
   `EntityIdField`; `EntityPlaceForm` (the card "Ort": folder and area with "Wie das Gerät: …", saved
   together, as in the entry's); `EntityVisibilityForm` (enabled, hidden, aliases, saved at once; switching off asks
   first and lists who uses it; switching on is locked with the reason when the device or integration
-  disabled it); "Anzeige in Home Assistant" (`EntityDisplayForm`: "Anzeigen als", unit, decimal places,
+  disabled it); "Anzeige in Home Assistant" (`EntityDisplayForm` with `useEntityDisplayForm`: "Anzeigen als", unit, decimal places,
   only what HA offers, with a preview while the unit stays and a warning naming the flows when it
   changes); for a `switch` below it "Als Leuchte, Abdeckung … anzeigen …" (`SwitchAsSection`,
   [features/helpers.md](../features/helpers.md#schalter-als--switch_as_x)); `NoteField`; status rows. Without a registry entry only a hint, the note and the status.
@@ -233,7 +233,8 @@ and a disabled one only moves between them.
   restored on leaving.
 - Form components take over a new `entry` object from live updates only while the user is not editing
   (`useEntryForm` compares with the values the form was filled from, its `base`), and save only what the
-  user changed against that base. New forms should follow the same pattern.
+  user changed against that base. New forms should follow the same pattern, and call `useUnsavedForm`, so
+  closing the page and logging out ask while something typed is not saved.
 - **Taking an entry away needs a mark:** a new way to delete an entry, or to change its entity ID, runs
   through `entriesStore.removing`. Without it, `useGoneEntries` reports the change as made in HA, and a
   rename loses the open details (the watcher runs before the code after `await load()`).

@@ -1,5 +1,6 @@
 import { computed, ref, watch, type Ref } from "vue";
 
+import { useUnsavedForm } from "@/composables/forms/useUnsavedForm";
 import type { EntityChanges, EntityDisplayChanges, EntityProperties } from "@/types/entity";
 
 /** Stands for HA's default (a select value cannot be null in every case). */
@@ -50,6 +51,7 @@ export function useEntityDisplayForm({
       deviceClass.value !== base.value.deviceClass ||
       precision.value !== base.value.precision,
   );
+  useUnsavedForm(isEdited);
 
   watch(
     properties,
