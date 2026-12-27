@@ -2,7 +2,7 @@ import { ownName } from "@/utils/auth/ownFolder";
 
 import { isSceneTrialRunning, PUT_BACK_MS, putSceneTrialBack } from "./sceneTrial";
 import type { SessionUser } from "./session";
-import { newestKey } from "./sessionKey";
+import { newestKey, onNewStoredKey } from "./sessionKey";
 import { readTabMessage, TAB_MESSAGE, type TabMessage } from "./tabMessages";
 
 /**
@@ -24,12 +24,18 @@ export type TabListeners = {
 };
 
 let channel: BroadcastChannel | null = null;
+let stopStorage: (() => void) | null = null;
 let unsavedCheck: (() => boolean) | null = null;
 /** The own questions that wait for answers, by their ID. */
 const questions = new Map<string, (answer: TabMessage) => void>();
 
-/** Starts listening, once; without BroadcastChannel (very old browsers) every tab is on its own. */
+/**
+ * Starts listening, once. A login counts from the channel and from the storage, whichever comes
+ * first: the second finds the key already taken. Without BroadcastChannel (very old browsers) a tab
+ * hears only new logins.
+ */
 export function listenToTabs(listeners: TabListeners): void {
+  stopStorage ??= onNewStoredKey(() => listeners.onLoggedIn(null));
   if (channel || typeof BroadcastChannel === "undefined") return;
 
   channel = new BroadcastChannel(ownName(AUTH_CHANNEL));
@@ -72,6 +78,8 @@ async function putBackFor(id: string): Promise<void> {
 export function stopListeningToTabs(): void {
   channel?.close();
   channel = null;
+  stopStorage?.();
+  stopStorage = null;
 }
 
 export function tellLoggedIn(key: string | null): void {

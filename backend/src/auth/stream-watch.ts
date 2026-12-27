@@ -1,13 +1,9 @@
 import type { Response } from "express";
 
+import { AUTH_TIMING } from "./auth.constants";
 import type { AuthService } from "./auth.service";
 import type { AuthSession } from "./session-store";
-
-/**
- * Never wait less than this: a timer that fires a little early finds the check not yet due and
- * waits again, but never in a busy loop.
- */
-const MIN_WAIT_MS = 1_000;
+import { timerWaitMs } from "./timer-wait";
 
 /**
  * Ties an open live stream to its session (Session 260 F2). Checked once when it opens, it would
@@ -51,7 +47,7 @@ export function watchStream({
       close();
       return;
     }
-    timer = setTimeout(check, Math.max(dueInMs, MIN_WAIT_MS));
+    timer = setTimeout(check, timerWaitMs({ dueInMs, atMostMs: AUTH_TIMING.recheckMs }));
     timer.unref();
   }
 

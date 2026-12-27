@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -33,8 +34,8 @@ function openOtherTab(answer: (message: { id: string; type: string }) => unknown
 
 const open: BroadcastChannel[] = [];
 
-function listen(): void {
-  listenToTabs({ onLoggedIn: () => undefined, onLoggedOut: () => undefined, user: () => TIM });
+function listen(onLoggedOut: () => void = () => undefined): void {
+  listenToTabs({ onLoggedIn: () => undefined, onLoggedOut, user: () => TIM });
 }
 
 afterEach(() => {
@@ -113,15 +114,17 @@ describe("askTabsForUnsavedWork", () => {
   });
 
   it("answers the other tabs only while this one has unsaved work", async () => {
-    listen();
+    const onLoggedOut = vi.fn<() => void>();
+    listen(onLoggedOut);
     let isUnsaved = false;
     const takeBack = provideUnsavedCheck(() => isUnsaved);
     const other = openOtherTab();
     open.push(other.channel);
 
     other.channel.postMessage({ type: "askUnsaved", id: "first" });
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(other.heard).toEqual([]);
+    // Sent right behind the question: once it is here, the question was too
+    other.channel.postMessage({ type: "loggedOut" });
+    await vi.waitFor(() => expect(onLoggedOut).toHaveBeenCalled());
 
     isUnsaved = true;
     other.channel.postMessage({ type: "askUnsaved", id: "second" });
@@ -142,7 +145,7 @@ describe("askTabsToPutBack", () => {
   async function askTabWithTrial() {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const onLoggedOut = vi.fn<() => void>();
-    listenToTabs({ onLoggedIn: () => undefined, onLoggedOut, user: () => TIM });
+    listen(onLoggedOut);
     const other = openOtherTab(({ id }) => ({ type: "puttingBack", id }));
     open.push(other.channel);
     const done = vi.fn<() => void>();

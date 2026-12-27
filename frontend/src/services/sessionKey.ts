@@ -87,6 +87,19 @@ export function removeStoredKey(): void {
   }
 }
 
+/**
+ * Another tab kept the key of a new login. The browser says so once this tab can read it, while the
+ * tabs' channel (`authTabs.ts`) may be a moment faster than the storage.
+ */
+export function onNewStoredKey(listener: () => void): () => void {
+  const hear = ({ key, newValue }: StorageEvent): void => {
+    if (key === storageKey() && isSessionKey(newValue)) listener();
+  };
+  window.addEventListener("storage", hear);
+
+  return () => window.removeEventListener("storage", hear);
+}
+
 function storageKey(): string {
   return ownName(PREFERENCES.sessionKey.storageKey);
 }

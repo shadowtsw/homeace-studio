@@ -71,7 +71,8 @@ authWatch ── AUTH_REQUIRED → "Abgemeldet · Neu anmelden" · AUTH_HA_UNREA
    → HA → back to HOMEACE_URL in that window: it exchanges its code, stores the key, says "loggedIn"
    (services/authTabs.ts, BroadcastChannel "homeace.auth"), finds itself marked on its opener and
    closes; the working window takes the new key from the storage and goes on, drafts untouched
-"loggedIn" from another tab ── GET api/auth/session with the new key: whose is it?
+"loggedIn" from another tab, or the storage event of its new key (whichever is first)
+   ── GET api/auth/session with the new key: whose is it?
    same user → on with the new key, also in a tab that had noticed no end; the list reads again
    other user → first a running scene trial goes back (services/sceneTrial.ts): one POST
      api/scenes/:id/restore with the new key, 3 s at most
@@ -137,6 +138,9 @@ Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the 
 - **What counts as unsaved work** (`useUnsavedWork`): entries with the yellow dot, blueprint work, a
   changed theme draft, and an edited card under "Eigenschaften". Not a dialog with something typed in
   it ("Neue Automation", an import), nor a scene trial.
+- **The question counts for the moment of the click** (known, Session 269 F4): work somebody begins in
+  another tab while the dialog stands open is not asked about again and is lost with "Trotzdem
+  abmelden".
 - **A sleeping tab does not answer** (known, owner 27.12.2026): a tab the browser has frozen says
   nothing within the half second, so its unsaved work is not asked about, and when it wakes it reads
   "loggedOut", loads the fresh page and the work is gone. Without a login it could not have been saved
@@ -220,7 +224,9 @@ towards HA (outside HA only)
 - **A session ends 7 days after the login, however much it is used** (owner 27.12.2026). Using HomeAce
   every day does not make it longer, and nothing has to tell use from quiet reloads any more. The end
   comes on its own, also when no browser asks: one timer (`session-expiry.ts`) ends the session, its
-  streams and its login at HA. Ending while somebody works shows "Abgemeldet · Neu anmelden" on top,
+  streams and its login at HA. No timer of the login waits longer than it ever has to
+  (`timer-wait.ts`): set back by weeks, the clock would else ask for a wait `setTimeout` cannot do,
+  and Node would fire without a pause (Session 269 F5). Ending while somebody works shows "Abgemeldet · Neu anmelden" on top,
   the work stays. `lastUsedAt` only decides which of 50 sessions makes room.
 - **No code to HA without a valid state.** A refused code counts at HA as a failed login from
   HomeAce's address; with HA's IP ban on, junk at the callback could otherwise lock HomeAce out. Login
@@ -256,7 +262,7 @@ towards HA (outside HA only)
 | Constants: environment names, cookies, header, times, limits, problem codes | `backend/src/auth/auth.constants.ts` |
 | Addresses from the environment, strict check, "off inside HA and in the demo" | `backend/src/auth/auth-config.ts` |
 | State + browser key, limits | `backend/src/auth/login-states.ts` |
-| Sessions, their end after 7 days, room | `backend/src/auth/session-store.ts`, the timer `session-expiry.ts` |
+| Sessions, their end after 7 days, room | `backend/src/auth/session-store.ts`, the timer `session-expiry.ts` (how long it waits: `timer-wait.ts`) |
 | Login, recheck, logout | `backend/src/auth/auth.service.ts` |
 | Routes (404 without `HOMEACE_URL`) | `backend/src/auth/auth.controller.ts` |
 | Cookies (read without a parser, set) | `backend/src/auth/auth-cookies.ts` |

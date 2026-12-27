@@ -90,6 +90,15 @@ describe("watchStream (Session 260 F2)", () => {
     expect(findSession).toHaveBeenCalledTimes(1);
   });
 
+  it("checks after 5 minutes at most, also when the clock was set back (Session 269 F5)", async () => {
+    const { findSession } = setUp(undefined, () => AUTH_TIMING.sessionMs * 5);
+
+    await tick(AUTH_TIMING.recheckMs - 1);
+    expect(findSession).not.toHaveBeenCalled();
+    await tick(1);
+    expect(findSession).toHaveBeenCalledTimes(1);
+  });
+
   it("closes at once when the session is already gone", () => {
     const { findSession, response } = setUp(undefined, () => null);
 

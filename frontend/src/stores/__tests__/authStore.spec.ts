@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PREFERENCES } from "@/constants/preferences";
 import { apiFetch } from "@/services/api";
-import { provideUnsavedCheck, stopListeningToTabs } from "@/services/authTabs";
+import { provideUnsavedCheck, stopListeningToTabs, tellLoggedIn } from "@/services/authTabs";
 import { reportAnswer, watchAuth } from "@/services/authWatch";
 import { provideSceneTrial } from "@/services/sceneTrial";
 import { restoreScene } from "@/services/scenesService";
@@ -60,9 +60,12 @@ async function heardByOtherTabs(run: () => Promise<unknown>): Promise<unknown[]>
   const heard: unknown[] = [];
   otherTab.onmessage = (event: MessageEvent<unknown>) => heard.push(event.data);
   await run();
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  // Sent last, so once it is heard everything before it was too
+  const last = "l".repeat(43);
+  tellLoggedIn(last);
+  await vi.waitFor(() => expect(heard.at(-1)).toEqual({ type: "loggedIn", key: last }));
   otherTab.close();
-  return heard;
+  return heard.slice(0, -1);
 }
 
 function sayFromOtherTab(message: unknown): void {
@@ -468,6 +471,39 @@ describe("authStore when another tab logs in", () => {
 
     await vi.waitFor(() => expect(auth.sessionState).toBe("ok"));
     expect(currentSessionKey()).toBe(NEW_KEY);
+  });
+
+  /** The browser's own word that another tab changed the storage. */
+  const storageChanged = (newValue: string | null): boolean =>
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: PREFERENCES.sessionKey.storageKey, newValue }),
+    );
+
+  it("takes the new key from the storage event alone: the message may come before it (Session 269 F6)", async () => {
+    const auth = await working();
+    const fetch = stubFetch(loggedIn());
+
+    storeKey(NEW_KEY);
+    storageChanged(NEW_KEY);
+
+    await vi.waitFor(() => expect(auth.renewals).toBe(1));
+    expect(currentSessionKey()).toBe(NEW_KEY);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks once when message and storage event both come, and ignores a removed key", async () => {
+    const auth = await working();
+    storageChanged(null);
+    storeKey(NEW_KEY);
+    const fetch = stubFetch(loggedIn());
+
+    sayFromOtherTab({ type: "loggedIn", key: null });
+    storageChanged(NEW_KEY);
+    await vi.waitFor(() => expect(auth.renewals).toBe(1));
+    storageChanged(NEW_KEY);
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(auth.renewals).toBe(1);
   });
 
   it("ignores a late refusal of the key it no longer uses", async () => {
