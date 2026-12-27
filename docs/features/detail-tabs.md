@@ -80,7 +80,8 @@ from the page opens like any other.
 the empty tab although the navigation still stands on "Durchsicht" or "Blueprints" (`isEmptyInFront`, set in one
 place: `apply` in the store). It goes with the next entry, with a card or a blueprint chosen on the left (also
 the same one again: every `selectEntry` that is not the store's own ends it), and with a tab that shows something.
-Whoever shows a page of these nodes asks `isPageShown` in `StudioDetail`, not only the category.
+Whoever shows a page of these nodes asks `isPageShown` in `StudioDetail`, not only the category; the list on the
+left marks its card or blueprint by the same rule (`isPageShown` in `StudioList`).
 
 ## Gone and renamed
 
