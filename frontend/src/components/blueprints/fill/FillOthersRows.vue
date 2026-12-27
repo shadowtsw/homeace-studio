@@ -1,28 +1,31 @@
 <template>
-  <template v-if="isShown">
-    <FillOthersNote :ingredient="ingredient" :groups="groups" :has-kept="hasKept" />
-    <FillListRow
-      v-for="row in rows.slice(0, limit)"
-      :key="rowKeyOf(row)"
-      :row="row"
-      :is-chosen="isChosen(row)"
-      v-bind="blockedOf(row.id)"
-      :area-name="areaName(row.areaId)"
-      @toggle="emit('toggle', row)"
-    />
+  <!-- Mounted without rows too, so opened stays open when they come back (a group changes live) -->
+  <template v-if="rows.length > 0">
+    <template v-if="isShown">
+      <FillOthersNote :ingredient="ingredient" :groups="groups" :has-kept="hasKept" />
+      <FillListRow
+        v-for="row in rows.slice(0, limit)"
+        :key="rowKeyOf(row)"
+        :row="row"
+        :is-chosen="isChosen(row)"
+        v-bind="blockedOf(row.id)"
+        :area-name="areaName(row.areaId)"
+        @toggle="emit('toggle', row)"
+      />
+    </template>
+    <button
+      v-else
+      type="button"
+      class="pick-row fill-list__row"
+      data-fill-show-others
+      @click="isShown = true"
+    >
+      <span class="pick-icon fill-list__icon"><span class="mdi mdi-dots-horizontal" /></span>
+      <span class="pick-main fill-list__main">
+        <span class="pick-clip fill-list__name">{{ t("blueprints.fill.list.showOthers") }}</span>
+      </span>
+    </button>
   </template>
-  <button
-    v-else
-    type="button"
-    class="pick-row fill-list__row"
-    data-fill-show-others
-    @click="isShown = true"
-  >
-    <span class="pick-icon fill-list__icon"><span class="mdi mdi-dots-horizontal" /></span>
-    <span class="pick-main fill-list__main">
-      <span class="pick-clip fill-list__name">{{ t("blueprints.fill.list.showOthers") }}</span>
-    </span>
-  </button>
 </template>
 
 <script setup lang="ts">
@@ -40,7 +43,9 @@ import FillOthersNote from "./FillOthersNote.vue";
 /**
  * "Passt eigentlich nicht" (0.17-Fund 44), on request: the same domain of another class, maker or
  * integration, and a value of another domain set before, ticked with a triangle (0.18). Moved out
- * of `BlueprintFillList`; the parent gives it a new key per ingredient, so it starts folded.
+ * of `BlueprintFillList`; the parent gives it a new key per ingredient, so it starts folded. It
+ * stays mounted while it has no rows: a group whose members change can leave and come back (a
+ * group that fits for a moment, then has no members), and opened must stay open (0.18).
  */
 const props = defineProps<{
   ingredient: Ingredient;
