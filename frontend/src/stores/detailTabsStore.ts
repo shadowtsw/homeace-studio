@@ -2,6 +2,7 @@ import { useMediaQuery } from "@vueuse/core";
 import { defineStore } from "pinia";
 import { computed, ref, shallowRef, watch } from "vue";
 
+import { useTabMemory } from "@/composables/detailTabs/useTabMemory";
 import { useTabPlace } from "@/composables/detailTabs/useTabPlace";
 import { NO_OPEN_TABS_MEDIA_QUERY } from "@/constants/detailTabs";
 import { useStudioStore } from "@/stores/studioStore";
@@ -14,20 +15,15 @@ import {
   dropEntries,
   emptyTabList,
   freshContent,
-  jumpTo,
   moveEntry,
   openEntry,
   openFrom,
   openInNewTabs,
-  rememberIn,
   showInTab,
-  stepBack,
-  tabWith,
   withTrail,
   type TabList,
-  type TabMemory,
 } from "@/utils/detailTabs/tabList";
-import { isEntryStep, type AnyStep, type TrailStep } from "@/utils/detailTabs/trail";
+import { isEntryStep } from "@/utils/detailTabs/trail";
 
 /**
  * The open tabs of the detail column: several entries at once, one of them shown. These are neither
@@ -225,50 +221,16 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
   }
   // #endregion Entries renamed or gone
 
-  // #region What a tab remembers
-  /** Notes how an entry is looked at now, in its tab. Nothing is remembered while the tabs rest. */
-  function remember({ entityId, ...memory }: { entityId: string } & Partial<TabMemory>): void {
-    if (!isLive.value) return;
-    // The detail notes the place it was scrolled to once the new ID shows, still under the old one
-    const movedId = tabWith(list.value, entityId) ? null : movedIds.get(entityId);
-    list.value = rememberIn(list.value, { entityId: movedId ?? entityId, ...memory });
-  }
-
-  /**
-   * How the open entry was left, to show it that way again; null for one just opened. While the tabs
-   * rest that is only the tab a way back leads to, and only once.
-   */
-  function takeMemory(entityId: string): TabMemory | null {
-    const tab = current.value;
-    if (tab.entityId !== entityId) return null;
-    if (!isLive.value) resting.value = rememberIn(resting.value, { entityId, view: null });
-
-    const { view, scrollTop, runId } = tab;
-    return { view, scrollTop, runId };
-  }
-
-  /** A link to another detail: it opens with a way back to where the link was. */
-  function jump({ from, to }: { from: TrailStep; to: string }): void {
-    const target = isLive.value ? list : resting;
-    target.value = jumpTo(target.value, { from, to });
-    select(to);
-  }
-
-  /** "← …": to an entry, a card or a blueprint; `left` is the way that is left from there. */
-  function goBack({ step, left }: { step: AnyStep; left: readonly AnyStep[] }): void {
-    const target = isLive.value ? list : resting;
-    if (isEntryStep(step)) {
-      target.value = stepBack(target.value, { step, left });
-      select(step.entityId);
-      return;
-    }
-
-    target.value = withTrail(target.value, left);
-    pickPage(step);
-    isEmptyInFront.value = false;
-    select(null);
-  }
-  // #endregion What a tab remembers
+  const memory = useTabMemory({
+    list,
+    resting,
+    isLive,
+    current,
+    movedIds,
+    isEmptyInFront,
+    select,
+    pickPage,
+  });
 
   return {
     isEnabled,
@@ -285,10 +247,7 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
     openMany,
     move,
     dropGone,
-    remember,
-    takeMemory,
-    jump,
-    goBack,
+    ...memory,
   };
 });
 

@@ -26,6 +26,7 @@ Three things are called "tab". Keep them apart in names:
 | Name, icon and colour of what is open | `frontend/src/composables/detailTabs/useOpenTabLook.ts`, also for the folded details (`DetailFoldRail`) |
 | An empty tab | `frontend/src/components/entries/detail/EntryDetailEmpty.vue` |
 | Ways back: the steps, and how one is put on top | `frontend/src/utils/detailTabs/trail.ts`; which of them still lead somewhere, "← …" itself: `stores/detailTrailStore.ts`, `composables/studio/useDetailBack.ts` |
+| What a tab remembers, links and "←" in the list of tabs | `frontend/src/composables/detailTabs/useTabMemory.ts` (part of the store) |
 | Which tab inside the detail and which run come back | `composables/useDetailTabs.ts` (entries), `composables/detailTabs/useEntityView.ts` (plain entities) |
 | The place scrolled to | `frontend/src/composables/detailTabs/useKeptScroll.ts` |
 | At most five tabs; the width without tabs | `frontend/src/constants/detailTabs.ts` |
