@@ -1,19 +1,29 @@
-import { OWN_FETCH_SITES } from "../ha/local-only";
-
 /**
- * Whether a login start comes from HomeAce's own page or the address bar (Session 260 F3). Without
- * this, any page the admin has open could load `/api/auth/login` as an image twenty times a minute
- * and keep everybody at "busy". Browsers say in Sec-Fetch-Site whose page asked: HomeAce's button
- * and the "Neu anmelden" window send "same-origin", the address bar and a bookmark "none"; another
- * site's image, frame or link "cross-site", another port of the same host "same-site". Without the
- * header (an old browser, a script) a start still counts: the limits in LoginStates hold for those.
+ * Whether a login start comes from HomeAce's own page (Session 263 G2). Without this, any page the
+ * admin has open could start logins twenty times a minute and keep everybody at "busy".
  *
- * Sec-Fetch-Mode is not asked: a foreign page never sends "same-origin", and Node's fetch always
- * sends "cors", which would only lock out scripts that may start a login anyway.
+ * The start is a POST, and browsers send `Origin` with every POST, over http too. Sec-Fetch-Site
+ * (Session 260 F3) was not enough: browsers send it only to https and localhost, so under
+ * `http://nas:8099` or a LAN IP it was always missing and every foreign `<img>` counted. A GET
+ * (a link, an image, the address bar) starts nothing at all.
  *
- * @param fetchSite - The Sec-Fetch-Site header.
- * @example isOwnLoginStart("cross-site") // false (an <img> on another page)
+ * Without `Origin` the start is refused too, the stricter choice: every browser sends it with a
+ * POST, so only a script lacks it, and a script needs no start meant for the page (it could send any
+ * Origin it likes; the limits in LoginStates hold for it either way). "null" (a sandboxed frame, a
+ * page of no address) is no address and refused as well.
+ *
+ * @param origin - The Origin header.
+ * @param ownUrl - HOMEACE_URL as `AuthConfig.clientId` gives it.
+ * @example isOwnLoginStart({ origin: "http://evil.example", ownUrl: "http://nas:8099/" }) // false
  */
-export function isOwnLoginStart(fetchSite: string | undefined): boolean {
-  return fetchSite === undefined || OWN_FETCH_SITES.has(fetchSite);
+export function isOwnLoginStart({
+  origin,
+  ownUrl,
+}: {
+  origin: string | undefined;
+  ownUrl: string;
+}): boolean {
+  if (origin === undefined || !URL.canParse(origin)) return false;
+
+  return new URL(origin).origin === new URL(ownUrl).origin;
 }

@@ -184,6 +184,19 @@ export class AuthService {
   }
 
   /**
+   * When the next check at HA is due for this session, counted from its last one (whoever asked):
+   * an open live stream waits exactly this long (Session 263 G3).
+   *
+   * @returns Milliseconds, 0 when due now; null when the session is gone.
+   */
+  recheckDueInMs(id: string): number | null {
+    const session = this.sessionByCookie(id);
+    if (!session) return null;
+
+    return Math.max(0, session.checkedAt + AUTH_TIMING.recheckMs - this.clock.now());
+  }
+
+  /**
    * Calls `onEnd` once when the session ends: logout, no admin any more, idle, room made, replaced.
    *
    * @returns Stops waiting.

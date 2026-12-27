@@ -4,6 +4,7 @@ import {
   HttpCode,
   HttpStatus,
   Inject,
+  Logger,
   NotFoundException,
   Post,
   Query,
@@ -13,7 +14,7 @@ import {
 } from "@nestjs/common";
 import type { Request, Response } from "express";
 
-import { apiError } from "../common/api/api-response";
+import { apiError, type ApiResponse } from "../common/api/api-response";
 import { headerText } from "../ha/local-only";
 import { MESSAGE_ID } from "../messages/message-ids";
 import type { AuthConfig } from "./auth-config";
@@ -36,12 +37,29 @@ import {
 } from "./auth.constants";
 import { AuthService } from "./auth.service";
 import { LoginCallbackQuery } from "./dto/login-callback.query";
+import { OWN_ADDRESS_REFUSAL } from "./own-address-guard";
 import { isOwnLoginStart } from "./own-login-start";
 
 /** What the page gets about its session: who, and the key half it sends in a header. */
 export type SessionView = { userId: string; userName: string; key: string };
+/** Where the page sends the browser after a login start. */
+export type LoginStartView = { url: string };
 
 const NO_STORE = "no-store";
+
+/** HomeAce's own address, with the reason when the login did not work. */
+function homeAddress({
+  config,
+  problem,
+}: {
+  config: AuthConfig;
+  problem: LoginProblem | null;
+}): string {
+  const target = new URL(config.clientId);
+  if (problem) target.searchParams.set(LOGIN_PROBLEM_PARAM, problem);
+
+  return target.href;
+}
 
 /**
  * Login with Home Assistant (HomeAce in its own container). Every route answers 404 without
@@ -54,27 +72,48 @@ export class AuthController {
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig | null,
   ) {}
 
+  private readonly logger = new Logger(AuthController.name);
+  private hasLoggedMissingOrigin = false;
+
   /**
-   * Sends the browser to HA's login page. A start that another site's page loads (an image, a frame,
-   * a link) goes home without starting anything, so it cannot use up the limit for everybody
-   * (Session 260 F3).
+   * Starts a login and tells the page where to send the browser: HA's login page, or HomeAce's own
+   * address with `?login=busy`. A POST from HomeAce's own page only (Origin, Session 263 G2), so
+   * another page cannot use up the limit for everybody; refused like a change from another page.
    */
-  @Get(AUTH_PATH.login)
-  login(@Req() request: Request, @Res() response: Response): void {
+  @Post(AUTH_PATH.login)
+  startLogin(@Req() request: Request, @Res() response: Response): void {
     const config = this.requireConfig();
-    if (!isOwnLoginStart(headerText(request.headers["sec-fetch-site"]))) {
-      this.backHome({ response, config, problem: null });
+    response.setHeader("Cache-Control", NO_STORE);
+    const origin = headerText(request.headers.origin);
+    if (!isOwnLoginStart({ origin, ownUrl: config.clientId })) {
+      // A foreign Origin is refused (and logged) by own-address-guard.ts already
+      if (origin === undefined) this.logMissingOriginOnce();
+      response.status(HttpStatus.FORBIDDEN).type("text/plain").send(OWN_ADDRESS_REFUSAL.origin);
       return;
     }
 
     const started = this.auth.startLogin();
-    if (started === LOGIN_PROBLEM.busy) {
-      this.backHome({ response, config, problem: started });
-      return;
+    let url = homeAddress({ config, problem: LOGIN_PROBLEM.busy });
+    if (started !== LOGIN_PROBLEM.busy) {
+      setLoginCookie({ response, config, state: started.state, browserKey: started.browserKey });
+      url = started.authorizeUrl;
     }
+    const answer: ApiResponse<LoginStartView> = {
+      message: MESSAGE_ID.ok,
+      error: false,
+      data: { url },
+    };
+    response.status(HttpStatus.OK).json(answer);
+  }
 
-    setLoginCookie({ response, config, state: started.state, browserKey: started.browserKey });
-    response.redirect(HttpStatus.FOUND, started.authorizeUrl);
+  /**
+   * A link, a bookmark or another page's image (over http without Origin or Sec-Fetch-Site,
+   * Session 263 G2): goes home without starting anything. The page's button uses the POST above.
+   */
+  @Get(AUTH_PATH.login)
+  login(@Res() response: Response): void {
+    const config = this.requireConfig();
+    this.backHome({ response, config, problem: null });
   }
 
   /**
@@ -152,9 +191,17 @@ export class AuthController {
     config: AuthConfig;
     problem: LoginProblem | null;
   }): void {
-    const target = new URL(config.clientId);
-    if (problem) target.searchParams.set(LOGIN_PROBLEM_PARAM, problem);
-    response.redirect(HttpStatus.FOUND, target.href);
+    response.redirect(HttpStatus.FOUND, homeAddress({ config, problem }));
+  }
+
+  /** A proxy that drops Origin would lock everybody out: the log says so, once. */
+  private logMissingOriginOnce(): void {
+    if (this.hasLoggedMissingOrigin) return;
+    this.hasLoggedMissingOrigin = true;
+    this.logger.warn(
+      "Refused a login start without an Origin header (logged once): browsers always send one " +
+        "with it; behind a reverse proxy, pass the Origin header on",
+    );
   }
 
   private requireConfig(): AuthConfig {

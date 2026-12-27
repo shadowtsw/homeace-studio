@@ -13,11 +13,13 @@ there is no `HOMEACE_URL`, or the Supervisor token / demo turns it off; the page
 ## Chain
 
 ```text
-browser ──GET /api/auth/login──► AuthController.login
-   isOwnLoginStart: another site's image, frame or link (Sec-Fetch-Site) → home, nothing started
+page ──POST /api/auth/login (fetch, Origin goes along)──► AuthController.startLogin
+   isOwnLoginStart: Origin must be HOMEACE_URL's; another page or none → 403, nothing started
    LoginStates.create: state (random, 10 min, once) + browserKey in cookie homeace_login_<hash of state>
      (HttpOnly, lax; one per start, so two tabs logging in at once keep theirs)
-   ──302──► HA_PUBLIC_URL/auth/authorize?client_id=HOMEACE_URL&redirect_uri=HOMEACE_URL/api/auth/callback&state=…
+   ──{ url }──► the page sends the browser there:
+     HA_PUBLIC_URL/auth/authorize?client_id=HOMEACE_URL&redirect_uri=HOMEACE_URL/api/auth/callback&state=…
+browser ──GET /api/auth/login (a link, a bookmark, another page's image)──► home, nothing started
 HA's login page (password, 2FA: all HA's) ──302──► GET /api/auth/callback?code&state
    LoginStates.consume(state, its own cookie, read and cleared) ── no? → HOMEACE_URL?login=expired
      (code never sent to HA)
@@ -30,10 +32,12 @@ page ──every /api request: cookie + header x-homeace-session──► create
    path read as Express routes (api-path.ts): any spelling of /api needs a session, only the four
      login routes are open
    AuthService.findSession: both halves, idle < 7 days, recheck at HA every 5 min
+     header x-homeace-background: 1 → confirmSession, the same check without counting as use
    ok → x-remote-user-id / -display-name set from the session (outside values removed first)
    no → 401 AUTH_REQUIRED · HA cannot be asked during a due recheck → 503 AUTH_HA_UNREACHABLE
    /api/events: watchStream ties the open stream to its session; it closes when the session ends
-     (logout, recheck, idle, room made, replaced) and when its own check every 5 min fails
+     (logout, recheck, idle, room made, replaced) and when its own check fails, which comes when the
+     session's recheck is due (5 min after the last one, whoever asked)
 ```
 
 ## The page (package 3)
@@ -47,10 +51,13 @@ main.ts ── authStore.init() before the app mounts
      200 → mode "session": key half kept in memory only, user name for Settings → Über
 App.vue ── LoginPage or the studio; preferences and the message catalog load only with a session
 apiFetch ── header x-homeace-session on every request (only with a key), every answer to authWatch
+   after 5 min without a click, key or scroll also x-homeace-background: 1 (services/session.ts)
 useLiveUpdates ── in the container useLiveStream (fetch + stream, the header goes along) instead of EventSource
 authWatch ── AUTH_REQUIRED → "Abgemeldet · Neu anmelden" · AUTH_HA_UNREACHABLE → "Wartet auf Home Assistant"
              · any ordinary answer → back to fine (top bar, AppTopBar)
-"Neu anmelden" ── window.open(api/auth/login) → HA → back to HOMEACE_URL in that window: it finds itself
+"Mit Home Assistant anmelden" ── startLogin (POST api/auth/login) → location to the answer's url
+"Neu anmelden" ── window.open(about:blank) during the click, then startLogin → that window to the url
+   → HA → back to HOMEACE_URL in that window: it finds itself
    marked on its opener, says "loggedIn" on the BroadcastChannel "homeace.auth" and closes; the
    working window fetches the new key (the cookie is new) and goes on, drafts untouched
 Abmelden (Settings → Über) ── "Ungespeicherte Änderungen" first (useUnsavedWork) → POST api/auth/logout
@@ -131,17 +138,31 @@ towards HA (outside HA only)
   case, doubled slashes, backslashes, `;` parameters, escapes), "open" only the exact login routes the
   router sends there (`AUTH_PATH`). Never compare `request.path` with `startsWith` in a guard.
 - **An open live stream ends with its session.** It is checked once when it opens; `watchStream`
-  closes it when the session ends and checks every 5 minutes on its own, without counting as use (a tab
-  left open still idles out after 7 days). The page opens it again and hears 401 or 503.
+  closes it when the session ends and checks on its own whenever the session's recheck at HA is due
+  (5 minutes after the last one, whoever asked; Session 263 G3), without counting as use. So the
+  states stop at most 5 minutes after the last check once the admin right is gone, and HA is asked no
+  more often than before. The page opens it again and hears 401 or 503.
+- **Only what the user does counts as use** (Session 263 G4). After 5 minutes without a click, key or
+  scroll the page marks its requests `x-homeace-background: 1`: the quiet reloads after live events
+  and on a tab becoming visible, and the live stream. The guard checks them as always but does not
+  count them, so a tab left open still idles out after 7 days and then shows "Abgemeldet · Neu
+  anmelden" on top. Opening or reloading the page counts. The mark can only make the page's own
+  session end sooner.
 - **No code to HA without a valid state.** A refused code counts at HA as a failed login from
   HomeAce's address; with HA's IP ban on, junk at the callback could otherwise lock HomeAce out. Login
-  starts are limited (20 per minute, 50 open). Only HomeAce's own page or the address bar starts one
-  (`Sec-Fetch-Site` same-origin or none; a missing header counts as own): another site's `<img>`
-  cannot use the limit up and keep everybody at "busy". `Sec-Fetch-Mode` is not asked (Node's fetch
-  always sends "cors"). From the home network a script can still do it; that is known and stays.
+  starts are limited (20 per minute, 50 open). Only HomeAce's own page starts one: a POST whose
+  `Origin` is HOMEACE_URL's (Session 263 G2), so another site's `<img>` or form cannot use the limit
+  up and keep everybody at "busy". Browsers send `Origin` with every POST, over http too;
+  `Sec-Fetch-Site` they send only to https and localhost, so it could not tell under `http://nas:8099`
+  or a LAN IP. A start without `Origin` is refused (only a script lacks it; the log says so once, in
+  case a reverse proxy drops the header). A GET of `/api/auth/login` only goes home. From the home
+  network a script can still use the limit up (it can send any Origin); that is known and stays.
 - **A new login ends the browser's earlier session** (the one its cookie still named), here and at
   HA, so "Neu anmelden" does not pile up logins in HA's profile. A cookie of no session here (another
-  HomeAce on the same host) is ignored.
+  HomeAce on the same host) is ignored. This only works when HA and HomeAce are on the same site
+  (e.g. both under `nas.lan`, or `ha.example.org` and `homeace.example.org`): from HA on another
+  site (`ha.example.org` → `nas.lan`) the way back is a foreign navigation, the strict session cookie
+  stays home, and the earlier session lives on until it idles out (Session 263 G5).
 - **The way back is fixed**: always `HOMEACE_URL`, with `?login=<problem>` at most (`not-admin`,
   `expired`, `failed`, `busy`). No address from outside is followed.
 - **Addresses are checked at start** (`auth-config.ts`): `HOMEACE_URL`, `HA_URL`, `HA_PUBLIC_URL` only
@@ -168,7 +189,7 @@ towards HA (outside HA only)
 | Guard in front of `/api` | `backend/src/auth/session-guard.ts`, installed in `main.ts` for `requestGuard() === "login"` |
 | How guards read the path | `backend/src/auth/api-path.ts` |
 | Live stream tied to its session | `backend/src/auth/stream-watch.ts`, `session-ends.ts` |
-| Login start only from the own page | `backend/src/auth/own-login-start.ts` |
+| Login start only from the own page (POST with own Origin) | `backend/src/auth/own-login-start.ts` |
 | Own host name and origin (c, d) | `backend/src/auth/own-address-guard.ts` |
 | CSP and other browser rules (e) | `backend/src/auth/security-headers.ts` |
 | Warning for http outside the home network (i) | `backend/src/auth/plain-http-warning.ts` |
@@ -177,7 +198,7 @@ towards HA (outside HA only)
 | Token from a file (g) | `backend/src/ha/ha-token-file.ts` |
 | Leave HA alone after a refused token | `backend/src/ha/ha-token-gate.ts`, shared by `ha-connection.service.ts` and `ha-rest.service.ts` (`ha.module.ts`) |
 | Behaviour against a real HA (12 checks) | internal tool `Werkzeuge/anmelde-probe` |
-| Page: session check, key half, header | `frontend/src/services/session.ts`, `services/api.ts` |
+| Page: session check, key half, header, login start, background mark | `frontend/src/services/session.ts`, `services/api.ts` |
 | Page: what the guard said → top bar | `frontend/src/services/authWatch.ts`, `stores/authStore.ts`, `components/layout/AppTopBar.vue` |
 | Page: login page, reasons, address | `components/layout/LoginPage.vue`, `utils/auth/loginReason.ts`, `utils/auth/pageAddress.ts` |
 | Page: live stream with the header | `composables/useLiveStream.ts`, `utils/live/sseParser.ts` |
