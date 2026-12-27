@@ -404,25 +404,30 @@ describe("authStore when another tab logs in", () => {
   });
 
   it.each([
-    { hasWork: false, then: "shows the fresh page" },
-    { hasWork: true, then: "stays with the unsaved work" },
-  ])("puts a scene trial back with the new login, nothing else, and $then", async ({ hasWork }) => {
-    if (hasWork) haveUnsavedWork();
-    const auth = await working();
-    const endTrial = haveSceneTrial();
+    { hasWork: false, outcome: "shows the fresh page" },
+    { hasWork: true, outcome: "stays with the unsaved work" },
+  ])(
+    "puts a scene trial back with the new login, nothing else, and $outcome",
+    async ({ hasWork }) => {
+      if (hasWork) haveUnsavedWork();
+      const auth = await working();
+      const endTrial = haveSceneTrial();
 
-    const fetch = newKeyFromOtherTab(annaLoggedIn(), answer(200, "OK"));
-    await vi.waitFor(() => expect(auth.isLeaving || auth.sessionState === "otherUser").toBe(true));
-    endTrial();
+      const fetch = newKeyFromOtherTab(annaLoggedIn(), answer(200, "OK"));
+      await vi.waitFor(() =>
+        expect(auth.isLeaving || auth.sessionState === "otherUser").toBe(true),
+      );
+      endTrial();
 
-    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
-      "api/auth/session",
-      "api/scenes/scene.abend/restore",
-    ]);
-    const sent = new Headers(fetch.mock.calls[1]?.[1]?.headers);
-    expect(sent.get("x-homeace-session")).toBe(NEW_KEY);
-    expect(currentSessionKey()).toBe(hasWork ? KEY : null);
-  });
+      expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+        "api/auth/session",
+        "api/scenes/scene.abend/restore",
+      ]);
+      const sent = new Headers(fetch.mock.calls[1]?.[1]?.headers);
+      expect(sent.get("x-homeace-session")).toBe(NEW_KEY);
+      expect(currentSessionKey()).toBe(hasWork ? KEY : null);
+    },
+  );
 
   it("keeps a scene trial running when the same user logs in anew", async () => {
     const auth = await working();
