@@ -14,17 +14,18 @@ const i18n = () => createI18n({ legacy: false, locale: "de", messages: { de } })
 
 describe("tidy-up rows: a target with a control character says so (0.18.0)", () => {
   it("a merge whose names all have a tab marks its line", () => {
-    const names = [`Licht${TAB}`, `Lichter${TAB}`];
+    const target = `Lichter${TAB}`;
+    const names = [`Licht${TAB}`, target];
     const choice: MergeChoice = {
       key: "merge:x",
       kind: "merge",
       names,
-      to: names[1],
+      to: target,
       counts: {},
       isOn: false,
     };
     const wrapper = mount(CleanupMergeRow, {
-      props: { choice, isOn: false, to: names[1] },
+      props: { choice, isOn: false, to: target },
       global: { plugins: [i18n()] },
     });
 

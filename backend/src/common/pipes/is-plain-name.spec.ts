@@ -138,8 +138,18 @@ describe("IsPlainName: one rule for every name HomeAce writes into HA", () => {
   });
 });
 
+/** What a refusal answers; null when nothing is refused. */
+function answerOf(run: () => void): unknown {
+  try {
+    run();
+    return null;
+  } catch (error) {
+    return (error as BadRequestException).getResponse();
+  }
+}
+
 describe("requireNewNamesPlain: aliases HA has stay, new ones need a plain name", () => {
-  const refused = { response: { message: "ENTRY_NAME_CHARACTERS" } };
+  const refused = { message: "ENTRY_NAME_CHARACTERS" };
 
   it("keeps an alias HA has with a tab, also trimmed, and skips HA's null", () => {
     const current = [null, `Flur${TAB}aus`, `Bad ${TAB}`];
@@ -151,9 +161,9 @@ describe("requireNewNamesPlain: aliases HA has stay, new ones need a plain name"
 
   it("refuses a new alias with a tab, a line break or half a pair", () => {
     for (const bad of [`Neu${TAB}x`, `Neu${LINE_BREAK}x`, `Neu${HALF_PAIR}`]) {
-      expect(() => requireNewNamesPlain({ next: ["Flur", bad], current: ["Flur"] })).toThrow(
-        expect.objectContaining(refused),
-      );
+      expect(
+        answerOf(() => requireNewNamesPlain({ next: ["Flur", bad], current: ["Flur"] })),
+      ).toMatchObject(refused);
     }
     expect(() => requireNewNamesPlain({ next: [`A${TAB}B`], current: undefined })).toThrow(
       BadRequestException,

@@ -1,7 +1,19 @@
+import type { BadRequestException } from "@nestjs/common";
+
 import { requireNewFlowNamePlain } from "./flow-name";
 
 const TAB = String.fromCharCode(9);
 const OLD = { alias: `Flur${TAB}aus`, actions: [] };
+
+/** What a refusal answers; null when nothing is refused. */
+function answerOf(run: () => void): unknown {
+  try {
+    run();
+    return null;
+  } catch (error) {
+    return (error as BadRequestException).getResponse();
+  }
+}
 
 describe("requireNewFlowNamePlain (0.18.0, Gegenprüfung 265 F6)", () => {
   it("lets a plain name through, new or not", () => {
@@ -19,9 +31,9 @@ describe("requireNewFlowNamePlain (0.18.0, Gegenprüfung 265 F6)", () => {
 
   it("refuses a new name with a tab or a line break", () => {
     for (const alias of [`Flur${TAB}an`, `Flur${String.fromCharCode(10)}an`]) {
-      expect(() => requireNewFlowNamePlain({ config: { alias }, before: [OLD] })).toThrow(
-        expect.objectContaining({ response: { message: "ENTRY_NAME_CHARACTERS" } }),
-      );
+      expect(
+        answerOf(() => requireNewFlowNamePlain({ config: { alias }, before: [OLD] })),
+      ).toMatchObject({ message: "ENTRY_NAME_CHARACTERS" });
     }
   });
 
