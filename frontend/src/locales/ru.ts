@@ -10,6 +10,7 @@ const ru: MessageSchema = {
     previewAbout: "Что такое превью?",
     demo: "Демо",
     demoAbout: "Что такое демо?",
+    noLoginUnsafe: "Запущено без входа: только для тестов на этом компьютере.",
   },
   /** The note behind the "DEMO" mark of the demo app. */
   demoNote: {
@@ -43,6 +44,42 @@ const ru: MessageSchema = {
     failed: "Нет подключения",
     skipped:
       "Сообщение из Home Assistant было слишком большим и пропущено. Возможно, здесь не хватает изменения. Перезагрузите страницу, чтобы увидеть актуальное состояние.",
+  },
+  /** HomeAce in its own container (docs/features/docker-login.md); never inside HA. */
+  login: {
+    title: "Вход",
+    text: "HomeAce использует вашу учётную запись Home Assistant. Пользоваться им могут только администраторы.",
+    go: "Войти через Home Assistant",
+    how: "Вы входите на странице своего Home Assistant и затем возвращаетесь сюда.",
+    workStays: "Ваша работа в другом окне остаётся как есть.",
+    closeWindow: "Закрыть окно",
+    reason: {
+      notAdmin:
+        "Ваша учётная запись Home Assistant не является администратором. Пользоваться HomeAce Studio могут только администраторы. В Home Assistant: Настройки → Люди → Пользователи → «Администратор».",
+      failed:
+        "Home Assistant не подтвердил вход. Проверьте, работает ли Home Assistant, и попробуйте ещё раз.",
+      busy: "Только что было начато очень много входов. Подождите минуту и попробуйте ещё раз.",
+      stale: "Вход занял слишком много времени или был начат в другой вкладке. Попробуйте ещё раз.",
+      expired:
+        "Срок вашего входа истёк, например после перезапуска HomeAce или 7 дней без использования. Войдите заново.",
+      loggedOut: "Вы вышли из системы.",
+    },
+    state: {
+      loggedOut: "Выход выполнен",
+      waiting: "Ожидание Home Assistant",
+    },
+    again: "Войти снова",
+    waitingNote:
+      "Home Assistant сейчас недоступен и не может подтвердить ваш вход. HomeAce сам продолжает попытки, ваша работа сохраняется.",
+    windowBlocked:
+      "Браузер заблокировал окно входа. Разрешите всплывающие окна для HomeAce и снова нажмите «Войти снова».",
+    signedInAs: "Вход выполнен: {name}",
+    signedInHint:
+      "С вашей учётной записью Home Assistant. Выход также завершает вход в Home Assistant.",
+    logout: "Выйти",
+    logoutText: "HomeAce выполнит выход. Всё, что вы ещё не сохранили, будет потеряно.",
+    logoutConfirm: "Всё равно выйти",
+    logoutFailed: "Выйти не удалось. Попробуйте ещё раз.",
   },
   settings: {
     demoHome: "Демо-дом",

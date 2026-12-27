@@ -13,13 +13,7 @@
   >
     <AppTopBar :is-live="isLive" :has-skipped-message="hasSkippedMessage" />
 
-    <div v-if="entriesStore.hasLoadError" class="studio-view__error" role="alert">
-      <span class="mdi mdi-lan-disconnect" />
-      {{ t("errors.loadFailed") }}
-      <button class="btn" type="button" @click="entriesStore.load()">
-        {{ t("errors.retry") }}
-      </button>
-    </div>
+    <TopStrips class="studio-view__strips" />
 
     <main class="studio-view__panes">
       <aside class="studio-view__nav">
@@ -144,6 +138,7 @@ import EntityDialogs from "@/components/entities/EntityDialogs.vue";
 import BulkLabelPicker from "@/components/labels/BulkLabelPicker.vue";
 import EntityBulkLabelPicker from "@/components/labels/EntityBulkLabelPicker.vue";
 import AppTopBar from "@/components/layout/AppTopBar.vue";
+import TopStrips from "@/components/layout/TopStrips.vue";
 import DetailFoldButton from "@/components/layout/DetailFoldButton.vue";
 import DetailFoldRail from "@/components/layout/DetailFoldRail.vue";
 import PaneSplitter from "@/components/layout/PaneSplitter.vue";
@@ -180,12 +175,10 @@ import { useContextMenuStore } from "@/stores/contextMenuStore";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useEditorStore } from "@/stores/editorStore";
-import { useEntriesStore } from "@/stores/entriesStore";
 import { useLayoutStore } from "@/stores/layoutStore";
 import { useStudioStore } from "@/stores/studioStore";
 
 const { t } = useI18n();
-const entriesStore = useEntriesStore();
 const layout = useLayoutStore();
 const studio = useStudioStore();
 const data = useStudioData();
@@ -327,15 +320,8 @@ useStudioLoading();
  * Fixed rows: without them the panes slid into the banner's row whenever there is no error, and
  * the empty last row left a strip at the bottom.
  */
-.studio-view__error {
+.studio-view__strips {
   grid-row: 2;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
-  background: var(--err-soft);
-  color: var(--err);
-  font-weight: 600;
 }
 
 /*

@@ -32,6 +32,8 @@ backend/src/
   app.module.ts     ConfigModule (reads ../.env locally), global envelope interceptor + exception filter
   common/           response envelope (api/), error filter, validation errors (pipes/)
   messages/         message IDs + de/en/fr/es/ru catalogs, GET /api/messages         features/i18n.md
+  auth/             login with HA in HomeAce's own container (HOMEACE_URL): routes, sessions,
+                    guard in front of /api; off inside HA and in the demo     features/docker-login.md
   ha/               the only place that talks to HA: endpoint, WebSocket, REST, raw types;
                     HaModule swaps in demo/ when HOMEACE_DEMO=true
   overlay/          own extras in one JSON file (FileOverlayRepository)              see "Overlay" below
@@ -304,6 +306,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | run, rename, entity ID, duplicate, delete, favorites, notes | [features/entry-actions.md](features/entry-actions.md) |
 | live updates | [features/live-updates.md](features/live-updates.md) |
 | AI / MCP | [features/ai-mcp.md](features/ai-mcp.md) |
+| login in HomeAce's own container (Docker), sessions | [features/docker-login.md](features/docker-login.md) |
 | the tool "Entitäten einsortieren" | [features/entity-sorting.md](features/entity-sorting.md) |
 | themes, brightness, colour tokens | [features/themes.md](features/themes.md) |
 | texts, languages, error messages | [features/i18n.md](features/i18n.md) |

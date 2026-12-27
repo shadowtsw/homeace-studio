@@ -1,0 +1,223 @@
+// @vitest-environment jsdom
+import { createPinia, setActivePinia } from "pinia";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { PREFERENCES } from "@/constants/preferences";
+import { apiFetch } from "@/services/api";
+import { reportAnswer, watchAuth } from "@/services/authWatch";
+import { forgetSessionKey, hasSessionKey, LOGIN_URL } from "@/services/session";
+import * as pageAddress from "@/utils/auth/pageAddress";
+
+import { useAuthStore } from "../authStore";
+
+vi.mock("@/utils/auth/pageAddress", async (original) => ({
+  ...(await original<typeof import("@/utils/auth/pageAddress")>()),
+  goTo: vi.fn<(url: string) => void>(),
+  replacePage: vi.fn<(url: string) => void>(),
+  openWindow: vi.fn<(options: { url: string; name: string }) => Window | null>(),
+  closeThisWindow: vi.fn<() => void>(),
+}));
+
+const KEY = "k".repeat(43);
+const WAS_LOGGED_IN = PREFERENCES.wasLoggedIn.storageKey;
+
+function answer(status: number, message: string, data: unknown = null): Response {
+  return new Response(JSON.stringify({ message, error: status >= 400, data }), { status });
+}
+
+const loggedIn = () => answer(200, "OK", { userId: "u1", userName: "Tim", key: KEY });
+
+function stubFetch(...responses: Response[]): ReturnType<typeof vi.fn<typeof globalThis.fetch>> {
+  const fetch = vi.fn<typeof globalThis.fetch>();
+  for (const response of responses) fetch.mockResolvedValueOnce(response);
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  localStorage.clear();
+  window.history.replaceState(null, "", "/");
+  vi.mocked(pageAddress.openWindow).mockReset();
+});
+
+afterEach(() => {
+  forgetSessionKey();
+  watchAuth(null);
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+describe("authStore.init", () => {
+  it("stays the app as always where the backend has no login (inside HA)", async () => {
+    stubFetch(answer(404, "NOT_FOUND"));
+    const auth = useAuthStore();
+
+    await auth.init();
+
+    expect(auth.mode).toBe("app");
+    expect(auth.isContainer).toBe(false);
+    expect(auth.canUseApi).toBe(true);
+  });
+
+  it("shows the login page without a line on the first visit", async () => {
+    stubFetch(answer(401, "AUTH_REQUIRED"));
+    const auth = useAuthStore();
+
+    await auth.init();
+
+    expect(auth.mode).toBe("login");
+    expect(auth.canUseApi).toBe(false);
+    expect(auth.reason).toBeNull();
+  });
+
+  it("says 'abgelaufen' when this browser was logged in before", async () => {
+    localStorage.setItem(WAS_LOGGED_IN, "true");
+    stubFetch(answer(401, "AUTH_REQUIRED"));
+    const auth = useAuthStore();
+
+    await auth.init();
+
+    expect(auth.reason).toBe("expired");
+  });
+
+  it("takes the reason from HA's way back and removes it from the address", async () => {
+    window.history.replaceState(null, "", "/?login=not-admin#/");
+    stubFetch(answer(401, "AUTH_REQUIRED"));
+    const auth = useAuthStore();
+
+    await auth.init();
+
+    expect(auth.reason).toBe("notAdmin");
+    expect(window.location.search).toBe("");
+    expect(window.location.hash).toBe("#/");
+  });
+
+  it("works with a session and remembers that this browser was logged in", async () => {
+    stubFetch(loggedIn());
+    const auth = useAuthStore();
+
+    await auth.init();
+
+    expect(auth.mode).toBe("session");
+    expect(auth.sessionState).toBe("ok");
+    expect(auth.userName).toBe("Tim");
+    expect(localStorage.getItem(WAS_LOGGED_IN)).toBe("true");
+    expect(pageAddress.closeThisWindow).not.toHaveBeenCalled();
+  });
+});
+
+describe("authStore while working in the container", () => {
+  async function working(): Promise<ReturnType<typeof useAuthStore>> {
+    stubFetch(loggedIn());
+    const auth = useAuthStore();
+    await auth.init();
+    return auth;
+  }
+
+  it("is logged out when the session guard refuses, and stays on the page", async () => {
+    const auth = await working();
+
+    reportAnswer({ ok: false, messageId: "AUTH_REQUIRED" });
+
+    expect(auth.sessionState).toBe("loggedOut");
+    expect(auth.mode).toBe("session");
+  });
+
+  it("waits for HA while it cannot confirm the login, and comes back by itself", async () => {
+    const auth = await working();
+
+    reportAnswer({ ok: false, messageId: "AUTH_HA_UNREACHABLE" });
+    expect(auth.sessionState).toBe("waiting");
+
+    reportAnswer({ ok: true, messageId: null });
+    expect(auth.sessionState).toBe("ok");
+  });
+
+  it("does not turn 'Abgemeldet' into 'Wartet' or back to fine without a new login", async () => {
+    const auth = await working();
+    reportAnswer({ ok: false, messageId: "AUTH_REQUIRED" });
+
+    reportAnswer({ ok: false, messageId: "AUTH_HA_UNREACHABLE" });
+    reportAnswer({ ok: true, messageId: null });
+
+    expect(auth.sessionState).toBe("loggedOut");
+  });
+
+  it("opens HA's page in a new window for 'Neu anmelden'", async () => {
+    const auth = await working();
+    vi.mocked(pageAddress.openWindow).mockReturnValue({} as Window);
+
+    auth.relogin();
+
+    expect(pageAddress.openWindow).toHaveBeenCalledWith({ url: LOGIN_URL, name: "homeace-login" });
+    expect(auth.isWindowBlocked).toBe(false);
+  });
+
+  it("says so when the browser blocked that window", async () => {
+    const auth = await working();
+    vi.mocked(pageAddress.openWindow).mockReturnValue(null);
+
+    auth.relogin();
+
+    expect(auth.isWindowBlocked).toBe(true);
+  });
+});
+
+describe("authStore.logout", () => {
+  async function working(): Promise<ReturnType<typeof useAuthStore>> {
+    stubFetch(loggedIn());
+    const auth = useAuthStore();
+    await auth.init();
+    return auth;
+  }
+
+  it("ends the session with both halves, forgets the key and shows a fresh login page", async () => {
+    const auth = await working();
+    const fetch = stubFetch(answer(200, "OK"));
+
+    await auth.logout();
+
+    const [url, init] = fetch.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("api/auth/logout");
+    expect(new Headers(init.headers).get("x-homeace-session")).toBe(KEY);
+    expect(hasSessionKey()).toBe(false);
+    expect(auth.isLeaving).toBe(true);
+    expect(localStorage.getItem(WAS_LOGGED_IN)).toBeNull();
+    expect(pageAddress.replacePage).toHaveBeenCalledWith("http://localhost:3000/?login=logged-out");
+  });
+
+  it("counts a session that is gone already as logged out", async () => {
+    const auth = await working();
+    stubFetch(answer(401, "AUTH_REQUIRED"));
+
+    await auth.logout();
+
+    expect(pageAddress.replacePage).toHaveBeenCalled();
+  });
+
+  it("keeps the page when logging out failed otherwise", async () => {
+    const auth = await working();
+    stubFetch(answer(503, "AUTH_HA_UNREACHABLE"));
+
+    await expect(auth.logout()).rejects.toThrow("AUTH_HA_UNREACHABLE");
+
+    expect(pageAddress.replacePage).not.toHaveBeenCalled();
+    expect(auth.isLeaving).toBe(false);
+    expect(hasSessionKey()).toBe(true);
+  });
+});
+
+describe("authStore when the start had no answer", () => {
+  it("shows the login page once the session guard answers", async () => {
+    stubFetch(answer(500, "INTERNAL_ERROR"));
+    const auth = useAuthStore();
+    await auth.init();
+    expect(auth.mode).toBe("app");
+    stubFetch(answer(401, "AUTH_REQUIRED"));
+
+    await apiFetch({ path: "/entries" }).catch(() => undefined);
+
+    expect(auth.mode).toBe("login");
+  });
+});

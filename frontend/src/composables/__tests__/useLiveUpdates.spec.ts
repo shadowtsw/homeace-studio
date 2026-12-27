@@ -4,7 +4,9 @@ import { effectScope, nextTick, ref, type EffectScope } from "vue";
 
 import { fetchEntities } from "@/services/editorService";
 import { useAiStore } from "@/stores/aiStore";
+import { useAuthStore } from "@/stores/authStore";
 import { useBlueprintFillStore, type FillSession } from "@/stores/blueprintFillStore";
+import { useFoldersStore } from "@/stores/foldersStore";
 import { SCOPE_ENTITIES } from "@/constants/entries";
 import { useEditorStore } from "@/stores/editorStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
@@ -33,6 +35,15 @@ vi.mock("@/services/editorService", async (original) => {
 
   return { ...actual, fetchEntities: vi.fn<typeof actual.fetchEntities>() };
 });
+
+// In HomeAce's own container the same test stream comes through useLiveStream
+const canConnect = { value: null as boolean | null };
+vi.mock("../useLiveStream", () => ({
+  useLiveStream: (options: { canConnect: { value: boolean } }) => {
+    canConnect.value = options.canConnect.value;
+    return { data: stream, status: ref("OPEN") };
+  },
+}));
 
 describe("useLiveUpdates", () => {
   let scope: EffectScope;
@@ -233,5 +244,53 @@ describe("useLiveUpdates", () => {
       await nextTick();
       expect(loadEntities).toHaveBeenCalledTimes(2);
     });
+  });
+});
+
+describe("useLiveUpdates in HomeAce's own container", () => {
+  let scope: EffectScope;
+
+  afterEach(() => scope.stop());
+
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    stream.value = null;
+    canConnect.value = null;
+  });
+
+  it("reads the stream with the session header, and not while logged out", () => {
+    const auth = useAuthStore();
+    auth.mode = "session";
+    auth.sessionState = "loggedOut";
+    scope = effectScope();
+    const live = scope.run(() => useLiveUpdates())!;
+
+    expect(canConnect.value).toBe(false);
+    expect(live.isLive.value).toBe(true);
+  });
+
+  it("reads the current state once after a new login or when HA confirms it again", async () => {
+    const auth = useAuthStore();
+    auth.mode = "session";
+    const refresh = vi.spyOn(useEntriesStore(), "refresh").mockResolvedValue();
+    const folders = vi.spyOn(useFoldersStore(), "load").mockResolvedValue();
+    vi.spyOn(useAiStore(), "loadPlans").mockResolvedValue();
+    scope = effectScope();
+    scope.run(() => useLiveUpdates());
+
+    auth.sessionState = "loggedOut";
+    await nextTick();
+    expect(refresh).not.toHaveBeenCalled();
+
+    auth.sessionState = "ok";
+    await nextTick();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(folders).toHaveBeenCalledTimes(1);
+
+    auth.sessionState = "waiting";
+    await nextTick();
+    auth.sessionState = "ok";
+    await nextTick();
+    expect(refresh).toHaveBeenCalledTimes(2);
   });
 });

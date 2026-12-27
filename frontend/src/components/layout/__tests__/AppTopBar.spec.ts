@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
+import { useAuthStore } from "@/stores/authStore";
+import { useToastStore } from "@/stores/toastStore";
 
 import AppTopBar from "../AppTopBar.vue";
 
@@ -37,5 +39,41 @@ describe("AppTopBar", () => {
     expect(status().text()).toBe("Verbunden · 0 Einträge");
     expect(status().attributes("title")).toBe(de.connection.skipped);
     expect(status().attributes("data-live-skipped")).toBe("");
+  });
+
+  it("says Abgemeldet with 'Neu anmelden' in the container when the login ended", async () => {
+    const auth = useAuthStore();
+    auth.mode = "session";
+    auth.sessionState = "loggedOut";
+    const relogin = vi.spyOn(auth, "relogin").mockImplementation(() => undefined);
+    const { status } = setup({ isLive: false });
+
+    expect(status().attributes("data-auth-state")).toBe("loggedOut");
+    expect(status().text()).toContain(de.login.state.loggedOut);
+    await status().get("button").trigger("click");
+    expect(relogin).toHaveBeenCalled();
+  });
+
+  it("says Wartet auf Home Assistant without a button, the tooltip says why", () => {
+    const auth = useAuthStore();
+    auth.mode = "session";
+    auth.sessionState = "waiting";
+    const { status } = setup({ isLive: false });
+
+    expect(status().text()).toBe(de.login.state.waiting);
+    expect(status().attributes("title")).toBe(de.login.waitingNote);
+    expect(status().find("button").exists()).toBe(false);
+  });
+
+  it("names a blocked login window in a toast", async () => {
+    const auth = useAuthStore();
+    auth.mode = "session";
+    auth.sessionState = "loggedOut";
+    vi.spyOn(auth, "relogin").mockImplementation(() => (auth.isWindowBlocked = true));
+    const { status } = setup({ isLive: false });
+
+    await status().get("button").trigger("click");
+
+    expect(useToastStore().toasts.map((toast) => toast.text)).toEqual([de.login.windowBlocked]);
   });
 });

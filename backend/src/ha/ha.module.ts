@@ -9,6 +9,8 @@ import { FakeHa } from "../demo/fake-ha";
 import { HaConnectionService } from "./ha-connection.service";
 import { HaRestService } from "./ha-rest.service";
 import { resolveHaEndpoint, type HaEndpoint } from "./ha-endpoint";
+import { readHaToken } from "./ha-token-file";
+import { HaTokenGate } from "./ha-token-gate";
 import {
   DEMO_ADDON,
   FAKE_HA,
@@ -43,7 +45,10 @@ import { isDemoAddon, isSupervisorTokenSet } from "./request-guard";
           ? { ...DEMO_ENDPOINT }
           : resolveHaEndpoint({
               haUrl: config.get<string>(HA_ENV.url),
-              haToken: config.get<string>(HA_ENV.token),
+              haToken: readHaToken({
+                token: config.get<string>(HA_ENV.token),
+                tokenFile: config.get<string>(HA_ENV.tokenFile),
+              }),
               supervisorToken: config.get<string>(HA_ENV.supervisorToken),
             }),
     },
@@ -72,16 +77,27 @@ import { isDemoAddon, isSupervisorTokenSet } from "./request-guard";
         }),
     },
     {
+      // One for both sides: a token HA refused stops the WebSocket and REST alike. Outside HA only,
+      // the app inside HA stays exactly as it is (ha-token-gate.ts)
+      provide: HaTokenGate,
+      inject: [HA_ENDPOINT],
+      useFactory: (endpoint: HaEndpoint): HaTokenGate => new HaTokenGate(!endpoint.isAddon),
+    },
+    {
       provide: HaConnectionService,
-      inject: [HA_ENDPOINT, FAKE_HA],
-      useFactory: (endpoint: HaEndpoint, fake: FakeHa | null): HaConnectionService =>
-        fake ? new DemoHaConnectionService(fake) : new HaConnectionService(endpoint),
+      inject: [HA_ENDPOINT, FAKE_HA, HaTokenGate],
+      useFactory: (
+        endpoint: HaEndpoint,
+        fake: FakeHa | null,
+        gate: HaTokenGate,
+      ): HaConnectionService =>
+        fake ? new DemoHaConnectionService(fake) : new HaConnectionService(endpoint, gate),
     },
     {
       provide: HaRestService,
-      inject: [HA_ENDPOINT, FAKE_HA],
-      useFactory: (endpoint: HaEndpoint, fake: FakeHa | null): HaRestService =>
-        fake ? new DemoHaRestService(fake) : new HaRestService(endpoint),
+      inject: [HA_ENDPOINT, FAKE_HA, HaTokenGate],
+      useFactory: (endpoint: HaEndpoint, fake: FakeHa | null, gate: HaTokenGate): HaRestService =>
+        fake ? new DemoHaRestService(fake) : new HaRestService(endpoint, gate),
     },
   ],
   exports: [HaConnectionService, HaRestService, FAKE_HA, HA_ENDPOINT, LISTEN_HOST, DEMO_ADDON],

@@ -6,6 +6,8 @@ export default {
     previewAbout: "Was ist die Preview?",
     demo: "Demo",
     demoAbout: "Was ist die Demo?",
+    /** The strip at the top while HomeAce runs on HOMEACE_NO_LOGIN_UNSAFE (tests only). */
+    noLoginUnsafe: "Ohne Anmeldung gestartet: nur für Tests auf diesem Rechner.",
   },
   /** The note behind the "DEMO" mark of the demo app. */
   demoNote: {
@@ -40,6 +42,43 @@ export default {
     failed: "Keine Verbindung",
     skipped:
       "Eine Meldung aus Home Assistant war zu groß und wurde übersprungen. Vielleicht fehlt hier eine Änderung. Lädst du die Seite neu, siehst du den aktuellen Stand.",
+  },
+  /** HomeAce in its own container (docs/features/docker-login.md); never inside HA. */
+  login: {
+    title: "Anmelden",
+    text: "HomeAce verwendet dein Home-Assistant-Konto. Nutzen können es nur Admins.",
+    go: "Mit Home Assistant anmelden",
+    how: "Du meldest dich auf der Seite deines Home Assistant an und kommst danach hierher zurück.",
+    workStays: "Deine Arbeit im anderen Fenster bleibt stehen.",
+    closeWindow: "Fenster schließen",
+    reason: {
+      notAdmin:
+        "Dein Home-Assistant-Konto ist kein Admin. HomeAce Studio können nur Admins nutzen. In Home Assistant: Einstellungen → Personen → Benutzer → „Administrator“.",
+      failed:
+        "Home Assistant hat die Anmeldung nicht bestätigt. Prüfe, ob Home Assistant läuft, und versuche es noch einmal.",
+      busy: "Gerade wurden sehr viele Anmeldungen begonnen. Warte eine Minute und versuche es dann noch einmal.",
+      stale:
+        "Die Anmeldung hat zu lange gedauert oder wurde in einem anderen Tab begonnen. Bitte noch einmal.",
+      expired:
+        "Deine Anmeldung ist abgelaufen, zum Beispiel nach einem Neustart von HomeAce oder 7 Tagen ohne Nutzung. Bitte melde dich neu an.",
+      loggedOut: "Du bist abgemeldet.",
+    },
+    state: {
+      loggedOut: "Abgemeldet",
+      waiting: "Wartet auf Home Assistant",
+    },
+    again: "Neu anmelden",
+    waitingNote:
+      "Home Assistant ist gerade nicht erreichbar, um deine Anmeldung zu bestätigen. HomeAce versucht es von selbst weiter, deine Arbeit bleibt erhalten.",
+    windowBlocked:
+      "Dein Browser hat das Fenster zum Anmelden blockiert. Erlaube Pop-ups für HomeAce und klicke noch einmal auf „Neu anmelden“.",
+    signedInAs: "Angemeldet als {name}",
+    signedInHint:
+      "Mit deinem Home-Assistant-Konto. Abmelden beendet die Anmeldung auch in Home Assistant.",
+    logout: "Abmelden",
+    logoutText: "HomeAce meldet dich ab. Was du noch nicht gespeichert hast, geht dabei verloren.",
+    logoutConfirm: "Trotzdem abmelden",
+    logoutFailed: "Abmelden hat nicht geklappt. Versuche es noch einmal.",
   },
   settings: {
     demoHome: "Demo-Zuhause",

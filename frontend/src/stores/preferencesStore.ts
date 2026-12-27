@@ -29,6 +29,8 @@ export const usePreferencesStore = defineStore("preferences", () => {
    * access, "In HA öffnen"). False until the backend answered, and in the local demo.
    */
   const isDemoAddon = ref(false);
+  /** Started without a login on HOMEACE_NO_LOGIN_UNSAFE: the strip at the top (TopStrips). */
+  const isNoLoginUnsafe = ref(false);
   const tracked = new Map<string, TrackedPreference>();
   /** What the backend has for the user; null until known. */
   let serverValues: UserPreferences | null = null;
@@ -90,6 +92,7 @@ export const usePreferencesStore = defineStore("preferences", () => {
     const answer = await fetchPreferences();
     haUser.value = answer.user;
     isDemoAddon.value = answer.demoAddon === true;
+    isNoLoginUnsafe.value = answer.noLoginUnsafe === true;
     if (!answer.user) return null;
 
     return answer.values ?? (await importPreferences(keptInBrowser()));
@@ -113,5 +116,5 @@ export const usePreferencesStore = defineStore("preferences", () => {
     for (const [name, value] of Object.entries(missing)) void save({ name, value });
   }
 
-  return { haUser, isDemoAddon, track, load };
+  return { haUser, isDemoAddon, isNoLoginUnsafe, track, load };
 });

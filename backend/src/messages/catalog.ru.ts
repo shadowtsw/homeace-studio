@@ -22,6 +22,11 @@ export const CATALOG_RU: Catalog = {
   DEMO_LIMIT_REACHED:
     "Здесь демо заканчивается: демо-дом заполнен. Удалите что-нибудь или перезапустите демо. У настоящего приложения такого ограничения нет.",
   DEMO_UNAVAILABLE: "Недоступно в демо.",
+  AUTH_REQUIRED: "Войдите через Home Assistant.",
+  AUTH_HA_UNREACHABLE:
+    "Home Assistant сейчас недоступен для подтверждения входа. Попробуйте ещё раз через минуту.",
+  HA_TOKEN_REFUSED:
+    "Home Assistant отклонил токен доступа HomeAce (HA_TOKEN). HomeAce повторит попытку через несколько минут. Проверьте токен и перезапустите HomeAce.",
 
   INVALID_VALUE: "Недопустимое значение.",
   IS_NOT_EMPTY: "Не может быть пустым.",

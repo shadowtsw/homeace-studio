@@ -67,6 +67,20 @@ key): `HaConnectionService` and `HaRestService` check every payload before sendi
 since HA would refuse the body, and on the WebSocket drop the whole connection
 (`common/utils/half-character.ts`; the demo's stand-ins check the same).
 
+In HomeAce's own container (`HOMEACE_URL` set, [features/docker-login.md](features/docker-login.md))
+every route except `/api/auth/*` needs a session (cookie `homeace_session` and header
+`x-homeace-session`): without one the answer is `401 AUTH_REQUIRED` ("Bitte melde dich mit Home
+Assistant an."), and while a due recheck cannot reach HA `503 AUTH_HA_UNREACHABLE` ("Home Assistant
+ist gerade nicht erreichbar, um deine Anmeldung zu bestätigen. …"). Before any of that, a request
+under another host name than `HOMEACE_URL`'s, or a change (not GET/HEAD/OPTIONS) from another page,
+gets `403` with a plain text, not the envelope (`auth/own-address-guard.ts`). Inside HA (ingress) none
+of these is ever sent.
+
+Outside HA, after HA refused `HA_TOKEN` (WebSocket `auth_invalid` or REST 401), every route that needs
+HA answers `503 HA_TOKEN_REFUSED` for 5 minutes without asking HA ("Home Assistant hat den
+Zugangsschlüssel von HomeAce (HA_TOKEN) abgelehnt. …", `ha/ha-token-gate.ts`), so HA does not ban
+HomeAce's address.
+
 Every request body has 100 KB at most (`API_BODY_LIMIT` in `main.ts`); beyond it the answer is
 `413 PAYLOAD_TOO_LARGE`. Client errors of the body parsers keep their status and are not logged as
 errors (`api-exception.filter.ts`).
@@ -815,6 +829,11 @@ Relevant are: registry changes (entities, categories, labels, areas) and real st
 automations, scripts, scenes and HA-managed helpers. Sensor and attribute-only changes are ignored
 (they reach the UI only as `states`).
 
+In HomeAce's own container (`HOMEACE_URL`) the stream needs both halves of a session like every request,
+and it stays tied to it: logging out, the end of the session (no admin any more, idle, room made, a new
+login in the same browser) and a failed check every 5 minutes close it. The page opens it again and then
+hears `401` or `503` ([features/docker-login.md](features/docker-login.md)).
+
 ## GET /api/editor/catalog?lang=de
 
 All trigger, condition and action types HA describes, with translated names and fields:
@@ -1221,10 +1240,13 @@ The user always comes from the headers HA's Supervisor adds to every ingress req
 body, so nobody can write another user's settings. As an app, port 8099 only answers ingress
 (`backend/src/ha/ingress-only.ts`), so nobody else can set them; locally and in the demo there is no user.
 
-- `GET` → `{ user: { id, name } | null, values, demoAddon }`. `values` is `null` without a user or on
+- `GET` → `{ user: { id, name } | null, values, demoAddon, noLoginUnsafe }`. `values` is `null` without a user or on
   the user's first visit (nothing kept yet). `demoAddon` is true only in the demo app (demo mode with
   `HOMEACE_INGRESS_ONLY`, injection token `DEMO_ADDON` in `ha/ha.constants.ts`): the UI then shows
   the "DEMO" mark and leaves out what has no part in it. False in the local demo and the real app.
+  `noLoginUnsafe` is true only when HomeAce started open without a login on
+  `HOMEACE_NO_LOGIN_UNSAFE` (injection token `NO_LOGIN_UNSAFE`, `auth/request-guard.providers.ts`):
+  the UI shows a strip at the top. Only yes or no, nothing about addresses or ports.
 - `POST /import` `{ values }` → the user's settings afterwards. Only the first device imports; when the
   user already has settings they win and nothing changes (one step in the overlay queue, so two
   devices opening at once cannot both import).
@@ -1712,3 +1734,25 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   blueprint, `400 BLUEPRINT_PATH_INVALID` for a file outside `homeace/`, a frozen copy or another
   domain, `400 BLUEPRINT_ADOPT_NOT_ORIGIN` for another flow than the `fromEntityId` it was made
   from (one made outside HomeAce or before 0.17.0 names none, so none), `422 BLUEPRINT_VALUES_MISSING`.
+
+## Login with Home Assistant (own container): /api/auth
+
+Only with `HOMEACE_URL` ([features/docker-login.md](features/docker-login.md)); otherwise, as inside HA,
+every route answers `404 NOT_FOUND`. The session guard lets exactly these four routes through (in
+any letter case, as Express routes them); every other spelling of `/api` needs a session.
+
+- `GET /api/auth/login` → `302` to HA's login page (`HA_PUBLIC_URL/auth/authorize`) with a fresh
+  `state`; sets the cookie `homeace_login_<16 characters of the state's hash>` (HttpOnly, SameSite lax,
+  10 min; one per start). Too many open or recent starts → `302` to `HOMEACE_URL?login=busy`. Loaded
+  by another site's page (`Sec-Fetch-Site` other than same-origin or none) → `302` to `HOMEACE_URL`,
+  nothing started.
+- `GET /api/auth/callback?code&state` (HA sends the browser here) → `302` to `HOMEACE_URL` with the
+  cookie `homeace_session` (HttpOnly, SameSite strict, 7 days), or to `HOMEACE_URL?login=<problem>`:
+  `expired` (no or unknown state, other browser), `not-admin`, `failed` (HA refused the code or could
+  not be reached, or its answer was unreadable). Never another address. Reads and clears only the
+  login cookie of its own `state`; a session the browser's cookie still named ends.
+- `GET /api/auth/session` (cookie only, `Cache-Control: no-store`) → `{ userId, userName, key }`; the
+  page sends `key` as header `x-homeace-session` on every request. `401 AUTH_REQUIRED` without a
+  session.
+- `POST /api/auth/logout` (cookie and header) → `null`; ends the session and its login at HA, clears
+  the cookie. `401 AUTH_REQUIRED` when the halves do not match.

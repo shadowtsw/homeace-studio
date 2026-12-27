@@ -1,6 +1,12 @@
 import { isDemoAddon, isSupervisorTokenSet, requestGuard } from "./request-guard";
 
-const NONE = { isAddon: false, isDemo: false, isIngressOnly: false, hasSupervisorToken: false };
+const NONE = {
+  isAddon: false,
+  isDemo: false,
+  isIngressOnly: false,
+  hasSupervisorToken: false,
+  hasLogin: false,
+};
 
 describe("requestGuard", () => {
   it("lets only ingress in for the app inside HA", () => {
@@ -10,6 +16,7 @@ describe("requestGuard", () => {
         isDemo: false,
         isIngressOnly: false,
         hasSupervisorToken: false,
+        hasLogin: false,
       }),
     ).toBe("ingress");
   });
@@ -21,6 +28,7 @@ describe("requestGuard", () => {
         isDemo: true,
         isIngressOnly: true,
         hasSupervisorToken: false,
+        hasLogin: false,
       }),
     ).toBe("ingress");
   });
@@ -32,6 +40,7 @@ describe("requestGuard", () => {
         isDemo: false,
         isIngressOnly: true,
         hasSupervisorToken: false,
+        hasLogin: false,
       }),
     ).toBe("ingress");
   });
@@ -43,6 +52,7 @@ describe("requestGuard", () => {
         isDemo: true,
         isIngressOnly: false,
         hasSupervisorToken: false,
+        hasLogin: false,
       }),
     ).toBe("open");
   });
@@ -54,6 +64,7 @@ describe("requestGuard", () => {
         isDemo: false,
         isIngressOnly: false,
         hasSupervisorToken: false,
+        hasLogin: false,
       }),
     ).toBe("local");
   });
@@ -66,11 +77,28 @@ describe("requestGuard", () => {
     for (const isAddon of [false, true]) {
       for (const isDemo of [false, true]) {
         for (const isIngressOnly of [false, true]) {
-          const options = { isAddon, isDemo, isIngressOnly, hasSupervisorToken: true };
-          expect(requestGuard(options)).toBe("ingress");
+          for (const hasLogin of [false, true]) {
+            const options = { isAddon, isDemo, isIngressOnly, hasSupervisorToken: true, hasLogin };
+            expect(requestGuard(options)).toBe("ingress");
+          }
         }
       }
     }
+  });
+});
+
+describe("requestGuard with a login (HOMEACE_URL)", () => {
+  it("asks for a login in HomeAce's own container", () => {
+    expect(requestGuard({ ...NONE, hasLogin: true })).toBe("login");
+  });
+
+  it("keeps the app inside HA on ingress, HOMEACE_URL or not", () => {
+    expect(requestGuard({ ...NONE, isAddon: true, hasLogin: true })).toBe("ingress");
+    expect(requestGuard({ ...NONE, isIngressOnly: true, hasLogin: true })).toBe("ingress");
+  });
+
+  it("keeps the demo outside HA open: its home is invented", () => {
+    expect(requestGuard({ ...NONE, isDemo: true, hasLogin: true })).toBe("open");
   });
 });
 

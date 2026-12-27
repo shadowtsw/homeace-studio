@@ -1,14 +1,20 @@
 <template>
-  <RouterView />
-  <DragGhost />
+  <!-- Only in HomeAce's own container, never in the app inside HA (docs/features/docker-login.md) -->
+  <LoginPage v-if="!auth.canUseApi" />
+  <template v-else>
+    <RouterView />
+    <DragGhost />
+  </template>
 </template>
 
 <script setup lang="ts">
-import { watchEffect } from "vue";
+import { watch, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 
 import DragGhost from "@/components/common/DragGhost.vue";
+import LoginPage from "@/components/layout/LoginPage.vue";
 import { watchRequests } from "@/services/requestWatch";
+import { useAuthStore } from "@/stores/authStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { usePreferencesStore } from "@/stores/preferencesStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -17,13 +23,22 @@ import { useToastStore } from "@/stores/toastStore";
 
 const settings = useSettingsStore();
 const messages = useMessagesStore();
+const auth = useAuthStore();
 const { locale, t } = useI18n();
 
 // The theme's colours are set before the app's first picture, from this browser's copy
 useThemeStore();
 
-// Settings that follow the HA user: the backend's values replace the browser's copy.
-void usePreferencesStore().load();
+// Settings that follow the HA user: the backend's values replace the browser's copy. On the login
+// page there is no user yet, and the backend would refuse.
+const preferences = usePreferencesStore();
+watch(
+  () => auth.canUseApi,
+  (canUseApi) => {
+    if (canUseApi) void preferences.load();
+  },
+  { immediate: true },
+);
 
 // Long waits (decision 28.11.2026): say once that HA is slow; after the limit say there was no
 // answer and offer a reload, which shows the real state. Unsaved work still asks before leaving.
@@ -43,6 +58,6 @@ watchRequests({
 watchEffect(() => {
   locale.value = settings.locale;
   document.documentElement.lang = settings.locale;
-  void messages.load(settings.locale);
+  if (auth.canUseApi) void messages.load(settings.locale);
 });
 </script>

@@ -11,6 +11,7 @@ import { OwnHistoryBrokenError } from "src/blueprints/own/own-history-broken.err
 import { DemoLimitError } from "src/demo/demo-limit.error";
 import { HaAnswerTooLargeError } from "src/ha/ha-answer-too-large.error";
 import { HaTimeoutError } from "src/ha/ha-timeout.error";
+import { HaTokenRejectedError } from "src/ha/ha-token-gate";
 import { HaUnreachableError } from "src/ha/ha-unreachable.error";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { ApiExceptionFilter } from "./api-exception.filter";
@@ -153,6 +154,17 @@ describe("ApiExceptionFilter", () => {
     expect(logWarn).toHaveBeenCalledTimes(1);
     logError.mockRestore();
     logWarn.mockRestore();
+  });
+
+  it("answers a token HA refused with 503 HA_TOKEN_REFUSED, logged once by the gate, not here", () => {
+    const logError = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+
+    const { status, body } = captureResponse(new HaTokenRejectedError(60_000));
+
+    expect(status).toBe(503);
+    expect(body).toEqual({ message: MESSAGE_ID.haTokenRefused, error: true, data: null });
+    expect(logError).not.toHaveBeenCalled();
+    logError.mockRestore();
   });
 
   it("answers HA gone in the middle (restart) with 503 HA_UNREACHABLE, a warning (Fund 85 c)", () => {

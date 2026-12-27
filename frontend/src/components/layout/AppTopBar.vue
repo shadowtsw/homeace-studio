@@ -5,10 +5,29 @@
       <span class="app-top-bar__name">HomeAce Studio</span>
       <DemoNote v-if="preferences.isDemoAddon" />
       <PreviewNote v-if="IS_PREVIEW" />
-      <span class="app-top-bar__tagline">{{ t("app.tagline") }}</span>
+      <span v-if="!isLoginPage" class="app-top-bar__tagline">{{ t("app.tagline") }}</span>
     </div>
 
+    <!-- HomeAce's own container: the login ended or HA cannot confirm it (decision 15.12.2026) -->
     <span
+      v-if="authState"
+      class="app-top-bar__status app-top-bar__status--warn"
+      :title="authState === 'waiting' ? t('login.waitingNote') : undefined"
+      :data-auth-state="authState"
+    >
+      <span class="app-top-bar__led" />
+      <span class="app-top-bar__status-text">{{ t(`login.state.${authState}`) }}</span>
+      <button
+        v-if="authState === 'loggedOut'"
+        class="btn btn--sm app-top-bar__relogin"
+        type="button"
+        @click="relogin"
+      >
+        {{ t("login.again") }}
+      </button>
+    </span>
+    <span
+      v-else-if="!isLoginPage"
       class="app-top-bar__status"
       :class="`app-top-bar__status--${status}`"
       :title="skippedNote"
@@ -19,9 +38,10 @@
     </span>
 
     <div class="app-top-bar__menus">
-      <WhatsNewMenu />
+      <WhatsNewMenu v-if="!isLoginPage" />
       <LanguageMenu />
       <button
+        v-if="!isLoginPage"
         class="icon-btn"
         type="button"
         :aria-label="t('settings.open')"
@@ -38,9 +58,11 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useAuthStore } from "@/stores/authStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { usePreferencesStore } from "@/stores/preferencesStore";
 import { useSettingsWindowStore } from "@/stores/settingsWindowStore";
+import { useToastStore } from "@/stores/toastStore";
 import { isPreviewVersion } from "@/utils/releaseChannel";
 
 import DemoNote from "./DemoNote.vue";
@@ -58,9 +80,26 @@ const props = defineProps<{
   isLive: boolean;
   /** An event of HA was too large and skipped: not "Live" any more, the tooltip says why. */
   hasSkippedMessage?: boolean;
+  /** The container's login page: only the name and the language (decision 15.12.2026). */
+  isLoginPage?: boolean;
 }>();
 
 const { t } = useI18n();
+const auth = useAuthStore();
+const toasts = useToastStore();
+
+/** Takes the place of the connection status while the container's login is not usable. */
+const authState = computed(() =>
+  !props.isLoginPage && auth.mode === "session" && auth.sessionState !== "ok"
+    ? auth.sessionState
+    : null,
+);
+
+/** "Neu anmelden": HA's page in a new window, the work here stays as it is. */
+function relogin(): void {
+  auth.relogin();
+  if (auth.isWindowBlocked) toasts.show({ text: t("login.windowBlocked"), tone: "error" });
+}
 const settingsWindow = useSettingsWindowStore();
 const entriesStore = useEntriesStore();
 /** The demo app shows its mark next to the name (GET /api/preferences). */
@@ -179,6 +218,28 @@ const statusText = computed(() => {
 .app-top-bar__status--failed .app-top-bar__led {
   background: var(--err);
   box-shadow: 0 0 0 3px var(--err-soft);
+}
+
+.app-top-bar__status--warn {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.app-top-bar__status--warn .app-top-bar__led {
+  background: var(--warn);
+}
+
+.app-top-bar__status--warn:has(.app-top-bar__relogin) {
+  padding-right: 3px;
+}
+
+.app-top-bar__relogin {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: var(--font-size-12);
 }
 
 @media (max-width: 820px) {

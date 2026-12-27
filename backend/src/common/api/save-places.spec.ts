@@ -66,6 +66,8 @@ const WRITE_ROUTES: Record<string, "save" | "retry"> = {
   "POST mcp/token": "retry",
   "POST ai-plans/:planId/apply": "retry",
   "POST ai-plans/:planId/reject": "retry",
+  // Login in HomeAce's own container: logging out writes nothing into HA
+  "POST auth/logout": "retry",
   // Areas: the dialog with a name ("Anlegen", "Speichern")
   "POST areas": "save",
   "PATCH areas/:areaId": "save",
