@@ -4232,6 +4232,10 @@ const es: MessageSchema = {
     goneInHa: "“{name}” ya no existe en Home Assistant.",
     goneInHaUnsaved:
       "“{name}” ya no existe en Home Assistant. Se descartaron tus cambios sin guardar.",
+    goneTab: "Su pestaña está cerrada.",
+    goneInHaMany: "{names} ya no existen en Home Assistant.",
+    goneManyUnsaved: "Se descartaron tus cambios sin guardar.",
+    goneTabs: "Una pestaña está cerrada. | {n} pestañas están cerradas.",
     action: {
       run: "“{name}” ejecutado",
       turnOn: "“{name}” encendido",

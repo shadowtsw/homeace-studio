@@ -4288,6 +4288,10 @@ const fr: MessageSchema = {
     goneInHa: "« {name} » n’existe plus dans Home Assistant.",
     goneInHaUnsaved:
       "« {name} » n’existe plus dans Home Assistant. Vos modifications non enregistrées ont été abandonnées.",
+    goneTab: "Son onglet est fermé.",
+    goneInHaMany: "{names} n’existent plus dans Home Assistant.",
+    goneManyUnsaved: "Vos modifications non enregistrées ont été abandonnées.",
+    goneTabs: "Un onglet est fermé. | {n} onglets sont fermés.",
     action: {
       run: "« {name} » exécuté",
       turnOn: "« {name} » allumé",

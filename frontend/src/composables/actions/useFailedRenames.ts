@@ -2,6 +2,7 @@ import { shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
+import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
@@ -79,6 +80,7 @@ export function useFailedRenames() {
   const studio = useStudioStore();
   const toasts = useToastStore();
   const entryDrafts = useEntryDrafts();
+  const detailTabs = useDetailTabsStore();
 
   /**
    * Each list on its own: one read after the rename has a new ID without the old one, one read
@@ -115,6 +117,8 @@ export function useFailedRenames() {
     if (withReferences) entryDrafts.renameId(move);
     // Unsaved edits go along and stay unsaved (Fund 106)
     entryDrafts.move(move);
+    // An open tab goes on with it, also one in the background
+    detailTabs.move(move);
     if (studio.selectedEntityId === entityId) studio.selectEntry(newEntityId);
     void lookups.loadEntities(true);
 

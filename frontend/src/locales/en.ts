@@ -4181,6 +4181,10 @@ const en: MessageSchema = {
     goneInHa: '"{name}" no longer exists in Home Assistant.',
     goneInHaUnsaved:
       '"{name}" no longer exists in Home Assistant. Your unsaved changes to it were discarded.',
+    goneTab: "Its tab is closed.",
+    goneInHaMany: "{names} no longer exist in Home Assistant.",
+    goneManyUnsaved: "Your unsaved changes to them were discarded.",
+    goneTabs: "One tab is closed. | {n} tabs are closed.",
     action: {
       run: 'Ran "{name}"',
       turnOn: 'Switched on "{name}"',

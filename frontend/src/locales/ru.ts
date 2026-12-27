@@ -4258,6 +4258,10 @@ const ru: MessageSchema = {
     /** The open entry, or one with unsaved edits, was deleted in HA (or got a new entity ID there). */
     goneInHa: "«{name}» больше нет в Home Assistant.",
     goneInHaUnsaved: "«{name}» больше нет в Home Assistant. Несохранённые изменения отброшены.",
+    goneTab: "Его вкладка закрыта.",
+    goneInHaMany: "{names} больше нет в Home Assistant.",
+    goneManyUnsaved: "Несохранённые изменения отброшены.",
+    goneTabs: "{n} вкладка закрыта. | {n} вкладки закрыты. | {n} вкладок закрыто.",
     action: {
       run: "Выполнено: «{name}»",
       turnOn: "Включено: «{name}»",

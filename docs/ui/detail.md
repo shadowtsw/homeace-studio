@@ -157,7 +157,9 @@ Every store drops answers that arrive for an entry that is no longer open.
 ## When the open entry is gone (0.17.0)
 
 `useGoneEntries` (StudioView) watches the entry list in sync. An entry that leaves it while open closes its
-details, and the list stays where it was (on phones the detail layer closes):
+details, and the list stays where it was (on phones the detail layer closes). With
+[open tabs](../features/detail-tabs.md#gone-and-renamed) (0.18) "close" means: its tab closes and the neighbour
+shows, or the card it was opened from. Tabs in the background close the same way.
 
 | Gone how | Details | Message |
 | --- | --- | --- |
@@ -168,6 +170,8 @@ details, and the list stays where it was (on phones the detail layer closes):
 | New entity ID given here | the new ID opens (the rename action) | the rename toast |
 | New entity ID given here, the request failed, but HA had renamed | the new ID opens, unsaved edits go along | error toast, 12 s: "Entity-ID ist jetzt „{id}“. Nicht alle Verweise ließen sich anpassen, bitte prüfen." (owner 23.12.) |
 | Open plain entity gone in HA: the entity list reloads without it (while "Entitäten" is shown, quicker than its details), or its details hear `ENTITY_NOT_FOUND` (`entityDetailStore.goneId`) | close | the same info toast (owner 11.12.) |
+| Gone in HA while open in a tab in the background (0.18) | its tab closes, the shown one stays | the info toast + "Sein Tab ist geschlossen." |
+| Several gone in HA at once (0.18), one of them open or with unsaved edits | their tabs close | one toast (`utils/entries/goneText.ts`): "„A“, „B“ gibt es in Home Assistant nicht mehr.", then the sentence for lost edits and, when a tab in the background closed, "3 Tabs sind geschlossen." At most three names, the rest counted |
 
 A gone entry that was not open says something only if it had unsaved edits. After every gone entry the
 entity list (`lookupsStore`) reloads once: without it the entity stayed under "Entitäten" and opened as a
@@ -195,7 +199,7 @@ list that knows the entity again (still under the marks, quietly) and then lets 
 | The lists say | What happens |
 | --- | --- |
 | One has the new ID without the old one (and no list had the new ID before the request) | **Renamed.** As after a rename that worked: unsaved edits go along to the new ID and stay unsaved (`useEntryDrafts.move`), with "Verweise" other entries' unsaved edits name the new ID (the old one is in no entity any more), the new ID opens if the old one was open, the dialog closes. Error toast for 12 s: "Entity-ID ist jetzt „{id}“. Nicht alle Verweise ließen sich anpassen, bitte prüfen." (the words of the rename that worked, "Entity-ID ist jetzt {id}"; "Umbenannt in …" is the toast of a new *name*). Which references got the new ID is not known, the answer never came. |
-| One still has the old ID | **Open.** Nothing happened, or the list is older than the rename. Nothing moves, the caller's error toast says what failed, the dialog stays. The rename stays kept: when a later reload shows the new ID without the old one, the row above happens then (the list watcher and the entity-list watcher both look); `onGone` and `closeGonePlain` leave such an ID alone until then. |
+| One still has the old ID | **Open.** Nothing happened, or the list is older than the rename. Nothing moves, the caller's error toast says what failed, the dialog stays. The rename stays kept: when a later reload shows the new ID without the old one, the row above happens then (the list watcher and the entity-list watcher both look); `isNews` and `closeGonePlain` leave such an ID alone until then. |
 | Neither the old ID nor a new one tried is in a list | **Gone in HA** like any other: details close, "„…“ gibt es in Home Assistant nicht mehr.", unsaved edits dropped with the sentence for that. |
 
 Before, the first row was treated like the third: the edits were dropped and the toast said "gibt es

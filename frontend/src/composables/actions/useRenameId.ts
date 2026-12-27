@@ -1,5 +1,6 @@
 import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
 import { isRefusedBeforeRename, renameEntity } from "@/services/renameService";
+import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
@@ -52,6 +53,7 @@ export function useRenameId() {
   const studio = useStudioStore();
   const toasts = useToastStore();
   const entryDrafts = useEntryDrafts();
+  const detailTabs = useDetailTabsStore();
 
   const isListed = (entityId: string): boolean =>
     [...entriesStore.entries, ...lookups.entities, ...lookups.disabledEntities].some(
@@ -102,6 +104,8 @@ export function useRenameId() {
         if (withReferences) entryDrafts.renameId(move);
         // Unsaved edits go along and stay unsaved; nothing is saved in HA (Fund 106)
         entryDrafts.move(move);
+        // An open tab goes on with it, also one in the background
+        detailTabs.move(move);
         await entriesStore.load();
         return renamed;
       },

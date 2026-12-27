@@ -4281,6 +4281,12 @@ export default {
     goneInHa: "„{name}“ gibt es in Home Assistant nicht mehr.",
     goneInHaUnsaved:
       "„{name}“ gibt es in Home Assistant nicht mehr. Deine ungespeicherten Änderungen daran sind verworfen.",
+    /** After goneInHa when the entry was open in a tab that is not shown. */
+    goneTab: "Sein Tab ist geschlossen.",
+    /** Several gone at once: one message, its sentences put together as they apply. */
+    goneInHaMany: "{names} gibt es in Home Assistant nicht mehr.",
+    goneManyUnsaved: "Deine ungespeicherten Änderungen daran sind verworfen.",
+    goneTabs: "Ein Tab ist geschlossen. | {n} Tabs sind geschlossen.",
     action: {
       run: "„{name}“ ausgeführt",
       turnOn: "„{name}“ eingeschaltet",

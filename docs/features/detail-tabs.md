@@ -82,6 +82,21 @@ place: `apply` in the store). It goes with the next entry, with a card or a blue
 the same one again: every `selectEntry` that is not the store's own ends it), and with a tab that shows something.
 Whoever shows a page of these nodes asks `isPageShown` in `StudioDetail`, not only the category.
 
+## Gone and renamed
+
+`useGoneEntries` closes every tab with a gone entry (`dropGone`), also in the background; what the messages say
+and when is in [detail → When the open entry is gone](../ui/detail.md#when-the-open-entry-is-gone-0170).
+
+- **What shows then:** the neighbour, as with "x"; with the last tab an empty one. One exception: the open entry
+  was opened from a card or a blueprint and the navigation still stands there. Then that page shows again
+  (`pageBehind` in `useTabPlace`, the one place that decides it).
+- While the tabs rest the detail is empty as before there were tabs; the waiting tabs lose the entry too.
+- **A new entity ID** (`move`, called by `useRenameId` and `useFailedRenames` next to `useEntryDrafts.move`): the
+  tab goes on with it in its place, with its view, its place scrolled to and its way back. `move` does not select
+  the new ID: whoever renames does. Call `move` first, else the new ID opens as a fresh entry. The store keeps
+  the old ID → new ID (`movedIds`), because the detail notes its place under the old one after the change.
+- A list that could not be loaded closes nothing: only an answer without the entry does.
+
 ## What a tab remembers
 
 Coming back to a tab shows its entry as it was left. An entry just opened starts as ever: on the tab inside
@@ -123,6 +138,3 @@ kept per entry, with or without a tab ([detail.md](../ui/detail.md#pitfalls)).
   opened in the same go must win.
 - Only entity IDs get into a tab (`ENTITY_ID`), so a new page with an ID of its own is a page without tabs
   by itself.
-- `move` (new entity ID) does not select the new ID: whoever renames does (`useRenameId`,
-  `useFailedRenames`). Call `move` first, else the new ID opens as a fresh entry. Neither `move` nor
-  `dropGone` is called by the app yet.
