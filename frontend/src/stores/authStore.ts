@@ -1,13 +1,21 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { hasUnsavedWorkHere, listenToTabs, tellLoggedIn, tellLoggedOut } from "@/services/authTabs";
+import {
+  askTabsToPutBack,
+  hasUnsavedWorkHere,
+  listenToTabs,
+  tellLoggedIn,
+  tellLoggedOut,
+} from "@/services/authTabs";
 import { watchAuth } from "@/services/authWatch";
 import { endLogin } from "@/services/logout";
+import { putSceneTrialBack } from "@/services/sceneTrial";
 import { checkSession, startLogin, startSession, type SessionStart } from "@/services/session";
 import {
   currentSessionKey,
   forgetSessionKey,
+  newestKey,
   readStoredKey,
   removeStoredKey,
   setSessionKey,
@@ -178,8 +186,12 @@ export const useAuthStore = defineStore("auth", () => {
     );
   }
 
-  /** Ends the session here and at HA, then shows the login page on a fresh page, in every tab. */
+  /**
+   * Ends the session here and at HA, then shows the login page on a fresh page, in every tab. What a
+   * scene trial switched goes back before, in every tab: afterwards none of them may any more.
+   */
   async function logout(): Promise<void> {
+    await Promise.all([putSceneTrialBack(newestKey()), askTabsToPutBack()]);
     // When that fails the page stays as it is (toast by caller)
     await endLogin();
 
@@ -227,7 +239,11 @@ export const useAuthStore = defineStore("auth", () => {
 
     askedKey = key;
     const check = await checkSession(key);
-    // A newer login came in while this one was asked about
+    const isOtherUser = check.kind === "loggedIn" && check.userId !== userId.value;
+    // The one request this tab sends with another user's login: the devices of a running scene
+    // trial go back to how they were
+    if (isOtherUser && askedKey === key && !isLeaving.value) await putSceneTrialBack(key);
+    // A newer login came in meanwhile
     if (askedKey !== key) return;
     askedKey = null;
     if (check.kind !== "loggedIn" || isLeaving.value) return;

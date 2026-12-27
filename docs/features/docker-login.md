@@ -73,11 +73,15 @@ authWatch ── AUTH_REQUIRED → "Abgemeldet · Neu anmelden" · AUTH_HA_UNREA
    closes; the working window takes the new key from the storage and goes on, drafts untouched
 "loggedIn" from another tab ── GET api/auth/session with the new key: whose is it?
    same user → on with the new key, also in a tab that had noticed no end; the list reads again
+   other user → first a running scene trial goes back (services/sceneTrial.ts): one POST
+     api/scenes/:id/restore with the new key, 3 s at most
    other user, nothing unsaved → fresh page HOMEACE_URL?login=switched → toast "Angemeldet als Anna."
-   other user, something unsaved → state "otherUser": strip in TopStrips, no request with the new key
+   other user, something unsaved → state "otherUser": strip in TopStrips, no other request with the new key
    on the login page → reload, which starts with the kept key
 Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the other tabs, 0.5 s for a yes
    → "Ungespeicherte Änderungen" when this tab (useUnsavedWork) or another one has such work
+   → after the confirmation "putBack" to the other tabs: whoever runs a scene trial answers
+     "puttingBack", restores, "putBackDone"; this tab restores its own; 3 s at most in all
    → POST api/auth/logout → key out of memory and storage, "loggedOut" to the other tabs
    → every tab: fresh page HOMEACE_URL?login=logged-out
 ```
@@ -106,10 +110,23 @@ Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the 
   the user it started with (`userId` in `authStore`) and takes a new key only after the backend said
   whose it is. With unsaved work it stays and says "Jetzt ist Anna angemeldet. Die ungespeicherten
   Änderungen hier sind noch von Tim." with "Neu anmelden" (the first user logs in again and saves) and
-  "Verwerfen und neu laden". Until then it asks nothing in Anna's name: it keeps the old key, which no
-  longer fits the cookie, and the live stream stays closed. A tab that slept through the message finds
+  "Verwerfen und neu laden". Until then it asks nothing in Anna's name, but for the one way back of a
+  scene trial (next point): it keeps the old key, which no longer fits the cookie, and the live
+  stream stays closed. A tab that slept through the message finds
   the new key in the storage at its next refused request. Answers to requests sent with an older key do
   not count (`sentKey` in `authWatch.ts`), else a late 401 would log the fresh login out.
+- **A scene trial goes back before the login ends** (owner 27.12.2026; Session 269 F1). "Vorschau" and
+  "Ausprobieren" switch real devices, and the page that switched them can no longer put them back once
+  its login is gone: the lamp stayed on. So a logout puts them back in every tab, after the
+  confirmation ("Abbrechen" leaves trials running) and without a question of its own, and only then
+  ends the login. When another user logged in, the old login is gone already; the tab then sends
+  exactly one request with the new key, `restore` of that scene. That is safe to do in Anna's name:
+  it carries no values, the backend only brings back what it kept itself, and it calls HA with
+  `HA_TOKEN` for everybody, so nothing in HA is noted under her name. **Never send anything else that
+  way.** Nobody waits longer than 3 s (`PUT_BACK_MS`): when HA or a tab does not answer, the login
+  ends all the same and the devices stay as tried. The same when HomeAce restarted since, because the
+  kept states were only in its memory. A logout takes about half a second longer by this (the other
+  tabs get that long to speak up).
 - **Logging out loads a fresh page, in every tab** (owner 27.12.2026), so nothing of the user stays in
   memory (a shared computer). Unsaved work in any tab is asked about before, once, in the tab where
   "Abmelden" was clicked; "Abbrechen" keeps every tab logged in. A session already gone counts as
@@ -255,6 +272,7 @@ towards HA (outside HA only)
 | Page: key half in memory and storage, header | `services/sessionKey.ts`, sent by `services/api.ts` |
 | Page: one-time code off the address | `utils/auth/loginCode.ts`, called by `router/index.ts` |
 | Page: what the tabs tell each other | `services/authTabs.ts`, the messages and how they are read `services/tabMessages.ts` |
+| Page: a scene trial goes back before the login ends | `services/sceneTrial.ts`, told how by `composables/scenes/useScenePreview.ts` (`putBack`) |
 | Page: what the guard said → top bar | `frontend/src/services/authWatch.ts`, `stores/authStore.ts`, `components/layout/AppTopBar.vue` |
 | Page: login page, reasons, address | `components/layout/LoginPage.vue`, `utils/auth/loginReason.ts`, `services/startReason.ts`, `utils/auth/pageAddress.ts` |
 | Page: window "Neu anmelden" | `utils/auth/loginWindow.ts`, the button's action `composables/useRelogin.ts` |

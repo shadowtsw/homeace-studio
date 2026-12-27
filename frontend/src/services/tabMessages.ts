@@ -9,6 +9,9 @@ export const TAB_MESSAGE = {
   loggedOut: "loggedOut",
   askUnsaved: "askUnsaved",
   hasUnsaved: "hasUnsaved",
+  putBack: "putBack",
+  puttingBack: "puttingBack",
+  putBackDone: "putBackDone",
 } as const;
 
 export type TabMessage =
@@ -17,7 +20,24 @@ export type TabMessage =
   | { type: typeof TAB_MESSAGE.loggedOut }
   /** "Is anything not saved yet?"; only a tab with such work answers, with the question's ID. */
   | { type: typeof TAB_MESSAGE.askUnsaved; id: string }
-  | { type: typeof TAB_MESSAGE.hasUnsaved; id: string };
+  | { type: typeof TAB_MESSAGE.hasUnsaved; id: string }
+  /**
+   * "The login ends, put back what a scene trial switched"; only a tab with one answers: at once
+   * that it does, and again when it is done.
+   */
+  | { type: PutBackType; id: string };
+
+type PutBackType =
+  typeof TAB_MESSAGE.putBack | typeof TAB_MESSAGE.puttingBack | typeof TAB_MESSAGE.putBackDone;
+
+/** The messages that carry nothing but the question's ID. */
+const ID_ONLY = [
+  TAB_MESSAGE.askUnsaved,
+  TAB_MESSAGE.hasUnsaved,
+  TAB_MESSAGE.putBack,
+  TAB_MESSAGE.puttingBack,
+  TAB_MESSAGE.putBackDone,
+] as const;
 
 const MAX_ID_LENGTH = 64;
 
@@ -28,9 +48,7 @@ export function readTabMessage(value: unknown): TabMessage | null {
   const { type, key, id } = value as Record<string, unknown>;
   if (type === TAB_MESSAGE.loggedOut) return { type };
   if (type === TAB_MESSAGE.loggedIn) return { type, key: isSessionKey(key) ? key : null };
-  if (type === TAB_MESSAGE.askUnsaved || type === TAB_MESSAGE.hasUnsaved) {
-    return typeof id === "string" && id.length <= MAX_ID_LENGTH ? { type, id } : null;
-  }
+  const known = ID_ONLY.find((name) => name === type);
 
-  return null;
+  return known && typeof id === "string" && id.length <= MAX_ID_LENGTH ? { type: known, id } : null;
 }

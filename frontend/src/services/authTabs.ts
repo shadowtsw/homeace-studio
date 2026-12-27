@@ -1,5 +1,7 @@
 import { ownName } from "@/utils/auth/ownFolder";
 
+import { isSceneTrialRunning, PUT_BACK_MS, putSceneTrialBack } from "./sceneTrial";
+import { newestKey } from "./sessionKey";
 import { readTabMessage, TAB_MESSAGE, type TabMessage } from "./tabMessages";
 
 /**
@@ -10,7 +12,7 @@ import { readTabMessage, TAB_MESSAGE, type TabMessage } from "./tabMessages";
 const AUTH_CHANNEL = "homeace.auth";
 
 /** A tab answers within a few milliseconds; one that sleeps (frozen by the browser) never does. */
-export const UNSAVED_ANSWER_MS = 500;
+export const TAB_ANSWER_MS = 500;
 
 export type TabListeners = {
   /** Another tab or the login window logged in; its key when the storage does not hold it. */
@@ -20,8 +22,8 @@ export type TabListeners = {
 
 let channel: BroadcastChannel | null = null;
 let unsavedCheck: (() => boolean) | null = null;
-/** The own question that waits for an answer. */
-let question: { id: string; onYes: () => void } | null = null;
+/** The own questions that wait for answers, by their ID. */
+const questions = new Map<string, (answer: TabMessage["type"]) => void>();
 
 /** Starts listening, once; without BroadcastChannel (very old browsers) every tab is on its own. */
 export function listenToTabs(listeners: TabListeners): void {
@@ -45,10 +47,21 @@ function hear({ message, listeners }: { message: TabMessage; listeners: TabListe
     case TAB_MESSAGE.askUnsaved:
       if (hasUnsavedWorkHere()) send({ type: TAB_MESSAGE.hasUnsaved, id: message.id });
       break;
-    case TAB_MESSAGE.hasUnsaved:
-      if (question?.id === message.id) question.onYes();
+    case TAB_MESSAGE.putBack:
+      void putBackFor(message.id);
       break;
+    default:
+      questions.get(message.id)?.(message.type);
   }
+}
+
+/** Another tab logs out: the devices of a scene trial here go back first. */
+async function putBackFor(id: string): Promise<void> {
+  if (!isSceneTrialRunning()) return;
+
+  send({ type: TAB_MESSAGE.puttingBack, id });
+  await putSceneTrialBack(newestKey());
+  send({ type: TAB_MESSAGE.putBackDone, id });
 }
 
 export function stopListeningToTabs(): void {
@@ -84,23 +97,66 @@ export function hasUnsavedWorkHere(): boolean {
 
 /**
  * Asks the other tabs whether one of them has unsaved work: true with the first yes, false when none
- * came within {@link UNSAVED_ANSWER_MS}.
+ * came within {@link TAB_ANSWER_MS}.
  */
 export function askTabsForUnsavedWork(): Promise<boolean> {
   if (!channel) return Promise.resolve(false);
 
   return new Promise((resolve) => {
-    // Only tells questions apart; crypto.randomUUID is missing over plain http
-    const id = Math.random().toString(36).slice(2);
     const finish = (isYes: boolean): void => {
       clearTimeout(timer);
-      if (question?.id === id) question = null;
+      questions.delete(id);
       resolve(isYes);
     };
-    const timer = setTimeout(() => finish(false), UNSAVED_ANSWER_MS);
-    question = { id, onYes: () => finish(true) };
-    send({ type: TAB_MESSAGE.askUnsaved, id });
+    const timer = setTimeout(() => finish(false), TAB_ANSWER_MS);
+    const id = ask({ type: TAB_MESSAGE.askUnsaved, onAnswer: () => finish(true) });
   });
+}
+
+/**
+ * Has the other tabs put back what a scene trial switched there, and waits for those that say they
+ * do; for a tab or an HA that does not answer no longer than {@link PUT_BACK_MS}.
+ */
+export function askTabsToPutBack(): Promise<void> {
+  if (!channel) return Promise.resolve();
+
+  return new Promise((resolve) => {
+    let running = 0;
+    let hasEveryoneSpoken = false;
+    const finish = (): void => {
+      clearTimeout(answerTimer);
+      clearTimeout(endTimer);
+      questions.delete(id);
+      resolve();
+    };
+    const answerTimer = setTimeout(() => {
+      hasEveryoneSpoken = true;
+      if (running === 0) finish();
+    }, TAB_ANSWER_MS);
+    const endTimer = setTimeout(finish, PUT_BACK_MS);
+    const id = ask({
+      type: TAB_MESSAGE.putBack,
+      onAnswer: (answer) => {
+        running += answer === TAB_MESSAGE.puttingBack ? 1 : -1;
+        if (hasEveryoneSpoken && running === 0) finish();
+      },
+    });
+  });
+}
+
+/** @returns The question's ID; it only tells questions apart (crypto.randomUUID needs https). */
+function ask({
+  type,
+  onAnswer,
+}: {
+  type: typeof TAB_MESSAGE.askUnsaved | typeof TAB_MESSAGE.putBack;
+  onAnswer: (answer: TabMessage["type"]) => void;
+}): string {
+  const id = Math.random().toString(36).slice(2);
+  questions.set(id, onAnswer);
+  send({ type, id });
+
+  return id;
 }
 
 function send(message: TabMessage): void {

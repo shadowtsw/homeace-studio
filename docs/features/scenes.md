@@ -45,7 +45,10 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
 - **Live edits during a preview** wait 250 ms (`PREVIEW_DELAY_MS`), so a dragged slider does not flood HA.
 - **Leaving restores:** changing the entry, unmounting the tab, and `pagehide` (via `navigator.sendBeacon`,
   because a normal request would be cancelled; in HomeAce's own container a `keepalive` fetch with the
-  session header, see [docker-login.md](docker-login.md)).
+  session header, see [docker-login.md](docker-login.md)). There, logging out or another user's login
+  restores too, in every tab, before the page goes (`putBack`, handed to `services/sceneTrial.ts`): it
+  drops waiting live edits, waits for a preview on its way, then restores. A trial is no unsaved work
+  and never asks.
 - **Saving** keeps name, icon and every other config key. Devices that left the scene lose their
   `metadata`, and new ones get `{ entity_only: true }` like HA does it.
 - `scenes.yaml` allows a plain state (`light.x: "on"`), and `entitiesOf` turns it into `{ state }`.
