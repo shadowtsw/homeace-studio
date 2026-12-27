@@ -104,7 +104,9 @@ function finish(isSave: boolean): void {
   isDone = true;
 
   const name = cleaned.value;
-  const isTaken = isSave && name !== props.value && (name !== "" || props.isClearable);
+  // Not touched: a name HA has with a blank at its edge is not renamed by opening the field
+  const isTouched = draft.value !== props.value;
+  const isTaken = isSave && isTouched && name !== props.value && (name !== "" || props.isClearable);
   if (isTaken) emit("save", name);
   else emit("cancel");
 }

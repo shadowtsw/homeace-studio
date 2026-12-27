@@ -1,4 +1,5 @@
 import type { Entry, EntryChanges } from "@/types/entry";
+import { isSameTrimmed } from "@/utils/text";
 
 /** What the properties form edits, as the form holds it. */
 export type EntryFormValues = {
@@ -26,11 +27,14 @@ export type IsFormEditedOptions = {
   base: EntryFormValues;
 };
 
-/** Whether the user changed something since the form was filled from `base`. */
+/**
+ * Whether the user changed something since the form was filled from `base`. Blanks around a name or
+ * icon are no change, neither typed nor already in HA: opening an entry "Flur " edits nothing.
+ */
 export function isFormEdited({ form, base }: IsFormEditedOptions): boolean {
   return (
-    form.name.trim() !== base.name ||
-    form.icon.trim() !== base.icon ||
+    !isSameTrimmed(form.name, base.name) ||
+    !isSameTrimmed(form.icon, base.icon) ||
     form.areaId !== base.areaId ||
     !isSameLabelSet(form.labelIds, base.labelIds)
   );
@@ -50,8 +54,8 @@ export function entryFormChanges(options: {
   const { form, base, currentLabelIds } = options;
   const changes: EntryChanges = {};
 
-  if (form.name.trim() !== base.name) changes.name = form.name;
-  if (form.icon.trim() !== base.icon) changes.icon = form.icon;
+  if (!isSameTrimmed(form.name, base.name)) changes.name = form.name;
+  if (!isSameTrimmed(form.icon, base.icon)) changes.icon = form.icon;
   if (form.areaId !== base.areaId) changes.areaId = form.areaId;
 
   const added = form.labelIds.filter((id) => !base.labelIds.includes(id));

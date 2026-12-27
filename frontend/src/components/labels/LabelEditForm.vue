@@ -105,6 +105,7 @@ import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import type { LabelFields } from "@/services/labelsService";
 import type { Label } from "@/types/entry";
 import { LABEL_COLORS } from "@/utils/labelColors";
+import { isSameTrimmed } from "@/utils/text";
 
 import LabelChip from "./LabelChip.vue";
 
@@ -147,10 +148,9 @@ function save(): void {
     (item) => item.labelId !== props.label.labelId && item.name.toLocaleLowerCase() === lower,
   );
 
+  const isRenamed = !isSameTrimmed(trimmed, props.label.name);
   const isUnchanged =
-    trimmed === props.label.name &&
-    color.value === props.label.color &&
-    iconValue.value === props.label.icon;
+    !isRenamed && color.value === props.label.color && iconValue.value === props.label.icon;
 
   problem.value = null;
   if (!required.check()) return;
@@ -159,7 +159,6 @@ function save(): void {
   else if (isUnchanged) emit("back");
   // The name only when it changed: an old name from HA (a tab in it) never blocks a new colour
   else {
-    const isRenamed = trimmed !== props.label.name;
     emit("save", {
       ...(isRenamed ? { name: trimmed } : {}),
       color: color.value,

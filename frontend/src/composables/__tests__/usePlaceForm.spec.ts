@@ -113,4 +113,24 @@ describe("usePlaceForm", () => {
     expect(form.areaId.value).toBe(null);
     expect(form.isEdited.value).toBe(false);
   });
+
+  it("takes a folder HA keeps as „Haus / Terrasse“ as it is: no change, and never sent on the side", async () => {
+    const { form, onSave } = setup({ folder: "Haus / Terrasse", areaId: "kitchen" });
+
+    expect(form.folder.value).toBe("Haus / Terrasse");
+    expect(form.isEdited.value).toBe(false);
+    form.areaId.value = "hall";
+    await form.save();
+    expect(onSave).toHaveBeenCalledWith({ areaId: "hall" });
+  });
+
+  it("an untouched „Haus / Terrasse“ follows HA to another folder", async () => {
+    const { form, values } = setup({ folder: "Haus / Terrasse", areaId: "kitchen" });
+
+    values.value = { folder: "Garten", areaId: "kitchen" };
+    await nextTick();
+
+    expect(form.folder.value).toBe("Garten");
+    expect(form.isEdited.value).toBe(false);
+  });
 });

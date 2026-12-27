@@ -52,4 +52,17 @@ describe("InlineNameInput: the field after a failed save (0.17.3, Session 146 po
 
     expect(wrapper.emitted("save")).toHaveLength(1);
   });
+
+  it("a name HA keeps with a blank at its edge is not renamed by opening the field", async () => {
+    const wrapper = mount(InlineNameInput, { props: { value: "Flur ", label: "Umbenennen" } });
+    await wrapper.find("input").trigger("blur");
+    expect(wrapper.emitted("save")).toBeUndefined();
+    expect(wrapper.emitted("cancel")).toHaveLength(1);
+
+    // Taking the blank away on purpose still saves
+    const again = mount(InlineNameInput, { props: { value: "Flur ", label: "Umbenennen" } });
+    await again.find("input").setValue("Flur");
+    await again.find("input").trigger("blur");
+    expect(again.emitted("save")).toEqual([["Flur"]]);
+  });
 });

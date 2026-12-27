@@ -12,6 +12,7 @@ import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
 import { areaFilter } from "@/utils/entries/entryFilter";
+import { isSameTrimmed } from "@/utils/text";
 
 type RenameAreaOptions = {
   areaId: string;
@@ -66,7 +67,7 @@ export function useAreaActions(): AreaActions {
     return run(async () => {
       if (draft.area) {
         // The name only when it changed: an old name from HA (a tab in it) never blocks a new icon
-        const isRenamed = name !== draft.area.name;
+        const isRenamed = !isSameTrimmed(name, draft.area.name);
         const changes = isRenamed ? { name, icon } : { icon };
         const saved = await updateArea({ areaId: draft.area.areaId, changes });
         toasts.show({ text: t("areas.toast.saved", { name: saved.name }) });

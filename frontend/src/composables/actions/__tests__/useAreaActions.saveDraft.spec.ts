@@ -68,4 +68,14 @@ describe("useAreaActions: saving the area dialog", () => {
       changes: { name: "Flur oben", icon: null },
     });
   });
+
+  it("a name HA keeps with a blank at its edge is not renamed by a new icon", async () => {
+    const actions = setUp();
+    useAreasStore().startEdit({ ...odd, name: "Flur " });
+
+    await actions.saveDraft({ name: "Flur", icon: "mdi:stairs" });
+    await flushPromises();
+
+    expect(updateArea).toHaveBeenCalledWith({ areaId: "flur", changes: { icon: "mdi:stairs" } });
+  });
 });

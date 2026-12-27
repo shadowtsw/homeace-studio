@@ -25,7 +25,8 @@ type UsePlaceFormOptions = {
  * The card "Ort" in the properties (0.17): folder and area, saved together with "Speichern"
  * instead of moving at once. Like the identity form, "changed" means what the user picked: a
  * field they did not touch follows HA (a drag in the list, a move elsewhere), and so does one HA
- * changed while it still holds what was saved. What they picked otherwise stays.
+ * changed while it still holds what was saved. What they picked otherwise stays. Folder paths are
+ * compared cleaned on both sides: a category HA keeps as "Haus / Terrasse" is no change by itself.
  */
 export function usePlaceForm({ id, values, onSave }: UsePlaceFormOptions) {
   const folder = ref("");
@@ -46,7 +47,10 @@ export function usePlaceForm({ id, values, onSave }: UsePlaceFormOptions) {
     const now = values.value;
     const was = base.value;
     const typed = cleanFolderPath(folder.value);
-    if (typed === was.folder || (now.folder !== was.folder && typed === sent.folder)) {
+    if (
+      typed === cleanFolderPath(was.folder) ||
+      (now.folder !== was.folder && typed === sent.folder)
+    ) {
       folder.value = now.folder;
     }
     if (
@@ -77,7 +81,8 @@ export function usePlaceForm({ id, values, onSave }: UsePlaceFormOptions) {
   const changes = computed((): PlaceChanges => {
     const result: PlaceChanges = {};
     const typed = cleanFolderPath(folder.value);
-    if (typed !== base.value.folder) result.categoryPath = typed === "" ? null : typed;
+    if (typed !== cleanFolderPath(base.value.folder))
+      result.categoryPath = typed === "" ? null : typed;
     if (areaId.value !== base.value.areaId) result.areaId = areaId.value;
     return result;
   });

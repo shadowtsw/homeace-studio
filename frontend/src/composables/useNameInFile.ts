@@ -8,6 +8,7 @@ import { fetchNameInFile, type NameInFileState } from "@/services/entriesService
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
+import { isSameTrimmed } from "@/utils/text";
 
 export type NameInFile = {
   /** Null until read (also while another entry is read), and for entries without a registry entry. */
@@ -90,7 +91,8 @@ export function useNameInFile(entry: Ref<Entry>, typed: Ref<string>): NameInFile
   function isRenaming(): boolean {
     const read = state.value;
     const name = typed.value.trim();
-    if (!read || read.status === "kept" || !name || name === entry.value.name) return false;
+    if (!read || read.status === "kept" || !name) return false;
+    if (isSameTrimmed(name, entry.value.name)) return false;
     return read.alias !== name;
   }
   const isAlignWanted = (): boolean => state.value?.status === "differs";

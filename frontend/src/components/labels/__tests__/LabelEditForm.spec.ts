@@ -59,4 +59,15 @@ describe("LabelEditForm: „gibt es schon“ hint", () => {
     expect(fields).not.toHaveProperty("name");
     expect(fields).toHaveProperty("color");
   });
+
+  it("a name HA keeps with a blank at its edge is not renamed by a new colour", async () => {
+    const wrapper = mountForm([{ ...evening, name: "Abend " }, other]);
+    await wrapper.setProps({ label: { ...evening, name: "Abend " } });
+
+    await wrapper.find(".label-edit__swatch:not(.label-edit__swatch--none)").trigger("click");
+    await wrapper.find("form").trigger("submit");
+
+    const [fields] = wrapper.emitted("save")?.[0] ?? [];
+    expect(fields).not.toHaveProperty("name");
+  });
 });
