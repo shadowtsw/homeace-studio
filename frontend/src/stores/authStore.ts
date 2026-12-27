@@ -243,8 +243,8 @@ export const useAuthStore = defineStore("auth", () => {
     askedKey = key;
     const check = await checkSession(key);
     const isOtherUser = check.kind === "loggedIn" && check.userId !== userId.value;
-    // The one request this tab sends with another user's login: the devices of a running scene
-    // trial go back to how they were
+    // The one kind of request this tab sends with another user's login: the devices of a running
+    // scene trial go back to how they were
     if (isOtherUser && askedKey === key && !isLeaving.value) await putSceneTrialBack(key);
     // A newer login came in meanwhile
     if (askedKey !== key) return;

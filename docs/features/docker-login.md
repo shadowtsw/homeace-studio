@@ -74,8 +74,8 @@ authWatch ── AUTH_REQUIRED → "Abgemeldet · Neu anmelden" · AUTH_HA_UNREA
 "loggedIn" from another tab, or the storage event of its new key (whichever is first)
    ── GET api/auth/session with the new key: whose is it?
    same user → on with the new key, also in a tab that had noticed no end; the list reads again
-   other user → first a running scene trial goes back (services/sceneTrial.ts): one POST
-     api/scenes/:id/restore with the new key, 3 s at most
+   other user → first a running scene trial goes back (services/sceneTrial.ts): POST
+     api/scenes/:id/restore with the new key, nothing else, 3 s at most
    other user, nothing unsaved → fresh page HOMEACE_URL?login=switched → toast "Angemeldet als Anna."
    other user, something unsaved → state "otherUser": strip in TopStrips, no other request with the new key
    on the login page → reload, which starts with the kept key
@@ -125,7 +125,9 @@ Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the 
   its login is gone: the lamp stayed on. So a logout puts them back in every tab, after the
   confirmation ("Abbrechen" leaves trials running) and without a question of its own, and only then
   ends the login. When another user logged in, the old login is gone already; the tab then sends
-  exactly one request with the new key, `restore` of that scene. That is safe to do in Anna's name:
+  one kind of request with the new key and no other: `restore` of the scene on trial, and of one just left
+  that is still on its way back. When it does not work, the tab keeps the trial and sends the same again
+  before the next logout. That is safe to do in Anna's name:
   it carries no values, the backend only brings back what it kept itself, and it calls HA with
   `HA_TOKEN` for everybody, so nothing in HA is noted under her name. **Never send anything else that
   way.** Nobody waits longer than 3 s (`PUT_BACK_MS`): when HA or a tab does not answer, the login
