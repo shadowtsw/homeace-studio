@@ -5,9 +5,9 @@ import {
   hasUnsavedWorkHere,
   listenToTabs,
   provideUnsavedCheck,
-  readTabMessage,
   stopListeningToTabs,
 } from "@/services/authTabs";
+import { readTabMessage } from "@/services/tabMessages";
 
 const KEY = "k".repeat(43);
 const CHANNEL = "homeace.auth";

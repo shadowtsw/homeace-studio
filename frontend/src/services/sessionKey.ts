@@ -52,6 +52,14 @@ export function readStoredKey(): string | null {
 }
 
 /**
+ * The key of the login this browser has now: another tab may have logged in anew a moment ago while
+ * this page still works with an older key.
+ */
+export function newestKey(): string | null {
+  return readStoredKey() ?? sessionKey;
+}
+
+/**
  * Keeps the key of a new login for every tab of this browser.
  *
  * @returns false when the browser keeps nothing (storage blocked or full): the login then lasts as

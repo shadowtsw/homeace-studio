@@ -1,6 +1,6 @@
 import { ownName } from "@/utils/auth/ownFolder";
 
-import { isSessionKey } from "./sessionKey";
+import { readTabMessage, TAB_MESSAGE, type TabMessage } from "./tabMessages";
 
 /**
  * What the tabs of one browser tell each other about the login in HomeAce's own container
@@ -11,22 +11,6 @@ const AUTH_CHANNEL = "homeace.auth";
 
 /** A tab answers within a few milliseconds; one that sleeps (frozen by the browser) never does. */
 export const UNSAVED_ANSWER_MS = 500;
-const MAX_ID_LENGTH = 64;
-
-const TAB_MESSAGE = {
-  loggedIn: "loggedIn",
-  loggedOut: "loggedOut",
-  askUnsaved: "askUnsaved",
-  hasUnsaved: "hasUnsaved",
-} as const;
-
-type TabMessage =
-  /** `key` only when the browser's storage took none; else it is read there. */
-  | { type: typeof TAB_MESSAGE.loggedIn; key: string | null }
-  | { type: typeof TAB_MESSAGE.loggedOut }
-  /** "Is anything not saved yet?"; only a tab with such work answers, with the question's ID. */
-  | { type: typeof TAB_MESSAGE.askUnsaved; id: string }
-  | { type: typeof TAB_MESSAGE.hasUnsaved; id: string };
 
 export type TabListeners = {
   /** Another tab or the login window logged in; its key when the storage does not hold it. */
@@ -121,18 +105,4 @@ export function askTabsForUnsavedWork(): Promise<boolean> {
 
 function send(message: TabMessage): void {
   channel?.postMessage(message);
-}
-
-/** Builds a fresh message with only the known fields; anything else is none. */
-export function readTabMessage(value: unknown): TabMessage | null {
-  if (typeof value !== "object" || value === null) return null;
-
-  const { type, key, id } = value as Record<string, unknown>;
-  if (type === TAB_MESSAGE.loggedOut) return { type };
-  if (type === TAB_MESSAGE.loggedIn) return { type, key: isSessionKey(key) ? key : null };
-  if (type === TAB_MESSAGE.askUnsaved || type === TAB_MESSAGE.hasUnsaved) {
-    return typeof id === "string" && id.length <= MAX_ID_LENGTH ? { type, id } : null;
-  }
-
-  return null;
 }

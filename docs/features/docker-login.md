@@ -254,13 +254,13 @@ towards HA (outside HA only)
 | Page: session check, code exchange, login start | `frontend/src/services/session.ts` |
 | Page: key half in memory and storage, header | `services/sessionKey.ts`, sent by `services/api.ts` |
 | Page: one-time code off the address | `utils/auth/loginCode.ts`, called by `router/index.ts` |
-| Page: what the tabs tell each other | `services/authTabs.ts` |
+| Page: what the tabs tell each other | `services/authTabs.ts`, the messages and how they are read `services/tabMessages.ts` |
 | Page: what the guard said → top bar | `frontend/src/services/authWatch.ts`, `stores/authStore.ts`, `components/layout/AppTopBar.vue` |
-| Page: login page, reasons, address | `components/layout/LoginPage.vue`, `utils/auth/loginReason.ts`, `utils/auth/pageAddress.ts` |
+| Page: login page, reasons, address | `components/layout/LoginPage.vue`, `utils/auth/loginReason.ts`, `services/startReason.ts`, `utils/auth/pageAddress.ts` |
 | Page: window "Neu anmelden" | `utils/auth/loginWindow.ts`, the button's action `composables/useRelogin.ts` |
 | Page: another user logged in | `takeNewSession` in `stores/authStore.ts`, strip `components/layout/TopStrips.vue`, toast `App.vue` |
 | Page: live stream with the header | `composables/useLiveStream.ts`, `utils/live/sseParser.ts` |
-| Page: who is logged in, log out | `components/settings/SettingsLoginAccount.vue`, `composables/studio/useUnsavedWork.ts`, handed to the other tabs by `useStudioWindowEvents.ts` |
+| Page: who is logged in, log out | `components/settings/SettingsLoginAccount.vue`, the request `services/logout.ts`, `composables/studio/useUnsavedWork.ts`, handed to the other tabs by `useStudioWindowEvents.ts` |
 
 ## Pitfalls
 

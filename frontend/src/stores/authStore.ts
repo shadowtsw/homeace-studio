@@ -1,24 +1,18 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { apiFetch, ApiError } from "@/services/api";
 import { hasUnsavedWorkHere, listenToTabs, tellLoggedIn, tellLoggedOut } from "@/services/authTabs";
 import { watchAuth } from "@/services/authWatch";
-import {
-  checkSession,
-  LOGOUT_PATH,
-  startLogin,
-  startSession,
-  type SessionStart,
-} from "@/services/session";
+import { endLogin } from "@/services/logout";
+import { checkSession, startLogin, startSession, type SessionStart } from "@/services/session";
 import {
   currentSessionKey,
   forgetSessionKey,
   readStoredKey,
   removeStoredKey,
-  SESSION_KEY_HEADER,
   setSessionKey,
 } from "@/services/sessionKey";
+import { reasonWithoutSession } from "@/services/startReason";
 import { takeLoginCode } from "@/utils/auth/loginCode";
 import {
   LOGGED_OUT_CODE,
@@ -127,15 +121,6 @@ export const useAuthStore = defineStore("auth", () => {
     rememberLogin(true);
   }
 
-  /** Why nobody is logged in, when the address does not say. */
-  function reasonWithoutSession({ check, code }: SessionStart): LoginReason | null {
-    if (code === "wrongAddress") return "refused";
-    if (code === "refused") return "stale";
-    if (check.kind === "loggedOut" && check.isKeyMissing) return "notKept";
-
-    return wasLoggedIn() ? "expired" : null;
-  }
-
   function showLoginPage(next: LoginReason | null): void {
     mode.value = "login";
     reason.value = next;
@@ -195,16 +180,8 @@ export const useAuthStore = defineStore("auth", () => {
 
   /** Ends the session here and at HA, then shows the login page on a fresh page, in every tab. */
   async function logout(): Promise<void> {
-    try {
-      // The key this browser holds now: another tab may have logged in anew a moment ago, and that
-      // login is the one that must end
-      const key = readStoredKey() ?? currentSessionKey();
-      const headers = key ? { [SESSION_KEY_HEADER]: key } : undefined;
-      await apiFetch<null>({ path: LOGOUT_PATH, options: { method: "POST", headers } });
-    } catch (error) {
-      // Already gone counts as logged out; anything else keeps the page as it is (toast by caller)
-      if (!(error instanceof ApiError && error.status === 401)) throw error;
-    }
+    // When that fails the page stays as it is (toast by caller)
+    await endLogin();
 
     rememberLogin(false);
     removeStoredKey();
