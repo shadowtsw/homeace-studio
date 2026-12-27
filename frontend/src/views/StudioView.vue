@@ -175,12 +175,10 @@ import { useContextMenuStore } from "@/stores/contextMenuStore";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useEditorStore } from "@/stores/editorStore";
-import { useEntriesStore } from "@/stores/entriesStore";
 import { useLayoutStore } from "@/stores/layoutStore";
 import { useStudioStore } from "@/stores/studioStore";
 
 const { t } = useI18n();
-const entriesStore = useEntriesStore();
 const layout = useLayoutStore();
 const studio = useStudioStore();
 const data = useStudioData();

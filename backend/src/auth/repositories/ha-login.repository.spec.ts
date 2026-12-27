@@ -1,6 +1,6 @@
 import type { AuthConfig } from "../auth-config";
-import { HaLoginUnreachableError } from "./ha-login.repository";
-import { HttpHaLoginRepository } from "./http-ha-login.repository";
+import { HaLoginUnreachableError } from "./login.repository";
+import { HttpHaLoginRepository } from "./ha-login.repository";
 
 const CONFIG: AuthConfig = {
   clientId: "http://nas:8099/",

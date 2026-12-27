@@ -11,10 +11,7 @@ import {
   type LoginProblem,
 } from "./auth.constants";
 import { LoginStates } from "./login-states";
-import {
-  HaLoginUnreachableError,
-  type HaLoginRepository,
-} from "./repositories/ha-login.repository";
+import { HaLoginUnreachableError, type HaLoginRepository } from "./repositories/login.repository";
 import { SessionStore, type AuthSession } from "./session-store";
 
 /** The time, injected so tests never depend on the wall clock. */

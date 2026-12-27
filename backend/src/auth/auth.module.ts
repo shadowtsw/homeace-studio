@@ -12,11 +12,8 @@ import {
   REQUEST_GUARD,
 } from "./auth.constants";
 import { AuthService, type AuthClock } from "./auth.service";
-import {
-  HaLoginUnreachableError,
-  type HaLoginRepository,
-} from "./repositories/ha-login.repository";
-import { HttpHaLoginRepository } from "./repositories/http-ha-login.repository";
+import { HaLoginUnreachableError, type HaLoginRepository } from "./repositories/login.repository";
+import { HttpHaLoginRepository } from "./repositories/ha-login.repository";
 import { REQUEST_GUARD_PROVIDERS } from "./request-guard.providers";
 
 /** Stands in while the login is off; never asked then, since every route answers 404. */

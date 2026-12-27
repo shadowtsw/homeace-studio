@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 
 import { readCookie } from "./auth-cookies";
 import type { AuthService } from "./auth.service";
-import { HaLoginUnreachableError } from "./repositories/ha-login.repository";
+import { HaLoginUnreachableError } from "./repositories/login.repository";
 import { createSessionGuard } from "./session-guard";
 import type { AuthSession } from "./session-store";
 

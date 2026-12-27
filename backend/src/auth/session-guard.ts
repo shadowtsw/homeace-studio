@@ -8,7 +8,7 @@ import { INGRESS_USER_HEADER } from "../preferences/ha-user";
 import { readCookie } from "./auth-cookies";
 import { AUTH_ROUTE, SESSION_COOKIE, SESSION_KEY_HEADER } from "./auth.constants";
 import type { AuthService } from "./auth.service";
-import { HaLoginUnreachableError } from "./repositories/ha-login.repository";
+import { HaLoginUnreachableError } from "./repositories/login.repository";
 
 const API_PATH_START = `/${API_PREFIX}/`;
 const AUTH_PATH_START = `/${API_PREFIX}/${AUTH_ROUTE}/`;

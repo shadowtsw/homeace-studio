@@ -142,7 +142,7 @@ towards HA (outside HA only)
 | Login, recheck, logout | `backend/src/auth/auth.service.ts` |
 | Routes (404 without `HOMEACE_URL`) | `backend/src/auth/auth.controller.ts` |
 | Cookies (read without a parser, set) | `backend/src/auth/auth-cookies.ts` |
-| HA's side: `/auth/token`, `/auth/revoke`, WS `auth/current_user` | `backend/src/auth/repositories/http-ha-login.repository.ts` |
+| HA's side: `/auth/token`, `/auth/revoke`, WS `auth/current_user` | `backend/src/auth/repositories/ha-login.repository.ts`, interface `login.repository.ts` |
 | Guard in front of `/api` | `backend/src/auth/session-guard.ts`, installed in `main.ts` for `requestGuard() === "login"` |
 | Own host name and origin (c, d) | `backend/src/auth/own-address-guard.ts` |
 | CSP and other browser rules (e) | `backend/src/auth/security-headers.ts` |

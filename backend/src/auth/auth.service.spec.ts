@@ -8,7 +8,7 @@ import {
   type HaLoginRepository,
   type HaLoginUser,
   type HaTokens,
-} from "./repositories/ha-login.repository";
+} from "./repositories/login.repository";
 import type { AuthSession } from "./session-store";
 
 const CONFIG: AuthConfig = {
