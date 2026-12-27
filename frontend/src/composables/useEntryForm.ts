@@ -85,10 +85,14 @@ export function useEntryForm({ entry, onSave }: UseEntryFormOptions) {
   function takeOver(): void {
     const now = entryFormValuesOf(entry.value);
     const was = base.value;
-    if (showsHa({ typed: name.value.trim(), was: was.name, now: now.name, sent: sent.name })) {
+    if (
+      showsHa({ typed: name.value.trim(), was: was.name.trim(), now: now.name, sent: sent.name })
+    ) {
       name.value = now.name;
     }
-    if (showsHa({ typed: icon.value.trim(), was: was.icon, now: now.icon, sent: sent.icon })) {
+    if (
+      showsHa({ typed: icon.value.trim(), was: was.icon.trim(), now: now.icon, sent: sent.icon })
+    ) {
       icon.value = now.icon;
     }
     if (showsHa({ typed: areaId.value, was: was.areaId, now: now.areaId, sent: sent.areaId })) {

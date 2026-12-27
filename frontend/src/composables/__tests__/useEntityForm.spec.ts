@@ -110,4 +110,12 @@ describe("useEntityForm", () => {
 
     expect(form.name.value).toBe("Diele");
   });
+
+  it("a name HA keeps with a blank at its edge is no change", async () => {
+    const source = ref(properties({ name: "Hall ", displayName: "Hall " }));
+    const form = useEntityForm({ properties: source, onSave: () => Promise.resolve(null) });
+    await nextTick();
+
+    expect(form.isEdited.value).toBe(false);
+  });
 });

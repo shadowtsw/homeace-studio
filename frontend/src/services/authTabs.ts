@@ -111,8 +111,10 @@ export function hasUnsavedWorkHere(): boolean {
 /**
  * Asks the other tabs for unsaved work: whose it is, one per tab that has some. Every tab gets
  * {@link TAB_ANSWER_MS} to answer, so nobody's work is left out.
+ *
+ * @param onOwner - Hears each answer at once, for a page that may close before all have spoken.
  */
-export function askTabsForUnsavedWork(): Promise<SessionUser[]> {
+export function askTabsForUnsavedWork(onOwner?: () => void): Promise<SessionUser[]> {
   if (!channel) return Promise.resolve([]);
 
   return new Promise((resolve) => {
@@ -120,7 +122,9 @@ export function askTabsForUnsavedWork(): Promise<SessionUser[]> {
     const id = ask({
       type: TAB_MESSAGE.askUnsaved,
       onAnswer: (answer) => {
-        if (answer.type === TAB_MESSAGE.hasUnsaved) owners.push(answer.user);
+        if (answer.type !== TAB_MESSAGE.hasUnsaved) return;
+        owners.push(answer.user);
+        onOwner?.();
       },
     });
     setTimeout(() => {

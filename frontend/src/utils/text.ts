@@ -36,3 +36,11 @@ export function mdiIconClass(icon: string | null): string | null {
 
   return `mdi-${icon.slice(MDI_PREFIX.length)}`;
 }
+
+/**
+ * Whether two texts are the same but for blanks around them. Forms send names without such blanks,
+ * but HA may keep them ("Flur "): only comparing both sides trimmed tells a change from none.
+ */
+export function isSameTrimmed(first: string, second: string): boolean {
+  return first.trim() === second.trim();
+}

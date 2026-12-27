@@ -109,7 +109,12 @@ describe("useEntryForm: what the form takes over after saving", () => {
       labels: [{ labelId: "a", name: "A" }] as Entry["labels"],
     });
     form.labelIds.value = ["a", "mine"];
-    await update({ labels: [{ labelId: "a", name: "A" }, { labelId: "theirs", name: "T" }] as Entry["labels"] });
+    await update({
+      labels: [
+        { labelId: "a", name: "A" },
+        { labelId: "theirs", name: "T" },
+      ] as Entry["labels"],
+    });
 
     expect(form.labelIds.value).toEqual(["a", "theirs", "mine"]);
     form.save();
@@ -186,5 +191,18 @@ describe("useEntryForm: what the form takes over after saving", () => {
     expect(form.icon.value).toBe("mdi:lamp");
     form.save();
     expect(sent[sent.length - 1]).toEqual({ icon: "mdi:lamp" });
+  });
+
+  it("a name HA keeps with a blank at its edge is no change and is never sent on the side", async () => {
+    const { form, sent, update } = await formOn({ ...LAMP, name: "Lamp ", icon: "mdi:lamp " });
+
+    expect(form.isDirty.value).toBe(false);
+    form.areaId.value = "kitchen";
+    form.save();
+    expect(sent).toEqual([{ areaId: "kitchen" }]);
+
+    form.reset();
+    await update({ name: "Desk lamp", icon: "mdi:desk-lamp" }); // untouched: follows HA
+    expect([form.name.value, form.icon.value]).toEqual(["Desk lamp", "mdi:desk-lamp"]);
   });
 });

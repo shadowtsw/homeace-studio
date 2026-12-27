@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createI18n } from "vue-i18n";
 
+import DialogFrame from "@/components/common/DialogFrame.vue";
 import de from "@/locales/de";
 import { ApiError } from "@/services/api";
 import * as authTabs from "@/services/authTabs";
@@ -131,6 +132,65 @@ describe("Settings → Über: logging out in HomeAce's own container", () => {
 
     await tab.get("form").trigger("submit");
     expect(logout).toHaveBeenCalled();
+  });
+
+  it.each([
+    { case: "nothing is unsaved", hasWorkHere: false, hasWorkElsewhere: false, isDecided: true },
+    { case: "this tab has work", hasWorkHere: true, hasWorkElsewhere: false, isDecided: false },
+    { case: "another tab has work", hasWorkHere: false, hasWorkElsewhere: true, isDecided: false },
+  ])("closing the tab while the others are asked, $case: logs out $isDecided", async (work) => {
+    const auth = inContainer();
+    const stop = vi.fn<() => void>();
+    const whenClosed = vi.spyOn(auth, "logoutWhenClosed").mockReturnValue(stop);
+    const logout = vi.spyOn(auth, "logout").mockResolvedValue();
+    let answer!: (owners: (typeof TIM)[]) => void;
+    vi.mocked(authTabs.askTabsForUnsavedWork).mockImplementation((onOwner) => {
+      if (work.hasWorkElsewhere) onOwner?.();
+      return new Promise((resolve) => (answer = resolve));
+    });
+    if (work.hasWorkHere) useDraftsStore().helpers = { "input_number.level": {} as never };
+    const tab = mountTab();
+
+    await tab.get("[data-login-account] button").trigger("click");
+    expect(whenClosed.mock.calls[0]?.[0]()).toBe(work.isDecided);
+    expect(stop).not.toHaveBeenCalled();
+
+    // From here on the question decides, or the logout itself watches the page
+    answer(work.hasWorkElsewhere ? [TIM] : []);
+    await flushPromises();
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(logout).toHaveBeenCalledTimes(work.isDecided ? 1 : 0);
+  });
+
+  it("Escape does not close the question any more once logging out runs", async () => {
+    const auth = inContainer();
+    let fail!: (reason: Error) => void;
+    vi.spyOn(auth, "logout").mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    useDraftsStore().helpers = { "input_number.level": {} as never };
+    const tab = mountTab();
+    // A click beside the dialog closes through the same event as Escape
+    const close = async (): Promise<void> => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
+      await flushPromises();
+    };
+    const isOpen = (): boolean => tab.findComponent(DialogFrame).exists();
+
+    await tab.get("[data-login-account] button").trigger("click");
+    await flushPromises();
+    await close();
+    expect(isOpen()).toBe(false);
+
+    await tab.get("[data-login-account] button").trigger("click");
+    await flushPromises();
+    await tab.get("form").trigger("submit");
+    await close();
+    expect(isOpen()).toBe(true);
+
+    // It did not work: the question goes and the toast says why, as before
+    fail(new ApiError("NETWORK_ERROR", 0));
+    await flushPromises();
+    expect(isOpen()).toBe(false);
+    expect(useToastStore().toasts).toHaveLength(1);
   });
 
   it("says so when logging out did not work and stays", async () => {

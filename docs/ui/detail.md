@@ -65,7 +65,9 @@ scene's states, which stay at 980 px (`entry-detail__body--work`):
    the user changed since the form was filled (`EntryChanges`, `utils/entries/entryForm.ts`) →
    `PATCH /api/entries/:id`; ticked and unticked labels are applied to the labels the entry has now.
    Comparing with the entry as it is now instead would undo, on saving, a change made elsewhere while
-   the form was open (a label set in HA, the entry dragged onto an area). The icon is an `IconField` (preview, text,
+   the form was open (a label set in HA, the entry dragged onto an area). Blanks around a name or icon count on
+   neither side (`isSameTrimmed`, `utils/text.ts`): "Flur " from HA is no change and stays as it is when another
+   field is saved. The icon is an `IconField` (preview, text,
    "Auswählen …" for the icon search, see [icons](../features/icons.md)). Labels show as chips of the given ones plus
    "+ Label", which opens the `LabelPicker` (search, tick, create, edit, delete). Ticking changes the
    draft; changes to a label itself act at once, see [labels](../features/labels.md). The area stays in
@@ -75,7 +77,8 @@ scene's states, which stay at 980 px (`entry-detail__body--work`):
 3. `EntryPlaceForm`, the card "Ort" (0.17): folder (`PlaceFolderField`: `FolderPathField` with suggestions
    from every scope and the tree, "Aus dem Ordner nehmen" empties it) and area (with "+ Neuer Bereich …"),
    "Zurücksetzen"/"Speichern" like "Identität" (`composables/usePlaceForm.ts`: only what the user changed;
-   an untouched field follows HA, e.g. a drag in the list; "+ Neuer Bereich …" for both cards). Saving moves the entry (`move`, the same action
+   an untouched field follows HA, e.g. a drag in the list; folder paths are compared cleaned on both sides, so a
+   category HA keeps as "Haus / Terrasse" is no change; "+ Neuer Bereich …" for both cards). Saving moves the entry (`move`, the same action
    as a drag) and sends the area (`PATCH /api/entries/:id`); dragging in the list and "Verschieben" from the
    context menu still move at once.
 4. `EntryVisibilityForm`: enabled, hidden, aliases. Saved right away. Disabling asks first

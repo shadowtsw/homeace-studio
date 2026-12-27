@@ -78,6 +78,7 @@ function sayFromOtherTab(message: unknown): void {
 function haveSceneTrial(): () => void {
   return provideSceneTrial({
     isRunning: () => true,
+    sceneId: () => "scene.abend",
     putBack: (key) => restoreScene({ entityId: "scene.abend", key }),
   });
 }
@@ -100,6 +101,7 @@ afterEach(() => {
   stopListeningToTabs();
   forgetSessionKey();
   watchAuth(null);
+  document.documentElement.style.visibility = "";
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
@@ -712,6 +714,126 @@ describe("authStore.logout", () => {
     expect(auth.isLeaving).toBe(false);
     expect(currentSessionKey()).toBe(KEY);
     expect(readStoredKey()).toBe(KEY);
+  });
+});
+
+describe("authStore.logout when the page closes before it is through (Session 271 G1)", () => {
+  const isHidden = (): boolean => document.documentElement.style.visibility === "hidden";
+  const closePage = (): boolean => window.dispatchEvent(new Event("pagehide"));
+  /** The browser kept the closed page in its memory and shows it again ("back"). */
+  const comeBack = (): boolean =>
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+  // A closed page waits for that; the tests share one window
+  afterEach(() => void comeBack());
+  const neverAnswers = (): ReturnType<typeof stubFetch> => {
+    const fetch = stubFetch();
+    fetch.mockReturnValue(new Promise(() => undefined));
+    return fetch;
+  };
+
+  it("logs out with a last request, forgets the key and tells the other tabs", async () => {
+    const auth = await working();
+    const fetch = neverAnswers();
+
+    const heard = await heardByOtherTabs(() => {
+      void auth.logout();
+      return Promise.resolve(closePage());
+    });
+
+    expect(fetch).toHaveBeenCalledExactlyOnceWith("api/auth/logout", {
+      method: "POST",
+      keepalive: true,
+      headers: { "x-homeace-session": KEY },
+    });
+    expect([currentSessionKey(), readStoredKey()]).toEqual([null, null]);
+    expect(localStorage.getItem(WAS_LOGGED_IN)).toBeNull();
+    expect(heard).toContainEqual({ type: "loggedOut" });
+    // Closing asks nothing about unsaved work any more
+    expect(auth.isLeaving).toBe(true);
+  });
+
+  it("shows nothing any more when the browser brings the page back, only the login page", async () => {
+    const auth = await working();
+    neverAnswers();
+    void auth.logout();
+
+    closePage();
+    expect(isHidden()).toBe(true);
+    expect(pageAddress.replacePage).not.toHaveBeenCalled();
+
+    comeBack();
+    expect(pageAddress.replacePage).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("?login=logged-out"),
+    );
+  });
+
+  it("puts a scene trial back before that, while the login still counts", async () => {
+    const auth = await working();
+    const endTrial = haveSceneTrial();
+    const fetch = neverAnswers();
+    void auth.logout();
+
+    closePage();
+    endTrial();
+
+    const last = fetch.mock.calls.filter(([, init]) => init?.keepalive);
+    expect(last.map(([url]) => url)).toEqual(["api/scenes/scene.abend/restore", "api/auth/logout"]);
+    for (const [, init] of last) expect(init?.headers).toMatchObject({ "x-homeace-session": KEY });
+  });
+
+  it("a logout that did not work leaves the page as it is, closing it later too", async () => {
+    const auth = await working();
+    const fetch = stubFetch(answer(503, "HA_UNREACHABLE"));
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const failed = auth.logout().catch((error: Error) => error.message);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await failed).toContain("HA_UNREACHABLE");
+    vi.useRealTimers();
+
+    closePage();
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(isHidden()).toBe(false);
+    expect([currentSessionKey(), readStoredKey()]).toEqual([KEY, KEY]);
+    expect(auth.isLeaving).toBe(false);
+  });
+
+  it("the late end of the logout does nothing more: another login may live by then", async () => {
+    const auth = await working();
+    const fetch = stubFetch();
+    let refuse!: (reason: Error) => void;
+    fetch.mockReturnValue(new Promise((_, reject) => (refuse = reject)));
+    const done = auth.logout();
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+
+    closePage();
+    storeKey(NEW_KEY);
+    refuse(new TypeError("cancelled"));
+    await done;
+
+    expect(readStoredKey()).toBe(NEW_KEY);
+    expect(pageAddress.replacePage).not.toHaveBeenCalled();
+  });
+
+  it("before the logout has begun, closing logs out only when that is decided", async () => {
+    const auth = await working();
+    const fetch = neverAnswers();
+    let isDecided = false;
+    const stop = auth.logoutWhenClosed(() => isDecided);
+
+    closePage();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(readStoredKey()).toBe(KEY);
+
+    isDecided = true;
+    stop();
+    closePage();
+    expect(fetch).not.toHaveBeenCalled();
+
+    auth.logoutWhenClosed(() => isDecided);
+    closePage();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(readStoredKey()).toBeNull();
   });
 });
 

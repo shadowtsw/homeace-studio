@@ -58,4 +58,13 @@ describe("isFormEdited", () => {
   it("sees a removed area", () => {
     expect(isFormEdited({ form: { ...base, areaId: null }, base })).toBe(true);
   });
+
+  it("sees no change in a name or icon HA keeps with blanks at the edge", () => {
+    const old = { ...base, name: "Flurlicht ", icon: " mdi:lamp" };
+
+    expect(isFormEdited({ form: old, base: old })).toBe(false);
+    expect(isFormEdited({ form: { ...old, name: "Flurlicht" }, base: old })).toBe(false);
+    expect(isFormEdited({ form: { ...old, name: "Flur licht" }, base: old })).toBe(true);
+    expect(entryFormChanges({ form: old, base: old, currentLabelIds: ["licht"] })).toEqual({});
+  });
 });

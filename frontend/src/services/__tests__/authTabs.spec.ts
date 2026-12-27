@@ -8,6 +8,7 @@ import {
   listenToTabs,
   provideUnsavedCheck,
   stopListeningToTabs,
+  TAB_ANSWER_MS,
 } from "@/services/authTabs";
 import { provideSceneTrial, PUT_BACK_MS } from "@/services/sceneTrial";
 import { forgetSessionKey, setSessionKey } from "@/services/sessionKey";
@@ -33,6 +34,9 @@ function openOtherTab(answer: (message: { id: string; type: string }) => unknown
 }
 
 const open: BroadcastChannel[] = [];
+
+/** For faked timers: lets no faked time pass while it waits. */
+const until = (check: () => void) => vi.waitFor(check, { interval: 0 });
 
 function listen(onLoggedOut: () => void = () => undefined): void {
   listenToTabs({ onLoggedIn: () => undefined, onLoggedOut, user: () => TIM });
@@ -90,7 +94,11 @@ describe("readTabMessage", () => {
 });
 
 describe("askTabsForUnsavedWork", () => {
+  afterEach(() => vi.useRealTimers());
+
   it("collects whose work it is from every tab that has some", async () => {
+    // The half second passes only once both have answered, however busy the computer is
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     listen();
     for (const user of [ANNA, TIM]) {
       const other = openOtherTab(({ id, type }) =>
@@ -100,8 +108,12 @@ describe("askTabsForUnsavedWork", () => {
       open.push(other.channel);
     }
 
-    const owners = await askTabsForUnsavedWork();
+    const onOwner = vi.fn<() => void>();
+    const answers = askTabsForUnsavedWork(onOwner);
+    await until(() => expect(onOwner).toHaveBeenCalledTimes(2));
+    await vi.advanceTimersByTimeAsync(TAB_ANSWER_MS);
 
+    const owners = await answers;
     expect(owners).toHaveLength(2);
     expect(owners).toEqual(expect.arrayContaining([ANNA, TIM]));
   });
@@ -159,9 +171,6 @@ describe("askTabsToPutBack", () => {
     return { done, sayDone: () => other.channel.postMessage({ type: "putBackDone", id }) };
   }
 
-  /** Lets no faked time pass while it waits. */
-  const until = (check: () => void) => vi.waitFor(check, { interval: 0 });
-
   afterEach(() => vi.useRealTimers());
 
   it("waits until the tab that puts back is done", async () => {
@@ -192,7 +201,11 @@ describe("askTabsToPutBack", () => {
     setSessionKey(KEY);
     const putBack = vi.fn<(key: string | null) => Promise<void>>(() => Promise.resolve());
     let isRunning = false;
-    const takeBack = provideSceneTrial({ isRunning: () => isRunning, putBack });
+    const takeBack = provideSceneTrial({
+      isRunning: () => isRunning,
+      sceneId: () => "scene.abend",
+      putBack,
+    });
     const noMoreWork = provideUnsavedCheck(() => true);
     const other = openOtherTab();
     open.push(other.channel);

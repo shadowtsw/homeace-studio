@@ -14,7 +14,7 @@
     :text="unsaved[0]"
     :confirm-label="t('login.logoutConfirm')"
     :is-busy="isBusy"
-    @cancel="unsaved = null"
+    @cancel="cancel"
     @confirm="logout"
   >
     <p v-if="unsaved[1]" class="settings-login-account__more">{{ unsaved[1] }}</p>
@@ -52,8 +52,13 @@ const unsaved = ref<[string, string?] | null>(null);
 
 async function askLogout(): Promise<void> {
   isBusy.value = true;
-  const owners = await askTabsForUnsavedWork();
+  // Closing the tab right after the click logs out too, unless there is work to ask about first
+  let isWorkElsewhere = false;
+  const stop = auth.logoutWhenClosed(() => !hasUnsavedWork.value && !isWorkElsewhere);
+  const owners = await askTabsForUnsavedWork(() => (isWorkElsewhere = true));
+  stop();
   isBusy.value = false;
+  if (auth.isLeaving) return;
 
   const here = hasUnsavedWork.value ? t("login.logoutText") : null;
   const elsewhere = owners.length > 0 ? otherTabsText(owners) : null;
@@ -74,6 +79,11 @@ function otherTabsText(owners: SessionUser[]): string {
   return t("login.logoutOtherUserText", {
     name: new Intl.ListFormat(locale.value, { type: "conjunction" }).format(names),
   });
+}
+
+/** Escape and a click beside come here too: once logging out runs, they must not look like a way back. */
+function cancel(): void {
+  if (!isBusy.value) unsaved.value = null;
 }
 
 /** Ends the login here and in HA; every tab then shows "Du bist abgemeldet." */
