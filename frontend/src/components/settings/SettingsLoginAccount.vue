@@ -52,8 +52,13 @@ const unsaved = ref<[string, string?] | null>(null);
 
 async function askLogout(): Promise<void> {
   isBusy.value = true;
-  const owners = await askTabsForUnsavedWork();
+  // Closing the tab right after the click logs out too, unless there is work to ask about first
+  let isWorkElsewhere = false;
+  const stop = auth.logoutWhenClosed(() => !hasUnsavedWork.value && !isWorkElsewhere);
+  const owners = await askTabsForUnsavedWork(() => (isWorkElsewhere = true));
+  stop();
   isBusy.value = false;
+  if (auth.isLeaving) return;
 
   const here = hasUnsavedWork.value ? t("login.logoutText") : null;
   const elsewhere = owners.length > 0 ? otherTabsText(owners) : null;

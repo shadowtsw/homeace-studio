@@ -87,6 +87,8 @@ Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the 
      "puttingBack", restores, "putBackDone"; this tab restores its own; 3 s at most in all
    → POST api/auth/logout → key out of memory and storage, "loggedOut" to the other tabs
    → every tab: fresh page HOMEACE_URL?login=logged-out
+   The page closes in between (services/logoutOnLeave.ts, "pagehide"): the scene's restore, then
+     POST api/auth/logout, both `keepalive`, key gone, "loggedOut"; the page is hidden
 ```
 
 - **The key lands in the browser's storage** (`homeace.sessionKey`, `services/sessionKey.ts`; owner
@@ -136,6 +138,15 @@ Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the 
   user's (that tab shows the strip "Jetzt ist Anna angemeldet"), the question names them: "… Änderungen
   von Tim …" (owner 27.12.2026; a tab says whose page it is, and the name is only ever shown as text). A session already gone counts as
   logged out; any other failure keeps the pages and says so.
+- **Closing the tab right after "Abmelden" logs out too** (Session 271 G1). Logging out takes at least a
+  second (the other tabs are asked, a scene trial goes back); a page closed in that time sent nothing and
+  the browser stayed logged in. Now it says so with one last `keepalive` request, after the scene's own.
+  It counts from the click on, but never against unsaved work: while the question stands open, or once this
+  or another tab has named such work, closing the tab changes nothing and the login lives. Nobody hears
+  whether the last request worked; the key is gone from this browser all the same. If the browser brings the
+  page back from its memory ("Zurück"), it is blank and loads the login page. A trial in **another** tab
+  does not go back when the tab closes within the first moments: that tab was not asked yet and has no
+  login any more.
 - **What counts as unsaved work** (`useUnsavedWork`): entries with the yellow dot, blueprint work, a
   changed theme draft, and an edited card under "Eigenschaften". Not a dialog with something typed in
   it ("Neue Automation", an import), nor a scene trial.
@@ -291,7 +302,7 @@ towards HA (outside HA only)
 | Page: window "Neu anmelden" | `services/relogin.ts`, `utils/auth/loginWindow.ts`, the button's action `composables/useRelogin.ts` |
 | Page: another user logged in | `takeNewSession` in `stores/authStore.ts`, strip `components/layout/TopStrips.vue`, toast `App.vue` |
 | Page: live stream with the header | `composables/useLiveStream.ts`, `utils/live/sseParser.ts` |
-| Page: who is logged in, log out | `components/settings/SettingsLoginAccount.vue`, the way out `services/logout.ts`, `composables/studio/useUnsavedWork.ts`, handed to the other tabs by `useStudioWindowEvents.ts` |
+| Page: who is logged in, log out | `components/settings/SettingsLoginAccount.vue`, the way out `services/logout.ts` (the page closes meanwhile: `services/logoutOnLeave.ts`), `composables/studio/useUnsavedWork.ts`, handed to the other tabs by `useStudioWindowEvents.ts` |
 
 ## Pitfalls
 

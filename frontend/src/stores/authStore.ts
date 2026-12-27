@@ -4,6 +4,7 @@ import { computed, ref } from "vue";
 import { hasUnsavedWorkHere, listenToTabs, tellLoggedIn } from "@/services/authTabs";
 import { watchAuth } from "@/services/authWatch";
 import { endLogin, forgetLogin } from "@/services/logout";
+import { logOutOnLeave } from "@/services/logoutOnLeave";
 import { loginInNewWindow } from "@/services/relogin";
 import { putSceneTrialBack } from "@/services/sceneTrial";
 import { checkSession, startLogin, startSession, type SessionStart } from "@/services/session";
@@ -171,10 +172,35 @@ export const useAuthStore = defineStore("auth", () => {
 
   /** Ends the session here and at HA, then shows the login page on a fresh page, in every tab. */
   async function logout(): Promise<void> {
-    // When that fails the page stays as it is (toast by caller)
-    await endLogin();
+    const stop = logoutWhenClosed(() => true);
+    try {
+      await endLogin();
+    } catch (error) {
+      // The page stays as it is (toast by caller)
+      if (!isLeaving.value) throw error;
+    } finally {
+      stop();
+    }
+    // The page closed meanwhile and logged out that way, or another tab did
+    if (isLeaving.value) return;
     forgetLogin();
     showFreshPage(LOGGED_OUT_CODE);
+  }
+
+  /**
+   * From the click on "Abmelden" on: closing the page logs out too, once `isDecided`.
+   *
+   * @returns Ends it.
+   */
+  function logoutWhenClosed(isDecided: () => boolean): () => void {
+    return logOutOnLeave({
+      isDecided: () => !isLeaving.value && isDecided(),
+      onLeft: () => {
+        forgetSessionKey();
+        isLeaving.value = true;
+      },
+      onBack: () => showFreshPage(LOGGED_OUT_CODE),
+    });
   }
 
   /** A fresh page forgets everything of this user in memory (a shared computer). */
@@ -260,6 +286,7 @@ export const useAuthStore = defineStore("auth", () => {
     login,
     relogin,
     logout,
+    logoutWhenClosed,
     goOnAsOtherUser,
     closeLoginWindow,
   };

@@ -134,6 +134,34 @@ describe("Settings → Über: logging out in HomeAce's own container", () => {
     expect(logout).toHaveBeenCalled();
   });
 
+  it.each([
+    { case: "nothing is unsaved", hasWorkHere: false, hasWorkElsewhere: false, isDecided: true },
+    { case: "this tab has work", hasWorkHere: true, hasWorkElsewhere: false, isDecided: false },
+    { case: "another tab has work", hasWorkHere: false, hasWorkElsewhere: true, isDecided: false },
+  ])("closing the tab while the others are asked, $case: logs out $isDecided", async (work) => {
+    const auth = inContainer();
+    const stop = vi.fn<() => void>();
+    const whenClosed = vi.spyOn(auth, "logoutWhenClosed").mockReturnValue(stop);
+    const logout = vi.spyOn(auth, "logout").mockResolvedValue();
+    let answer!: (owners: (typeof TIM)[]) => void;
+    vi.mocked(authTabs.askTabsForUnsavedWork).mockImplementation((onOwner) => {
+      if (work.hasWorkElsewhere) onOwner?.();
+      return new Promise((resolve) => (answer = resolve));
+    });
+    if (work.hasWorkHere) useDraftsStore().helpers = { "input_number.level": {} as never };
+    const tab = mountTab();
+
+    await tab.get("[data-login-account] button").trigger("click");
+    expect(whenClosed.mock.calls[0]?.[0]()).toBe(work.isDecided);
+    expect(stop).not.toHaveBeenCalled();
+
+    // From here on the question decides, or the logout itself watches the page
+    answer(work.hasWorkElsewhere ? [TIM] : []);
+    await flushPromises();
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(logout).toHaveBeenCalledTimes(work.isDecided ? 1 : 0);
+  });
+
   it("Escape does not close the question any more once logging out runs", async () => {
     const auth = inContainer();
     let fail!: (reason: Error) => void;
