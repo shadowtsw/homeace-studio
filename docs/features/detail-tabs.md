@@ -93,7 +93,8 @@ and when is in [detail → When the open entry is gone](../ui/detail.md#when-the
 - While the tabs rest the detail is empty as before there were tabs; the waiting tabs lose the entry too.
 - **A new entity ID** (`move`, called by `useRenameId` and `useFailedRenames` next to `useEntryDrafts.move`): the
   tab goes on with it in its place, with its view, its place scrolled to and its way back. `move` does not select
-  the new ID: whoever renames does. Call `move` first, else the new ID opens as a fresh entry. The store keeps
+  the new ID: whoever renames does. Call `move` first, else the new ID opens as a fresh entry. Until the list is read again, its old
+  row can still be clicked and opens a tab for the old ID: `useRenameId` closes that one at the end. The store keeps
   the old ID → new ID (`movedIds`), because the detail notes its place under the old one after the change.
 - A list that could not be loaded closes nothing: only an answer without the entry does.
 

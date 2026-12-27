@@ -124,6 +124,8 @@ export function useRenameId() {
     // A plain entity is only in the entity list (its row, its details)
     void lookups.loadEntities(true);
     if (studio.selectedEntityId === entityId) studio.selectEntry(result.entityId);
+    // Its old row was still in the list while that was read again: a click there opened a tab for it
+    detailTabs.dropGone([entityId]);
 
     // The new ID, and who still names the old one and why, by name
     for (const toast of renameToasts(result)) toasts.show(toast);
