@@ -56,9 +56,12 @@ export const useEditorStore = defineStore("editor", () => {
    * Opens a flow. Only the flow opened last counts: an answer for one the user has left changes
    * nothing. An answer asked before a save of this flow is old; if nothing newer of this flow is
    * shown yet (the user saved it, went to another entry and came back meanwhile), it asks again.
+   * The flow the user left goes at once: until the next one is here, its unsaved edits belong to
+   * nothing on the page, and "Verwerfen" or saving there would act on the wrong entry.
    */
   async function loadFlow(entityId: string): Promise<void> {
     wantedId = entityId;
+    if (flow.value?.entityId !== entityId) flow.value = null;
     isFlowLoading.value = true;
     hasFlowError.value = false;
     flowError.value = null;
