@@ -84,7 +84,10 @@ entities too: everything the details can open.
 
 - **Open already** means a jump to its tab from every place, with five open too.
 - **Refused** with five open (the words of "+") and with fewer free tabs than new entries ("Nur noch 2 Tabs frei").
-- Replacing asks nothing: unsaved edits stay with their entry, as with a click in the list.
+- Replacing asks nothing: unsaved edits stay with their entry. Text typed under "Eigenschaften" and not saved is
+  no draft and goes away, both as with a click in the list.
+- **Gone since the drag began** (deleted in HA meanwhile): only what is left counts (`useKnownEntries.knownOf`); with
+  nothing left the place refuses ("Diesen Eintrag gibt es in Home Assistant nicht mehr.").
 - A window that shows something is no place for the tabs; what lies in it (flow, scene, group) keeps its own.
 - Devices, areas, blueprints and blocks are refused with their usual words (`refusalKeyOf`), folders and tiles of an
   own blueprint are no business of the row.
