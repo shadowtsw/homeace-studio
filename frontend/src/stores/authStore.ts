@@ -1,23 +1,16 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import {
-  askTabsToPutBack,
-  hasUnsavedWorkHere,
-  listenToTabs,
-  tellLoggedIn,
-  tellLoggedOut,
-} from "@/services/authTabs";
+import { hasUnsavedWorkHere, listenToTabs, tellLoggedIn } from "@/services/authTabs";
 import { watchAuth } from "@/services/authWatch";
-import { endLogin } from "@/services/logout";
+import { endLogin, forgetLogin } from "@/services/logout";
+import { loginInNewWindow } from "@/services/relogin";
 import { putSceneTrialBack } from "@/services/sceneTrial";
 import { checkSession, startLogin, startSession, type SessionStart } from "@/services/session";
 import {
   currentSessionKey,
   forgetSessionKey,
-  newestKey,
   readStoredKey,
-  removeStoredKey,
   setSessionKey,
 } from "@/services/sessionKey";
 import { reasonWithoutSession } from "@/services/startReason";
@@ -25,11 +18,10 @@ import { takeLoginCode } from "@/utils/auth/loginCode";
 import {
   LOGGED_OUT_CODE,
   readLoginReason,
-  REFUSED_CODE,
   SWITCHED_CODE,
   type LoginReason,
 } from "@/utils/auth/loginReason";
-import { isOpenedForLogin, openLoginWindow } from "@/utils/auth/loginWindow";
+import { isOpenedForLogin } from "@/utils/auth/loginWindow";
 import {
   addressWithCode,
   closeThisWindow,
@@ -172,40 +164,24 @@ export const useAuthStore = defineStore("auth", () => {
     return true;
   }
 
-  /**
-   * "Neu anmelden" while working: HA's page in a new window, so the work here stays; that window
-   * tells this one through the channel and closes itself.
-   */
+  /** "Neu anmelden" while working, in a window of its own. */
   function relogin(): void {
-    const opened = openLoginWindow();
-    isWindowBlocked.value = opened === null;
-    if (!opened) return;
-    // A refused start: HomeAce's login page in that window says why, with "Fenster schließen"
-    void startLogin().then((start) =>
-      opened.location.assign(start.kind === "go" ? start.url : addressWithCode(REFUSED_CODE)),
-    );
+    isWindowBlocked.value = !loginInNewWindow();
   }
 
-  /**
-   * Ends the session here and at HA, then shows the login page on a fresh page, in every tab. What a
-   * scene trial switched goes back before, in every tab: afterwards none of them may any more.
-   */
+  /** Ends the session here and at HA, then shows the login page on a fresh page, in every tab. */
   async function logout(): Promise<void> {
-    await Promise.all([putSceneTrialBack(newestKey()), askTabsToPutBack()]);
     // When that fails the page stays as it is (toast by caller)
     await endLogin();
-
-    rememberLogin(false);
-    removeStoredKey();
-    tellLoggedOut();
-    showLoggedOut();
+    forgetLogin();
+    showFreshPage(LOGGED_OUT_CODE);
   }
 
   /** A fresh page forgets everything of this user in memory (a shared computer). */
-  function showLoggedOut(): void {
+  function showFreshPage(code: string): void {
     forgetSessionKey();
     isLeaving.value = true;
-    replacePage(addressWithCode(LOGGED_OUT_CODE));
+    replacePage(addressWithCode(code));
   }
 
   /** The login window closes itself after the login; this button is for when it did not work. */
@@ -223,7 +199,7 @@ export const useAuthStore = defineStore("auth", () => {
       },
       // Asked about the unsaved work of every tab already (SettingsLoginAccount)
       onLoggedOut: () => {
-        if (mode.value === "session" && !isLeaving.value) showLoggedOut();
+        if (mode.value === "session" && !isLeaving.value) showFreshPage(LOGGED_OUT_CODE);
       },
       user: () => ({ userId: userId.value, userName: userName.value }),
     });
@@ -263,9 +239,7 @@ export const useAuthStore = defineStore("auth", () => {
 
   /** A fresh page as the user who is logged in now; what stood here is gone. */
   function goOnAsOtherUser(): void {
-    forgetSessionKey();
-    isLeaving.value = true;
-    replacePage(addressWithCode(SWITCHED_CODE));
+    showFreshPage(SWITCHED_CODE);
   }
 
   return {
