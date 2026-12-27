@@ -145,7 +145,11 @@ export function readStartTarget(body: unknown): string | null {
 
 /** Who is logged in, as a fresh object; anything unexpected counts as nobody. */
 export function readSessionUser(body: unknown): SessionUser | null {
-  const { userId, userName } = dataOf(body) ?? {};
+  return readUser(dataOf(body) ?? {});
+}
+
+/** A user as a fresh object with only the known fields, or null (an answer, another tab). */
+export function readUser({ userId, userName }: Record<string, unknown>): SessionUser | null {
   if (typeof userId !== "string" || userId.length === 0 || userId.length > MAX_NAME_LENGTH) {
     return null;
   }

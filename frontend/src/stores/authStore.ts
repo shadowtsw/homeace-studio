@@ -225,6 +225,7 @@ export const useAuthStore = defineStore("auth", () => {
       onLoggedOut: () => {
         if (mode.value === "session" && !isLeaving.value) showLoggedOut();
       },
+      user: () => ({ userId: userId.value, userName: userName.value }),
     });
   }
 

@@ -89,6 +89,8 @@ const fr: MessageSchema = {
     logoutText: "HomeAce vous déconnecte. Ce que vous n'avez pas encore enregistré sera perdu.",
     logoutOtherTabText:
       "HomeAce vous déconnecte dans tous les onglets. Un autre onglet contient des modifications pas encore enregistrées, elles seront perdues.",
+    logoutOtherUserText:
+      "HomeAce vous déconnecte dans tous les onglets. Un autre onglet contient des modifications de {name} pas encore enregistrées, elles seront perdues.",
     logoutConfirm: "Se déconnecter quand même",
     logoutFailed: "La déconnexion n'a pas fonctionné. Veuillez réessayer.",
   },

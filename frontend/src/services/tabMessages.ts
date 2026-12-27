@@ -1,3 +1,6 @@
+import { isRecord } from "@/utils/record";
+
+import { readUser, type SessionUser } from "./session";
 import { isSessionKey } from "./sessionKey";
 
 /**
@@ -20,7 +23,8 @@ export type TabMessage =
   | { type: typeof TAB_MESSAGE.loggedOut }
   /** "Is anything not saved yet?"; only a tab with such work answers, with the question's ID. */
   | { type: typeof TAB_MESSAGE.askUnsaved; id: string }
-  | { type: typeof TAB_MESSAGE.hasUnsaved; id: string }
+  /** With whose work it is: the tab may still be another user's (`authStore`, "otherUser"). */
+  | { type: typeof TAB_MESSAGE.hasUnsaved; id: string; user: SessionUser }
   /**
    * "The login ends, put back what a scene trial switched"; only a tab with one answers: at once
    * that it does, and again when it is done.
@@ -33,7 +37,6 @@ type PutBackType =
 /** The messages that carry nothing but the question's ID. */
 const ID_ONLY = [
   TAB_MESSAGE.askUnsaved,
-  TAB_MESSAGE.hasUnsaved,
   TAB_MESSAGE.putBack,
   TAB_MESSAGE.puttingBack,
   TAB_MESSAGE.putBackDone,
@@ -43,12 +46,17 @@ const MAX_ID_LENGTH = 64;
 
 /** Builds a fresh message with only the known fields; anything else is none. */
 export function readTabMessage(value: unknown): TabMessage | null {
-  if (typeof value !== "object" || value === null) return null;
+  if (!isRecord(value)) return null;
 
-  const { type, key, id } = value as Record<string, unknown>;
+  const { type, key, id, user } = value;
   if (type === TAB_MESSAGE.loggedOut) return { type };
   if (type === TAB_MESSAGE.loggedIn) return { type, key: isSessionKey(key) ? key : null };
+  if (typeof id !== "string" || id.length > MAX_ID_LENGTH) return null;
+  if (type === TAB_MESSAGE.hasUnsaved) {
+    const owner = isRecord(user) ? readUser(user) : null;
+    return owner && { type, id, user: owner };
+  }
   const known = ID_ONLY.find((name) => name === type);
 
-  return known && typeof id === "string" && id.length <= MAX_ID_LENGTH ? { type: known, id } : null;
+  return known ? { type: known, id } : null;
 }

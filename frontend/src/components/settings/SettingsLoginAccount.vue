@@ -11,15 +11,13 @@
   <ConfirmDialog
     v-if="unsaved"
     :title="t('save.unsaved')"
-    :text="unsaved.isHere ? t('login.logoutText') : t('login.logoutOtherTabText')"
+    :text="unsaved[0]"
     :confirm-label="t('login.logoutConfirm')"
     :is-busy="isBusy"
     @cancel="unsaved = null"
     @confirm="logout"
   >
-    <p v-if="unsaved.isHere && unsaved.isInOtherTab" class="settings-login-account__more">
-      {{ t("login.logoutOtherTabText") }}
-    </p>
+    <p v-if="unsaved[1]" class="settings-login-account__more">{{ unsaved[1] }}</p>
   </ConfirmDialog>
 </template>
 
@@ -30,6 +28,7 @@ import { useI18n } from "vue-i18n";
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import { useUnsavedWork } from "@/composables/studio/useUnsavedWork";
 import { askTabsForUnsavedWork } from "@/services/authTabs";
+import type { SessionUser } from "@/services/session";
 import { useAuthStore } from "@/stores/authStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
@@ -41,24 +40,40 @@ import SettingsRow from "./SettingsRow.vue";
  * counts for every tab of this browser, so unsaved work in any of them is asked about first (owner
  * 27.12.2026).
  */
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const auth = useAuthStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
 const { hasUnsavedWork } = useUnsavedWork();
 /** Asking the other tabs, or logging out. */
 const isBusy = ref(false);
-/** "Ungespeicherte Änderungen", the app's usual question, with where they are. */
-const unsaved = ref<{ isHere: boolean; isInOtherTab: boolean } | null>(null);
+/** "Ungespeicherte Änderungen", the app's usual question: one sentence for this tab, one for others. */
+const unsaved = ref<[string, string?] | null>(null);
 
 async function askLogout(): Promise<void> {
   isBusy.value = true;
-  const isInOtherTab = await askTabsForUnsavedWork();
+  const owners = await askTabsForUnsavedWork();
   isBusy.value = false;
 
-  const isHere = hasUnsavedWork.value;
-  if (isHere || isInOtherTab) unsaved.value = { isHere, isInOtherTab };
+  const here = hasUnsavedWork.value ? t("login.logoutText") : null;
+  const elsewhere = owners.length > 0 ? otherTabsText(owners) : null;
+  const first = here ?? elsewhere;
+  if (first) unsaved.value = here && elsewhere ? [here, elsewhere] : [first];
   else await logout();
+}
+
+/**
+ * Whose work it is matters once a tab still holds another user's (owner 27.12.2026): then everybody
+ * is named, the user of this page too when they have some.
+ */
+function otherTabsText(owners: SessionUser[]): string {
+  const others = owners.filter(({ userId, userName }) => userId !== auth.userId && userName !== "");
+  if (others.length === 0) return t("login.logoutOtherTabText");
+
+  const names = [...new Set(owners.map(({ userName }) => userName).filter(Boolean))];
+  return t("login.logoutOtherUserText", {
+    name: new Intl.ListFormat(locale.value, { type: "conjunction" }).format(names),
+  });
 }
 
 /** Ends the login here and in HA; every tab then shows "Du bist abgemeldet." */

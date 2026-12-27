@@ -14,14 +14,16 @@ import { readTabMessage } from "@/services/tabMessages";
 
 const KEY = "k".repeat(43);
 const CHANNEL = "homeace.auth";
+const TIM = { userId: "u1", userName: "Tim" };
+const ANNA = { userId: "u2", userName: "Anna" };
 
 vi.mock("@/utils/auth/ownFolder", () => ({ ownName: (name: string) => name }));
 
 /** Another tab that answers questions the way `answer` says; hears everything. */
-function openOtherTab(answer: (message: { id: string }) => unknown = () => null) {
+function openOtherTab(answer: (message: { id: string; type: string }) => unknown = () => null) {
   const channel = new BroadcastChannel(CHANNEL);
   const heard: unknown[] = [];
-  channel.onmessage = (event: MessageEvent<{ id: string }>) => {
+  channel.onmessage = (event: MessageEvent<{ id: string; type: string }>) => {
     heard.push(event.data);
     const reply = answer(event.data);
     if (reply) channel.postMessage(reply);
@@ -32,7 +34,7 @@ function openOtherTab(answer: (message: { id: string }) => unknown = () => null)
 const open: BroadcastChannel[] = [];
 
 function listen(): void {
-  listenToTabs({ onLoggedIn: () => undefined, onLoggedOut: () => undefined });
+  listenToTabs({ onLoggedIn: () => undefined, onLoggedOut: () => undefined, user: () => TIM });
 }
 
 afterEach(() => {
@@ -60,33 +62,54 @@ describe("readTabMessage", () => {
     }
   });
 
+  it("takes whose work it is as a fresh user, with a name of limited length", () => {
+    const user = { userId: "u2", userName: "A".repeat(500), isAdmin: true };
+
+    expect(readTabMessage({ type: "hasUnsaved", id: "q", user })).toEqual({
+      type: "hasUnsaved",
+      id: "q",
+      user: { userId: "u2", userName: "A".repeat(200) },
+    });
+    expect(readTabMessage({ type: "hasUnsaved", id: "q", user: "Anna" })).toBeNull();
+    expect(readTabMessage({ type: "hasUnsaved", id: "q", user: { userName: "Anna" } })).toBeNull();
+  });
+
   it("takes no key of another form, and nothing unknown", () => {
     expect(readTabMessage({ type: "loggedIn", key: "short" })).toEqual({
       type: "loggedIn",
       key: null,
     });
-    expect(readTabMessage({ type: "hasUnsaved" })).toBeNull();
+    expect(readTabMessage({ type: "hasUnsaved", user: ANNA })).toBeNull();
     expect(readTabMessage({ type: "putBack" })).toBeNull();
-    expect(readTabMessage({ type: "hasUnsaved", id: "x".repeat(65) })).toBeNull();
-    expect(readTabMessage({ type: "else" })).toBeNull();
+    expect(readTabMessage({ type: "hasUnsaved", id: "x".repeat(65), user: ANNA })).toBeNull();
+    expect(readTabMessage({ type: "else", id: "q" })).toBeNull();
     expect(readTabMessage("loggedIn")).toBeNull();
     expect(readTabMessage(null)).toBeNull();
   });
 });
 
 describe("askTabsForUnsavedWork", () => {
-  it("is true as soon as one tab says so", async () => {
+  it("collects whose work it is from every tab that has some", async () => {
     listen();
-    open.push(openOtherTab(({ id }) => ({ type: "hasUnsaved", id })).channel);
+    for (const user of [ANNA, TIM]) {
+      const other = openOtherTab(({ id, type }) =>
+        // The other tab's answer arrives here too
+        type === "askUnsaved" ? { type: "hasUnsaved", id, user } : null,
+      );
+      open.push(other.channel);
+    }
 
-    await expect(askTabsForUnsavedWork()).resolves.toBe(true);
+    const owners = await askTabsForUnsavedWork();
+
+    expect(owners).toHaveLength(2);
+    expect(owners).toEqual(expect.arrayContaining([ANNA, TIM]));
   });
 
-  it("is false when nobody answers, and counts no answer to another question", async () => {
+  it("is empty when nobody answers, and counts no answer to another question", async () => {
     listen();
-    open.push(openOtherTab(() => ({ type: "hasUnsaved", id: "older" })).channel);
+    open.push(openOtherTab(() => ({ type: "hasUnsaved", id: "older", user: ANNA })).channel);
 
-    await expect(askTabsForUnsavedWork()).resolves.toBe(false);
+    await expect(askTabsForUnsavedWork()).resolves.toEqual([]);
   });
 
   it("answers the other tabs only while this one has unsaved work", async () => {
@@ -102,7 +125,9 @@ describe("askTabsForUnsavedWork", () => {
 
     isUnsaved = true;
     other.channel.postMessage({ type: "askUnsaved", id: "second" });
-    await vi.waitFor(() => expect(other.heard).toEqual([{ type: "hasUnsaved", id: "second" }]));
+    await vi.waitFor(() =>
+      expect(other.heard).toEqual([{ type: "hasUnsaved", id: "second", user: TIM }]),
+    );
 
     takeBack();
     expect(hasUnsavedWorkHere()).toBe(false);
@@ -117,7 +142,7 @@ describe("askTabsToPutBack", () => {
   async function askTabWithTrial() {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const onLoggedOut = vi.fn<() => void>();
-    listenToTabs({ onLoggedIn: () => undefined, onLoggedOut });
+    listenToTabs({ onLoggedIn: () => undefined, onLoggedOut, user: () => TIM });
     const other = openOtherTab(({ id }) => ({ type: "puttingBack", id }));
     open.push(other.channel);
     const done = vi.fn<() => void>();
@@ -181,7 +206,7 @@ describe("askTabsToPutBack", () => {
     forgetSessionKey();
 
     expect(other.heard).toEqual([
-      { type: "hasUnsaved", id: "asked" },
+      { type: "hasUnsaved", id: "asked", user: TIM },
       { type: "puttingBack", id: "second" },
       { type: "putBackDone", id: "second" },
     ]);

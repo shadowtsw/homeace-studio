@@ -1,6 +1,7 @@
 import { ownName } from "@/utils/auth/ownFolder";
 
 import { isSceneTrialRunning, PUT_BACK_MS, putSceneTrialBack } from "./sceneTrial";
+import type { SessionUser } from "./session";
 import { newestKey } from "./sessionKey";
 import { readTabMessage, TAB_MESSAGE, type TabMessage } from "./tabMessages";
 
@@ -18,12 +19,14 @@ export type TabListeners = {
   /** Another tab or the login window logged in; its key when the storage does not hold it. */
   onLoggedIn: (key: string | null) => void;
   onLoggedOut: () => void;
+  /** Whose page this tab is, for what it says about its work. */
+  user: () => SessionUser;
 };
 
 let channel: BroadcastChannel | null = null;
 let unsavedCheck: (() => boolean) | null = null;
 /** The own questions that wait for answers, by their ID. */
-const questions = new Map<string, (answer: TabMessage["type"]) => void>();
+const questions = new Map<string, (answer: TabMessage) => void>();
 
 /** Starts listening, once; without BroadcastChannel (very old browsers) every tab is on its own. */
 export function listenToTabs(listeners: TabListeners): void {
@@ -45,13 +48,15 @@ function hear({ message, listeners }: { message: TabMessage; listeners: TabListe
       listeners.onLoggedOut();
       break;
     case TAB_MESSAGE.askUnsaved:
-      if (hasUnsavedWorkHere()) send({ type: TAB_MESSAGE.hasUnsaved, id: message.id });
+      if (hasUnsavedWorkHere()) {
+        send({ type: TAB_MESSAGE.hasUnsaved, id: message.id, user: listeners.user() });
+      }
       break;
     case TAB_MESSAGE.putBack:
       void putBackFor(message.id);
       break;
     default:
-      questions.get(message.id)?.(message.type);
+      questions.get(message.id)?.(message);
   }
 }
 
@@ -96,20 +101,24 @@ export function hasUnsavedWorkHere(): boolean {
 }
 
 /**
- * Asks the other tabs whether one of them has unsaved work: true with the first yes, false when none
- * came within {@link TAB_ANSWER_MS}.
+ * Asks the other tabs for unsaved work: whose it is, one per tab that has some. Every tab gets
+ * {@link TAB_ANSWER_MS} to answer, so nobody's work is left out.
  */
-export function askTabsForUnsavedWork(): Promise<boolean> {
-  if (!channel) return Promise.resolve(false);
+export function askTabsForUnsavedWork(): Promise<SessionUser[]> {
+  if (!channel) return Promise.resolve([]);
 
   return new Promise((resolve) => {
-    const finish = (isYes: boolean): void => {
-      clearTimeout(timer);
+    const owners: SessionUser[] = [];
+    const id = ask({
+      type: TAB_MESSAGE.askUnsaved,
+      onAnswer: (answer) => {
+        if (answer.type === TAB_MESSAGE.hasUnsaved) owners.push(answer.user);
+      },
+    });
+    setTimeout(() => {
       questions.delete(id);
-      resolve(isYes);
-    };
-    const timer = setTimeout(() => finish(false), TAB_ANSWER_MS);
-    const id = ask({ type: TAB_MESSAGE.askUnsaved, onAnswer: () => finish(true) });
+      resolve(owners);
+    }, TAB_ANSWER_MS);
   });
 }
 
@@ -137,7 +146,7 @@ export function askTabsToPutBack(): Promise<void> {
     const id = ask({
       type: TAB_MESSAGE.putBack,
       onAnswer: (answer) => {
-        running += answer === TAB_MESSAGE.puttingBack ? 1 : -1;
+        running += answer.type === TAB_MESSAGE.puttingBack ? 1 : -1;
         if (hasEveryoneSpoken && running === 0) finish();
       },
     });
@@ -150,7 +159,7 @@ function ask({
   onAnswer,
 }: {
   type: typeof TAB_MESSAGE.askUnsaved | typeof TAB_MESSAGE.putBack;
-  onAnswer: (answer: TabMessage["type"]) => void;
+  onAnswer: (answer: TabMessage) => void;
 }): string {
   const id = Math.random().toString(36).slice(2);
   questions.set(id, onAnswer);

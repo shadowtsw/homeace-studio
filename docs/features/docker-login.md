@@ -78,7 +78,8 @@ authWatch ── AUTH_REQUIRED → "Abgemeldet · Neu anmelden" · AUTH_HA_UNREA
    other user, nothing unsaved → fresh page HOMEACE_URL?login=switched → toast "Angemeldet als Anna."
    other user, something unsaved → state "otherUser": strip in TopStrips, no other request with the new key
    on the login page → reload, which starts with the kept key
-Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the other tabs, 0.5 s for a yes
+Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the other tabs; each with unsaved
+     work answers "hasUnsaved" with its user, all get 0.5 s
    → "Ungespeicherte Änderungen" when this tab (useUnsavedWork) or another one has such work
    → after the confirmation "putBack" to the other tabs: whoever runs a scene trial answers
      "puttingBack", restores, "putBackDone"; this tab restores its own; 3 s at most in all
@@ -129,7 +130,9 @@ Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the 
   tabs get that long to speak up).
 - **Logging out loads a fresh page, in every tab** (owner 27.12.2026), so nothing of the user stays in
   memory (a shared computer). Unsaved work in any tab is asked about before, once, in the tab where
-  "Abmelden" was clicked; "Abbrechen" keeps every tab logged in. A session already gone counts as
+  "Abmelden" was clicked; "Abbrechen" keeps every tab logged in. When the work in another tab is another
+  user's (that tab shows the strip "Jetzt ist Anna angemeldet"), the question names them: "… Änderungen
+  von Tim …" (owner 27.12.2026; a tab says whose page it is, and the name is only ever shown as text). A session already gone counts as
   logged out; any other failure keeps the pages and says so.
 - **What counts as unsaved work** (`useUnsavedWork`): entries with the yellow dot, blueprint work, a
   changed theme draft, and an edited card under "Eigenschaften". Not a dialog with something typed in

@@ -382,6 +382,24 @@ describe("authStore when another tab logs in", () => {
     expect(auth.sessionState).toBe("otherUser");
   });
 
+  it("says that the work here is the first user's when another tab asks before logging out", async () => {
+    haveUnsavedWork();
+    const auth = await working();
+    newKeyFromOtherTab(annaLoggedIn());
+    await vi.waitFor(() => expect(auth.sessionState).toBe("otherUser"));
+
+    const otherTab = new BroadcastChannel("homeace.auth");
+    const heard: unknown[] = [];
+    otherTab.onmessage = (event: MessageEvent<unknown>) => heard.push(event.data);
+    otherTab.postMessage({ type: "askUnsaved", id: "q" });
+    await vi.waitFor(() => expect(heard).toHaveLength(1));
+    otherTab.close();
+
+    expect(heard).toEqual([
+      { type: "hasUnsaved", id: "q", user: { userId: "u1", userName: "Tim" } },
+    ]);
+  });
+
   it.each([
     { hasWork: false, then: "shows the fresh page" },
     { hasWork: true, then: "stays with the unsaved work" },

@@ -83,6 +83,8 @@ const en: MessageSchema = {
     logoutText: "HomeAce logs you out. Anything you have not saved yet is lost.",
     logoutOtherTabText:
       "HomeAce logs you out in all tabs. Another tab has changes you have not saved yet, they will be lost.",
+    logoutOtherUserText:
+      "HomeAce logs you out in all tabs. Another tab has changes by {name} that are not saved yet, they will be lost.",
     logoutConfirm: "Log out anyway",
     logoutFailed: "Logging out did not work. Please try again.",
   },
