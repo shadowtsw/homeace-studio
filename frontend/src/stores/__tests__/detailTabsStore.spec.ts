@@ -318,6 +318,33 @@ describe("detailTabsStore: pages without tabs (F4)", () => {
 
     expect(ids()).toEqual([A, C]);
   });
+
+  it("also when the page tells of the new entry before it ends", async () => {
+    const { studio, tabs, ids } = setUp(A, B);
+    const fillStore = useBlueprintFillStore();
+    fillStore.fill = {} as Fill;
+    studio.selectEntry(null);
+    await nextTick();
+
+    studio.selectEntry(C);
+    expect(ids()).toEqual([A, B]);
+    fillStore.fill = null;
+
+    expect(ids()).toEqual([A, C]);
+    expect(tabs.active.entityId).toBe(C);
+  });
+
+  it("a page that ends over the open entry changes no tab", () => {
+    const { tabs, ids } = setUp(A, B);
+    const fillStore = useBlueprintFillStore();
+    fillStore.fill = {} as Fill;
+    const before = tabs.tabs;
+
+    fillStore.fill = null;
+
+    expect(ids()).toEqual([A, B]);
+    expect(tabs.tabs).toBe(before);
+  });
 });
 
 describe("detailTabsStore: resting", () => {

@@ -133,6 +133,16 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
     },
     { flush: "sync" },
   );
+  // A page without tabs told of its new entry before it ended (a filled blueprint): the tab takes it
+  watch(
+    isTabPlace,
+    (isPlace) => {
+      const entityId = studio.selectedEntityId;
+      if (!isPlace || !isLive.value || isOwnWrite || entityId === null) return;
+      if (entityId !== active.value.entityId) follow(entityId);
+    },
+    { flush: "sync" },
+  );
   // Tabs switched on, or a phone turned into a wide window
   watch(isLive, (isOn) => (isOn ? wake() : rest()), { flush: "sync" });
   if (isLive.value) wake();
