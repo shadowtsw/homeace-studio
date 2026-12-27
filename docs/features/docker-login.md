@@ -71,8 +71,10 @@ authWatch ── AUTH_REQUIRED → "Abgemeldet · Neu anmelden" · AUTH_HA_UNREA
    → HA → back to HOMEACE_URL in that window: it exchanges its code, stores the key, says "loggedIn"
    (services/authTabs.ts, BroadcastChannel "homeace.auth"), finds itself marked on its opener and
    closes; the working window takes the new key from the storage and goes on, drafts untouched
-Abmelden (Settings → Über) ── "Ungespeicherte Änderungen" first (useUnsavedWork) → POST api/auth/logout
-   → forget the key, "loggedOut" to the other tabs → fresh page HOMEACE_URL?login=logged-out
+Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the other tabs, 0.5 s for a yes
+   → "Ungespeicherte Änderungen" when this tab (useUnsavedWork) or another one has such work
+   → POST api/auth/logout → key out of memory and storage, "loggedOut" to the other tabs
+   → every tab: fresh page HOMEACE_URL?login=logged-out
 ```
 
 - **The key lands in the browser's storage** (`homeace.sessionKey`, `services/sessionKey.ts`; owner
@@ -95,8 +97,14 @@ Abmelden (Settings → Über) ── "Ungespeicherte Änderungen" first (useUnsa
   `Origin` (`own-page.ts`). The check stays as strict and the log names it as before; the page says the
   address must match HOMEACE_URL, http or https too. The login window shows its reason even while
   another login lives in this browser, instead of closing without a word.
-- **Logging out loads a fresh page**, so nothing of the user stays in memory (a shared computer). A
-  session already gone counts as logged out; any other failure keeps the page and says so.
+- **Logging out loads a fresh page, in every tab** (owner 27.12.2026), so nothing of the user stays in
+  memory (a shared computer). Unsaved work in any tab is asked about before, once, in the tab where
+  "Abmelden" was clicked; "Abbrechen" keeps every tab logged in. A session already gone counts as
+  logged out; any other failure keeps the pages and says so.
+- **A sleeping tab does not answer** (known, owner 27.12.2026): a tab the browser has frozen says
+  nothing within the half second, so its unsaved work is not asked about, and when it wakes it reads
+  "loggedOut", loads the fresh page and the work is gone. Without a login it could not have been saved
+  either; waiting longer would only make every logout slower.
 - **The login window** is found by a mark the opener sets on itself, not by `window.opener` alone:
   a tab opened from HomeAce for something else never closes itself. If the browser blocks the window,
   a message says so. If the mark is lost (a browser that cuts the opener on the way through HA), the
@@ -238,7 +246,7 @@ towards HA (outside HA only)
 | Page: login page, reasons, address | `components/layout/LoginPage.vue`, `utils/auth/loginReason.ts`, `utils/auth/pageAddress.ts` |
 | Page: window "Neu anmelden" | `utils/auth/loginWindow.ts` |
 | Page: live stream with the header | `composables/useLiveStream.ts`, `utils/live/sseParser.ts` |
-| Page: who is logged in, log out | `components/settings/SettingsAboutTab.vue`, `composables/studio/useUnsavedWork.ts` |
+| Page: who is logged in, log out | `components/settings/SettingsLoginAccount.vue`, `composables/studio/useUnsavedWork.ts`, handed to the other tabs by `useStudioWindowEvents.ts` |
 
 ## Pitfalls
 

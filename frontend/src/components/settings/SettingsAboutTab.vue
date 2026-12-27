@@ -34,22 +34,7 @@
       </a>
     </SettingsRow>
     <!-- HomeAce's own container: who is logged in, and the way out (decision 15.12.2026) -->
-    <SettingsRow
-      v-if="auth.mode === 'session'"
-      :title="t('login.signedInAs', { name: auth.userName })"
-      :hint="t('login.signedInHint')"
-      data-login-account
-    >
-      <button
-        class="btn"
-        type="button"
-        :disabled="isLoggingOut"
-        :aria-busy="isLoggingOut"
-        @click="askLogout"
-      >
-        {{ t("login.logout") }}
-      </button>
-    </SettingsRow>
+    <SettingsLoginAccount v-if="auth.mode === 'session'" />
     <!-- The demo app works on an invented home, not on the HA of the user it sees -->
     <SettingsRow
       v-if="preferences.isDemoAddon"
@@ -63,15 +48,6 @@
       :hint="haUserText"
     />
   </div>
-  <ConfirmDialog
-    v-if="isAskingLogout"
-    :title="t('save.unsaved')"
-    :text="t('login.logoutText')"
-    :confirm-label="t('login.logoutConfirm')"
-    :is-busy="isLoggingOut"
-    @cancel="isAskingLogout = false"
-    @confirm="logout"
-  />
   <!-- The maker's signature: the same English words in every language, like a hand-written one -->
   <p class="settings-about__signature">
     crafted with
@@ -82,22 +58,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
-import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
-import { useUnsavedWork } from "@/composables/studio/useUnsavedWork";
 import { AUTHOR_URL, ISSUES_URL, TUTORIAL_URL } from "@/constants/settings";
 import { RELEASES_URL } from "@/constants/whatsNew";
 import { useAuthStore } from "@/stores/authStore";
-import { useMessagesStore } from "@/stores/messagesStore";
 import { usePreferencesStore } from "@/stores/preferencesStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useSettingsWindowStore } from "@/stores/settingsWindowStore";
-import { useToastStore } from "@/stores/toastStore";
 import { useWhatsNewStore } from "@/stores/whatsNewStore";
 import { isPreviewVersion, previewFeedbackUrl } from "@/utils/releaseChannel";
 
+import SettingsLoginAccount from "./SettingsLoginAccount.vue";
 import SettingsRow from "./SettingsRow.vue";
 
 /** Set at build time from the app version (vite.config.ts). */
@@ -116,32 +89,6 @@ const settings = useSettingsStore();
 const settingsWindow = useSettingsWindowStore();
 const preferences = usePreferencesStore();
 const auth = useAuthStore();
-const messages = useMessagesStore();
-const toasts = useToastStore();
-const { hasUnsavedWork } = useUnsavedWork();
-/** "Ungespeicherte Änderungen" before logging out, the app's usual question. */
-const isAskingLogout = ref(false);
-const isLoggingOut = ref(false);
-
-function askLogout(): void {
-  if (hasUnsavedWork.value) isAskingLogout.value = true;
-  else void logout();
-}
-
-/** Ends the login here and in HA; the page then shows "Du bist abgemeldet." */
-async function logout(): Promise<void> {
-  isLoggingOut.value = true;
-  try {
-    await auth.logout();
-  } catch (error) {
-    isLoggingOut.value = false;
-    isAskingLogout.value = false;
-    toasts.show({
-      text: messages.textFor({ error, fallback: t("login.logoutFailed") }),
-      tone: "error",
-    });
-  }
-}
 
 const haUserText = computed(() => {
   const user = settingsWindow.detectedHaUser;

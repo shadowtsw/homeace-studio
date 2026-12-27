@@ -6,6 +6,7 @@ import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
 import { ApiError } from "@/services/api";
+import * as authTabs from "@/services/authTabs";
 import { useAuthStore } from "@/stores/authStore";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useToastStore } from "@/stores/toastStore";
@@ -25,8 +26,16 @@ function inContainer(): ReturnType<typeof useAuthStore> {
   return auth;
 }
 
+vi.mock("@/services/authTabs", async (original) => ({
+  ...(await original<typeof authTabs>()),
+  askTabsForUnsavedWork: vi.fn<() => Promise<boolean>>(),
+}));
+
 describe("Settings → Über: logging out in HomeAce's own container", () => {
-  beforeEach(() => setActivePinia(createPinia()));
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(authTabs.askTabsForUnsavedWork).mockResolvedValue(false);
+  });
 
   it("shows nothing of it in the app inside HA", () => {
     expect(mountTab().find("[data-login-account]").exists()).toBe(false);
@@ -46,9 +55,41 @@ describe("Settings → Über: logging out in HomeAce's own container", () => {
     const tab = mountTab();
 
     await tab.get("[data-login-account] button").trigger("click");
+    await flushPromises();
 
     expect(logout).toHaveBeenCalled();
     expect(tab.text()).not.toContain(de.login.logoutText);
+  });
+
+  it("asks when another tab has unsaved work; „Abbrechen“ keeps everybody logged in", async () => {
+    const auth = inContainer();
+    const logout = vi.spyOn(auth, "logout").mockResolvedValue();
+    vi.mocked(authTabs.askTabsForUnsavedWork).mockResolvedValue(true);
+    const tab = mountTab();
+
+    await tab.get("[data-login-account] button").trigger("click");
+    await flushPromises();
+
+    expect(tab.text()).toContain(de.save.unsaved);
+    expect(tab.text()).toContain(de.login.logoutOtherTabText);
+    expect(tab.text()).not.toContain(de.login.logoutText);
+
+    await tab.get("form button[type='button'].btn:not(.confirm-dialog__danger)").trigger("click");
+    expect(tab.find("form").exists()).toBe(false);
+    expect(logout).not.toHaveBeenCalled();
+  });
+
+  it("names both places when this tab and another one have unsaved work", async () => {
+    inContainer();
+    useDraftsStore().helpers = { "input_number.level": {} as never };
+    vi.mocked(authTabs.askTabsForUnsavedWork).mockResolvedValue(true);
+    const tab = mountTab();
+
+    await tab.get("[data-login-account] button").trigger("click");
+    await flushPromises();
+
+    expect(tab.text()).toContain(de.login.logoutText);
+    expect(tab.text()).toContain(de.login.logoutOtherTabText);
   });
 
   it("asks the app's question about unsaved work first", async () => {
@@ -58,8 +99,10 @@ describe("Settings → Über: logging out in HomeAce's own container", () => {
     const tab = mountTab();
 
     await tab.get("[data-login-account] button").trigger("click");
+    await flushPromises();
 
     expect(logout).not.toHaveBeenCalled();
+    expect(tab.text()).not.toContain(de.login.logoutOtherTabText);
     expect(tab.text()).toContain(de.save.unsaved);
     expect(tab.text()).toContain(de.login.logoutText);
 

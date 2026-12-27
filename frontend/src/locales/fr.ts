@@ -83,6 +83,8 @@ const fr: MessageSchema = {
       "Avec votre compte Home Assistant. Se déconnecter met aussi fin à la connexion dans Home Assistant.",
     logout: "Se déconnecter",
     logoutText: "HomeAce vous déconnecte. Ce que vous n'avez pas encore enregistré sera perdu.",
+    logoutOtherTabText:
+      "HomeAce vous déconnecte dans tous les onglets. Un autre onglet contient des modifications pas encore enregistrées, elles seront perdues.",
     logoutConfirm: "Se déconnecter quand même",
     logoutFailed: "La déconnexion n'a pas fonctionné. Veuillez réessayer.",
   },

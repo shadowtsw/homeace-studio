@@ -18,7 +18,7 @@ const SESSION_URL = "api/auth/session";
  * so another page's image cannot start logins (backend `own-page.ts`).
  */
 export const LOGIN_URL = "api/auth/login";
-/** Below API_BASE_URL, for apiPost. */
+/** Below API_BASE_URL, for apiFetch. */
 export const LOGOUT_PATH = "/auth/logout";
 
 /** The session check runs before the app shows anything; it must not keep the page empty. */

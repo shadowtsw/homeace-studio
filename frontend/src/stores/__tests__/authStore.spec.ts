@@ -367,6 +367,39 @@ describe("authStore.logout", () => {
     expect(pageAddress.replacePage).toHaveBeenCalledWith("http://localhost:3000/?login=logged-out");
   });
 
+  it("ends the login this browser has now, not an older one of this tab", async () => {
+    const auth = await working();
+    storeKey(NEW_KEY);
+    const fetch = stubFetch(answer(200, "OK"));
+
+    await auth.logout();
+
+    const init = fetch.mock.calls[0]?.[1];
+    expect(new Headers(init?.headers).get("x-homeace-session")).toBe(NEW_KEY);
+    expect(readStoredKey()).toBeNull();
+  });
+
+  it("tells the other tabs, once the login has ended", async () => {
+    const auth = await working();
+    stubFetch(answer(200, "OK"));
+
+    expect(await heardByOtherTabs(() => auth.logout())).toEqual([{ type: "loggedOut" }]);
+  });
+
+  it("another tab logged out: this one forgets the key and shows a fresh login page too", async () => {
+    const auth = await working();
+
+    sayFromOtherTab({ type: "loggedOut" });
+
+    await vi.waitFor(() =>
+      expect(pageAddress.replacePage).toHaveBeenCalledWith(
+        "http://localhost:3000/?login=logged-out",
+      ),
+    );
+    expect(auth.isLeaving).toBe(true);
+    expect(currentSessionKey()).toBeNull();
+  });
+
   it("counts a session that is gone already as logged out", async () => {
     const auth = await working();
     stubFetch(answer(401, "AUTH_REQUIRED"));

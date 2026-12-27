@@ -80,6 +80,8 @@ export default {
       "Mit deinem Home-Assistant-Konto. Abmelden beendet die Anmeldung auch in Home Assistant.",
     logout: "Abmelden",
     logoutText: "HomeAce meldet dich ab. Was du noch nicht gespeichert hast, geht dabei verloren.",
+    logoutOtherTabText:
+      "HomeAce meldet dich in allen Tabs ab. In einem anderen Tab hast du noch nicht gespeicherte Änderungen, sie gehen dabei verloren.",
     logoutConfirm: "Trotzdem abmelden",
     logoutFailed: "Abmelden hat nicht geklappt. Versuche es noch einmal.",
   },

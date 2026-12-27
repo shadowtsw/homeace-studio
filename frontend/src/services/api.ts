@@ -121,13 +121,16 @@ export async function apiFetch<T>({ path, options }: ApiFetchOptions): Promise<T
 
 /**
  * In HomeAce's own container every request carries the key half of the login session
- * (services/sessionKey.ts); everywhere else the options stay exactly as the caller gave them.
+ * (services/sessionKey.ts), unless the caller names one (logging out); everywhere else the options
+ * stay exactly as the caller gave them.
  */
 function withSessionKey(options: RequestInit | undefined): RequestInit | undefined {
   if (currentSessionKey() === null) return options;
 
   const headers = new Headers(options?.headers);
-  for (const [name, value] of Object.entries(sessionHeaders())) headers.set(name, value);
+  for (const [name, value] of Object.entries(sessionHeaders())) {
+    if (!headers.has(name)) headers.set(name, value);
+  }
 
   return { ...options, headers };
 }

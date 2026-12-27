@@ -82,6 +82,8 @@ const es: MessageSchema = {
       "Con tu cuenta de Home Assistant. Cerrar sesión también termina la sesión en Home Assistant.",
     logout: "Cerrar sesión",
     logoutText: "HomeAce cierra tu sesión. Lo que aún no hayas guardado se perderá.",
+    logoutOtherTabText:
+      "HomeAce cierra tu sesión en todas las pestañas. En otra pestaña tienes cambios que aún no has guardado, se perderán.",
     logoutConfirm: "Cerrar sesión de todos modos",
     logoutFailed: "No se pudo cerrar la sesión. Inténtalo de nuevo.",
   },

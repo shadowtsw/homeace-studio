@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { apiPost, ApiError } from "@/services/api";
+import { apiFetch, ApiError } from "@/services/api";
 import { listenToTabs, tellLoggedIn, tellLoggedOut } from "@/services/authTabs";
 import { watchAuth } from "@/services/authWatch";
 import {
@@ -16,6 +16,7 @@ import {
   forgetSessionKey,
   readStoredKey,
   removeStoredKey,
+  SESSION_KEY_HEADER,
   setSessionKey,
 } from "@/services/sessionKey";
 import { takeLoginCode } from "@/utils/auth/loginCode";
@@ -162,20 +163,28 @@ export const useAuthStore = defineStore("auth", () => {
     );
   }
 
-  /** Ends the session here and at HA, then shows the login page on a fresh page. */
+  /** Ends the session here and at HA, then shows the login page on a fresh page, in every tab. */
   async function logout(): Promise<void> {
     try {
-      await apiPost<null>({ path: LOGOUT_PATH });
+      // The key this browser holds now: another tab may have logged in anew a moment ago, and that
+      // login is the one that must end
+      const key = readStoredKey() ?? currentSessionKey();
+      const headers = key ? { [SESSION_KEY_HEADER]: key } : undefined;
+      await apiFetch<null>({ path: LOGOUT_PATH, options: { method: "POST", headers } });
     } catch (error) {
       // Already gone counts as logged out; anything else keeps the page as it is (toast by caller)
       if (!(error instanceof ApiError && error.status === 401)) throw error;
     }
 
     rememberLogin(false);
-    forgetSessionKey();
     removeStoredKey();
     tellLoggedOut();
-    // A fresh page forgets everything of this user in memory (a shared computer)
+    showLoggedOut();
+  }
+
+  /** A fresh page forgets everything of this user in memory (a shared computer). */
+  function showLoggedOut(): void {
+    forgetSessionKey();
     isLeaving.value = true;
     replacePage(addressWithCode(LOGGED_OUT_CODE));
   }
@@ -193,8 +202,9 @@ export const useAuthStore = defineStore("auth", () => {
           void takeNewSession(key);
         }
       },
+      // Asked about the unsaved work of every tab already (SettingsLoginAccount)
       onLoggedOut: () => {
-        if (mode.value === "session") sessionState.value = "loggedOut";
+        if (mode.value === "session" && !isLeaving.value) showLoggedOut();
       },
     });
   }
