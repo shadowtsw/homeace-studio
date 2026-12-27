@@ -14,7 +14,8 @@ const UNIT_NOT_OFFERED = "ENTITY_UNIT_NOT_OFFERED";
 /** A code that must never leave HA through the app. */
 const SECRET_CODE = "4711";
 const CHECK_ICON = "mdi:test-tube";
-const VALIDATION_FAILED = "VALIDATION_FAILED";
+/** The app's own words for a name with a control character or half a character pair (0.18). */
+const NAME_CHARACTERS = "ENTRY_NAME_CHARACTERS";
 /** Half a character pair (a lone surrogate): HA's JSON reader refuses it and drops the connection. */
 const HALF_CHARACTER = "\ud800";
 
@@ -145,8 +146,8 @@ async function lightWithoutName(context) {
 }
 
 /**
- * A name with half a character pair never reaches HA (the app checks every text before sending);
- * the next save over the same connection works.
+ * A name with half a character pair never reaches HA (the app checks every text before sending and
+ * says so in its own words, `ENTRY_NAME_CHARACTERS`); the next save over the same connection works.
  */
 async function checkHalfCharacter(context) {
   const { entityId } = await lightWithoutName(context);
@@ -155,7 +156,7 @@ async function checkHalfCharacter(context) {
       name: `Check lamp ${HALF_CHARACTER}`,
     });
     assert(
-      refused.status === 400 && refused.message === VALIDATION_FAILED,
+      refused.status === 400 && refused.message === NAME_CHARACTERS,
       `half a character: ${refused.status} ${refused.message}`,
     );
     const untouched = await registryEntry(context, entityId);
