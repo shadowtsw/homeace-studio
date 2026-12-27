@@ -1498,6 +1498,7 @@ const es: MessageSchema = {
     saving: "Guardando …",
     remoteChanged: "Se cambió mientras tanto en Home Assistant. Guardar lo sobrescribe.",
     runningNote: "En marcha. Guardar interrumpe la ejecución; lo que vendría después ya no ocurre.",
+    leftNotSaved: "«{name}» no se guardó; tus cambios se conservan.",
     autoPending: "Se guardará solo en un momento …",
     autoSaved: "Guardado automáticamente · {time}",
     undoAll: "Deshacer todo",
@@ -1918,6 +1919,14 @@ const es: MessageSchema = {
       },
     },
     resize: "Cambiar el tamaño de la lista",
+  },
+  openTabs: {
+    list: "Pestañas abiertas en los detalles",
+    add: "Nueva pestaña",
+    close: "Cerrar pestaña",
+    closeNamed: "Cerrar pestaña: {name}",
+    full: "Como máximo {max} pestañas. Cierra una para abrir otra.",
+    pick: "Elige algo de la lista o arrástralo aquí.",
   },
   detail: {
     noFolder: "Sin carpeta",
@@ -3323,7 +3332,15 @@ const es: MessageSchema = {
     tileAddAnyway: "Suelta: añadir igualmente a “{name}”",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Suelta: rellenar, va a “{name}”",
+    /** Onto the row of open tabs or into an empty tab (0.18). */
+    tabNew: "Suelta: abrir en una pestaña nueva | Suelta: abrir {count} pestañas nuevas",
+    tabReplace: "Suelta: reemplazar la pestaña “{name}”",
+    tabHere: "Suelta: abrir aquí",
+    tabShow: "Suelta: ir a la pestaña abierta",
     why: {
+      /** Several rows onto the open tabs (0.18). */
+      tabsLeft: "Solo queda {count} pestaña libre | Solo quedan {count} pestañas libres",
+      tabTakesOne: "En una pestaña cabe una entrada. Arrastra varias a “+”.",
       areaEntity: "Aquí solo las entradas reciben un área",
       sortLevel: "Solo entre carpetas del mismo nivel",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
@@ -4224,6 +4241,10 @@ const es: MessageSchema = {
     goneInHa: "“{name}” ya no existe en Home Assistant.",
     goneInHaUnsaved:
       "“{name}” ya no existe en Home Assistant. Se descartaron tus cambios sin guardar.",
+    goneTab: "Su pestaña está cerrada.",
+    goneInHaMany: "{names} ya no existen en Home Assistant.",
+    goneManyUnsaved: "Se descartaron tus cambios sin guardar.",
+    goneTabs: "Una pestaña está cerrada. | {n} pestañas están cerradas.",
     action: {
       run: "“{name}” ejecutado",
       turnOn: "“{name}” encendido",

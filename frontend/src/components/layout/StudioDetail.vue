@@ -23,7 +23,7 @@
   />
   <!-- Check-up: the chosen card's content, until an entry or a plain entity is opened from it -->
   <CheckupCardView
-    v-else-if="isCheckup && !data.selectedEntry.value && !data.selectedEntity.value"
+    v-else-if="isCheckup && isPageShown"
     :card="checkup.card"
     :all-category-paths="data.allCategoryPaths.value"
     @select="(entityId) => emit('select', entityId)"
@@ -31,20 +31,14 @@
   />
   <!-- "Blueprint holen" (A5): link, file or text → check → preview → saved on a click -->
   <BlueprintImport
-    v-else-if="
-      importStore.isOpen && isBlueprints && !data.selectedEntry.value && !data.selectedEntity.value
-    "
+    v-else-if="importStore.isOpen && isBlueprints && isPageShown"
     :is-technical-details-visible="settings.isTechnicalDetailsVisible"
   />
   <!-- "Blueprint teilen" (0.17): an own blueprint's saved state, checked, each finding decided -->
-  <BlueprintShare
-    v-else-if="
-      shareStore.open && isBlueprints && !data.selectedEntry.value && !data.selectedEntity.value
-    "
-  />
+  <BlueprintShare v-else-if="shareStore.open && isBlueprints && isPageShown" />
   <!-- Blueprints: the open one, until an entry made from it is opened -->
   <BlueprintDetail
-    v-else-if="isBlueprints && !data.selectedEntry.value && !data.selectedEntity.value"
+    v-else-if="isBlueprints && isPageShown"
     :is-technical-details-visible="settings.isTechnicalDetailsVisible"
     @back="emit('back')"
     @return="returnFromBlueprint"
@@ -58,14 +52,14 @@
     :entity-actions="entityActions"
     :entity-move="entityMove"
     :entry-actions="entryActions"
-    :back-label="trail.backLabel ?? checkupBackLabel ?? blueprintBackLabel"
+    :back-label="backLabel"
     @back="onBack"
     @show-folder="(path) => emit('showFolder', path)"
     @open="(entityId) => jumpFromDependencies(entityId)"
   />
   <EntryDetail
     v-else
-    :back-label="trail.backLabel ?? checkupBackLabel ?? blueprintBackLabel"
+    :back-label="backLabel"
     :entry="data.selectedEntry.value"
     :is-technical-details-visible="settings.isTechnicalDetailsVisible"
     :all-category-paths="data.allCategoryPaths.value"
@@ -119,16 +113,17 @@ import type { useCategoryActions } from "@/composables/actions/useCategoryAction
 import type { useEntityActions } from "@/composables/actions/useEntityActions";
 import type { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove";
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
+import { useSaveRefusal } from "@/composables/forms/useSaveRefusal";
+import { useDetailBack } from "@/composables/studio/useDetailBack";
 import type { useStudioData } from "@/composables/studio/useStudioData";
-import { CATEGORY_FILTER, DETAIL_TAB, type EntryAction } from "@/constants/entries";
+import { CATEGORY_FILTER, type EntryAction } from "@/constants/entries";
 import { NEW_GROUP_ID } from "@/constants/groupHelpers";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useBlueprintImportStore } from "@/stores/blueprintImportStore";
 import { useBlueprintShareStore } from "@/stores/blueprintShareStore";
-import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useCheckupStore } from "@/stores/checkupStore";
+import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useEntriesStore } from "@/stores/entriesStore";
-import { useDetailTrailStore } from "@/stores/detailTrailStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -139,7 +134,6 @@ import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { DisplayFlow, EditorCatalog } from "@/types/editor";
 import type { Entry, EntryChanges } from "@/types/entry";
-import { cardTitleKey } from "@/utils/checkup/cards";
 
 /** The detail column: the open entry with its flow, wired to the page's actions. */
 const props = defineProps<{
@@ -172,7 +166,8 @@ const checkup = useCheckupStore();
 const toasts = useToastStore();
 const messages = useMessagesStore();
 const groupDrafts = useGroupDraftsStore();
-const trail = useDetailTrailStore();
+const detailTabs = useDetailTabsStore();
+const saveRefusal = useSaveRefusal();
 
 const isNewGroup = computed(
   () => studio.selectedEntityId === NEW_GROUP_ID && groupDrafts.newGroup !== null,
@@ -214,10 +209,7 @@ const onSaveFlow = onSelected(async (entry) => {
     // Not saved because HA's version changed meanwhile: the footer says so, no toast
     if (await editorStore.save()) toasts.show({ text: t("toast.flowSaved", { name: entry.name }) });
   } catch (error) {
-    toasts.show({
-      text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
-      tone: "error",
-    });
+    saveRefusal.show({ error, entityId: entry.entityId });
   }
 });
 
@@ -238,42 +230,16 @@ function startTitleRename(): void {
   if (entityId) studio.startRename({ entityId, place: "title" });
 }
 
-/**
- * Check-up: an entry or a plain entity opened from a card (or by a link from there) leads back to it
- * ("‹ Lange nicht gelaufen").
- */
-const isCheckup = computed(() => studio.category === CATEGORY_FILTER.checkup);
-const checkupBackLabel = computed(() =>
-  isCheckup.value && (props.data.selectedEntry.value || props.data.selectedEntity.value)
-    ? t(cardTitleKey(checkup.card))
-    : null,
-);
-
-/**
- * A link in "Abhängigkeiten" opens another detail; "← <this one>" leads back to this tab
- * (detailTrailStore). Entries and plain entities alike.
- */
-function jumpFromDependencies(to: string): void {
-  const here = props.data.selectedEntry.value ?? props.data.selectedEntity.value;
-  if (!here) return;
-
-  trail.jump({
-    from: { entityId: here.entityId, name: here.name, tab: DETAIL_TAB.dependencies },
-    to,
-  });
-}
-
-/**
- * Blueprints: an entry opened from "Benutzt von" leads back to its blueprint ("‹ Bewegungslicht"),
- * like an entry opened from a check-up card.
- */
-const blueprints = useBlueprintsStore();
 const fillStore = useBlueprintFillStore();
 const own = useOwnBlueprintStore();
 const importStore = useBlueprintImportStore();
 const shareStore = useBlueprintShareStore();
 const entriesStore = useEntriesStore();
+const isCheckup = computed(() => studio.category === CATEGORY_FILTER.checkup);
 const isBlueprints = computed(() => studio.category === CATEGORY_FILTER.blueprints);
+const opened = computed(() => props.data.selectedEntry.value ?? props.data.selectedEntity.value);
+/** The page of these nodes, until something is open or the user turns to an empty tab. */
+const isPageShown = computed(() => !opened.value && !detailTabs.isEmptyInFront);
 // Leaving the blueprints drops a half-done import (nothing of it was saved) and the share page
 watch(isBlueprints, (isShown) => {
   if (!isShown) {
@@ -281,13 +247,6 @@ watch(isBlueprints, (isShown) => {
     shareStore.close();
   }
 });
-const blueprintBackLabel = computed(() =>
-  isBlueprints.value && (props.data.selectedEntry.value || props.data.selectedEntity.value)
-    ? (blueprints.selected?.name ?? null)
-    : null,
-);
-
-/** "← <entry>" on a blueprint opened by "Aus Blueprint: …": back to that entry, where it was. */
 /** The new entry from a blueprint opens in its folder, like an entry made with "+ Neu". */
 function openCreated(entityId: string): void {
   const path = entriesStore.entries.find((entry) => entry.entityId === entityId)?.categoryPath;
@@ -295,22 +254,9 @@ function openCreated(entityId: string): void {
   emit("select", entityId);
 }
 
-function returnFromBlueprint(): void {
-  const from = blueprints.returnTo;
-  if (!from) return;
-  blueprints.returnTo = null;
-  studio.selectCategory(from.category);
-  emit("select", from.entityId);
-}
-
-function onBack(): void {
-  // After a jump by link: one step back. Else back to the card or the blueprint, still in the
-  // detail column; elsewhere back to the list (phones)
-  if (trail.back()) return;
-  if (checkupBackLabel.value || blueprintBackLabel.value) {
-    studio.selectEntry(null);
-    return;
-  }
-  emit("back");
-}
+const { backLabel, onBack, jumpFromDependencies, returnFromBlueprint } = useDetailBack({
+  openDetail: opened,
+  select: (entityId) => emit("select", entityId),
+  toList: () => emit("back"),
+});
 </script>

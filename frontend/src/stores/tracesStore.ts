@@ -24,12 +24,15 @@ export const useTracesStore = defineStore("traces", () => {
   const shownRunId = ref<string | null>(null);
   /** Counts each "Im Ablauf zeigen": the folded blocks a run reached open once per showing. */
   const showings = ref(0);
+  /** The shown run was not picked now: its tab came back with it, and no block opens for it again. */
+  const isShownAgain = ref(false);
   /** The entry the next answer is for; answers for an older one are dropped. */
   let wanted: string | null = null;
   /** Counts the requests: an older answer never replaces a newer one (a run's start and end). */
   let latestRequest = 0;
 
   async function load(entityId: string | null): Promise<void> {
+    const isOtherEntry = wanted !== entityId;
     wanted = entityId;
     latestRequest += 1;
     const request = latestRequest;
@@ -40,10 +43,9 @@ export const useTracesStore = defineStore("traces", () => {
       return;
     }
 
-    if (current.value?.entityId !== entityId) {
-      current.value = null;
-      shownRunId.value = null;
-    }
+    if (current.value?.entityId !== entityId) current.value = null;
+    // Not while the first answer for this entry is on its way: a run may wait for it (`showAgain`)
+    if (isOtherEntry) shownRunId.value = null;
     isLoading.value = true;
     hasError.value = false;
 
@@ -81,7 +83,19 @@ export const useTracesStore = defineStore("traces", () => {
 
   function showOnFlow(runId: string | null): void {
     shownRunId.value = runId;
+    isShownAgain.value = false;
     if (runId !== null) showings.value += 1;
+  }
+
+  /**
+   * An open tab comes back with the run it had on its flow; the runs are read for it. One HA has
+   * dropped meanwhile leaves the plain flow.
+   */
+  function showAgain({ entityId, runId }: { entityId: string; runId: string }): Promise<void> {
+    const loading = load(entityId);
+    shownRunId.value = runId;
+    isShownAgain.value = true;
+    return loading;
   }
 
   // #region Fit: whether a run goes onto the blocks shown now (0.17.3)
@@ -147,11 +161,13 @@ export const useTracesStore = defineStore("traces", () => {
     hasError,
     shownRunId,
     showings,
+    isShownAgain,
     load,
     refresh,
     refreshRuns,
     keepMore,
     showOnFlow,
+    showAgain,
     fitOf,
     noteValuesSaved,
   };

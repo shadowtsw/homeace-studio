@@ -66,9 +66,9 @@
       </header>
     </div>
 
-    <div class="entity-detail__scroll">
+    <div ref="box" class="entity-detail__scroll">
       <EntryDetailTabs
-        :tabs="TABS"
+        :tabs="views"
         :active-tab="activeTab"
         :dependency-count="users.length"
         @select="(tab) => (activeTab = tab)"
@@ -132,7 +132,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, onBeforeUnmount, toRef, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import HeadSymbol from "@/components/common/HeadSymbol.vue";
@@ -142,9 +142,9 @@ import EntryDetailTabs from "@/components/entries/detail/EntryDetailTabs.vue";
 import type { useEntityActions } from "@/composables/actions/useEntityActions";
 import type { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove";
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
-import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
-import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
-import { DETAIL_TAB, type DetailTab } from "@/constants/entries";
+import { useEntityView } from "@/composables/detailTabs/useEntityView";
+import { useEntityHeadTexts } from "@/composables/entities/useEntityHeadTexts";
+import { DETAIL_TAB } from "@/constants/entries";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
 import { useDetailTrailStore } from "@/stores/detailTrailStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
@@ -181,26 +181,23 @@ const emit = defineEmits<{
   showFolder: [path: string | null];
 }>();
 
-const TABS: DetailTab[] = [DETAIL_TAB.properties, DETAIL_TAB.dependencies];
-
-const { t, te } = useI18n();
+const { t } = useI18n();
 const detail = useEntityDetailStore();
 const extras = useEntityExtrasStore();
 const deps = useDependenciesStore();
 const trail = useDetailTrailStore();
 const lookups = useLookupsStore();
 const entriesStore = useEntriesStore();
-const currentStateText = useCurrentStateText();
 
-const activeTab = ref<DetailTab>(DETAIL_TAB.properties);
+const { views, activeTab } = useEntityView({
+  entityId: () => props.entity.entityId,
+  box: useTemplateRef("box"),
+});
 
-// Another entity: its properties and who uses it; the tab stays, like between entries. "← …"
-// after a jump by link returns to the tab the jump started from.
+// Another entity: its properties and who uses it
 watch(
   () => props.entity.entityId,
   (entityId) => {
-    const returnTab = trail.takeReturnTab(entityId);
-    if (returnTab && TABS.includes(returnTab)) activeTab.value = returnTab;
     void detail.load(entityId);
     void deps.load(entityId);
   },
@@ -213,24 +210,9 @@ const properties = computed(() =>
   detail.current?.entityId === props.entity.entityId ? detail.current : null,
 );
 const isFavorite = computed(() => extras.favorites.has(props.entity.entityId));
-const fallbackIcon = computed(() => DOMAIN_ICON[props.entity.domain] ?? FALLBACK_DOMAIN_ICON);
-const domainLabel = computed(() => {
-  const key = `picker.kinds.${props.entity.domain}`;
-  return te(key) ? t(key) : props.entity.domain;
-});
-
-const stateText = computed(() =>
-  props.entity.isDisabled ? null : currentStateText(props.entity) || null,
+const { fallbackIcon, domainLabel, stateText, isDouble, stateLine } = useEntityHeadTexts(
+  toRef(props, "entity"),
 );
-/** Another active entity has its full name: the ID under the title says which of the two it is. */
-const isDouble = computed(() => lookups.doubleNameIds.has(props.entity.entityId));
-/** "Zustand: Aus · Flur", or why there is none. */
-const stateLine = computed(() => {
-  const state = props.entity.isDisabled
-    ? t("entity.noStateDisabled")
-    : t("entity.stateLine", { state: stateText.value ?? t("detail.none") });
-  return [state, props.entity.areaName].filter(Boolean).join(" · ");
-});
 
 const users = computed(() =>
   deps.current?.entityId === props.entity.entityId ? deps.current.usedBy : [],

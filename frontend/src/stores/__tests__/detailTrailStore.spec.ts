@@ -6,6 +6,7 @@ import { DETAIL_TAB } from "@/constants/entries";
 import type { EntityOption } from "@/types/editor";
 import type { Entry } from "@/types/entry";
 
+import { useDetailTabsStore } from "../detailTabsStore";
 import { useDetailTrailStore } from "../detailTrailStore";
 import { useEntriesStore } from "../entriesStore";
 import { useLookupsStore } from "../lookupsStore";
@@ -16,13 +17,15 @@ beforeEach(() => {
   setActivePinia(createPinia());
 });
 
-/** The studio with automation.a open, and its trail. */
+/** The studio with automation.a open and the open tabs switched off (with them: detailTabsWays.spec.ts). */
 function setUp() {
   const studio = useStudioStore();
+  useDetailTabsStore().isEnabled = false;
   const trail = useDetailTrailStore();
   studio.selectEntry("automation.a");
+  const returnTab = (entityId: string) => useDetailTabsStore().takeMemory(entityId)?.view ?? null;
 
-  return { studio, trail };
+  return { studio, trail, returnTab };
 }
 
 const fromA = { entityId: "automation.a", name: "Morgens", tab: DETAIL_TAB.dependencies };
@@ -39,18 +42,18 @@ describe("detailTrailStore: back after a jump by link (owner, 05.12.)", () => {
   });
 
   it("back opens the origin on the tab it came from, once", () => {
-    const { studio, trail } = setUp();
+    const { studio, trail, returnTab } = setUp();
     trail.jump({ from: fromA, to: "light.hall" });
 
     expect(trail.back()).toBe(true);
     expect(studio.selectedEntityId).toBe("automation.a");
     expect(trail.backLabel).toBeNull();
-    expect(trail.takeReturnTab("automation.a")).toBe(DETAIL_TAB.dependencies);
-    expect(trail.takeReturnTab("automation.a")).toBeNull();
+    expect(returnTab("automation.a")).toBe(DETAIL_TAB.dependencies);
+    expect(returnTab("automation.a")).toBeNull();
   });
 
   it("several jumps go back step by step", () => {
-    const { studio, trail } = setUp();
+    const { studio, trail, returnTab } = setUp();
     trail.jump({ from: fromA, to: "light.group" });
     trail.jump({
       from: { entityId: "light.group", name: "Alle Lichter", tab: DETAIL_TAB.settings },
@@ -60,7 +63,7 @@ describe("detailTrailStore: back after a jump by link (owner, 05.12.)", () => {
 
     trail.back();
     expect(studio.selectedEntityId).toBe("light.group");
-    expect(trail.takeReturnTab("light.group")).toBe(DETAIL_TAB.settings);
+    expect(returnTab("light.group")).toBe(DETAIL_TAB.settings);
     expect(trail.backLabel).toBe("Morgens");
 
     trail.back();

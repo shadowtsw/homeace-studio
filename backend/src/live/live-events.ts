@@ -15,8 +15,18 @@ export const REGISTRY_EVENTS: readonly string[] = [
   "area_registry_updated",
 ];
 
+/**
+ * HA has finished starting: what is missing now is gone. Until then the lists keep what only had no
+ * state yet (`RestartProofStates`), and no other event tells that an entity did not come back.
+ */
+const HA_STARTED_EVENT = "homeassistant_started";
+
 /** Every event type the live updates listen to. */
-export const LIVE_EVENT_TYPES: readonly string[] = [STATE_CHANGED_EVENT, ...REGISTRY_EVENTS];
+export const LIVE_EVENT_TYPES: readonly string[] = [
+  STATE_CHANGED_EVENT,
+  HA_STARTED_EVENT,
+  ...REGISTRY_EVENTS,
+];
 
 const DOMAIN_SEPARATOR = ".";
 
@@ -48,8 +58,7 @@ const RUN_ATTRIBUTES = ["current", "last_triggered"] as const;
  * helpers such as template sensors change all the time and would cause constant reloads.
  */
 export function isRelevantChange(event: HaEvent): boolean {
-  if (REGISTRY_EVENTS.includes(event.event_type)) return true;
-  if (event.event_type !== STATE_CHANGED_EVENT) return false;
+  if (event.event_type !== STATE_CHANGED_EVENT) return LIVE_EVENT_TYPES.includes(event.event_type);
 
   const entityId = typeof event.data.entity_id === "string" ? event.data.entity_id : "";
   const domain = entityId.split(DOMAIN_SEPARATOR)[0] ?? "";

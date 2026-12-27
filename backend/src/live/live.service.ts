@@ -158,6 +158,9 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
         },
       });
     }
+    // What happened while the connection was down was never heard: a home that came back without a
+    // change of its own would go on showing what is no longer there
+    this.ha.onRestored(() => this.changes.next());
     this.ha.onEventDropped(() => this.skips.next());
   }
 }

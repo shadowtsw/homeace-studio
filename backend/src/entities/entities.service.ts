@@ -31,6 +31,7 @@ import { MESSAGE_ID, type MessageId } from "../messages/message-ids";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import { afterEnable, wasEnabled, withFlowSetUps } from "./entity-enabling";
+import { absenceOf, notFound } from "./entity-not-found";
 import {
   deviceClassChoices,
   domainOf,
@@ -129,7 +130,7 @@ export class EntitiesService {
    */
   async properties(entityId: string): Promise<EntityProperties> {
     const [entry, state] = await Promise.all([this.findEntry(entityId), this.findState(entityId)]);
-    if (!entry && !state) throw notFound(entityId);
+    if (!entry && !state) throw await absenceOf({ entityId, ha: this.ha });
 
     const [deviceInfo, overlay] = await Promise.all([this.deviceInfo(entry), this.overlay.read()]);
     const properties = toEntityProperties({
@@ -709,12 +710,6 @@ function toRegistryChanges({
   if (changes.deviceClass !== undefined) result.deviceClass = changes.deviceClass;
 
   return hasChanges(result) ? result : null;
-}
-
-function notFound(entityId: string): NotFoundException {
-  return new NotFoundException(
-    apiError({ message: MESSAGE_ID.entityNotFound, details: { params: { entityId } } }),
-  );
 }
 
 function badRequest(message: MessageId, params?: Record<string, string>): BadRequestException {

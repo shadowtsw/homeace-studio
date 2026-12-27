@@ -19,6 +19,7 @@ import {
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { EntityOption } from "@/types/editor";
 import type { Entry } from "@/types/entry";
@@ -76,6 +77,7 @@ async function openScene({
 
 beforeEach(() => {
   setActivePinia(createPinia());
+  useStudioStore().selectEntry(ID);
   vi.mocked(fetchScene).mockReset();
   vi.mocked(saveScene).mockReset();
 });
@@ -385,6 +387,79 @@ describe("useSceneEditor: on to the next scene while it saves (0.17.3, Fund 67)"
     );
     expect(useDraftsStore().scenes[ID]).toBeUndefined();
     expect(editor.loadedId.value).toBe("scene.morgen");
+  });
+});
+
+describe("useSceneEditor: saved while the next scene is open already", () => {
+  it("the message names the scene that was saved, not the open one", async () => {
+    const entry = ref({ entityId: ID, name: "Abend", labels: [] } as unknown as Entry);
+    const editor = await openScene({ entry });
+    let endSave!: (view: SceneView) => void;
+    vi.mocked(saveScene).mockReturnValueOnce(new Promise((resolve) => (endSave = resolve)));
+    editor.change({ id: "light.flur", value: { state: "off" } });
+    await flushPromises();
+    const saving = editor.save();
+
+    vi.mocked(fetchScene).mockResolvedValue({ ...sceneWith("on"), entityId: "scene.morgen" });
+    entry.value = { entityId: "scene.morgen", name: "Morgen", labels: [] } as unknown as Entry;
+    await flushPromises();
+    endSave(sceneWith("off"));
+    await saving;
+
+    expect(useToastStore().toasts.map((toast) => toast.text)).toEqual([
+      "„Abend“ gespeichert, ohne dass etwas geschaltet hat",
+    ]);
+  });
+
+  it('"Alles rückgängig" names the scene it went back in, too', async () => {
+    const entry = ref({ entityId: ID, name: "Abend", labels: [] } as unknown as Entry);
+    const editor = await openScene({ entry });
+    useDraftsStore().noteAutoSave({ entityId: ID, before: valuesWith("off"), savedAt: "20:00" });
+    let endUndo!: (view: SceneView) => void;
+    vi.mocked(saveScene).mockReturnValueOnce(new Promise((resolve) => (endUndo = resolve)));
+    const undoing = editor.autoSave.undoAll();
+
+    vi.mocked(fetchScene).mockResolvedValue({ ...sceneWith("on"), entityId: "scene.morgen" });
+    entry.value = { entityId: "scene.morgen", name: "Morgen", labels: [] } as unknown as Entry;
+    await flushPromises();
+    endUndo(sceneWith("off"));
+    await undoing;
+
+    const [toast] = useToastStore().toasts;
+    expect(toast?.text).toContain("Abend");
+    expect(toast?.text).not.toContain("Morgen");
+  });
+});
+
+describe("useSceneEditor: a save refused after the next scene was opened", () => {
+  it("names the scene; the open one goes on saving by itself and says nothing of it", async () => {
+    vi.useFakeTimers();
+    useSettingsStore().isSceneAutoSave = true;
+    const studio = useStudioStore();
+    studio.selectEntry(ID);
+    const entry = ref({ entityId: ID, name: "Abend", labels: [] } as unknown as Entry);
+    const editor = await openScene({ entry });
+    let refuse!: (error: unknown) => void;
+    vi.mocked(saveScene).mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)));
+    editor.change({ id: "light.flur", value: { state: "off" } });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(editor.isSaving.value).toBe(true);
+
+    vi.mocked(fetchScene).mockResolvedValue({ ...sceneWith("on"), entityId: "scene.morgen" });
+    entry.value = { entityId: "scene.morgen", name: "Morgen", labels: [] } as unknown as Entry;
+    studio.selectEntry("scene.morgen");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(editor.isSaving.value).toBe(false);
+    refuse(changedInHa());
+    await vi.advanceTimersByTimeAsync(10);
+
+    expect(useToastStore().toasts.map((toast) => toast.text)).toEqual([
+      "„scene.abend“ ist nicht gespeichert, deine Änderungen daran bleiben.",
+    ]);
+    expect(vi.mocked(saveScene)).toHaveBeenCalledTimes(1);
+    expect(useDraftsStore().scenes[ID]?.value).toEqual(valuesWith("off"));
+    expect(editor.autoSave.isAutoSave).toBe(true);
+    expect(editor.hasRemoteChange.value).toBe(false);
   });
 });
 

@@ -7,13 +7,13 @@
   />
   <CheckupList
     v-else-if="studio.category === CATEGORY_FILTER.checkup"
-    :is-card-shown="!studio.selectedEntityId"
+    :is-card-shown="isPageShown"
     @open-card="emit('openCard')"
     @open-nav="emit('openNav')"
   />
   <BlueprintList
     v-else-if="studio.category === CATEGORY_FILTER.blueprints"
-    :is-blueprint-shown="!studio.selectedEntityId && !importStore.isOpen"
+    :is-blueprint-shown="isPageShown && !importStore.isOpen"
     @open="openBlueprint"
     @fetch="openImport"
     @open-nav="emit('openNav')"
@@ -78,6 +78,7 @@ import { useAreasStore } from "@/stores/areasStore";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useBlueprintImportStore } from "@/stores/blueprintImportStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
+import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useEntryAreasStore } from "@/stores/entryAreasStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -124,6 +125,10 @@ const lookups = useLookupsStore();
 const blueprints = useBlueprintsStore();
 const fillStore = useBlueprintFillStore();
 const importStore = useBlueprintImportStore();
+const detailTabs = useDetailTabsStore();
+
+/** The details show the picked card or blueprint: no entry is open, no empty tab in front of it. */
+const isPageShown = computed(() => !studio.selectedEntityId && !detailTabs.isEmptyInFront);
 
 /** A blueprint row: it shows in the detail column like a check-up card, no entry open. */
 function openBlueprint(row: BlueprintListRow): void {

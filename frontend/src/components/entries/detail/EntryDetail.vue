@@ -1,9 +1,6 @@
 <template>
   <section class="entry-detail">
-    <div v-if="!entry" class="entry-detail__empty">
-      <span class="mdi mdi-gesture-tap" />
-      <p>{{ t("detail.empty") }}</p>
-    </div>
+    <EntryDetailEmpty v-if="!entry" />
 
     <template v-else>
       <!-- Header and tabs stay; only what is below them scrolls (owner's wish). -->
@@ -27,7 +24,7 @@
         />
       </div>
 
-      <div class="entry-detail__scroll">
+      <div ref="box" class="entry-detail__scroll">
         <CheckupBanner
           v-if="findings.length"
           :findings="findings"
@@ -89,19 +86,7 @@
 
         <!-- Settings use the width; a schedule's week too: more room per hour (owner 13.12.) -->
         <div v-else-if="activeTab === DETAIL_TAB.settings" class="entry-detail__body">
-          <GroupSettingsView
-            v-if="entry.isGroupHelper"
-            :entry="entry"
-            :is-technical-details-visible="isTechnicalDetailsVisible"
-          />
-          <SwitchAsSettingsView v-else-if="entry.switchAs" :entry="entry" />
-          <TemplateSettingsView
-            v-else-if="entry.isTemplateHelper"
-            :entry="entry"
-            :is-technical-details-visible="isTechnicalDetailsVisible"
-          />
-          <HelperSettingsView
-            v-else
+          <EntrySettingsTab
             :entry="entry"
             :is-technical-details-visible="isTechnicalDetailsVisible"
           />
@@ -148,17 +133,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, toRef } from "vue";
-import { useI18n } from "vue-i18n";
+import { computed, toRef, useTemplateRef } from "vue";
 
 import { DETAIL_TAB, ENTRY_ACTION, type EntryAction } from "@/constants/entries";
 import CheckupBanner from "@/components/checkup/CheckupBanner.vue";
 import DependencyView from "@/components/dependencies/DependencyView.vue";
 import RunHistoryView from "@/components/history/RunHistoryView.vue";
-import GroupSettingsView from "@/components/helpers/groups/GroupSettingsView.vue";
-import SwitchAsSettingsView from "@/components/helpers/switchAs/SwitchAsSettingsView.vue";
-import HelperSettingsView from "@/components/helpers/HelperSettingsView.vue";
-import TemplateSettingsView from "@/components/helpers/templates/TemplateSettingsView.vue";
 import SceneEditorView from "@/components/scenes/SceneEditorView.vue";
 import VersionSaveNote from "@/components/versions/VersionSaveNote.vue";
 import VersionsView from "@/components/versions/VersionsView.vue";
@@ -168,12 +148,14 @@ import { useEditorStore } from "@/stores/editorStore";
 import type { DisplayFlow, EditorCatalog } from "@/types/editor";
 import type { Area, Entry, EntryChanges, Label } from "@/types/entry";
 
+import EntryDetailEmpty from "./EntryDetailEmpty.vue";
 import EntryDetailHeader from "./EntryDetailHeader.vue";
 import FlowSaveFooter from "./FlowSaveFooter.vue";
 import EntryDetailTabs from "./EntryDetailTabs.vue";
 import EntryFlowTab from "./EntryFlowTab.vue";
 import EntryHaLink from "./EntryHaLink.vue";
 import EntryProperties from "./EntryProperties.vue";
+import EntrySettingsTab from "./EntrySettingsTab.vue";
 
 const props = defineProps<{
   /** The title is being renamed in place. */
@@ -220,12 +202,11 @@ const emit = defineEmits<{
   showFolder: [path: string | null];
 }>();
 
-const { t } = useI18n();
-
 const editorStore = useEditorStore();
 
 const { hasFlow, tabs, activeTab, selectTab, showRunOnFlow, dependencyCount } = useDetailTabs({
   entry: toRef(props, "entry"),
+  box: useTemplateRef("box"),
 });
 
 /** The flow comes from a package or other YAML, where HA cannot edit it either. */
@@ -260,20 +241,6 @@ const hasProblemFinding = computed(() =>
   flex: 1;
   min-height: 0;
   overflow: auto;
-}
-
-.entry-detail__empty {
-  display: grid;
-  place-content: center;
-  height: 100%;
-  padding: 40px;
-  color: var(--muted);
-  text-align: center;
-}
-
-.entry-detail__empty .mdi {
-  color: var(--faint);
-  font-size: var(--font-size-34);
 }
 
 .entry-detail__body {

@@ -1,27 +1,24 @@
 import { defineStore } from "pinia";
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 
-import type { DetailTab } from "@/constants/entries";
+import { CATEGORY_FILTER } from "@/constants/entries";
 import { NEW_GROUP_ID } from "@/constants/groupHelpers";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
+import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
-
-/** Where a jump by link started: the detail, its name for "← …" and the tab it was on. */
-export type TrailStep = {
-  entityId: string;
-  name: string;
-  /** The tab to come back to; null where the detail has none (a new group's draft). */
-  tab: DetailTab | null;
-};
+import { blueprintKey } from "@/utils/blueprints/blueprintList";
+import { isEntryStep, type AnyStep, type TrailStep } from "@/utils/detailTabs/trail";
 
 /**
  * The way back after jumping by link from one detail into another (owner, 05.12.: "gemäß
  * konsistenz fehlt mir oft der zurück-button"): from "Abhängigkeiten", from a group's members.
  * The detail then shows "← <where it came from>" at the top left, like an entry opened from the
  * check-up. Several jumps go back one by one. The trail ends as soon as something is opened the
- * normal way (list, navigation, search …): every other change of the open entry clears it.
+ * normal way (list, navigation, search …) in its place. Each open tab has its own trail
+ * (detailTabsStore keeps them), which also holds the card or the blueprint its entry came from.
  * A place deleted or renamed in the meantime is skipped: "←" never leads into an empty detail.
  */
 export const useDetailTrailStore = defineStore("detailTrail", () => {
@@ -29,19 +26,12 @@ export const useDetailTrailStore = defineStore("detailTrail", () => {
   const entriesStore = useEntriesStore();
   const lookups = useLookupsStore();
   const groupDrafts = useGroupDraftsStore();
-  const steps = ref<TrailStep[]>([]);
-  /** The entry a jump or "back" is opening right now; any other change of the selection ends the trail. */
-  let expected: string | null = null;
-  /** The tab "back" returns to, taken once by the detail that opens. */
-  const returnTab = ref<{ entityId: string; tab: DetailTab } | null>(null);
+  const blueprints = useBlueprintsStore();
+  const detailTabs = useDetailTabsStore();
 
-  watch(
-    () => studio.selectedEntityId,
-    (entityId) => {
-      if (entityId !== expected) steps.value = [];
-      expected = null;
-    },
-    { flush: "sync" },
+  /** The way back from the open entry; none while a page stands in front of the tabs. */
+  const steps = computed((): readonly AnyStep[] =>
+    detailTabs.current.entityId === studio.selectedEntityId ? detailTabs.current.trail : [],
   );
 
   /** Every entry and entity HA has now; empty until they have loaded. */
@@ -54,48 +44,46 @@ export const useDetailTrailStore = defineStore("detailTrail", () => {
       ),
   );
   /** Whether a step still leads somewhere; before anything has loaded, every step does. */
-  function isThere(entityId: string): boolean {
+  function isEntryThere(entityId: string): boolean {
     if (entityId === NEW_GROUP_ID) return groupDrafts.newGroup !== null;
     return knownIds.value.size === 0 || knownIds.value.has(entityId);
   }
-  /** The steps that still lead somewhere: one deleted or renamed meanwhile drops out. */
-  const reachable = computed(() => steps.value.filter((step) => isThere(step.entityId)));
+  /** A card and a blueprint are places to go back to as long as the navigation stands on them. */
+  function isThere(step: AnyStep): boolean {
+    if (isEntryStep(step)) return isEntryThere(step.entityId);
+    if ("card" in step) return studio.category === CATEGORY_FILTER.checkup;
 
-  /** The name for "← …"; null without a trail. */
-  const lastStep = (): TrailStep | undefined => reachable.value[reachable.value.length - 1];
-  const backLabel = computed(() => lastStep()?.name ?? null);
-
-  function open(entityId: string): void {
-    expected = entityId;
-    studio.selectEntry(entityId);
+    const key = blueprintKey(step.blueprint);
+    const isKnown = blueprints.rows.some((row) => blueprintKey(row) === key);
+    return studio.category === CATEGORY_FILTER.blueprints && isKnown;
   }
+  /** The steps that still lead somewhere: one deleted or renamed meanwhile drops out. */
+  const reachable = computed(() => steps.value.filter(isThere));
+  const lastStep = computed(() => reachable.value[reachable.value.length - 1] ?? null);
+
+  /** The card "← …" leads to; null for any other place. */
+  const backCard = computed(() =>
+    lastStep.value && "card" in lastStep.value ? lastStep.value.card : null,
+  );
+  /** The name for "← …"; null without a trail, and for a card, which has its title. */
+  const backLabel = computed(() =>
+    lastStep.value && "name" in lastStep.value ? lastStep.value.name : null,
+  );
 
   /** A link to another detail: remember where it started, then open it. */
   function jump({ from, to }: { from: TrailStep; to: string }): void {
     if (to === from.entityId) return;
-    steps.value = [...steps.value, from];
-    open(to);
+    detailTabs.jump({ from, to });
   }
 
   /** "← …": the last place, on the tab it was on. False without a trail. */
   function back(): boolean {
-    const step = lastStep();
+    const step = lastStep.value;
     if (!step) return false;
 
-    steps.value = reachable.value.slice(0, -1);
-    returnTab.value = step.tab ? { entityId: step.entityId, tab: step.tab } : null;
-    open(step.entityId);
+    detailTabs.goBack({ step, left: reachable.value.slice(0, -1) });
     return true;
   }
 
-  /** The tab to open this detail on, once, when "back" led here; null otherwise. */
-  function takeReturnTab(entityId: string): DetailTab | null {
-    const kept = returnTab.value;
-    if (kept?.entityId !== entityId) return null;
-
-    returnTab.value = null;
-    return kept.tab;
-  }
-
-  return { steps, backLabel, jump, back, takeReturnTab };
+  return { steps, backLabel, backCard, jump, back };
 });

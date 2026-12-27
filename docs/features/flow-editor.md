@@ -375,6 +375,8 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   `loadFlow` asks once more (two tries at most) instead of leaving A's details empty. Answered before the
   save ends, A shows with its draft, and the end of the save puts the saved version under it: the flow
   lives in the store, not in the view, so the gap of the forms (`loadOrderStore`, 0.17.1) is none here.
+  The flow the user left goes out of the store the moment the next one is asked for: kept until the answer,
+  its unsaved edits stood under the next entry's name, and "Verwerfen" there threw them away.
 - A flow that is disabled in HA and in no file HomeAce can read (a package, another YAML file) is
   not gone either (0.17.3, Fund 116): `404 FLOW_DISABLED_ELSEWHERE` sets `isFlowDisabledElsewhere`,
   and the tab says in the place of "gone" what is and what helps (`flow.disabledElsewhere`: "…

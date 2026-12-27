@@ -83,7 +83,10 @@ and no answer within 15 s rejects with a timeout. "Unknown command" alone is loo
 (`ha-starting.ts`, 0.17.3): HA is asked `get_config`, and while its `state` is not `RUNNING` (HA
 starts and has not loaded the integration yet) the command fails with `HaUnreachableError` instead
 ([api.md](api.md)); the one extra question is also asked for a command a started HA really does not
-know (`tag/list` without tags, number units on HA 2025.8). `subscribe(eventType, handler)` adds a listener. After
+know (`tag/list` without tags, number units on HA 2025.8). An entity without a registry entry (YAML without `id`
+or `unique_id`) is only a state and missing while HA starts: the entry list and the entity list read through
+`RestartProofStates` (`ha/restart-proof-states.ts`, 0.18), which keeps those known before as `unavailable` until
+HA runs. HomeAce started together with HA knows none from before; they appear once HA has loaded them. `subscribe(eventType, handler)` adds a listener. After
 a disconnect it reconnects every 5 s while subscriptions exist and sends them again; a command that
 reconnects first sends them all before itself (0.17.3), so nothing it causes goes unheard. It uses Node's
 built-in `WebSocket` (Node 22+), with no `ws` package. HA works through our messages in order and sends
@@ -304,6 +307,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | dry run ("Probelauf"), trace counter-check | [features/dry-run.md](features/dry-run.md) |
 | blueprints, recipes ("Rezept"), ingredients, YAML for HA | [features/blueprints.md](features/blueprints.md) |
 | run, rename, entity ID, duplicate, delete, favorites, notes | [features/entry-actions.md](features/entry-actions.md) |
+| several entries open at once in the detail column | [features/detail-tabs.md](features/detail-tabs.md) |
 | live updates | [features/live-updates.md](features/live-updates.md) |
 | AI / MCP | [features/ai-mcp.md](features/ai-mcp.md) |
 | login in HomeAce's own container (Docker), sessions | [features/docker-login.md](features/docker-login.md) |

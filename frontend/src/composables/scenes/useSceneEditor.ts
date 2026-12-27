@@ -1,7 +1,7 @@
 import { computed, onBeforeUnmount, reactive, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { isChangedInHa } from "@/services/api";
+import { useSaveRefusal } from "@/composables/forms/useSaveRefusal";
 import { fetchSceneDevice } from "@/services/scenesService";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
@@ -26,6 +26,7 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
   const toasts = useToastStore();
   const messages = useMessagesStore();
   const versions = useVersionsStore();
+  const refusal = useSaveRefusal();
   const scene = useSceneDraft({ sceneId: () => entry.value.entityId });
   const limit = useSceneLimit(scene.order);
 
@@ -36,20 +37,9 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
     });
   }
 
-  /**
-   * Nothing was saved: someone changed the scene in HA since it loaded (409). HA's values show,
-   * the edits stay and the footer names it; with no edits to name it, or HA not answering, the
-   * refusal's own text says it (0.17.0, Session 27).
-   */
-  async function showChangeInHa({ entityId, error }: { entityId: string; error: unknown }) {
-    try {
-      await scene.showChangeInHa(entityId);
-    } catch {
-      fail(error);
-      return;
-    }
-    if (!scene.hasRemoteChange.value) fail(error);
-  }
+  /** HA did not save the scene, or it changed there since it loaded (409). */
+  const refused = ({ entityId, error }: { entityId: string; error: unknown }): Promise<void> =>
+    refusal.tell({ entityId, error, showHa: () => scene.showChangeInHa(entityId) });
 
   // reactive(): the template reads isPreviewing and isAutoSave without .value.
   const preview = reactive(
@@ -65,18 +55,18 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
       loadedId: scene.loadedId,
       saved: scene.saved,
       isDirty: scene.isDirty,
-      isSaving: scene.isSaving,
+      saving: scene.saving,
       isEditable: () => scene.view.value?.isEditable === true,
       isTooBig: () => limit.isTooBig.value,
       entities: scene.entities,
       send: scene.send,
       showAnswer: scene.showAnswer,
-      onUndone: () => {
+      nameOfScene: () => entry.value.name,
+      onUndone: (name) => {
         preview.showAgain();
-        toasts.show({ text: t("scene.toast.undoneAll", { name: entry.value.name }) });
+        toasts.show({ text: t("scene.toast.undoneAll", { name }) });
       },
-      fail,
-      showChangeInHa,
+      refused,
     }),
   );
 
@@ -140,19 +130,20 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
   async function save(): Promise<void> {
     const entityId = scene.loadedId.value;
     if (!entityId) return;
+    // Another scene may be open once HA answers: the message is about this one
+    const { name } = entry.value;
 
-    scene.isSaving.value = true;
+    scene.saving.start(entityId);
 
     try {
       await scene.send(entityId);
       void versions.noteSaved(entityId);
-      toasts.show({ text: t("scene.toast.saved", { name: entry.value.name }) });
-      autoSave.reset();
+      toasts.show({ text: t("scene.toast.saved", { name }) });
+      if (scene.loadedId.value === entityId) autoSave.reset();
     } catch (error) {
-      if (isChangedInHa(error)) await showChangeInHa({ entityId, error });
-      else fail(error);
+      await refused({ entityId, error });
     } finally {
-      scene.isSaving.value = false;
+      scene.saving.end(entityId);
     }
   }
 

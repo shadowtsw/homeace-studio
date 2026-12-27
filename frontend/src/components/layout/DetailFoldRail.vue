@@ -8,14 +8,14 @@
     @click="layout.isDetailFolded = false"
   >
     <span class="mdi mdi-chevron-left detail-fold-rail__chevron" aria-hidden="true" />
-    <template v-if="entry">
-      <span class="detail-fold-rail__icon" :class="`kind-${entry.kind}`" aria-hidden="true">
-        <AppIcon :icon="entry.icon" :fallback="ENTRY_KIND_ICON[entry.kind]" />
+    <template v-if="open">
+      <span class="detail-fold-rail__icon" :class="open.tone" aria-hidden="true">
+        <AppIcon :icon="open.icon" :fallback="open.fallback" />
       </span>
-      <span class="detail-fold-rail__name">{{ entry.name }}</span>
+      <span class="detail-fold-rail__name">{{ open.name }}</span>
     </template>
     <template v-else-if="card">
-      <span class="detail-fold-rail__icon detail-fold-rail__icon--card" aria-hidden="true">
+      <span class="detail-fold-rail__icon" aria-hidden="true">
         <span class="mdi" :class="CHECKUP_CARD_ICON[card]" />
       </span>
       <span class="detail-fold-rail__name">{{ cardTitle }}</span>
@@ -31,34 +31,40 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppIcon from "@/components/common/AppIcon.vue";
+import { useOpenTabLook } from "@/composables/detailTabs/useOpenTabLook";
 import { CHECKUP_CARD_ICON } from "@/constants/checkup";
-import { CATEGORY_FILTER, ENTRY_KIND_ICON } from "@/constants/entries";
+import { CATEGORY_FILTER } from "@/constants/entries";
+import { ENTITY_ID } from "@/core/entityId";
 import { useCheckupStore } from "@/stores/checkupStore";
-import { useEntriesStore } from "@/stores/entriesStore";
+import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useLayoutStore } from "@/stores/layoutStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { cardTitleKey } from "@/utils/checkup/cards";
 
 /**
  * The folded details as a slim strip at the right (owner 29.11., dummy version 35): it names what
- * is open, the entry or the check-up card, with its icon, so the list can stay wide while entries
- * change ("Details beim Öffnen eines Eintrags: eingeklappt lassen"). A click unfolds the details.
+ * is open (of several open tabs the active one) or the check-up card, with its icon, so the list
+ * can stay wide while entries change ("Details beim Öffnen eines Eintrags: eingeklappt lassen"). A click unfolds the details.
  */
 const { t } = useI18n();
 const layout = useLayoutStore();
 const studio = useStudioStore();
-const entriesStore = useEntriesStore();
+const detailTabs = useDetailTabsStore();
+const { lookOf } = useOpenTabLook();
 const checkup = useCheckupStore();
 
-const entry = computed(
-  () => entriesStore.entries.find((item) => item.entityId === studio.selectedEntityId) ?? null,
-);
+const open = computed(() => {
+  const entityId = studio.selectedEntityId;
+  return entityId && ENTITY_ID.test(entityId) ? lookOf(entityId) : null;
+});
 /** In the check-up without an open entry the details show the chosen card. */
 const card = computed(() =>
-  studio.category === CATEGORY_FILTER.checkup && !entry.value ? checkup.card : null,
+  studio.category === CATEGORY_FILTER.checkup && !open.value && !detailTabs.isEmptyInFront
+    ? checkup.card
+    : null,
 );
 const cardTitle = computed(() => (card.value ? t(cardTitleKey(card.value)) : ""));
-const name = computed(() => entry.value?.name ?? (card.value ? cardTitle.value : ""));
+const name = computed(() => open.value?.name ?? (card.value ? cardTitle.value : ""));
 const label = computed(() =>
   name.value ? t("detail.unfoldNamed", { name: name.value }) : t("detail.unfold"),
 );
@@ -100,7 +106,8 @@ const label = computed(() =>
   font-size: var(--font-size-15);
 }
 
-.detail-fold-rail__icon--card {
+/* A card and a plain entity have no color of a kind */
+.detail-fold-rail__icon:not([class*="kind-"]) {
   background: var(--sunken);
   color: var(--muted);
 }

@@ -1514,6 +1514,7 @@ const fr: MessageSchema = {
       "Modifié entre-temps dans Home Assistant. L'enregistrement écrase cette modification.",
     runningNote:
       "En cours. Enregistrer interrompt l’exécution ; ce qui devait suivre n’a plus lieu.",
+    leftNotSaved: "« {name} » n’est pas enregistré ; vos modifications sont conservées.",
     autoPending: "Enregistrement automatique dans un instant …",
     autoSaved: "Enregistré automatiquement · {time}",
     undoAll: "Tout annuler",
@@ -1944,6 +1945,14 @@ const fr: MessageSchema = {
       },
     },
     resize: "Redimensionner la liste",
+  },
+  openTabs: {
+    list: "Onglets ouverts dans les détails",
+    add: "Nouvel onglet",
+    close: "Fermer l’onglet",
+    closeNamed: "Fermer l’onglet : {name}",
+    full: "{max} onglets au maximum. Fermez-en un pour en ouvrir un nouveau.",
+    pick: "Choisissez quelque chose dans la liste ou glissez-le ici.",
   },
   detail: {
     noFolder: "Sans dossier",
@@ -3367,7 +3376,15 @@ const fr: MessageSchema = {
     tileAddAnyway: "Relâcher : ajouter quand même à « {name} »",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Relâcher : remplir, va dans « {name} »",
+    /** Onto the row of open tabs or into an empty tab (0.18). */
+    tabNew: "Relâcher : ouvrir dans un nouvel onglet | Relâcher : ouvrir {count} nouveaux onglets",
+    tabReplace: "Relâcher : remplacer l’onglet « {name} »",
+    tabHere: "Relâcher : ouvrir ici",
+    tabShow: "Relâcher : aller à l’onglet ouvert",
     why: {
+      /** Several rows onto the open tabs (0.18). */
+      tabsLeft: "Plus que {count} onglet libre | Plus que {count} onglets libres",
+      tabTakesOne: "Un onglet contient une seule entrée. Glissez-en plusieurs sur « + ».",
       areaEntity: "Ici, seules les entrées reçoivent une pièce",
       sortLevel: "Seulement entre dossiers du même niveau",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
@@ -4280,6 +4297,10 @@ const fr: MessageSchema = {
     goneInHa: "« {name} » n’existe plus dans Home Assistant.",
     goneInHaUnsaved:
       "« {name} » n’existe plus dans Home Assistant. Vos modifications non enregistrées ont été abandonnées.",
+    goneTab: "Son onglet est fermé.",
+    goneInHaMany: "{names} n’existent plus dans Home Assistant.",
+    goneManyUnsaved: "Vos modifications non enregistrées ont été abandonnées.",
+    goneTabs: "Un onglet est fermé. | {n} onglets sont fermés.",
     action: {
       run: "« {name} » exécuté",
       turnOn: "« {name} » allumé",

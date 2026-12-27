@@ -22,6 +22,8 @@ type UseRunFoldsOptions = {
   flow: () => DisplayFlow | null;
   /** Which "Im Ablauf zeigen" it is (`tracesStore.showings`). */
   showing: () => number;
+  /** The run came back with its tab (`tracesStore.isShownAgain`). */
+  isShownAgain?: () => boolean;
   /** What the shown run did with each block; null without a run, or while the flow loads. */
   states: () => ReadonlyMap<string, BlockRunState> | null;
 };
@@ -34,8 +36,17 @@ type UseRunFoldsOptions = {
  * when the tab comes back. Only a block the run reaches newly opens then: one it had reached before
  * is either open already, or the user folded it. The comparison goes by the places the run itself
  * names (HA's trace), so moving blocks around does not make a block look newly reached.
+ *
+ * A run that comes back with its tab opens nothing it had reached by then: the user saw it before,
+ * and the flow is folded as the user had it.
  */
-export function useRunFolds({ flowId, flow, showing, states }: UseRunFoldsOptions): void {
+export function useRunFolds({
+  flowId,
+  flow,
+  showing,
+  isShownAgain = () => false,
+  states,
+}: UseRunFoldsOptions): void {
   const store = useFlowFoldsStore();
 
   watch(
@@ -43,7 +54,8 @@ export function useRunFolds({ flowId, flow, showing, states }: UseRunFoldsOption
     ([now, number, id]) => {
       if (!now) return;
       const ran = new Set([...now].filter(([, { status }]) => RAN.has(status)).map(([key]) => key));
-      const before = store.reachedBefore({ flowId: id, showing: number });
+      const noted = store.reachedBefore({ flowId: id, showing: number });
+      const before = noted.size === 0 && isShownAgain() ? ran : noted;
       const reachedBy = (reached: ReadonlySet<string>): string[] =>
         foldedReachedBy({
           blocks: topBlocksOf(flow()),

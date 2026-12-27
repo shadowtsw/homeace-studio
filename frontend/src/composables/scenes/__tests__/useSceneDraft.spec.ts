@@ -72,4 +72,40 @@ describe("useSceneDraft: back to a scene while it saves (0.16.3, Session 27)", (
     expect(scene.entities()).toEqual({ "light.flur": { state: "on" } });
     scope.stop();
   });
+
+  it("the answer for a scene left meanwhile does not end the loading of the next one", async () => {
+    const scope = effectScope();
+    let open = "scene.abend";
+    const scene = scope.run(() => useSceneDraft({ sceneId: () => open }))!;
+
+    const first = scene.load();
+    open = "scene.morgen";
+    const second = scene.load();
+    answers[0]?.(sceneWith("on"));
+    await first;
+    expect(scene.isLoading.value).toBe(true);
+    expect(scene.loadedId.value).toBeNull();
+
+    answers[1]?.({ ...sceneWith("off"), entityId: "scene.morgen" });
+    await second;
+    expect(scene.isLoading.value).toBe(false);
+    expect(scene.loadedId.value).toBe("scene.morgen");
+    scope.stop();
+  });
+
+  it("a scene left meanwhile that HA cannot answer says no error about the next one", async () => {
+    const scope = effectScope();
+    let open = "scene.abend";
+    const scene = scope.run(() => useSceneDraft({ sceneId: () => open }))!;
+
+    vi.mocked(fetchScene).mockRejectedValueOnce(new Error("no answer"));
+    const first = scene.load();
+    open = "scene.morgen";
+    void scene.load();
+    await first;
+
+    expect(scene.hasError.value).toBe(false);
+    expect(scene.isLoading.value).toBe(true);
+    scope.stop();
+  });
 });

@@ -1495,6 +1495,7 @@ const ru: MessageSchema = {
     remoteChanged: "Тем временем изменено в Home Assistant. Сохранение это перезапишет.",
     runningNote:
       "Сейчас выполняется. Сохранение прерывает запуск; то, что шло бы дальше, уже не произойдёт.",
+    leftNotSaved: "«{name}» не сохранено; ваши изменения остаются.",
     autoPending: "Скоро сохранится само …",
     autoSaved: "Сохранено автоматически · {time}",
     undoAll: "Отменить всё",
@@ -1921,6 +1922,14 @@ const ru: MessageSchema = {
       },
     },
     resize: "Изменить ширину списка",
+  },
+  openTabs: {
+    list: "Открытые вкладки в подробностях",
+    add: "Новая вкладка",
+    close: "Закрыть вкладку",
+    closeNamed: "Закрыть вкладку: {name}",
+    full: "Не больше {max} вкладок. Закройте одну, чтобы открыть новую.",
+    pick: "Выберите что-нибудь в списке или перетащите сюда.",
   },
   detail: {
     noFolder: "Без папки",
@@ -3334,7 +3343,17 @@ const ru: MessageSchema = {
     tileAddAnyway: "Отпустите: всё равно добавить в «{name}»",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Отпустите: заполнить, попадёт в «{name}»",
+    /** Onto the row of open tabs or into an empty tab (0.18). */
+    tabNew:
+      "Отпустите: открыть в новой вкладке | Отпустите: открыть {count} новые вкладки | Отпустите: открыть {count} новых вкладок",
+    tabReplace: "Отпустите: заменить вкладку «{name}»",
+    tabHere: "Отпустите: открыть здесь",
+    tabShow: "Отпустите: перейти к открытой вкладке",
     why: {
+      /** Several rows onto the open tabs (0.18). */
+      tabsLeft:
+        "Осталась {count} свободная вкладка | Остались {count} свободные вкладки | Осталось {count} свободных вкладок",
+      tabTakesOne: "В одной вкладке помещается одна запись. Несколько перетащите на «+».",
       areaEntity: "Пространство здесь получают только записи",
       sortLevel: "Только между папками одного уровня",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
@@ -4250,6 +4269,10 @@ const ru: MessageSchema = {
     /** The open entry, or one with unsaved edits, was deleted in HA (or got a new entity ID there). */
     goneInHa: "«{name}» больше нет в Home Assistant.",
     goneInHaUnsaved: "«{name}» больше нет в Home Assistant. Несохранённые изменения отброшены.",
+    goneTab: "Его вкладка закрыта.",
+    goneInHaMany: "{names} больше нет в Home Assistant.",
+    goneManyUnsaved: "Несохранённые изменения отброшены.",
+    goneTabs: "{n} вкладка закрыта. | {n} вкладки закрыты. | {n} вкладок закрыто.",
     action: {
       run: "Выполнено: «{name}»",
       turnOn: "Включено: «{name}»",

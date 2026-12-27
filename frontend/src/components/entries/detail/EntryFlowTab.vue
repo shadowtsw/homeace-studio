@@ -142,6 +142,7 @@ useRunFolds({
   flowId: () => props.entry.entityId,
   flow: () => (isBlueprint() ? blueprintRun.flow.value : props.displayFlow),
   showing: () => traces.showings,
+  isShownAgain: () => traces.isShownAgain,
   states: () => (isBlueprint() ? blueprintRun.states.value : shownRunStates.value),
 });
 </script>

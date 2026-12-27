@@ -40,6 +40,10 @@ describe("isRelevantChange", () => {
     expect(isRelevantChange({ event_type: "category_registry_updated", data: {} })).toBe(true);
     expect(isRelevantChange({ event_type: "call_service", data: {} })).toBe(false);
   });
+
+  it("counts the end of HA's start: until then the lists keep what has no state yet", () => {
+    expect(isRelevantChange({ event_type: "homeassistant_started", data: {} })).toBe(true);
+  });
 });
 
 describe("changesGroupClasses", () => {

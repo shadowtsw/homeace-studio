@@ -186,3 +186,46 @@ describe("tracesStore.fitOf", () => {
     expect(traces.fitOf(traces.current!.runs[0]!)).toBe("older");
   });
 });
+
+describe("tracesStore.showAgain (an open tab comes back with its run)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    fetchRunHistory.mockReset();
+  });
+
+  it("shows the run once the runs are there, and counts no new showing", async () => {
+    const traces = useTracesStore();
+    fetchRunHistory.mockResolvedValue(history("automation.a", [run("r1", "finished")]));
+
+    await traces.showAgain({ entityId: "automation.a", runId: "r1" });
+
+    expect(traces.shownRunId).toBe("r1");
+    expect(traces.current?.entityId).toBe("automation.a");
+    expect(traces.showings).toBe(0);
+    expect(traces.isShownAgain).toBe(true);
+  });
+
+  it("keeps the run when the runs are asked for again before the first answer", async () => {
+    const traces = useTracesStore();
+    fetchRunHistory.mockResolvedValue(history("automation.a", [run("r1", "running")]));
+
+    const first = traces.showAgain({ entityId: "automation.a", runId: "r1" });
+    await traces.refresh();
+    await first;
+
+    expect(traces.shownRunId).toBe("r1");
+  });
+
+  it("another entry shows no run, and a run picked now counts as before", async () => {
+    const traces = useTracesStore();
+    fetchRunHistory.mockImplementation((id) => Promise.resolve(history(id, [])));
+    await traces.showAgain({ entityId: "automation.a", runId: "r1" });
+
+    await traces.load("automation.b");
+    expect(traces.shownRunId).toBeNull();
+
+    traces.showOnFlow("r2");
+    expect(traces.showings).toBe(1);
+    expect(traces.isShownAgain).toBe(false);
+  });
+});

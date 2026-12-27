@@ -8,10 +8,14 @@ detail ([Entity detail](#entity-detail)).
 
 | What | File |
 | --- | --- |
+| The open tabs above the details (0.18) | `components/layout/detailTabs/`, see [detail-tabs](../features/detail-tabs.md) |
+| Nothing open: an empty tab, or the empty details | `components/entries/detail/EntryDetailEmpty.vue` |
 | Column frame, which tab body shows, save footer slot | `components/entries/detail/EntryDetail.vue` |
+| Settings tab of a helper: which settings page its kind gets | `components/entries/detail/EntrySettingsTab.vue` |
+| Every "← …" of the column: after a jump by link, from the check-up card, from a blueprint's "Benutzt von", back from a blueprint | `composables/studio/useDetailBack.ts`, the steps in `stores/detailTrailStore.ts`, kept per open tab in `stores/detailTabsStore.ts` |
 | Tab bar with the count on the dependencies tab | `components/entries/detail/EntryDetailTabs.vue` |
 | "In HA bearbeiten" at the right end of the tab bar | `components/entries/detail/EntryHaLink.vue`, pure parts in `utils/haPage.ts` |
-| Which tabs an entry has, the active tab, the dependency count; a newly opened entry starts on its tab, shows no run on its flow and loads its dependencies | `composables/useDetailTabs.ts`, tab keys in `DETAIL_TAB` (`constants/entries.ts`) |
+| Which tabs an entry has, the active tab, the dependency count; a newly opened entry starts on its tab, shows no run on its flow and loads its dependencies; one of several open tabs comes back as it was left ([detail-tabs](../features/detail-tabs.md)) | `composables/useDetailTabs.ts`, tab keys in `DETAIL_TAB` (`constants/entries.ts`) |
 | Flow tab: the flow, and a run from the history on its blocks | `components/entries/detail/EntryFlowTab.vue` |
 | Properties tab: folder, identity, visibility, own note, status rows | `components/entries/detail/EntryProperties.vue` |
 | Header: the symbol tile `HeadSymbol` (46 px, in the colour of the kind; the same tile in the head of an entity, grey, and of a blueprint, green), kind (and the "deaktiviert" mark) above the title, title (inline rename), the folder link `FolderLink` below it (own line, accent colour, frame and list symbol on hover and focus, the height never jumps; click: the list shows that folder, the entry stays open, its row comes into view; long paths keep their last two folders, "Ohne Ordner" leads to "Ohne Kategorie", the area view switches to folders, phones go to the list), rename / duplicate buttons, on/off or "Aktivieren", run, favorite, delete, back (phone); the chip "Aus Blueprint: X · Version 2, es gibt Version 3" below the folder link (`EntryBlueprintLink`, 0.17.3: 26 px high, in the blueprint colour `--kind-blueprint` on `--kind-blueprint-soft`, the frame in that colour on hover and focus so nothing jumps; a narrow column cuts the name with "…" first, down to a few letters, then "es gibt Version 3", the version stays and nothing leaves the chip; the tooltip says the whole line; click: the blueprint with "← <entry>") with "Auf Version N umstellen …" beside it and the "Wert eintragen" sentence below (own blueprints, 0.17) | `components/entries/detail/EntryDetailHeader.vue`, `EntryBlueprintLink.vue`, `components/common/FolderLink.vue`, `HeadSymbol.vue` |
@@ -21,7 +25,7 @@ detail ([Entity detail](#entity-detail)).
 | Save footer ("Ungespeicherte Änderungen · Verwerfen · In HA speichern", or the status line of automatic saving) | `components/common/SaveFooter.vue` |
 | Unsaved helper settings and scene edits per entry | `stores/draftsStore.ts` |
 | A load of scene or helper settings, or of a blueprint flow's values, waits for a save of the same entry that runs, and asks again when one ended meanwhile (0.16.3, 0.17.1) | `stores/loadOrderStore.ts` |
-| Entity detail: header, tabs, properties, its dialogs | `components/entities/EntityDetail.vue`, `EntityProperties.vue`, `EntityIdentityForm.vue`, `EntityVisibilityForm.vue`, `EntityDisplayForm.vue`, `EntityDialogs.vue` |
+| Entity detail: header, tabs, properties, its dialogs | `components/entities/EntityDetail.vue`, `EntityProperties.vue`, `EntityIdentityForm.vue`, `EntityVisibilityForm.vue`, `EntityDisplayForm.vue`, `EntityDialogs.vue`; the texts of its header in `composables/entities/useEntityHeadTexts.ts` |
 | Entity data and actions | `stores/entityDetailStore.ts` (`GET /api/entities/:id/properties`), `stores/entityExtrasStore.ts` (favorites, notes), `composables/actions/useEntityActions.ts`, form state in `composables/useEntityForm.ts`, pure parts in `utils/entities/entityForm.ts`, `entityDisplay.ts` |
 
 ## Tabs per kind
@@ -128,6 +132,15 @@ so the picked tab stays when clicking through), and no save footer: each part sa
 
 The footer `<div id="entry-detail-footer">` always exists while an entry is open.
 
+HA answers a save after a moment, and the next entry may be open by then. Every save line follows two rules (0.18):
+
+- **"Speichert …" is per entry** (`composables/forms/useSavingIds.ts`): the save line of the next entry says nothing
+  of a save of the one before, and the end of that save does not end its own.
+- **A refusal is about the entry it was for** (`composables/forms/useSaveRefusal.ts`). Still open: the reason as an error
+  toast, or for a change in HA the note in the save line (`save.remoteChanged`). Left meanwhile: an error toast that
+  names it, "„Licht im Flur“ ist nicht gespeichert, deine Änderungen daran bleiben.", with the reason below it. A new
+  form with a save line uses `tell`, never its own toast.
+
 - **Flows:** `EntryDetail` renders the `SaveFooter` itself (`editorStore.isDirty`, note when HA changed
   meanwhile).
 - **Helper settings and scenes:** the tab teleports its own `SaveFooter` in
@@ -153,7 +166,9 @@ Every store drops answers that arrive for an entry that is no longer open.
 ## When the open entry is gone (0.17.0)
 
 `useGoneEntries` (StudioView) watches the entry list in sync. An entry that leaves it while open closes its
-details, and the list stays where it was (on phones the detail layer closes):
+details, and the list stays where it was (on phones the detail layer closes). With
+[open tabs](../features/detail-tabs.md#gone-and-renamed) (0.18) "close" means: its tab closes and the neighbour
+shows, or the card it was opened from. Tabs in the background close the same way.
 
 | Gone how | Details | Message |
 | --- | --- | --- |
@@ -164,6 +179,14 @@ details, and the list stays where it was (on phones the detail layer closes):
 | New entity ID given here | the new ID opens (the rename action) | the rename toast |
 | New entity ID given here, the request failed, but HA had renamed | the new ID opens, unsaved edits go along | error toast, 12 s: "Entity-ID ist jetzt „{id}“. Nicht alle Verweise ließen sich anpassen, bitte prüfen." (owner 23.12.) |
 | Open plain entity gone in HA: the entity list reloads without it (while "Entitäten" is shown, quicker than its details), or its details hear `ENTITY_NOT_FOUND` (`entityDetailStore.goneId`) | close | the same info toast (owner 11.12.) |
+| Gone in HA while open in a tab in the background (0.18) | its tab closes, the shown one stays | the info toast + "Sein Tab ist geschlossen." |
+| Several gone in HA at once (0.18), one of them open or with unsaved edits | their tabs close | one toast (`utils/entries/goneText.ts`): "„A“, „B“ gibt es in Home Assistant nicht mehr.", then the sentence for lost edits and, when a tab in the background closed, "3 Tabs sind geschlossen." At most three names, the rest counted |
+
+HA restarting is no "gone" (0.18): entries and entities HA knows only as a state (YAML without `id`) are missing
+until HA has loaded them. The backend keeps them in the lists as "nicht verfügbar" meanwhile
+([architecture](../architecture.md), `RestartProofStates`), and an open entity's details say "kurz nicht
+erreichbar" (`entities/entity-not-found.ts`) instead of closing. One really deleted from YAML goes when HA says
+`homeassistant_started` or the connection is back: the lists are read again then.
 
 A gone entry that was not open says something only if it had unsaved edits. After every gone entry the
 entity list (`lookupsStore`) reloads once: without it the entity stayed under "Entitäten" and opened as a
@@ -191,7 +214,7 @@ list that knows the entity again (still under the marks, quietly) and then lets 
 | The lists say | What happens |
 | --- | --- |
 | One has the new ID without the old one (and no list had the new ID before the request) | **Renamed.** As after a rename that worked: unsaved edits go along to the new ID and stay unsaved (`useEntryDrafts.move`), with "Verweise" other entries' unsaved edits name the new ID (the old one is in no entity any more), the new ID opens if the old one was open, the dialog closes. Error toast for 12 s: "Entity-ID ist jetzt „{id}“. Nicht alle Verweise ließen sich anpassen, bitte prüfen." (the words of the rename that worked, "Entity-ID ist jetzt {id}"; "Umbenannt in …" is the toast of a new *name*). Which references got the new ID is not known, the answer never came. |
-| One still has the old ID | **Open.** Nothing happened, or the list is older than the rename. Nothing moves, the caller's error toast says what failed, the dialog stays. The rename stays kept: when a later reload shows the new ID without the old one, the row above happens then (the list watcher and the entity-list watcher both look); `onGone` and `closeGonePlain` leave such an ID alone until then. |
+| One still has the old ID | **Open.** Nothing happened, or the list is older than the rename. Nothing moves, the caller's error toast says what failed, the dialog stays. The rename stays kept: when a later reload shows the new ID without the old one, the row above happens then (the list watcher and the entity-list watcher both look); `isNews` and `closeGonePlain` leave such an ID alone until then. |
 | Neither the old ID nor a new one tried is in a list | **Gone in HA** like any other: details close, "„…“ gibt es in Home Assistant nicht mehr.", unsaved edits dropped with the sentence for that. |
 
 Before, the first row was treated like the third: the edits were dropped and the toast said "gibt es
@@ -229,8 +252,8 @@ and a disabled one only moves between them.
 
 - **Unsaved edits are kept per entry:** flows in `editorStore`, helper settings and scenes in
   `draftsStore`. The tabs are unmounted on switching (`v-else-if`), so their components write every edit
-  into the store (deep `watch`) and take a kept draft back when they load. StudioView merges both
-  `unsavedIds` for the dot in the list and the `beforeunload` prompt. A new editor tab needs the same,
+  into the store (deep `watch`) and take a kept draft back when they load. `useUnsavedWork`
+  merges their `unsavedIds` for the dot in the list and the `beforeunload` prompt. A new editor tab needs the same,
   or its edits are lost silently. Saving goes through `sendDraft` (`utils/drafts.ts`), so what is edited
   while it runs stays ([flow-editor.md](../features/flow-editor.md#drafts-and-saving)). A scene preview is
   restored on leaving.

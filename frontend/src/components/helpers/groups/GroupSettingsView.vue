@@ -82,18 +82,19 @@ import { useI18n } from "vue-i18n";
 
 import CardColumns from "@/components/common/CardColumns.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
+import { useSaveRefusal } from "@/composables/forms/useSaveRefusal";
+import { useSavingIds } from "@/composables/forms/useSavingIds";
 import { useGroupRequiredFields } from "@/composables/groups/useGroupRequiredFields";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { DETAIL_TAB } from "@/constants/entries";
 import type { GroupSettings } from "@/constants/groupHelpers";
-import { ApiError, isChangedInHa } from "@/services/api";
+import { ApiError } from "@/services/api";
 import { fetchGroup, saveGroup, type GroupView } from "@/services/groupHelpersService";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useDetailTrailStore } from "@/stores/detailTrailStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
-import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
 import { circleWayNames, sameGroupSettings } from "@/utils/groupHelpers";
@@ -113,7 +114,7 @@ const CONTAINS_ITSELF = "GROUP_CONTAINS_ITSELF";
 
 const { t } = useI18n();
 const toasts = useToastStore();
-const messages = useMessagesStore();
+const refusal = useSaveRefusal();
 const groupDrafts = useGroupDraftsStore();
 const loadOrder = useLoadOrderStore();
 const trail = useDetailTrailStore();
@@ -127,7 +128,7 @@ const draft = ref<GroupSettings | null>(null);
 const showAgain = ref<string[]>([]);
 const isLoading = ref(false);
 const hasError = ref(false);
-const isSaving = ref(false);
+const { isSaving, ...saving } = useSavingIds(() => props.entry.entityId);
 /** The group the shown settings belong to; null while another one loads. */
 const loadedId = ref<string | null>(null);
 /** The way of a refused save, with names; null when the last save was not refused for that. */
@@ -230,7 +231,7 @@ async function save(): Promise<void> {
   const { entityId, name } = props.entry;
   const settings = plainCopy(draft.value);
   const again = showAgain.value.filter((id) => !settings.members.includes(id));
-  isSaving.value = true;
+  saving.start(entityId);
   circle.value = null;
   const sending = groupDrafts.sendEdit({ entityId, again });
 
@@ -262,36 +263,21 @@ async function save(): Promise<void> {
       circle.value = circleWayNames({ path: String(path), nameOf });
       return;
     }
-    if (isChangedInHa(error)) {
-      await showChangeInHa({ entityId, error });
-      return;
-    }
-    toasts.show({
-      text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
-      tone: "error",
-    });
+    await refusal.tell({ error, entityId, showHa: () => showChangeInHa(entityId) });
   } finally {
-    isSaving.value = false;
+    saving.end(entityId);
   }
 }
 
 /**
  * Someone changed the group in HA since the form loaded it, and nothing was saved: HA's group
- * becomes the saved one, the edits stay, and the footer says so (`hasRemoteChange`) instead of a
- * toast; saving again overwrites it. Without HA's group the refusal's own text says it
- * (0.17.0, Session 27).
+ * becomes the saved one, the edits stay, and the footer says so (`hasRemoteChange`).
  */
-async function showChangeInHa({ entityId, error }: { entityId: string; error: unknown }) {
-  try {
-    const loaded = await loadOrder.load({ entityId, fetch: () => fetchGroup(entityId) });
-    groupDrafts.noteView({ entityId, view: loaded });
-    if (entityId === props.entry.entityId) view.value = loaded;
-  } catch {
-    toasts.show({
-      text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
-      tone: "error",
-    });
-  }
+async function showChangeInHa(entityId: string): Promise<boolean> {
+  const loaded = await loadOrder.load({ entityId, fetch: () => fetchGroup(entityId) });
+  groupDrafts.noteView({ entityId, view: loaded });
+  if (entityId === props.entry.entityId) view.value = loaded;
+  return true;
 }
 
 function discard(): void {

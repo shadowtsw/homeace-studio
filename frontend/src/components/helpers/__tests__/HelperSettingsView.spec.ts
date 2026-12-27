@@ -10,6 +10,7 @@ import de from "@/locales/de";
 import { ApiError } from "@/services/api";
 import { saveHelperSettings, type HelperSettingsView } from "@/services/helpersService";
 import { useDraftsStore } from "@/stores/draftsStore";
+import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
 
@@ -51,6 +52,7 @@ const entryOf = (entityId: string): Entry =>
 
 beforeEach(() => {
   setActivePinia(createPinia());
+  useStudioStore().selectEntry("counter.a");
   answers.clear();
   saves.clear();
 });
@@ -78,6 +80,8 @@ describe("HelperSettingsView: another helper opened while one saves (review R2)"
     await flushPromises();
     answers.get("counter.b")?.(viewOf(2));
     await flushPromises();
+    // The save line under B is about B
+    expect(wrapper.findComponent(SaveFooter).props("isSaving")).toBe(false);
 
     saves.get("counter.a")?.(viewOf(5));
     await flushPromises();

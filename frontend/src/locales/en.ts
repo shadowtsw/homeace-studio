@@ -1480,6 +1480,7 @@ const en: MessageSchema = {
     remoteChanged: "Changed in Home Assistant meanwhile. Saving overwrites that.",
     runningNote:
       "Running right now. Saving ends the run; whatever would come next no longer happens.",
+    leftNotSaved: "“{name}” was not saved; your changes to it stay.",
     autoPending: "Saving by itself in a moment …",
     autoSaved: "Saved automatically · {time}",
     undoAll: "Undo all",
@@ -1897,6 +1898,14 @@ const en: MessageSchema = {
       },
     },
     resize: "Resize list",
+  },
+  openTabs: {
+    list: "Open tabs in the details",
+    add: "New tab",
+    close: "Close tab",
+    closeNamed: "Close tab: {name}",
+    full: "At most {max} tabs. Close one to open a new one.",
+    pick: "Pick something in the list or drag it here.",
   },
   detail: {
     noFolder: "No folder",
@@ -3289,7 +3298,15 @@ const en: MessageSchema = {
     tileAddAnyway: "Drop: add to “{name}” anyway",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Drop: fill in, goes into “{name}”",
+    /** Onto the row of open tabs or into an empty tab (0.18). */
+    tabNew: "Drop: open in a new tab | Drop: open {count} new tabs",
+    tabReplace: "Drop: replace the tab “{name}”",
+    tabHere: "Drop: open here",
+    tabShow: "Drop: go to the open tab",
     why: {
+      /** Several rows onto the open tabs (0.18). */
+      tabsLeft: "Only {count} tab left | Only {count} tabs left",
+      tabTakesOne: "A tab holds one entry. Drag several onto “+”.",
       areaEntity: "Only entries get an area here",
       sortLevel: "Only between folders on the same level",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
@@ -4173,6 +4190,10 @@ const en: MessageSchema = {
     goneInHa: '"{name}" no longer exists in Home Assistant.',
     goneInHaUnsaved:
       '"{name}" no longer exists in Home Assistant. Your unsaved changes to it were discarded.',
+    goneTab: "Its tab is closed.",
+    goneInHaMany: "{names} no longer exist in Home Assistant.",
+    goneManyUnsaved: "Your unsaved changes to them were discarded.",
+    goneTabs: "One tab is closed. | {n} tabs are closed.",
     action: {
       run: 'Ran "{name}"',
       turnOn: 'Switched on "{name}"',

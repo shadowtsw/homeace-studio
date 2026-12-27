@@ -1515,6 +1515,7 @@ export default {
     remoteChanged: "Inzwischen in Home Assistant geändert. Speichern überschreibt das.",
     runningNote:
       "Läuft gerade. Speichern bricht den Durchlauf ab; was danach noch käme, passiert nicht mehr.",
+    leftNotSaved: "„{name}“ ist nicht gespeichert, deine Änderungen daran bleiben.",
     autoPending: "Speichert gleich von selbst …",
     autoSaved: "Automatisch gespeichert · {time}",
     undoAll: "Alles rückgängig",
@@ -1935,6 +1936,15 @@ export default {
       },
     },
     resize: "Breite der Liste ändern",
+  },
+  /** Several entries open at once: the row of tabs above the details. */
+  openTabs: {
+    list: "Offene Tabs im Detail",
+    add: "Neuer Tab",
+    close: "Tab schließen",
+    closeNamed: "Tab schließen: {name}",
+    full: "Höchstens {max} Tabs. Schließe einen, um einen neuen zu öffnen.",
+    pick: "Wähle etwas in der Liste oder zieh es hierher.",
   },
   detail: {
     noFolder: "Ohne Ordner",
@@ -3349,7 +3359,15 @@ export default {
     tileAddAnyway: "Loslassen: trotzdem zu „{name}“ hinzufügen",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Loslassen: in „{name}“ ausfüllen",
+    /** Onto the row of open tabs or into an empty tab (0.18). */
+    tabNew: "Loslassen: In neuem Tab öffnen | Loslassen: {count} neue Tabs öffnen",
+    tabReplace: "Loslassen: Tab „{name}“ ersetzen",
+    tabHere: "Loslassen: Hier öffnen",
+    tabShow: "Loslassen: Zum offenen Tab",
     why: {
+      /** Several rows onto the open tabs (0.18). */
+      tabsLeft: "Nur noch {count} Tab frei | Nur noch {count} Tabs frei",
+      tabTakesOne: "Auf einen Tab passt ein Eintrag. Mehrere auf „+“ ziehen.",
       areaEntity: "Einen Bereich bekommen hier nur Einträge",
       sortLevel: "Nur zwischen Ordnern derselben Ebene",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
@@ -4272,6 +4290,12 @@ export default {
     goneInHa: "„{name}“ gibt es in Home Assistant nicht mehr.",
     goneInHaUnsaved:
       "„{name}“ gibt es in Home Assistant nicht mehr. Deine ungespeicherten Änderungen daran sind verworfen.",
+    /** After goneInHa when the entry was open in a tab that is not shown. */
+    goneTab: "Sein Tab ist geschlossen.",
+    /** Several gone at once: one message, its sentences put together as they apply. */
+    goneInHaMany: "{names} gibt es in Home Assistant nicht mehr.",
+    goneManyUnsaved: "Deine ungespeicherten Änderungen daran sind verworfen.",
+    goneTabs: "Ein Tab ist geschlossen. | {n} Tabs sind geschlossen.",
     action: {
       run: "„{name}“ ausgeführt",
       turnOn: "„{name}“ eingeschaltet",

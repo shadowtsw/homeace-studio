@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { ref, shallowRef } from "vue";
 
+import { useSavingIds } from "@/composables/forms/useSavingIds";
 import { useDeviceWords } from "@/composables/flow/useDeviceWords";
 import { useFlowAnswers } from "@/composables/flow/useFlowAnswers";
 import { useFlowDrafts } from "@/composables/flow/useFlowDrafts";
@@ -30,7 +31,7 @@ export const useEditorStore = defineStore("editor", () => {
   const isFlowGone = ref(false);
   /** Disabled in HA and in no file HomeAce can read (a package): not gone, the tab says what is. */
   const isFlowDisabledElsewhere = ref(false);
-  const isSaving = ref(false);
+  const saving = useSavingIds(() => flow.value?.entityId);
   /** The flow the user opened last (null after `clearFlow`); a load for another one shows nothing. */
   let wantedId: string | null = null;
 
@@ -56,9 +57,12 @@ export const useEditorStore = defineStore("editor", () => {
    * Opens a flow. Only the flow opened last counts: an answer for one the user has left changes
    * nothing. An answer asked before a save of this flow is old; if nothing newer of this flow is
    * shown yet (the user saved it, went to another entry and came back meanwhile), it asks again.
+   * The flow the user left goes at once: until the next one is here, its unsaved edits belong to
+   * nothing on the page, and "Verwerfen" or saving there would act on the wrong entry.
    */
   async function loadFlow(entityId: string): Promise<void> {
     wantedId = entityId;
+    if (flow.value?.entityId !== entityId) flow.value = null;
     isFlowLoading.value = true;
     hasFlowError.value = false;
     flowError.value = null;
@@ -172,15 +176,15 @@ export const useEditorStore = defineStore("editor", () => {
    * while it is being saved stays unsaved, on the version saved now (0.17.1, review finding 2).
    *
    * @returns Whether it was saved.
-   * @throws ApiError when HA rejects the config.
+   * @throws ApiError when HA rejects the config, or it changed there and the user has left the flow.
    */
   async function save(): Promise<boolean> {
     const draft = drafts.openDraft.value;
 
     if (!draft || !flow.value) return false;
 
-    isSaving.value = true;
     const { entityId, config: before } = flow.value;
+    saving.start(entityId);
     // After the footer's note the user saves over the version it showed, on purpose
     const base = drafts.hasRemoteChange.value ? before : draft.base;
     const sending = drafts.send(entityId);
@@ -196,11 +200,12 @@ export const useEditorStore = defineStore("editor", () => {
       return true;
     } catch (error) {
       sending.failed();
-      if (!isChangedInHa(error)) throw error;
+      // Left meanwhile: no save line of this flow is there to say it
+      if (!isChangedInHa(error) || flow.value?.entityId !== entityId) throw error;
       await refreshFlow();
       return false;
     } finally {
-      isSaving.value = false;
+      saving.end(entityId);
     }
   }
 
@@ -216,7 +221,7 @@ export const useEditorStore = defineStore("editor", () => {
     isFlowGone,
     isFlowDisabledElsewhere,
     isDirty: drafts.isDirty,
-    isSaving,
+    isSaving: saving.isSaving,
     hasRemoteChange: drafts.hasRemoteChange,
     unsavedIds: drafts.unsavedIds,
     loadCatalog,

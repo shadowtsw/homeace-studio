@@ -182,7 +182,7 @@ the list:
   [entry-actions.md](../features/entry-actions.md).
 - **Quick actions:** on/off switch (`canToggle`), run (`supportsAction(run)`), duplicate (automations,
   scripts, storage helpers).
-- **Unsaved dot:** `unsavedIds` in StudioView, the entries with flow drafts (`editorStore`) plus helper
+- **Unsaved dot:** `unsavedIds` of `useUnsavedWork`, the entries with flow drafts (`editorStore`) plus helper
   and scene drafts (`draftsStore`).
 - **Subtitle:** kind and area. A helper also names which one with the words HomeAce has
   (`helper.types.*`, a group helper `group.kinds.*`): "Helfer · Zahl · Terrasse"; helpers of other

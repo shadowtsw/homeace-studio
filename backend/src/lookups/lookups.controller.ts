@@ -16,16 +16,15 @@ import { isRecord } from "../common/utils/record";
 import { MESSAGE_ID } from "../messages/message-ids";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
+import { RestartProofStates } from "../ha/restart-proof-states";
 import type {
   HaArea,
   HaCategory,
   HaDevice,
   HaEntitiesEvent,
-  HaEntityRegistryEntry,
   HaFloor,
   HaLabel,
   HaLovelaceResource,
-  HaState,
   HaTag,
 } from "../ha/ha.types";
 import { toEntityOptions, type EntityOption } from "./entity-options";
@@ -52,7 +51,11 @@ const byName = (first: { name: string }, second: { name: string }): number =>
  */
 @Controller()
 export class LookupsController {
-  constructor(private readonly ha: HaConnectionService) {}
+  private readonly states: RestartProofStates;
+
+  constructor(private readonly ha: HaConnectionService) {
+    this.states = new RestartProofStates(ha);
+  }
 
   @Get("areas")
   async areas(): Promise<Area[]> {
@@ -73,9 +76,8 @@ export class LookupsController {
    */
   @Get("entities")
   async entities(@Query("withDisabled") withDisabled?: string): Promise<EntityOption[]> {
-    const [states, registry, devices, areas, labels, entityCategories] = await Promise.all([
-      this.ha.call<HaState[]>({ type: HA_COMMAND.getStates }),
-      this.ha.call<HaEntityRegistryEntry[]>({ type: HA_COMMAND.entityRegistryList }),
+    const [{ states, registry }, devices, areas, labels, entityCategories] = await Promise.all([
+      this.states.read(),
       this.ha.call<HaDevice[]>({ type: HA_COMMAND.deviceRegistryList }),
       this.ha.call<HaArea[]>({ type: HA_COMMAND.areaRegistryList }),
       this.ha.call<HaLabel[]>({ type: HA_COMMAND.labelRegistryList }),

@@ -1,7 +1,7 @@
 import { computed, ref, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { isChangedInHa } from "@/services/api";
+import type { SavingIds } from "@/composables/forms/useSavingIds";
 import { saveScene, type SceneView } from "@/services/scenesService";
 import { useDraftsStore, type SceneEntities } from "@/stores/draftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
@@ -20,8 +20,8 @@ type SceneAutoSaveOptions = {
   /** What HA has saved, and whether the editor differs from it. */
   saved: Ref<SceneEntities>;
   isDirty: Readonly<Ref<boolean>>;
-  /** Shared with saving by hand, so two saves never run at once. */
-  isSaving: Ref<boolean>;
+  /** Shared with saving by hand, so two saves of a scene never run at once. */
+  saving: SavingIds;
   isEditable: () => boolean;
   /** Too many devices to save (useSceneLimit): the normal footer says why, nothing saves. */
   isTooBig: () => boolean;
@@ -35,11 +35,11 @@ type SceneAutoSaveOptions = {
     sending: SentDraft<SceneEntities>;
     result: SceneView;
   }) => void;
-  /** After "Alles rückgängig": e.g. a running preview shows the old state, and a toast. */
-  onUndone: () => void;
-  fail: (error: unknown) => void;
-  /** Nothing saved, the scene changed in HA: HA's values show, the footer names it. */
-  showChangeInHa: (options: { entityId: string; error: unknown }) => Promise<void>;
+  nameOfScene: () => string;
+  /** After "Alles rückgängig" of the scene of that name: a running preview shows it, and a toast. */
+  onUndone: (name: string) => void;
+  /** Nothing saved: the footer or a message says why. */
+  refused: (options: { entityId: string; error: unknown }) => Promise<void>;
 };
 
 /**
@@ -48,8 +48,8 @@ type SceneAutoSaveOptions = {
  * before its first automatic save, also in HA.
  */
 export function useSceneAutoSave(options: SceneAutoSaveOptions) {
-  const { loadedId, saved, isDirty, isSaving, isEditable, isTooBig, entities } = options;
-  const { send, showAnswer, onUndone, fail, showChangeInHa } = options;
+  const { loadedId, saved, isDirty, saving, isEditable, isTooBig, entities } = options;
+  const { send, showAnswer, nameOfScene, onUndone, refused } = options;
   const { locale } = useI18n();
   const drafts = useDraftsStore();
   const versions = useVersionsStore();
@@ -82,14 +82,14 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
     cancel();
     const entityId = loadedId.value;
     if (!entityId || !isDirty.value) return;
-    if (isSaving.value) {
+    if (saving.isSaving.value) {
       schedule();
       return;
     }
 
     // Save what the scene sets now, remember how it was for "Alles rückgängig"
     const before = saved.value;
-    isSaving.value = true;
+    saving.start(entityId);
 
     try {
       await send(entityId);
@@ -100,12 +100,13 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
       drafts.noteAutoSave({ entityId, before, savedAt });
       void versions.noteSaved(entityId);
     } catch (error) {
-      // The normal footer takes over, with the note when the scene changed in HA
-      hasFailed.value = true;
-      if (isChangedInHa(error)) await showChangeInHa({ entityId, error });
-      else fail(error);
+      // The normal footer takes over, with the note when the scene changed in HA. The scene opened
+      // meanwhile goes on saving by itself
+      if (loadedId.value === entityId) hasFailed.value = true;
+      await refused({ entityId, error });
+      return;
     } finally {
-      isSaving.value = false;
+      saving.end(entityId);
     }
 
     // Edited further while saving: those edits follow
@@ -118,7 +119,8 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
   /**
    * Another scene opened while this one saved, with edits made meanwhile: they wait as a draft
    * (0.17.3, Fund 67). The editor shows the other scene now, so they go from the draft, and the
-   * list loses its dot. A refusal leaves the draft as it is: nothing is lost, the dot stays.
+   * list loses its dot. A refusal leaves the draft as it is: nothing is lost, the dot stays, and a
+   * message names the scene.
    */
   async function saveKept(entityId: string): Promise<void> {
     const kept = drafts.scenes[entityId];
@@ -132,8 +134,9 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
       });
       sending.saved(valuesOf(result));
       void versions.noteSaved(entityId);
-    } catch {
+    } catch (error) {
       sending.failed();
+      await refused({ entityId, error });
     }
   }
 
@@ -161,10 +164,12 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
     if (!entityId || !base) return;
     // What the editor shows as HA's: changed in HA meanwhile, nothing is undone
     const shown = saved.value;
+    // Another scene may be open once HA answers: the message is about this one
+    const name = nameOfScene();
 
     // A waiting automatic save would undo the undo
     cancel();
-    isSaving.value = true;
+    saving.start(entityId);
     // What is edited until HA answers stays (0.17.3, Fund 63; like saving by hand)
     const sending = drafts.sendScene(entityId);
 
@@ -177,13 +182,12 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
       drafts.forgetUndo();
       showAnswer({ entityId, sending, result });
       void versions.noteSaved(entityId);
-      onUndone();
+      onUndone(name);
     } catch (error) {
       sending.failed();
-      if (isChangedInHa(error)) await showChangeInHa({ entityId, error });
-      else fail(error);
+      await refused({ entityId, error });
     } finally {
-      isSaving.value = false;
+      saving.end(entityId);
     }
   }
 
