@@ -9,6 +9,8 @@ detail ([Entity detail](#entity-detail)).
 | What | File |
 | --- | --- |
 | Column frame, which tab body shows, save footer slot | `components/entries/detail/EntryDetail.vue` |
+| Settings tab of a helper: which settings page its kind gets | `components/entries/detail/EntrySettingsTab.vue` |
+| Every "← …" of the column: after a jump by link, from the check-up card, from a blueprint's "Benutzt von", back from a blueprint | `composables/studio/useDetailBack.ts`, the steps in `stores/detailTrailStore.ts` |
 | Tab bar with the count on the dependencies tab | `components/entries/detail/EntryDetailTabs.vue` |
 | "In HA bearbeiten" at the right end of the tab bar | `components/entries/detail/EntryHaLink.vue`, pure parts in `utils/haPage.ts` |
 | Which tabs an entry has, the active tab, the dependency count; a newly opened entry starts on its tab, shows no run on its flow and loads its dependencies | `composables/useDetailTabs.ts`, tab keys in `DETAIL_TAB` (`constants/entries.ts`) |
@@ -21,7 +23,7 @@ detail ([Entity detail](#entity-detail)).
 | Save footer ("Ungespeicherte Änderungen · Verwerfen · In HA speichern", or the status line of automatic saving) | `components/common/SaveFooter.vue` |
 | Unsaved helper settings and scene edits per entry | `stores/draftsStore.ts` |
 | A load of scene or helper settings, or of a blueprint flow's values, waits for a save of the same entry that runs, and asks again when one ended meanwhile (0.16.3, 0.17.1) | `stores/loadOrderStore.ts` |
-| Entity detail: header, tabs, properties, its dialogs | `components/entities/EntityDetail.vue`, `EntityProperties.vue`, `EntityIdentityForm.vue`, `EntityVisibilityForm.vue`, `EntityDisplayForm.vue`, `EntityDialogs.vue` |
+| Entity detail: header, tabs, properties, its dialogs | `components/entities/EntityDetail.vue`, `EntityProperties.vue`, `EntityIdentityForm.vue`, `EntityVisibilityForm.vue`, `EntityDisplayForm.vue`, `EntityDialogs.vue`; the texts of its header in `composables/entities/useEntityHeadTexts.ts` |
 | Entity data and actions | `stores/entityDetailStore.ts` (`GET /api/entities/:id/properties`), `stores/entityExtrasStore.ts` (favorites, notes), `composables/actions/useEntityActions.ts`, form state in `composables/useEntityForm.ts`, pure parts in `utils/entities/entityForm.ts`, `entityDisplay.ts` |
 
 ## Tabs per kind
@@ -229,8 +231,8 @@ and a disabled one only moves between them.
 
 - **Unsaved edits are kept per entry:** flows in `editorStore`, helper settings and scenes in
   `draftsStore`. The tabs are unmounted on switching (`v-else-if`), so their components write every edit
-  into the store (deep `watch`) and take a kept draft back when they load. StudioView merges both
-  `unsavedIds` for the dot in the list and the `beforeunload` prompt. A new editor tab needs the same,
+  into the store (deep `watch`) and take a kept draft back when they load. `useUnsavedWork`
+  merges their `unsavedIds` for the dot in the list and the `beforeunload` prompt. A new editor tab needs the same,
   or its edits are lost silently. Saving goes through `sendDraft` (`utils/drafts.ts`), so what is edited
   while it runs stays ([flow-editor.md](../features/flow-editor.md#drafts-and-saving)). A scene preview is
   restored on leaving.

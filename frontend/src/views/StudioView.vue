@@ -155,10 +155,8 @@ import { useEntryActions } from "@/composables/actions/useEntryActions";
 import { useFromBlueprint, type MenuOpening } from "@/composables/blueprints/useFromBlueprint";
 import { useDisplayFlow } from "@/composables/flow/useDisplayFlow";
 import { useContextMenuTriggers } from "@/composables/contextMenu/useContextMenuTriggers";
-import {
-  useStudioContextMenu,
-  type LabelTarget,
-} from "@/composables/contextMenu/useStudioContextMenu";
+import { useStudioContextMenu } from "@/composables/contextMenu/useStudioContextMenu";
+import { useBulkLabels } from "@/composables/labels/useBulkLabels";
 import { useEntityMenu } from "@/composables/useEntityMenu";
 import { useLiveUpdates } from "@/composables/useLiveUpdates";
 import { useGoneEntries } from "@/composables/studio/useGoneEntries";
@@ -168,27 +166,22 @@ import { useStudioData } from "@/composables/studio/useStudioData";
 import { useStudioLoading } from "@/composables/studio/useStudioLoading";
 import { useStudioSelection } from "@/composables/studio/useStudioSelection";
 import { useStudioWindowEvents } from "@/composables/studio/useStudioWindowEvents";
+import { useUnsavedWork } from "@/composables/studio/useUnsavedWork";
 import { CATEGORY_FILTER, CATEGORY_SEPARATOR, NAV_MODE } from "@/constants/entries";
 import { PANE, PANE_WIDTH_LIMITS } from "@/constants/layout";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useContextMenuStore } from "@/stores/contextMenuStore";
-import { useDraftsStore } from "@/stores/draftsStore";
-import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useLayoutStore } from "@/stores/layoutStore";
-import { useStudioStore } from "@/stores/studioStore";
 
 const { t } = useI18n();
 const layout = useLayoutStore();
-const studio = useStudioStore();
 const data = useStudioData();
 const actions = useCategoryActions();
 const create = useCreateActions();
 const entryActions = useEntryActions();
 const { isLive, hasSkippedMessage } = useLiveUpdates();
 const editorStore = useEditorStore();
-const draftsStore = useDraftsStore();
-const groupDrafts = useGroupDraftsStore();
 /** Several ticked entities into a folder, with its own folder dialog. */
 const entityMove = useEntityBulkMove();
 const areaActions = useAreaActions();
@@ -198,9 +191,7 @@ const entityActions = useEntityActions();
 const { displayFlow, catalog } = useDisplayFlow({ entry: data.selectedEntry });
 
 /** Entries with unsaved edits: flows, helper settings, scenes, groups and a group not in HA yet. */
-const unsavedIds = computed(
-  () => new Set([...editorStore.unsavedIds, ...draftsStore.unsavedIds, ...groupDrafts.unsavedIds]),
-);
+const { unsavedIds } = useUnsavedWork();
 
 useDetailLeaving({ entry: data.selectedEntry });
 useStudioWindowEvents({ entry: data.selectedEntry, unsavedIds });
@@ -218,20 +209,7 @@ watch(
 );
 /** The folder whose color dialog is open; null when closed. */
 const colorPath = ref<string | null>(null);
-/**
- * The open label picker: at the bulk bar for the ticked rows (`ids` null), or at a row for the rows
- * of a context menu.
- */
-const labelTarget = ref<(Omit<LabelTarget, "ids"> & { ids: string[] | null }) | null>(null);
-
-function toggleBarLabels(kind: LabelTarget["kind"], bar: HTMLElement): void {
-  labelTarget.value = labelTarget.value ? null : { kind, field: bar, ids: null };
-}
-
-function labelIds(target: { kind: LabelTarget["kind"]; ids: string[] | null }): string[] {
-  if (target.ids) return target.ids;
-  return [...(target.kind === "entries" ? studio.checkedIds : studio.checkedEntityIds)];
-}
+const { labelTarget, toggleBarLabels, labelIds } = useBulkLabels();
 
 const navWidth = computed({
   get: () => layout.paneWidths.nav,
