@@ -115,9 +115,10 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
     toasts.show({ text: t("scene.toast.taken", { name: scene.deviceOf(id).name }) });
   }
 
+  /** Out of the scene first: when HA answers, another scene may be shown, with the same device. */
   async function remove(id: string): Promise<void> {
-    await preview.restoreDevice(id);
     scene.removeDevice(id);
+    await preview.restoreDevice(id);
   }
 
   async function add(id: string): Promise<void> {

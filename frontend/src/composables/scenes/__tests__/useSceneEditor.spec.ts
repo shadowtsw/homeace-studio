@@ -9,7 +9,13 @@ import de from "@/locales/de";
 import { ApiError } from "@/services/api";
 import { SCENE_MAX_DEVICES } from "@/core/scenes/limits";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
-import { fetchScene, fetchSceneDevice, saveScene, type SceneView } from "@/services/scenesService";
+import {
+  fetchScene,
+  fetchSceneDevice,
+  restoreScene,
+  saveScene,
+  type SceneView,
+} from "@/services/scenesService";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -379,5 +385,28 @@ describe("useSceneEditor: on to the next scene while it saves (0.17.3, Fund 67)"
     );
     expect(useDraftsStore().scenes[ID]).toBeUndefined();
     expect(editor.loadedId.value).toBe("scene.morgen");
+  });
+});
+
+describe("useSceneEditor: a device taken out while it is shown", () => {
+  it("a slow way back never takes the device out of the scene opened meanwhile", async () => {
+    const entry = ref({ entityId: ID, name: "Abend", labels: [] } as unknown as Entry);
+    const editor = await openScene({ entry });
+    await editor.preview.tryDevice("light.flur");
+    let arrive!: () => void;
+    vi.mocked(restoreScene).mockReturnValueOnce(new Promise((resolve) => (arrive = resolve)));
+
+    void editor.remove("light.flur");
+    expect(editor.order.value).toEqual([]);
+
+    // The other scene has the same light
+    vi.mocked(fetchScene).mockResolvedValueOnce({ ...sceneWith("dim"), entityId: "scene.morgen" });
+    entry.value = { ...entry.value, entityId: "scene.morgen", name: "Morgen" };
+    await flushPromises();
+    arrive();
+    await flushPromises();
+
+    expect(editor.order.value).toEqual(["light.flur"]);
+    expect(editor.entities()).toEqual(valuesWith("dim"));
   });
 });

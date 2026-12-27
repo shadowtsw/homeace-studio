@@ -13,7 +13,8 @@ afterwards.
 | Load, draft (kept in `draftsStore`), saved vs. edited, take over what HA saved | `frontend/src/composables/scenes/useSceneDraft.ts` |
 | Editing: take current state, add, remove, save, discard; wires preview, automatic saving and drop; switching scenes and leaving | `frontend/src/composables/scenes/useSceneEditor.ts` |
 | "+ Gerät hinzufügen": picker placed within the window, `SCENE_DOMAINS` | `frontend/src/components/scenes/SceneDevicePicker.vue` |
-| "Vorschau", "Ausprobieren", live edits, restore on leaving and `pagehide` | `frontend/src/composables/scenes/useScenePreview.ts` |
+| "Vorschau", "Ausprobieren", live edits, restore on leaving | `frontend/src/composables/scenes/useScenePreview.ts` |
+| Scenes on their way back (also when their editor is gone), restore on `pagehide` and before the login ends | `frontend/src/services/sceneTrial.ts` |
 | Automatic saving and "Alles rückgängig" | `frontend/src/composables/scenes/useSceneAutoSave.ts` |
 | Dropping a plain entity from the list onto the devices | `frontend/src/composables/scenes/useSceneEntityDrop.ts`, what fits: `sceneMisfit` in `utils/flow/entityBlocks.ts` |
 | Controls of one device (on/off, brightness, white tone, color, position, temperature, …); its entity ID after "Jetzt: …" with "Technische Details" or when another active entity has its full name (0.17.3, `isDoubleName`, asked by `SceneEditorView`) | `frontend/src/components/scenes/SceneDeviceRow.vue`; lights in `SceneLightControls.vue`, the ⋮ menu in `SceneRowMenu.vue`, shared row styles in `sceneRowLines.css`, texts in `composables/texts/useSceneTexts.ts` |
@@ -49,6 +50,15 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
   restores too, in every tab, before the page goes (`putBack`, handed to `services/sceneTrial.ts`): it
   drops waiting live edits, waits for a preview on its way, then restores. A trial is no unsaved work
   and never asks.
+- **Another entry before HA has answered** (Session 271 G3): every stay in a scene is a `Visit` of its own.
+  Leaving waits for the previews still on their way (`underWay`), then puts the **left** scene back
+  (`bringSceneBack`), also after an error answer, because some devices may have switched. An answer for a
+  visit that is over changes neither `isPreviewing` nor `trying` of the scene shown now. A new preview waits
+  until every scene left before is back (`scenesAreBack`): else it would remember what the left scene
+  switched as "how it was before". The ways back live outside the editor, so logging out and closing the
+  page know them too.
+- **Closing the page while a preview is still on its way** (known): the backend handles both requests side by
+  side, and a way back that comes before the preview has kept anything finds nothing to do.
 - **Saving** keeps name, icon and every other config key. Devices that left the scene lose their
   `metadata`, and new ones get `{ entity_only: true }` like HA does it.
 - `scenes.yaml` allows a plain state (`light.x: "on"`), and `entitiesOf` turns it into `{ state }`.

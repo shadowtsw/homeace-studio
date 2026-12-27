@@ -192,7 +192,11 @@ describe("askTabsToPutBack", () => {
     setSessionKey(KEY);
     const putBack = vi.fn<(key: string | null) => Promise<void>>(() => Promise.resolve());
     let isRunning = false;
-    const takeBack = provideSceneTrial({ isRunning: () => isRunning, putBack });
+    const takeBack = provideSceneTrial({
+      isRunning: () => isRunning,
+      sceneId: () => "scene.abend",
+      putBack,
+    });
     const noMoreWork = provideUnsavedCheck(() => true);
     const other = openOtherTab();
     open.push(other.channel);

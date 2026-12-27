@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -20,7 +21,11 @@ function openEditor({
   putBack: SceneTrial["putBack"];
 }) {
   const spy = vi.fn<SceneTrial["putBack"]>(putBack);
-  takeBack = provideSceneTrial({ isRunning: () => isRunning, putBack: spy });
+  takeBack = provideSceneTrial({
+    isRunning: () => isRunning,
+    sceneId: () => "scene.abend",
+    putBack: spy,
+  });
   return spy;
 }
 

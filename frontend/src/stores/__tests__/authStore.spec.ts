@@ -78,6 +78,7 @@ function sayFromOtherTab(message: unknown): void {
 function haveSceneTrial(): () => void {
   return provideSceneTrial({
     isRunning: () => true,
+    sceneId: () => "scene.abend",
     putBack: (key) => restoreScene({ entityId: "scene.abend", key }),
   });
 }
