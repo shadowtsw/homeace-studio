@@ -2,6 +2,7 @@
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it } from "vitest";
+import { nextTick } from "vue";
 import { createI18n } from "vue-i18n";
 
 import { CATEGORY_FILTER } from "@/constants/entries";
@@ -193,6 +194,27 @@ describe("the two quiet sentences about groups (0.17.3)", () => {
     );
     // "Not all its members fit" would not be true of it
     expect(wrapper.find("[data-fill-others-groups]").exists()).toBe(false);
+  });
+
+  it("opened stays open while a group's members change: fits for a moment, then none", async () => {
+    const wrapper = setupMotion([HALL, MIXED]);
+    const lookups = useLookupsStore();
+    const withMixed = (memberClasses: string[]) =>
+      [HALL, { ...MIXED, memberClasses }] as unknown as typeof lookups.entities;
+    await showOthers(wrapper);
+    expect(wrapper.find('[data-fill-candidate="binary_sensor.mixed"]').exists()).toBe(true);
+
+    // Only the motion sensor left: it fits, nothing stands under "Passt eigentlich nicht"
+    lookups.entities = withMixed(["motion"]);
+    await nextTick();
+    expect(wrapper.find("[data-fill-others-why]").exists()).toBe(false);
+
+    // No members any more: back under it, still open, with the sentence for an empty group
+    lookups.entities = withMixed([]);
+    await nextTick();
+    expect(wrapper.find('[data-fill-candidate="binary_sensor.mixed"]').exists()).toBe(true);
+    expect(wrapper.find("[data-fill-others-empty-groups]").exists()).toBe(true);
+    expect(wrapper.find("[data-fill-show-others]").exists()).toBe(false);
   });
 
   it("without such a group neither sentence is there", async () => {
