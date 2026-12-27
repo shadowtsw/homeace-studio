@@ -81,7 +81,8 @@ authWatch ── AUTH_REQUIRED → "Abgemeldet · Neu anmelden" · AUTH_HA_UNREA
    on the login page → reload, which starts with the kept key
 Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the other tabs; each with unsaved
      work answers "hasUnsaved" with its user, all get 0.5 s
-   → "Ungespeicherte Änderungen" when this tab (useUnsavedWork) or another one has such work
+   → "Ungespeicherte Änderungen" when this tab (useUnsavedWork) or another one has such work;
+     confirmed, neither Escape nor a click beside closes it: it would look like a way back
    → after the confirmation "putBack" to the other tabs: whoever runs a scene trial answers
      "puttingBack", restores, "putBackDone"; this tab restores its own; 3 s at most in all
    → POST api/auth/logout → key out of memory and storage, "loggedOut" to the other tabs

@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createI18n } from "vue-i18n";
 
+import DialogFrame from "@/components/common/DialogFrame.vue";
 import de from "@/locales/de";
 import { ApiError } from "@/services/api";
 import * as authTabs from "@/services/authTabs";
@@ -131,6 +132,37 @@ describe("Settings → Über: logging out in HomeAce's own container", () => {
 
     await tab.get("form").trigger("submit");
     expect(logout).toHaveBeenCalled();
+  });
+
+  it("Escape does not close the question any more once logging out runs", async () => {
+    const auth = inContainer();
+    let fail!: (reason: Error) => void;
+    vi.spyOn(auth, "logout").mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    useDraftsStore().helpers = { "input_number.level": {} as never };
+    const tab = mountTab();
+    // A click beside the dialog closes through the same event as Escape
+    const close = async (): Promise<void> => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
+      await flushPromises();
+    };
+    const isOpen = (): boolean => tab.findComponent(DialogFrame).exists();
+
+    await tab.get("[data-login-account] button").trigger("click");
+    await flushPromises();
+    await close();
+    expect(isOpen()).toBe(false);
+
+    await tab.get("[data-login-account] button").trigger("click");
+    await flushPromises();
+    await tab.get("form").trigger("submit");
+    await close();
+    expect(isOpen()).toBe(true);
+
+    // It did not work: the question goes and the toast says why, as before
+    fail(new ApiError("NETWORK_ERROR", 0));
+    await flushPromises();
+    expect(isOpen()).toBe(false);
+    expect(useToastStore().toasts).toHaveLength(1);
   });
 
   it("says so when logging out did not work and stays", async () => {

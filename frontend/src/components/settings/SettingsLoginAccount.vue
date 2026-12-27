@@ -14,7 +14,7 @@
     :text="unsaved[0]"
     :confirm-label="t('login.logoutConfirm')"
     :is-busy="isBusy"
-    @cancel="unsaved = null"
+    @cancel="cancel"
     @confirm="logout"
   >
     <p v-if="unsaved[1]" class="settings-login-account__more">{{ unsaved[1] }}</p>
@@ -74,6 +74,11 @@ function otherTabsText(owners: SessionUser[]): string {
   return t("login.logoutOtherUserText", {
     name: new Intl.ListFormat(locale.value, { type: "conjunction" }).format(names),
   });
+}
+
+/** Escape and a click beside come here too: once logging out runs, they must not look like a way back. */
+function cancel(): void {
+  if (!isBusy.value) unsaved.value = null;
 }
 
 /** Ends the login here and in HA; every tab then shows "Du bist abgemeldet." */
