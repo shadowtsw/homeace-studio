@@ -388,6 +388,47 @@ describe("useSceneEditor: on to the next scene while it saves (0.17.3, Fund 67)"
   });
 });
 
+describe("useSceneEditor: saved while the next scene is open already", () => {
+  it("the message names the scene that was saved, not the open one", async () => {
+    const entry = ref({ entityId: ID, name: "Abend", labels: [] } as unknown as Entry);
+    const editor = await openScene({ entry });
+    let endSave!: (view: SceneView) => void;
+    vi.mocked(saveScene).mockReturnValueOnce(new Promise((resolve) => (endSave = resolve)));
+    editor.change({ id: "light.flur", value: { state: "off" } });
+    await flushPromises();
+    const saving = editor.save();
+
+    vi.mocked(fetchScene).mockResolvedValue({ ...sceneWith("on"), entityId: "scene.morgen" });
+    entry.value = { entityId: "scene.morgen", name: "Morgen", labels: [] } as unknown as Entry;
+    await flushPromises();
+    endSave(sceneWith("off"));
+    await saving;
+
+    expect(useToastStore().toasts.map((toast) => toast.text)).toEqual([
+      "„Abend“ gespeichert, ohne dass etwas geschaltet hat",
+    ]);
+  });
+
+  it('"Alles rückgängig" names the scene it went back in, too', async () => {
+    const entry = ref({ entityId: ID, name: "Abend", labels: [] } as unknown as Entry);
+    const editor = await openScene({ entry });
+    useDraftsStore().noteAutoSave({ entityId: ID, before: valuesWith("off"), savedAt: "20:00" });
+    let endUndo!: (view: SceneView) => void;
+    vi.mocked(saveScene).mockReturnValueOnce(new Promise((resolve) => (endUndo = resolve)));
+    const undoing = editor.autoSave.undoAll();
+
+    vi.mocked(fetchScene).mockResolvedValue({ ...sceneWith("on"), entityId: "scene.morgen" });
+    entry.value = { entityId: "scene.morgen", name: "Morgen", labels: [] } as unknown as Entry;
+    await flushPromises();
+    endUndo(sceneWith("off"));
+    await undoing;
+
+    const [toast] = useToastStore().toasts;
+    expect(toast?.text).toContain("Abend");
+    expect(toast?.text).not.toContain("Morgen");
+  });
+});
+
 describe("useSceneEditor: a device taken out while it is shown", () => {
   it("a slow way back never takes the device out of the scene opened meanwhile", async () => {
     const entry = ref({ entityId: ID, name: "Abend", labels: [] } as unknown as Entry);

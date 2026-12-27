@@ -71,9 +71,10 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
       entities: scene.entities,
       send: scene.send,
       showAnswer: scene.showAnswer,
-      onUndone: () => {
+      nameOfScene: () => entry.value.name,
+      onUndone: (name) => {
         preview.showAgain();
-        toasts.show({ text: t("scene.toast.undoneAll", { name: entry.value.name }) });
+        toasts.show({ text: t("scene.toast.undoneAll", { name }) });
       },
       fail,
       showChangeInHa,
@@ -140,14 +141,16 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
   async function save(): Promise<void> {
     const entityId = scene.loadedId.value;
     if (!entityId) return;
+    // Another scene may be open once HA answers: the message is about this one
+    const { name } = entry.value;
 
     scene.isSaving.value = true;
 
     try {
       await scene.send(entityId);
       void versions.noteSaved(entityId);
-      toasts.show({ text: t("scene.toast.saved", { name: entry.value.name }) });
-      autoSave.reset();
+      toasts.show({ text: t("scene.toast.saved", { name }) });
+      if (scene.loadedId.value === entityId) autoSave.reset();
     } catch (error) {
       if (isChangedInHa(error)) await showChangeInHa({ entityId, error });
       else fail(error);

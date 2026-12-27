@@ -35,8 +35,9 @@ type SceneAutoSaveOptions = {
     sending: SentDraft<SceneEntities>;
     result: SceneView;
   }) => void;
-  /** After "Alles rückgängig": e.g. a running preview shows the old state, and a toast. */
-  onUndone: () => void;
+  nameOfScene: () => string;
+  /** After "Alles rückgängig" of the scene of that name: a running preview shows it, and a toast. */
+  onUndone: (name: string) => void;
   fail: (error: unknown) => void;
   /** Nothing saved, the scene changed in HA: HA's values show, the footer names it. */
   showChangeInHa: (options: { entityId: string; error: unknown }) => Promise<void>;
@@ -49,7 +50,7 @@ type SceneAutoSaveOptions = {
  */
 export function useSceneAutoSave(options: SceneAutoSaveOptions) {
   const { loadedId, saved, isDirty, isSaving, isEditable, isTooBig, entities } = options;
-  const { send, showAnswer, onUndone, fail, showChangeInHa } = options;
+  const { send, showAnswer, nameOfScene, onUndone, fail, showChangeInHa } = options;
   const { locale } = useI18n();
   const drafts = useDraftsStore();
   const versions = useVersionsStore();
@@ -161,6 +162,8 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
     if (!entityId || !base) return;
     // What the editor shows as HA's: changed in HA meanwhile, nothing is undone
     const shown = saved.value;
+    // Another scene may be open once HA answers: the message is about this one
+    const name = nameOfScene();
 
     // A waiting automatic save would undo the undo
     cancel();
@@ -177,7 +180,7 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
       drafts.forgetUndo();
       showAnswer({ entityId, sending, result });
       void versions.noteSaved(entityId);
-      onUndone();
+      onUndone(name);
     } catch (error) {
       sending.failed();
       if (isChangedInHa(error)) await showChangeInHa({ entityId, error });
