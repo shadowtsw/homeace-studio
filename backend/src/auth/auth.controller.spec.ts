@@ -65,6 +65,9 @@ describe("AuthController", () => {
       NotFoundException,
     );
     expect(() => controller.session(fakeRequest(), asResponse)).toThrow(NotFoundException);
+    expect(() => controller.redeemCode({ code: "c" }, fakeRequest(), asResponse)).toThrow(
+      NotFoundException,
+    );
     await expect(controller.logout(fakeRequest(), asResponse)).rejects.toThrow(NotFoundException);
   });
 
@@ -146,9 +149,10 @@ describe("AuthController", () => {
     expect(response.redirect).toHaveBeenCalledWith(302, CONFIG.clientId);
   });
 
-  it("sets the session cookie strict and goes home to HomeAce's own address only", async () => {
+  it("sets the session cookie strict and goes home with a one-time code, never the key", async () => {
     const finishLogin = jest.fn().mockResolvedValue(SESSION);
-    const { controller, response } = setUp({ finishLogin });
+    const createLoginCode = jest.fn(() => "once");
+    const { controller, response } = setUp({ finishLogin, createLoginCode });
 
     await controller.callback(
       { code: "c", state: "s" },
@@ -168,7 +172,10 @@ describe("AuthController", () => {
       expect.objectContaining({ httpOnly: true, secure: true, sameSite: "strict" }),
     );
     expect(response.clearCookie).toHaveBeenCalledWith(LOGIN_COOKIE, expect.anything());
-    expect(response.redirect).toHaveBeenCalledWith(302, CONFIG.clientId);
+    expect(createLoginCode).toHaveBeenCalledWith(SESSION);
+    // Behind the "#": no server and no proxy log gets to see it
+    expect(response.redirect).toHaveBeenCalledWith(302, `${CONFIG.clientId}#login-code=once`);
+    expect(response.setHeader).toHaveBeenCalledWith("Cache-Control", "no-store");
   });
 
   it("names the problem on HomeAce's address and sets no session", async () => {
@@ -187,7 +194,7 @@ describe("AuthController", () => {
 
   it("reads and clears only the cookie of its own start: another tab's stays (D10)", async () => {
     const finishLogin = jest.fn().mockResolvedValue(SESSION);
-    const { controller, response } = setUp({ finishLogin });
+    const { controller, response } = setUp({ finishLogin, createLoginCode: () => "once" });
     const otherTab = loginCookieName("t");
 
     await controller.callback(
@@ -203,7 +210,7 @@ describe("AuthController", () => {
 
   it("hands on the session cookie the browser still has, so it ends (Session 260 F6)", async () => {
     const finishLogin = jest.fn().mockResolvedValue(SESSION);
-    const { controller, response } = setUp({ finishLogin });
+    const { controller, response } = setUp({ finishLogin, createLoginCode: () => "once" });
 
     await controller.callback(
       { code: "c", state: "s" },
@@ -242,25 +249,97 @@ describe("AuthController", () => {
     expect(response.redirect).toHaveBeenCalledWith(302, `${CONFIG.clientId}?login=expired`);
   });
 
-  it("gives the page its key half by cookie, never cached, without HA's tokens", () => {
-    const sessionByCookie = jest.fn(() => ({ ...SESSION, refreshToken: "secret-refresh" }));
-    const { controller, response } = setUp({ sessionByCookie });
+  it("exchanges code and cookie for the key half, never cached, without HA's tokens", () => {
+    const redeemLoginCode = jest.fn(() => ({ ...SESSION, refreshToken: "secret-refresh" }));
+    const { controller, response } = setUp({ redeemLoginCode });
 
-    const view = controller.session(
-      fakeRequest("homeace_session=sid"),
+    controller.redeemCode(
+      { code: "once" },
+      fakeRequest("homeace_session=sid", OWN_PAGE),
       response as unknown as Response,
     );
 
-    expect(view).toEqual({ userId: "u1", userName: "Anna", key: "skey" });
+    expect(redeemLoginCode).toHaveBeenCalledWith({ id: "sid", code: "once" });
+    expect(response.status).toHaveBeenCalledWith(200);
+    expect(response.json).toHaveBeenCalledWith({
+      message: "OK",
+      error: false,
+      data: { userId: "u1", userName: "Anna", key: "skey" },
+    });
     expect(response.setHeader).toHaveBeenCalledWith("Cache-Control", "no-store");
   });
 
-  it("answers 401 for the session without a cookie", () => {
-    const { controller, response } = setUp({ sessionByCookie: jest.fn(() => null) });
+  it("answers 401 to a code the service refuses, also without any cookie", () => {
+    const redeemLoginCode = jest.fn(() => null);
+    const { controller, response } = setUp({ redeemLoginCode });
 
-    expect(() => controller.session(fakeRequest(), response as unknown as Response)).toThrow(
-      UnauthorizedException,
+    expect(() =>
+      controller.redeemCode(
+        { code: "once" },
+        fakeRequest("", OWN_PAGE),
+        response as unknown as Response,
+      ),
+    ).toThrow(UnauthorizedException);
+    expect(redeemLoginCode).toHaveBeenCalledWith({ id: "", code: "once" });
+    expect(response.json).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["another port of the same host", { origin: "https://home.example.org:8443" }],
+    ["no Origin at all", {}],
+  ])("exchanges nothing for %s: 403, the code stays unused", (_name, headers) => {
+    jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    const redeemLoginCode = jest.fn();
+    const { controller, response } = setUp({ redeemLoginCode });
+
+    controller.redeemCode(
+      { code: "once" },
+      fakeRequest("homeace_session=sid", headers),
+      response as unknown as Response,
     );
+
+    expect(redeemLoginCode).not.toHaveBeenCalled();
+    expect(response.status).toHaveBeenCalledWith(403);
+    expect(response.send).toHaveBeenCalledWith(OWN_ADDRESS_REFUSAL.origin);
+    jest.restoreAllMocks();
+  });
+
+  it("says who is logged in with both halves, and never gives the key out", () => {
+    const sessionByHalves = jest.fn(() => SESSION);
+    const { controller, response } = setUp({ sessionByHalves });
+
+    const view = controller.session(
+      fakeRequest("homeace_session=sid", { "x-homeace-session": "skey" }),
+      response as unknown as Response,
+    );
+
+    expect(sessionByHalves).toHaveBeenCalledWith({ id: "sid", key: "skey" });
+    expect(view).toEqual({ userId: "u1", userName: "Anna" });
+    expect(response.setHeader).toHaveBeenCalledWith("Cache-Control", "no-store");
+  });
+
+  it.each([
+    ["no cookie", "", {}, null, "AUTH_REQUIRED"],
+    ["a dead cookie", "homeace_session=old", {}, null, "AUTH_REQUIRED"],
+    ["a wrong key", "homeace_session=sid", { "x-homeace-session": "x" }, SESSION, "AUTH_REQUIRED"],
+    ["a living cookie alone", "homeace_session=sid", {}, SESSION, "AUTH_KEY_MISSING"],
+  ])("refuses the session for %s, without any key", (_name, cookie, headers, living, message) => {
+    const { controller, response } = setUp({
+      sessionByHalves: () => null,
+      sessionByCookie: () => living,
+    });
+
+    let refusal: unknown;
+    try {
+      controller.session(fakeRequest(cookie, headers), response as unknown as Response);
+    } catch (error) {
+      refusal = error;
+    }
+
+    expect(refusal).toBeInstanceOf(UnauthorizedException);
+    const body = (refusal as UnauthorizedException).getResponse();
+    expect(body).toEqual(expect.objectContaining({ message }));
+    expect(JSON.stringify(body)).not.toContain(SESSION.key);
   });
 
   it("logs out with both halves and clears the cookie", async () => {

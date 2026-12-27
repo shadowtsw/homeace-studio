@@ -5,7 +5,7 @@ import {
   reportGivenUpRequest,
   reportSlowRequest,
 } from "./requestWatch";
-import { hasSessionKey, sessionHeaders } from "./session";
+import { currentSessionKey, sessionHeaders } from "./sessionKey";
 
 /**
  * Relative on purpose: behind HA ingress the app runs under /api/hassio_ingress/<token>/, and the
@@ -121,10 +121,10 @@ export async function apiFetch<T>({ path, options }: ApiFetchOptions): Promise<T
 
 /**
  * In HomeAce's own container every request carries the key half of the login session
- * (services/session.ts); everywhere else the options stay exactly as the caller gave them.
+ * (services/sessionKey.ts); everywhere else the options stay exactly as the caller gave them.
  */
 function withSessionKey(options: RequestInit | undefined): RequestInit | undefined {
-  if (!hasSessionKey()) return options;
+  if (currentSessionKey() === null) return options;
 
   const headers = new Headers(options?.headers);
   for (const [name, value] of Object.entries(sessionHeaders())) headers.set(name, value);

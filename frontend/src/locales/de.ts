@@ -61,6 +61,7 @@ export default {
         "Die Anmeldung hat zu lange gedauert oder wurde in einem anderen Tab begonnen. Bitte noch einmal.",
       expired:
         "Deine Anmeldung ist abgelaufen. Das passiert 7 Tage nach dem Anmelden oder nach einem Neustart von HomeAce. Bitte melde dich neu an.",
+      notKept: "Dein Browser hat die Anmeldung nicht behalten. Bitte melde dich neu an.",
       loggedOut: "Du bist abgemeldet.",
     },
     state: {

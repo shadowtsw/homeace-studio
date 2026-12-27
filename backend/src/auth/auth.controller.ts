@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
@@ -29,6 +30,7 @@ import {
   AUTH_CONFIG,
   AUTH_PATH,
   AUTH_ROUTE,
+  LOGIN_CODE_PARAM,
   LOGIN_PROBLEM,
   LOGIN_PROBLEM_PARAM,
   SESSION_COOKIE,
@@ -37,11 +39,14 @@ import {
 } from "./auth.constants";
 import { AuthService } from "./auth.service";
 import { LoginCallbackQuery } from "./dto/login-callback.query";
+import { RedeemLoginCodeDto } from "./dto/redeem-login-code.dto";
 import { OWN_ADDRESS_REFUSAL } from "./own-address-guard";
-import { isOwnLoginStart } from "./own-login-start";
+import { isFromOwnPage } from "./own-page";
 
-/** What the page gets about its session: who, and the key half it sends in a header. */
-export type SessionView = { userId: string; userName: string; key: string };
+/** Who is logged in. */
+export type SessionView = { userId: string; userName: string };
+/** Once per login: who, and the key half the page keeps and sends in a header. */
+export type NewSessionView = SessionView & { key: string };
 /** Where the page sends the browser after a login start. */
 export type LoginStartView = { url: string };
 
@@ -83,14 +88,7 @@ export class AuthController {
   @Post(AUTH_PATH.login)
   startLogin(@Req() request: Request, @Res() response: Response): void {
     const config = this.requireConfig();
-    response.setHeader("Cache-Control", NO_STORE);
-    const origin = headerText(request.headers.origin);
-    if (!isOwnLoginStart({ origin, ownUrl: config.clientId })) {
-      // A foreign Origin is refused (and logged) by own-address-guard.ts already
-      if (origin === undefined) this.logMissingOriginOnce();
-      response.status(HttpStatus.FORBIDDEN).type("text/plain").send(OWN_ADDRESS_REFUSAL.origin);
-      return;
-    }
+    if (!this.isOwnPage({ request, response, config })) return;
 
     const started = this.auth.startLogin();
     let url = homeAddress({ config, problem: LOGIN_PROBLEM.busy });
@@ -127,6 +125,7 @@ export class AuthController {
     @Res() response: Response,
   ): Promise<void> {
     const config = this.requireConfig();
+    response.setHeader("Cache-Control", NO_STORE);
     const { code, state } = query;
     const cookieName = state ? loginCookieName(state) : null;
     const browserKey = cookieName ? readCookie({ request, name: cookieName }) : null;
@@ -147,19 +146,56 @@ export class AuthController {
     }
 
     setSessionCookie({ response, config, sessionId: result.id });
-    this.backHome({ response, config, problem: null });
+    const loginCode = this.auth.createLoginCode(result);
+    this.backHome({ response, config, problem: null, loginCode });
   }
 
-  /** Who is logged in, with the key half; by cookie alone, so the page can start. */
+  /**
+   * Exchanges the one-time code from HomeAce's address, with the cookie of its session, for the key
+   * half (owner 27.12.2026). The only way the key ever leaves the backend, once per login, and only
+   * to HomeAce's own page.
+   */
+  @Post(AUTH_PATH.session)
+  redeemCode(
+    @Body() { code }: RedeemLoginCodeDto,
+    @Req() request: Request,
+    @Res() response: Response,
+  ): void {
+    const config = this.requireConfig();
+    if (!this.isOwnPage({ request, response, config })) return;
+
+    const id = readCookie({ request, name: SESSION_COOKIE }) ?? "";
+    const session = this.auth.redeemLoginCode({ id, code });
+    if (!session) throw new UnauthorizedException(apiError({ message: MESSAGE_ID.authRequired }));
+
+    const { userId, userName, key } = session;
+    const answer: ApiResponse<NewSessionView> = {
+      message: MESSAGE_ID.ok,
+      error: false,
+      data: { userId, userName, key },
+    };
+    response.status(HttpStatus.OK).json(answer);
+  }
+
+  /**
+   * Who is logged in; needs both halves and never gives the key out. A living session asked for
+   * without any key gets a message of its own: this browser did not keep its half, and the page
+   * can say so.
+   */
   @Get(AUTH_PATH.session)
   session(@Req() request: Request, @Res({ passthrough: true }) response: Response): SessionView {
     this.requireConfig();
     response.setHeader("Cache-Control", NO_STORE);
-    const id = readCookie({ request, name: SESSION_COOKIE });
-    const session = id ? this.auth.sessionByCookie(id) : null;
-    if (!session) throw new UnauthorizedException(apiError({ message: MESSAGE_ID.authRequired }));
+    const id = readCookie({ request, name: SESSION_COOKIE }) ?? "";
+    const key = request.header(SESSION_KEY_HEADER) ?? "";
+    const session = this.auth.sessionByHalves({ id, key });
+    if (!session) {
+      const isKeyMissing = key === "" && this.auth.sessionByCookie(id) !== null;
+      const message = isKeyMissing ? MESSAGE_ID.authKeyMissing : MESSAGE_ID.authRequired;
+      throw new UnauthorizedException(apiError({ message }));
+    }
 
-    return { userId: session.userId, userName: session.userName, key: session.key };
+    return { userId: session.userId, userName: session.userName };
   }
 
   /** Ends the session here and its login at HA; needs both halves like every change. */
@@ -181,17 +217,41 @@ export class AuthController {
     return null;
   }
 
-  /** HomeAce's own address, with the reason when the login did not work. */
+  /** HomeAce's own address, with the reason when the login did not work, the code when it did. */
   private backHome({
     response,
     config,
     problem,
+    loginCode,
   }: {
     response: Response;
     config: AuthConfig;
     problem: LoginProblem | null;
+    loginCode?: string;
   }): void {
-    response.redirect(HttpStatus.FOUND, homeAddress({ config, problem }));
+    const home = homeAddress({ config, problem });
+    const fragment = loginCode ? `#${LOGIN_CODE_PARAM}=${loginCode}` : "";
+    response.redirect(HttpStatus.FOUND, `${home}${fragment}`);
+  }
+
+  /** Only HomeAce's own page starts logins and exchanges codes; anything else gets the 403 here. */
+  private isOwnPage({
+    request,
+    response,
+    config,
+  }: {
+    request: Request;
+    response: Response;
+    config: AuthConfig;
+  }): boolean {
+    response.setHeader("Cache-Control", NO_STORE);
+    const origin = headerText(request.headers.origin);
+    if (isFromOwnPage({ origin, ownUrl: config.clientId })) return true;
+
+    // A foreign Origin is refused (and logged) by own-address-guard.ts already
+    if (origin === undefined) this.logMissingOriginOnce();
+    response.status(HttpStatus.FORBIDDEN).type("text/plain").send(OWN_ADDRESS_REFUSAL.origin);
+    return false;
   }
 
   /** A proxy that drops Origin would lock everybody out: the log says so, once. */
@@ -199,7 +259,7 @@ export class AuthController {
     if (this.hasLoggedMissingOrigin) return;
     this.hasLoggedMissingOrigin = true;
     this.logger.warn(
-      "Refused a login start without an Origin header (logged once): browsers always send one " +
+      "Refused a login without an Origin header (logged once): browsers always send one " +
         "with it; behind a reverse proxy, pass the Origin header on",
     );
   }

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope, nextTick, ref } from "vue";
 
 import { watchAuth } from "@/services/authWatch";
-import { checkSession, forgetSessionKey } from "@/services/session";
+import { forgetSessionKey, setSessionKey } from "@/services/sessionKey";
 
 import { LIVE_RETRY_MS, LIVE_SILENCE_MS, useLiveStream } from "../useLiveStream";
 
@@ -34,18 +34,10 @@ describe("useLiveStream (live updates in the container)", () => {
   const onWaiting = vi.fn<() => void>();
   const onAnswer = vi.fn<() => void>();
 
-  beforeEach(async () => {
+  beforeEach(() => {
     vi.useFakeTimers();
     watchAuth({ onLoggedOut, onWaiting, onAnswer });
-    vi.stubGlobal(
-      "fetch",
-      vi
-        .fn<typeof globalThis.fetch>()
-        .mockResolvedValueOnce(
-          new Response(JSON.stringify({ data: { userId: "u1", userName: "", key: KEY } })),
-        ),
-    );
-    await checkSession();
+    setSessionKey(KEY);
   });
 
   afterEach(() => {

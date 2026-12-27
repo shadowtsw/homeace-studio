@@ -13,6 +13,8 @@ export type LoginReason =
   | "stale"
   /** The session ended: 7 days after the login, HomeAce restarted, or ended in HA. */
   | "expired"
+  /** The login lives, but the browser did not keep its key half (storage blocked or cleared). */
+  | "notKept"
   /** Logged out on purpose. */
   | "loggedOut";
 
@@ -37,6 +39,7 @@ export const LOGIN_REASON_TONE: Readonly<Record<LoginReason, "warn" | "info">> =
   busy: "warn",
   stale: "info",
   expired: "info",
+  notKept: "info",
   loggedOut: "info",
 };
 

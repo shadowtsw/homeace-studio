@@ -1,7 +1,7 @@
 import { onScopeDispose, readonly, ref, watch, type Ref } from "vue";
 
 import { reportAnswer } from "@/services/authWatch";
-import { sessionHeaders } from "@/services/session";
+import { sessionHeaders } from "@/services/sessionKey";
 import { createSseParser } from "@/utils/live/sseParser";
 
 /** A new try after the stream ended or was refused; "alle paar Sekunden" (decision 15.12.2026). */

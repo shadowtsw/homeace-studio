@@ -23,6 +23,7 @@ export const CATALOG_DE: Catalog = {
     "In der Demo ist hier Schluss: Das Demo-Zuhause ist voll. Lösche etwas oder starte die Demo neu. Die echte App kennt diese Grenze nicht.",
   DEMO_UNAVAILABLE: "In der Demo nicht verfügbar.",
   AUTH_REQUIRED: "Bitte melde dich mit Home Assistant an.",
+  AUTH_KEY_MISSING: "Dein Browser hat die Anmeldung nicht behalten. Bitte melde dich neu an.",
   AUTH_HA_UNREACHABLE:
     "Home Assistant ist gerade nicht erreichbar, um deine Anmeldung zu bestätigen. Versuche es gleich noch einmal.",
   HA_TOKEN_REFUSED:

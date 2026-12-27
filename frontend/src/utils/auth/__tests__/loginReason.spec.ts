@@ -26,6 +26,7 @@ describe("readLoginReason", () => {
       busy: "warn",
       stale: "info",
       expired: "info",
+      notKept: "info",
       loggedOut: "info",
     });
   });

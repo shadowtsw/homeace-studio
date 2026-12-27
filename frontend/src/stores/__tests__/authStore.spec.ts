@@ -4,8 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PREFERENCES } from "@/constants/preferences";
 import { apiFetch } from "@/services/api";
+import { stopListeningToTabs } from "@/services/authTabs";
 import { reportAnswer, watchAuth } from "@/services/authWatch";
-import { forgetSessionKey, hasSessionKey, LOGIN_URL } from "@/services/session";
+import { LOGIN_URL } from "@/services/session";
+import {
+  currentSessionKey,
+  forgetSessionKey,
+  readStoredKey,
+  storeKey,
+} from "@/services/sessionKey";
 import * as pageAddress from "@/utils/auth/pageAddress";
 
 import { useAuthStore } from "../authStore";
@@ -19,6 +26,8 @@ vi.mock("@/utils/auth/pageAddress", async (original) => ({
 }));
 
 const KEY = "k".repeat(43);
+const NEW_KEY = "n".repeat(43);
+const CODE = "c".repeat(43);
 const HA_PAGE = "http://ha.example:8123/auth/authorize?state=s";
 const WAS_LOGGED_IN = PREFERENCES.wasLoggedIn.storageKey;
 
@@ -26,7 +35,36 @@ function answer(status: number, message: string, data: unknown = null): Response
   return new Response(JSON.stringify({ message, error: status >= 400, data }), { status });
 }
 
-const loggedIn = () => answer(200, "OK", { userId: "u1", userName: "Tim", key: KEY });
+/** The kept key is still good: a reload, a second tab. */
+const loggedIn = () => answer(200, "OK", { userId: "u1", userName: "Tim" });
+/** The answer to the one-time code of a login just done. */
+const newLogin = () => answer(200, "OK", { userId: "u1", userName: "Tim", key: NEW_KEY });
+
+/** The page as it works in the container, with the key this browser kept. */
+async function working(): Promise<ReturnType<typeof useAuthStore>> {
+  storeKey(KEY);
+  stubFetch(loggedIn());
+  const auth = useAuthStore();
+  await auth.init();
+  return auth;
+}
+
+/** What the other tabs hear while `run` goes on. */
+async function heardByOtherTabs(run: () => Promise<unknown>): Promise<unknown[]> {
+  const otherTab = new BroadcastChannel("homeace.auth");
+  const heard: unknown[] = [];
+  otherTab.onmessage = (event: MessageEvent<unknown>) => heard.push(event.data);
+  await run();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  otherTab.close();
+  return heard;
+}
+
+function sayFromOtherTab(message: unknown): void {
+  const otherTab = new BroadcastChannel("homeace.auth");
+  otherTab.postMessage(message);
+  otherTab.close();
+}
 
 function stubFetch(...responses: Response[]): ReturnType<typeof vi.fn<typeof globalThis.fetch>> {
   const fetch = vi.fn<typeof globalThis.fetch>();
@@ -43,6 +81,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  stopListeningToTabs();
   forgetSessionKey();
   watchAuth(null);
   vi.unstubAllGlobals();
@@ -95,10 +134,7 @@ describe("authStore.init", () => {
   });
 
   it("works with a session and remembers that this browser was logged in", async () => {
-    stubFetch(loggedIn());
-    const auth = useAuthStore();
-
-    await auth.init();
+    const auth = await working();
 
     expect(auth.mode).toBe("session");
     expect(auth.sessionState).toBe("ok");
@@ -106,16 +142,48 @@ describe("authStore.init", () => {
     expect(localStorage.getItem(WAS_LOGGED_IN)).toBe("true");
     expect(pageAddress.closeThisWindow).not.toHaveBeenCalled();
   });
+
+  it("exchanges the code from HA's way back, keeps the key and tells the other tabs", async () => {
+    window.history.replaceState(null, "", `/#login-code=${CODE}`);
+    stubFetch(newLogin());
+    const auth = useAuthStore();
+
+    const heard = await heardByOtherTabs(() => auth.init());
+
+    expect(auth.mode).toBe("session");
+    expect(window.location.href).toBe("http://localhost:3000/");
+    expect(readStoredKey()).toBe(NEW_KEY);
+    // The key stays in the storage: the channel carries it only when that took none
+    expect(heard).toEqual([{ type: "loggedIn", key: null }]);
+  });
+
+  it("tells the other tabs nothing on a plain reload", async () => {
+    expect(await heardByOtherTabs(working)).toEqual([]);
+  });
+
+  it("says the login took too long when the code is refused and no key is kept", async () => {
+    window.history.replaceState(null, "", `/#login-code=${CODE}`);
+    stubFetch(answer(401, "AUTH_REQUIRED"), answer(401, "AUTH_REQUIRED"));
+    const auth = useAuthStore();
+
+    await auth.init();
+
+    expect(auth.mode).toBe("login");
+    expect(auth.reason).toBe("stale");
+  });
+
+  it("says that the browser did not keep the login when only its cookie is left", async () => {
+    localStorage.setItem(WAS_LOGGED_IN, "true");
+    stubFetch(answer(401, "AUTH_KEY_MISSING"));
+    const auth = useAuthStore();
+
+    await auth.init();
+
+    expect(auth.reason).toBe("notKept");
+  });
 });
 
 describe("authStore while working in the container", () => {
-  async function working(): Promise<ReturnType<typeof useAuthStore>> {
-    stubFetch(loggedIn());
-    const auth = useAuthStore();
-    await auth.init();
-    return auth;
-  }
-
   it("is logged out when the session guard refuses, and stays on the page", async () => {
     const auth = await working();
 
@@ -145,17 +213,37 @@ describe("authStore while working in the container", () => {
     expect(auth.sessionState).toBe("loggedOut");
   });
 
+  it("goes on with the new key once the login window logged in", async () => {
+    const auth = await working();
+    reportAnswer({ ok: false, messageId: "AUTH_REQUIRED" });
+    storeKey(NEW_KEY);
+    const fetch = stubFetch(loggedIn());
+
+    sayFromOtherTab({ type: "loggedIn", key: null });
+
+    await vi.waitFor(() => expect(auth.sessionState).toBe("ok"));
+    expect(currentSessionKey()).toBe(NEW_KEY);
+    expect(fetch.mock.calls[0]?.[1]?.headers).toEqual({ "x-homeace-session": NEW_KEY });
+  });
+
+  it("takes the key from the message when the browser's storage took none", async () => {
+    const auth = await working();
+    reportAnswer({ ok: false, messageId: "AUTH_REQUIRED" });
+    stubFetch(loggedIn());
+
+    sayFromOtherTab({ type: "loggedIn", key: NEW_KEY });
+
+    await vi.waitFor(() => expect(currentSessionKey()).toBe(NEW_KEY));
+    expect(auth.sessionState).toBe("ok");
+  });
+
   it("opens a window during the click for 'Neu anmelden', then sends it to HA's page", async () => {
     const auth = await working();
     const assign = vi.fn<(url: string) => void>();
     vi.mocked(pageAddress.openWindow).mockReturnValue({
       location: { assign },
     } as unknown as Window);
-    // Every call answers: tabs of earlier tests may still ask on the channel while this one waits
-    const fetch = vi.fn<typeof globalThis.fetch>(() =>
-      Promise.resolve(answer(200, "OK", { url: HA_PAGE })),
-    );
-    vi.stubGlobal("fetch", fetch);
+    const fetch = stubFetch(answer(200, "OK", { url: HA_PAGE }));
 
     auth.relogin();
 
@@ -213,13 +301,6 @@ describe("authStore.login (Session 263 G2)", () => {
 });
 
 describe("authStore.logout", () => {
-  async function working(): Promise<ReturnType<typeof useAuthStore>> {
-    stubFetch(loggedIn());
-    const auth = useAuthStore();
-    await auth.init();
-    return auth;
-  }
-
   it("ends the session with both halves, forgets the key and shows a fresh login page", async () => {
     const auth = await working();
     const fetch = stubFetch(answer(200, "OK"));
@@ -229,7 +310,8 @@ describe("authStore.logout", () => {
     const [url, init] = fetch.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("api/auth/logout");
     expect(new Headers(init.headers).get("x-homeace-session")).toBe(KEY);
-    expect(hasSessionKey()).toBe(false);
+    expect(currentSessionKey()).toBeNull();
+    expect(readStoredKey()).toBeNull();
     expect(auth.isLeaving).toBe(true);
     expect(localStorage.getItem(WAS_LOGGED_IN)).toBeNull();
     expect(pageAddress.replacePage).toHaveBeenCalledWith("http://localhost:3000/?login=logged-out");
@@ -252,7 +334,8 @@ describe("authStore.logout", () => {
 
     expect(pageAddress.replacePage).not.toHaveBeenCalled();
     expect(auth.isLeaving).toBe(false);
-    expect(hasSessionKey()).toBe(true);
+    expect(currentSessionKey()).toBe(KEY);
+    expect(readStoredKey()).toBe(KEY);
   });
 });
 

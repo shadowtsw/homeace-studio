@@ -11,6 +11,7 @@ import {
   LOGIN_PROBLEM,
   type LoginProblem,
 } from "./auth.constants";
+import { LoginCodes } from "./login-codes";
 import { LoginStates } from "./login-states";
 import { HaLoginUnreachableError, type HaLoginRepository } from "./repositories/login.repository";
 import { SessionEnds, type SessionEndHandler } from "./session-ends";
@@ -43,6 +44,7 @@ const LOGGED_ID_LENGTH = 8;
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private readonly states = new LoginStates();
+  private readonly codes = new LoginCodes();
   private readonly sessions = new SessionStore((session) => this.dropped(session));
   private readonly ends = new SessionEnds();
   private readonly expiry: SessionExpiry;
@@ -112,6 +114,18 @@ export class AuthService {
     return result;
   }
 
+  /** The one-time code the page exchanges for the key half of its new session. */
+  createLoginCode(session: AuthSession): string {
+    return this.codes.create({ sessionId: session.id, now: this.clock.now() });
+  }
+
+  /** The session of cookie and one-time code; null when either is missing, wrong or used up. */
+  redeemLoginCode({ id, code }: { id: string; code: string }): AuthSession | null {
+    const isValid = this.codes.consume({ code, sessionId: id, now: this.clock.now() });
+
+    return isValid ? this.sessionByCookie(id) : null;
+  }
+
   /**
    * The browser logged in again while its cookie still named a session (Session 260 F6): that one
    * ends here and at HA, so "Neu anmelden" does not pile up logins in HA's profile. The cookie alone
@@ -166,8 +180,8 @@ export class AuthService {
    * @throws HaLoginUnreachableError when a due recheck cannot ask HA: nobody gets in then.
    */
   async findSession({ id, key }: FindSessionOptions): Promise<AuthSession | null> {
-    const session = this.sessionByCookie(id);
-    if (!session || !isSameToken({ given: key, expected: session.key })) return null;
+    const session = this.sessionByHalves({ id, key });
+    if (!session) return null;
 
     const now = this.clock.now();
     if (now - session.checkedAt >= AUTH_TIMING.recheckMs) {
@@ -204,13 +218,16 @@ export class AuthService {
     return this.ends.watch({ sessionId, onEnd });
   }
 
-  /**
-   * The session of the cookie alone, for the page to fetch its key half. Another page cannot read
-   * that answer (same-origin policy), and own-address-guard.ts refuses any other host name (DNS
-   * rebinding).
-   */
+  /** The session of the cookie alone: only to know that it lives, never to give anything out. */
   sessionByCookie(id: string): AuthSession | null {
     return this.sessions.find({ id, now: this.clock.now() });
+  }
+
+  /** The session of both halves, without asking HA. */
+  sessionByHalves({ id, key }: FindSessionOptions): AuthSession | null {
+    const session = this.sessionByCookie(id);
+
+    return session && isSameToken({ given: key, expected: session.key }) ? session : null;
   }
 
   /**
@@ -219,9 +236,9 @@ export class AuthService {
    *
    * @returns false when there is no such session or the key does not match.
    */
-  async logout({ id, key }: FindSessionOptions): Promise<boolean> {
-    const session = this.sessionByCookie(id);
-    if (!session || !isSameToken({ given: key, expected: session.key })) return false;
+  async logout(halves: FindSessionOptions): Promise<boolean> {
+    const session = this.sessionByHalves(halves);
+    if (!session) return false;
 
     this.sessions.delete(session.id);
     this.ends.ended(session.id);

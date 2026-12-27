@@ -73,7 +73,7 @@ describe("LoginPage (HomeAce in its own container)", () => {
 
     await page.get(".login-page__go").trigger("click");
 
-    expect(pageAddress.goTo).toHaveBeenCalledWith("api/auth/login");
+    await vi.waitFor(() => expect(pageAddress.goTo).toHaveBeenCalledWith("api/auth/login"));
     expect(page.find("[data-login-reason]").exists()).toBe(false);
     expect(page.get(".login-page__go").attributes("aria-busy")).toBe("true");
   });

@@ -59,6 +59,7 @@ const en: MessageSchema = {
       stale: "The login took too long or was started in another tab. Please try again.",
       expired:
         "Your login has expired. This happens 7 days after logging in or after HomeAce restarts. Please log in again.",
+      notKept: "Your browser did not keep the login. Please log in again.",
       loggedOut: "You are logged out.",
     },
     state: {
