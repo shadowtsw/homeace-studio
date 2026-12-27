@@ -86,6 +86,8 @@ describe("session guard in front of Express' routing", () => {
     const auth = {
       findSession: ({ id, key }: { id: string; key: string }) =>
         Promise.resolve(id === SESSION.id && key === SESSION.key ? SESSION : null),
+      // The stream's own check is not due during the test (its timer does not keep Node alive)
+      recheckDueInMs: () => 5 * 60_000,
       watchEnd: ({ onEnd }: { onEnd: SessionEndHandler }) => {
         streamEnded = onEnd;
         return () => undefined;

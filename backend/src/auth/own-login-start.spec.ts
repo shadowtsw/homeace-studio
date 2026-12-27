@@ -1,17 +1,24 @@
 import { isOwnLoginStart } from "./own-login-start";
 
-describe("isOwnLoginStart (Session 260 F3)", () => {
-  it("takes HomeAce's own button, the 'Neu anmelden' window and the address bar", () => {
-    expect(isOwnLoginStart("same-origin")).toBe(true);
-    expect(isOwnLoginStart("none")).toBe(true);
+const OWN = "http://192.168.1.20:8099/";
+
+describe("isOwnLoginStart (Session 263 G2)", () => {
+  it("takes a start of HomeAce's own page, also over http under a LAN IP", () => {
+    expect(isOwnLoginStart({ origin: "http://192.168.1.20:8099", ownUrl: OWN })).toBe(true);
+    expect(
+      isOwnLoginStart({ origin: "https://home.example", ownUrl: "https://home.example/homeace/" }),
+    ).toBe(true);
   });
 
-  it("takes a start without the header (old browser, script): the limits hold for those", () => {
-    expect(isOwnLoginStart(undefined)).toBe(true);
+  it("refuses another site, another port of the same host and another scheme", () => {
+    expect(isOwnLoginStart({ origin: "http://evil.example", ownUrl: OWN })).toBe(false);
+    expect(isOwnLoginStart({ origin: "http://192.168.1.20:8080", ownUrl: OWN })).toBe(false);
+    expect(isOwnLoginStart({ origin: "https://192.168.1.20:8099", ownUrl: OWN })).toBe(false);
   });
 
-  it("refuses another site's image, frame or link, and another port of the same host", () => {
-    expect(isOwnLoginStart("cross-site")).toBe(false);
-    expect(isOwnLoginStart("same-site")).toBe(false);
+  it("refuses a start without Origin (no browser page) and the opaque 'null'", () => {
+    expect(isOwnLoginStart({ origin: undefined, ownUrl: OWN })).toBe(false);
+    expect(isOwnLoginStart({ origin: "null", ownUrl: OWN })).toBe(false);
+    expect(isOwnLoginStart({ origin: "", ownUrl: OWN })).toBe(false);
   });
 });

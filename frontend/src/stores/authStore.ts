@@ -7,8 +7,9 @@ import { watchAuth } from "@/services/authWatch";
 import {
   checkSession,
   forgetSessionKey,
-  LOGIN_URL,
   LOGOUT_PATH,
+  noticeUse,
+  startLogin,
   type SessionCheck,
 } from "@/services/session";
 import type { LoginReason } from "@/utils/auth/loginReason";
@@ -30,6 +31,8 @@ export type AuthMode = "app" | "login" | "session";
 /** While working in the container: all fine, the login ended, or HA cannot confirm it right now. */
 export type SessionState = "ok" | "loggedOut" | "waiting";
 
+/** What the window "Neu anmelden" shows until the login start answered. */
+const EMPTY_PAGE = "about:blank";
 /** Name of the window "Neu anmelden" opens; it closes itself after the login. */
 const LOGIN_WINDOW_NAME = "homeace-login";
 /** Set on the opener, so the window it opened knows it is the login window (not any other tab). */
@@ -92,6 +95,7 @@ export const useAuthStore = defineStore("auth", () => {
     sessionState.value = "ok";
     userName.value = check.userName;
     rememberLogin(true);
+    noticeUse();
   }
 
   function showLoginPage(next: LoginReason | null): void {
@@ -115,9 +119,9 @@ export const useAuthStore = defineStore("auth", () => {
   }
 
   /** "Mit Home Assistant anmelden": HA's own page in this tab, then back here. */
-  function login(): void {
+  async function login(): Promise<void> {
     reason.value = null;
-    goTo(LOGIN_URL);
+    goTo(await startLogin());
   }
 
   /**
@@ -125,9 +129,12 @@ export const useAuthStore = defineStore("auth", () => {
    * tells this one through the channel and closes itself.
    */
   function relogin(): void {
-    const opened = openWindow({ url: LOGIN_URL, name: LOGIN_WINDOW_NAME });
+    // Opened empty during the click (browsers allow a window only then), sent on once the start
+    // answered
+    const opened = openWindow({ url: EMPTY_PAGE, name: LOGIN_WINDOW_NAME });
     isWindowBlocked.value = opened === null;
     (window as MarkedWindow)[LOGIN_WINDOW_MARK] = opened;
+    if (opened) void startLogin().then((target) => opened.location.assign(target));
   }
 
   /** Ends the session here and at HA, then shows the login page on a fresh page. */

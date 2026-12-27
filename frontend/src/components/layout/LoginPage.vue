@@ -70,7 +70,7 @@ const tone = computed(() => (auth.reason ? LOGIN_REASON_TONE[auth.reason] : null
 
 function go(): void {
   isGoing.value = true;
-  auth.login();
+  void auth.login();
 }
 
 // "Zurück" from HA's page may bring this page back as it was left (the browser's page cache)

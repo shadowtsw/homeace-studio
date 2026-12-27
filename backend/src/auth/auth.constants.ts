@@ -39,6 +39,13 @@ export const CALLBACK_PATH = "api/auth/callback";
 export const SESSION_COOKIE = "homeace_session";
 export const SESSION_KEY_HEADER = "x-homeace-session";
 /**
+ * Set by the page ("1") on requests nobody asked for: quiet reloads after live events and the live
+ * stream while nobody used the page for a while (Session 263 G4). They do not count as use, so a
+ * tab left open still idles out. Only ever makes the page's own session end sooner.
+ */
+export const BACKGROUND_HEADER = "x-homeace-background";
+export const BACKGROUND_MARK = "1";
+/**
  * Ties a login start to the browser that started it (no login planted by another page). One cookie
  * per start, named after its state, so two tabs that log in at once keep theirs (D10).
  */
