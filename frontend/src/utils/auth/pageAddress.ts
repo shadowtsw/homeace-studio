@@ -1,9 +1,4 @@
-import {
-  LOGGED_OUT_CODE,
-  LOGIN_REASON_PARAM,
-  readLoginReason,
-  type LoginReason,
-} from "./loginReason";
+import { LOGIN_REASON_PARAM, readLoginReason, type LoginReason } from "./loginReason";
 
 /**
  * The page's address and windows for the login in HomeAce's own container, in one place (the tests
@@ -21,10 +16,10 @@ export function takeReasonFromAddress(): LoginReason | null {
   return found;
 }
 
-/** HomeAce's address with "Du bist abgemeldet." for the fresh page after logging out. */
-export function addressAfterLogout(): string {
+/** HomeAce's address with a code for the fresh page there, e.g. "logged-out" after logging out. */
+export function addressWithCode(code: string): string {
   const url = new URL(window.location.href);
-  url.searchParams.set(LOGIN_REASON_PARAM, LOGGED_OUT_CODE);
+  url.searchParams.set(LOGIN_REASON_PARAM, code);
   url.hash = "";
   return url.toString();
 }

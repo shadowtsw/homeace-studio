@@ -11,6 +11,8 @@ export type LoginReason =
   | "busy"
   /** The login took too long or was started in another tab. */
   | "stale"
+  /** The backend refused the start: another address than HOMEACE_URL, or no `Origin` (a proxy). */
+  | "refused"
   /** The session ended: 7 days after the login, HomeAce restarted, or ended in HA. */
   | "expired"
   /** The login lives, but the browser did not keep its key half (storage blocked or cleared). */
@@ -22,14 +24,17 @@ export type LoginReason =
 export const LOGIN_REASON_PARAM = "login";
 /** The page's own code after logging out; the backend never sends it. */
 export const LOGGED_OUT_CODE = "logged-out";
+/** The page's own code for the login window when the start was refused. */
+export const REFUSED_CODE = "refused";
 
-/** Codes on the address → reasons; only these (backend `LOGIN_PROBLEM`, plus logging out). */
+/** Codes on the address → reasons; only these (backend `LOGIN_PROBLEM`, plus the page's own). */
 const REASON_BY_CODE: Readonly<Record<string, LoginReason>> = {
   "not-admin": "notAdmin",
   failed: "failed",
   busy: "busy",
   // The backend's "expired" is the login start that timed out, not the session
   expired: "stale",
+  [REFUSED_CODE]: "refused",
   [LOGGED_OUT_CODE]: "loggedOut",
 };
 
@@ -37,6 +42,7 @@ export const LOGIN_REASON_TONE: Readonly<Record<LoginReason, "warn" | "info">> =
   notAdmin: "warn",
   failed: "warn",
   busy: "warn",
+  refused: "warn",
   stale: "info",
   expired: "info",
   notKept: "info",

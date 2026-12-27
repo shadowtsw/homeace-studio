@@ -62,6 +62,8 @@ const fr: MessageSchema = {
       busy: "Un très grand nombre de connexions viennent d'être lancées. Attendez une minute, puis réessayez.",
       stale:
         "La connexion a pris trop de temps ou a été lancée dans un autre onglet. Veuillez réessayer.",
+      refused:
+        "HomeAce a refusé la connexion car l'adresse ne correspond pas. Ouvrez HomeAce exactement à l'adresse indiquée dans HOMEACE_URL, http ou https doit aussi correspondre. Si un proxy se trouve devant, il doit transmettre l'en-tête Origin.",
       expired:
         "Votre connexion a expiré. Cela arrive 7 jours après la connexion ou après un redémarrage de HomeAce. Veuillez vous reconnecter.",
       notKept: "Votre navigateur n'a pas conservé la connexion. Veuillez vous reconnecter.",

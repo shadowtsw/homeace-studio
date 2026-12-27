@@ -61,6 +61,8 @@ const es: MessageSchema = {
         "Home Assistant no confirmó el inicio de sesión. Comprueba que Home Assistant esté funcionando e inténtalo de nuevo.",
       busy: "Se acaban de iniciar muchísimos inicios de sesión. Espera un minuto e inténtalo de nuevo.",
       stale: "El inicio de sesión tardó demasiado o se empezó en otra pestaña. Inténtalo de nuevo.",
+      refused:
+        "HomeAce rechazó el inicio de sesión porque la dirección no coincide. Abre HomeAce exactamente en la dirección de HOMEACE_URL; también debe coincidir http o https. Si hay un proxy delante, debe reenviar la cabecera Origin.",
       expired:
         "Tu sesión ha caducado. Esto ocurre 7 días después de iniciar sesión o tras reiniciar HomeAce. Vuelve a iniciar sesión.",
       notKept: "Tu navegador no conservó la sesión. Vuelve a iniciar sesión.",

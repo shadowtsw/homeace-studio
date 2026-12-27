@@ -172,6 +172,16 @@ describe("authStore.init", () => {
     expect(auth.reason).toBe("stale");
   });
 
+  it("names the address when the code is refused because of it (403)", async () => {
+    window.history.replaceState(null, "", `/#login-code=${CODE}`);
+    stubFetch(new Response("text", { status: 403 }), answer(401, "AUTH_REQUIRED"));
+    const auth = useAuthStore();
+
+    await auth.init();
+
+    expect(auth.reason).toBe("refused");
+  });
+
   it("says that the browser did not keep the login when only its cookie is left", async () => {
     localStorage.setItem(WAS_LOGGED_IN, "true");
     stubFetch(answer(401, "AUTH_KEY_MISSING"));
@@ -256,6 +266,36 @@ describe("authStore while working in the container", () => {
     expect(fetch).toHaveBeenCalledWith(LOGIN_URL, expect.objectContaining({ method: "POST" }));
   });
 
+  it("sends that window to HomeAce's own login page with the reason when the start is refused", async () => {
+    const auth = await working();
+    const assign = vi.fn<(url: string) => void>();
+    vi.mocked(pageAddress.openWindow).mockReturnValue({
+      location: { assign },
+    } as unknown as Window);
+    stubFetch(new Response("text", { status: 403 }));
+
+    auth.relogin();
+
+    await vi.waitFor(() =>
+      expect(assign).toHaveBeenCalledWith("http://localhost:3000/?login=refused"),
+    );
+  });
+
+  it("the login window names its reason even while another login lives, and stays open", async () => {
+    vi.stubGlobal("opener", { homeaceLoginWindow: window });
+    window.history.replaceState(null, "", "/?login=not-admin");
+    const fetch = stubFetch();
+    const auth = useAuthStore();
+
+    await auth.init();
+
+    expect(auth.mode).toBe("login");
+    expect(auth.reason).toBe("notAdmin");
+    expect(auth.isLoginWindow).toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(pageAddress.closeThisWindow).not.toHaveBeenCalled();
+  });
+
   it("says so when the browser blocked that window, and starts no login", async () => {
     const auth = await working();
     vi.mocked(pageAddress.openWindow).mockReturnValue(null);
@@ -289,8 +329,18 @@ describe("authStore.login (Session 263 G2)", () => {
     expect(pageAddress.goTo).toHaveBeenCalledWith("http://nas:8099/?login=busy");
   });
 
+  it("stays and names the reason when the backend refuses the start (403)", async () => {
+    stubFetch(new Response("text", { status: 403 }));
+    const auth = useAuthStore();
+
+    expect(await auth.login()).toBe(false);
+
+    expect(auth.reason).toBe("refused");
+    expect(pageAddress.goTo).not.toHaveBeenCalled();
+  });
+
   it("falls back to the plain start address without a usable answer (as a link would)", async () => {
-    stubFetch(answer(403, "x"));
+    stubFetch(answer(502, "x"));
     await useAuthStore().login();
     stubFetch(answer(200, "OK", { url: "javascript:alert(1)" }));
     await useAuthStore().login();

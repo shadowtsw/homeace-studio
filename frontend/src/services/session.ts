@@ -33,6 +33,8 @@ export const AUTH_MESSAGE = {
 } as const;
 
 const HTTP_UNAUTHORIZED = 401;
+/** HomeAce was opened under another address than HOMEACE_URL, or a proxy dropped `Origin`. */
+const HTTP_FORBIDDEN = 403;
 const MAX_NAME_LENGTH = 200;
 
 export type SessionUser = { userId: string; userName: string };
@@ -44,14 +46,17 @@ export type SessionCheck =
   | { kind: "loggedOut"; isKeyMissing: boolean }
   | ({ kind: "loggedIn" } & SessionUser);
 
+/** Where a login start leads: an address for the browser, or nowhere from this address. */
+export type LoginStart = { kind: "go"; url: string } | { kind: "refused" };
+
 /** How the page starts: like {@link SessionCheck}, plus what the one-time code came to. */
 export type SessionStart = {
   check: SessionCheck;
   /**
    * What the code on the address was worth: "used" (a new login, the other tabs should hear of it),
-   * "refused", or "none" without one.
+   * "refused", "wrongAddress" (this page is not HOMEACE_URL's), or "none" without one.
    */
-  code: "used" | "refused" | "none";
+  code: "used" | "refused" | "wrongAddress" | "none";
   /** The new login's key when the browser's storage did not take it, for the other tabs. */
   unstoredKey: string | null;
 };
@@ -62,9 +67,9 @@ export type SessionStart = {
  * a login of another tab.
  */
 export async function startSession(code: string | null): Promise<SessionStart> {
-  const view = code ? await redeemLoginCode(code) : null;
-  if (view) {
-    const { userId, userName, key } = view;
+  const redeemed = code ? await redeemLoginCode(code) : "none";
+  if (typeof redeemed !== "string") {
+    const { userId, userName, key } = redeemed;
     setSessionKey(key);
     const isStored = storeKey(key);
 
@@ -79,7 +84,7 @@ export async function startSession(code: string | null): Promise<SessionStart> {
   const check = await checkSession(key);
   if (key && check.kind === "loggedIn") setSessionKey(key);
 
-  return { check, code: code ? "refused" : "none", unstoredKey: null };
+  return { check, code: redeemed, unstoredKey: null };
 }
 
 /** Asks who the key belongs to, together with this browser's cookie; does not start to use it. */
@@ -98,28 +103,35 @@ export async function checkSession(key: string | null): Promise<SessionCheck> {
   return user ? { kind: "loggedIn", ...user } : { kind: "loggedOut", isKeyMissing: false };
 }
 
-/** Exchanges the one-time code, with this browser's cookie, for the key half; null when refused. */
-async function redeemLoginCode(code: string): Promise<(SessionUser & { key: string }) | null> {
+/** Exchanges the one-time code, with this browser's cookie, for the key half. */
+async function redeemLoginCode(
+  code: string,
+): Promise<(SessionUser & { key: string }) | "refused" | "wrongAddress"> {
   const response = await ask(SESSION_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ code }),
   });
 
-  return response?.ok ? readNewSession(await readJson(response)) : null;
+  if (response?.status === HTTP_FORBIDDEN) return "wrongAddress";
+  const view = response?.ok ? readNewSession(await readJson(response)) : null;
+
+  return view ?? "refused";
 }
 
 /**
  * Starts a login (POST, so the browser sends Origin, Session 263 G2) and says where to send the
- * browser: HA's login page, or HomeAce's own address with the reason ("busy"). Without a readable
- * answer the plain start address: the backend sends that home, and a HomeAce that is down shows the
- * browser's own error page, as a link would.
+ * browser: HA's login page, or HomeAce's own address with the reason ("busy"). "refused" (403) means
+ * this page is not HOMEACE_URL's: going anywhere would only bring it back here without a word. Without
+ * a readable answer the plain start address: the backend sends that home, and a HomeAce that is down
+ * shows the browser's own error page, as a link would.
  */
-export async function startLogin(): Promise<string> {
+export async function startLogin(): Promise<LoginStart> {
   const response = await ask(LOGIN_URL, { method: "POST" });
+  if (response?.status === HTTP_FORBIDDEN) return { kind: "refused" };
   const target = response?.ok ? readStartTarget(await readJson(response)) : null;
 
-  return target ?? LOGIN_URL;
+  return { kind: "go", url: target ?? LOGIN_URL };
 }
 
 /** The address of the start's answer; only http(s), anything else counts as none. */

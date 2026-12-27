@@ -19,12 +19,12 @@ import {
   setSessionKey,
 } from "@/services/sessionKey";
 import { takeLoginCode } from "@/utils/auth/loginCode";
-import type { LoginReason } from "@/utils/auth/loginReason";
+import { LOGGED_OUT_CODE, REFUSED_CODE, type LoginReason } from "@/utils/auth/loginReason";
+import { isOpenedForLogin, openLoginWindow } from "@/utils/auth/loginWindow";
 import {
-  addressAfterLogout,
+  addressWithCode,
   closeThisWindow,
   goTo,
-  openWindow,
   replacePage,
   takeReasonFromAddress,
 } from "@/utils/auth/pageAddress";
@@ -38,15 +38,6 @@ export type AuthMode = "app" | "login" | "session";
 
 /** While working in the container: all fine, the login ended, or HA cannot confirm it right now. */
 export type SessionState = "ok" | "loggedOut" | "waiting";
-
-/** What the window "Neu anmelden" shows until the login start answered. */
-const EMPTY_PAGE = "about:blank";
-/** Name of the window "Neu anmelden" opens; it closes itself after the login. */
-const LOGIN_WINDOW_NAME = "homeace-login";
-/** Set on the opener, so the window it opened knows it is the login window (not any other tab). */
-const LOGIN_WINDOW_MARK = "homeaceLoginWindow";
-
-type MarkedWindow = Window & { [LOGIN_WINDOW_MARK]?: Window | null };
 
 /**
  * The login with Home Assistant when HomeAce runs in its own container (docs/features/docker-login.md).
@@ -74,6 +65,13 @@ export const useAuthStore = defineStore("auth", () => {
     const code = takeLoginCode();
     const fromUrl = takeReasonFromAddress();
     isLoginWindow.value = isOpenedForLogin();
+    // The login in this window did not work: it says why even if another login lives in this
+    // browser, else it would close without a word
+    if (isLoginWindow.value && fromUrl) {
+      showLoginPage(fromUrl);
+      listenToOtherTabs();
+      return;
+    }
     const start = await startSession(code);
     apply({ start, fromUrl });
 
@@ -105,6 +103,7 @@ export const useAuthStore = defineStore("auth", () => {
 
   /** Why nobody is logged in, when the address does not say. */
   function reasonWithoutSession({ check, code }: SessionStart): LoginReason | null {
+    if (code === "wrongAddress") return "refused";
     if (code === "refused") return "stale";
     if (check.kind === "loggedOut" && check.isKeyMissing) return "notKept";
 
@@ -133,10 +132,20 @@ export const useAuthStore = defineStore("auth", () => {
     if (mode.value === "session" && sessionState.value === "waiting") sessionState.value = "ok";
   }
 
-  /** "Mit Home Assistant anmelden": HA's own page in this tab, then back here. */
-  async function login(): Promise<void> {
+  /**
+   * "Mit Home Assistant anmelden": HA's own page in this tab, then back here.
+   *
+   * @returns false when the backend refused the start; the page then stays and says why.
+   */
+  async function login(): Promise<boolean> {
     reason.value = null;
-    goTo(await startLogin());
+    const start = await startLogin();
+    if (start.kind === "refused") {
+      reason.value = "refused";
+      return false;
+    }
+    goTo(start.url);
+    return true;
   }
 
   /**
@@ -144,12 +153,13 @@ export const useAuthStore = defineStore("auth", () => {
    * tells this one through the channel and closes itself.
    */
   function relogin(): void {
-    // Opened empty during the click (browsers allow a window only then), sent on once the start
-    // answered
-    const opened = openWindow({ url: EMPTY_PAGE, name: LOGIN_WINDOW_NAME });
+    const opened = openLoginWindow();
     isWindowBlocked.value = opened === null;
-    (window as MarkedWindow)[LOGIN_WINDOW_MARK] = opened;
-    if (opened) void startLogin().then((target) => opened.location.assign(target));
+    if (!opened) return;
+    // A refused start: HomeAce's login page in that window says why, with "Fenster schließen"
+    void startLogin().then((start) =>
+      opened.location.assign(start.kind === "go" ? start.url : addressWithCode(REFUSED_CODE)),
+    );
   }
 
   /** Ends the session here and at HA, then shows the login page on a fresh page. */
@@ -167,7 +177,7 @@ export const useAuthStore = defineStore("auth", () => {
     tellLoggedOut();
     // A fresh page forgets everything of this user in memory (a shared computer)
     isLeaving.value = true;
-    replacePage(addressAfterLogout());
+    replacePage(addressWithCode(LOGGED_OUT_CODE));
   }
 
   /** The login window closes itself after the login; this button is for when it did not work. */
@@ -219,13 +229,3 @@ export const useAuthStore = defineStore("auth", () => {
     closeLoginWindow,
   };
 });
-
-function isOpenedForLogin(): boolean {
-  try {
-    const opener = window.opener as MarkedWindow | null;
-    return opener !== null && opener[LOGIN_WINDOW_MARK] === window;
-  } catch {
-    // Another site opened this tab: not ours
-    return false;
-  }
-}

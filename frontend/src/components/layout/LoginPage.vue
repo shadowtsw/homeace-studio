@@ -68,9 +68,10 @@ const isGoing = ref(false);
 
 const tone = computed(() => (auth.reason ? LOGIN_REASON_TONE[auth.reason] : null));
 
-function go(): void {
+async function go(): Promise<void> {
   isGoing.value = true;
-  void auth.login();
+  // A refused start stays here with its reason, and the button is free again
+  isGoing.value = await auth.login();
 }
 
 // "Zurück" from HA's page may bring this page back as it was left (the browser's page cache)

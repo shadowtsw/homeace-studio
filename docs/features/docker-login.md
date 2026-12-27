@@ -66,6 +66,7 @@ useLiveUpdates ── in the container useLiveStream (fetch + stream, the header
 authWatch ── AUTH_REQUIRED → "Abgemeldet · Neu anmelden" · AUTH_HA_UNREACHABLE → "Wartet auf Home Assistant"
              · any ordinary answer → back to fine (top bar, AppTopBar)
 "Mit Home Assistant anmelden" ── startLogin (POST api/auth/login) → location to the answer's url
+   403 → the page stays and says why ("refused"); in the login window HomeAce's page with ?login=refused
 "Neu anmelden" ── window.open(about:blank) during the click, then startLogin → that window to the url
    → HA → back to HOMEACE_URL in that window: it exchanges its code, stores the key, says "loggedIn"
    (services/authTabs.ts, BroadcastChannel "homeace.auth"), finds itself marked on its opener and
@@ -88,6 +89,12 @@ Abmelden (Settings → Über) ── "Ungespeicherte Änderungen" first (useUnsa
   storage or another tab) must look like the backend's (base64url, 16–128 characters), anything else
   counts as logged out. The reason on the address comes from a fixed list; anything else shows no
   line. A code of another form comes off the address and is forgotten.
+- **A refused login start names its reason** (owner 27.12.2026; Session 266 N1). Before, the page only
+  loaded again. The backend refuses a start from another origin than HOMEACE_URL's: typically
+  `HOMEACE_URL=http://nas` opened as `https://nas` (`own-address-guard.ts`), or a proxy that drops
+  `Origin` (`own-page.ts`). The check stays as strict and the log names it as before; the page says the
+  address must match HOMEACE_URL, http or https too. The login window shows its reason even while
+  another login lives in this browser, instead of closing without a word.
 - **Logging out loads a fresh page**, so nothing of the user stays in memory (a shared computer). A
   session already gone counts as logged out; any other failure keeps the page and says so.
 - **The login window** is found by a mark the opener sets on itself, not by `window.opener` alone:
@@ -229,6 +236,7 @@ towards HA (outside HA only)
 | Page: what the tabs tell each other | `services/authTabs.ts` |
 | Page: what the guard said → top bar | `frontend/src/services/authWatch.ts`, `stores/authStore.ts`, `components/layout/AppTopBar.vue` |
 | Page: login page, reasons, address | `components/layout/LoginPage.vue`, `utils/auth/loginReason.ts`, `utils/auth/pageAddress.ts` |
+| Page: window "Neu anmelden" | `utils/auth/loginWindow.ts` |
 | Page: live stream with the header | `composables/useLiveStream.ts`, `utils/live/sseParser.ts` |
 | Page: who is logged in, log out | `components/settings/SettingsAboutTab.vue`, `composables/studio/useUnsavedWork.ts` |
 

@@ -59,6 +59,8 @@ export default {
       busy: "Gerade wurden sehr viele Anmeldungen begonnen. Warte eine Minute und versuche es dann noch einmal.",
       stale:
         "Die Anmeldung hat zu lange gedauert oder wurde in einem anderen Tab begonnen. Bitte noch einmal.",
+      refused:
+        "HomeAce hat die Anmeldung abgelehnt, weil die Adresse nicht passt. Öffne HomeAce genau unter der Adresse aus HOMEACE_URL, auch http oder https muss stimmen. Steht ein Proxy davor, muss er den Origin-Header weitergeben.",
       expired:
         "Deine Anmeldung ist abgelaufen. Das passiert 7 Tage nach dem Anmelden oder nach einem Neustart von HomeAce. Bitte melde dich neu an.",
       notKept: "Dein Browser hat die Anmeldung nicht behalten. Bitte melde dich neu an.",
