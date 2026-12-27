@@ -63,7 +63,7 @@ const fr: MessageSchema = {
       stale:
         "La connexion a pris trop de temps ou a été lancée dans un autre onglet. Veuillez réessayer.",
       expired:
-        "Votre connexion a expiré, par exemple après un redémarrage de HomeAce ou 7 jours sans utilisation. Veuillez vous reconnecter.",
+        "Votre connexion a expiré. Cela arrive 7 jours après la connexion ou après un redémarrage de HomeAce. Veuillez vous reconnecter.",
       loggedOut: "Vous êtes déconnecté.",
     },
     state: {

@@ -14,6 +14,7 @@ import {
 import { LoginStates } from "./login-states";
 import { HaLoginUnreachableError, type HaLoginRepository } from "./repositories/login.repository";
 import { SessionEnds, type SessionEndHandler } from "./session-ends";
+import { SessionExpiry } from "./session-expiry";
 import { SessionStore, type AuthSession } from "./session-store";
 
 /** The time, injected so tests never depend on the wall clock. */
@@ -44,6 +45,7 @@ export class AuthService {
   private readonly states = new LoginStates();
   private readonly sessions = new SessionStore((session) => this.dropped(session));
   private readonly ends = new SessionEnds();
+  private readonly expiry: SessionExpiry;
   /** Running rechecks by session ID: parallel requests wait for the same one. */
   private readonly rechecks = new Map<string, Promise<boolean>>();
 
@@ -51,7 +53,9 @@ export class AuthService {
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig | null,
     @Inject(HA_LOGIN_REPOSITORY) private readonly ha: HaLoginRepository,
     @Inject(AUTH_CLOCK) private readonly clock: AuthClock,
-  ) {}
+  ) {
+    this.expiry = new SessionExpiry(this.sessions, clock);
+  }
 
   /** Only with HOMEACE_URL; the app inside HA and the demo never log in here. */
   get isEnabled(): boolean {
@@ -143,32 +147,25 @@ export class AuthService {
 
     this.logger.log(`Logged in: user ${shortId(user.id)}`);
 
-    return this.sessions.create({
+    const session = this.sessions.create({
       userId: user.id,
       userName: user.name,
       refreshToken: tokens.refreshToken,
       now: this.clock.now(),
     });
-  }
-
-  /**
-   * The session of a request with both halves, rechecked at HA when due.
-   *
-   * @returns The session, or null (no session, wrong key, idle too long, no admin any more).
-   * @throws HaLoginUnreachableError when a due recheck cannot ask HA: nobody gets in then.
-   */
-  async findSession(options: FindSessionOptions): Promise<AuthSession | null> {
-    const session = await this.confirmSession(options);
-    if (session) session.lastUsedAt = this.clock.now();
+    this.expiry.schedule();
 
     return session;
   }
 
   /**
-   * Like {@link findSession}, but it does not count as use: an open live stream asks with it every
-   * few minutes, and a tab left open must still idle out after 7 days (Session 260 F2).
+   * The session of a request with both halves, rechecked at HA when due; an open live stream asks
+   * with it every few minutes too.
+   *
+   * @returns The session, or null (no session, wrong key, its time is over, no admin any more).
+   * @throws HaLoginUnreachableError when a due recheck cannot ask HA: nobody gets in then.
    */
-  async confirmSession({ id, key }: FindSessionOptions): Promise<AuthSession | null> {
+  async findSession({ id, key }: FindSessionOptions): Promise<AuthSession | null> {
     const session = this.sessionByCookie(id);
     if (!session || !isSameToken({ given: key, expected: session.key })) return null;
 
@@ -179,6 +176,7 @@ export class AuthService {
       if (!isStillAdmin || this.sessionByCookie(id) !== session) return null;
       session.checkedAt = now;
     }
+    session.lastUsedAt = now;
 
     return session;
   }
@@ -197,7 +195,8 @@ export class AuthService {
   }
 
   /**
-   * Calls `onEnd` once when the session ends: logout, no admin any more, idle, room made, replaced.
+   * Calls `onEnd` once when the session ends: logout, no admin any more, 7 days over, room made,
+   * replaced.
    *
    * @returns Stops waiting.
    */
@@ -257,7 +256,7 @@ export class AuthService {
     return false;
   }
 
-  /** A session the store let go (idle, full): its streams close, its login at HA ends too. */
+  /** A session the store let go (7 days over, full): its streams close, its login at HA ends too. */
   private dropped(session: AuthSession): void {
     this.ends.ended(session.id);
     void this.revokeQuietly(session.refreshToken);

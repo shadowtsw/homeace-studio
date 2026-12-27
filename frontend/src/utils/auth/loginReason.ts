@@ -11,7 +11,7 @@ export type LoginReason =
   | "busy"
   /** The login took too long or was started in another tab. */
   | "stale"
-  /** The session ended: HomeAce restarted, 7 days unused, or ended in HA. */
+  /** The session ended: 7 days after the login, HomeAce restarted, or ended in HA. */
   | "expired"
   /** Logged out on purpose. */
   | "loggedOut";

@@ -58,7 +58,7 @@ const en: MessageSchema = {
       busy: "A lot of logins were started just now. Wait a minute and then try again.",
       stale: "The login took too long or was started in another tab. Please try again.",
       expired:
-        "Your login has expired, for example after HomeAce restarted or after 7 days without use. Please log in again.",
+        "Your login has expired. This happens 7 days after logging in or after HomeAce restarts. Please log in again.",
       loggedOut: "You are logged out.",
     },
     state: {

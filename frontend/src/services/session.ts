@@ -14,17 +14,6 @@ const SESSION_URL = "api/auth/session";
  * so another page's image cannot start logins (backend `own-login-start.ts`).
  */
 export const LOGIN_URL = "api/auth/login";
-/** Header that marks a request nobody asked for (backend `BACKGROUND_HEADER`). */
-export const BACKGROUND_HEADER = "x-homeace-background";
-const BACKGROUND_MARK = "1";
-/**
- * Requests after this long without a click, key or scroll count as background: they do not keep
- * the login alive, so a tab left open still idles out (Session 263 G4). Generous on purpose: an
- * automatic save a few seconds after typing still counts as use.
- */
-export const USE_WINDOW_MS = 5 * 60_000;
-/** What counts as using the page. */
-const USE_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
 /** Below API_BASE_URL, for apiPost. */
 export const LOGOUT_PATH = "/auth/logout";
 
@@ -51,37 +40,15 @@ export type SessionCheck =
   | ({ kind: "loggedIn" } & SessionUser);
 
 let sessionKey: string | null = null;
-/** Opening the page counts as use: its first requests keep the login alive. */
-let lastUseAt = Date.now();
-let isNoticingUse = false;
 
 /** Only in memory: a reload asks the backend again, nothing of the session sits in the storage. */
 export function hasSessionKey(): boolean {
   return sessionKey !== null;
 }
 
-/**
- * The headers every API request carries in the container (the key half, and the background mark
- * when nobody used the page for {@link USE_WINDOW_MS}); empty everywhere else.
- */
+/** The header every API request carries in the container (the key half); empty everywhere else. */
 export function sessionHeaders(): Record<string, string> {
-  if (!sessionKey) return {};
-  const headers: Record<string, string> = { [SESSION_KEY_HEADER]: sessionKey };
-  if (Date.now() - lastUseAt >= USE_WINDOW_MS) headers[BACKGROUND_HEADER] = BACKGROUND_MARK;
-
-  return headers;
-}
-
-/** From now on clicks, keys and scrolling count as use (once; only in the container). */
-export function noticeUse(): void {
-  if (isNoticingUse) return;
-  isNoticingUse = true;
-  const note = (): void => {
-    lastUseAt = Date.now();
-  };
-  for (const name of USE_EVENTS) {
-    window.addEventListener(name, note, { capture: true, passive: true });
-  }
+  return sessionKey ? { [SESSION_KEY_HEADER]: sessionKey } : {};
 }
 
 /**

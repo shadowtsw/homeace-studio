@@ -870,9 +870,9 @@ automations, scripts, scenes and HA-managed helpers. Sensor and attribute-only c
 (they reach the UI only as `states`).
 
 In HomeAce's own container (`HOMEACE_URL`) the stream needs both halves of a session like every request,
-and it stays tied to it: logging out, the end of the session (no admin any more, idle, room made, a new
-login in the same browser) and a failed check every 5 minutes close it. The page opens it again and then
-hears `401` or `503` ([features/docker-login.md](features/docker-login.md)).
+and it stays tied to it: logging out, the end of the session (no admin any more, 7 days after the login,
+room made, a new login in the same browser) and a failed check every 5 minutes close it. The page opens
+it again and then hears `401` or `503` ([features/docker-login.md](features/docker-login.md)).
 
 ## GET /api/editor/catalog?lang=de
 
@@ -1797,7 +1797,6 @@ any letter case, as Express routes them); every other spelling of `/api` needs a
   login cookie of its own `state`; a session the browser's cookie still named ends.
 - `GET /api/auth/session` (cookie only, `Cache-Control: no-store`) → `{ userId, userName, key }`; the
   page sends `key` as header `x-homeace-session` on every request. `401 AUTH_REQUIRED` without a
-  session. A request with `x-homeace-background: 1` (the page after 5 min without input) is checked
-  the same way but does not count as use for the 7-day idle limit.
+  session. A session ends 7 days after the login, however much it is used.
 - `POST /api/auth/logout` (cookie and header) → `null`; ends the session and its login at HA, clears
   the cookie. `401 AUTH_REQUIRED` when the halves do not match.

@@ -3,7 +3,7 @@ export type SessionEndHandler = () => void;
 
 /**
  * Who waits for a session to end: the open live streams of it (Session 260 F2). Logging out, a
- * recheck that finds no admin, idling out and making room all end a session; a stream that stayed
+ * recheck that finds no admin, the end after 7 days and making room all end a session; a stream that stayed
  * open would otherwise keep sending HA's states.
  */
 export class SessionEnds {

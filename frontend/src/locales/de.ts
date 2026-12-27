@@ -60,7 +60,7 @@ export default {
       stale:
         "Die Anmeldung hat zu lange gedauert oder wurde in einem anderen Tab begonnen. Bitte noch einmal.",
       expired:
-        "Deine Anmeldung ist abgelaufen, zum Beispiel nach einem Neustart von HomeAce oder 7 Tagen ohne Nutzung. Bitte melde dich neu an.",
+        "Deine Anmeldung ist abgelaufen. Das passiert 7 Tage nach dem Anmelden oder nach einem Neustart von HomeAce. Bitte melde dich neu an.",
       loggedOut: "Du bist abgemeldet.",
     },
     state: {

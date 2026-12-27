@@ -39,13 +39,6 @@ export const CALLBACK_PATH = "api/auth/callback";
 export const SESSION_COOKIE = "homeace_session";
 export const SESSION_KEY_HEADER = "x-homeace-session";
 /**
- * Set by the page ("1") on requests nobody asked for: quiet reloads after live events and the live
- * stream while nobody used the page for a while (Session 263 G4). They do not count as use, so a
- * tab left open still idles out. Only ever makes the page's own session end sooner.
- */
-export const BACKGROUND_HEADER = "x-homeace-background";
-export const BACKGROUND_MARK = "1";
-/**
  * Ties a login start to the browser that started it (no login planted by another page). One cookie
  * per start, named after its state, so two tabs that log in at once keep theirs (D10).
  */
@@ -60,8 +53,8 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
 export const AUTH_TIMING = {
   /** A login started must come back within this time. */
   stateTtlMs: 10 * MINUTE_MS,
-  /** A session nobody used for this long is gone (decision 01.12.: 7 days). */
-  sessionIdleMs: 7 * DAY_MS,
+  /** A session ends this long after the login, however much it is used (owner 27.12.2026). */
+  sessionMs: 7 * DAY_MS,
   /** Admin and active are asked of HA again after this time (decision 01.12.: at most 5 min). */
   recheckMs: 5 * MINUTE_MS,
   /** Every call to HA during login and recheck. */
@@ -71,7 +64,7 @@ export const AUTH_TIMING = {
 export const AUTH_LIMITS = {
   /** Open login starts; more are refused until some expire (nobody fills the memory). */
   pendingStates: 50,
-  /** Sessions at once; the oldest unused one goes first. */
+  /** Sessions at once; the one unused longest goes first. */
   sessions: 50,
   /** Login starts per minute, from anybody: junk at the callback never reaches HA (IP ban). */
   loginStartsPerMinute: 20,

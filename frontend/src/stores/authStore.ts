@@ -8,7 +8,6 @@ import {
   checkSession,
   forgetSessionKey,
   LOGOUT_PATH,
-  noticeUse,
   startLogin,
   type SessionCheck,
 } from "@/services/session";
@@ -95,7 +94,6 @@ export const useAuthStore = defineStore("auth", () => {
     sessionState.value = "ok";
     userName.value = check.userName;
     rememberLogin(true);
-    noticeUse();
   }
 
   function showLoginPage(next: LoginReason | null): void {

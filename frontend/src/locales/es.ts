@@ -62,7 +62,7 @@ const es: MessageSchema = {
       busy: "Se acaban de iniciar muchísimos inicios de sesión. Espera un minuto e inténtalo de nuevo.",
       stale: "El inicio de sesión tardó demasiado o se empezó en otra pestaña. Inténtalo de nuevo.",
       expired:
-        "Tu sesión ha caducado, por ejemplo tras reiniciar HomeAce o tras 7 días sin uso. Vuelve a iniciar sesión.",
+        "Tu sesión ha caducado. Esto ocurre 7 días después de iniciar sesión o tras reiniciar HomeAce. Vuelve a iniciar sesión.",
       loggedOut: "Has cerrado la sesión.",
     },
     state: {
