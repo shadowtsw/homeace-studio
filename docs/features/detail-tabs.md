@@ -97,7 +97,9 @@ and when is in [detail → When the open entry is gone](../ui/detail.md#when-the
   the new ID: whoever renames does. Call `move` first, else the new ID opens as a fresh entry. Until the list is read again, its old
   row can still be clicked and opens a tab for the old ID: `useRenameId` closes that one at the end. The store keeps
   the old ID → new ID (`movedIds`), because the detail notes its place under the old one after the change.
-- A list that could not be loaded closes nothing: only an answer without the entry does.
+- A list that could not be loaded closes nothing: only an answer without the entry does. While HA restarts the
+  answer keeps entries from YAML without `id` ([detail](../ui/detail.md#when-the-open-entry-is-gone-0170)): their
+  tabs stay.
 
 ## What a tab remembers
 

@@ -80,6 +80,8 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   unavailable or coming back is no event. The browser hands every batch to `eventValuesStore.learn`
   before the visibility check: the flow editor's value menu (live learning, see
   [flow-editor.md](flow-editor.md)) shows a value pressed now even when the entity list is closed.
+- **HA has started (0.18):** `homeassistant_started` counts as a relevant change. What HA knows only as a state
+  (YAML without `id`) is kept in the lists while HA starts; the read after this event shows what is really there.
 - **What a group counts as in a blueprint (0.17.3):** a group fits a blueprint's filter by the
   device classes of its members (`memberClasses` on the entities, see
   [blueprints.md](blueprints.md), "Groups fit by their members"), and they come only with the entity

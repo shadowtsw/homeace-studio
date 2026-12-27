@@ -4,6 +4,7 @@ import { FakeHa } from "../demo/fake-ha";
 import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
 import { HaCommandError } from "../ha/ha-command.error";
 import type { HaConnectionService } from "../ha/ha-connection.service";
+import { HaUnreachableError } from "../ha/ha-unreachable.error";
 import { HA_COMMAND } from "../ha/ha.constants";
 import type { HaDevice, HaEntityRegistryEntry, HaState } from "../ha/ha.types";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
@@ -99,6 +100,20 @@ describe("EntitiesService", () => {
       await expect(setup().service.properties("light.nowhere")).rejects.toMatchObject({
         response: { message: "ENTITY_NOT_FOUND" },
       });
+    });
+
+    it("does not call an entity gone while HA is still starting", async () => {
+      const { ha, service } = setup();
+      const call = ha.call.bind(ha);
+      jest
+        .spyOn(ha, "call")
+        .mockImplementation((options) =>
+          options.type === HA_COMMAND.getConfig
+            ? Promise.resolve({ state: "STARTING" })
+            : call(options),
+        );
+
+      await expect(service.properties("sensor.not_yet")).rejects.toBeInstanceOf(HaUnreachableError);
     });
   });
 

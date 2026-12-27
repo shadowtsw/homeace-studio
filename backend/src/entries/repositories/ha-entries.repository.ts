@@ -10,8 +10,8 @@ import type {
   HaConfigEntry,
   HaEntityRegistryEntry,
   HaLabel,
-  HaState,
 } from "../../ha/ha.types";
+import { RestartProofStates } from "../../ha/restart-proof-states";
 import { mapToEntries } from "../entry.mapper";
 import type { Entry, EntryDetails } from "../entry.model";
 import { hasOwnName } from "../names/name-in-file";
@@ -31,15 +31,18 @@ const GROUP_DOMAIN = "group";
 /** Reads entries straight from HA on every call; a cache follows once live updates exist. */
 @Injectable()
 export class HaEntriesRepository implements EntryRepository {
-  constructor(private readonly ha: HaConnectionService) {}
+  private readonly states: RestartProofStates;
+
+  constructor(private readonly ha: HaConnectionService) {
+    this.states = new RestartProofStates(ha);
+  }
 
   async findAll(): Promise<Entry[]> {
     const helperFilter = { type_filter: [HA_CONFIG_ENTRY_TYPE.helper] };
 
-    const [registryEntries, states, helperConfigEntries, categoriesByScope, labels, areas] =
+    const [{ registry, states }, helperConfigEntries, categoriesByScope, labels, areas] =
       await Promise.all([
-        this.ha.call<HaEntityRegistryEntry[]>({ type: HA_COMMAND.entityRegistryList }),
-        this.ha.call<HaState[]>({ type: HA_COMMAND.getStates }),
+        this.states.read(),
         this.ha.call<HaConfigEntry[]>({ type: HA_COMMAND.configEntriesGet, payload: helperFilter }),
         this.loadCategoriesByScope(),
         this.ha.call<HaLabel[]>({ type: HA_COMMAND.labelRegistryList }),
@@ -64,7 +67,7 @@ export class HaEntriesRepository implements EntryRepository {
     );
 
     return mapToEntries({
-      registryEntries,
+      registryEntries: registry,
       states,
       helperConfigEntryIds,
       groupConfigEntryIds,

@@ -8,6 +8,18 @@ export const HA_UNKNOWN_COMMAND_CODE = "unknown_command";
 /** `state` in the answer of `get_config` once HA has started ("NOT_RUNNING", "STARTING" before). */
 const HA_STATE_RUNNING = "RUNNING";
 
+/** The `state` HA gives itself when it is not "RUNNING"; null when it runs or does not say. */
+function notRunningStateOf(config: unknown): string | null {
+  const state = (config as { state?: unknown } | null | undefined)?.state;
+  return typeof state === "string" && state !== HA_STATE_RUNNING ? state : null;
+}
+
+/** Whether HA says it is starting or stopping. False when it cannot be asked or does not say. */
+export async function isHaStarting(askConfig: () => Promise<unknown>): Promise<boolean> {
+  const config = await askConfig().catch(() => null);
+  return notRunningStateOf(config) !== null;
+}
+
 type StartingCheck = {
   /** What HA answered the command with. */
   error: HaCommandError;
@@ -32,13 +44,13 @@ type StartingCheck = {
 export async function errorOfRefusal({ error, type, askConfig }: StartingCheck): Promise<Error> {
   if (error.code !== HA_UNKNOWN_COMMAND_CODE || type === HA_COMMAND.getConfig) return error;
 
-  let state: unknown;
+  let state: string | null;
   try {
-    state = ((await askConfig()) as { state?: unknown } | null)?.state;
+    state = notRunningStateOf(await askConfig());
   } catch (askError) {
     return askError instanceof HaUnreachableError ? askError : error;
   }
-  if (typeof state !== "string" || state === HA_STATE_RUNNING) return error;
+  if (state === null) return error;
 
   return new HaUnreachableError(`Home Assistant is still starting (${state}): "${type}"`, {
     cause: error,
