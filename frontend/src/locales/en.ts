@@ -480,6 +480,11 @@ const en: MessageSchema = {
     save: "Save",
     reset: "Reset",
     close: "Close",
+    /** A name for HA with a control character or half a character pair (core isPlainName). */
+    nameCharacters:
+      "The name contains a control character, such as a tab, or half a character. Remove it.",
+    parentNameCharacters:
+      "The parent folder contains a control character, such as a tab, or half a character. Rename it first.",
     /** A name or value quoted the way this language does it. */
     quoted: "“{text}”",
     /** A percentage the way this language writes it (as Home Assistant does): "25 %" or "25%". */
@@ -3141,6 +3146,7 @@ const en: MessageSchema = {
     checkCertain: "Tick all clear ones",
     uncertain: "Dash without spaces: may be part of the name",
     invalidPath: "Invalid folder name",
+    targetCharacters: "Contains a control character, such as a tab: not converted like this",
     sameTarget: "ends up in the same folder as “{name}”",
     targetExists: "folder exists already, joins it",
     mergeName: "Name:",

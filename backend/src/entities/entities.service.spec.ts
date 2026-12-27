@@ -129,6 +129,23 @@ describe("EntitiesService", () => {
       });
     });
 
+    it("keeps an alias HA has with a tab, refuses a new one with a tab (way A, 0.18.0)", async () => {
+      const TAB = String.fromCharCode(9);
+      const { ha, service } = setup();
+      // An alias from HA's own UI or an old version, written past HomeAce
+      await ha.call({
+        type: HA_COMMAND.entityRegistryUpdate,
+        payload: { entity_id: SOLAR, aliases: [null, `Dach${TAB}PV`] },
+      });
+
+      await service.update({ entityId: SOLAR, changes: { aliases: [`Dach${TAB}PV`, "Sonne"] } });
+      expect((await registryEntry(ha, SOLAR)).aliases).toEqual([null, `Dach${TAB}PV`, "Sonne"]);
+
+      await expect(
+        service.update({ entityId: SOLAR, changes: { aliases: ["Sonne", `Neu${TAB}PV`] } }),
+      ).rejects.toMatchObject({ response: { message: "ENTRY_NAME_CHARACTERS" } });
+    });
+
     it("at most 50 labels; one with 60 from HA may lose one but not gain one", async () => {
       const { ha, service } = setupWithLabels({ [SOLAR]: 60, [DOOR]: 50 });
 

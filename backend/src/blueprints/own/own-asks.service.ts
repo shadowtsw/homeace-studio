@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 
+import { logError } from "../../common/utils/log-text";
 import { EditorService } from "../../editor/editor.service";
 import { blueprintPathInvalid } from "../blueprint-errors";
 import { isOwnPath } from "../blueprint-paths";
@@ -59,7 +60,7 @@ export class OwnAsksService {
         const places = path === ref.path ? asksOf(recipe, input) : [];
         return places.length > 0 ? { entityId, places } : null;
       } catch (error) {
-        this.logger.warn(`Could not read the values of ${entityId}: ${String(error)}`);
+        this.logger.warn(`Could not read the values of ${entityId}: ${logError(error)}`);
         return null;
       }
     };

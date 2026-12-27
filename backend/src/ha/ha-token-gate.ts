@@ -20,11 +20,12 @@ export class HaTokenRejectedError extends Error {
 }
 
 /**
- * The error of a WebSocket login HA refused. HA's words are quoted, so a line break in them cannot
- * start a log line of its own (Session 260 F7).
+ * The error of a WebSocket login HA refused, with HA's words. Every log line takes it through
+ * `logError` (quoted and masked once, Session 260 F7 and Session 258 L3; the log guard
+ * `log-guard.spec.ts` turns a raw error text in a log line red), and no answer of the app shows it.
  */
 export function tokenRefusedError(said: string | undefined): Error {
-  return new Error(`Home Assistant rejected the token: ${logText(said ?? null)}`);
+  return new Error(`Home Assistant rejected the token: ${said ?? "(none)"}`);
 }
 
 /**

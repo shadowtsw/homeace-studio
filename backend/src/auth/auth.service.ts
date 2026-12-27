@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 
+import { logError, logText } from "../common/utils/log-text";
 import { isSameToken } from "../common/utils/same-token";
 import type { AuthConfig } from "./auth-config";
 import {
@@ -267,7 +268,7 @@ export class AuthService {
     try {
       await this.ha.revoke(refreshToken);
     } catch (error) {
-      this.logger.warn(`Could not end a login at Home Assistant: ${String(error)}`);
+      this.logger.warn(`Could not end a login at Home Assistant: ${logError(error)}`);
     }
   }
 
@@ -279,5 +280,5 @@ export class AuthService {
 }
 
 function shortId(userId: string): string {
-  return `${userId.slice(0, LOGGED_ID_LENGTH)}…`;
+  return logText(`${userId.slice(0, LOGGED_ID_LENGTH)}…`);
 }

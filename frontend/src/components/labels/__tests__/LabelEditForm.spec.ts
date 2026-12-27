@@ -48,4 +48,15 @@ describe("LabelEditForm: „gibt es schon“ hint", () => {
     expect(wrapper.text()).toContain(de.labels.nameTaken.replace("{name}", "licht"));
     expect(wrapper.emitted("save")).toBeUndefined();
   });
+
+  it("sends the name only when it changed, so an old name from HA never blocks a new colour", async () => {
+    const wrapper = mountForm([evening, other]);
+
+    await wrapper.find(".label-edit__swatch:not(.label-edit__swatch--none)").trigger("click");
+    await wrapper.find("form").trigger("submit");
+
+    const [fields] = wrapper.emitted("save")?.[0] ?? [];
+    expect(fields).not.toHaveProperty("name");
+    expect(fields).toHaveProperty("color");
+  });
 });

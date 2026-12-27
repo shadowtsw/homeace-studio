@@ -1,4 +1,5 @@
 import { CATEGORY_SEPARATOR } from "@/constants/entries";
+import { isPlainName } from "@/core/entries/plainName";
 import type {
   CleanupChange,
   CleanupProposal,
@@ -24,7 +25,11 @@ export function normalizeFolderPath(path: string): string | null {
   return levels.some((level) => level === "") ? null : levels.join(CATEGORY_SEPARATOR);
 }
 
-/** The changes to send: ticked lines with a valid target, merges as one change per other name. */
+/**
+ * The changes to send: ticked lines with a valid target, merges as one change per other name. A
+ * target with a control character (a tab from an old HA name) stays out; its line says so
+ * (`cleanup.targetCharacters`), the backend would refuse the whole request.
+ */
 export function toChanges(choices: CleanupChoice[]): CleanupChange[] {
   const changes: CleanupChange[] = [];
 
@@ -34,9 +39,11 @@ export function toChanges(choices: CleanupChoice[]): CleanupChange[] {
     if (choice.kind === "split") {
       const to = normalizeFolderPath(choice.to);
 
-      if (to && to !== choice.from) changes.push({ from: choice.from, to });
+      if (to && to !== choice.from && isPlainName(to)) changes.push({ from: choice.from, to });
       continue;
     }
+
+    if (!isPlainName(choice.to)) continue;
 
     for (const name of choice.names) {
       if (name !== choice.to) changes.push({ from: name, to: choice.to });

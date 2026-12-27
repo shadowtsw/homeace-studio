@@ -21,8 +21,3 @@ export const LABELS_MAX = 50;
 export function labelsFit({ next, current }: { next: number; current: number }): boolean {
   return next <= LABELS_MAX || next <= current;
 }
-
-/** Whether one more label can be added to something with `count` labels. */
-export function canAddLabel(count: number): boolean {
-  return labelsFit({ next: count + 1, current: count });
-}

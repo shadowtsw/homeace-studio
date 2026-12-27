@@ -5,7 +5,7 @@ import { ConflictException, Inject, Injectable, Logger, NotFoundException } from
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID, type MessageId } from "src/messages/message-ids";
 import { CategoriesService } from "../categories/categories.service";
-import { logText } from "../common/utils/log-text";
+import { logError, logText } from "../common/utils/log-text";
 import { EntriesService } from "../entries/entries.service";
 import { LiveService } from "../live/live.service";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
@@ -150,7 +150,7 @@ export class AiPlansService {
         }
         appliedIds.push(operation.id);
       } catch (error) {
-        this.logger.warn(`Plan ${planId}, ${operation.id} failed: ${String(error)}`);
+        this.logger.warn(`Plan ${planId}, ${operation.id} failed: ${logError(error)}`);
         failed.push({ operationId: operation.id, messageId: MESSAGE_ID.aiOperationFailed });
       }
     }

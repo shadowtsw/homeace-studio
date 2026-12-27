@@ -34,4 +34,30 @@ describe("NewFolderDialog: „Diesen Ordner gibt es schon.“", () => {
 
     expect(wrapper.text()).toContain(de.rename.exists);
   });
+
+  it("says before the click that a tab cannot go into the name, and does not create it", async () => {
+    const wrapper = mountDialog(["Haus"]);
+
+    await wrapper.find("input").setValue(`Gar${String.fromCharCode(9)}ten`);
+    expect(wrapper.text()).toContain(de.common.nameCharacters);
+
+    await wrapper.find("form").trigger("submit");
+    expect(wrapper.emitted("confirm")).toBeUndefined();
+  });
+
+  it("a tab only in the parent folder has its own text: rename that one first", async () => {
+    const parent = `Ha${String.fromCharCode(9)}us`;
+    const wrapper = mount(NewFolderDialog, {
+      props: { parent, allPaths: [parent], isBusy: false, isTechnicalDetailsVisible: false },
+      global: {
+        plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
+        stubs: { teleport: true },
+      },
+    });
+
+    await wrapper.find("input").setValue("Garten");
+
+    expect(wrapper.text()).toContain(de.common.parentNameCharacters);
+    expect(wrapper.text()).not.toContain(de.common.nameCharacters);
+  });
 });

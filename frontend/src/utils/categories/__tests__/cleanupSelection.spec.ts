@@ -7,6 +7,7 @@ import {
   sameTargetAs,
   toChanges,
   toChoices,
+  type MergeChoice,
   type SplitChoice,
 } from "../cleanupSelection";
 
@@ -64,5 +65,14 @@ describe("clean-up selection", () => {
     expect(normalizeFolderPath(second.to)).toBeNull();
     expect(sameTargetAs({ choice: first, choices })).toBeNull();
     expect(toChanges(choices).map((change) => change.from)).not.toContain("Büro-Licht");
+  });
+
+  it("leaves out a target with a tab, typed or left from an old HA name (0.18.0)", () => {
+    const TAB = String.fromCharCode(9);
+    const choices = toChoices(PROPOSALS).map((choice) => ({ ...choice, isOn: true }));
+    (choices[0] as SplitChoice).to = `Büro/Li${TAB}cht`;
+    (choices[2] as MergeChoice).to = `Routinen${TAB}`;
+
+    expect(toChanges(choices)).toEqual([{ from: "Büro-Licht", to: "Büro/Licht" }]);
   });
 });

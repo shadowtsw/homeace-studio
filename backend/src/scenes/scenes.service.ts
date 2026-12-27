@@ -3,6 +3,7 @@ import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common"
 import { CategoriesService } from "../categories/categories.service";
 import { apiError } from "../common/api/api-response";
 import { refuseIfChangedInHa } from "../common/api/save-guard";
+import { logError } from "../common/utils/log-text";
 import { isRecord } from "../common/utils/record";
 import type { HaState } from "../ha/ha.types";
 import { MESSAGE_ID } from "../messages/message-ids";
@@ -124,7 +125,7 @@ export class ScenesService {
       return await this.scenes.loadTemperatureUnit();
     } catch (error) {
       this.logger.warn(
-        `Temperature unit not read, showing ${FALLBACK_TEMPERATURE_UNIT}: ${String(error)}`,
+        `Temperature unit not read, showing ${FALLBACK_TEMPERATURE_UNIT}: ${logError(error)}`,
       );
       return FALLBACK_TEMPERATURE_UNIT;
     }

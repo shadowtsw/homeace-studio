@@ -10,10 +10,14 @@ import { useLabelLimit } from "./useLabelLimit";
  * reason instead of adding. A ticked row takes its label away, which always works.
  *
  * Without `addBlockedBy` the ticked labels are those of one entry (the forms, a new flow): adding is
- * blocked at 50 of them. The bulk pickers say per label whether one of their entries is full.
+ * blocked at 50 of them, or for a form at as many as the entry has in HA (`labelCountInHa`). The
+ * bulk pickers say per label whether one of their entries is full.
  */
 export function useLabelPick(props: {
   checkedIds: readonly string[];
+  /** How many labels the one entry has in HA (its form): up to that many may stay ticked. */
+  labelCountInHa?: number;
+  /** Why a label (null: a new one) cannot be added; default: the limit of one entry. */
   addBlockedBy?: (labelId: string | null) => string | null;
 }) {
   const limit = useLabelLimit();
@@ -21,7 +25,9 @@ export function useLabelPick(props: {
   /** Why a click on this row (null: "anlegen") cannot add its label, or null. */
   function reasonFor(labelId: string | null): string | null {
     if (labelId !== null && props.checkedIds.includes(labelId)) return null;
-    return props.addBlockedBy ? props.addBlockedBy(labelId) : limit.blockedFor(props.checkedIds);
+    return props.addBlockedBy
+      ? props.addBlockedBy(labelId)
+      : limit.blockedFor(props.checkedIds, props.labelCountInHa);
   }
 
   // The row clicked last: its reason shows after a click while blocked and goes when the block ends

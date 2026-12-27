@@ -1,6 +1,7 @@
 import { HttpStatus, Logger } from "@nestjs/common";
 import type { NextFunction, Request, Response } from "express";
 
+import { logText } from "../common/utils/log-text";
 import { headerText, OWN_FETCH_SITES, READING_METHODS } from "../ha/local-only";
 
 /** Refusals named in the log; more than these would only fill it. */
@@ -63,9 +64,9 @@ export function ownAddressRefusal({
   return page?.origin === own.origin ? null : "origin";
 }
 
-/** A header value for the log: quoted (no line breaks get through) and cut. */
+/** A header value for the log: quoted and masked like every foreign text (logText), and cut. */
 function shown(value: string | undefined): string {
-  return value === undefined ? "none" : JSON.stringify(value.slice(0, MAX_LOGGED_VALUE_LENGTH));
+  return value === undefined ? "none" : logText(value, MAX_LOGGED_VALUE_LENGTH);
 }
 
 /**

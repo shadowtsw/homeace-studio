@@ -488,6 +488,11 @@ const es: MessageSchema = {
     save: "Guardar",
     reset: "Restablecer",
     close: "Cerrar",
+    /** A name for HA with a control character or half a character pair (core isPlainName). */
+    nameCharacters:
+      "El nombre contiene un carácter de control, como un tabulador, o medio carácter. Quítalo.",
+    parentNameCharacters:
+      "La carpeta superior contiene un carácter de control, como un tabulador, o medio carácter. Cámbiale el nombre primero.",
     /** A name or value quoted the way this language does it. */
     quoted: "“{text}”",
     /** A percentage the way this language writes it (as Home Assistant does): "25 %" or "25%". */
@@ -3170,6 +3175,8 @@ const es: MessageSchema = {
     checkCertain: "Marcar todos los casos claros",
     uncertain: "Guion sin espacios: puede formar parte del nombre",
     invalidPath: "Nombre de carpeta no válido",
+    targetCharacters:
+      "Contiene un carácter de control, por ejemplo un tabulador: no se convierte así",
     sameTarget: "acaba en la misma carpeta que “{name}”",
     targetExists: "la carpeta ya existe, se une a ella",
     mergeName: "Nombre:",

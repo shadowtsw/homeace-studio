@@ -179,6 +179,8 @@ ends a run of another flow. Every way that enables goes through one of two route
   `useEntryDrafts.idCounts`); when only unsaved edits name the ID, the box reads "In ungespeicherten
   Änderungen mit umbenennen". Without "Verweise" they stay as they are.
 - **Duplicate:** flows: `FlowsService.create` with the original as template, then folder, labels and area.
+  The copy's name is "<name> (Kopie)"; control characters of an old HA name become one space each run
+  (core `plainNameOf`, 0.18.0), so the backend's name rule never refuses a copy.
   An automation copy is **switched off**. Scenes: `SceneCreateService.create` with the original's config
   (a fresh object: only `icon`, `entities`, `metadata`, new id and name), then folder, labels and area; a
   scene switches only when activated, so nothing is switched off. Helpers: `HelpersService.copy`. Every

@@ -10,6 +10,7 @@ import {
 import { asyncScheduler, throttleTime, type Subscription } from "rxjs";
 
 import { apiError } from "src/common/api/api-response";
+import { logError } from "src/common/utils/log-text";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { VersionsService } from "src/versions/versions.service";
 import { EDITOR_REPOSITORY } from "../editor/editor.constants";
@@ -280,7 +281,7 @@ export class BatteryNotifyService implements OnModuleInit, OnModuleDestroy {
         this.logger.log(`Battery notification ${record.entityId}: devices brought up to date`);
       }
     } catch (error) {
-      this.logger.warn(`Refreshing the battery notification failed: ${String(error)}`);
+      this.logger.warn(`Refreshing the battery notification failed: ${logError(error)}`);
     }
   }
 
@@ -328,7 +329,7 @@ export class BatteryNotifyService implements OnModuleInit, OnModuleDestroy {
         }));
       await this.entries.update({ entityId, changes: { labelIds: [label.label_id] } });
     } catch (error) {
-      this.logger.warn(`Label for ${entityId} not set: ${String(error)}`);
+      this.logger.warn(`Label for ${entityId} not set: ${logError(error)}`);
     }
   }
 }

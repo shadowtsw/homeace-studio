@@ -2,6 +2,7 @@ import { nextTick, ref, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
+import { plainNameOf } from "@/core/entries/plainName";
 import { duplicateEntry } from "@/services/entriesService";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -77,7 +78,8 @@ export function useDuplicateEntry({ run }: { run: Run }): DuplicateEntry {
         busy.track(BUSY_KEY.duplicate(entry.entityId), async () => {
           const { entityId, leftOutMembers = 0 } = await duplicateEntry({
             entityId: entry.entityId,
-            name: t("detail.copyName", { name: entry.name }),
+            // A tab or line break in an old HA name becomes a space: the backend refuses it (0.18.0)
+            name: t("detail.copyName", { name: plainNameOf(entry.name).trim() }),
           });
           // The copy's settings say which members were left out, until another entry is opened.
           groupDrafts.noteCopy({ entityId, leftOut: leftOutMembers });

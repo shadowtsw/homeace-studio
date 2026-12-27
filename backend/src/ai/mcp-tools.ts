@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
-import { CATEGORY_SEPARATOR } from "../categories/categories.constants";
+import { CATEGORY_PATH_MAX_LENGTH, CATEGORY_SEPARATOR } from "../categories/categories.constants";
 import { isSameOrBelow } from "../categories/category-path";
 import type { EntriesService } from "../entries/entries.service";
 import { ENTRY_KIND, type Entry } from "../entries/entry.model";
@@ -146,13 +146,13 @@ export function createMcpServer(deps: McpToolDeps): McpServer {
             z.discriminatedUnion("type", [
               z.object({
                 type: z.literal(AI_OPERATION_TYPE.renameFolder),
-                from: z.string().min(1),
-                to: z.string().min(1),
+                from: z.string().min(1).max(CATEGORY_PATH_MAX_LENGTH),
+                to: z.string().min(1).max(CATEGORY_PATH_MAX_LENGTH),
               }),
               z.object({
                 type: z.literal(AI_OPERATION_TYPE.moveEntry),
                 entityId: z.string().min(1),
-                to: z.string().min(1),
+                to: z.string().min(1).max(CATEGORY_PATH_MAX_LENGTH),
               }),
             ]),
           )

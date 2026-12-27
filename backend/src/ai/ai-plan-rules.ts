@@ -1,5 +1,6 @@
 import { CATEGORY_SEPARATOR } from "../categories/categories.constants";
 import { isSameOrBelow, normalizeCategoryPath } from "../categories/category-path";
+import { isPlainName } from "../core/entries/plainName";
 import type { Entry, EntryKind } from "../entries/entry.model";
 import {
   AI_OPERATION_STATE,
@@ -101,6 +102,14 @@ export function checkProposal({ input, context }: CheckProposalOptions): {
   input.operations.forEach((proposed, index) => {
     const id = `op${index + 1}`;
     const label = `Operation ${index + 1}`;
+    // The rule of every folder path the app writes (IsPlainName); the schema limits the length
+    if (!isPlainName(proposed.to)) {
+      problems.push(
+        `${label}: the folder path has a control character (a line break, a tab) or half a character pair.`,
+      );
+      return;
+    }
+
     const to = normalizeCategoryPath(proposed.to);
 
     if (to === null) {

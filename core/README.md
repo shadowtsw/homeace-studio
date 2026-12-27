@@ -27,7 +27,10 @@ Home Assistant:
   with "Verweise"): the backend rewrites HA's saved flows with it, the frontend unsaved edits (0.17.3).
 
 - `entries/`: how many rows "Alle angleichen" sends per request (`alignNames.ts`): the backend refuses
-  more, the page sends in parts of that size.
+  more, the page sends in parts of that size; the one rule for a name or folder path HomeAce writes into
+  HA (`plainName.ts`, 0.18.0): no control character, no half character pair. The backend refuses others
+  (`@IsPlainName`), the folder and area dialogs say it before the click; `plainNameOf` turns a name HA
+  has into one that passes (a space for each run of control characters), for names HomeAce suggests.
 
 - `helpers/`: the kinds of "Schalter als …" and which of them can be inverted (`switchAs.ts`).
 

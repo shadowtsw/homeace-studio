@@ -102,7 +102,8 @@ const props = defineProps<{
   /** How many entries carry each label. */
   counts: Record<string, number>;
   isBusy: boolean;
-  /** Why a label (null: a new one) cannot be added; default: 50 ticked (useLabelPick). */
+  /** How many the one entry has in HA, and why a label cannot be added: see useLabelPick. */
+  labelCountInHa?: number;
   addBlockedBy?: (labelId: string | null) => string | null;
 }>();
 

@@ -34,6 +34,17 @@ describe("useLabelLimit", () => {
     expect(blockedFor(ids(60))).toBe(FULL);
   });
 
+  it("like the backend: an entry with 60 from HA loses two and takes one back, never a 61st", () => {
+    const { blockedFor } = setup();
+    const fromHa = ids(60);
+
+    expect(blockedFor(fromHa.slice(0, 58), 60)).toBeNull();
+    expect(blockedFor(fromHa.slice(0, 59), 60)).toBeNull();
+    expect(blockedFor(fromHa, 60)).toBe(FULL);
+    expect(blockedFor(ids(49), 0)).toBeNull();
+    expect(blockedFor(ids(50), 3)).toBe(FULL);
+  });
+
   it("for several: only when one that lacks the label is full", () => {
     const { blockedForAny } = setup();
     const labelIdsOf = [ids(50), ids(3)];

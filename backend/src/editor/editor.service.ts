@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common"
 
 import { apiError } from "src/common/api/api-response";
 import { refuseIfChangedInHa } from "src/common/api/save-guard";
+import { logError } from "src/common/utils/log-text";
 import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { createDeviceContext } from "../ha/device-context";
@@ -30,6 +31,7 @@ import {
 import { requireDescriptions } from "./descriptions";
 import { orShownOfDisabled, orStoredOfDisabled } from "./disabled-stored";
 import { collectEntityIds } from "./flow-entities";
+import { requireNewFlowNamePlain } from "./flow-name";
 import { OwnSaves } from "./own-saves";
 import { saveRebuilt } from "./blueprint-rebuild";
 import { toFlowError, toGoneError } from "./flow-errors";
@@ -258,6 +260,7 @@ export class EditorService {
 
     // A block's description typed in HomeAce (Fund 17): one line, at most 100 characters
     requireDescriptions({ config, before: [current, stored], prefix: "config" });
+    requireNewFlowNamePlain({ config, before: [current, stored] });
 
     await this.editor
       .saveConfig({ kind, key: storageKey, config: toSave })
@@ -580,7 +583,7 @@ export class EditorService {
         entityNames: Object.fromEntries(found.map((id) => [id, nameOfEntity(id)])),
       };
     } catch (error) {
-      this.logger.warn(`Reading devices of device blocks failed: ${String(error)}`);
+      this.logger.warn(`Reading devices of device blocks failed: ${logError(error)}`);
       return NO_DEVICE_NAMES;
     }
   }
@@ -592,7 +595,7 @@ export class EditorService {
     try {
       return await this.editor.loadRegistryEntries(entityIds);
     } catch (error) {
-      this.logger.warn(`Reading registry entries failed: ${String(error)}`);
+      this.logger.warn(`Reading registry entries failed: ${logError(error)}`);
       return {};
     }
   }

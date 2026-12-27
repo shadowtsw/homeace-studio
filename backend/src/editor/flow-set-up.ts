@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 
+import { logError } from "src/common/utils/log-text";
 import { ENTITY_LOOKUP_WAIT } from "src/common/utils/wait";
 import { HaCommandError } from "src/ha/ha-command.error";
 import { HA_ERROR_CODE } from "src/ha/ha.constants";
@@ -78,7 +79,7 @@ export class FlowSetUp {
       ).flat();
       await this.waitFor({ flows: reloaded, results });
     } catch (error) {
-      this.logger.warn(`Enabled, but HA did not answer while setting up: ${String(error)}`);
+      this.logger.warn(`Enabled, but HA did not answer while setting up: ${logError(error)}`);
       // HA failed before it said which ones it has not set up: any of them may be open, and
       // "nothing to do" would be a toast less for an entry that cannot run yet
       if (!isKnown) for (const flow of flows) results.set(flow.entityId, FLOW_SET_UP.pending);
@@ -137,7 +138,7 @@ export class FlowSetUp {
       return flows;
     } catch (error) {
       if (!(error instanceof HaCommandError)) throw error;
-      this.logger.warn(`Enabled, but HA did not reload its ${kind}s: ${error.message}`);
+      this.logger.warn(`Enabled, but HA did not reload its ${kind}s: ${logError(error)}`);
       return [];
     }
   }
@@ -152,7 +153,7 @@ export class FlowSetUp {
     } catch (error) {
       if (!(error instanceof HaCommandError)) throw error;
       this.logger.warn(
-        `HA did not reload ${entityId} alone (${error.message}): reloading all automations`,
+        `HA did not reload ${entityId} alone (${logError(error)}): reloading all automations`,
       );
       return false;
     }

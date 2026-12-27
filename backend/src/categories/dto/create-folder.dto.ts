@@ -1,5 +1,6 @@
 import { IsNotEmpty, IsString, MaxLength } from "class-validator";
 
+import { IsPlainName } from "../../common/pipes/is-plain-name";
 import { CATEGORY_PATH_MAX_LENGTH } from "../categories.constants";
 
 export class CreateFolderDto {
@@ -7,5 +8,6 @@ export class CreateFolderDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(CATEGORY_PATH_MAX_LENGTH)
+  @IsPlainName()
   path!: string;
 }

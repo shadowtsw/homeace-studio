@@ -24,6 +24,11 @@
           {{ name }}
         </label>
       </div>
+      <div v-if="!isPlainName(to)" class="cleanup__meta">
+        <span class="cleanup__tag cleanup__tag--warn">
+          <span class="mdi mdi-alert-circle-outline" />{{ t("cleanup.targetCharacters") }}
+        </span>
+      </div>
     </div>
     <button
       class="icon-btn"
@@ -41,6 +46,7 @@
 import { useI18n } from "vue-i18n";
 
 import { useCleanupTexts } from "@/composables/texts/useCleanupTexts";
+import { isPlainName } from "@/core/entries/plainName";
 import type { MergeChoice } from "@/utils/categories/cleanupSelection";
 
 /** One line of the tidy-up assistant: several category names become one; a radio picks which stays. */

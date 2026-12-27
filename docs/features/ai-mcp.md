@@ -22,7 +22,10 @@ It never changes anything itself: the user reviews every plan in the UI and appl
 - Operations: `renameFolder { from, to }` and `moveEntry { entityId, entryName, to }`. Status: `open`,
   `applied`, `partial`, `rejected`. Plans are kept in `overlay.aiPlans` (at most 10 open, 30 kept).
 - `propose` throws `PlanInputError` with **every** problem, so the AI can fix them in one go. A new plan
-  calls `LiveService.notify()`, and the browser shows the hint at once.
+  calls `LiveService.notify()`, and the browser shows the hint at once. Folder paths follow the REST rules
+  (0.18.0, Session 258): `from` / `to` at most 255 characters in the tool's schema, a `to` with a control
+  character or half a character pair is a problem (core `isPlainName`), so "Übernehmen" never writes such
+  a category into HA.
 - `apply(planId, operationIds)`: folder renames first, then moves, using the same services as the UI
   (`CategoriesService`, `EntriesService`). One failing operation does not stop the others. Operations that
   were already true count as done.

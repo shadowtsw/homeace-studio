@@ -10,6 +10,7 @@ import {
 } from "class-validator";
 
 import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants";
+import { IsPlainName } from "../../common/pipes/is-plain-name";
 import { IsPossibleEntityId } from "../../common/pipes/is-possible-entity-id";
 import { KEY_MAX_LENGTH, MAX_MOVES_PER_BATCH } from "../entity-sorting.constants";
 
@@ -24,6 +25,7 @@ export class SortingMoveDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(CATEGORY_PATH_MAX_LENGTH)
+  @IsPlainName()
   categoryPath!: string | null;
 }
 

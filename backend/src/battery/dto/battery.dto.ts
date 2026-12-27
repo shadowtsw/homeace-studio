@@ -16,6 +16,7 @@ import {
   ValidateNested,
 } from "class-validator";
 
+import { IsPlainName } from "../../common/pipes/is-plain-name";
 import {
   MAX_LOW_PERCENT,
   MAX_RULE_VALUE_LENGTH,
@@ -72,12 +73,14 @@ export class BatteryNotifyDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(FLOW_NAME_MAX_LENGTH)
+  @IsPlainName()
   name!: string;
 
   @IsOptional()
   @IsString()
   @IsNotEmpty()
   @MaxLength(CATEGORY_PATH_MAX_LENGTH)
+  @IsPlainName()
   categoryPath?: string | null;
 
   @IsObject()

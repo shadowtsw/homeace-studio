@@ -3,6 +3,7 @@ import { randomInt } from "node:crypto";
 import { ForbiddenException, Inject, Injectable, Logger } from "@nestjs/common";
 
 import { apiError } from "../common/api/api-response";
+import { logError } from "../common/utils/log-text";
 import { isSameToken } from "../common/utils/same-token";
 import type { HaEndpoint } from "../ha/ha-endpoint";
 import { DEMO_ADDON, HA_ENDPOINT } from "../ha/ha.constants";
@@ -216,7 +217,7 @@ export class McpAccessService {
 
       return typeof mapped === "number" ? mapped : null;
     } catch (error) {
-      this.logger.warn(`Could not read the app's network settings: ${String(error)}`);
+      this.logger.warn(`Could not read the app's network settings: ${logError(error)}`);
       return null;
     }
   }

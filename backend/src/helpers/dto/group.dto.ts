@@ -14,6 +14,7 @@ import {
 } from "class-validator";
 
 import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants";
+import { IsPlainName } from "../../common/pipes/is-plain-name";
 import { MAX_GROUP_MEMBERS } from "../groups/group-form";
 import { GROUP_KINDS, type GroupKind } from "../groups/group-kinds";
 import { HELPER_NAME_MAX_LENGTH } from "../helpers.constants";
@@ -63,6 +64,7 @@ export class CreateGroupDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(HELPER_NAME_MAX_LENGTH)
+  @IsPlainName()
   name!: string;
 
   /** Folder to put the new group in, e.g. "Haus/Licht"; omitted or null for none. */
@@ -70,6 +72,7 @@ export class CreateGroupDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(CATEGORY_PATH_MAX_LENGTH)
+  @IsPlainName()
   categoryPath?: string | null;
 
   @IsObject()

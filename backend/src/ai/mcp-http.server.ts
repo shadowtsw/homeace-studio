@@ -10,6 +10,7 @@ import {
   type OnModuleDestroy,
 } from "@nestjs/common";
 
+import { logError } from "../common/utils/log-text";
 import { asRecord, isRecord } from "../common/utils/record";
 import { EntriesService } from "../entries/entries.service";
 import { LISTEN_HOST } from "../ha/ha.constants";
@@ -105,7 +106,7 @@ export class McpHttpServer implements OnApplicationBootstrap, OnModuleDestroy {
 
     // A taken port (e.g. a second local backend) must not stop the app; MCP is optional.
     this.start(this.access.port).catch((error: Error) =>
-      this.logger.error(`MCP endpoint not started: ${error.message}`),
+      this.logger.error(`MCP endpoint not started: ${logError(error)}`),
     );
   }
 
@@ -217,7 +218,7 @@ export class McpHttpServer implements OnApplicationBootstrap, OnModuleDestroy {
       await mcp.connect(transport);
       await transport.handleRequest(request, response, message);
     } catch (error) {
-      this.logger.error(`MCP request failed: ${String(error)}`);
+      this.logger.error(`MCP request failed: ${logError(error)}`);
 
       if (!response.headersSent) {
         sendError({

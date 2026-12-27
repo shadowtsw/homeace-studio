@@ -12,6 +12,7 @@ import {
 } from "class-validator";
 
 import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants";
+import { IsPlainName } from "../../common/pipes/is-plain-name";
 import { TEMPLATE_MAX_LENGTH } from "../../core/sensors/templateCheck";
 import { HELPER_NAME_MAX_LENGTH } from "../helpers.constants";
 import { MAX_UNIT_LENGTH } from "../templates/template-form";
@@ -55,6 +56,7 @@ export class CreateTemplateDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(HELPER_NAME_MAX_LENGTH)
+  @IsPlainName()
   name!: string;
 
   /** Folder to put the new helper in, e.g. "Haus/Klima"; omitted or null for none. */
@@ -62,6 +64,7 @@ export class CreateTemplateDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(CATEGORY_PATH_MAX_LENGTH)
+  @IsPlainName()
   categoryPath?: string | null;
 
   @IsObject()

@@ -39,4 +39,27 @@ describe("RenameCategoryDialog: „Diesen Ordner gibt es schon.“", () => {
 
     expect(wrapper.text()).toContain(de.rename.exists);
   });
+
+  it("says before the click that a tab cannot go into the new name", async () => {
+    const wrapper = mountDialog(["Haus", "Haus/A"]);
+
+    await wrapper.find("input").setValue(`B${String.fromCharCode(9)}C`);
+    expect(wrapper.text()).toContain(de.common.nameCharacters);
+  });
+
+  it("a tab only in the parent folder has its own text: rename that one first", async () => {
+    const folderPath = `Ha${String.fromCharCode(9)}us/A`;
+    const wrapper = mount(RenameCategoryDialog, {
+      props: { folderPath, allPaths: [folderPath], isBusy: false },
+      global: {
+        plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
+        stubs: { teleport: true },
+      },
+    });
+
+    await wrapper.find("input").setValue("B");
+
+    expect(wrapper.text()).toContain(de.common.parentNameCharacters);
+    expect(wrapper.text()).not.toContain(de.common.nameCharacters);
+  });
 });

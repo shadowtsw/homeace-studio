@@ -1,5 +1,6 @@
 import type { Logger } from "@nestjs/common";
 
+import { logError } from "../common/utils/log-text";
 import { isHaAway } from "../ha/ha-away";
 import type { RecordSavedOptions } from "./versions.model";
 import type { VersionsService } from "./versions.service";
@@ -42,7 +43,7 @@ export async function keepVersionBefore({
     return isRecorded;
   } catch (error) {
     if (whenHaAway === "throw" && isHaAway(error)) throw error;
-    logger.warn(`Version of ${entityId} before the write not closed: ${String(error)}`);
+    logger.warn(`Version of ${entityId} before the write not closed: ${logError(error)}`);
     return false;
   }
 }

@@ -8,6 +8,7 @@ import {
   ValidateNested,
 } from "class-validator";
 
+import { IsPlainName } from "../../common/pipes/is-plain-name";
 import { CATEGORY_PATH_MAX_LENGTH } from "../categories.constants";
 
 /** Far more than any home has categories; protects against oversized requests. */
@@ -25,6 +26,7 @@ export class CleanupChangeDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(CATEGORY_PATH_MAX_LENGTH)
+  @IsPlainName()
   to!: string;
 }
 

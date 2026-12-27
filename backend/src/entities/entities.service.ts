@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 
 import { apiError } from "../common/api/api-response";
+import { requireNewNamesPlain } from "../common/pipes/is-plain-name";
 import type { FlowSetUpResult } from "../editor/editor.model";
 import { FlowSetUp } from "../editor/flow-set-up";
 import { applyExtras } from "../entries/entry-extras";
@@ -428,6 +429,7 @@ export class EntitiesService {
     }
     // For each entity on its own, also of several: one with more from HA may lose some, never grow
     if (changes.labelIds) requireLabelsFit({ next: changes.labelIds, current: entry.labels });
+    if (changes.aliases) requireNewNamesPlain({ next: changes.aliases, current: entry.aliases });
 
     if (changes.isDisabled === false) {
       const by = flagBy(entry.disabled_by);

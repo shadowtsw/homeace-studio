@@ -1,6 +1,7 @@
 import { IsIn, IsNotEmpty, IsObject, IsOptional, IsString, MaxLength } from "class-validator";
 
 import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants";
+import { IsPlainName } from "../../common/pipes/is-plain-name";
 import {
   HELPER_NAME_MAX_LENGTH,
   HELPER_TYPES,
@@ -15,6 +16,7 @@ export class CreateHelperDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(HELPER_NAME_MAX_LENGTH)
+  @IsPlainName()
   name!: string;
 
   @IsOptional()
@@ -27,6 +29,7 @@ export class CreateHelperDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(CATEGORY_PATH_MAX_LENGTH)
+  @IsPlainName()
   categoryPath?: string | null;
 
   /** Type-specific settings; checked per type in the service (helper-payload.ts). */

@@ -65,7 +65,10 @@ export function useAreaActions(): AreaActions {
 
     return run(async () => {
       if (draft.area) {
-        const saved = await updateArea({ areaId: draft.area.areaId, changes: { name, icon } });
+        // The name only when it changed: an old name from HA (a tab in it) never blocks a new icon
+        const isRenamed = name !== draft.area.name;
+        const changes = isRenamed ? { name, icon } : { icon };
+        const saved = await updateArea({ areaId: draft.area.areaId, changes });
         toasts.show({ text: t("areas.toast.saved", { name: saved.name }) });
         await lookups.load();
       } else {

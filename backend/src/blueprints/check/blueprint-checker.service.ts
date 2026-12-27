@@ -1,6 +1,7 @@
 import { HttpException, HttpStatus, Inject, Injectable, Logger } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { logError } from "src/common/utils/log-text";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { MAX_PARALLEL_CHECKS } from "../blueprints.constants";
 import type {
@@ -73,7 +74,7 @@ export class BlueprintCheckerService {
 
   private log(failure: WorkerFailure, error: unknown): void {
     // Never the text itself: it is foreign
-    if (failure === "crash") this.logger.error(`Blueprint check failed: ${String(error)}`);
+    if (failure === "crash") this.logger.error(`Blueprint check failed: ${logError(error)}`);
     else this.logger.warn(`Blueprint check refused a file: ${failure} limit reached`);
   }
 }

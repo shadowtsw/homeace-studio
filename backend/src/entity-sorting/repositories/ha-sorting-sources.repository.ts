@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 
 import { CATEGORY_SCOPE } from "../../categories/categories.constants";
+import { logError } from "../../common/utils/log-text";
 import { HaConnectionService } from "../../ha/ha-connection.service";
 import { HA_COMMAND } from "../../ha/ha.constants";
 import type { HaCategory, HaFloor, HaLabel, HaManifest } from "../../ha/ha.types";
@@ -36,7 +37,7 @@ export class HaSortingSourcesRepository implements SortingSourcesRepository {
 
       return Object.fromEntries(manifests.map((manifest) => [manifest.domain, manifest.name]));
     } catch (error) {
-      this.logger.warn(`Integration names not available: ${String(error)}`);
+      this.logger.warn(`Integration names not available: ${logError(error)}`);
       return {};
     }
   }

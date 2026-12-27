@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Inject, Injectable, Logger } from "@nestjs/common";
 
 import { apiError } from "../common/api/api-response";
+import { logError } from "../common/utils/log-text";
 import { EntriesService } from "../entries/entries.service";
 import { renameSortingEntity } from "../entity-sorting/sorting-memory";
 import { GroupsService } from "../groups/groups.service";
@@ -248,7 +249,7 @@ export class RenameService {
       });
     } catch (error) {
       if (error instanceof HaUnreachableError) throw error;
-      this.logger.warn(`${group} still names ${entityId}: ${(error as Error).message}`);
+      this.logger.warn(`${group} still names ${entityId}: ${logError(error)}`);
       return false;
     }
   }

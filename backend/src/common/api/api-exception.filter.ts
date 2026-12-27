@@ -9,6 +9,7 @@ import {
 import type { Response } from "express";
 
 import { OwnHistoryBrokenError } from "src/blueprints/own/own-history-broken.error";
+import { logError, stackFrames } from "src/common/utils/log-text";
 import { DemoLimitError } from "src/demo/demo-limit.error";
 import { HaAnswerTooLargeError } from "src/ha/ha-answer-too-large.error";
 import { HaTimeoutError } from "src/ha/ha-timeout.error";
@@ -116,8 +117,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
         ? exception.getStatus()
         : (clientErrorStatusOf(exception) ?? HttpStatus.INTERNAL_SERVER_ERROR);
 
+    // Masked like every foreign text in the log: an error of HA can carry a name with a line break
     if (status >= FIRST_SERVER_ERROR_STATUS) {
-      this.logger.error(exception);
+      this.logger.error(logError(exception), stackFrames(exception));
     }
 
     response.status(status).json(this.toApiResponse({ exception, status }));

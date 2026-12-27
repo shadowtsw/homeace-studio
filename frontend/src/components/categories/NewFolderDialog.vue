@@ -63,6 +63,7 @@ import FormSection from "@/components/common/FormSection.vue";
 import MissingNote from "@/components/common/MissingNote.vue";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { CATEGORY_SEPARATOR } from "@/constants/entries";
+import { isPlainName } from "@/core/entries/plainName";
 import { lastLevel } from "@/utils/categories/categoryPath";
 
 const props = defineProps<{
@@ -106,6 +107,9 @@ const path = computed(() => {
 
 const problem = computed(() => {
   if (trimmedName.value.includes(CATEGORY_SEPARATOR)) return t("rename.slashNotAllowed");
+  // Only the parent can have one when the name is plain: it is renamed first (0.18.0)
+  if (!isPlainName(trimmedName.value)) return t("common.nameCharacters");
+  if (!isPlainName(path.value)) return t("common.parentNameCharacters");
 
   return pathsAtOpen.includes(path.value) ? t("rename.exists") : "";
 });

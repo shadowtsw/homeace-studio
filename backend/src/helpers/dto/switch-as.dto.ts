@@ -9,6 +9,7 @@ import {
 } from "class-validator";
 
 import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants";
+import { IsPlainName } from "../../common/pipes/is-plain-name";
 import { SWITCH_ID_PATTERN } from "../switch-as/switch-as-form";
 import { SWITCH_AS_KINDS, type SwitchAsKind } from "../switch-as/switch-as-kinds";
 
@@ -37,5 +38,6 @@ export class CreateSwitchAsDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(CATEGORY_PATH_MAX_LENGTH)
+  @IsPlainName()
   categoryPath?: string | null;
 }

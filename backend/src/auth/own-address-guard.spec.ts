@@ -132,4 +132,14 @@ describe("createOwnAddressGuard", () => {
     expect(first.length).toBeLessThan(300);
     expect(warn).toHaveBeenCalledTimes(20);
   });
+
+  it("masks a line separator in a header like every foreign text in the log (logText)", () => {
+    const { run, warn } = setUp();
+    const separator = String.fromCharCode(0x2028);
+    run("POST", { host: "nas:8099", origin: `https://x.example/${separator}forged` });
+
+    const first = String(warn.mock.calls[0][0]);
+    expect(first).not.toContain(separator);
+    expect(first).toContain("u2028");
+  });
 });

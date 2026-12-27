@@ -103,7 +103,46 @@ Entity IDs in a request **body** follow the same rule with `@IsPossibleEntityId(
 `POST /api/scenes/:entityId/restore`, `POST /api/blueprints/flows/running` and `stayOn` of
 `PUT /api/blueprints/own`; anything else is `400 VALIDATION_FAILED` with the field. Text from outside in
 a log line (folder names, an AI plan's title and client, an entity ID of a failed move) is quoted with
-`logText` (`common/utils/log-text.ts`), so a line break cannot start a line of its own.
+`logText` (`common/utils/log-text.ts`), so a line break cannot start a line of its own; C1 control
+characters (U+0085, U+009B …) and U+2028/U+2029, which JSON leaves raw, become escapes too. Error texts
+(HA's answers carry what HA was given) go through the same mask with `logError` (up to 1,000
+characters); a server error is logged that way with its code places (`stackFrames`), never its raw
+message (0.18.0, Session 258). A unit test (`common/utils/log-guard.spec.ts`) turns red for a logger call
+with a raw error text (`String(error)`, `${error}`, `error.message`, also of `askError` or `saveErr`, and
+through a name that holds one: `const why = String(error)` logged as `${why}`); errors whose whole text
+is HomeAce's own are listed there. Header values the Docker login refuses and the short user IDs of its log lines go
+through `logText` too.
+
+**Names for HA** follow one rule everywhere (0.18.0, Session 258): a name or folder path that goes into
+HA's files or registry has no control character (a tab, a line break, an escape) and no half of a
+character pair (core `entries/plainName.ts`, `@IsPlainName()` in `common/pipes/is-plain-name.ts`), else
+`400 ENTRY_NAME_CHARACTERS` ("Der Name enthält ein Steuerzeichen …") before anything is written. Where:
+`name` and `categoryPath` of `POST /api/flows`, `POST /api/scenes`, `POST /api/blueprints/flows`,
+`POST /api/battery/notify`, `POST /api/helpers`, `/helpers/groups`, `/helpers/templates`;
+`categoryPath` of `POST /api/helpers/switch-as`; `name` of `POST /api/entries/:entityId/duplicate`,
+`POST`/`PATCH /api/areas`, `POST`/`PATCH /api/labels`, `PATCH /api/entries/:entityId` and
+`PATCH /api/entities/:entityId`; folder paths of `POST /api/folders`
+(`path`), `POST /api/categories/rename` and the clean-up (`to`), and every move into a folder
+(`categoryPath` of `POST /api/entries/:entityId/move`, `/api/entities/:entityId/move`,
+`/api/entities/move` and `/api/entity-sorting/moves`). Left open on purpose: a folder's old name
+(`from` of the rename and the clean-up), so one with a tab from HA can be renamed away; `null` (no
+folder). The forms send a name only when it changed (entries, entities, areas, labels), so an old name
+from HA with a tab never blocks another field. Aliases go as a whole list: only the ones HA does not
+have yet need a plain name, checked in the service against HA's list read fresh, never the request's
+(`requireNewNamesPlain`, like the labels' way A), so an old alias with a tab stays and never blocks
+adding another. `PUT /api/editor/flows/:entityId` checks the flow's `alias` the same way: only a name
+that differs from the one in HA's file and in what HA runs (compared on the server, not with `base`).
+Names HomeAce suggests from an old HA name get a space for each run of control characters (core
+`plainNameOf`): the copy's name of "Duplizieren" and the clean-up's targets; the clean-up prefers a
+plain name as the target of a merge, and a line whose target still has one says so
+(`cleanup.targetCharacters`) and is not sent. The folder dialogs and the area dialog say it before the
+click (`common.nameCharacters`; `common.parentNameCharacters` when only the parent folder has one,
+which is renamed first); the other name fields have no check before the click, the answer names
+it. A unit test (`is-plain-name.spec.ts`) turns red for a new name or path field of a DTO (`name`,
+`categoryPath`, `aliases`, `alias`, `title`, `label`, `newName`, `to`, `from`, `path`, `parent`,
+`target` …) without the rule unless it is listed there with why (an old name to find, blueprint file
+paths, HomeAce's own storage, the aliases checked in the service). The MCP plan's folder paths (`to`)
+are checked per proposal (`ai-plan-rules.ts`), so the plan names the one that is wrong.
 
 ## GET /api/entries
 
@@ -203,8 +242,9 @@ Changes what HA keeps in its entity registry. Every field is optional; missing o
   HA, never from the request): one that got 60 in HA can lose labels here but never gain one (owner
   27.12.2026). Else `400 TOO_MANY_LABELS` with `params.max` ("Höchstens 50 Labels pro Eintrag."),
   checked before anything is written (`requireLabelsFit` in `labels/max-labels.ts`); the request itself
-  carries at most 1,000 label IDs (`LABEL_LIST_REQUEST_MAX`). The label picker dims adding at 50 and
-  says the same before the click (`useLabelLimit`).
+  carries at most 1,000 label IDs (`LABEL_LIST_REQUEST_MAX`). The label picker dims adding by the same
+  rule and says it before the click (`useLabelLimit`): at 50 ticked, or in a form at as many as the
+  entry has in HA (`labelCountInHa`), so one with 60 can lose two and take one back.
 - `404 AREA_NOT_FOUND` for an area HA does not have (nothing is saved). An area of its own needs a name of
   its own in HA 2026.11 and newer: `400 ENTRY_AREA_NEEDS_NAME`, or `400 ENTRY_AREA_NEEDS_NAME_REST_SAVED`
   when the other changes went through without the refused one (a new area, or the name taken away while an
@@ -1049,8 +1089,10 @@ Streamable HTTP, stateless: `POST /mcp` with `Authorization: Bearer <token>`. `5
 off, `401` for a missing or wrong token and for every request while the kept token is foreign (same
 answer, no reason), `405` for GET/DELETE, `413` above 1 MB. Tools:
 `list_folders`, `list_entries` (`folder`, `includeSubfolders`, `kind`), `propose_folder_plan`
-(`title`, `reasoning`, `operations` with `renameFolder` / `moveEntry`, at most 200; every problem is
-returned at once and nothing is saved; at most 10 open plans) and `get_plan_status` (`planId`).
+(`title`, `reasoning`, `operations` with `renameFolder` / `moveEntry`, at most 200; folder paths `from` /
+`to` at most 255 characters like the REST routes, a `to` with a control character or half a character
+pair is a problem like there (0.18.0); every problem is returned at once and nothing is saved; at most 10
+open plans) and `get_plan_status` (`planId`).
 
 ## Check-up: GET /api/checkup · POST/DELETE /api/checkup/ignore
 

@@ -1,23 +1,20 @@
+import { BadRequestException } from "@nestjs/common";
 import { ValidateBy } from "class-validator";
 
-import { isWellFormedText } from "../../core/blueprints/import/tree";
+import { isPlainName } from "../../core/entries/plainName";
+import { apiError } from "../api/api-response";
 import { MESSAGE_ID } from "../../messages/message-ids";
 import { withOwnMessage } from "./validation-errors";
 
-/** C0 and C1 control characters and DEL: a tab, a line break, an escape. */
-const CONTROL_CHARACTER = /\p{Cc}/u;
-
-/** A name: no control character and no half of a character pair (core `isWellFormedText`). */
-export function isPlainName(value: unknown): boolean {
-  return typeof value === "string" && isWellFormedText(value) && !CONTROL_CHARACTER.test(value);
-}
-
 /**
- * A name that is written into a file of HA (`PATCH /api/entries/:entityId`, "Name in die Datei
- * schreiben"): no control character and no half of a character pair, refused with words of its own
- * (`400 ENTRY_NAME_CHARACTERS`). Null and missing stay allowed (`@IsOptional`).
+ * A name that is written into a file or the registry of HA (an entry's name, a new automation,
+ * scene or helper, an area, a label, a folder path): no control character and no half of a
+ * character pair (core `isPlainName`), refused with words of its own (`400 ENTRY_NAME_CHARACTERS`).
+ * Null and missing stay allowed (`@IsOptional`, `@ValidateIf`).
+ *
+ * @param each - Every name of a list.
  */
-export function IsPlainName(): PropertyDecorator {
+export function IsPlainName({ each = false }: { each?: boolean } = {}): PropertyDecorator {
   return ValidateBy(
     {
       name: "isPlainName",
@@ -26,6 +23,33 @@ export function IsPlainName(): PropertyDecorator {
         defaultMessage: () => "$property has a control character or half a character pair",
       },
     },
-    withOwnMessage({ message: MESSAGE_ID.entryNameCharacters }),
+    { ...withOwnMessage({ message: MESSAGE_ID.entryNameCharacters }), each },
   );
+}
+
+/**
+ * Refuses a list of names with a new one that has a control character or half a character pair
+ * (`400 ENTRY_NAME_CHARACTERS`). Names HA has already stay allowed, also with one: the forms send
+ * the aliases as a whole list, and a tab in an old alias must not block the other fields (owner,
+ * way A as for labels, 0.18.0). A kept one may come back trimmed (`cleanAliases`).
+ *
+ * @param next - The names it would have.
+ * @param current - The names it has in HA now, read from HA, never from the request; HA's null
+ *   (the name itself) is skipped.
+ * @throws BadRequestException `ENTRY_NAME_CHARACTERS`.
+ */
+export function requireNewNamesPlain({
+  next,
+  current,
+}: {
+  next: readonly string[];
+  current: readonly (string | null)[] | undefined;
+}): void {
+  const kept = new Set(
+    (current ?? []).flatMap((name) => (typeof name === "string" ? [name, name.trim()] : [])),
+  );
+
+  if (next.every((name) => kept.has(name) || isPlainName(name))) return;
+
+  throw new BadRequestException(apiError({ message: MESSAGE_ID.entryNameCharacters }));
 }

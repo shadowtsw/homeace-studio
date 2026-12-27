@@ -10,6 +10,7 @@ import {
   ValidateIf,
 } from "class-validator";
 
+import { IsPlainName } from "../../common/pipes/is-plain-name";
 import { ENTITY_ID } from "../../entities/dto/entity.dto";
 import { CATEGORY_PATH_MAX_LENGTH, ENTITY_MOVE_MAX } from "../categories.constants";
 
@@ -29,5 +30,6 @@ export class MoveEntitiesDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(CATEGORY_PATH_MAX_LENGTH)
+  @IsPlainName()
   categoryPath!: string | null;
 }

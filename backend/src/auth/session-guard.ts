@@ -2,6 +2,7 @@ import { HttpStatus, Logger } from "@nestjs/common";
 import type { NextFunction, Request, Response } from "express";
 
 import type { ApiResponse } from "../common/api/api-response";
+import { logError } from "../common/utils/log-text";
 import { LIVE_STREAM_ROUTE } from "../live/live.constants";
 import { MESSAGE_ID, type MessageId } from "../messages/message-ids";
 import { INGRESS_USER_HEADER } from "../preferences/ha-user";
@@ -59,7 +60,7 @@ export function createSessionGuard(
         next();
       },
       (error: unknown) => {
-        logger.error(`Session check failed: ${String(error)}`);
+        logger.error(`Session check failed: ${logError(error)}`);
         refuse({ response, status: HttpStatus.INTERNAL_SERVER_ERROR });
       },
     );
