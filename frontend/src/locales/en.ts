@@ -57,8 +57,11 @@ const en: MessageSchema = {
         "Home Assistant did not confirm the login. Check that Home Assistant is running and try again.",
       busy: "A lot of logins were started just now. Wait a minute and then try again.",
       stale: "The login took too long or was started in another tab. Please try again.",
+      refused:
+        "HomeAce refused the login because the address does not match. Open HomeAce exactly under the address from HOMEACE_URL; http or https must match too. If a proxy stands in front, it must pass the Origin header on.",
       expired:
-        "Your login has expired, for example after HomeAce restarted or after 7 days without use. Please log in again.",
+        "Your login has expired. This happens 7 days after logging in or after HomeAce restarts. Please log in again.",
+      notKept: "Your browser did not keep the login. Please log in again.",
       loggedOut: "You are logged out.",
     },
     state: {
@@ -70,11 +73,16 @@ const en: MessageSchema = {
       "Home Assistant cannot be reached right now to confirm your login. HomeAce keeps trying by itself, your work stays.",
     windowBlocked:
       "Your browser blocked the login window. Allow pop-ups for HomeAce and click “Log in again” once more.",
+    otherUser: "{other} is logged in now. The unsaved changes here are still {own}'s.",
+    discardAndReload: "Discard and reload",
+    switched: "Logged in as {name}.",
     signedInAs: "Logged in as {name}",
     signedInHint:
       "With your Home Assistant account. Logging out also ends the login in Home Assistant.",
     logout: "Log out",
     logoutText: "HomeAce logs you out. Anything you have not saved yet is lost.",
+    logoutOtherTabText:
+      "HomeAce logs you out in all tabs. Another tab has changes you have not saved yet, they will be lost.",
     logoutConfirm: "Log out anyway",
     logoutFailed: "Logging out did not work. Please try again.",
   },

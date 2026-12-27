@@ -201,6 +201,29 @@ describe("AuthService sessions", () => {
     expect(service.sessionByCookie(session.id)).toBeNull();
   });
 
+  it("exchanges a one-time code only with the cookie of its own session, once", async () => {
+    const { service, startAndFinish } = setUp();
+    const session = await startAndFinish();
+    const other = await startAndFinish();
+
+    const planted = service.createLoginCode(session);
+    expect(service.redeemLoginCode({ id: other.id, code: planted })).toBeNull();
+
+    const code = service.createLoginCode(session);
+    expect(service.redeemLoginCode({ id: session.id, code })).toBe(session);
+    expect(service.redeemLoginCode({ id: session.id, code })).toBeNull();
+  });
+
+  it("gives nothing for a code whose session has ended meanwhile", async () => {
+    const { service, startAndFinish } = setUp();
+    const session = await startAndFinish();
+    const code = service.createLoginCode(session);
+
+    await service.logout({ id: session.id, key: session.key });
+
+    expect(service.redeemLoginCode({ id: session.id, code })).toBeNull();
+  });
+
   it("is off without a configuration", () => {
     const { ha, clock } = setUp();
     const service = new AuthService(null, ha, clock);

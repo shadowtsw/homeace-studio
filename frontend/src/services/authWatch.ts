@@ -1,4 +1,5 @@
 import { AUTH_MESSAGE } from "./session";
+import { currentSessionKey } from "./sessionKey";
 
 /**
  * What the session guard says about requests in the container (docs/features/docker-login.md):
@@ -21,8 +22,22 @@ export function watchAuth(next: AuthWatchers | null): void {
   watchers = next;
 }
 
-/** Called with every answer the backend gave; other refusals stay with the caller. */
-export function reportAnswer({ ok, messageId }: { ok: boolean; messageId: string | null }): void {
+/**
+ * Called with every answer the backend gave; other refusals stay with the caller. An answer to a
+ * request with an older key (`sentKey`) says nothing about the login this page works with now: a
+ * new login may have come in while it was under way.
+ */
+export function reportAnswer({
+  ok,
+  messageId,
+  sentKey,
+}: {
+  ok: boolean;
+  messageId: string | null;
+  sentKey: string | null;
+}): void {
+  if (sentKey !== currentSessionKey()) return;
+
   if (ok) watchers?.onAnswer();
   else if (messageId === AUTH_MESSAGE.required) watchers?.onLoggedOut();
   else if (messageId === AUTH_MESSAGE.haUnreachable) watchers?.onWaiting();

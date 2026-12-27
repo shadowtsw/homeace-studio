@@ -16,7 +16,9 @@
       :data-auth-state="authState"
     >
       <span class="app-top-bar__led" />
-      <span class="app-top-bar__status-text">{{ t(`login.state.${authState}`) }}</span>
+      <span class="app-top-bar__status-text">
+        {{ t(authState === "waiting" ? "login.state.waiting" : "login.state.loggedOut") }}
+      </span>
       <button
         v-if="authState === 'loggedOut'"
         class="btn btn--sm app-top-bar__relogin"
@@ -58,11 +60,11 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useRelogin } from "@/composables/useRelogin";
 import { useAuthStore } from "@/stores/authStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { usePreferencesStore } from "@/stores/preferencesStore";
 import { useSettingsWindowStore } from "@/stores/settingsWindowStore";
-import { useToastStore } from "@/stores/toastStore";
 import { isPreviewVersion } from "@/utils/releaseChannel";
 
 import DemoNote from "./DemoNote.vue";
@@ -86,20 +88,17 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const auth = useAuthStore();
-const toasts = useToastStore();
+const relogin = useRelogin();
 
-/** Takes the place of the connection status while the container's login is not usable. */
+/**
+ * Takes the place of the connection status while the container's login is not usable. With another
+ * user logged in ("otherUser") the button stands in the strip below (TopStrips).
+ */
 const authState = computed(() =>
   !props.isLoginPage && auth.mode === "session" && auth.sessionState !== "ok"
     ? auth.sessionState
     : null,
 );
-
-/** "Neu anmelden": HA's page in a new window, the work here stays as it is. */
-function relogin(): void {
-  auth.relogin();
-  if (auth.isWindowBlocked) toasts.show({ text: t("login.windowBlocked"), tone: "error" });
-}
 const settingsWindow = useSettingsWindowStore();
 const entriesStore = useEntriesStore();
 /** The demo app shows its mark next to the name (GET /api/preferences). */

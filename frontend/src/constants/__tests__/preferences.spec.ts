@@ -38,6 +38,7 @@ describe("PREFERENCES", () => {
       "ownThemes",
       "paneWidths",
       "previewNoteRead",
+      "sessionKey",
       "settingsTab",
       "versionsGuideRead",
       "wasLoggedIn",

@@ -59,8 +59,11 @@ export default {
       busy: "Gerade wurden sehr viele Anmeldungen begonnen. Warte eine Minute und versuche es dann noch einmal.",
       stale:
         "Die Anmeldung hat zu lange gedauert oder wurde in einem anderen Tab begonnen. Bitte noch einmal.",
+      refused:
+        "HomeAce hat die Anmeldung abgelehnt, weil die Adresse nicht passt. Öffne HomeAce genau unter der Adresse aus HOMEACE_URL, auch http oder https muss stimmen. Steht ein Proxy davor, muss er den Origin-Header weitergeben.",
       expired:
-        "Deine Anmeldung ist abgelaufen, zum Beispiel nach einem Neustart von HomeAce oder 7 Tagen ohne Nutzung. Bitte melde dich neu an.",
+        "Deine Anmeldung ist abgelaufen. Das passiert 7 Tage nach dem Anmelden oder nach einem Neustart von HomeAce. Bitte melde dich neu an.",
+      notKept: "Dein Browser hat die Anmeldung nicht behalten. Bitte melde dich neu an.",
       loggedOut: "Du bist abgemeldet.",
     },
     state: {
@@ -72,11 +75,17 @@ export default {
       "Home Assistant ist gerade nicht erreichbar, um deine Anmeldung zu bestätigen. HomeAce versucht es von selbst weiter, deine Arbeit bleibt erhalten.",
     windowBlocked:
       "Dein Browser hat das Fenster zum Anmelden blockiert. Erlaube Pop-ups für HomeAce und klicke noch einmal auf „Neu anmelden“.",
+    otherUser:
+      "Jetzt ist {other} angemeldet. Die ungespeicherten Änderungen hier sind noch von {own}.",
+    discardAndReload: "Verwerfen und neu laden",
+    switched: "Angemeldet als {name}.",
     signedInAs: "Angemeldet als {name}",
     signedInHint:
       "Mit deinem Home-Assistant-Konto. Abmelden beendet die Anmeldung auch in Home Assistant.",
     logout: "Abmelden",
     logoutText: "HomeAce meldet dich ab. Was du noch nicht gespeichert hast, geht dabei verloren.",
+    logoutOtherTabText:
+      "HomeAce meldet dich in allen Tabs ab. In einem anderen Tab hast du noch nicht gespeicherte Änderungen, sie gehen dabei verloren.",
     logoutConfirm: "Trotzdem abmelden",
     logoutFailed: "Abmelden hat nicht geklappt. Versuche es noch einmal.",
   },

@@ -14,7 +14,7 @@ there is no `HOMEACE_URL`, or the Supervisor token / demo turns it off; the page
 
 ```text
 page ──POST /api/auth/login (fetch, Origin goes along)──► AuthController.startLogin
-   isOwnLoginStart: Origin must be HOMEACE_URL's; another page or none → 403, nothing started
+   isFromOwnPage: Origin must be HOMEACE_URL's; another page or none → 403, nothing started
    LoginStates.create: state (random, 10 min, once) + browserKey in cookie homeace_login_<hash of state>
      (HttpOnly, lax; one per start, so two tabs logging in at once keep theirs)
    ──{ url }──► the page sends the browser there:
@@ -25,52 +25,99 @@ HA's login page (password, 2FA: all HA's) ──302──► GET /api/auth/callb
      (code never sent to HA)
    HttpHaLoginRepository.exchangeCode (HA_URL/auth/token) ─► currentUser (WS auth/current_user)
    no admin → revoke at HA, HOMEACE_URL?login=not-admin
-   SessionStore.create: new id (cookie homeace_session, HttpOnly, strict) + key ─► 302 HOMEACE_URL
+   SessionStore.create: new id (cookie homeace_session, HttpOnly, strict) + key
+   LoginCodes.create: one-time code (random, 60 s, only with this session's cookie)
+     ─► 302 HOMEACE_URL#login-code=<code>   (behind the "#": no server or proxy log sees it)
    the session this browser's cookie still named ends (here and at HA)
-page ──GET /api/auth/session (cookie)──► { userId, userName, key }   (no-store)
+page ──POST /api/auth/session { code } (cookie, own Origin)──► { userId, userName, key }   (no-store)
+   the only way the key leaves the backend, once per login; used, late, other cookie → 401
+page ──GET /api/auth/session (cookie + key)──► { userId, userName }   (no-store, never the key)
+   no session → 401 AUTH_REQUIRED · it lives but no key came → 401 AUTH_KEY_MISSING
 page ──every /api request: cookie + header x-homeace-session──► createSessionGuard
    path read as Express routes (api-path.ts): any spelling of /api needs a session, only the four
      login routes are open
-   AuthService.findSession: both halves, idle < 7 days, recheck at HA every 5 min
-     header x-homeace-background: 1 → confirmSession, the same check without counting as use
+   AuthService.findSession: both halves, login less than 7 days ago, recheck at HA every 5 min
    ok → x-remote-user-id / -display-name set from the session (outside values removed first)
    no → 401 AUTH_REQUIRED · HA cannot be asked during a due recheck → 503 AUTH_HA_UNREACHABLE
    /api/events: watchStream ties the open stream to its session; it closes when the session ends
-     (logout, recheck, idle, room made, replaced) and when its own check fails, which comes when the
-     session's recheck is due (5 min after the last one, whoever asked)
+     (logout, recheck, 7 days over, room made, replaced) and when its own check fails, which comes when
+     the session's recheck is due (5 min after the last one, whoever asked)
+7 days after the login ── SessionExpiry (one timer): the session ends, its login at HA too
 ```
 
 ## The page (package 3)
 
 ```text
+router/index.ts ── keepLoginCode (utils/auth/loginCode.ts): #login-code=… off the address at once,
+   before the hash history reads it as a route
 main.ts ── authStore.init() before the app mounts
    takeReasonFromAddress: ?login=<code> read once and removed (allow-list, utils/auth/loginReason.ts)
-   checkSession (services/session.ts): GET api/auth/session, cookie only, 10 s at most
+   startSession (services/session.ts), 10 s at most per request
+     with a code: POST api/auth/session → key half into memory and the browser's storage, then
+       "loggedIn" to the other tabs; refused → on as without a code (a kept key stays)
+     else: GET api/auth/session with the kept key
      404 / other / no answer → mode "app": everything as inside HA
-     401 → mode "login": LoginPage (reason from the address, else "expired" if this browser was logged in)
-     200 → mode "session": key half kept in memory only, user name for Settings → Über
+     401 → mode "login": LoginPage; reason from the address, else code refused → "stale",
+       AUTH_KEY_MISSING → "notKept", this browser was logged in → "expired"
+     200 → mode "session": user name for Settings → Über
 App.vue ── LoginPage or the studio; preferences and the message catalog load only with a session
 apiFetch ── header x-homeace-session on every request (only with a key), every answer to authWatch
-   after 5 min without a click, key or scroll also x-homeace-background: 1 (services/session.ts)
 useLiveUpdates ── in the container useLiveStream (fetch + stream, the header goes along) instead of EventSource
 authWatch ── AUTH_REQUIRED → "Abgemeldet · Neu anmelden" · AUTH_HA_UNREACHABLE → "Wartet auf Home Assistant"
              · any ordinary answer → back to fine (top bar, AppTopBar)
 "Mit Home Assistant anmelden" ── startLogin (POST api/auth/login) → location to the answer's url
+   403 → the page stays and says why ("refused"); in the login window HomeAce's page with ?login=refused
 "Neu anmelden" ── window.open(about:blank) during the click, then startLogin → that window to the url
-   → HA → back to HOMEACE_URL in that window: it finds itself
-   marked on its opener, says "loggedIn" on the BroadcastChannel "homeace.auth" and closes; the
-   working window fetches the new key (the cookie is new) and goes on, drafts untouched
-Abmelden (Settings → Über) ── "Ungespeicherte Änderungen" first (useUnsavedWork) → POST api/auth/logout
-   → forget the key, "loggedOut" to the other tabs → fresh page HOMEACE_URL?login=logged-out
+   → HA → back to HOMEACE_URL in that window: it exchanges its code, stores the key, says "loggedIn"
+   (services/authTabs.ts, BroadcastChannel "homeace.auth"), finds itself marked on its opener and
+   closes; the working window takes the new key from the storage and goes on, drafts untouched
+"loggedIn" from another tab ── GET api/auth/session with the new key: whose is it?
+   same user → on with the new key, also in a tab that had noticed no end; the list reads again
+   other user, nothing unsaved → fresh page HOMEACE_URL?login=switched → toast "Angemeldet als Anna."
+   other user, something unsaved → state "otherUser": strip in TopStrips, no request with the new key
+   on the login page → reload, which starts with the kept key
+Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the other tabs, 0.5 s for a yes
+   → "Ungespeicherte Änderungen" when this tab (useUnsavedWork) or another one has such work
+   → POST api/auth/logout → key out of memory and storage, "loggedOut" to the other tabs
+   → every tab: fresh page HOMEACE_URL?login=logged-out
 ```
 
-- **The key never lands in the browser's storage.** A reload asks `GET /api/auth/session` again;
-  only "this browser was logged in" is kept (`homeace.wasLoggedIn`, for the line "abgelaufen").
-- **Answers are read, not trusted:** the session view becomes a fresh object, the key must look like
-  the backend's (base64url, 16–128 characters), anything else counts as logged out. The reason on the
-  address comes from a fixed list; anything else shows no line.
-- **Logging out loads a fresh page**, so nothing of the user stays in memory (a shared computer). A
-  session already gone counts as logged out; any other failure keeps the page and says so.
+- **The key lands in the browser's storage** (`homeace.sessionKey`, `services/sessionKey.ts`; owner
+  27.12.2026), so a reload, a second tab and a restarted browser stay logged in without the backend
+  ever giving the key to a cookie alone. The storage is kept apart by port, unlike the cookie, and
+  the key is worth nothing without the cookie. Logging out deletes it. Two HomeAce under one address
+  in different folders keep their own (`utils/auth/ownFolder.ts`). What could read it is a script in
+  HomeAce's own page, which the CSP keeps out and which could use the login anyway.
+- **A browser that keeps nothing** (storage blocked, full, cleared): the login lasts as long as the
+  page; after a reload the login page says "Dein Browser hat die Anmeldung nicht behalten. Bitte
+  melde dich neu an." The key then travels to the other tabs in the message "loggedIn" itself (same
+  address only), so "Neu anmelden" works there too.
+- **Answers are read, not trusted:** the user becomes a fresh object, a key (from the answer, the
+  storage or another tab) must look like the backend's (base64url, 16–128 characters), anything else
+  counts as logged out. The reason on the address comes from a fixed list; anything else shows no
+  line. A code of another form comes off the address and is forgotten.
+- **A refused login start names its reason** (owner 27.12.2026; Session 266 N1). Before, the page only
+  loaded again. The backend refuses a start from another origin than HOMEACE_URL's: typically
+  `HOMEACE_URL=http://nas` opened as `https://nas` (`own-address-guard.ts`), or a proxy that drops
+  `Origin` (`own-page.ts`). The check stays as strict and the log names it as before; the page says the
+  address must match HOMEACE_URL, http or https too. The login window shows its reason even while
+  another login lives in this browser, instead of closing without a word.
+- **No tab goes on as another user without a word** (owner 27.12.2026; Session 263 D9). A tab belongs to
+  the user it started with (`userId` in `authStore`) and takes a new key only after the backend said
+  whose it is. With unsaved work it stays and says "Jetzt ist Anna angemeldet. Die ungespeicherten
+  Änderungen hier sind noch von Tim." with "Neu anmelden" (the first user logs in again and saves) and
+  "Verwerfen und neu laden". Until then it asks nothing in Anna's name: it keeps the old key, which no
+  longer fits the cookie, and the live stream stays closed. A tab that slept through the message finds
+  the new key in the storage at its next refused request. Answers to requests sent with an older key do
+  not count (`sentKey` in `authWatch.ts`), else a late 401 would log the fresh login out.
+- **Logging out loads a fresh page, in every tab** (owner 27.12.2026), so nothing of the user stays in
+  memory (a shared computer). Unsaved work in any tab is asked about before, once, in the tab where
+  "Abmelden" was clicked; "Abbrechen" keeps every tab logged in. A session already gone counts as
+  logged out; any other failure keeps the pages and says so.
+- **A sleeping tab does not answer** (known, owner 27.12.2026): a tab the browser has frozen says
+  nothing within the half second, so its unsaved work is not asked about, and when it wakes it reads
+  "loggedOut", loads the fresh page and the work is gone. Without a login it could not have been saved
+  either; waiting longer would only make every logout slower.
 - **The login window** is found by a mark the opener sets on itself, not by `window.opener` alone:
   a tab opened from HomeAce for something else never closes itself. If the browser blocks the window,
   a message says so. If the mark is lost (a browser that cuts the opener on the way through HA), the
@@ -124,9 +171,14 @@ towards HA (outside HA only)
 
 ## Rules
 
-- **Two halves.** Browsers do not keep cookies apart by port: another service on the same host could
-  send or plant a cookie. The key half lives only in HomeAce's own page (another page cannot read
-  `GET /api/auth/session`), so both are needed for every API request, logout included.
+- **Two halves.** Browsers do not keep cookies apart by port: another service on the same host gets
+  HomeAce's cookie sent along and could plant one. The key half lives only in HomeAce's own page and
+  storage, so both are needed for every API request, logout included.
+- **The cookie alone never gets the key** (owner 27.12.2026; Session 263 G1). Until then
+  `GET /api/auth/session` answered it to the cookie: a service on another port that received the
+  cookie only had to ask, without a browser, and had both halves. Now the key leaves once per login,
+  for the one-time code on HomeAce's own address and the cookie of the same session. Never add
+  another way that gives it out.
 - **Only admins**, as HA's own configuration pages. Rechecked every 5 minutes with HA's refresh token:
   deactivated, admin rights taken, or the login deleted in HA's profile ("Refresh tokens", listed
   there with HomeAce's address, no name) → the session ends and its login at HA is revoked.
@@ -139,15 +191,14 @@ towards HA (outside HA only)
   router sends there (`AUTH_PATH`). Never compare `request.path` with `startsWith` in a guard.
 - **An open live stream ends with its session.** It is checked once when it opens; `watchStream`
   closes it when the session ends and checks on its own whenever the session's recheck at HA is due
-  (5 minutes after the last one, whoever asked; Session 263 G3), without counting as use. So the
-  states stop at most 5 minutes after the last check once the admin right is gone, and HA is asked no
-  more often than before. The page opens it again and hears 401 or 503.
-- **Only what the user does counts as use** (Session 263 G4). After 5 minutes without a click, key or
-  scroll the page marks its requests `x-homeace-background: 1`: the quiet reloads after live events
-  and on a tab becoming visible, and the live stream. The guard checks them as always but does not
-  count them, so a tab left open still idles out after 7 days and then shows "Abgemeldet · Neu
-  anmelden" on top. Opening or reloading the page counts. The mark can only make the page's own
-  session end sooner.
+  (5 minutes after the last one, whoever asked; Session 263 G3). So the states stop at most 5 minutes
+  after the last check once the admin right is gone, and HA is asked no more often than before. The
+  page opens it again and hears 401 or 503.
+- **A session ends 7 days after the login, however much it is used** (owner 27.12.2026). Using HomeAce
+  every day does not make it longer, and nothing has to tell use from quiet reloads any more. The end
+  comes on its own, also when no browser asks: one timer (`session-expiry.ts`) ends the session, its
+  streams and its login at HA. Ending while somebody works shows "Abgemeldet · Neu anmelden" on top,
+  the work stays. `lastUsedAt` only decides which of 50 sessions makes room.
 - **No code to HA without a valid state.** A refused code counts at HA as a failed login from
   HomeAce's address; with HA's IP ban on, junk at the callback could otherwise lock HomeAce out. Login
   starts are limited (20 per minute, 50 open). Only HomeAce's own page starts one: a POST whose
@@ -162,7 +213,8 @@ towards HA (outside HA only)
   HomeAce on the same host) is ignored. This only works when HA and HomeAce are on the same site
   (e.g. both under `nas.lan`, or `ha.example.org` and `homeace.example.org`): from HA on another
   site (`ha.example.org` → `nas.lan`) the way back is a foreign navigation, the strict session cookie
-  stays home, and the earlier session lives on until it idles out (Session 263 G5).
+  stays home, and the earlier session lives on until its 7 days are over (Session 263 G5). Same site
+  means the same scheme too (both http or both https).
 - **The way back is fixed**: always `HOMEACE_URL`, with `?login=<problem>` at most (`not-admin`,
   `expired`, `failed`, `busy`). No address from outside is followed.
 - **Addresses are checked at start** (`auth-config.ts`): `HOMEACE_URL`, `HA_URL`, `HA_PUBLIC_URL` only
@@ -181,7 +233,7 @@ towards HA (outside HA only)
 | Constants: environment names, cookies, header, times, limits, problem codes | `backend/src/auth/auth.constants.ts` |
 | Addresses from the environment, strict check, "off inside HA and in the demo" | `backend/src/auth/auth-config.ts` |
 | State + browser key, limits | `backend/src/auth/login-states.ts` |
-| Sessions, idle expiry, room | `backend/src/auth/session-store.ts` |
+| Sessions, their end after 7 days, room | `backend/src/auth/session-store.ts`, the timer `session-expiry.ts` |
 | Login, recheck, logout | `backend/src/auth/auth.service.ts` |
 | Routes (404 without `HOMEACE_URL`) | `backend/src/auth/auth.controller.ts` |
 | Cookies (read without a parser, set) | `backend/src/auth/auth-cookies.ts` |
@@ -189,7 +241,8 @@ towards HA (outside HA only)
 | Guard in front of `/api` | `backend/src/auth/session-guard.ts`, installed in `main.ts` for `requestGuard() === "login"` |
 | How guards read the path | `backend/src/auth/api-path.ts` |
 | Live stream tied to its session | `backend/src/auth/stream-watch.ts`, `session-ends.ts` |
-| Login start only from the own page (POST with own Origin) | `backend/src/auth/own-login-start.ts` |
+| One-time codes for the key half | `backend/src/auth/login-codes.ts` |
+| Login start and code exchange only from the own page (POST with own Origin) | `backend/src/auth/own-page.ts` |
 | Own host name and origin (c, d) | `backend/src/auth/own-address-guard.ts` |
 | CSP and other browser rules (e) | `backend/src/auth/security-headers.ts` |
 | Warning for http outside the home network (i) | `backend/src/auth/plain-http-warning.ts` |
@@ -198,11 +251,16 @@ towards HA (outside HA only)
 | Token from a file (g) | `backend/src/ha/ha-token-file.ts` |
 | Leave HA alone after a refused token | `backend/src/ha/ha-token-gate.ts`, shared by `ha-connection.service.ts` and `ha-rest.service.ts` (`ha.module.ts`) |
 | Behaviour against a real HA (12 checks) | internal tool `Werkzeuge/anmelde-probe` |
-| Page: session check, key half, header, login start, background mark | `frontend/src/services/session.ts`, `services/api.ts` |
+| Page: session check, code exchange, login start | `frontend/src/services/session.ts` |
+| Page: key half in memory and storage, header | `services/sessionKey.ts`, sent by `services/api.ts` |
+| Page: one-time code off the address | `utils/auth/loginCode.ts`, called by `router/index.ts` |
+| Page: what the tabs tell each other | `services/authTabs.ts` |
 | Page: what the guard said → top bar | `frontend/src/services/authWatch.ts`, `stores/authStore.ts`, `components/layout/AppTopBar.vue` |
 | Page: login page, reasons, address | `components/layout/LoginPage.vue`, `utils/auth/loginReason.ts`, `utils/auth/pageAddress.ts` |
+| Page: window "Neu anmelden" | `utils/auth/loginWindow.ts`, the button's action `composables/useRelogin.ts` |
+| Page: another user logged in | `takeNewSession` in `stores/authStore.ts`, strip `components/layout/TopStrips.vue`, toast `App.vue` |
 | Page: live stream with the header | `composables/useLiveStream.ts`, `utils/live/sseParser.ts` |
-| Page: who is logged in, log out | `components/settings/SettingsAboutTab.vue`, `composables/studio/useUnsavedWork.ts` |
+| Page: who is logged in, log out | `components/settings/SettingsLoginAccount.vue`, `composables/studio/useUnsavedWork.ts`, handed to the other tabs by `useStudioWindowEvents.ts` |
 
 ## Pitfalls
 

@@ -4,19 +4,24 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiFetch } from "@/services/api";
 import { watchAuth } from "@/services/authWatch";
 import {
-  BACKGROUND_HEADER,
   checkSession,
-  forgetSessionKey,
-  hasSessionKey,
-  noticeUse,
-  readSessionView,
+  readNewSession,
+  readSessionUser,
   readStartTarget,
-  SESSION_KEY_HEADER,
-  sessionHeaders,
-  USE_WINDOW_MS,
+  startSession,
 } from "@/services/session";
+import {
+  currentSessionKey,
+  forgetSessionKey,
+  readStoredKey,
+  SESSION_KEY_HEADER,
+  setSessionKey,
+  storeKey,
+} from "@/services/sessionKey";
 
 const KEY = "k".repeat(43);
+const NEW_KEY = "n".repeat(43);
+const CODE = "c".repeat(43);
 
 function answer(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status });
@@ -34,68 +39,138 @@ function stubFetch(
   return fetch;
 }
 
+const envelope = (data: unknown, message = "OK") => ({ message, error: message !== "OK", data });
+const tim = () => answer(200, envelope({ userId: "u1", userName: "Tim" }));
+const newLogin = () => answer(200, envelope({ userId: "u1", userName: "Tim", key: NEW_KEY }));
+const refused = (message = "AUTH_REQUIRED") => answer(401, envelope(null, message));
+
 afterEach(() => {
   forgetSessionKey();
+  localStorage.clear();
   watchAuth(null);
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("checkSession", () => {
   it("is the app as always when the backend has no login (inside HA: 404)", async () => {
     stubFetch(answer(404, { message: "NOT_FOUND", error: true, data: null }));
 
-    await expect(checkSession()).resolves.toEqual({ kind: "app" });
-    expect(hasSessionKey()).toBe(false);
+    await expect(checkSession(null)).resolves.toEqual({ kind: "app" });
   });
 
   it("is the app as always when nothing answers", async () => {
     stubFetch(new TypeError("offline"));
 
-    await expect(checkSession()).resolves.toEqual({ kind: "app" });
+    await expect(checkSession(KEY)).resolves.toEqual({ kind: "app" });
   });
 
   it("asks for a login when the container has no session for this browser", async () => {
-    stubFetch(answer(401, { message: "AUTH_REQUIRED", error: true, data: null }));
+    const fetch = stubFetch(refused());
 
-    await expect(checkSession()).resolves.toEqual({ kind: "loggedOut" });
+    await expect(checkSession(null)).resolves.toEqual({ kind: "loggedOut", isKeyMissing: false });
+    expect(fetch.mock.calls[0]?.[1]?.headers).toEqual({});
   });
 
-  it("keeps the key half in memory and names the user", async () => {
-    stubFetch(
-      answer(200, {
-        message: "OK",
-        error: false,
-        data: { userId: "u1", userName: "Tim", key: KEY },
-      }),
-    );
+  it("knows a living login whose key this browser did not keep", async () => {
+    stubFetch(refused("AUTH_KEY_MISSING"));
 
-    await expect(checkSession()).resolves.toEqual({
+    await expect(checkSession(null)).resolves.toEqual({ kind: "loggedOut", isKeyMissing: true });
+  });
+
+  it("names the key's user with both halves, and does not start to use the key", async () => {
+    const fetch = stubFetch(tim());
+
+    await expect(checkSession(KEY)).resolves.toEqual({
       kind: "loggedIn",
       userId: "u1",
       userName: "Tim",
     });
-    expect(hasSessionKey()).toBe(true);
+    expect(fetch.mock.calls[0]?.[1]?.headers).toEqual({ [SESSION_KEY_HEADER]: KEY });
+    expect(currentSessionKey()).toBeNull();
   });
 });
 
-describe("readSessionView", () => {
+describe("startSession", () => {
+  it("exchanges the one-time code for the key, keeps it for reloads and other tabs", async () => {
+    const fetch = stubFetch(newLogin());
+
+    await expect(startSession(CODE)).resolves.toEqual({
+      check: { kind: "loggedIn", userId: "u1", userName: "Tim" },
+      code: "used",
+      unstoredKey: null,
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[0]?.[0]).toBe("api/auth/session");
+    expect(fetch.mock.calls[0]?.[1]).toMatchObject({
+      method: "POST",
+      body: JSON.stringify({ code: CODE }),
+    });
+    expect(currentSessionKey()).toBe(NEW_KEY);
+    expect(readStoredKey()).toBe(NEW_KEY);
+  });
+
+  it("goes on with the kept key on a reload, a second tab, a restarted browser", async () => {
+    storeKey(KEY);
+    stubFetch(tim());
+
+    const start = await startSession(null);
+
+    expect(start).toMatchObject({ check: { kind: "loggedIn" }, code: "none" });
+    expect(currentSessionKey()).toBe(KEY);
+  });
+
+  it("a refused code deletes no kept key: it may belong to another tab's login", async () => {
+    storeKey(KEY);
+    stubFetch(refused(), tim());
+
+    const start = await startSession(CODE);
+
+    expect(start).toMatchObject({ check: { kind: "loggedIn" }, code: "refused" });
+    expect(readStoredKey()).toBe(KEY);
+    expect(currentSessionKey()).toBe(KEY);
+  });
+
+  it("uses no kept key the backend does not confirm", async () => {
+    storeKey(KEY);
+    stubFetch(refused());
+
+    expect((await startSession(null)).check.kind).toBe("loggedOut");
+    expect(currentSessionKey()).toBeNull();
+  });
+
+  it("works for this page with a blocked storage, and hands the key on for the other tabs", async () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    stubFetch(newLogin());
+
+    const start = await startSession(CODE);
+
+    expect(start).toMatchObject({ code: "used", unstoredKey: NEW_KEY });
+    expect(currentSessionKey()).toBe(NEW_KEY);
+  });
+});
+
+describe("reading the answers", () => {
   it("takes only a key of the backend's form", () => {
     const data = { userId: "u1", userName: "Tim" };
 
-    expect(readSessionView({ data: { ...data, key: KEY } })?.key).toBe(KEY);
-    expect(readSessionView({ data: { ...data, key: "short" } })).toBeNull();
-    expect(readSessionView({ data: { ...data, key: `${KEY}\r\nx-evil: 1` } })).toBeNull();
-    expect(readSessionView({ data: { ...data, key: 42 } })).toBeNull();
-    expect(readSessionView({ data: null })).toBeNull();
-    expect(readSessionView("nonsense")).toBeNull();
+    expect(readNewSession({ data: { ...data, key: KEY } })?.key).toBe(KEY);
+    expect(readNewSession({ data: { ...data, key: "short" } })).toBeNull();
+    expect(readNewSession({ data: { ...data, key: `${KEY}\r\nx-evil: 1` } })).toBeNull();
+    expect(readNewSession({ data: { ...data, key: 42 } })).toBeNull();
+    expect(readNewSession({ data })).toBeNull();
+    expect(readNewSession({ data: null })).toBeNull();
+    expect(readNewSession("nonsense")).toBeNull();
   });
 
   it("builds a fresh object with only the known fields", () => {
-    const view = readSessionView({
-      data: { userId: "u1", userName: "Tim", key: KEY, isAdmin: true },
-    });
+    const data = { userId: "u1", userName: "Tim", key: KEY, isAdmin: true };
 
-    expect(view).toEqual({ userId: "u1", userName: "Tim", key: KEY });
+    expect(readNewSession({ data })).toEqual({ userId: "u1", userName: "Tim", key: KEY });
+    expect(readSessionUser({ data })).toEqual({ userId: "u1", userName: "Tim" });
+    expect(readSessionUser({ data: { userName: "Tim" } })).toBeNull();
   });
 });
 
@@ -111,10 +186,7 @@ describe("apiFetch with a session", () => {
   });
 
   it("sends the key half with every request in the container, next to the caller's headers", async () => {
-    stubFetch(
-      answer(200, { message: "OK", error: false, data: { userId: "u1", userName: "", key: KEY } }),
-    );
-    await checkSession();
+    setSessionKey(KEY);
     const fetch = stubFetch(answer(200, { message: "OK", error: false, data: 1 }));
 
     await apiFetch({
@@ -165,42 +237,5 @@ describe("readStartTarget (Session 263 G2)", () => {
     expect(readStartTarget({ data: { url: 5 } })).toBeNull();
     expect(readStartTarget({ data: null })).toBeNull();
     expect(readStartTarget(null)).toBeNull();
-  });
-});
-
-describe("background mark (Session 263 G4)", () => {
-  afterEach(() => vi.useRealTimers());
-
-  async function logIn(): Promise<void> {
-    stubFetch(
-      answer(200, {
-        message: "OK",
-        error: false,
-        data: { userId: "u1", userName: "Tim", key: KEY },
-      }),
-    );
-    await checkSession();
-  }
-
-  it("marks requests as background after 5 min without a click, key or scroll", async () => {
-    vi.useFakeTimers();
-    await logIn();
-    noticeUse();
-    window.dispatchEvent(new Event("pointerdown"));
-
-    vi.advanceTimersByTime(USE_WINDOW_MS - 1);
-    expect(sessionHeaders()[BACKGROUND_HEADER]).toBeUndefined();
-    vi.advanceTimersByTime(1);
-    expect(sessionHeaders()).toEqual({ [SESSION_KEY_HEADER]: KEY, [BACKGROUND_HEADER]: "1" });
-
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
-    expect(sessionHeaders()[BACKGROUND_HEADER]).toBeUndefined();
-  });
-
-  it("sends no mark inside HA (no key)", () => {
-    vi.useFakeTimers();
-    vi.advanceTimersByTime(USE_WINDOW_MS * 2);
-
-    expect(sessionHeaders()).toEqual({});
   });
 });

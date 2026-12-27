@@ -73,17 +73,17 @@ describe("AuthService: open streams hear when their session ends (Session 260 F2
     ha.currentUser.mockResolvedValue({ ...ADMIN, isAdmin: false });
     clock.time += AUTH_TIMING.recheckMs;
 
-    expect(await service.confirmSession({ id: session.id, key: session.key })).toBeNull();
+    expect(await service.findSession({ id: session.id, key: session.key })).toBeNull();
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
 
-  it("when it idled out, found by the stream's own check", async () => {
+  it("when its 7 days are over, found by the next request", async () => {
     const { clock, ha, service, logIn, watch } = setUp();
     const session = await logIn();
     const onEnd = watch(session);
-    clock.time += AUTH_TIMING.sessionIdleMs;
+    clock.time += AUTH_TIMING.sessionMs;
 
-    expect(await service.confirmSession({ id: session.id, key: session.key })).toBeNull();
+    expect(await service.findSession({ id: session.id, key: session.key })).toBeNull();
     expect(onEnd).toHaveBeenCalledTimes(1);
     expect(ha.revoke).toHaveBeenCalledWith("refresh-1");
   });
@@ -118,25 +118,46 @@ describe("AuthService: open streams hear when their session ends (Session 260 F2
   });
 });
 
-describe("AuthService.confirmSession", () => {
-  it("does not count as use: a tab left open with its stream still idles out after 7 days", async () => {
+describe("AuthService: a session ends 7 days after the login (owner 27.12.2026)", () => {
+  it("also when it is used every day", async () => {
     const { clock, service, logIn } = setUp();
     const session = await logIn();
     for (let day = 1; day < 7; day += 1) {
       clock.time += DAY_MS;
-      expect(await service.confirmSession({ id: session.id, key: session.key })).toBe(session);
+      expect(await service.findSession({ id: session.id, key: session.key })).toBe(session);
     }
 
     clock.time += DAY_MS;
 
-    expect(await service.confirmSession({ id: session.id, key: session.key })).toBeNull();
+    expect(await service.findSession({ id: session.id, key: session.key })).toBeNull();
   });
 
-  it("needs both halves, like findSession", async () => {
-    const { service, logIn } = setUp();
-    const session = await logIn();
+  describe("when nobody asks any more", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
 
-    expect(await service.confirmSession({ id: session.id, key: "wrong" })).toBeNull();
+    it("on its own: the stream closes and the login at HA ends, one session after the other", async () => {
+      const { clock, ha, logIn, watch } = setUp();
+      const pass = (ms: number): void => {
+        clock.time += ms;
+        jest.advanceTimersByTime(ms);
+      };
+      const onFirstEnd = watch(await logIn());
+      pass(DAY_MS);
+      const onSecondEnd = watch(await logIn());
+
+      pass(AUTH_TIMING.sessionMs - DAY_MS - 1);
+      expect(onFirstEnd).not.toHaveBeenCalled();
+      pass(1);
+      expect(onFirstEnd).toHaveBeenCalledTimes(1);
+      expect(ha.revoke.mock.calls).toEqual([["refresh-1"]]);
+      expect(onSecondEnd).not.toHaveBeenCalled();
+
+      pass(DAY_MS);
+      expect(onSecondEnd).toHaveBeenCalledTimes(1);
+      expect(ha.revoke).toHaveBeenLastCalledWith("refresh-2");
+      expect(jest.getTimerCount()).toBe(0);
+    });
   });
 });
 

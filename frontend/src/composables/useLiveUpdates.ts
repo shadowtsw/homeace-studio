@@ -85,7 +85,8 @@ export function useLiveUpdates(): {
   const { data, status } = auth.isContainer
     ? useLiveStream({
         url: EVENTS_URL,
-        canConnect: computed(() => auth.sessionState !== "loggedOut"),
+        // Not logged out, and never while another user is logged in
+        canConnect: computed(() => auth.sessionState === "ok" || auth.sessionState === "waiting"),
       })
     : useEventSource(EVENTS_URL, [], { autoReconnect: true });
   const fillStore = useBlueprintFillStore();
@@ -178,13 +179,11 @@ export function useLiveUpdates(): {
   });
 
   // In the container: after "Abgemeldet" or "Wartet auf Home Assistant" requests were refused, so
-  // the list may say "Keine Verbindung" and changes are missing until it reads again
-  watch(
-    () => auth.sessionState,
-    (current, previous) => {
-      if (current === "ok" && previous !== "ok") catchUp();
-    },
-  );
+  // the list may say "Keine Verbindung" and changes are missing until it reads again. The same after
+  // a new login of another tab, also when this one never noticed that the old login had ended
+  watch([() => auth.sessionState, () => auth.renewals], ([current, renewals], [last, before]) => {
+    if (current === "ok" && (last !== "ok" || renewals !== before)) catchUp();
+  });
 
   return {
     isLive: computed(() => status.value === "OPEN"),

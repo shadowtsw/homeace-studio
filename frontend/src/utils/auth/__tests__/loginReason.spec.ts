@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { LOGGED_OUT_CODE, LOGIN_REASON_TONE, readLoginReason } from "../loginReason";
+import { LOGGED_OUT_CODE, LOGIN_REASON_TONE, readLoginReason, REFUSED_CODE } from "../loginReason";
 
 describe("readLoginReason", () => {
-  it("reads the backend's problem codes and the page's own after logging out", () => {
+  it("reads the backend's problem codes and the page's own", () => {
+    expect(readLoginReason(REFUSED_CODE)).toBe("refused");
     expect(readLoginReason("not-admin")).toBe("notAdmin");
     expect(readLoginReason("failed")).toBe("failed");
     expect(readLoginReason("busy")).toBe("busy");
@@ -24,8 +25,10 @@ describe("readLoginReason", () => {
       notAdmin: "warn",
       failed: "warn",
       busy: "warn",
+      refused: "warn",
       stale: "info",
       expired: "info",
+      notKept: "info",
       loggedOut: "info",
     });
   });

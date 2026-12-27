@@ -62,8 +62,11 @@ const fr: MessageSchema = {
       busy: "Un très grand nombre de connexions viennent d'être lancées. Attendez une minute, puis réessayez.",
       stale:
         "La connexion a pris trop de temps ou a été lancée dans un autre onglet. Veuillez réessayer.",
+      refused:
+        "HomeAce a refusé la connexion car l'adresse ne correspond pas. Ouvrez HomeAce exactement à l'adresse indiquée dans HOMEACE_URL, http ou https doit aussi correspondre. Si un proxy se trouve devant, il doit transmettre l'en-tête Origin.",
       expired:
-        "Votre connexion a expiré, par exemple après un redémarrage de HomeAce ou 7 jours sans utilisation. Veuillez vous reconnecter.",
+        "Votre connexion a expiré. Cela arrive 7 jours après la connexion ou après un redémarrage de HomeAce. Veuillez vous reconnecter.",
+      notKept: "Votre navigateur n'a pas conservé la connexion. Veuillez vous reconnecter.",
       loggedOut: "Vous êtes déconnecté.",
     },
     state: {
@@ -75,11 +78,17 @@ const fr: MessageSchema = {
       "Home Assistant est injoignable pour le moment et ne peut pas confirmer votre connexion. HomeAce réessaie tout seul, votre travail est conservé.",
     windowBlocked:
       "Votre navigateur a bloqué la fenêtre de connexion. Autorisez les fenêtres pop-up pour HomeAce et cliquez de nouveau sur « Se reconnecter ».",
+    otherUser:
+      "{other} est maintenant connecté. Les modifications non enregistrées ici sont encore celles de {own}.",
+    discardAndReload: "Abandonner et recharger",
+    switched: "Connecté en tant que {name}.",
     signedInAs: "Connecté en tant que {name}",
     signedInHint:
       "Avec votre compte Home Assistant. Se déconnecter met aussi fin à la connexion dans Home Assistant.",
     logout: "Se déconnecter",
     logoutText: "HomeAce vous déconnecte. Ce que vous n'avez pas encore enregistré sera perdu.",
+    logoutOtherTabText:
+      "HomeAce vous déconnecte dans tous les onglets. Un autre onglet contient des modifications pas encore enregistrées, elles seront perdues.",
     logoutConfirm: "Se déconnecter quand même",
     logoutFailed: "La déconnexion n'a pas fonctionné. Veuillez réessayer.",
   },

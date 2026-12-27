@@ -8,14 +8,7 @@ import { MESSAGE_ID, type MessageId } from "../messages/message-ids";
 import { INGRESS_USER_HEADER } from "../preferences/ha-user";
 import { isApiPath, isOneOfRoutes } from "./api-path";
 import { readCookie } from "./auth-cookies";
-import {
-  AUTH_PATH,
-  AUTH_ROUTE,
-  BACKGROUND_HEADER,
-  BACKGROUND_MARK,
-  SESSION_COOKIE,
-  SESSION_KEY_HEADER,
-} from "./auth.constants";
+import { AUTH_PATH, AUTH_ROUTE, SESSION_COOKIE, SESSION_KEY_HEADER } from "./auth.constants";
 import type { AuthService } from "./auth.service";
 import { HaLoginUnreachableError } from "./repositories/login.repository";
 import type { AuthSession } from "./session-store";
@@ -82,11 +75,7 @@ async function checkSession({
   if (!id || !key) return HttpStatus.UNAUTHORIZED;
 
   try {
-    // A request nobody asked for (quiet reload, live stream) does not count as use (G4)
-    const isBackground = request.header(BACKGROUND_HEADER) === BACKGROUND_MARK;
-    const session = isBackground
-      ? await auth.confirmSession({ id, key })
-      : await auth.findSession({ id, key });
+    const session = await auth.findSession({ id, key });
     if (!session) return HttpStatus.UNAUTHORIZED;
 
     request.headers[INGRESS_USER_HEADER.id] = session.userId;

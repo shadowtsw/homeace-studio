@@ -24,6 +24,7 @@ import { useToastStore } from "@/stores/toastStore";
 const settings = useSettingsStore();
 const messages = useMessagesStore();
 const auth = useAuthStore();
+const toasts = useToastStore();
 const { locale, t } = useI18n();
 
 // The theme's colours are set before the app's first picture, from this browser's copy
@@ -42,7 +43,6 @@ watch(
 
 // Long waits (decision 28.11.2026): say once that HA is slow; after the limit say there was no
 // answer and offer a reload, which shows the real state. Unsaved work still asks before leaving.
-const toasts = useToastStore();
 watchRequests({
   onSlow: () => toasts.show({ text: t("common.busy.slow"), tone: "info" }),
   onGiveUp: () =>
@@ -60,4 +60,10 @@ watchEffect(() => {
   document.documentElement.lang = settings.locale;
   if (auth.canUseApi) void messages.load(settings.locale);
 });
+
+// HomeAce's own container: another user logged in, and this tab went on as that one. Said after the
+// language is set.
+if (auth.hasSwitchedUser) {
+  toasts.show({ text: t("login.switched", { name: auth.userName }), tone: "info" });
+}
 </script>

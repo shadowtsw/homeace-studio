@@ -11,9 +11,11 @@ import {
   LOGIN_PROBLEM,
   type LoginProblem,
 } from "./auth.constants";
+import { LoginCodes } from "./login-codes";
 import { LoginStates } from "./login-states";
 import { HaLoginUnreachableError, type HaLoginRepository } from "./repositories/login.repository";
 import { SessionEnds, type SessionEndHandler } from "./session-ends";
+import { SessionExpiry } from "./session-expiry";
 import { SessionStore, type AuthSession } from "./session-store";
 
 /** The time, injected so tests never depend on the wall clock. */
@@ -42,8 +44,10 @@ const LOGGED_ID_LENGTH = 8;
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private readonly states = new LoginStates();
+  private readonly codes = new LoginCodes();
   private readonly sessions = new SessionStore((session) => this.dropped(session));
   private readonly ends = new SessionEnds();
+  private readonly expiry: SessionExpiry;
   /** Running rechecks by session ID: parallel requests wait for the same one. */
   private readonly rechecks = new Map<string, Promise<boolean>>();
 
@@ -51,7 +55,9 @@ export class AuthService {
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig | null,
     @Inject(HA_LOGIN_REPOSITORY) private readonly ha: HaLoginRepository,
     @Inject(AUTH_CLOCK) private readonly clock: AuthClock,
-  ) {}
+  ) {
+    this.expiry = new SessionExpiry(this.sessions, clock);
+  }
 
   /** Only with HOMEACE_URL; the app inside HA and the demo never log in here. */
   get isEnabled(): boolean {
@@ -108,6 +114,18 @@ export class AuthService {
     return result;
   }
 
+  /** The one-time code the page exchanges for the key half of its new session. */
+  createLoginCode(session: AuthSession): string {
+    return this.codes.create({ sessionId: session.id, now: this.clock.now() });
+  }
+
+  /** The session of cookie and one-time code; null when either is missing, wrong or used up. */
+  redeemLoginCode({ id, code }: { id: string; code: string }): AuthSession | null {
+    const isValid = this.codes.consume({ code, sessionId: id, now: this.clock.now() });
+
+    return isValid ? this.sessionByCookie(id) : null;
+  }
+
   /**
    * The browser logged in again while its cookie still named a session (Session 260 F6): that one
    * ends here and at HA, so "Neu anmelden" does not pile up logins in HA's profile. The cookie alone
@@ -143,34 +161,27 @@ export class AuthService {
 
     this.logger.log(`Logged in: user ${shortId(user.id)}`);
 
-    return this.sessions.create({
+    const session = this.sessions.create({
       userId: user.id,
       userName: user.name,
       refreshToken: tokens.refreshToken,
       now: this.clock.now(),
     });
-  }
-
-  /**
-   * The session of a request with both halves, rechecked at HA when due.
-   *
-   * @returns The session, or null (no session, wrong key, idle too long, no admin any more).
-   * @throws HaLoginUnreachableError when a due recheck cannot ask HA: nobody gets in then.
-   */
-  async findSession(options: FindSessionOptions): Promise<AuthSession | null> {
-    const session = await this.confirmSession(options);
-    if (session) session.lastUsedAt = this.clock.now();
+    this.expiry.schedule();
 
     return session;
   }
 
   /**
-   * Like {@link findSession}, but it does not count as use: an open live stream asks with it every
-   * few minutes, and a tab left open must still idle out after 7 days (Session 260 F2).
+   * The session of a request with both halves, rechecked at HA when due; an open live stream asks
+   * with it every few minutes too.
+   *
+   * @returns The session, or null (no session, wrong key, its time is over, no admin any more).
+   * @throws HaLoginUnreachableError when a due recheck cannot ask HA: nobody gets in then.
    */
-  async confirmSession({ id, key }: FindSessionOptions): Promise<AuthSession | null> {
-    const session = this.sessionByCookie(id);
-    if (!session || !isSameToken({ given: key, expected: session.key })) return null;
+  async findSession({ id, key }: FindSessionOptions): Promise<AuthSession | null> {
+    const session = this.sessionByHalves({ id, key });
+    if (!session) return null;
 
     const now = this.clock.now();
     if (now - session.checkedAt >= AUTH_TIMING.recheckMs) {
@@ -179,6 +190,7 @@ export class AuthService {
       if (!isStillAdmin || this.sessionByCookie(id) !== session) return null;
       session.checkedAt = now;
     }
+    session.lastUsedAt = now;
 
     return session;
   }
@@ -197,7 +209,8 @@ export class AuthService {
   }
 
   /**
-   * Calls `onEnd` once when the session ends: logout, no admin any more, idle, room made, replaced.
+   * Calls `onEnd` once when the session ends: logout, no admin any more, 7 days over, room made,
+   * replaced.
    *
    * @returns Stops waiting.
    */
@@ -205,13 +218,16 @@ export class AuthService {
     return this.ends.watch({ sessionId, onEnd });
   }
 
-  /**
-   * The session of the cookie alone, for the page to fetch its key half. Another page cannot read
-   * that answer (same-origin policy), and own-address-guard.ts refuses any other host name (DNS
-   * rebinding).
-   */
+  /** The session of the cookie alone: only to know that it lives, never to give anything out. */
   sessionByCookie(id: string): AuthSession | null {
     return this.sessions.find({ id, now: this.clock.now() });
+  }
+
+  /** The session of both halves, without asking HA. */
+  sessionByHalves({ id, key }: FindSessionOptions): AuthSession | null {
+    const session = this.sessionByCookie(id);
+
+    return session && isSameToken({ given: key, expected: session.key }) ? session : null;
   }
 
   /**
@@ -220,9 +236,9 @@ export class AuthService {
    *
    * @returns false when there is no such session or the key does not match.
    */
-  async logout({ id, key }: FindSessionOptions): Promise<boolean> {
-    const session = this.sessionByCookie(id);
-    if (!session || !isSameToken({ given: key, expected: session.key })) return false;
+  async logout(halves: FindSessionOptions): Promise<boolean> {
+    const session = this.sessionByHalves(halves);
+    if (!session) return false;
 
     this.sessions.delete(session.id);
     this.ends.ended(session.id);
@@ -257,7 +273,7 @@ export class AuthService {
     return false;
   }
 
-  /** A session the store let go (idle, full): its streams close, its login at HA ends too. */
+  /** A session the store let go (7 days over, full): its streams close, its login at HA ends too. */
   private dropped(session: AuthSession): void {
     this.ends.ended(session.id);
     void this.revokeQuietly(session.refreshToken);

@@ -82,4 +82,9 @@ export const PREFERENCES = {
    * instead of nothing. Only "true" or missing; nothing of the session itself.
    */
   wasLoggedIn: { storageKey: "homeace.wasLoggedIn", scope: PREFERENCE_SCOPE.device },
+  /**
+   * HomeAce in its own container: the key half of the login (`services/sessionKey.ts`), worth
+   * nothing without the cookie. Never leaves this browser but as the header to HomeAce itself.
+   */
+  sessionKey: { storageKey: "homeace.sessionKey", scope: PREFERENCE_SCOPE.device },
 } as const satisfies Record<string, Preference>;

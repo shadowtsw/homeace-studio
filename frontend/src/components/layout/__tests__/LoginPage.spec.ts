@@ -73,9 +73,29 @@ describe("LoginPage (HomeAce in its own container)", () => {
 
     await page.get(".login-page__go").trigger("click");
 
-    expect(pageAddress.goTo).toHaveBeenCalledWith("api/auth/login");
+    await vi.waitFor(() => expect(pageAddress.goTo).toHaveBeenCalledWith("api/auth/login"));
     expect(page.find("[data-login-reason]").exists()).toBe(false);
     expect(page.get(".login-page__go").attributes("aria-busy")).toBe("true");
+  });
+
+  it("stays and names the reason when the backend refuses the start; the button is free again", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn<typeof globalThis.fetch>()
+        .mockResolvedValue(new Response("HomeAce Studio only takes changes", { status: 403 })),
+    );
+    const page = mountPage();
+
+    await page.get(".login-page__go").trigger("click");
+
+    await vi.waitFor(() =>
+      expect(page.get("[data-login-reason]").text()).toBe(de.login.reason.refused),
+    );
+    expect(page.get("[data-login-reason]").classes()).toContain("login-page__why--warn");
+    expect(page.get(".login-page__go").attributes("disabled")).toBeUndefined();
+    expect(pageAddress.goTo).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it("in the window of 'Neu anmelden' says the work stays and offers to close it", async () => {

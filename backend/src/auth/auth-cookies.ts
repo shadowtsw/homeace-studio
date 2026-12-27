@@ -50,7 +50,7 @@ export function setSessionCookie({
   response.cookie(SESSION_COOKIE, sessionId, {
     ...baseOptions(config),
     sameSite: "strict",
-    maxAge: AUTH_TIMING.sessionIdleMs,
+    maxAge: AUTH_TIMING.sessionMs,
   });
 }
 

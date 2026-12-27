@@ -15,13 +15,31 @@ describe("SessionStore", () => {
     expect(store.find({ id: first.id, now: NOW })).toBe(first);
   });
 
-  it("lets an idle session go and tells about it", () => {
+  it("lets a session go 7 days after its login, however lately it was used, and tells", () => {
     const onDropped = jest.fn();
     const store = new SessionStore(onDropped);
     const session = store.create({ ...USER, now: NOW });
+    const end = NOW + AUTH_TIMING.sessionMs;
+    session.lastUsedAt = end - 1;
 
-    expect(store.find({ id: session.id, now: NOW + AUTH_TIMING.sessionIdleMs })).toBeNull();
+    expect(store.find({ id: session.id, now: end - 1 })).toBe(session);
+    expect(store.find({ id: session.id, now: end })).toBeNull();
     expect(onDropped).toHaveBeenCalledWith(session);
+  });
+
+  it("knows when the next session ends, and lets only those go whose time is over", () => {
+    const onDropped = jest.fn();
+    const store = new SessionStore(onDropped);
+    expect(store.nextEndInMs(NOW)).toBeNull();
+    const first = store.create({ ...USER, now: NOW });
+    const second = store.create({ ...USER, now: NOW + 1_000 });
+
+    expect(store.nextEndInMs(NOW + 1_000)).toBe(AUTH_TIMING.sessionMs - 1_000);
+    store.dropOver(NOW + AUTH_TIMING.sessionMs);
+
+    expect(onDropped.mock.calls).toEqual([[first]]);
+    expect(store.nextEndInMs(NOW + AUTH_TIMING.sessionMs)).toBe(1_000);
+    expect(store.find({ id: second.id, now: NOW + AUTH_TIMING.sessionMs })).toBe(second);
   });
 
   it("makes room by dropping the session unused longest", () => {

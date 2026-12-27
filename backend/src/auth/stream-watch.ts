@@ -12,7 +12,7 @@ const MIN_WAIT_MS = 1_000;
 /**
  * Ties an open live stream to its session (Session 260 F2). Checked once when it opens, it would
  * otherwise keep sending HA's states after logging out, after the admin right was taken away or
- * after idling out. It closes when the session ends, and when its own check finds the session gone
+ * after its 7 days. It closes when the session ends, and when its own check finds the session gone
  * or HA cannot confirm it. The page opens the stream again and then hears 401 or 503 like any other
  * request.
  *
@@ -56,7 +56,7 @@ export function watchStream({
   }
 
   function check(): void {
-    auth.confirmSession({ id: session.id, key: session.key }).then(
+    auth.findSession({ id: session.id, key: session.key }).then(
       (stillThere) => {
         if (stillThere) waitForRecheck();
         else close();

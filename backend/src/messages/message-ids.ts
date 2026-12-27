@@ -33,6 +33,8 @@ export const MESSAGE_ID = {
   demoUnavailable: "DEMO_UNAVAILABLE",
   /** HomeAce in its own container: no valid login with Home Assistant (401). */
   authRequired: "AUTH_REQUIRED",
+  /** The same, but the login lives: this browser sent no key half, it did not keep it (401). */
+  authKeyMissing: "AUTH_KEY_MISSING",
   /** HomeAce in its own container: HA could not be asked to confirm the login (503). */
   authHaUnreachable: "AUTH_HA_UNREACHABLE",
   /** Outside HA: HA refused HA_TOKEN a short while ago, HomeAce waits before asking again (503). */

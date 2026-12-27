@@ -1,6 +1,7 @@
 import { useEventListener } from "@vueuse/core";
-import type { ComputedRef } from "vue";
+import { onScopeDispose, type ComputedRef } from "vue";
 
+import { provideUnsavedCheck } from "@/services/authTabs";
 import { useAuthStore } from "@/stores/authStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { Entry } from "@/types/entry";
@@ -25,12 +26,14 @@ export function useStudioWindowEvents({ entry, unsavedIds }: UseStudioWindowEven
   // Blueprint work counts too (Session 36, R36-8)
   const { hasUnsavedWork } = useUnsavedWork();
 
+  const hasUnsaved = (): boolean => unsavedIds.value.size > 0 || hasUnsavedWork.value;
+
   // Unsaved edits live only in this tab; the browser asks before they are lost. Logging out in the
-  // container asked already (SettingsAboutTab).
+  // container asked already (SettingsLoginAccount), for every tab: each answers for itself.
   useEventListener(window, "beforeunload", (event: BeforeUnloadEvent) => {
-    if (auth.isLeaving) return;
-    if (unsavedIds.value.size > 0 || hasUnsavedWork.value) event.preventDefault();
+    if (!auth.isLeaving && hasUnsaved()) event.preventDefault();
   });
+  onScopeDispose(provideUnsavedCheck(hasUnsaved));
 
   // F2 renames the open entry: in its list row when it is visible, else in the title. Not while
   // typing, in a field or the code editor (Fund 108), and not when a handler already used it.

@@ -269,6 +269,16 @@ describe("useLiveUpdates in HomeAce's own container", () => {
     expect(live.isLive.value).toBe(true);
   });
 
+  it("keeps the stream closed while another user is logged in", () => {
+    const auth = useAuthStore();
+    auth.mode = "session";
+    auth.sessionState = "otherUser";
+    scope = effectScope();
+    scope.run(() => useLiveUpdates());
+
+    expect(canConnect.value).toBe(false);
+  });
+
   it("reads the current state once after a new login or when HA confirms it again", async () => {
     const auth = useAuthStore();
     auth.mode = "session";
@@ -292,5 +302,10 @@ describe("useLiveUpdates in HomeAce's own container", () => {
     auth.sessionState = "ok";
     await nextTick();
     expect(refresh).toHaveBeenCalledTimes(2);
+
+    // Another tab logged in anew before this one noticed the end
+    auth.renewals += 1;
+    await nextTick();
+    expect(refresh).toHaveBeenCalledTimes(3);
   });
 });

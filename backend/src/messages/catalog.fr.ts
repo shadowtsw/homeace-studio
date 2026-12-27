@@ -23,6 +23,7 @@ export const CATALOG_FR: Catalog = {
     "La démo s'arrête ici : la maison de démo est pleine. Supprimez quelque chose ou redémarrez la démo. La vraie app n'a pas cette limite.",
   DEMO_UNAVAILABLE: "Non disponible dans la démo.",
   AUTH_REQUIRED: "Connectez-vous avec Home Assistant.",
+  AUTH_KEY_MISSING: "Votre navigateur n'a pas conservé la connexion. Veuillez vous reconnecter.",
   AUTH_HA_UNREACHABLE:
     "Home Assistant est injoignable pour confirmer votre connexion. Réessayez dans un instant.",
   HA_TOKEN_REFUSED:

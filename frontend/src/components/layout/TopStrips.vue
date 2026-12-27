@@ -5,7 +5,26 @@
       <span class="mdi mdi-shield-alert-outline" />
       {{ t("app.noLoginUnsafe") }}
     </p>
-    <div v-if="entriesStore.hasLoadError" class="top-strip studio-view__error" role="alert">
+    <!-- Another user logged in while this tab has unsaved work of the first one (owner 27.12.2026) -->
+    <div
+      v-if="auth.sessionState === 'otherUser'"
+      class="top-strip top-strip--warn top-strip--wrap"
+      role="alert"
+      data-other-user
+    >
+      <span class="mdi mdi-account-switch-outline" />
+      <span>{{ t("login.otherUser", { other: auth.otherUserName, own: auth.userName }) }}</span>
+      <button class="btn" type="button" @click="relogin">{{ t("login.again") }}</button>
+      <button class="btn" type="button" @click="auth.goOnAsOtherUser()">
+        {{ t("login.discardAndReload") }}
+      </button>
+    </div>
+    <!-- Refused requests of the user who is out are no trouble with HA: the strip above says it all -->
+    <div
+      v-if="entriesStore.hasLoadError && auth.sessionState !== 'otherUser'"
+      class="top-strip studio-view__error"
+      role="alert"
+    >
       <span class="mdi mdi-lan-disconnect" />
       {{ t("errors.loadFailed") }}
       <button class="btn" type="button" @click="entriesStore.load()">
@@ -18,14 +37,19 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 
+import { useRelogin } from "@/composables/useRelogin";
+import { useAuthStore } from "@/stores/authStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { usePreferencesStore } from "@/stores/preferencesStore";
 
 /**
- * The strips under the top bar, across the whole page: HomeAce runs without a login (warning colour,
- * like "Abgemeldet" in the top bar), and HA could not be read (with "Erneut versuchen").
+ * The strips under the top bar, across the whole page: HomeAce runs without a login, another user is
+ * logged in than the one whose unsaved work this is (both in the warning colour, like "Abgemeldet"
+ * in the top bar), and HA could not be read (with "Erneut versuchen").
  */
 const { t } = useI18n();
+const auth = useAuthStore();
+const relogin = useRelogin();
 const entriesStore = useEntriesStore();
 const preferences = usePreferencesStore();
 </script>
@@ -40,6 +64,10 @@ const preferences = usePreferencesStore();
   background: var(--err-soft);
   color: var(--err);
   font-weight: 600;
+}
+
+.top-strip--wrap {
+  flex-wrap: wrap;
 }
 
 .top-strip--warn {

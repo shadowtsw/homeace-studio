@@ -1,7 +1,7 @@
 import type { SceneValue } from "@/utils/sceneValues";
 
 import { API_BASE_URL, apiFetch, apiPost, apiSend } from "./api";
-import { hasSessionKey, sessionHeaders } from "./session";
+import { currentSessionKey, sessionHeaders } from "./sessionKey";
 
 /** One device of a scene: what the scene sets and what the device does right now. */
 export type SceneDevice = {
@@ -84,7 +84,7 @@ export function restoreSceneOnLeave(entityId: string): void {
   const url = `${API_BASE_URL}${scenePath(entityId)}/restore`;
   const body = JSON.stringify({});
 
-  if (hasSessionKey()) {
+  if (currentSessionKey() !== null) {
     void fetch(url, {
       method: "POST",
       keepalive: true,

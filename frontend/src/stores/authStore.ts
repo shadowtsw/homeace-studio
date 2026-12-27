@@ -1,26 +1,42 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { PREFERENCES } from "@/constants/preferences";
-import { apiPost, ApiError } from "@/services/api";
+import { apiFetch, ApiError } from "@/services/api";
+import { hasUnsavedWorkHere, listenToTabs, tellLoggedIn, tellLoggedOut } from "@/services/authTabs";
 import { watchAuth } from "@/services/authWatch";
 import {
   checkSession,
-  forgetSessionKey,
   LOGOUT_PATH,
-  noticeUse,
   startLogin,
-  type SessionCheck,
+  startSession,
+  type SessionStart,
 } from "@/services/session";
-import type { LoginReason } from "@/utils/auth/loginReason";
 import {
-  addressAfterLogout,
+  currentSessionKey,
+  forgetSessionKey,
+  readStoredKey,
+  removeStoredKey,
+  SESSION_KEY_HEADER,
+  setSessionKey,
+} from "@/services/sessionKey";
+import { takeLoginCode } from "@/utils/auth/loginCode";
+import {
+  LOGGED_OUT_CODE,
+  readLoginReason,
+  REFUSED_CODE,
+  SWITCHED_CODE,
+  type LoginReason,
+} from "@/utils/auth/loginReason";
+import { isOpenedForLogin, openLoginWindow } from "@/utils/auth/loginWindow";
+import {
+  addressWithCode,
   closeThisWindow,
   goTo,
-  openWindow,
+  reloadPage,
   replacePage,
-  takeReasonFromAddress,
+  takeCodeFromAddress,
 } from "@/utils/auth/pageAddress";
+import { rememberLogin, wasLoggedIn } from "@/utils/auth/rememberedLogin";
 
 /**
  * Where the page stands: the app as always (inside HA, demo, local), the login page of the
@@ -28,20 +44,12 @@ import {
  */
 export type AuthMode = "app" | "login" | "session";
 
-/** While working in the container: all fine, the login ended, or HA cannot confirm it right now. */
-export type SessionState = "ok" | "loggedOut" | "waiting";
-
-/** What the window "Neu anmelden" shows until the login start answered. */
-const EMPTY_PAGE = "about:blank";
-/** Name of the window "Neu anmelden" opens; it closes itself after the login. */
-const LOGIN_WINDOW_NAME = "homeace-login";
-/** Set on the opener, so the window it opened knows it is the login window (not any other tab). */
-const LOGIN_WINDOW_MARK = "homeaceLoginWindow";
-/** All tabs of HomeAce hear of a new login or a logout (they share the session cookie). */
-const AUTH_CHANNEL = "homeace.auth";
-const CHANNEL_MESSAGE = { loggedIn: "loggedIn", loggedOut: "loggedOut" } as const;
-
-type MarkedWindow = Window & { [LOGIN_WINDOW_MARK]?: Window | null };
+/**
+ * While working in the container: all fine, the login ended, HA cannot confirm it right now, or
+ * another user is logged in than the one whose unsaved work this tab holds. That tab then asks the
+ * backend nothing in the new user's name.
+ */
+export type SessionState = "ok" | "loggedOut" | "waiting" | "otherUser";
 
 /**
  * The login with Home Assistant when HomeAce runs in its own container (docs/features/docker-login.md).
@@ -50,7 +58,15 @@ type MarkedWindow = Window & { [LOGIN_WINDOW_MARK]?: Window | null };
 export const useAuthStore = defineStore("auth", () => {
   const mode = ref<AuthMode>("app");
   const sessionState = ref<SessionState>("ok");
+  /** Whose page this is; it never goes on as another user (owner 27.12.2026). */
+  const userId = ref("");
   const userName = ref("");
+  /** Who is logged in now, in the state "otherUser". */
+  const otherUserName = ref("");
+  /** This fresh page replaced one of another user: say once who it is now. */
+  const hasSwitchedUser = ref(false);
+  /** Counts the new logins this tab went on with, so the list reads again what it missed. */
+  const renewals = ref(0);
   /** The line above the login button; gone on the next click. */
   const reason = ref<LoginReason | null>(null);
   /** This window was opened by "Neu anmelden" and closes after the login. */
@@ -64,38 +80,60 @@ export const useAuthStore = defineStore("auth", () => {
   /** Requests may go out: everywhere but on the login page. */
   const canUseApi = computed(() => mode.value !== "login");
 
-  let channel: BroadcastChannel | null = null;
+  /** The key of another login this tab is asking about right now. */
+  let askedKey: string | null = null;
 
   /** Before the app shows anything (main.ts): which page, and the reason from HA's way back. */
   async function init(): Promise<void> {
-    const fromUrl = takeReasonFromAddress();
+    const code = takeLoginCode();
+    const codeOnUrl = takeCodeFromAddress();
+    const fromUrl = readLoginReason(codeOnUrl);
     isLoginWindow.value = isOpenedForLogin();
-    const check = await checkSession();
-    apply({ check, fromUrl });
+    // The login in this window did not work: it says why even if another login lives in this
+    // browser, else it would close without a word
+    if (isLoginWindow.value && fromUrl) {
+      showLoginPage(fromUrl);
+      listenToOtherTabs();
+      return;
+    }
+    const start = await startSession(code);
+    apply({ start, fromUrl });
 
     watchAuth({ onLoggedOut, onWaiting, onAnswer });
     listenToOtherTabs();
 
-    if (check.kind !== "loggedIn") return;
-    channel?.postMessage(CHANNEL_MESSAGE.loggedIn);
+    if (start.check.kind !== "loggedIn") return;
+    hasSwitchedUser.value = codeOnUrl === SWITCHED_CODE;
+    // The key is stored by now: the other tabs read it there as soon as they hear this
+    if (start.code === "used") tellLoggedIn(start.unstoredKey);
     if (isLoginWindow.value) closeThisWindow();
   }
 
-  function apply({ check, fromUrl }: { check: SessionCheck; fromUrl: LoginReason | null }): void {
+  function apply({ start, fromUrl }: { start: SessionStart; fromUrl: LoginReason | null }): void {
+    const { check } = start;
     if (check.kind === "app") {
       mode.value = "app";
       return;
     }
     if (check.kind === "loggedOut") {
-      showLoginPage(fromUrl ?? (wasLoggedIn() ? "expired" : null));
+      showLoginPage(fromUrl ?? reasonWithoutSession(start));
       return;
     }
 
     mode.value = "session";
     sessionState.value = "ok";
+    userId.value = check.userId;
     userName.value = check.userName;
     rememberLogin(true);
-    noticeUse();
+  }
+
+  /** Why nobody is logged in, when the address does not say. */
+  function reasonWithoutSession({ check, code }: SessionStart): LoginReason | null {
+    if (code === "wrongAddress") return "refused";
+    if (code === "refused") return "stale";
+    if (check.kind === "loggedOut" && check.isKeyMissing) return "notKept";
+
+    return wasLoggedIn() ? "expired" : null;
   }
 
   function showLoginPage(next: LoginReason | null): void {
@@ -106,8 +144,15 @@ export const useAuthStore = defineStore("auth", () => {
   /** The session guard refused a request: the login is gone. */
   function onLoggedOut(): void {
     // The app started without a session check answer; this answer proves the container
-    if (mode.value === "app") showLoginPage(wasLoggedIn() ? "expired" : null);
-    else if (mode.value === "session") sessionState.value = "loggedOut";
+    if (mode.value === "app") {
+      showLoginPage(wasLoggedIn() ? "expired" : null);
+      listenToOtherTabs();
+      return;
+    }
+    if (mode.value !== "session" || sessionState.value === "otherUser") return;
+    sessionState.value = "loggedOut";
+    // Another tab may have logged in while this one slept and heard nothing
+    void takeNewSession(null);
   }
 
   function onWaiting(): void {
@@ -118,10 +163,20 @@ export const useAuthStore = defineStore("auth", () => {
     if (mode.value === "session" && sessionState.value === "waiting") sessionState.value = "ok";
   }
 
-  /** "Mit Home Assistant anmelden": HA's own page in this tab, then back here. */
-  async function login(): Promise<void> {
+  /**
+   * "Mit Home Assistant anmelden": HA's own page in this tab, then back here.
+   *
+   * @returns false when the backend refused the start; the page then stays and says why.
+   */
+  async function login(): Promise<boolean> {
     reason.value = null;
-    goTo(await startLogin());
+    const start = await startLogin();
+    if (start.kind === "refused") {
+      reason.value = "refused";
+      return false;
+    }
+    goTo(start.url);
+    return true;
   }
 
   /**
@@ -129,29 +184,39 @@ export const useAuthStore = defineStore("auth", () => {
    * tells this one through the channel and closes itself.
    */
   function relogin(): void {
-    // Opened empty during the click (browsers allow a window only then), sent on once the start
-    // answered
-    const opened = openWindow({ url: EMPTY_PAGE, name: LOGIN_WINDOW_NAME });
+    const opened = openLoginWindow();
     isWindowBlocked.value = opened === null;
-    (window as MarkedWindow)[LOGIN_WINDOW_MARK] = opened;
-    if (opened) void startLogin().then((target) => opened.location.assign(target));
+    if (!opened) return;
+    // A refused start: HomeAce's login page in that window says why, with "Fenster schließen"
+    void startLogin().then((start) =>
+      opened.location.assign(start.kind === "go" ? start.url : addressWithCode(REFUSED_CODE)),
+    );
   }
 
-  /** Ends the session here and at HA, then shows the login page on a fresh page. */
+  /** Ends the session here and at HA, then shows the login page on a fresh page, in every tab. */
   async function logout(): Promise<void> {
     try {
-      await apiPost<null>({ path: LOGOUT_PATH });
+      // The key this browser holds now: another tab may have logged in anew a moment ago, and that
+      // login is the one that must end
+      const key = readStoredKey() ?? currentSessionKey();
+      const headers = key ? { [SESSION_KEY_HEADER]: key } : undefined;
+      await apiFetch<null>({ path: LOGOUT_PATH, options: { method: "POST", headers } });
     } catch (error) {
       // Already gone counts as logged out; anything else keeps the page as it is (toast by caller)
       if (!(error instanceof ApiError && error.status === 401)) throw error;
     }
 
     rememberLogin(false);
+    removeStoredKey();
+    tellLoggedOut();
+    showLoggedOut();
+  }
+
+  /** A fresh page forgets everything of this user in memory (a shared computer). */
+  function showLoggedOut(): void {
     forgetSessionKey();
-    channel?.postMessage(CHANNEL_MESSAGE.loggedOut);
-    // A fresh page forgets everything of this user in memory (a shared computer)
     isLeaving.value = true;
-    replacePage(addressAfterLogout());
+    replacePage(addressWithCode(LOGGED_OUT_CODE));
   }
 
   /** The login window closes itself after the login; this button is for when it did not work. */
@@ -160,30 +225,63 @@ export const useAuthStore = defineStore("auth", () => {
   }
 
   function listenToOtherTabs(): void {
-    if (typeof BroadcastChannel === "undefined" || mode.value === "app") return;
-    channel = new BroadcastChannel(AUTH_CHANNEL);
-    channel.onmessage = (event: MessageEvent<unknown>) => {
-      if (mode.value !== "session") return;
-      if (event.data === CHANNEL_MESSAGE.loggedOut) sessionState.value = "loggedOut";
-      else if (event.data === CHANNEL_MESSAGE.loggedIn && sessionState.value === "loggedOut") {
-        void takeNewSession();
-      }
-    };
+    if (mode.value === "app") return;
+    listenToTabs({
+      onLoggedIn: (key) => {
+        if (mode.value === "session") void takeNewSession(key);
+        // The login page starts anew with the kept key; without one it would only come back here
+        else if (readStoredKey()) reloadPage();
+      },
+      // Asked about the unsaved work of every tab already (SettingsLoginAccount)
+      onLoggedOut: () => {
+        if (mode.value === "session" && !isLeaving.value) showLoggedOut();
+      },
+    });
   }
 
-  /** Another window logged in: the cookie is new, so the key half is fetched again. */
-  async function takeNewSession(): Promise<void> {
-    const check = await checkSession();
-    if (check.kind !== "loggedIn") return;
-    sessionState.value = "ok";
-    userName.value = check.userName;
-    isWindowBlocked.value = false;
+  /**
+   * Another tab or the login window logged in: its key is in the storage, or came along when that
+   * took none. The same user goes on without a word, whether this tab had noticed the end of its
+   * login or not. Another user gets a fresh page, or a strip while unsaved work stands here.
+   */
+  async function takeNewSession(handedKey: string | null): Promise<void> {
+    const key = handedKey ?? readStoredKey();
+    if (!key || key === currentSessionKey() || key === askedKey) return;
+
+    askedKey = key;
+    const check = await checkSession(key);
+    // A newer login came in while this one was asked about
+    if (askedKey !== key) return;
+    askedKey = null;
+    if (check.kind !== "loggedIn" || isLeaving.value) return;
+
+    if (check.userId === userId.value) {
+      setSessionKey(key);
+      sessionState.value = "ok";
+      userName.value = check.userName;
+      isWindowBlocked.value = false;
+      renewals.value += 1;
+    } else if (hasUnsavedWorkHere()) {
+      otherUserName.value = check.userName;
+      sessionState.value = "otherUser";
+    } else goOnAsOtherUser();
+  }
+
+  /** A fresh page as the user who is logged in now; what stood here is gone. */
+  function goOnAsOtherUser(): void {
+    forgetSessionKey();
+    isLeaving.value = true;
+    replacePage(addressWithCode(SWITCHED_CODE));
   }
 
   return {
     mode,
     sessionState,
+    userId,
     userName,
+    otherUserName,
+    hasSwitchedUser,
+    renewals,
     reason,
     isLoginWindow,
     isLeaving,
@@ -194,34 +292,7 @@ export const useAuthStore = defineStore("auth", () => {
     login,
     relogin,
     logout,
+    goOnAsOtherUser,
     closeLoginWindow,
   };
 });
-
-function isOpenedForLogin(): boolean {
-  try {
-    const opener = window.opener as MarkedWindow | null;
-    return opener !== null && opener[LOGIN_WINDOW_MARK] === window;
-  } catch {
-    // Another site opened this tab: not ours
-    return false;
-  }
-}
-
-/** Only whether this browser was logged in (for "abgelaufen"); nothing of the session itself. */
-function wasLoggedIn(): boolean {
-  try {
-    return localStorage.getItem(PREFERENCES.wasLoggedIn.storageKey) === "true";
-  } catch {
-    return false;
-  }
-}
-
-function rememberLogin(isIn: boolean): void {
-  try {
-    if (isIn) localStorage.setItem(PREFERENCES.wasLoggedIn.storageKey, "true");
-    else localStorage.removeItem(PREFERENCES.wasLoggedIn.storageKey);
-  } catch {
-    // Storage off (private mode): the login page then shows no line, nothing else changes
-  }
-}

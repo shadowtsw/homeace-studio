@@ -13,6 +13,7 @@ const SESSION: AuthSession = {
   userId: "user-admin",
   userName: "Anna",
   refreshToken: "refresh",
+  createdAt: 0,
   lastUsedAt: 0,
   checkedAt: 0,
 };
@@ -21,11 +22,9 @@ function setUp(findSession: AuthService["findSession"] = () => Promise.resolve(S
   // A plain function, not a method: the tests hand it to expect() on its own
   const watchEnd = jest.fn(() => () => undefined);
   const findSessionMock = jest.fn(findSession);
-  const confirmSession = jest.fn(() => Promise.resolve(SESSION));
   const recheckDueInMs = jest.fn(() => 300_000);
   const auth = {
     findSession: findSessionMock,
-    confirmSession,
     recheckDueInMs,
     watchEnd,
   } as unknown as AuthService;
@@ -54,7 +53,7 @@ function setUp(findSession: AuthService["findSession"] = () => Promise.resolve(S
     return { request, response, next, status, json };
   };
 
-  return { auth, watchEnd, findSession: findSessionMock, confirmSession, send };
+  return { auth, watchEnd, findSession: findSessionMock, send };
 }
 
 const BOTH_HALVES = { cookie: "homeace_session=sessionid", "x-homeace-session": "sessionkey" };
@@ -108,19 +107,6 @@ describe("createSessionGuard", () => {
     expect(response.once).toHaveBeenCalledWith("close", expect.any(Function));
     jest.clearAllTimers();
     jest.useRealTimers();
-  });
-
-  it("does not count a background request as use: quiet reloads, the stream (Session 263 G4)", async () => {
-    const { findSession, confirmSession, send } = setUp();
-
-    const quiet = await send("/api/entries", { ...BOTH_HALVES, "x-homeace-background": "1" });
-    expect(quiet.next).toHaveBeenCalled();
-    expect(confirmSession).toHaveBeenCalledWith({ id: "sessionid", key: "sessionkey" });
-    expect(findSession).not.toHaveBeenCalled();
-    expect(quiet.request.headers["x-remote-user-id"]).toBe("user-admin");
-
-    await send("/api/entries", BOTH_HALVES);
-    expect(findSession).toHaveBeenCalledTimes(1);
   });
 
   it("refuses the API without both halves", async () => {
