@@ -87,6 +87,15 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 - **Not whole, so read again (0.18):** while a list came from a starting HA, the page asks for it again by itself
   (`composables/studio/useListRetry.ts`: after 5 s, then ever later, at most every 60 s). HomeAce and HA started
   together: the page's own connection was gone just when the message about the start went out.
+- **A detail that failed loads again by itself (0.18):** HA hands out its lists seconds before its flows (measured on
+  HA 2026.12.3: list after 6.3 s, the config of an automation after 9.7 s), so a page reloaded in that time showed
+  "konnte nicht geladen werden" for good. `composables/studio/useLoadAgain.ts` tries once more with every fresh list of
+  entries, quietly: the error stays until the answer is there. No timer, so nothing goes in a circle. Only for what
+  passes (`isPassing` in `services/api.ts`: no answer, 502 to 504; for a flow also `FLOW_GONE` while its entry is
+  listed; for versions any error while HA says it is starting). It serves the flow, block names and words of device
+  blocks (`useDisplayFlow`), an entity's properties, versions, areas/floors/labels/tags (`lookupsStore`) and the forms
+  of scenes, helpers, templates, groups and blueprint values (`composables/forms/useSettingsLoad.ts`, their one
+  loader). Dependencies, runs and the lists had their own way before.
 - **What a group counts as in a blueprint (0.17.3):** a group fits a blueprint's filter by the
   device classes of its members (`memberClasses` on the entities, see
   [blueprints.md](blueprints.md), "Groups fit by their members"), and they come only with the entity

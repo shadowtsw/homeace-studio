@@ -1,6 +1,8 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
+import { useLoadAgain } from "@/composables/studio/useLoadAgain";
+import { isPassing } from "@/services/api";
 import {
   closeOpenVersion,
   fetchVersions,
@@ -9,6 +11,9 @@ import {
   type RestoredVersions,
   type VersionsView,
 } from "@/services/versionsService";
+import { LIST_STATE } from "@/utils/live/haList";
+
+import { useEntriesStore } from "./entriesStore";
 
 /**
  * Versions of the open automation, script or scene ("Git light"). Reloaded when the entry changes
@@ -18,31 +23,43 @@ export const useVersionsStore = defineStore("versions", () => {
   const current = ref<VersionsView | null>(null);
   const isLoading = ref(false);
   const hasError = ref(false);
+  /** It failed because HA was away or starting; then it also says "no versions here" for a moment. */
+  const isWorthAgain = ref(false);
   /** The entry HomeAce Studio saved last; the footer says which version the save went into. */
   const lastSavedEntityId = ref<string | null>(null);
   /** The entry the next answer is for; answers for an older one are dropped. */
   let wanted: string | null = null;
 
-  async function load(entityId: string | null): Promise<void> {
+  /** `isQuiet`: another try after a failure; the tab keeps saying so until the answer is here. */
+  async function load(entityId: string | null, { isQuiet = false } = {}): Promise<void> {
     wanted = entityId;
+    isWorthAgain.value = false;
     if (!entityId) {
       current.value = null;
       return;
     }
     if (current.value?.ref.entityId !== entityId) current.value = null;
-    isLoading.value = true;
-    hasError.value = false;
+    if (!isQuiet) {
+      isLoading.value = true;
+      hasError.value = false;
+    }
 
     try {
       const view = await fetchVersions(entityId);
-      if (wanted === entityId) current.value = view;
+      if (wanted !== entityId) return;
+      current.value = view;
+      hasError.value = false;
     } catch (error) {
       console.error("Loading the versions failed", error);
-      if (wanted === entityId) hasError.value = true;
+      if (wanted !== entityId) return;
+      hasError.value = true;
+      isWorthAgain.value = isPassing(error) || useEntriesStore().listState === LIST_STATE.starting;
     } finally {
       if (wanted === entityId) isLoading.value = false;
     }
   }
+
+  useLoadAgain({ isFailed: () => isWorthAgain.value, load: () => load(wanted, { isQuiet: true }) });
 
   /** After a save in HomeAce Studio: reload, and let the footer tell which version it joined. */
   async function noteSaved(entityId: string): Promise<void> {

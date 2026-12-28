@@ -6,7 +6,7 @@
 
     <p v-else-if="hasError" class="scene-editor__state">
       {{ t("scene.error") }}
-      <button class="btn" type="button" @click="load">{{ t("errors.retry") }}</button>
+      <button class="btn" type="button" @click="load()">{{ t("errors.retry") }}</button>
     </p>
 
     <template v-else-if="view && !view.isEditable">

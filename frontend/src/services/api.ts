@@ -78,6 +78,16 @@ export const isDisabledElsewhere = (error: unknown): boolean =>
 export const isChangedInHa = (error: unknown): boolean =>
   error instanceof ApiError && error.messageId === "FLOW_CHANGED_IN_HA";
 
+const HTTP_BAD_GATEWAY = 502;
+
+/**
+ * Nobody answered, or HA was away or still starting (502 to 504): nothing is wrong with what was
+ * asked for, a moment later it may be there.
+ */
+export const isPassing = (error: unknown): boolean =>
+  error instanceof ApiError &&
+  (error.status === NO_RESPONSE_STATUS || error.status >= HTTP_BAD_GATEWAY);
+
 export type ApiFetchOptions = {
   path: string;
   options?: RequestInit;

@@ -59,15 +59,16 @@ export const useEditorStore = defineStore("editor", () => {
    * shown yet (the user saved it, went to another entry and came back meanwhile), it asks again.
    * The flow the user left goes at once: until the next one is here, its unsaved edits belong to
    * nothing on the page, and "Verwerfen" or saving there would act on the wrong entry.
+   *
+   * `isQuiet`: another try after a failure; the tab keeps saying so until the flow is here.
    */
-  async function loadFlow(entityId: string): Promise<void> {
+  async function loadFlow(entityId: string, { isQuiet = false } = {}): Promise<void> {
     wantedId = entityId;
     if (flow.value?.entityId !== entityId) flow.value = null;
-    isFlowLoading.value = true;
-    hasFlowError.value = false;
-    flowError.value = null;
-    isFlowGone.value = false;
-    isFlowDisabledElsewhere.value = false;
+    if (!isQuiet) {
+      isFlowLoading.value = true;
+      noteFlowError(null);
+    }
 
     try {
       // Twice at most: a second save of this flow during the second load is not a real case
@@ -79,6 +80,7 @@ export const useEditorStore = defineStore("editor", () => {
         const shown = answers.newest({ asked, loaded });
         if (shown) {
           flow.value = shown;
+          noteFlowError(null);
           return;
         }
         // A newer answer or the save itself already shows this flow
@@ -87,15 +89,8 @@ export const useEditorStore = defineStore("editor", () => {
     } catch (error) {
       if (wantedId !== entityId) return;
       flow.value = null;
-      if (isDisabledElsewhere(error)) {
-        isFlowDisabledElsewhere.value = true;
-      } else if (isGone(error)) {
-        isFlowGone.value = true;
-      } else {
-        hasFlowError.value = true;
-        flowError.value = error;
-        console.error("Loading the flow failed", error);
-      }
+      noteFlowError(error);
+      if (hasFlowError.value) console.error("Loading the flow failed", error);
     } finally {
       if (wantedId === entityId) isFlowLoading.value = false;
     }
@@ -126,10 +121,15 @@ export const useEditorStore = defineStore("editor", () => {
     wantedId = null;
     flow.value = null;
     isFlowLoading.value = false;
-    hasFlowError.value = false;
-    flowError.value = null;
-    isFlowGone.value = false;
-    isFlowDisabledElsewhere.value = false;
+    noteFlowError(null);
+  }
+
+  /** Why the flow is not there, as the tab says it; null: nothing is wrong. */
+  function noteFlowError(error: unknown): void {
+    isFlowDisabledElsewhere.value = isDisabledElsewhere(error);
+    isFlowGone.value = isGone(error) && !isFlowDisabledElsewhere.value;
+    hasFlowError.value = error !== null && !isFlowGone.value && !isFlowDisabledElsewhere.value;
+    flowError.value = hasFlowError.value ? error : null;
   }
 
   /**

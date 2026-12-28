@@ -9,6 +9,7 @@ import { doubleNameIdsOf } from "@/utils/entities/doubleNames";
 import { withEntryFolders } from "@/utils/entries/entryFolders";
 import { withEntryNames } from "@/utils/entries/entryNames";
 import { hasUnknownEntry } from "@/utils/entries/unknownEntries";
+import { useLoadAgain } from "@/composables/studio/useLoadAgain";
 import { LIST_STATE, listStateOf, withKept, type ListState } from "@/utils/live/haList";
 import type { LiveState } from "@/utils/live/liveStates";
 import { knownEntitiesOf, type KnownEntities } from "@/utils/templates/formulaPatterns";
@@ -108,6 +109,9 @@ export const useLookupsStore = defineStore("lookups", () => {
     return Object.fromEntries(places);
   });
 
+  /** Areas, floors, labels and tags are still missing; they load once and stay. */
+  const hasLoadError = ref(false);
+
   async function load(): Promise<void> {
     try {
       [areas.value, floors.value, labels.value, tags.value] = await Promise.all([
@@ -116,11 +120,14 @@ export const useLookupsStore = defineStore("lookups", () => {
         fetchLabels(),
         fetchTags(),
       ]);
+      hasLoadError.value = false;
     } catch (error) {
       // The detail still shows the names that come with each entry.
       console.error("Loading areas, floors, labels and tags failed", error);
+      hasLoadError.value = true;
     }
   }
+  useLoadAgain({ isFailed: () => hasLoadError.value, load });
 
   /** The load that is running, so overlapping reloads wait for it instead of racing it. */
   let running: Promise<void> | null = null;

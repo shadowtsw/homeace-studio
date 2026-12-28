@@ -1,10 +1,13 @@
+import { flushPromises } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/services/api";
 import { fetchEntityProperties } from "@/services/entitiesService";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
+import { useEntriesStore } from "@/stores/entriesStore";
 import type { EntityProperties } from "@/types/entity";
+import type { Entry } from "@/types/entry";
 
 vi.mock("@/services/entitiesService", () => ({
   fetchEntityProperties: vi.fn<(entityId: string) => Promise<EntityProperties>>(),
@@ -24,6 +27,8 @@ describe("entityDetailStore", () => {
     vi.mocked(fetchEntityProperties).mockReset();
   });
 
+  afterEach(() => void vi.restoreAllMocks());
+
   it("drops a slow answer for an entity that is no longer open", async () => {
     const slow = later<EntityProperties>();
     vi.mocked(fetchEntityProperties)
@@ -37,6 +42,23 @@ describe("entityDetailStore", () => {
     await first;
 
     expect(store.current?.entityId).toBe("light.b");
+  });
+
+  // Finding 130: F5 while Home Assistant starts
+  it("HA was starting: the properties come by themselves with the next list of entries", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.mocked(fetchEntityProperties).mockRejectedValue(new ApiError("HA_UNREACHABLE", 503));
+    const store = useEntityDetailStore();
+    await store.load("light.a");
+    await flushPromises();
+    expect(store.hasError).toBe(true);
+
+    vi.mocked(fetchEntityProperties).mockResolvedValue(props("light.a"));
+    useEntriesStore().entries = [{ entityId: "automation.a" } as Entry];
+    await flushPromises();
+
+    expect(store.current?.entityId).toBe("light.a");
+    expect(store.hasError).toBe(false);
   });
 
   it("logs no error for an entity that is gone meanwhile, but still shows it", async () => {

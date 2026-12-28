@@ -3,6 +3,7 @@ import { useI18n } from "vue-i18n";
 
 import { useSaveRefusal } from "@/composables/forms/useSaveRefusal";
 import { useSavingIds } from "@/composables/forms/useSavingIds";
+import { useSettingsLoad } from "@/composables/forms/useSettingsLoad";
 import { isEditableTemplateKind, type TemplateSettings } from "@/constants/templateHelpers";
 import { fetchTemplate, saveTemplate, type TemplateView } from "@/services/templateHelpersService";
 import { useDraftsStore } from "@/stores/draftsStore";
@@ -28,8 +29,11 @@ export function useTemplateSettings({ entry }: { entry: Ref<Entry> }) {
   /** The helper as HA has it, and the user's edited copy (editable kinds only). */
   const view = ref<TemplateView | null>(null);
   const draft = ref<TemplateSettings | null>(null);
-  const isLoading = ref(false);
-  const hasError = ref(false);
+  const { isLoading, hasError, load } = useSettingsLoad({
+    entityId: () => entry.value.entityId,
+    fetch: fetchTemplate,
+    show,
+  });
   const { isSaving, ...saving } = useSavingIds(() => entry.value.entityId);
   /** The helper the shown settings belong to; null while another one loads. */
   const loadedId = ref<string | null>(null);
@@ -56,26 +60,12 @@ export function useTemplateSettings({ entry }: { entry: Ref<Entry> }) {
       : null,
   );
 
-  async function load(): Promise<void> {
-    const entityId = entry.value.entityId;
-    isLoading.value = true;
-    hasError.value = false;
-
-    try {
-      // Waits for a save of this helper that still runs: HA has the old settings until it ends
-      const loaded = await loadOrder.load({ entityId, fetch: () => fetchTemplate(entityId) });
-      // Another entry may have been opened meanwhile.
-      if (entityId !== entry.value.entityId) return;
-      view.value = loaded;
-      // Edits made before switching to another tab or entry come back.
-      const kept = drafts.templates[entityId]?.value;
-      draft.value = loaded.settings ? plainCopy(toRaw(kept) ?? loaded.settings) : null;
-      loadedId.value = entityId;
-    } catch {
-      if (entityId === entry.value.entityId) hasError.value = true;
-    } finally {
-      if (entityId === entry.value.entityId) isLoading.value = false;
-    }
+  function show(loaded: TemplateView, entityId: string): void {
+    view.value = loaded;
+    // Edits made before switching to another tab or entry come back.
+    const kept = drafts.templates[entityId]?.value;
+    draft.value = loaded.settings ? plainCopy(toRaw(kept) ?? loaded.settings) : null;
+    loadedId.value = entityId;
   }
 
   async function save(): Promise<void> {
