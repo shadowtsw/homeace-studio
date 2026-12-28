@@ -48,8 +48,9 @@ entry changed after it was **asked for**; an answer that was on its way during a
 | A blueprint saved, deleted or replaced by HomeAce | everything |
 | A version brought back | everything of that entry; its flow is forgotten, it would show what was just replaced |
 
-"Old" decides **only about the hint**. The lock does not look at it: a change nobody told us about (a file changed by
-hand) would otherwise be saved over.
+"Old" decides **only about the hint**. The lock does not look at it: a change nobody told us about (a lost message) would
+otherwise be saved over. A file changed by hand is no such change: HA hands out what it has loaded, so the file counts
+from "Neu laden" on, here as everywhere in HomeAce.
 
 A remembered answer that counted as fresh and turns out different writes a warning to the console ("Remembered as up to
 date, but Home Assistant has it otherwise"). It is a counter for us: a way of HA to change something is missing in the
