@@ -486,7 +486,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       undo.saved();
       // Read first: when the draft goes, the page starts the next one from this version
       await blueprints.read(target, { force: true });
-      await blueprints.load();
+      await blueprints.load({ isChanged: true });
       const read = blueprints.readOf(target);
       // The save's own answer: reading may fail, or find what someone else wrote since
       if (read?.status === "ok") fileHash ??= read.view.fileHash ?? null;
@@ -520,7 +520,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
         allowDifferent,
       });
       current.isAdopted = true;
-      await blueprints.load();
+      await blueprints.load({ isChanged: true });
       return result;
     } finally {
       isSaving.value = false;

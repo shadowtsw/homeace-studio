@@ -7,6 +7,7 @@ import {
   useFailedRenames,
 } from "@/composables/actions/useFailedRenames";
 import { isRenamingId, noteFollowed } from "@/composables/actions/useRenameId";
+import { useDetailCacheStore } from "@/stores/detailCacheStore";
 import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -59,6 +60,7 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
   const entryDrafts = useEntryDrafts();
   const entityDetail = useEntityDetailStore();
   const detailTabs = useDetailTabsStore();
+  const detailCache = useDetailCacheStore();
   const failedRenames = useFailedRenames();
   const heldRows = useHeldRows();
   const displacedTabs = useDisplacedTabs({ howOpen });
@@ -69,6 +71,7 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
     const isOpen = studio.selectedEntityId === entityId;
     if (isOpen && opens) studio.selectEntry(opens);
     entryDrafts.drop(entityId);
+    detailCache.follow({ renamed: [], gone: [{ entityId }] });
     detailTabs.dropGone([entityId]);
     if (isOpen && !opens) closeDetail();
   }
@@ -147,6 +150,8 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
       entityDetail.close(entityId);
     }
     if (gone.length > 0) detailTabs.dropGone(gone.map(({ entityId }) => entityId));
+    // Before anything opens under the new IDs: what is remembered carries the old ones
+    detailCache.follow({ renamed, gone });
     displacedTabs.note(renamed);
     entryDrafts.move(renamed);
     entityDetail.follow(renamed);
@@ -220,6 +225,7 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
     const { renamed, gone } = changes;
     // Of all rows, not only the open ones
     heldRows.follow("entity", changes);
+    detailCache.forget([...gone, ...renamed.map(({ from: entityId }) => ({ entityId }))]);
     const registryIds = new Map(previous.map((item) => [item.entityId, item.registryId]));
     look({
       renamed: renamed

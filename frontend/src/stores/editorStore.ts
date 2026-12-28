@@ -1,13 +1,13 @@
 import { defineStore } from "pinia";
-import { ref, shallowRef } from "vue";
+import { ref } from "vue";
 
 import { useSavingIds } from "@/composables/forms/useSavingIds";
 import { useDeviceWords } from "@/composables/flow/useDeviceWords";
-import { useFlowAnswers } from "@/composables/flow/useFlowAnswers";
 import { useFlowDrafts } from "@/composables/flow/useFlowDrafts";
-import { isChangedInHa, isDisabledElsewhere, isGone, isOtherEntry } from "@/services/api";
+import { useOpenFlow } from "@/composables/flow/useOpenFlow";
+import { isChangedInHa, isOtherEntry } from "@/services/api";
 import { fetchCatalog, fetchFlow, saveFlow } from "@/services/editorService";
-import type { EditorCatalog, Flow } from "@/types/editor";
+import type { EditorCatalog } from "@/types/editor";
 import type { EntityIdMove } from "@/utils/drafts";
 import { holdId } from "@/utils/heldIds";
 
@@ -26,27 +26,10 @@ export const useEditorStore = defineStore("editor", () => {
   /** Catalogs on their way, per language: every fresh list asks for the one it does not see yet. */
   const catalogLoads = new Map<string, Promise<void>>();
   const { deviceWords, loadDeviceWords } = useDeviceWords();
-  const flow = ref<Flow | null>(null);
-  const isFlowLoading = ref(false);
-  const hasFlowError = ref(false);
-  /** Why the flow did not load, for a reason the tab names (HA's answer too large); else null. */
-  const flowError = shallowRef<unknown>(null);
-  /** The flow to open is gone from HA; no error, the flow tab says so kindly. */
-  const isFlowGone = ref(false);
-  /** Disabled in HA and in no file HomeAce can read (a package): not gone, the tab says what is. */
-  const isFlowDisabledElsewhere = ref(false);
+  const open = useOpenFlow();
+  const { flow, answers, refreshFlow } = open;
   const saving = useSavingIds(() => flow.value?.entityId);
-  /** The flow the user opened last (null after `clearFlow`); a load for another one shows nothing. */
-  let wantedId: string | null = null;
-  /** The number of the last quiet reload that failed; 0 once a later one was answered. */
-  let failedRefresh = 0;
-
-  const drafts = useFlowDrafts({ flow });
-  const answers = useFlowAnswers({
-    onSaveForgotten: (entityId) => {
-      if (flow.value?.entityId === entityId) void refreshFlow();
-    },
-  });
+  const drafts = useFlowDrafts({ flow, isFromBefore: open.isFromBefore });
 
   /** Loads the catalog of a language once; without it, blocks show their technical keys. */
   async function loadCatalog(language: string): Promise<void> {
@@ -69,103 +52,17 @@ export const useEditorStore = defineStore("editor", () => {
   }
 
   /**
-   * Opens a flow. Only the flow opened last counts: an answer for one the user has left changes
-   * nothing. An answer asked before a save of this flow is old; if nothing newer of this flow is
-   * shown yet (the user saved it, went to another entry and came back meanwhile), it asks again.
-   * The flow the user left goes at once: until the next one is here, its unsaved edits belong to
-   * nothing on the page, and "Verwerfen" or saving there would act on the wrong entry.
-   *
-   * `isQuiet`: another try after a failure; the tab keeps saying so until the flow is here.
-   */
-  async function loadFlow(entityId: string, { isQuiet = false } = {}): Promise<void> {
-    wantedId = entityId;
-    if (flow.value?.entityId !== entityId) flow.value = null;
-    if (!isQuiet) {
-      isFlowLoading.value = true;
-      noteFlowError(null);
-    }
-
-    try {
-      // Twice at most: a second save of this flow during the second load is not a real case
-      for (let tries = 0; tries < 2; tries++) {
-        const asked = answers.ask();
-        const loaded = await fetchFlow(entityId);
-        // Another entry was opened while this one was loading; its own load shows it
-        if (wantedId !== entityId) return;
-        const shown = answers.newest({ asked, loaded });
-        if (shown) {
-          flow.value = shown;
-          noteFlowError(null);
-          return;
-        }
-        // A newer answer or the save itself already shows this flow
-        if (flow.value?.entityId === entityId) return;
-      }
-    } catch (error) {
-      if (wantedId !== entityId) return;
-      flow.value = null;
-      noteFlowError(error);
-      if (hasFlowError.value) console.error("Loading the flow failed", error);
-    } finally {
-      if (wantedId === entityId) isFlowLoading.value = false;
-    }
-  }
-
-  /**
-   * Reloads the open flow quietly, e.g. after a live change in HA. Unsaved edits stay; if HA's
-   * version changed, `hasRemoteChange` tells the user. A flow that is gone says nothing here: the
-   * list shows that it went, and HA may only be reloading its automations. An answer older than
-   * the last save or HA's old config right after it changes nothing (see `newest`).
-   */
-  async function refreshFlow(): Promise<void> {
-    const entityId = flow.value?.entityId;
-
-    if (!entityId) return;
-
-    const asked = answers.ask();
-    try {
-      const loaded = await fetchFlow(entityId);
-      const shown = flow.value?.entityId === entityId ? answers.newest({ asked, loaded }) : null;
-      if (shown) flow.value = shown;
-      if (asked > failedRefresh) failedRefresh = 0;
-    } catch (error) {
-      failedRefresh = asked;
-      if (!isGone(error)) console.error("Refreshing the flow failed", error);
-    }
-  }
-
-  /** Asks again after a failed quiet reload. */
-  function refreshFlowIfOwed(): void {
-    if (failedRefresh > 0) void refreshFlow();
-  }
-
-  function clearFlow(): void {
-    wantedId = null;
-    flow.value = null;
-    isFlowLoading.value = false;
-    noteFlowError(null);
-  }
-
-  /** Why the flow is not there, as the tab says it; null: nothing is wrong. */
-  function noteFlowError(error: unknown): void {
-    isFlowDisabledElsewhere.value = isDisabledElsewhere(error);
-    isFlowGone.value = isGone(error) && !isFlowDisabledElsewhere.value;
-    hasFlowError.value = error !== null && !isFlowGone.value && !isFlowDisabledElsewhere.value;
-    flowError.value = hasFlowError.value ? error : null;
-  }
-
-  /**
    * An automation or script was renamed; HomeAce wrote the name as its alias where HA lets it
    * (Fund 104). Its edits go on from it, and the open flow reads HA again, quietly.
    */
   function renamed({ entityId, name }: { entityId: string; name: string }): void {
-    const open = flow.value?.entityId === entityId ? flow.value : null;
+    const shown = flow.value?.entityId === entityId ? flow.value : null;
     // A flow outside automations.yaml / scripts.yaml keeps its alias; it has no edits either
-    if (open && !open.isEditable && !open.blueprint) return;
+    if (shown && !shown.isEditable && !shown.blueprint) return;
 
     drafts.renamed({ entityId, name });
-    if (open) {
-      flow.value = { ...open, config: { ...open.config, alias: name } };
+    if (shown) {
+      flow.value = { ...shown, config: { ...shown.config, alias: name } };
       void refreshFlow();
     }
   }
@@ -227,7 +124,7 @@ export const useEditorStore = defineStore("editor", () => {
       if (savedId) answers.noteSave({ entityId: savedId, before, saved: saved.config });
       // The user may have opened another entry meanwhile; only this entry's draft is done.
       sending.saved(saved.config);
-      if (savedId && flow.value?.entityId === savedId) flow.value = { ...saved, entityId: savedId };
+      if (savedId) open.showSaved({ ...saved, entityId: savedId });
       // The versions tab and the footer say which version the save went into.
       if (savedId) void useVersionsStore().noteSaved(savedId);
       return true;
@@ -235,6 +132,7 @@ export const useEditorStore = defineStore("editor", () => {
       sending.failed();
       // Left meanwhile: no save line of this flow is there to say it
       const isOther = isOtherEntry(error);
+      if (isChangedInHa(error) || isOther) open.forgetFlow(entityId);
       if ((!isChangedInHa(error) && !isOther) || flow.value?.entityId !== entityId) throw error;
       // It may be another flow that has the entity ID by now: HA's list brings the edits to theirs
       await useEntriesStore().refresh();
@@ -257,20 +155,20 @@ export const useEditorStore = defineStore("editor", () => {
     loadDeviceWords,
     flow,
     editedFlow: drafts.editedFlow,
-    isFlowLoading,
-    hasFlowError,
-    flowError,
-    isFlowGone,
-    isFlowDisabledElsewhere,
+    isFlowLoading: open.isFlowLoading,
+    hasFlowError: open.hasFlowError,
+    flowError: open.flowError,
+    isFlowGone: open.isFlowGone,
+    isFlowDisabledElsewhere: open.isFlowDisabledElsewhere,
     isDirty: drafts.isDirty,
     isSaving: saving.isSaving,
     hasRemoteChange: drafts.hasRemoteChange,
     unsavedIds: drafts.unsavedIds,
     loadCatalog,
-    loadFlow,
+    loadFlow: open.loadFlow,
     refreshFlow,
-    refreshFlowIfOwed,
-    clearFlow,
+    refreshFlowIfOwed: open.refreshFlowIfOwed,
+    clearFlow: open.clearFlow,
     applyChange: drafts.applyChange,
     discard,
     renamed,

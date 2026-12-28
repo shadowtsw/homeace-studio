@@ -1519,6 +1519,15 @@ const fr: MessageSchema = {
     autoSaved: "Enregistré automatiquement · {time}",
     undoAll: "Tout annuler",
     undoAllTitle: "Revenir à l'état de la scène à son ouverture, aussi dans Home Assistant",
+    /** An entry opened before stands there as it was then, until HA has answered. */
+    earlier: {
+      checking: "État de tout à l’heure. Comparaison avec Home Assistant …",
+      away: "Home Assistant est injoignable pour le moment. Vous voyez l’état de tout à l’heure.",
+      blocked:
+        "Comparaison avec Home Assistant en cours. Vous pourrez enregistrer dans un instant.",
+      blockedAway:
+        "Home Assistant est injoignable pour le moment. Vous pourrez enregistrer dès que l’état aura été comparé.",
+    },
   },
   required: {
     open: "Encore à remplir : {names}",

@@ -187,6 +187,9 @@ every tab while the navigation stands on "Durchsicht"; outside of that node the 
   one, on the tab inside the detail the link was on.
 - While the tabs rest, only links make steps; card and blueprint go by the navigation (`useDetailBack`).
 
+What HA answered about the entries of the tabs is remembered too, so a tab stands there at once and is compared with HA
+quietly: [detail-cache.md](detail-cache.md).
+
 **Not remembered, on purpose:** open windows and menus, the caret, "Alles rückgängig" of a scene that saves
 by itself, a running scene preview (switching tabs is leaving the scene, so it is restored), and text typed
 in the cards under "Eigenschaften" that is not saved. Unsaved edits of flows, helpers, scenes and groups are

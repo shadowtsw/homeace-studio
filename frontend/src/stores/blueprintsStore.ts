@@ -10,6 +10,7 @@ import {
 } from "@/services/blueprintsService";
 import { blueprintKey, foldCopies, isUnusable } from "@/utils/blueprints/blueprintList";
 
+import { useDetailCacheStore } from "./detailCacheStore";
 import { createFreshLoad } from "./freshLoad";
 
 /** Where "Aus Blueprint: …" was clicked, for "← <name>" on the blueprint (scene A1). */
@@ -56,7 +57,7 @@ export const useBlueprintsStore = defineStore("blueprints", () => {
     return map;
   });
 
-  const { load, loadIfOwed, isLoading } = createFreshLoad({
+  const reading = createFreshLoad({
     read: async () => {
       allRows.value = await fetchBlueprints();
       loadError.value = null;
@@ -64,6 +65,16 @@ export const useBlueprintsStore = defineStore("blueprints", () => {
     },
     onError: (error) => (loadError.value = error),
   });
+  const { loadIfOwed, isLoading } = reading;
+
+  /**
+   * `isChanged`: HomeAce changed the file of a blueprint, or moved entries onto another one. HA
+   * tells nothing about files, so whatever the details remember of entries may be old.
+   */
+  function load({ isChanged = false } = {}): Promise<void> {
+    if (isChanged) useDetailCacheStore().markStale();
+    return reading.load();
+  }
 
   /** Opens a blueprint the normal way (the list): a way back from an entry ends. */
   function pick(target: BlueprintRef): void {

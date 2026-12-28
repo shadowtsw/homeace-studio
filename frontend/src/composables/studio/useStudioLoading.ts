@@ -17,6 +17,8 @@ import { useFoldersStore } from "@/stores/foldersStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useTracesStore } from "@/stores/tracesStore";
 
+import { useDetailCacheCare } from "./useDetailCacheCare";
+import { useDetailReturn } from "./useDetailReturn";
 import { useListRetry } from "./useListRetry";
 
 /** How often what HA does not tell is read again while the page is on screen. */
@@ -42,6 +44,8 @@ export function useStudioLoading(): void {
   const entityExtras = useEntityExtrasStore();
   const blueprints = useBlueprintsStore();
   useListRetry();
+  useDetailCacheCare();
+  useDetailReturn();
 
   /** All but the blueprints: they are made from files, too, which costs HA a question for each. */
   function loadMade(): void {

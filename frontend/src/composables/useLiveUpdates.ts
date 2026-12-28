@@ -1,11 +1,11 @@
 import { useDocumentVisibility, useEventSource } from "@vueuse/core";
 import { computed, onScopeDispose, readonly, ref, watch, type ComputedRef, type Ref } from "vue";
 
-import { isRecord } from "@/core/blueprints/import/tree";
 import { watchOtherEntry } from "@/services/otherEntryWatch";
 import { useAiStore } from "@/stores/aiStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
+import { useDetailCacheStore } from "@/stores/detailCacheStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -14,8 +14,9 @@ import { useFoldersStore } from "@/stores/foldersStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useTracesStore } from "@/stores/tracesStore";
-import { readChangedIds, readSwitchedIds } from "@/utils/live/changedIds";
-import { readLiveStates, type LiveStates } from "@/utils/live/liveStates";
+import { LIST_STATE } from "@/utils/live/haList";
+import { LIVE_MESSAGE, readLiveMessage, staleAfter } from "@/utils/live/liveMessage";
+import type { LiveStates } from "@/utils/live/liveStates";
 
 import { useLiveStream } from "./useLiveStream";
 
@@ -27,49 +28,6 @@ const VISIBLE = "visible";
  * this often (energy sensors of a big home can stay above the limit for good).
  */
 export const STATES_RELOAD_MS = 30_000;
-
-/** The types of the default message (backend `live.controller.ts`). */
-export const LIVE_MESSAGE = {
-  changed: "changed",
-  skipped: "skipped",
-  /** A run of one automation or script started or ended (`entityId`). */
-  run: "run",
-  /** Values of entities changed (`states`, `isTrimmed`), at most every 2 s. */
-  states: "states",
-  /** The members of a group or their device classes may have changed. */
-  groups: "groups",
-} as const;
-
-type LiveMessage = {
-  type: string;
-  entityId: string | null;
-  values: LiveStates | null;
-  /** What a change touched; null: anything may have changed. */
-  ids: string[] | null;
-  /** The same when all of it was only switched, set or ran; null: a real change. */
-  switched: string[] | null;
-};
-
-/**
- * A message (`{"type":"changed","ids":["light.a"],"seq":3}`, `{"type":"run","entityId":"automation.x","seq":4}`);
- * unreadable counts as a change.
- */
-function readMessage(message: string | null): LiveMessage {
-  try {
-    const value: unknown = JSON.parse(message ?? "");
-    const parsed = isRecord(value) ? value : null;
-    const type = typeof parsed?.type === "string" ? parsed.type : LIVE_MESSAGE.changed;
-    return {
-      type,
-      entityId: typeof parsed?.entityId === "string" ? parsed.entityId : null,
-      values: type === LIVE_MESSAGE.states && parsed ? readLiveStates(parsed) : null,
-      ids: parsed ? readChangedIds(parsed) : null,
-      switched: parsed ? readSwitchedIds(parsed) : null,
-    };
-  } catch {
-    return { type: LIVE_MESSAGE.changed, entityId: null, values: null, ids: null, switched: null };
-  }
-}
 
 /**
  * Keeps the studio in step with HA: the backend sends a message after relevant changes
@@ -92,6 +50,7 @@ export function useLiveUpdates(): {
   const entityDetail = useEntityDetailStore();
   const traces = useTracesStore();
   const eventValues = useEventValuesStore();
+  const detailCache = useDetailCacheStore();
   const auth = useAuthStore();
   // In HomeAce's own container the stream must carry the session key, which EventSource cannot
   const { data, status } = auth.isContainer
@@ -140,7 +99,10 @@ export function useLiveUpdates(): {
   }
 
   function take(message: string | null): void {
-    const { type, entityId, values, switched } = readMessage(message);
+    const read = readLiveMessage(message);
+    const { type, entityId, values, switched } = read;
+    // First: what is asked for below is newer than the change
+    for (const scope of staleAfter(read)) detailCache.markStale(scope);
     if (type === LIVE_MESSAGE.states) {
       if (values) applyStates(values);
       return;
@@ -189,6 +151,7 @@ export function useLiveUpdates(): {
 
   /** Events may have been missed meanwhile; one quiet reload shows the current state. */
   function catchUp(): void {
+    detailCache.markStale();
     void entriesStore.refresh();
     void editorStore.refreshFlow();
     void foldersStore.load();
@@ -201,6 +164,7 @@ export function useLiveUpdates(): {
   watchOtherEntry(() => {
     if (isReadingLists) return;
     isReadingLists = true;
+    detailCache.markStale();
     void Promise.all([entriesStore.refresh(), lookups.loadEntities(true)]).finally(
       () => (isReadingLists = false),
     );
@@ -221,6 +185,14 @@ export function useLiveUpdates(): {
   // The connection was cut off and is back: what HA sent meanwhile was never heard, and the page may
   // stay visible all the time. Counts as "anything may have changed"
   const isLive = computed(() => status.value === "OPEN");
+  // Nor is anything the details remember up to date while nobody hears HA, or HA has no whole list
+  const isHeard = computed(
+    () =>
+      isLive.value &&
+      entriesStore.listState !== LIST_STATE.starting &&
+      entriesStore.listState !== LIST_STATE.outdated,
+  );
+  watch(isHeard, (heard) => detailCache.setHeard(heard), { immediate: true, flush: "sync" });
   let wasLive = isLive.value;
   watch(isLive, (isOpen) => {
     if (isOpen && wasLive) take(null);

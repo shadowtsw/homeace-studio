@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { computed, ref, shallowRef } from "vue";
 
 import { useLoadAgain } from "@/composables/studio/useLoadAgain";
+import { DETAIL_KIND } from "@/constants/detailCache";
 import { ApiError, isPassing } from "@/services/api";
 import { fetchEntityProperties } from "@/services/entitiesService";
 import type { EntityProperties } from "@/types/entity";
@@ -9,6 +10,7 @@ import type { EntityIdMove } from "@/utils/drafts";
 import { isSameThing } from "@/utils/entries/listChanges";
 
 import { createFreshLoadOf } from "./freshLoadOf";
+import { createRemembered } from "./remembered";
 
 const isGone = (error: unknown): boolean =>
   error instanceof ApiError && error.messageId === "ENTITY_NOT_FOUND";
@@ -27,11 +29,16 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
   const isTaken = ref(false);
   /** Counts the saves: an answer asked for before the last one is older than what it answered. */
   let saves = 0;
+  const remembered = createRemembered<EntityProperties>({
+    kind: DETAIL_KIND.properties,
+    load: (entityId) => load(entityId, { isQuiet: true }),
+  });
 
   const reading = createFreshLoadOf({
     read: async (entityId) => {
       const shown = current.value;
       const savesBefore = saves;
+      const request = remembered.ask(entityId);
       const properties = await fetchEntityProperties(entityId);
       return () => {
         loadError.value = null;
@@ -40,11 +47,15 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
         // Handed on in HA: the details stay with theirs, and so does what is typed in them
         isTaken.value = shown !== null && !isSameThing(properties, shown);
         goneId.value = isTaken.value ? entityId : null;
-        if (!isTaken.value) current.value = properties;
+        if (isTaken.value) return remembered.forget({ entityId });
+        const ref = { entityId, registryId: properties.registryId ?? request.ref.registryId };
+        current.value = remembered.keep({ ...request, ref }, properties);
       };
     },
     onError: (error) => {
-      loadError.value = error;
+      const after = remembered.fail(reading.wanted(), error);
+      if (after === "dropped") current.value = null;
+      loadError.value = after === "kept" ? null : error;
       // Gone meanwhile (renamed or removed; the lists catch up a moment later): no error worth logging
       if (isGone(error)) goneId.value = reading.wanted();
       else console.error("Loading the entity's properties failed", error);
@@ -54,7 +65,7 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
 
   /** `isQuiet`: another try after a failure; the details keep saying so until the answer is here. */
   function load(entityId: string | null, { isQuiet = false } = {}): Promise<void> {
-    if (current.value?.entityId !== entityId) current.value = null;
+    if (current.value?.entityId !== entityId) current.value = remembered.open(entityId);
     if (!isQuiet) loadError.value = null;
     if (entityId) forgetGone();
     return reading.load(entityId);
@@ -81,6 +92,21 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
     if (properties.entityId !== reading.wanted()) return;
     saves += 1;
     current.value = properties;
+    remembered.put(properties.entityId, properties);
+  }
+
+  /**
+   * The star or the note, HomeAce's own data: nothing of HA is new by that. While HA has not
+   * answered about a state from before, that one still counts as from before.
+   */
+  function applyOwn({
+    entityId,
+    ...own
+  }: { entityId: string } & Partial<Pick<EntityProperties, "isFavorite" | "note">>): void {
+    if (current.value?.entityId !== entityId) return;
+    if (!remembered.isWaiting()) return apply({ ...current.value, ...own });
+    saves += 1;
+    current.value = { ...current.value, ...own };
   }
 
   /** With HA's own ID of the open entity: so a save says whom it means (services/registryIds.ts). */
@@ -110,7 +136,7 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
   function close(entityId: string): void {
     if (reading.wanted() !== entityId) return;
     reading.follow(null);
-    current.value = null;
+    current.value = remembered.open(null);
     loadError.value = null;
     goneId.value = null;
   }
@@ -124,6 +150,7 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
     load,
     refresh,
     apply,
+    applyOwn,
     idsOf,
     follow,
     close,

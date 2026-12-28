@@ -119,15 +119,11 @@
         </div>
       </div>
 
-      <!-- The save footer: the flow's here, helper settings and scenes teleport theirs in. -->
-      <div id="entry-detail-footer" class="entry-detail__footer">
-        <FlowSaveFooter
-          v-if="hasFlow && editorStore.isDirty"
-          :entity-id="entry.entityId"
-          @save="emit('saveFlow')"
-        />
-        <VersionSaveNote v-if="!editorStore.isDirty" :entity-id="entry.entityId" />
-      </div>
+      <EntryDetailFooter
+        :entity-id="entry.entityId"
+        :has-flow="hasFlow"
+        @save-flow="emit('saveFlow')"
+      />
     </template>
   </section>
 </template>
@@ -140,7 +136,6 @@ import CheckupBanner from "@/components/checkup/CheckupBanner.vue";
 import DependencyView from "@/components/dependencies/DependencyView.vue";
 import RunHistoryView from "@/components/history/RunHistoryView.vue";
 import SceneEditorView from "@/components/scenes/SceneEditorView.vue";
-import VersionSaveNote from "@/components/versions/VersionSaveNote.vue";
 import VersionsView from "@/components/versions/VersionsView.vue";
 import { useDetailTabs } from "@/composables/useDetailTabs";
 import type { CheckupFinding } from "@/services/checkupService";
@@ -149,8 +144,8 @@ import type { DisplayFlow, EditorCatalog } from "@/types/editor";
 import type { Area, Entry, EntryChanges, Label } from "@/types/entry";
 
 import EntryDetailEmpty from "./EntryDetailEmpty.vue";
+import EntryDetailFooter from "./EntryDetailFooter.vue";
 import EntryDetailHeader from "./EntryDetailHeader.vue";
-import FlowSaveFooter from "./FlowSaveFooter.vue";
 import EntryDetailTabs from "./EntryDetailTabs.vue";
 import EntryFlowTab from "./EntryFlowTab.vue";
 import EntryHaLink from "./EntryHaLink.vue";
@@ -232,8 +227,7 @@ const hasProblemFinding = computed(() =>
   overflow: hidden;
 }
 
-.entry-detail__top,
-.entry-detail__footer {
+.entry-detail__top {
   flex: none;
 }
 

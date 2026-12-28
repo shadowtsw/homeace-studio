@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref, shallowRef, watch } from "vue";
 
+import { DETAIL_KIND } from "@/constants/detailCache";
 import { isGone } from "@/services/api";
 import { fetchRunHistory, keepRuns, type Run, type RunHistory } from "@/services/tracesService";
 import type { Flow } from "@/types/editor";
@@ -9,6 +10,9 @@ import { isSameBlocks, runFitOf, type RunFit } from "@/utils/runs/runFit";
 
 import { useDraftsStore } from "./draftsStore";
 import { useEditorStore } from "./editorStore";
+import { useDetailCacheStore } from "./detailCacheStore";
+import { createFreshLoadOf } from "./freshLoadOf";
+import { createRemembered } from "./remembered";
 
 /**
  * Runs of the open automation or script; reloaded when the entry or HA changes. Whether a run may
@@ -18,7 +22,6 @@ export const useTracesStore = defineStore("traces", () => {
   const editorStore = useEditorStore();
   const drafts = useDraftsStore();
   const current = ref<RunHistory | null>(null);
-  const isLoading = ref(false);
   const hasError = ref(false);
   /** The run the flow shows on its blocks ("Im Ablauf zeigen"); null shows the plain flow. */
   const shownRunId = ref<string | null>(null);
@@ -26,63 +29,51 @@ export const useTracesStore = defineStore("traces", () => {
   const showings = ref(0);
   /** The shown run was not picked now: its tab came back with it, and no block opens for it again. */
   const isShownAgain = ref(false);
-  /** The entry the next answer is for; answers for an older one are dropped. */
-  let wanted: string | null = null;
-  /** Counts the requests: an older answer never replaces a newer one (a run's start and end). */
-  let latestRequest = 0;
-
-  async function load(entityId: string | null): Promise<void> {
-    const isOtherEntry = wanted !== entityId;
-    wanted = entityId;
-    latestRequest += 1;
-    const request = latestRequest;
-    const isLatest = (): boolean => wanted === entityId && request === latestRequest;
-
-    if (!entityId) {
-      current.value = null;
-      return;
-    }
-
-    if (current.value?.entityId !== entityId) current.value = null;
-    // Not while the first answer for this entry is on its way: a run may wait for it (`showAgain`)
-    if (isOtherEntry) shownRunId.value = null;
-    isLoading.value = true;
-    hasError.value = false;
-
-    try {
-      const result = await fetchRunHistory(entityId);
-      if (isLatest()) current.value = result;
-    } catch (error) {
+  const remembered = createRemembered<RunHistory>({
+    kind: DETAIL_KIND.runs,
+    load: () => reading.refresh(),
+  });
+  const reading = createFreshLoadOf({
+    read: async (entityId) => {
+      const request = remembered.ask(entityId);
+      const history = await fetchRunHistory(entityId);
+      return () => {
+        current.value = remembered.keep(request, history);
+        hasError.value = false;
+      };
+    },
+    onError: (error) => {
       if (!isGone(error)) console.error("Loading the run history failed", error);
-      if (isLatest()) hasError.value = true;
-    } finally {
-      if (isLatest()) isLoading.value = false;
-    }
+      const after = remembered.fail(reading.wanted(), error);
+      if (after === "dropped") current.value = null;
+      hasError.value = after !== "kept";
+    },
+  });
+  const { isLoading, loadIfOwed } = reading;
+
+  function load(entityId: string | null): Promise<void> {
+    if (current.value?.entityId !== entityId) current.value = remembered.open(entityId);
+    // Not while the first answer for this entry is on its way: a run may wait for it (`showAgain`)
+    if (entityId && reading.wanted() !== entityId) shownRunId.value = null;
+    hasError.value = false;
+    return reading.load(entityId);
   }
 
   /** After a change in HA, quietly (a run that was running may be done now). */
-  function refresh(): Promise<void> {
-    return wanted ? load(wanted) : Promise.resolve();
-  }
+  const refresh = (): Promise<void> => load(reading.wanted());
 
   /**
    * A run of this entry started or ended (live message "run"): its runs reload quietly, if they are
-   * the ones loaded. A running run becomes done, a new one appears; "Im Ablauf zeigen" follows.
+   * the open ones. A running run becomes done, a new one appears; "Im Ablauf zeigen" follows.
    */
   function refreshRuns(entityId: string): Promise<void> {
-    return current.value?.entityId === entityId && wanted === entityId
-      ? load(entityId)
-      : Promise.resolve();
-  }
-
-  /** Asks again after a failed try. */
-  function loadIfOwed(): void {
-    if (hasError.value) void refresh();
+    return reading.wanted() === entityId ? refresh() : Promise.resolve();
   }
 
   /** Some entries were switched: a script that ran says so only that way. */
   function refreshOf(entityIds: readonly string[]): void {
-    if (wanted && entityIds.includes(wanted)) void load(wanted);
+    const wanted = reading.wanted();
+    if (wanted && entityIds.includes(wanted)) void refresh();
   }
 
   /** Errors go to the caller. */
@@ -133,6 +124,8 @@ export const useTracesStore = defineStore("traces", () => {
 
   /** "Werte speichern" or "Wert eintragen …" saved new values of the open entry. */
   function noteValuesSaved(entityId: string): void {
+    // HA answers the old flow until it has reloaded it: not to be shown again as what was known
+    useDetailCacheStore().forget([{ entityId }], [DETAIL_KIND.flow, DETAIL_KIND.runs]);
     const flow = editorStore.flow;
     if (flow?.entityId === entityId) awaited.value = { entityId, config: flow.config };
   }

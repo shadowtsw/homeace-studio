@@ -31,7 +31,7 @@
             <span aria-hidden="true">·</span>
             {{ domainLabel }}
           </div>
-          <h1>{{ properties?.displayName ?? entity.name }}</h1>
+          <h1>{{ named.name }}</h1>
           <FolderLink
             :path="entity.categoryPath ?? null"
             @show="emit('showFolder', entity.categoryPath ?? null)"
@@ -104,30 +104,21 @@
           :is-busy="entityActions.isBusy.value"
           :is-technical-details-visible="isTechnicalDetailsVisible"
           :save-changes="(changes) => entityActions.save({ entityId: entity.entityId, changes })"
-          :save-display="saveDisplay"
+          :save-display="
+            (changes) => entityActions.saveDisplay({ entityId: entity.entityId, changes })
+          "
           @move="(path) => entityMove.move({ entityIds: [entity.entityId], categoryPath: path })"
           @save-note="(note) => entityActions.saveNote({ entityId: entity.entityId, note })"
           @ask-disable="entityActions.askDisable({ entityId: entity.entityId, name: entity.name })"
           @device-area="entityActions.askDeviceArea(properties)"
-          @switch-as="
-            entityActions.askSwitchAs({
-              entityId: entity.entityId,
-              name: properties?.displayName ?? entity.name,
-              categoryPath: entity.categoryPath,
-            })
-          "
+          @switch-as="entityActions.askSwitchAs({ ...named, categoryPath: entity.categoryPath })"
           @open-helper="openHelper"
           @undo-switch-as="undoSwitchAs"
-          @rename-id="
-            (preset) =>
-              entryActions.startRenameId({
-                entry: { entityId: entity.entityId, name: properties?.displayName ?? entity.name },
-                preset,
-              })
-          "
+          @rename-id="(preset) => entryActions.startRenameId({ entry: named, preset })"
         />
       </div>
     </div>
+    <EarlierLine :entity-id="entity.entityId" />
   </section>
 </template>
 
@@ -135,6 +126,7 @@
 import { computed, onBeforeUnmount, toRef, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import EarlierLine from "@/components/common/EarlierLine.vue";
 import HeadSymbol from "@/components/common/HeadSymbol.vue";
 import FolderLink from "@/components/common/FolderLink.vue";
 import DependencyView from "@/components/dependencies/DependencyView.vue";
@@ -152,7 +144,6 @@ import { useEntityExtrasStore } from "@/stores/entityExtrasStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityOption } from "@/types/editor";
-import type { EntityDisplayChanges, EntityProperties as Properties } from "@/types/entity";
 import type { Entry } from "@/types/entry";
 
 import EntityProperties from "./EntityProperties.vue";
@@ -209,6 +200,11 @@ onBeforeUnmount(() => detail.close(props.entity.entityId));
 const properties = computed(() =>
   detail.current?.entityId === props.entity.entityId ? detail.current : null,
 );
+/** With the name HA shows for it. */
+const named = computed(() => ({
+  entityId: props.entity.entityId,
+  name: properties.value?.displayName ?? props.entity.name,
+}));
 const isFavorite = computed(() => extras.favorites.has(props.entity.entityId));
 const { fallbackIcon, domainLabel, stateText, isDouble, stateLine } = useEntityHeadTexts(
   toRef(props, "entity"),
@@ -229,14 +225,7 @@ const flowNames = computed(() =>
 
 /** "Zum Helfer": its details, with "← <switch>" back here. */
 function openHelper(entityId: string): void {
-  trail.jump({
-    from: {
-      entityId: props.entity.entityId,
-      name: properties.value?.displayName ?? props.entity.name,
-      tab: activeTab.value,
-    },
-    to: entityId,
-  });
+  trail.jump({ from: { ...named.value, tab: activeTab.value }, to: entityId });
 }
 
 /**
@@ -246,10 +235,6 @@ function openHelper(entityId: string): void {
 function undoSwitchAs(helper: Entry): void {
   openHelper(helper.entityId);
   props.entryActions.askDelete(helper);
-}
-
-function saveDisplay(changes: EntityDisplayChanges): Promise<Properties | null> {
-  return props.entityActions.saveDisplay({ entityId: props.entity.entityId, changes });
 }
 </script>
 

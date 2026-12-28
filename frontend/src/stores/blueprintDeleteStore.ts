@@ -65,7 +65,7 @@ export const useBlueprintDeleteStore = defineStore("blueprintDelete", () => {
       });
     } finally {
       isBusy.value = false;
-      await Promise.all([blueprints.load(), useCheckupStore().load()]);
+      await Promise.all([blueprints.load({ isChanged: true }), useCheckupStore().load()]);
     }
   }
 

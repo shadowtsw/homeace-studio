@@ -1520,6 +1520,14 @@ export default {
     autoSaved: "Automatisch gespeichert · {time}",
     undoAll: "Alles rückgängig",
     undoAllTitle: "Zurück zum Stand beim Öffnen der Szene, auch in Home Assistant",
+    /** An entry opened before stands there as it was then, until HA has answered. */
+    earlier: {
+      checking: "Stand von vorhin. Wird mit Home Assistant abgeglichen …",
+      away: "Home Assistant ist gerade nicht erreichbar. Du siehst den Stand von vorhin.",
+      blocked: "Wird noch mit Home Assistant abgeglichen. Gleich kannst du speichern.",
+      blockedAway:
+        "Home Assistant ist gerade nicht erreichbar. Speichern geht, sobald der Stand abgeglichen ist.",
+    },
   },
   required: {
     open: "Noch offen: {names}",

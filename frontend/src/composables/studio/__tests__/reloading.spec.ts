@@ -180,6 +180,9 @@ describe("what the page loads again", () => {
       void useTracesStore().load(null);
       void useTracesStore().load(OPEN);
       await switched(OPEN);
+      asked = [];
+      // Asked for before it ran: once that answer is here, it asks again
+      await letGo();
       expect(asked).toContain(`traces/${OPEN}`);
     });
 

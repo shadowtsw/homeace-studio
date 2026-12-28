@@ -47,7 +47,10 @@ it("an entry whose flow still loads shows no save footer of the entry before it"
       catalog: null,
       findings: [],
     },
-    global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+    global: {
+      plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
+      stubs: { EntryDetailFooter: false },
+    },
   });
   expect(wrapper.findComponent(FlowSaveFooter).exists()).toBe(true);
 

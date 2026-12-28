@@ -1503,6 +1503,14 @@ const es: MessageSchema = {
     autoSaved: "Guardado automáticamente · {time}",
     undoAll: "Deshacer todo",
     undoAllTitle: "Volver a cómo estaba la escena al abrirla, también en Home Assistant",
+    /** An entry opened before stands there as it was then, until HA has answered. */
+    earlier: {
+      checking: "Estado de hace un rato. Comparando con Home Assistant …",
+      away: "Home Assistant no está disponible en este momento. Ves el estado de hace un rato.",
+      blocked: "Aún se está comparando con Home Assistant. Podrás guardar en un momento.",
+      blockedAway:
+        "Home Assistant no está disponible en este momento. Podrás guardar en cuanto se haya comparado el estado.",
+    },
   },
   required: {
     open: "Falta por rellenar: {names}",

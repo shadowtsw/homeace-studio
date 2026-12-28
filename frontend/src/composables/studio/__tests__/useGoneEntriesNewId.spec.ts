@@ -6,11 +6,13 @@ import { defineComponent, nextTick, watch } from "vue";
 import { createI18n } from "vue-i18n";
 
 import type { TemplateSettings } from "@/constants/templateHelpers";
+import { DETAIL_KIND } from "@/constants/detailCache";
 import de from "@/locales/de";
 import type { HaList } from "@/services/api";
 import { fetchEntities } from "@/services/editorService";
 import { fetchEntityProperties } from "@/services/entitiesService";
 import { fetchEntries } from "@/services/entriesService";
+import { useDetailCacheStore } from "@/stores/detailCacheStore";
 import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
@@ -494,5 +496,57 @@ describe("useGoneEntries: the ID of an open plain entity is another one's by now
     await detail.refresh();
     await flushPromises();
     expect(ids()).toEqual([B, NEW_LAMP]);
+  });
+});
+
+describe("useGoneEntries: what the details remember (docs/features/detail-cache.md)", () => {
+  const known = (entityId: string): unknown =>
+    useDetailCacheStore().open(DETAIL_KIND.dependencies, entityId);
+  function remember(...entityIds: string[]): void {
+    const cache = useDetailCacheStore();
+    for (const entityId of entityIds)
+      cache.answered(cache.ask(DETAIL_KIND.dependencies, entityId), { entityId });
+  }
+
+  it("two entries swapped their IDs: neither gets what the other one had (U61, Fund 132)", async () => {
+    const { store } = await setUp(A);
+    remember(A, B);
+    expect(known(A)).not.toBeNull();
+
+    store.entries = listed<Entry>(["one", B], ["two", A]);
+
+    expect(known(A)).toBeNull();
+    expect(known(B)).toBeNull();
+  });
+
+  it("an answer on its way to the old ID is not kept for the one that has it now", async () => {
+    const { store } = await setUp(A);
+    const cache = useDetailCacheStore();
+    const request = cache.ask(DETAIL_KIND.dependencies, A);
+    store.entries = listed<Entry>(["one", NEW], ["two", A]);
+    cache.answered(request, { entityId: A });
+
+    expect(known(A)).toBeNull();
+  });
+
+  it("gone, and a plain entity with a new ID: nothing of them stays", async () => {
+    const { store, lookups } = await setUp(B);
+    remember(A, LAMP);
+    store.entries = listed<Entry>(["two", B]);
+    lookups.entities = listed<EntityOption>(["two", B], ["lamp", NEW_LAMP]);
+    await flushPromises();
+
+    expect(useDetailCacheStore().size()).toBe(0);
+  });
+
+  it("the open entry gets a new ID while HA has not answered: it goes on waiting for it", async () => {
+    const { store } = await setUp(A);
+    remember(A);
+    known(A);
+    store.entries = listed<Entry>(["one", NEW], ["two", B]);
+
+    const cache = useDetailCacheStore();
+    expect(cache.waitingFor(DETAIL_KIND.dependencies, NEW)).not.toBeNull();
+    expect(cache.waitingFor(DETAIL_KIND.dependencies, A)).toBeNull();
   });
 });
