@@ -1,4 +1,4 @@
-import { type DetailKind } from "@/constants/detailCache";
+import type { DetailKind } from "@/constants/detailCache";
 import type { ThingRef } from "@/utils/entries/listChanges";
 
 /** One answer of HA as it was remembered. */

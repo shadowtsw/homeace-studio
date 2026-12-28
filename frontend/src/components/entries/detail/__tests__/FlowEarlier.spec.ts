@@ -7,6 +7,7 @@ import { createI18n } from "vue-i18n";
 import { EARLIER_NOTE_DELAY_MS } from "@/composables/detailCache/useReconciling";
 import de from "@/locales/de";
 import { ApiError } from "@/services/api";
+import { useDetailCacheStore } from "@/stores/detailCacheStore";
 import { useEditorStore } from "@/stores/editorStore";
 import type { Flow } from "@/types/editor";
 
@@ -79,6 +80,17 @@ describe("the footer of an entry opened again, HA's answer still out", () => {
     expect(save().attributes("title")).toBeUndefined();
     await save().trigger("click");
     expect(wrapper.emitted("saveFlow")).toHaveLength(1);
+  });
+
+  it("locked too while nothing says that it is old: a change may not have been heard (U64)", async () => {
+    useDetailCacheStore().setHeard(true);
+    await comeBack({ hasEdits: true });
+
+    expect(useDetailCacheStore().waitingFor("flow", A)?.isStale).toBe(false);
+    expect(save().attributes("title")).toBe(de.save.earlier.blocked);
+    vi.advanceTimersByTime(EARLIER_NOTE_DELAY_MS);
+    await flushPromises();
+    expect(wrapper.text()).not.toContain(de.save.earlier.checking);
   });
 
   it("changed in HA meanwhile: the footer says it in the moment saving works again", async () => {

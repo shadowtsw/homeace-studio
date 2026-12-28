@@ -23,13 +23,14 @@ import { STATES_RELOAD_MS, useLiveUpdates } from "../useLiveUpdates";
 // The live stream, fed by the test; the tab stays visible
 const stream = ref<string | null>(null);
 const status = ref("OPEN");
+const visibility = ref("visible");
 vi.mock("@vueuse/core", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@vueuse/core")>();
 
   return {
     ...actual,
     useEventSource: () => ({ data: stream, status }),
-    useDocumentVisibility: () => ref("visible"),
+    useDocumentVisibility: () => visibility,
   };
 });
 
@@ -58,6 +59,7 @@ describe("useLiveUpdates", () => {
     setActivePinia(createPinia());
     stream.value = null;
     status.value = "OPEN";
+    visibility.value = "visible";
   });
 
   function setup() {
@@ -130,6 +132,18 @@ describe("useLiveUpdates", () => {
       await nextTick();
       expect(isFresh(A)).toBe(false);
       expect(remember()(A)).toBe(true);
+    });
+
+    it("the window comes back on view: nobody knows what was missed, all of it is old", async () => {
+      setup();
+      const isFresh = remember();
+      visibility.value = "hidden";
+      await nextTick();
+      visibility.value = "visible";
+      await nextTick();
+
+      expect(isFresh(A)).toBe(false);
+      expect(isFresh(LAMP)).toBe(false);
     });
 
     it.each(["starting", "outdated"] as const)(

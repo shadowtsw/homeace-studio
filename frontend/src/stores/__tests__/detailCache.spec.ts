@@ -17,7 +17,8 @@ import { useVersionsStore } from "../versionsStore";
 
 /** One way to HA for all five: the test answers for each request on its own. */
 const ask = vi.hoisted(() => vi.fn<(entityId: string) => Promise<object>>());
-vi.mock("@/services/editorService", () => ({ fetchFlow: ask }));
+const send = vi.hoisted(() => vi.fn<(options: { entityId: string }) => Promise<object>>());
+vi.mock("@/services/editorService", () => ({ fetchFlow: ask, saveFlow: send }));
 vi.mock("@/services/dependenciesService", () => ({ fetchDependencies: ask }));
 vi.mock("@/services/tracesService", () => ({ fetchRunHistory: ask }));
 vi.mock("@/services/versionsService", () => ({ fetchVersions: ask }));
@@ -256,6 +257,19 @@ function deepFreeze<T extends object>(value: T): T {
   for (const item of Object.values(value)) if (item && typeof item === "object") deepFreeze(item);
   return Object.freeze(value);
 }
+
+it("saved, then looked elsewhere: coming back shows what was saved, never the state before it (U71)", async () => {
+  const editor = useEditorStore();
+  await editor.loadFlow(FLUR);
+  editor.applyChange({ type: "set", path: ["description"], value: "v2" });
+  send.mockResolvedValueOnce({ ...answerOf(FLUR, "v2"), isEditable: true });
+  await editor.save();
+  await editor.loadFlow(BAD);
+
+  waiting();
+  void editor.loadFlow(FLUR);
+  expect(editor.flow).toMatchObject({ text: "v2", config: { description: "v2" } });
+});
 
 describe("the details of an entity shown from before", () => {
   it("a star or a note set meanwhile does not count as HA's answer: saving stays locked", async () => {
