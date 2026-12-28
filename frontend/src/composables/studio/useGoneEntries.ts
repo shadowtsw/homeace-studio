@@ -41,7 +41,7 @@ type News = {
  * the switch of a deleted "Schalter als …" opens in its place. Gone without HomeAce, it says so, and
  * edits not saved yet are dropped (nowhere left to save them). The entity list in the browser reloads
  * once, so no gone entity stays behind in "Entitäten". An open plain entity follows the same way
- * (owner 11.12.).
+ * (owner 11.12.). The ticks in the list go along too, or go with the one that is gone (Fund 135).
  *
  * Everything one list shows happens in one go: an ID may be handed on, and edits must never lie under
  * an ID that is another entry's by now, not even for a moment (Fund 132).
@@ -173,9 +173,11 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
   watch(
     () => entriesStore.entries,
     (next, previous) => {
-      const { renamed, gone } = listChanges({ previous, next });
+      const changes = listChanges({ previous, next });
+      const { renamed, gone } = changes;
       if (renamed.length + gone.length === 0) return;
 
+      studio.followChecked(changes);
       look({
         renamed: renamed.map((one) => ({
           ...one,
@@ -212,7 +214,10 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
   // While "Entitäten" is shown the entity list follows HA, and is often quicker than the details
   // (which then close without an answer). Batched: a reload sets enabled and disabled one by one.
   watch(knownEntities, (next, previous) => {
-    const { renamed, gone } = listChanges({ previous, next });
+    const changes = listChanges({ previous, next });
+    const { renamed, gone } = changes;
+    // Of all rows, not only the open ones
+    studio.followCheckedEntities(changes);
     const registryIds = new Map(previous.map((item) => [item.entityId, item.registryId]));
     look({
       renamed: renamed

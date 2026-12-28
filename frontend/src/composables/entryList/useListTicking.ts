@@ -5,6 +5,7 @@ import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { EntityOption } from "@/types/editor";
 import type { Entry } from "@/types/entry";
+import { isSameThing, refOf, type ThingRef } from "@/utils/entries/listChanges";
 import { rangeBetween } from "@/utils/entries/selection";
 
 type UseListTickingOptions = {
@@ -13,6 +14,14 @@ type UseListTickingOptions = {
   /** Plain entities of the open groups, as far as they are shown. */
   openEntities: Ref<EntityOption[]>;
 };
+
+/** A row by its entity ID, with HA's own ID of it. */
+const refIn = (rows: readonly ThingRef[], entityId: string): ThingRef =>
+  refOf(rows.find((row) => row.entityId === entityId) ?? { entityId });
+
+/** The entity ID a row has by now; null once it is not shown any more. */
+const idIn = (rows: readonly ThingRef[], anchor: ThingRef | null): string | null =>
+  (anchor && rows.find((row) => isSameThing(row, anchor))?.entityId) ?? null;
 
 type CheckOptions = { entityIds: string[]; isChecked: boolean };
 
@@ -34,8 +43,8 @@ export function useListTicking({ openEntries, openEntities }: UseListTickingOpti
     openEntities.value.filter((entity) => entity.isInRegistry).map((entity) => entity.entityId),
   );
   /** Last clicked boxes; shift-click ticks everything from there. */
-  let checkAnchor: string | null = null;
-  let entityCheckAnchor: string | null = null;
+  let checkAnchor: ThingRef | null = null;
+  let entityCheckAnchor: ThingRef | null = null;
 
   function setChecked({ entityIds, isChecked }: CheckOptions): void {
     if (studio.setChecked({ entityIds, isChecked })) {
@@ -52,22 +61,30 @@ export function useListTicking({ openEntries, openEntities }: UseListTickingOpti
   function onCheck(entityId: string, withShift: boolean): void {
     const isChecked = !studio.checkedIds.has(entityId);
     const ids = withShift
-      ? rangeBetween({ order: visibleIds.value, anchor: checkAnchor, target: entityId })
+      ? rangeBetween({
+          order: visibleIds.value,
+          anchor: idIn(openEntries.value, checkAnchor),
+          target: entityId,
+        })
       : [entityId];
 
     // A range takes the state of the clicked row, so shift-click can also untick a range.
     setChecked({ entityIds: ids, isChecked });
-    checkAnchor = entityId;
+    checkAnchor = refIn(openEntries.value, entityId);
   }
 
   function onEntityCheck(entityId: string, withShift: boolean): void {
     const isChecked = !studio.checkedEntityIds.has(entityId);
     const ids = withShift
-      ? rangeBetween({ order: visibleEntityIds.value, anchor: entityCheckAnchor, target: entityId })
+      ? rangeBetween({
+          order: visibleEntityIds.value,
+          anchor: idIn(openEntities.value, entityCheckAnchor),
+          target: entityId,
+        })
       : [entityId];
 
     setEntityChecked({ entityIds: ids, isChecked });
-    entityCheckAnchor = entityId;
+    entityCheckAnchor = refIn(openEntities.value, entityId);
   }
 
   return {

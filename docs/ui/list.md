@@ -166,6 +166,11 @@ the list:
   sends bigger selections in chunks and toasts one sum, with the first reason when some failed. Entries and entities are ticked
   separately (`studio.checkedIds` / `checkedEntityIds`): ticking one kind clears the other, with a
   toast that says so, so the bar always fits what is ticked.
+- **A tick belongs to its entry, not to the entity ID (0.18, Fund 135):** with every fresh list the ticks follow HA's
+  own ID (`studio.followChecked` / `followCheckedEntities`, called by `useGoneEntries` for all rows, not only the open
+  ones; pure `followedIds` in `utils/entries/selection.ts`). A renamed row stays ticked under its new entity ID, one that
+  is gone loses its tick, and whoever got the old ID is not ticked. Before, a refused action read the lists again and the
+  second click hit the other entry. The first row of a shift-click range is kept the same way (`useListTicking`).
 - **Selection bars float** at the bottom of the list column (`.entry-list__dock`), over the rows, and
   the list gets room at its end. Before, the bar above the filters pushed the list down on the first
   tick, so the next box moved away under the pointer. The same room is the list's
