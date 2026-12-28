@@ -18,8 +18,8 @@ import { useTracesStore } from "@/stores/tracesStore";
 
 import { useListRetry } from "./useListRetry";
 
-/** How often battery levels are read again while the page is open. */
-const BATTERY_REFRESH_MS = 60_000;
+/** How often what HA does not tell is read again while the page is on screen. */
+const UNHEARD_REFRESH_MS = 60_000;
 const VISIBLE = "visible";
 
 /**
@@ -85,19 +85,28 @@ export function useStudioLoading(): void {
     { flush: "sync" },
   );
 
-  // Battery levels and silent devices change without entry changes (sensor values are no live
-  // updates on purpose): once a minute is enough for both. Not while the page is hidden (each load
-  // reads the whole home in the backend, also on a wall tablet nobody looks at); back on screen it
-  // loads at once.
-  const batteryTimer = useIntervalFn(() => void battery.load(), BATTERY_REFRESH_MS);
+  // HA tells nothing about battery levels, silent or unreachable devices, a device that was renamed
+  // or moved, the members of a group, or an automation whose run failed: once a minute is enough.
+  // Not while the page is hidden (each load reads the whole home in the backend, also on a wall
+  // tablet nobody looks at); back on screen everything is read again (`useLiveUpdates`).
+  function loadUnheard(): void {
+    entriesStore.refreshIfOwed();
+    loadMade();
+    void editor.refreshFlow();
+    ai.loadPlansIfOwed();
+    blueprints.loadIfOwed();
+  }
   const visibility = useDocumentVisibility();
+  const timer = useIntervalFn(loadUnheard, UNHEARD_REFRESH_MS, {
+    immediate: visibility.value === VISIBLE,
+  });
   watch(visibility, (current) => {
     if (current !== VISIBLE) {
-      batteryTimer.pause();
+      timer.pause();
       return;
     }
     void battery.load();
-    batteryTimer.resume();
+    timer.resume();
   });
 
   onMounted(() => {

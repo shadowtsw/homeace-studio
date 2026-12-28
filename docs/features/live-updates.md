@@ -20,7 +20,10 @@ HA WebSocket ──state_changed, *_registry_updated──► LiveService (isRel
         → entriesStore.switched → useStudioLoading → check-up (an automation or script among them),
                                   runs (the open entry among them), nothing else
         → open entity details and shown plain entities as above; not the flow, not the plans
-tab visible again → entries, folders and AI plans reload once (events may have been missed)
+tab visible again → entries, everything made from them, the open flow, folders and AI plans reload once (events may
+                    have been missed)
+once a minute while the page is visible → what HA does not tell: cleanup, check-up, dependencies, traces, entry areas,
+                    batteries and the open flow, not the entries and not the blueprints
 stream open again after it was cut off → the same as "changed": what HA sent meanwhile was never heard
 a list that fails after "changed" (no answer, 502 to 504) → LIST_STATE.outdated, useListRetry asks again
 
@@ -79,6 +82,11 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   that overtakes a change, an answer that never came or a page that was cut off lose nothing: the next answer counts
   for all that was asked before it, and a load that failed is asked for again with the next message or minute
   (`loadIfOwed`, `refreshFlowIfOwed`).
+- **What HA does not tell comes once a minute (0.18):** a lamp out of reach, an automation whose run failed, a device
+  renamed or moved, new members of a group: no relevant change says so. Until 0.17 all of it came along with the next
+  switch of whatever helper; since a switch loads less, `useStudioLoading` (`loadUnheard`) reads it every minute, only
+  while the page is visible. Blueprint files put into HA's folder by hand come with the next real change or when the
+  page is visible again: reading them costs HA one question per file.
 - **Runs (0.17.0):** a run's start and end change only the attributes `current` (running runs) and
   `last_triggered` of the automation or script, its state stays `on` (lab HA 2025.8.0 and 2026.12.2).
   That is its own narrow message `run` with the entity id, debounced per entity, and it reloads only

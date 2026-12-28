@@ -27,6 +27,7 @@ vi.mock("@vueuse/core", async (importOriginal) => ({
 
 const OPEN = "script.open";
 const HELPER = "input_boolean.guest";
+const MINUTE_MS = 60_000;
 
 /** HomeAce's answers; `word` stands in everything that comes from HA. */
 const home = { word: "first", failing: null as RegExp | null, held: null as RegExp | null };
@@ -139,6 +140,12 @@ describe("what the page loads again", () => {
     for (const arrive of held.splice(0)) arrive();
     await flushPromises();
   }
+  async function pass(ms: number): Promise<string[]> {
+    asked = [];
+    vi.advanceTimersByTime(ms);
+    await flushPromises();
+    return [...asked].sort();
+  }
 
   describe("after something was only switched", () => {
     it("a helper or a scene: only the entries", async () => {
@@ -223,6 +230,14 @@ describe("what the page loads again", () => {
       expect(await switched(HELPER)).toEqual([...EVERYTHING].sort());
     });
 
+    it("when nothing else is ever said: the minute brings it", async () => {
+      home.failing = /./;
+      await say({ ids: [HELPER], isSwitchOnly: false });
+      home.failing = null;
+
+      expect(await pass(MINUTE_MS)).toEqual(expect.arrayContaining(EVERYTHING));
+    });
+
     it("when the connection was cut off meanwhile", async () => {
       home.held = /^entries$/;
       status.value = "CONNECTING";
@@ -301,6 +316,34 @@ describe("what the page loads again", () => {
       useEntriesStore().showNewId({ from: HELPER, to: "input_boolean.new", registryId: undefined });
       await flushPromises();
       expect(asked.sort()).toEqual(ALL_DERIVED);
+    });
+  });
+
+  describe("what HA does not tell (a lamp out of reach, a device renamed or moved)", () => {
+    const UNHEARD = [
+      "battery",
+      "categories/cleanup",
+      "checkup",
+      `dependencies/${OPEN}`,
+      `editor/flows/${OPEN}`,
+      "entry-areas",
+      `traces/${OPEN}`,
+      "versions/trash",
+    ];
+
+    it("comes once a minute, blueprint files not", async () => {
+      expect(await pass(MINUTE_MS)).toEqual(UNHEARD);
+      expect(await pass(MINUTE_MS)).toEqual(UNHEARD);
+    });
+
+    it("not while the page is hidden, and all of it on the way back", async () => {
+      visibility.value = "hidden";
+      await flushPromises();
+      expect(await pass(3 * MINUTE_MS)).toEqual([]);
+
+      visibility.value = "visible";
+      await flushPromises();
+      expect([...new Set(asked)].sort()).toEqual([...EVERYTHING, "folders"].sort());
     });
   });
 });

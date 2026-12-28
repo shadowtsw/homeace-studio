@@ -188,6 +188,7 @@ export function useLiveUpdates(): {
   /** Events may have been missed meanwhile; one quiet reload shows the current state. */
   function catchUp(): void {
     void entriesStore.refresh();
+    void editorStore.refreshFlow();
     void foldersStore.load();
     void ai.loadPlans();
   }
