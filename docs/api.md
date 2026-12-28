@@ -14,10 +14,29 @@ the field beside the items; in the frontend `apiFetchList` and `LIST_STATE` (`ut
 **Who is who** (0.18): the items of the same two answers carry `registryId`, HA's own ID of the registry entry (32 hex
 characters). It stays when the entity ID changes and tells an entry from another one that was given its entity ID, so
 the frontend compares two lists by it (`utils/entries/listChanges.ts`). Left out for what is only a state in HA.
-A save of edits names it, too, in the header `X-HomeAce-Registry-Id` (flow, helper, group, template, scene, blueprint
-values, a newer version, onto a blueprint, `PATCH` of an entry or a plain entity). When another entry has the
-`:entityId` of the path by now, nothing is saved: `409 FLOW_CHANGED_IN_HA`. For every route with an `:entityId`
-(`common/api/same-entry.interceptor.ts`); without the header nothing is asked. The value is compared, never used.
+Every save and every action on one entry names it, too, in the header `X-HomeAce-Registry-Id`: saving, deleting, a new
+entity ID, moving, duplicating, running, on and off, favorite and note, an earlier version, "Schalter als …". When
+another entry has the `:entityId` of the path by now (for `helpers/switch-as`: the `switchId` of the body), nothing is
+done: `409` with an ID of the family `ENTRY_HANDED_ON…` (`params.entityId`). All start "Diese Entity-ID gehört in Home
+Assistant inzwischen einem anderen Eintrag." and end with what did not happen:
+
+| Message ID | End | Routes |
+| --- | --- | --- |
+| `ENTRY_HANDED_ON` | "Nichts gespeichert." | save places (`@SavePlace()`) |
+| `…_CHANGE` | "Nichts geändert." | all others without a line here (new entity ID, area, "Deaktivieren" …) |
+| `…_DELETE` | "Nichts gelöscht." | `DELETE` of flows, scenes, helpers |
+| `…_MOVE` | "Nichts verschoben." | `move` of an entry or a plain entity |
+| `…_DUPLICATE` | "Nichts dupliziert." | `duplicate` |
+| `…_RUN` / `…_SWITCH` | "Nichts ausgeführt." / "Nichts geschaltet." | `run` / `turn-on`, `turn-off` |
+| `…_RESTORE` | "Nichts zurückgeholt." | `versions/:entityId/:versionId/restore` |
+| `…_CREATE` | "Nichts angelegt." | `helpers/switch-as` |
+
+A route says so with `@HandedOn()` (`common/api/handed-on.decorator.ts`); a new one goes into the list in
+`save-places.spec.ts`. The check is `common/api/same-entry.interceptor.ts`, for every route with an `:entityId`;
+without the header nothing is asked. The value is compared, never used. Requests about several plain entities
+(`entities/move`, `entities/bulk`) carry `registryIds` in the body instead and leave out only those handed on
+(`same-entries.service.ts`). Not covered: YAML without `id` (HA has no such ID), and trying out a scene
+(`preview`, `restore`), where putting the devices back must never be refused.
 
 Errors every route can send: an unexpected one is `500 INTERNAL_ERROR` (logged, no details). When
 Home Assistant gives no answer within 15 s (`HA_REQUEST_TIMEOUT_MS`, WebSocket or REST) the answer
@@ -356,8 +375,8 @@ blueprint file, see below), `failed` (the write did not work) or `unreachable` (
 way). `updated` counts only the places really replaced. `400 ENTRY_ID_INVALID` (another domain, not `[a-z0-9_]`), `409 ENTRY_ID_TAKEN`,
 `409 ENTRY_ID_CIRCLE` (a group gets an ID that it, or a group in it, already names as a member; params
 `name`, the group, and `entityId`), `400 ENTRY_NOT_IN_REGISTRY`.
-`ENTRY_ID_INVALID`, `ENTRY_ID_TAKEN` and `ENTRY_ID_CIRCLE` are answered **before** HA is asked to change
-anything, and the page relies on that: it takes these three, by name, as "the old ID is what it was"
+`ENTRY_ID_INVALID`, `ENTRY_ID_TAKEN`, `ENTRY_ID_CIRCLE` and `ENTRY_HANDED_ON_CHANGE` are answered **before** HA is asked
+to change anything, and the page relies on that: it takes these four, by name, as "the old ID is what it was"
 (`renameService.isRefusedBeforeRename`); after any other failure it reads its lists to see whether HA
 renamed ([ui/detail.md](ui/detail.md#when-the-open-entry-is-gone-0170)). A new refusal goes before the
 registry change, and its name into that list.
@@ -577,12 +596,13 @@ the navigation can count along.
 - Body `{ "entityIds": ["sensor.a", "sensor.b"], "categoryPath": "Haus/Klima" }` (`null` takes them out
   of their folders). `entityIds`: 1 to 100 (`ENTITY_MOVE_MAX`), no duplicates, each an entity ID
   (`domain.object_id`, the same pattern as everywhere). `categoryPath`: text up to the usual length, or
-  `null`.
+  `null`. Optional `registryIds` (0.18): HA's own ID of each, in the same order, `""` for one without; one whose
+  entity ID another entity has by now stays where it is (`handedOn`).
 - The path is checked once before HA is touched. Every ID is asked of HA again on the way; nothing the
   client says about it is trusted.
 - `data`: `[{ "entityId": "sensor.a", "status": "moved" }, …]`, one per ID, in order. `status`: `moved`,
   `unchanged` (it lay there already), `notInRegistry` (HA has no registry entry for it, so no folder),
-  `failed`. Message `ENTRY_MOVED`, also when some were not moved: the client names those itself.
+  `handedOn`, `failed`. Message `ENTRY_MOVED`, also when some were not moved: the client names those itself.
 - Errors: `400 VALIDATION_FAILED` (`fields`: `entityIds` for an empty list, more than 100, a duplicate
   or a malformed ID; `categoryPath`), `400 CATEGORY_PATH_INVALID` (a path with an empty level).
 
@@ -626,7 +646,8 @@ of a lock or an alarm panel.
   other; a refusal does not stop the rest. Area and labels are checked once before the first entity
   (an unknown one refuses the whole request). Labels are added or taken away, never replaced. With
   `useDeviceArea`, an entity without a name of its own moves its device (once per device) and gives up
-  its own area.
+  its own area. Optional `registryIds` as for `entities/move`; one handed on is left as it is, with
+  `ENTRY_HANDED_ON_CHANGE` in its result.
 - Errors: `404 ENTITY_NOT_FOUND`, `404 AREA_NOT_FOUND`, `404 LABEL_NOT_FOUND`,
   `400 ENTRY_NOT_IN_REGISTRY`, `400 ENTRY_AREA_NEEDS_NAME` / `ENTRY_AREA_NEEDS_NAME_REST_SAVED` (HA
   2026.11 and newer: no area of its own without a name of its own; the rest of the call is saved),

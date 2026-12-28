@@ -74,7 +74,8 @@ export function useRenameId() {
     onRenamed,
   }: RenameIdOptions): Promise<void> {
     const { entityId, name } = target;
-    const registryId = listedAt(entityId)?.registryId;
+    // Of the entry the dialog was opened for: the list may have another one under the ID by now
+    const registryId = target.registryId ?? listedAt(entityId)?.registryId;
     const attempt: FailedRename = {
       entityId,
       name,
@@ -95,7 +96,7 @@ export function useRenameId() {
       work: async () => {
         // Until the answer is here, earlier failed tries for this ID are not judged by the lists
         renameAsked(entityId);
-        const renamed = await renameEntity({ entityId, newEntityId, withReferences })
+        const renamed = await renameEntity({ entityId, registryId, newEntityId, withReferences })
           .finally(() => renameAnswered(entityId))
           .catch(async (error: unknown) => {
             // The new ID was refused before HA was asked: the old ID is what it was, and a new

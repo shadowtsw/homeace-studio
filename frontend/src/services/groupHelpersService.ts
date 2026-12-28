@@ -63,6 +63,6 @@ export function saveGroup({
     method: "PUT",
     path: groupPath(entityId),
     body: { settings, showAgain, base },
-    headers: sameEntryHeader(entityId),
+    headers: sameEntryHeader({ entityId }),
   });
 }

@@ -1,5 +1,8 @@
-import { apiFetch, apiPost, apiSend } from "./api";
 import type { PlanWhy } from "@/types/ownPlan";
+import type { ThingRef } from "@/utils/entries/listChanges";
+
+import { apiFetch, apiPost, apiSend } from "./api";
+import { sameEntryHeader } from "./registryIds";
 
 /** Where a version came from (backend: versions.model.ts). `ai` is reserved, nothing writes it yet. */
 export type VersionSource = "base" | "homeace" | "outside" | "offline" | "restore" | "ai";
@@ -45,8 +48,7 @@ export function fetchVersions(entityId: string): Promise<VersionsView> {
   return apiFetch<VersionsView>({ path: base(entityId) });
 }
 
-export type NameVersionOptions = {
-  entityId: string;
+export type NameVersionOptions = ThingRef & {
   versionId: string;
   name: string | null;
   /** Taking the name away deletes the version at once; the user confirmed that. */
@@ -55,15 +57,16 @@ export type NameVersionOptions = {
 
 /** Names, renames or (null) unnames a version. */
 export function nameVersion({
-  entityId,
   versionId,
   name,
   confirmDrop,
+  ...ref
 }: NameVersionOptions): Promise<VersionsView> {
   return apiSend<VersionsView>({
     method: "PUT",
-    path: `${base(entityId)}/${encodeURIComponent(versionId)}/name`,
+    path: `${base(ref.entityId)}/${encodeURIComponent(versionId)}/name`,
     body: { name, confirmDrop },
+    headers: sameEntryHeader(ref),
   });
 }
 
@@ -72,15 +75,16 @@ export function closeOpenVersion(entityId: string): Promise<VersionsView> {
   return apiPost<VersionsView>({ path: `${base(entityId)}/close` });
 }
 
-export type RestoreVersionOptions = { entityId: string; versionId: string };
+export type RestoreVersionOptions = ThingRef & { versionId: string };
 
 /** Writes an earlier version back to HA; the state before stays as a version. */
 export function restoreVersion({
-  entityId,
   versionId,
+  ...ref
 }: RestoreVersionOptions): Promise<RestoredVersions> {
   return apiPost<RestoredVersions>({
-    path: `${base(entityId)}/${encodeURIComponent(versionId)}/restore`,
+    path: `${base(ref.entityId)}/${encodeURIComponent(versionId)}/restore`,
+    headers: sameEntryHeader(ref),
   });
 }
 

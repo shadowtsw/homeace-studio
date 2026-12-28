@@ -1,9 +1,12 @@
 import type { SwitchAsKind } from "@/constants/switchAs";
 
 import { apiPost } from "./api";
+import { registryIdHeader } from "./registryIds";
 
 export type NewSwitchAs = {
   switchId: string;
+  /** HA's own ID of the switch the dialog was opened for. */
+  registryId?: string;
   kind: SwitchAsKind;
   /** "Zustand umkehren"; only true for cover, lock and valve. */
   invert: boolean;
@@ -16,10 +19,14 @@ export type NewSwitchAs = {
  *
  * @returns the new entity ID; null when HA was too slow to show it (the helper is there).
  */
-export async function createSwitchAs(request: NewSwitchAs): Promise<string | null> {
+export async function createSwitchAs({
+  registryId,
+  ...request
+}: NewSwitchAs): Promise<string | null> {
   const result = await apiPost<{ entityId: string | null }>({
     path: "/helpers/switch-as",
     body: request,
+    headers: registryIdHeader(registryId),
   });
 
   return result.entityId;

@@ -5,7 +5,7 @@ import { useSavingIds } from "@/composables/forms/useSavingIds";
 import { useDeviceWords } from "@/composables/flow/useDeviceWords";
 import { useFlowAnswers } from "@/composables/flow/useFlowAnswers";
 import { useFlowDrafts } from "@/composables/flow/useFlowDrafts";
-import { isChangedInHa, isDisabledElsewhere, isGone } from "@/services/api";
+import { isChangedInHa, isDisabledElsewhere, isGone, isOtherEntry } from "@/services/api";
 import { fetchCatalog, fetchFlow, saveFlow } from "@/services/editorService";
 import type { EditorCatalog, Flow } from "@/types/editor";
 import type { EntityIdMove } from "@/utils/drafts";
@@ -225,10 +225,11 @@ export const useEditorStore = defineStore("editor", () => {
     } catch (error) {
       sending.failed();
       // Left meanwhile: no save line of this flow is there to say it
-      if (!isChangedInHa(error) || flow.value?.entityId !== entityId) throw error;
+      const isOther = isOtherEntry(error);
+      if ((!isChangedInHa(error) && !isOther) || flow.value?.entityId !== entityId) throw error;
       // It may be another flow that has the entity ID by now: HA's list brings the edits to theirs
       await useEntriesStore().refresh();
-      if (own.now() !== entityId || flow.value?.entityId !== entityId) throw error;
+      if (isOther || own.now() !== entityId || flow.value?.entityId !== entityId) throw error;
       // The server has seen HA past the last save: what HA answers now is no late answer
       answers.forget(entityId);
       await refreshFlow();

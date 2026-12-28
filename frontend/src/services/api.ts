@@ -1,4 +1,5 @@
 import { reportAnswer } from "./authWatch";
+import { reportOtherEntry } from "./otherEntryWatch";
 import {
   GIVE_UP_REQUEST_MS,
   SLOW_REQUEST_MS,
@@ -78,6 +79,18 @@ export const isDisabledElsewhere = (error: unknown): boolean =>
 export const isChangedInHa = (error: unknown): boolean =>
   error instanceof ApiError && error.messageId === "FLOW_CHANGED_IN_HA";
 
+/** The family of the backend's answers that the entity ID is another entry's by now. */
+const OTHER_ENTRY_PREFIX = "ENTRY_HANDED_ON";
+const isOtherEntryId = (messageId: string): boolean => messageId.startsWith(OTHER_ENTRY_PREFIX);
+
+/**
+ * The entity ID is another entry's in HA by now than the one the page means (services/registryIds.ts);
+ * nothing happened. Unlike {@link isChangedInHa} doing it again is never right: what HA has under
+ * the entity ID is not a newer version of this entry.
+ */
+export const isOtherEntry = (error: unknown): boolean =>
+  error instanceof ApiError && isOtherEntryId(error.messageId);
+
 const HTTP_BAD_GATEWAY = 502;
 /** HA's answer is over HomeAce's limit (sent as 502): the next one is just as large. */
 const ANSWER_TOO_LARGE_IDS = ["HA_ANSWER_TOO_LARGE", "HA_ANSWER_TOO_LARGE_GENERAL"];
@@ -143,6 +156,7 @@ async function fetchAnswer<T>({ path, options }: ApiFetchOptions): Promise<ApiRe
 
     if (!isOk) {
       const messageId = body?.message ?? INTERNAL_ERROR_ID;
+      if (isOtherEntryId(messageId)) reportOtherEntry();
       throw new ApiError(messageId, response.status, (body?.data as ApiErrorData | null) ?? null);
     }
 

@@ -1,7 +1,7 @@
 import { onScopeDispose } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { isChangedInHa } from "@/services/api";
+import { isChangedInHa, isOtherEntry } from "@/services/api";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useStudioStore } from "@/stores/studioStore";
@@ -90,9 +90,10 @@ export function useSaveRefusal({ isNoted = () => false }: { isNoted?: () => bool
     const { entityId } = refusal;
     const entry = entryOf(refusal);
     const wasNoted = isNoted();
-    if (isChangedInHa(refusal.error)) {
+    if (isChangedInHa(refusal.error) || isOtherEntry(refusal.error)) {
       await entriesStore.refresh();
-      const isStillIt = !entry || idNow(entry) === entityId;
+      // What HA has there is another entry's: never taken over, even when the list did not come
+      const isStillIt = !isOtherEntry(refusal.error) && (!entry || idNow(entry) === entityId);
       if (isStillIt && !isLeft(entityId)) {
         const isSaid = await showHa(entityId).catch(() => false);
         if (isSaid && !wasNoted && !isLeft(entityId)) return;

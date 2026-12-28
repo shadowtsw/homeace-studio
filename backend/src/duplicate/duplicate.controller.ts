@@ -1,5 +1,6 @@
 import { Body, Controller, Param, Post } from "@nestjs/common";
 
+import { HandedOn } from "../common/api/handed-on.decorator";
 import { ResponseMessage } from "../common/api/response-message.decorator";
 import { EntityIdPipe } from "../common/pipes/entity-id.pipe";
 import { MESSAGE_ID } from "../messages/message-ids";
@@ -13,6 +14,7 @@ export class DuplicateController {
   constructor(private readonly duplicates: DuplicateService) {}
 
   @Post(":entityId/duplicate")
+  @HandedOn({ message: MESSAGE_ID.entryHandedOnDuplicate })
   @ResponseMessage(MESSAGE_ID.entryDuplicated)
   duplicate(
     @Param("entityId", EntityIdPipe) entityId: string,

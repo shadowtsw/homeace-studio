@@ -1,4 +1,7 @@
+import type { ThingRef } from "@/utils/entries/listChanges";
+
 import { ApiError, apiFetch, apiPost } from "./api";
+import { sameEntryHeader } from "./registryIds";
 
 /** A flow, scene or group that names an entity, and how often. */
 export type EntityReference = {
@@ -36,13 +39,15 @@ export type RenameResult = {
 
 /**
  * The answers with which the backend refuses a new ID before it asks HA to rename (invalid, taken,
- * a group would contain itself; `rename.service.ts`). By name, not by status: a 409 or 400 also
- * comes from elsewhere, and any other failure may have come after HA had renamed.
+ * a group would contain itself; `rename.service.ts`), or because the old one is another entry's by
+ * now. By name, not by status: a 409 or 400 also comes from elsewhere, and any other failure may
+ * have come after HA had renamed.
  */
 const REFUSED_BEFORE_RENAME: ReadonlySet<string> = new Set([
   "ENTRY_ID_INVALID",
   "ENTRY_ID_TAKEN",
   "ENTRY_ID_CIRCLE",
+  "ENTRY_HANDED_ON_CHANGE",
 ]);
 
 /** The rename was refused before anything changed in HA: the old ID is what it was. */
@@ -55,20 +60,20 @@ export function fetchReferences(entityId: string): Promise<EntityReference[]> {
   return apiFetch<EntityReference[]>({ path: `${entryPath(entityId)}/references` });
 }
 
-export type RenameEntityOptions = {
-  entityId: string;
+export type RenameEntityOptions = ThingRef & {
   newEntityId: string;
   withReferences: boolean;
 };
 
 /** Changes the entity ID in HA, and in the flows that name it when `withReferences`. */
 export function renameEntity({
-  entityId,
   newEntityId,
   withReferences,
+  ...ref
 }: RenameEntityOptions): Promise<RenameResult> {
   return apiPost<RenameResult>({
-    path: `${entryPath(entityId)}/rename`,
+    path: `${entryPath(ref.entityId)}/rename`,
     body: { newEntityId, withReferences },
+    headers: sameEntryHeader(ref),
   });
 }

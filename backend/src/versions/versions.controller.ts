@@ -11,6 +11,7 @@ import {
 } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { HandedOn } from "src/common/api/handed-on.decorator";
 import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { SavePlace } from "src/common/api/save-place.decorator";
 import { EntityIdPipe } from "src/common/pipes/entity-id.pipe";
@@ -89,6 +90,7 @@ export class VersionsController {
   }
 
   @Post(":entityId/:versionId/restore")
+  @HandedOn({ message: MESSAGE_ID.entryHandedOnRestore })
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.versionRestored)
   restore(

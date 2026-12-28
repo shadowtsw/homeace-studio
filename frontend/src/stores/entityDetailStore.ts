@@ -94,6 +94,9 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
     if (!to) return;
     if (current.value?.entityId === wanted) current.value = { ...current.value, entityId: to };
     wanted = to;
+    // Said about the old ID, and the list has just told what became of it
+    goneId.value = null;
+    isTaken.value = false;
   }
 
   /**

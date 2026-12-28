@@ -5,6 +5,7 @@ import { useEntriesStore } from "@/stores/entriesStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { TidyMove } from "@/utils/areas/areaTidy";
+import { refOf } from "@/utils/entries/listChanges";
 
 /**
  * "Ordnung in einem Klick": every entry into the folder of its area. Failed moves are named in a
@@ -25,7 +26,7 @@ export function useAreaTidy({ isBusy }: { isBusy: Ref<boolean> }) {
 
     try {
       const { failed } = await entriesStore.moveEach(
-        moves.map((move) => ({ entityId: move.entry.entityId, categoryPath: move.to })),
+        moves.map((move) => ({ ...refOf(move.entry), categoryPath: move.to })),
       );
       const done = moves.filter(
         (move) => !failed.some((item) => item.entityId === move.entry.entityId),

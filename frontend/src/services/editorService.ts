@@ -1,7 +1,8 @@
 import type { DeviceWords, EditorCatalog, EntityOption, Flow } from "@/types/editor";
+import type { ThingRef } from "@/utils/entries/listChanges";
 
 import { apiFetch, apiFetchList, apiPost, apiSend, type HaList } from "./api";
-import { sameEntryHeader } from "./registryIds";
+import { idsOfMany, registryIdHeader, sameEntryHeader } from "./registryIds";
 
 /** All trigger, condition and action types with names in this language. */
 export function fetchCatalog(language: string): Promise<EditorCatalog> {
@@ -42,7 +43,7 @@ export function saveFlow({ entityId, config, base }: SaveFlowOptions): Promise<F
     method: "PUT",
     path: `/editor/flows/${encodeURIComponent(entityId)}`,
     body: { config, base },
-    headers: sameEntryHeader(entityId),
+    headers: sameEntryHeader({ entityId }),
   });
 }
 
@@ -71,19 +72,18 @@ export function fetchEventValues(entityId: string): Promise<unknown> {
   return apiFetch<unknown>({ path: `/entities/${encodeURIComponent(entityId)}/event-values` });
 }
 
-export type MoveEntityToFolderOptions = {
-  entityId: string;
-  categoryPath: string | null;
-};
+export type MoveEntityToFolderOptions = ThingRef & { categoryPath: string | null };
 
 /** Puts a plain entity into a folder; null takes it out. */
 export async function moveEntityToFolder({
   entityId,
+  registryId,
   categoryPath,
 }: MoveEntityToFolderOptions): Promise<void> {
   await apiPost<null>({
     path: `/entities/${encodeURIComponent(entityId)}/move`,
     body: { categoryPath },
+    headers: registryIdHeader(registryId),
   });
 }
 
@@ -94,6 +94,8 @@ export const ENTITY_MOVE_STATUS = {
   unchanged: "unchanged",
   /** HA has no registry entry for it (any more). */
   notInRegistry: "notInRegistry",
+  /** Another entity has its entity ID by now; it stays where it is. */
+  handedOn: "handedOn",
   failed: "failed",
 } as const;
 export type EntityMoveStatus = (typeof ENTITY_MOVE_STATUS)[keyof typeof ENTITY_MOVE_STATUS];
@@ -108,14 +110,14 @@ export const ENTITY_MOVE_MAX = 100;
  * @returns What happened to each, in the order given.
  */
 export function moveEntitiesToFolder({
-  entityIds,
+  entities,
   categoryPath,
 }: {
-  entityIds: readonly string[];
+  entities: readonly ThingRef[];
   categoryPath: string | null;
 }): Promise<{ entityId: string; status: EntityMoveStatus }[]> {
   return apiPost<{ entityId: string; status: EntityMoveStatus }[]>({
     path: "/entities/move",
-    body: { entityIds, categoryPath },
+    body: { ...idsOfMany(entities), categoryPath },
   });
 }

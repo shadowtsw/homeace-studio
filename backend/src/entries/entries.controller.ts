@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post } from "@nestjs/common";
 
 import type { HaList } from "src/common/api/ha-list";
+import { HandedOn } from "src/common/api/handed-on.decorator";
 import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { SavePlace } from "src/common/api/save-place.decorator";
 import { EntityIdPipe } from "src/common/pipes/entity-id.pipe";
@@ -82,6 +83,7 @@ export class EntriesController {
 
   /** Moving is an action on the entry (it may create and delete HA categories on the way). */
   @Post(":entityId/move")
+  @HandedOn({ message: MESSAGE_ID.entryHandedOnMove })
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.entryMoved)
   async move(
@@ -94,6 +96,7 @@ export class EntriesController {
   }
 
   @Post(":entityId/run")
+  @HandedOn({ message: MESSAGE_ID.entryHandedOnRun })
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.entryActionDone)
   run(@Param("entityId", EntityIdPipe) entityId: string): Promise<null> {
@@ -101,6 +104,7 @@ export class EntriesController {
   }
 
   @Post(":entityId/turn-on")
+  @HandedOn({ message: MESSAGE_ID.entryHandedOnSwitch })
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.entryActionDone)
   turnOn(@Param("entityId", EntityIdPipe) entityId: string): Promise<null> {
@@ -108,6 +112,7 @@ export class EntriesController {
   }
 
   @Post(":entityId/turn-off")
+  @HandedOn({ message: MESSAGE_ID.entryHandedOnSwitch })
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.entryActionDone)
   turnOff(@Param("entityId", EntityIdPipe) entityId: string): Promise<null> {

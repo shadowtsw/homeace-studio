@@ -26,6 +26,8 @@ import { PRECISION_MAX, PRECISION_MIN } from "../entity-properties";
  * automations, scripts, scenes and helpers (UpdateEntryDto): the same fields of the same registry.
  */
 export const REGISTRY_ID = /^[a-z0-9_]{1,128}$/i;
+/** Longer than HA's own ID of a registry entry (32 characters); it is only compared. */
+export const OWN_ID_MAX_LENGTH = 64;
 /** HA's device classes ("garage_door"). */
 const DEVICE_CLASS = /^[a-z_]{1,40}$/;
 /** A full entity ID as HA has it; the service checks it exists. */
@@ -181,6 +183,14 @@ export class BulkEntitiesDto {
   @ArrayUnique()
   @Matches(ENTITY_ID, { each: true })
   entityIds!: string[];
+
+  /** HA's own ID of each (`SameEntriesService`), "" for one without. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(BULK_MAX)
+  @IsString({ each: true })
+  @MaxLength(OWN_ID_MAX_LENGTH, { each: true })
+  registryIds?: string[];
 
   @IsObject()
   @ValidateNested()

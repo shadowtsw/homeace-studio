@@ -138,7 +138,7 @@ export function saveBlueprintValues({ entityId, ...body }: ValuesToSave): Promis
     method: "PUT",
     path: `/blueprints/flows/${encodeURIComponent(entityId)}/values`,
     body,
-    headers: sameEntryHeader(entityId),
+    headers: sameEntryHeader({ entityId }),
   });
 }
 
@@ -278,7 +278,7 @@ export function moveToVersion({ entityId, base, ...body }: MoveOptions): Promise
   return apiPost<MovedFlow>({
     path: `/blueprints/flows/${encodeURIComponent(entityId)}/move`,
     body: base ? { ...body, base } : body,
-    headers: sameEntryHeader(entityId),
+    headers: sameEntryHeader({ entityId }),
   });
 }
 
@@ -325,6 +325,6 @@ export function adoptBlueprint(options: {
       values: options.values,
       allowDifferent: options.allowDifferent,
     },
-    headers: sameEntryHeader(options.entityId),
+    headers: sameEntryHeader({ entityId: options.entityId }),
   });
 }

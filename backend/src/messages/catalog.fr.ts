@@ -164,6 +164,24 @@ export const CATALOG_FR: Catalog = {
   FLOW_SAVED: "Déroulement enregistré dans Home Assistant.",
   FLOW_CHANGED_IN_HA:
     "{entityId} a été modifié entre-temps dans Home Assistant. Rien n'a été enregistré ; enregistrer à nouveau écrase cette modification.",
+  ENTRY_HANDED_ON:
+    "Cet ID d'entité appartient désormais à une autre entrée dans Home Assistant. Rien n'a été enregistré.",
+  ENTRY_HANDED_ON_CHANGE:
+    "Cet ID d'entité appartient désormais à une autre entrée dans Home Assistant. Rien n'a été modifié.",
+  ENTRY_HANDED_ON_DELETE:
+    "Cet ID d'entité appartient désormais à une autre entrée dans Home Assistant. Rien n'a été supprimé.",
+  ENTRY_HANDED_ON_MOVE:
+    "Cet ID d'entité appartient désormais à une autre entrée dans Home Assistant. Rien n'a été déplacé.",
+  ENTRY_HANDED_ON_DUPLICATE:
+    "Cet ID d'entité appartient désormais à une autre entrée dans Home Assistant. Rien n'a été dupliqué.",
+  ENTRY_HANDED_ON_RUN:
+    "Cet ID d'entité appartient désormais à une autre entrée dans Home Assistant. Rien n'a été exécuté.",
+  ENTRY_HANDED_ON_SWITCH:
+    "Cet ID d'entité appartient désormais à une autre entrée dans Home Assistant. Rien n'a été allumé ni éteint.",
+  ENTRY_HANDED_ON_RESTORE:
+    "Cet ID d'entité appartient désormais à une autre entrée dans Home Assistant. Rien n'a été restauré.",
+  ENTRY_HANDED_ON_CREATE:
+    "Cet ID d'entité appartient désormais à une autre entrée dans Home Assistant. Rien n'a été créé.",
   FLOW_GONE: "{entityId} n'existe plus dans Home Assistant.",
   FLOW_DISABLED_ELSEWHERE:
     "{entityId} est désactivé dans Home Assistant et ne se trouve ni dans automations.yaml ni dans scripts.yaml. HomeAce ne peut le lire qu'une fois activé.",

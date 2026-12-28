@@ -3,12 +3,7 @@ import { useI18n } from "vue-i18n";
 
 import type { SwitchAsKind } from "@/constants/switchAs";
 import { ApiError } from "@/services/api";
-import {
-  setDeviceArea,
-  updateEntities,
-  updateEntity,
-  updateEntityDisplay,
-} from "@/services/entitiesService";
+import { setDeviceArea, updateEntity, updateEntityDisplay } from "@/services/entitiesService";
 import { createSwitchAs } from "@/services/switchAsService";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useEntityExtrasStore } from "@/stores/entityExtrasStore";
@@ -16,25 +11,20 @@ import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
-import type {
-  BulkEntityChanges,
-  BulkEntityResult,
-  EntityChanges,
-  EntityDisplayChanges,
-  EntityProperties,
-} from "@/types/entity";
-import { bulkToast, enabledFlowToast } from "@/composables/actions/enabledToast";
-import { chunked } from "@/utils/list";
+import type { EntityChanges, EntityDisplayChanges, EntityProperties } from "@/types/entity";
+import { enabledFlowToast } from "@/composables/actions/enabledToast";
+import { useKnownEntries } from "@/composables/detailTabs/useKnownEntries";
+import { refOf, type ThingRef } from "@/utils/entries/listChanges";
 
-/** The backend changes at most this many entities per request (docs/api.md → Entities). */
-const BULK_MAX = 200;
+import { useEntityBulkActions } from "./useEntityBulkActions";
+
 /** HA has saved the rest of the change; only the area stayed (no name of its own). */
 const REST_SAVED = "ENTRY_AREA_NEEDS_NAME_REST_SAVED";
 /** Favorite and note: HomeAce Studio's own data, nothing in HA changes. */
 const NOT_IN_HA = { isHaChange: false };
 
 /** An entity named in a dialog: the one open, or one of several ticked. */
-export type EntityRef = { entityId: string; name: string };
+export type EntityRef = ThingRef & { name: string };
 
 /** The switch in "… anzeigen als": its folder goes to the new helper. */
 export type SwitchAsTarget = EntityRef & { categoryPath: string | null };
@@ -52,17 +42,25 @@ export function useEntityActions() {
   const entriesStore = useEntriesStore();
   const messages = useMessagesStore();
   const toasts = useToastStore();
+  const { listedAt } = useKnownEntries();
+  const bulk = useEntityBulkActions({ run });
 
   const isBusy = ref(false);
   /** The entity in "deaktivieren?"; null when the dialog is closed. */
   const disabling = ref<EntityRef | null>(null);
   /** The entity whose device's area the dialog changes; null when closed. */
   const deviceAreaOf = ref<EntityProperties | null>(null);
-  /** Ticked entities in "Bereich" or "Weitere …"; null while that dialog is closed. */
-  const bulkAreaIds = ref<string[] | null>(null);
-  const bulkMoreIds = ref<string[] | null>(null);
   /** The switch in "… anzeigen als"; null when the dialog is closed. */
   const switchAsOf = ref<SwitchAsTarget | null>(null);
+
+  /** With HA's own ID of what the page shows under it: the open details, else the lists. */
+  const shown = (entityId: string): ThingRef => ({
+    entityId,
+    registryId: detail.idsOf(entityId).registryId ?? listedAt(entityId)?.registryId,
+  });
+
+  /** The same for a dialog, as it opens: HA may hand the entity ID on meanwhile. */
+  const asked = <T extends ThingRef>(entity: T): T => ({ ...shown(entity.entityId), ...entity });
 
   function showError(error: unknown): void {
     toasts.show({
@@ -101,14 +99,12 @@ export function useEntityActions() {
    */
   async function save({
     entityId,
+    registryId = shown(entityId).registryId,
     changes,
-  }: {
-    entityId: string;
-    changes: EntityChanges;
-  }): Promise<EntityProperties | null> {
+  }: ThingRef & { changes: EntityChanges }): Promise<EntityProperties | null> {
     let saved: EntityProperties | null = null;
     await run(async () => {
-      const result = await updateEntity({ ...detail.idsOf(entityId), changes });
+      const result = await updateEntity({ entityId, registryId, changes });
       saved = result.properties;
       detail.apply(result.properties);
       const { flowSetUp } = result;
@@ -149,7 +145,7 @@ export function useEntityActions() {
   }): Promise<EntityProperties | null> {
     let saved: EntityProperties | null = null;
     await run(async () => {
-      saved = await updateEntityDisplay({ ...detail.idsOf(entityId), changes });
+      saved = await updateEntityDisplay({ ...shown(entityId), changes });
       detail.apply(saved);
       toasts.show({ text: t("entity.toast.saved") });
     });
@@ -159,7 +155,7 @@ export function useEntityActions() {
   function toggleFavorite(entity: EntityRef) {
     const isFavorite = !extras.isFavorite(entity.entityId);
     return run(async () => {
-      await extras.setFavorite({ entityId: entity.entityId, isFavorite });
+      await extras.setFavorite({ ...shown(entity.entityId), isFavorite });
       if (detail.current?.entityId === entity.entityId)
         detail.apply({ ...detail.current, isFavorite });
       toasts.show({
@@ -175,7 +171,7 @@ export function useEntityActions() {
     if (note.trim() === (extras.notes[entityId] ?? detail.current?.note ?? "")) return;
 
     await run(async () => {
-      await extras.saveNote({ entityId, note });
+      await extras.saveNote({ ...shown(entityId), note });
       if (detail.current?.entityId === entityId)
         detail.apply({ ...detail.current, note: note.trim() || null });
       toasts.show({ text: t("toast.noteSaved") });
@@ -184,14 +180,13 @@ export function useEntityActions() {
 
   /** Switching off asks first: flows that use it no longer find it. */
   function askDisable(entity: EntityRef): void {
-    disabling.value = entity;
+    disabling.value = asked(entity);
   }
 
   async function confirmDisable(): Promise<void> {
     const entity = disabling.value;
     if (!entity) return;
-    if (await save({ entityId: entity.entityId, changes: { isDisabled: true } }))
-      disabling.value = null;
+    if (await save({ ...refOf(entity), changes: { isDisabled: true } })) disabling.value = null;
   }
 
   function askDeviceArea(properties: EntityProperties): void {
@@ -203,7 +198,7 @@ export function useEntityActions() {
     if (!of) return;
 
     const isDone = await run(async () => {
-      const result = await setDeviceArea({ entityId: of.entityId, areaId });
+      const result = await setDeviceArea({ ...refOf(of), areaId });
       const area = lookups.areas.find((item) => item.areaId === areaId)?.name ?? t("detail.noArea");
       const count = result.followingEntityIds.length;
       toasts.show({
@@ -216,32 +211,6 @@ export function useEntityActions() {
       await detail.refresh();
     });
     if (isDone) deviceAreaOf.value = null;
-  }
-
-  /**
-   * The same change for several entities, in requests of at most 200. One that HA refuses never
-   * stops the rest; the toast says how many worked and why the first other one did not.
-   *
-   * @returns The results, one per entity; empty when the request itself failed.
-   */
-  async function applyMany({
-    entityIds,
-    changes,
-  }: {
-    entityIds: string[];
-    changes: BulkEntityChanges;
-  }): Promise<BulkEntityResult[]> {
-    const results: BulkEntityResult[] = [];
-
-    await run(async () => {
-      for (const part of chunked({ items: entityIds, size: BULK_MAX })) {
-        results.push(...(await updateEntities({ entityIds: part, changes })));
-      }
-      toasts.show(bulkToast(results));
-      if (changes.isFavorite !== undefined || changes.note !== undefined) await extras.load();
-      void detail.refresh();
-    });
-    return results;
   }
 
   /**
@@ -261,6 +230,7 @@ export function useEntityActions() {
     const isDone = await run(async () => {
       await createSwitchAs({
         switchId: target.entityId,
+        registryId: target.registryId,
         kind,
         invert,
         categoryPath: target.categoryPath,
@@ -274,37 +244,9 @@ export function useEntityActions() {
     if (isDone) switchAsOf.value = null;
   }
 
-  /** "Bereich" for several: own areas, or their devices' when asked to. */
-  async function confirmBulkArea({
-    areaId,
-    useDeviceArea,
-  }: {
-    areaId: string | null;
-    useDeviceArea: boolean;
-  }): Promise<void> {
-    const entityIds = bulkAreaIds.value;
-    if (!entityIds) return;
-    const results = await applyMany({ entityIds, changes: { areaId, useDeviceArea } });
-    if (results.length > 0) bulkAreaIds.value = null;
-  }
-
-  async function confirmBulkMore(changes: BulkEntityChanges): Promise<void> {
-    const entityIds = bulkMoreIds.value;
-    if (!entityIds) return;
-    const results = await applyMany({ entityIds, changes });
-    if (results.length > 0) bulkMoreIds.value = null;
-  }
-
   return {
     isBusy,
-    bulkAreaIds,
-    openBulkArea: (entityIds: string[]) => (bulkAreaIds.value = entityIds),
-    cancelBulkArea: () => (bulkAreaIds.value = null),
-    confirmBulkArea,
-    bulkMoreIds,
-    openBulkMore: (entityIds: string[]) => (bulkMoreIds.value = entityIds),
-    cancelBulkMore: () => (bulkMoreIds.value = null),
-    confirmBulkMore,
+    ...bulk,
     save,
     saveDisplay,
     toggleFavorite,
@@ -317,9 +259,8 @@ export function useEntityActions() {
     askDeviceArea,
     cancelDeviceArea: () => (deviceAreaOf.value = null),
     confirmDeviceArea,
-    applyMany,
     switchAsOf,
-    askSwitchAs: (target: SwitchAsTarget) => (switchAsOf.value = target),
+    askSwitchAs: (target: SwitchAsTarget) => (switchAsOf.value = asked(target)),
     cancelSwitchAs: () => (switchAsOf.value = null),
     confirmSwitchAs,
   };

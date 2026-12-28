@@ -12,6 +12,7 @@ import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
 import { areaFilter } from "@/utils/entries/entryFilter";
+import type { ThingRef } from "@/utils/entries/listChanges";
 import { isSameTrimmed } from "@/utils/text";
 
 type RenameAreaOptions = {
@@ -20,6 +21,9 @@ type RenameAreaOptions = {
   /** True when it reverts a rename: then without another "Rückgängig". */
   isUndo?: boolean;
 };
+
+/** An entry and the own area it gets; null for none. */
+type AreaMove = ThingRef & { areaId: string | null };
 
 type AreaActions = {
   isBusy: Ref<boolean>;
@@ -140,15 +144,9 @@ export function useAreaActions(): AreaActions {
   }
 
   /** One entry gets its own area (null: none); what HA refused with, or null when it worked. */
-  async function giveArea(options: {
-    entityId: string;
-    areaId: string | null;
-  }): Promise<{ error: unknown } | null> {
+  async function giveArea({ areaId, ...ref }: AreaMove): Promise<{ error: unknown } | null> {
     try {
-      await entriesStore.updateEntry({
-        entityId: options.entityId,
-        changes: { areaId: options.areaId },
-      });
+      await entriesStore.updateEntry({ ...ref, changes: { areaId } });
       return null;
     } catch (error) {
       return { error };
@@ -170,6 +168,7 @@ export function useAreaActions(): AreaActions {
       return !entry || (entry.area?.areaId ?? null) !== areaId;
     });
     const already = entityIds.length - toChange.length;
+    const meant = areas.refsForArea(toChange);
     areas.closeSetArea();
 
     if (toChange.length === 0) {
@@ -181,15 +180,16 @@ export function useAreaActions(): AreaActions {
     return run(async () => {
       const failed: { entityId: string; error: unknown }[] = [];
       // Each one's own area before, for "Rückgängig" (0.17.0, Demo-Fund 4): back to its own one
-      const back: { entityId: string; areaId: string | null }[] = [];
+      const back: AreaMove[] = [];
       const moveRun = moves.start({ target: areaId, ids: toChange, kind: MOVE_KIND.area });
 
       try {
-        for (const entityId of toChange) {
+        for (const ref of meant) {
+          const { entityId } = ref;
           const before = known.find((entry) => entry.entityId === entityId);
-          const refused = await giveArea({ entityId, areaId });
+          const refused = await giveArea({ ...ref, areaId });
           if (refused) failed.push({ entityId, error: refused.error });
-          else if (before) back.push({ entityId, areaId: before.area?.areaId ?? null });
+          else if (before) back.push({ ...ref, areaId: before.area?.areaId ?? null });
           moves.step(moveRun, 1);
         }
         // The area view reads the areas of the rows from here: they leave it when all are done
@@ -229,7 +229,7 @@ export function useAreaActions(): AreaActions {
     done: number;
     already: number;
     areaId: string | null;
-    back: readonly { entityId: string; areaId: string | null }[];
+    back: readonly AreaMove[];
   }): void {
     const name = lookups.areas.find((area) => area.areaId === areaId)?.name ?? "";
     const parts: string[] = [];
@@ -255,29 +255,24 @@ export function useAreaActions(): AreaActions {
   }
 
   /** "Rückgängig" after giving areas: every entry gets its own area of before (or none) again. */
-  function restoreAreas(
-    back: readonly { entityId: string; areaId: string | null }[],
-  ): Promise<void> {
+  function restoreAreas(back: readonly AreaMove[]): Promise<void> {
     return run(async () => {
       const failed: { error: unknown }[] = [];
       // Area by area, with the same waiting as the run itself
-      const groups = new Map<string | null, string[]>();
-      for (const { entityId, areaId } of back) {
-        groups.set(areaId, [...(groups.get(areaId) ?? []), entityId]);
+      const groups = new Map<string | null, AreaMove[]>();
+      for (const move of back) {
+        groups.set(move.areaId, [...(groups.get(move.areaId) ?? []), move]);
       }
-      const runs = [...groups].map(([target, ids]) => ({
-        target,
-        ids,
-        id: moves.start({ target, ids, kind: MOVE_KIND.area }),
-      }));
+      const runs = [...groups].map(([target, entries]) => {
+        const ids = entries.map(({ entityId }) => entityId);
+        return { entries, id: moves.start({ target, ids, kind: MOVE_KIND.area }) };
+      });
 
       try {
         // One row after the other, each counted in the run of its area
-        const steps = runs.flatMap(({ target, ids, id }) =>
-          ids.map((entityId) => ({ entityId, target, id })),
-        );
-        for (const { entityId, target, id } of steps) {
-          const refused = await giveArea({ entityId, areaId: target });
+        const steps = runs.flatMap(({ entries, id }) => entries.map((entry) => ({ entry, id })));
+        for (const { entry, id } of steps) {
+          const refused = await giveArea(entry);
           if (refused) failed.push(refused);
           moves.step(id, 1);
         }

@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 
+import { SameEntriesService } from "../common/api/same-entries.service";
 import { HaModule } from "../ha/ha.module";
 import { OverlayModule } from "../overlay/overlay.module";
 import { CATEGORY_REPOSITORY } from "./categories.constants";
@@ -24,6 +25,7 @@ import { HaCategoriesRepository } from "./repositories/ha-categories.repository"
     CategoriesService,
     FoldersService,
     CleanupService,
+    SameEntriesService,
     { provide: CATEGORY_REPOSITORY, useClass: HaCategoriesRepository },
   ],
   exports: [CategoriesService],

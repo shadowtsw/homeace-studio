@@ -336,7 +336,9 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   refusal HA's list is read first: another entry may have the entity ID by now, and then its version is never shown as a
   change of this one; the edits go to their entry, and the message names it. Where both have the same config `base`
   would not see it, so every save also says HA's own ID of the entry it means (`services/registryIds.ts`,
-  [api.md](../api.md) → "Who is who"): a page that was asleep never writes into the other one. HA already holding exactly what is sent is no such change (0.17.3):
+  [api.md](../api.md) → "Who is who"): a page that was asleep never writes into the other one. That refusal has a sentence
+  of its own (`ENTRY_HANDED_ON`: "… gehört … inzwischen einem anderen Eintrag. Nichts gespeichert."), since saving again
+  would not overwrite anything; HA's config is never read then, also when the list does not come. HA already holding exactly what is sent is no such change (0.17.3):
   after "Home Assistant war kurz nicht erreichbar … Bitte noch einmal speichern." the save had reached HA
   and only the answer was lost, so the second click saves instead of claiming a change by someone else
   ([api.md](../api.md), `refuseIfChangedInHa`). The footer follows the same rule when the page read the

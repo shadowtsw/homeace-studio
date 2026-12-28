@@ -1,7 +1,8 @@
 import { useDocumentVisibility, useEventSource } from "@vueuse/core";
-import { computed, readonly, ref, watch, type ComputedRef, type Ref } from "vue";
+import { computed, onScopeDispose, readonly, ref, watch, type ComputedRef, type Ref } from "vue";
 
 import { isRecord } from "@/core/blueprints/import/tree";
+import { watchOtherEntry } from "@/services/otherEntryWatch";
 import { useAiStore } from "@/stores/aiStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
@@ -184,6 +185,18 @@ export function useLiveUpdates(): {
     void foldersStore.load();
     void ai.loadPlans();
   }
+
+  // An answer said that an entity ID is another entry's by now: this page missed it. Several at once
+  // (a run over ticked rows) read the lists once
+  let isReadingLists = false;
+  watchOtherEntry(() => {
+    if (isReadingLists) return;
+    isReadingLists = true;
+    void Promise.all([entriesStore.refresh(), lookups.loadEntities(true)]).finally(
+      () => (isReadingLists = false),
+    );
+  });
+  onScopeDispose(() => watchOtherEntry(null));
 
   watch(visibility, (current) => {
     if (current === VISIBLE) catchUp();

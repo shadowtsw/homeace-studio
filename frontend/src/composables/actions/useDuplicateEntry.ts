@@ -10,6 +10,7 @@ import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
+import { refOf } from "@/utils/entries/listChanges";
 
 type DuplicateOptions = { entry: Entry; place?: "list" | "title" };
 
@@ -77,7 +78,7 @@ export function useDuplicateEntry({ run }: { run: Run }): DuplicateEntry {
       action: () =>
         busy.track(BUSY_KEY.duplicate(entry.entityId), async () => {
           const { entityId, leftOutMembers = 0 } = await duplicateEntry({
-            entityId: entry.entityId,
+            ...refOf(entry),
             // A tab or line break in an old HA name becomes a space: the backend refuses it (0.18.0)
             name: t("detail.copyName", { name: plainNameOf(entry.name).trim() }),
           });

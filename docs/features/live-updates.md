@@ -85,12 +85,19 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   [flow-editor.md](flow-editor.md)) shows a value pressed now even when the entity list is closed.
 - **HA has started (0.18):** `homeassistant_started` counts as a relevant change. What HA knows only as a state
   (YAML without `id`) is kept in the lists while HA starts; the read after this event shows what is really there.
+- **An answer says it (0.18):** `409 ENTRY_HANDED_ON_…` (an entity ID is another entry's by now) means that this page
+  missed a change: both lists are read again, once for several answers at the same time (`services/otherEntryWatch.ts`).
+  Not the open flow: its entity ID may be the other entry's until the list has moved it.
 - **The connection is back (0.18):** `HaConnectionService.onRestored` counts as a change too. What HA sent while it was
   down was never heard, and a home that starts without a change of its own would go on showing what is gone.
 - **Not whole, so read again (0.18):** while a list came from a starting HA, the page asks for it again by itself
   (`composables/studio/useListRetry.ts`: after 5 s, then ever later, at most every 60 s). HomeAce and HA started
   together: the page's own connection was gone just when the message about the start went out. A list over the answer
-  limit is not asked for again that way (`isTooLarge` in `stores/haListHead.ts`), only by the next live change.
+  limit is not asked for again that way (`isTooLarge` in `stores/haListHead.ts`). The list of entries is, by the next
+  live change. The entity list follows live changes only while "Entitäten" is shown (`useLiveUpdates.take`); else it
+  is read again on another occasion: an entity picker that opens while no entity list is there yet, an action that
+  reads it (properties of an entity, a move, a new entity ID) or F5. Until then a kept tab of a lamp
+  stays "Wird geladen …".
 - **A detail that failed loads again by itself (0.18):** HA hands out its lists seconds before its flows (measured on
   HA 2026.12.3: list after 6.3 s, the config of an automation after 9.7 s), so a page reloaded in that time showed
   "konnte nicht geladen werden" for good. `composables/studio/useLoadAgain.ts` tries once more with every fresh list of
