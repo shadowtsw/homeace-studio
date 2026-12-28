@@ -208,7 +208,11 @@ export const useEditorStore = defineStore("editor", () => {
       sending.failed();
       // Left meanwhile: no save line of this flow is there to say it
       if (!isChangedInHa(error) || flow.value?.entityId !== entityId) throw error;
+      // The server has seen HA past the last save: what HA answers now is no late answer
+      answers.forget(entityId);
       await refreshFlow();
+      // HA did not answer: no note in the footer, so the refusal itself has to say it
+      if (!drafts.hasRemoteChange.value) throw error;
       return false;
     } finally {
       saving.end(entityId);

@@ -329,7 +329,9 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   `409 FLOW_CHANGED_IN_HA`; the store reloads the flow, keeps the draft, `save()` returns `false` and the
   footer shows `save.remoteChanged` instead of a toast. So saving never overwrites a version the editor did
   not show: HA's own editor, a second tab, or an older version a late answer put into the editor in a way
-  the 0.16.3 numbering does not catch. HA already holding exactly what is sent is no such change (0.17.3):
+  the 0.16.3 numbering does not catch. A refusal also ends the 30 s in which HA's old config shows as the saved one
+  (`forget`, 0.18): the server has seen HA past the save, so set back in HA right after it is shown and named; before,
+  the save did nothing and said nothing. When HA cannot be read just then, the refusal itself is the message. HA already holding exactly what is sent is no such change (0.17.3):
   after "Home Assistant war kurz nicht erreichbar … Bitte noch einmal speichern." the save had reached HA
   and only the answer was lost, so the second click saves instead of claiming a change by someone else
   ([api.md](../api.md), `refuseIfChangedInHa`). The footer follows the same rule when the page read the
