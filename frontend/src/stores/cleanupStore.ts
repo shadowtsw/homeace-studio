@@ -12,6 +12,8 @@ import {
   type CleanupStep,
 } from "@/services/cleanupService";
 
+import { createFreshLoad } from "./freshLoad";
+
 /**
  * The tidy-up assistant: its proposals, whether the dialog is open, and whether the hint in the
  * tree was put off for this session.
@@ -20,7 +22,6 @@ export const useCleanupStore = defineStore("cleanup", () => {
   const proposals = ref<CleanupProposal[]>([]);
   const ignoredCount = ref(0);
   const isOpen = ref(false);
-  const isLoading = ref(false);
   /** "Later" in the tree: the hint stays away until the page is loaded again. */
   const isHintPutOff = ref(false);
 
@@ -28,20 +29,15 @@ export const useCleanupStore = defineStore("cleanup", () => {
   /** After "Später" the hint stays as a single line instead of the card. */
   const isHintCompact = computed(() => isHintPutOff.value);
 
-  async function load(): Promise<void> {
-    isLoading.value = true;
-
-    try {
+  const { load, loadIfOwed, isLoading } = createFreshLoad({
+    read: async () => {
       const overview = await fetchCleanup();
       proposals.value = overview.proposals;
       ignoredCount.value = overview.ignoredCount;
-    } catch (error) {
-      // Without proposals the hint simply stays hidden.
-      console.error("Loading clean-up proposals failed", error);
-    } finally {
-      isLoading.value = false;
-    }
-  }
+    },
+    // Without proposals the hint simply stays hidden.
+    onError: (error) => console.error("Loading clean-up proposals failed", error),
+  });
 
   function open(): void {
     isOpen.value = true;
@@ -86,6 +82,7 @@ export const useCleanupStore = defineStore("cleanup", () => {
     isHintVisible,
     isHintCompact,
     load,
+    loadIfOwed,
     open,
     close,
     putOffHint,

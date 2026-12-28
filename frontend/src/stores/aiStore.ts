@@ -13,6 +13,8 @@ import {
   type McpOverview,
 } from "@/services/aiService";
 
+import { createFreshLoad } from "./freshLoad";
+
 /**
  * AI access over MCP and the folder plans an AI sent. Plans arrive any time; the live updates
  * reload them.
@@ -30,13 +32,12 @@ export const useAiStore = defineStore("ai", () => {
     () => plans.value.find((plan) => plan.id === reviewPlanId.value) ?? null,
   );
 
-  async function loadPlans(): Promise<void> {
-    try {
+  const { load: loadPlans, loadIfOwed: loadPlansIfOwed } = createFreshLoad({
+    read: async () => {
       plans.value = await fetchAiPlans();
-    } catch (error) {
-      console.error("Loading AI plans failed", error);
-    }
-  }
+    },
+    onError: (error) => console.error("Loading AI plans failed", error),
+  });
 
   async function loadMcp(): Promise<void> {
     mcp.value = await fetchMcp();
@@ -84,6 +85,7 @@ export const useAiStore = defineStore("ai", () => {
     reviewPlan,
     isHintPutOff,
     loadPlans,
+    loadPlansIfOwed,
     loadMcp,
     setEnabled,
     renewToken,

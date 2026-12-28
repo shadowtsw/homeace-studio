@@ -10,6 +10,7 @@ import { LiveService } from "../live/live.service";
 import type { HaTrace } from "../traces/trace-mapper";
 import { nameInFileStub } from "../entries/names/name-in-file.stub";
 import { HomeSnapshotService, type HomeSnapshot } from "./home-snapshot.service";
+import { MINUTE_READING_MAX_AGE_MS } from "./snapshot.constants";
 import { unreadFlowsOf } from "./unread-flows";
 
 type Deferred = { promise: Promise<HaArea[]>; resolve: (areas: HaArea[]) => void };
@@ -29,6 +30,7 @@ function setup() {
   let areas: HaArea[] = [];
   const held: Deferred[] = [];
   const reads = { count: 0 };
+  const clock = { now: 0 };
   const ha = {
     call: ({ type }: { type: string }) => {
       if (type !== HA_COMMAND.areaRegistryList) return Promise.resolve([]);
@@ -44,7 +46,7 @@ function setup() {
     entries,
     ha,
     editor,
-    () => 0,
+    () => clock.now,
     live,
     names,
     new DisabledFlowFiles(editor, ha),
@@ -53,6 +55,7 @@ function setup() {
 
   return {
     snapshots,
+    clock,
     names,
     live,
     reads,
@@ -176,6 +179,44 @@ describe("HomeSnapshotService", () => {
     setAreas([]);
     names.written$.next("script.flur");
     expect(areaIds(await snapshots.get())).toEqual([]);
+  });
+
+  // Counter-review 292: a lamp out of reach could take 80 s, the minute got a reading of 20 s ago
+  it("for the minute of a page, only a reading of at most 5 s counts as current", async () => {
+    const { snapshots, setAreas, clock } = setup();
+    setAreas([area("old")]);
+    await snapshots.get();
+    setAreas([area("new")]);
+
+    clock.now = MINUTE_READING_MAX_AGE_MS;
+    snapshots.renew();
+    expect(areaIds(await snapshots.get())).toEqual(["old"]);
+
+    clock.now += 1;
+    expect(areaIds(await snapshots.get())).toEqual(["old"]);
+    snapshots.renew();
+    expect(areaIds(await snapshots.get())).toEqual(["new"]);
+  });
+
+  it("several pages whose minute strikes during one read share it, unless it began long ago", async () => {
+    const { snapshots, holdAreas, reads, clock } = setup();
+    await snapshots.get();
+    clock.now = 60_000;
+    const slow = holdAreas();
+    snapshots.renew();
+    const first = snapshots.get();
+
+    clock.now += 1_000;
+    snapshots.renew();
+    const second = snapshots.get();
+    clock.now += MINUTE_READING_MAX_AGE_MS;
+    snapshots.renew();
+    const third = snapshots.get();
+    slow.resolve([area("slow")]);
+
+    expect(areaIds(await second)).toEqual(areaIds(await first));
+    expect(areaIds(await third)).toEqual([]);
+    expect(reads.count).toBe(3);
   });
 
   it("reads one after the other: changes during a read start one more read, not one each", async () => {

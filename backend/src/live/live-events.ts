@@ -33,7 +33,7 @@ const DOMAIN_SEPARATOR = ".";
 type StateObject = { state?: unknown; attributes?: Record<string, unknown> };
 
 /** The state object of a state change, or null when it is missing (a created or removed entity). */
-function stateObjectOf(value: unknown): StateObject | null {
+export function stateObjectOf(value: unknown): StateObject | null {
   if (!isRecord(value)) return null;
   return {
     state: value.state,
@@ -98,7 +98,7 @@ export function runEntityOf(event: HaEvent): string | null {
 const GROUP_CLASS_ATTRIBUTES = ["entity_id", "device_class"] as const;
 
 /** The same value, or the same list in the same order (HA sends a fresh list with every event). */
-function isSameAttribute(first: unknown, second: unknown): boolean {
+export function isSameAttribute(first: unknown, second: unknown): boolean {
   if (!Array.isArray(first) || !Array.isArray(second)) return first === second;
 
   return first.length === second.length && first.every((item, index) => item === second[index]);

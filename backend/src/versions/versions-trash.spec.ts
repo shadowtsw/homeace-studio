@@ -61,9 +61,10 @@ function setup() {
     onRestored: () => undefined,
   } as unknown as HaConnectionService;
   const guard = new VersionRestoreGuard();
-  const service = new VersionsService(repository, ha, () => clock.now, connection, guard);
+  const live = { notify: jest.fn<void, []>() };
+  const service = new VersionsService(repository, ha, () => clock.now, connection, guard, live);
 
-  return { service, ha, repository, clock, guard };
+  return { service, ha, repository, clock, guard, live };
 }
 
 describe("VersionsService trash", () => {
@@ -176,6 +177,35 @@ describe("VersionsService trash", () => {
     expect(await service.trash()).toEqual([
       expect.objectContaining({ key: "1800", where: "outside" }),
     ]);
+  });
+
+  // Counter-review 292: the page read the trash before the compare had put the entry in
+  it("tells the open pages once something came into the trash, and only then", async () => {
+    const { service, ha, live } = setup();
+    await service.list(COFFEE.entityId);
+    await service.compareAll(VERSION_SOURCE.outside);
+    expect(live.notify).not.toHaveBeenCalled();
+
+    ha.remove(COFFEE);
+    let trashWhenTold = Promise.resolve<unknown[]>([]);
+    live.notify.mockImplementation(() => void (trashWhenTold = service.trash()));
+    await service.compareAll(VERSION_SOURCE.outside);
+    expect(live.notify).toHaveBeenCalledTimes(1);
+    expect(await trashWhenTold).toHaveLength(1);
+
+    // In the trash already: what the pages do about it must not start this again
+    await service.compareAll(VERSION_SOURCE.outside);
+    expect(live.notify).toHaveBeenCalledTimes(1);
+  });
+
+  it("deleted in HomeAce itself: nothing to tell, the page reads the trash after its own click", async () => {
+    const { service, ha, live } = setup();
+    await service.list(COFFEE.entityId);
+    const ref = await service.prepareDelete(COFFEE.entityId);
+    ha.remove(COFFEE);
+    if (ref) await service.markDeleted({ ref, where: "homeace" });
+    await service.compareAll(VERSION_SOURCE.outside);
+    expect(live.notify).not.toHaveBeenCalled();
   });
 
   it("forgets the deleted mark once HA has the key again, so a later deletion counts anew", async () => {

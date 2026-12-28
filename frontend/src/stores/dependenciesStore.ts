@@ -20,9 +20,13 @@ export const useDependenciesStore = defineStore("dependencies", () => {
   const hasError = ref(false);
   /** The entry the next result is for; answers for an older one are dropped. */
   let wanted: string | null = null;
+  /** Counts the requests: an older answer never replaces a newer one of the same entry. */
+  let latestRequest = 0;
 
   async function load(entityId: string | null): Promise<void> {
     wanted = entityId;
+    const request = ++latestRequest;
+    const isLatest = (): boolean => request === latestRequest;
 
     if (!entityId) {
       current.value = null;
@@ -35,12 +39,12 @@ export const useDependenciesStore = defineStore("dependencies", () => {
 
     try {
       const result = await fetchDependencies(entityId);
-      if (wanted === entityId) current.value = result;
+      if (isLatest()) current.value = result;
     } catch (error) {
       console.error("Loading the dependencies failed", error);
-      if (wanted === entityId) hasError.value = true;
+      if (isLatest()) hasError.value = true;
     } finally {
-      if (wanted === entityId) isLoading.value = false;
+      if (isLatest()) isLoading.value = false;
     }
   }
 
@@ -49,5 +53,10 @@ export const useDependenciesStore = defineStore("dependencies", () => {
     return wanted ? load(wanted) : Promise.resolve();
   }
 
-  return { current, unreadOf, isLoading, hasError, load, refresh };
+  /** Asks again after a failed try. */
+  function loadIfOwed(): void {
+    if (hasError.value) void refresh();
+  }
+
+  return { current, unreadOf, isLoading, hasError, load, loadIfOwed, refresh };
 });

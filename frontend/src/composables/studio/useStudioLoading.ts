@@ -1,12 +1,15 @@
 import { useDocumentVisibility, useIntervalFn } from "@vueuse/core";
 import { onMounted, watch } from "vue";
 
+import { DELETABLE_FLOW_DOMAINS } from "@/constants/entries";
+import { renewReading } from "@/services/snapshotService";
 import { useAiStore } from "@/stores/aiStore";
 import { useBatteryStore } from "@/stores/batteryStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useCleanupStore } from "@/stores/cleanupStore";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
+import { useEditorStore } from "@/stores/editorStore";
 import { useEntityExtrasStore } from "@/stores/entityExtrasStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useEntryAreasStore } from "@/stores/entryAreasStore";
@@ -16,18 +19,19 @@ import { useTracesStore } from "@/stores/tracesStore";
 
 import { useListRetry } from "./useListRetry";
 
-/** How often battery levels are read again while the page is open. */
-const BATTERY_REFRESH_MS = 60_000;
+/** How often what HA does not tell is read again while the page is on screen. */
+const UNHEARD_REFRESH_MS = 60_000;
 const VISIBLE = "visible";
 
 /**
- * Loads what the studio page shows once it is mounted, and reloads what is derived from the
- * entries (proposals, check-up, dependencies, runs, areas) whenever the entries change.
+ * Loads what the studio page shows once it is mounted, and reloads what is made from the entries
+ * (proposals, check-up, dependencies, runs, areas, …) whenever more than a state may have changed.
  */
 export function useStudioLoading(): void {
   const entriesStore = useEntriesStore();
   const foldersStore = useFoldersStore();
   const lookups = useLookupsStore();
+  const editor = useEditorStore();
   const ai = useAiStore();
   const cleanup = useCleanupStore();
   const checkup = useCheckupStore();
@@ -39,34 +43,73 @@ export function useStudioLoading(): void {
   const blueprints = useBlueprintsStore();
   useListRetry();
 
-  // Proposals follow the categories: after moves, renames and live updates from HA.
+  /** All but the blueprints: they are made from files, too, which costs HA a question for each. */
+  function loadMade(): void {
+    // Proposals follow the categories: after moves, renames and live updates from HA
+    void cleanup.load();
+    void checkup.load();
+    void dependencies.refresh();
+    void traces.refresh();
+    void entryAreas.load();
+    void battery.load();
+  }
+
+  /** What an earlier change asked for and did not get. */
+  function loadOwed(): void {
+    for (const store of [cleanup, checkup, dependencies, traces, entryAreas, battery, blueprints])
+      store.loadIfOwed();
+    editor.refreshFlowIfOwed();
+    ai.loadPlansIfOwed();
+  }
+
   watch(
-    () => entriesStore.entries,
+    () => entriesStore.changeCount,
     () => {
-      void cleanup.load();
-      void checkup.load();
-      void dependencies.refresh();
-      void traces.refresh();
-      void entryAreas.load();
-      void battery.load();
+      loadMade();
       // Who uses a blueprint changes with the entries (a new automation made from one)
       void blueprints.load();
+      editor.refreshFlowIfOwed();
+      ai.loadPlansIfOwed();
     },
   );
 
-  // Battery levels and silent devices change without entry changes (sensor values are no live
-  // updates on purpose): once a minute is enough for both. Not while the page is hidden (each load
-  // reads the whole home in the backend, also on a wall tablet nobody looks at); back on screen it
-  // loads at once.
-  const batteryTimer = useIntervalFn(() => void battery.load(), BATTERY_REFRESH_MS);
+  // Something was only switched: the check-up says which automations are off and which runs failed,
+  // and a script that ran says so only this way. Sync: two answers in a row are two lists of names
+  watch(
+    () => entriesStore.switched,
+    (ids) => {
+      const hasFlow = ids.some((id) => DELETABLE_FLOW_DOMAINS.includes(id.split(".")[0] ?? ""));
+      if (hasFlow) void checkup.load();
+      traces.refreshOf(ids);
+      loadOwed();
+    },
+    { flush: "sync" },
+  );
+
+  // HA tells nothing about battery levels, silent or unreachable devices, a device that was renamed
+  // or moved, the members of a group, or an automation whose run failed: once a minute is enough.
+  // Not while the page is hidden (each load reads the whole home in the backend, also on a wall
+  // tablet nobody looks at); back on screen everything is read again (`useLiveUpdates`).
+  async function loadUnheard(): Promise<void> {
+    entriesStore.refreshIfOwed();
+    // First, or what follows is made from a reading of up to 20 s ago; without an answer it still is
+    await renewReading().catch((error) => console.error("Renewing the reading failed", error));
+    loadMade();
+    void editor.refreshFlow();
+    ai.loadPlansIfOwed();
+    blueprints.loadIfOwed();
+  }
   const visibility = useDocumentVisibility();
+  const timer = useIntervalFn(loadUnheard, UNHEARD_REFRESH_MS, {
+    immediate: visibility.value === VISIBLE,
+  });
   watch(visibility, (current) => {
     if (current !== VISIBLE) {
-      batteryTimer.pause();
+      timer.pause();
       return;
     }
     void battery.load();
-    batteryTimer.resume();
+    timer.resume();
   });
 
   onMounted(() => {

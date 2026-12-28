@@ -75,6 +75,16 @@ export const useTracesStore = defineStore("traces", () => {
       : Promise.resolve();
   }
 
+  /** Asks again after a failed try. */
+  function loadIfOwed(): void {
+    if (hasError.value) void refresh();
+  }
+
+  /** Some entries were switched: a script that ran says so only that way. */
+  function refreshOf(entityIds: readonly string[]): void {
+    if (wanted && entityIds.includes(wanted)) void load(wanted);
+  }
+
   /** Errors go to the caller. */
   async function keepMore({ entityId, count }: { entityId: string; count: number }): Promise<void> {
     await keepRuns({ entityId, count });
@@ -165,6 +175,8 @@ export const useTracesStore = defineStore("traces", () => {
     load,
     refresh,
     refreshRuns,
+    refreshOf,
+    loadIfOwed,
     keepMore,
     showOnFlow,
     showAgain,

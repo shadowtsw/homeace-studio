@@ -428,6 +428,21 @@ describe("the page reloads while HA is starting (0.18)", () => {
     expect(fetchEntities).toHaveBeenCalledTimes(2);
   });
 
+  it("a first list that takes its time is not overtaken by the next look (counter-review 292)", async () => {
+    keep(A);
+    let answer!: (list: HaList<Entry>) => void;
+    vi.mocked(fetchEntries).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const { tabs, store } = reload();
+    scope.run(useListRetry);
+    void store.load();
+    await vi.advanceTimersByTimeAsync(FIRST_RETRY_MS);
+    expect(fetchEntries).toHaveBeenCalledTimes(1);
+
+    answer(entries(A));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(tabs.isWaiting).toBe(false);
+  });
+
   it("HA hangs in its start: the looks get rare, the tabs stay usable", async () => {
     keep(A, YAML);
     vi.mocked(fetchEntries).mockImplementation(async () => starting(entries(A)));

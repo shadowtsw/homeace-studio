@@ -38,6 +38,8 @@ export const useEditorStore = defineStore("editor", () => {
   const saving = useSavingIds(() => flow.value?.entityId);
   /** The flow the user opened last (null after `clearFlow`); a load for another one shows nothing. */
   let wantedId: string | null = null;
+  /** The number of the last quiet reload that failed; 0 once a later one was answered. */
+  let failedRefresh = 0;
 
   const drafts = useFlowDrafts({ flow });
   const answers = useFlowAnswers({
@@ -125,9 +127,16 @@ export const useEditorStore = defineStore("editor", () => {
       const loaded = await fetchFlow(entityId);
       const shown = flow.value?.entityId === entityId ? answers.newest({ asked, loaded }) : null;
       if (shown) flow.value = shown;
+      if (asked > failedRefresh) failedRefresh = 0;
     } catch (error) {
+      failedRefresh = asked;
       if (!isGone(error)) console.error("Refreshing the flow failed", error);
     }
+  }
+
+  /** Asks again after a failed quiet reload. */
+  function refreshFlowIfOwed(): void {
+    if (failedRefresh > 0) void refreshFlow();
   }
 
   function clearFlow(): void {
@@ -260,6 +269,7 @@ export const useEditorStore = defineStore("editor", () => {
     loadCatalog,
     loadFlow,
     refreshFlow,
+    refreshFlowIfOwed,
     clearFlow,
     applyChange: drafts.applyChange,
     discard,

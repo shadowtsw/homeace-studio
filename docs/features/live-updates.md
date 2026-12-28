@@ -10,12 +10,20 @@ HA WebSocket ──state_changed, *_registry_updated──► LiveService (isRel
    ──debounce 500 ms, shared──► GET /api/events (SSE, LiveController, heartbeat as own event type)
    ──► useLiveUpdates (VueUse useEventSource, autoReconnect; in HomeAce's own container useLiveStream:
         fetch with the session header, see docker-login.md)
-        → entriesStore.refresh()   → useStudioLoading watch → cleanup, check-up, dependencies, traces, entry areas
+        → entriesStore.refresh()   → changeCount goes up → useStudioLoading → cleanup, check-up, dependencies, traces,
+                                      entry areas, batteries, blueprints
         → editorStore.refreshFlow() → hasRemoteChange if a draft's base differs
                                       (saving checks base in the backend: 409 FLOW_CHANGED_IN_HA)
         → lookups.loadEntities(true) → only while plain entities are shown (filter "Entitäten")
         → ai.loadPlans()
-tab visible again → entries, folders and AI plans reload once (events may have been missed)
+   ──the same with isSwitchOnly: true──► entriesStore.refresh({ switched: ids })
+        → entriesStore.switched → useStudioLoading → check-up (an automation or script among them),
+                                  runs (the open entry among them), nothing else
+        → open entity details and shown plain entities as above; not the flow, not the plans
+tab visible again → entries, everything made from them, the open flow, folders and AI plans reload once (events may
+                    have been missed)
+once a minute while the page is visible → what HA does not tell: cleanup, check-up, dependencies, traces, entry areas,
+                    batteries and the open flow, not the entries and not the blueprints
 stream open again after it was cut off → the same as "changed": what HA sent meanwhile was never heard
 a list that fails after "changed" (no answer, 502 to 504) → LIST_STATE.outdated, useListRetry asks again
 
@@ -40,18 +48,57 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 | --- | --- |
 | Which events count | `backend/src/live/live-events.ts` (`LIVE_EVENT_TYPES`, `isRelevantChange`, `runEntityOf` for runs, `changesGroupClasses` for what a group counts as in a blueprint) |
 | Which entities a change touched (`ids` of the message `changed`, 0.18) | `backend/src/live/live-changes.ts` (`changedIdsOf`, `mergeIds`, at most 50) |
+| Whether something was only switched (`isSwitchOnly` of the message `changed`, 0.18) | `backend/src/live/switch-only.ts` (the rule for one event), `live-changes.ts` (`liveChangeOf`, `mergeChanges` for a burst) |
 | Subscribing, debounce, `notify()` for own changes, `runs$`, `groups$` | `backend/src/live/live.service.ts` |
 | SSE endpoint | `backend/src/live/live.controller.ts` |
 | HA subscriptions and reconnect | `backend/src/ha/ha-connection.service.ts` (`subscribe`) |
 | Browser side | `frontend/src/composables/useLiveUpdates.ts` (returns `isLive` and `hasSkippedMessage` for the top bar) |
+| Whether a fresh list is news of a real change or only of a switch, and what is still owed | `frontend/src/stores/listNews.ts` (`changeCount`, `switched` of `entriesStore`) |
+| The requests for the entries: `load`, `refresh`, whether one is on its way, "Keine Verbindung" | `frontend/src/stores/entryList.ts` (used by `entriesStore`) |
+| What loads after which news | `frontend/src/composables/studio/useStudioLoading.ts` (its table as a test: `__tests__/reloading.spec.ts`) |
 | Skipped events: dropped, reported, shown | `ha-connection.service.ts` (`dropIfTooLarge`, `onEventDropped`), `live.service.ts` (`skipped$`), `AppTopBar.vue` |
-| Snapshot cache cleared by live changes | `backend/src/snapshot/home-snapshot.service.ts` |
+| Snapshot cache cleared by live changes, and by the minute of a page (`renew`) | `backend/src/snapshot/home-snapshot.service.ts` |
 
 ## Rules
 
 - Registry events always count. `state_changed` counts only for shown domains (automation, script,
   scene, HA-managed helpers) and only when the **state** changes. Attribute-only changes like
   `last_triggered` do not count, and neither do sensors or config-entry helpers, which change constantly.
+- **Only switched (0.18):** `isSwitchOnly` is an allow-list; what it does not know is a real change. True for a
+  `state_changed` whose two states are there, neither `unavailable`, and whose attributes are the same but for the ones
+  HA changes with the state (`VALUES_OF_SWITCHING`: `current`, `last_triggered`, `last_action` of automations and
+  scripts, the times of a running timer, the parts of a date). Measured on HA 2025.8.0 and 2026.12.3 by saving, reloading and
+  switching every kind: an automation, script or scene that is saved goes `unavailable` for a moment and comes back;
+  every helper that is saved changes one of its other attributes or its registry entry. **Schedules never count as only
+  switched:** saved with other times they turn on or off and change only `next_event`, just as when their time comes.
+  One other event in the burst, more than 50 entities, an AI plan or a reconnect to HA makes it a real change.
+  A future HA may save differently, so this is checked with every release ([ha-compatibility.md](../ha-compatibility.md),
+  "Only switched or saved").
+- **What a switch loads (0.18):** the entries alone; for an automation or script also the check-up (it says which
+  automations are off and which runs failed, and a script that ran says so only this way), and its runs when it is the
+  open entry. A message without `isSwitchOnly: true` or without readable `ids` is a real change and loads everything.
+  Before, every lamp switch in HA (as a helper or a scene) cost 10 requests and some 260 questions to HA per open page.
+- **Never watch `entriesStore.entries` to load something (0.18):** the array is a new one with every answer, a star or
+  a click on a switch. Watch `entriesStore.changeCount`: it goes up when more than a state may have changed.
+  Whoever changes entries in the list without reading it calls `news.tell()` (new name, new entity ID, a refused move).
+- **A real change stays owed until it is shown (0.18):** the news belong to the list, not to one request. A switch
+  that overtakes a change, an answer that never came or a page that was cut off lose nothing: the next answer counts
+  for all that was asked before it, and a load that failed is asked for again with the next message or minute
+  (`loadIfOwed`, `refreshFlowIfOwed`).
+- **A clock never overtakes the list (0.18):** the minute and `useListRetry` ask for the entries only while no request
+  for them is on its way (`refreshIfIdle` in `stores/entryList.ts`), and never again for a list over the answer limit.
+  A `load` (page start, "Erneut versuchen") that fails is said ("Keine Verbindung") also when a live message overtook
+  it, as long as no answer is shown since. Before, a minute that struck while HA hung took the message away, and the page
+  stood there as connected with 0 entries.
+- **What HA does not tell comes once a minute (0.18):** a lamp out of reach, an automation whose run failed, a device
+  renamed or moved, new members of a group: no relevant change says so. Until 0.17 all of it came along with the next
+  switch of whatever helper; since a switch loads less, `useStudioLoading` (`loadUnheard`) reads it every minute, only
+  while the page is visible. The backend shares one reading of the home for 20 s (`SNAPSHOT_CACHE_MS`); the minute first
+  tells it to read again when that one is older than 5 s (`POST /api/snapshot/renew`, `MINUTE_READING_MAX_AGE_MS`), so
+  it takes 65 s at most, and pages whose minutes strike close together still share one. Only the first look after opening
+  the page or coming back to it may be up to 20 s old; the next one is a minute later. Blueprint files put into HA's
+  folder by hand come with the next real change or when the page is visible again: reading them costs HA one question
+  per file.
 - **Runs (0.17.0):** a run's start and end change only the attributes `current` (running runs) and
   `last_triggered` of the automation or script, its state stays `on` (lab HA 2025.8.0 and 2026.12.2).
   That is its own narrow message `run` with the entity id, debounced per entity, and it reloads only
@@ -135,7 +182,15 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   and the message that follows brings the final answer. With the filter "Entitäten" on and blueprint
   values open, a registry event reads the list twice in a row (once for `changed`, once for
   `groups`); that is accepted.
-- Changes that do not come from HA (a new AI plan) call `LiveService.notify()`.
+- **A change while something is still loading (0.18):** check-up, trash, batteries, blueprints, clean-up, areas and AI
+  plans load through `stores/freshLoad.ts`: one request at a time, and whoever asks during one gets the answer of a second
+  one after it. Before, a change during a slow check-up kept the state from before it until the next change, and an older
+  clean-up or area answer could replace a newer one. A failed load stays owed (`loadIfOwed`). Dependencies and runs count
+  their requests instead, because the entry they are for changes.
+- Changes that do not come from HA (a new AI plan) call `LiveService.notify()`. So does an entry deleted in HA once it is
+  in the trash (0.18, `VersionsService.sweepTrash`): HA's own message goes out after 0.5 s, the compare that puts it there
+  runs after 2 s, and the page would show "Kürzlich gelöscht" without it for up to a minute. No loop: nothing listens to
+  `notify` that compares, and an entry comes into the trash only once.
 - An event too large to read (64 MB, [architecture.md](../architecture.md), "Answer limit") is never parsed,
   so nobody knows whether it changed something shown. It is not silent (owner 11.12.): the top bar says
   "Verbunden" instead of "Live", and its tooltip says a change may be missing and a page reload shows the

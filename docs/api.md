@@ -878,13 +878,18 @@ HA's helper `switch_as_x` through HA's own dialog, with the checks of
 ## GET /api/events
 
 Server-sent events (no envelope). After relevant changes in HA, a default message with
-`{ "type": "changed", "ids": ["automation.x"] }` (bursts are combined: one message 500 ms after the last
-change); every 25 s a `ping` event as heartbeat for proxies. The UI reloads its entries on `changed`.
+`{ "type": "changed", "ids": ["automation.x"], "isSwitchOnly": false }` (bursts are combined: one message 500 ms after
+the last change); every 25 s a `ping` event as heartbeat for proxies. The UI reloads its entries on `changed`.
 
 `ids` (0.18): the entities the burst touched, each once, a renamed one with its old and its new ID. `null` means
 that anything may have changed: more than 50 entities, a category, label or area, the end of HA's start, the
 connection to HA is back, or HomeAce itself changed something (an AI plan). Whoever cannot read `ids` takes it as
 `null`.
+
+`isSwitchOnly` (0.18): `true` only when every event of the burst did no more than switch, set or run something `ids`
+names: turned on or off, a value set, a scene applied, a script started or ended. Settings, names and everything made from
+them are as before. Anything else, and every message with `ids: null`, says `false`. Whoever finds the field missing or
+odd takes it as `false` and reads everything ([features/live-updates.md](features/live-updates.md#rules)).
 
 `{ "type": "run", "entityId": "automation.x" }` (0.17.0): a run of that automation or script started or
 ended (HA changes only its attributes `current` / `last_triggered`), once 500 ms after the last change per
@@ -1238,6 +1243,12 @@ tell whether they use it, with one sentence per reason:
 - **Flows disabled in HA count** (0.17.3, Fund 111): what they use and whom they use comes from their
   files (`snapshot.disabledConfigs`). Before, a real HA showed "Wird benutzt von 0" for a helper only a
   disabled automation uses, and the disable and delete dialogs did not name it.
+
+## Shared reading of the home: POST /api/snapshot/renew
+
+Check-up, batteries, areas and dependencies are made from one reading of the home, shared for 20 s. An open page calls
+this once a minute before it asks for them (0.18): a reading older than 5 s is dropped, the next request reads HA
+anew. No body, `data` is `null`. It asks HA nothing itself, and calling it often reads HA at most every 5 s.
 
 ## Area view: GET /api/entry-areas
 

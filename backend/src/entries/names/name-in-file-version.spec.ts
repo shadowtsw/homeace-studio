@@ -43,6 +43,7 @@ function setUp() {
     () => clock.now,
     ha as unknown as HaConnectionService,
     new VersionRestoreGuard(),
+    { notify: () => undefined },
   );
   const names = new NameInFileService(
     {

@@ -5,6 +5,7 @@ import { ConfigService } from "@nestjs/config";
 
 import { DEMO_ENV, DEMO_LIMITS, isDemoMode } from "../demo/demo.constants";
 import { HaModule } from "../ha/ha.module";
+import { LiveModule } from "../live/live.module";
 import { DEFAULT_OVERLAY_FILE, OVERLAY_ENV } from "../overlay/overlay.constants";
 import { FileVersionsRepository } from "./repositories/file-versions.repository";
 import { HaVersionTargetRepository } from "./repositories/ha-version-target.repository";
@@ -22,7 +23,7 @@ import { VersionsController } from "./versions.controller";
 import { VersionsService } from "./versions.service";
 
 @Module({
-  imports: [HaModule],
+  imports: [HaModule, LiveModule],
   controllers: [VersionsController],
   providers: [
     VersionsService,

@@ -10,6 +10,8 @@ import {
 } from "@/services/blueprintsService";
 import { blueprintKey, foldCopies, isUnusable } from "@/utils/blueprints/blueprintList";
 
+import { createFreshLoad } from "./freshLoad";
+
 /** Where "Aus Blueprint: …" was clicked, for "← <name>" on the blueprint (scene A1). */
 export type BlueprintReturn = { entityId: string; name: string; category: string };
 
@@ -28,7 +30,6 @@ export const useBlueprintsStore = defineStore("blueprints", () => {
   const allRows = ref<BlueprintListRow[]>([]);
   /** The list as it shows: frozen copies under their blueprint (`foldCopies`). */
   const rows = computed(() => foldCopies(allRows.value));
-  const isLoading = ref(false);
   const hasLoaded = ref(false);
   const loadError = ref<unknown>(null);
   /** The open blueprint; null until one is picked (then the first usable one shows). */
@@ -36,7 +37,6 @@ export const useBlueprintsStore = defineStore("blueprints", () => {
   const reads = ref<Record<string, BlueprintRead>>({});
   /** The entry "Aus Blueprint: …" was clicked in; cleared by any other way of opening. */
   const returnTo = ref<BlueprintReturn | null>(null);
-  let running: Promise<void> | null = null;
 
   const byKey = computed(() => new Map(rows.value.map((row) => [blueprintKey(row), row])));
 
@@ -56,23 +56,14 @@ export const useBlueprintsStore = defineStore("blueprints", () => {
     return map;
   });
 
-  async function load(): Promise<void> {
-    if (running) return running;
-    isLoading.value = true;
-    running = (async () => {
-      try {
-        allRows.value = await fetchBlueprints();
-        loadError.value = null;
-        hasLoaded.value = true;
-      } catch (error) {
-        loadError.value = error;
-      } finally {
-        isLoading.value = false;
-        running = null;
-      }
-    })();
-    return running;
-  }
+  const { load, loadIfOwed, isLoading } = createFreshLoad({
+    read: async () => {
+      allRows.value = await fetchBlueprints();
+      loadError.value = null;
+      hasLoaded.value = true;
+    },
+    onError: (error) => (loadError.value = error),
+  });
 
   /** Opens a blueprint the normal way (the list): a way back from an entry ends. */
   function pick(target: BlueprintRef): void {
@@ -142,6 +133,7 @@ export const useBlueprintsStore = defineStore("blueprints", () => {
     byUser,
     returnTo,
     load,
+    loadIfOwed,
     pick,
     jump,
     read,

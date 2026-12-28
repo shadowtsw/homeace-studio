@@ -95,7 +95,7 @@ A named version that becomes normal again drops out at once when 20 newer versio
   `entity_registry_updated` with `action: "remove"` (deleting in HA sends no reload; until 0.15.1 such an
   entry only showed up at the next reload), but
   only when HA really has no config any more (missing from the registry for a moment while HA starts does
-  not count): `where: "outside"`.
+  not count): `where: "outside"`. The open pages are told then (`LiveService.notify`, 0.18), once per compare.
 - Kept 30 days (`TRASH_DAYS`) with all versions, then removed by the compare (`sweepTrash`).
 - Bringing it back saves the last config with its old id, waits for HA to register it
   (`waitForEntityId`) and adds a `restore` version with `fromTrash`. HA may give it a new entity ID; the

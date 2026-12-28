@@ -60,7 +60,9 @@ function setup() {
     onRestored: (handler: () => void) => restored.push(handler),
   } as unknown as HaConnectionService;
   const guard = new VersionRestoreGuard();
-  const service = new VersionsService(repository, target, () => clock.now, ha, guard);
+  const service = new VersionsService(repository, target, () => clock.now, ha, guard, {
+    notify: () => undefined,
+  });
   service.onModuleInit();
   target.configs.set(FLUR.key, { id: "1700", alias: "Flur", brightness: 80 });
 

@@ -1,5 +1,12 @@
 import type { HaEvent } from "../ha/ha.types";
-import { changedIdsOf, LIVE_IDS_MAX, mergeIds } from "./live-changes";
+import {
+  ANY_CHANGE,
+  changedIdsOf,
+  LIVE_IDS_MAX,
+  liveChangeOf,
+  mergeChanges,
+  mergeIds,
+} from "./live-changes";
 
 const registry = (data: Record<string, unknown>): HaEvent => ({
   event_type: "entity_registry_updated",
@@ -50,5 +57,31 @@ describe("mergeIds", () => {
     const full = Array.from({ length: LIVE_IDS_MAX }, (_, index) => `light.l${index}`);
     expect(mergeIds(full, ["light.l0"])).toHaveLength(LIVE_IDS_MAX);
     expect(mergeIds(full, ["light.one_more"])).toBeNull();
+  });
+});
+
+describe("mergeChanges", () => {
+  const switched = (id: string) => ({ ids: [id], isSwitchOnly: true });
+
+  it("a burst is only switching when all of it is, in either order", () => {
+    const saved = liveChangeOf(registry({ action: "update", entity_id: "light.b" }));
+    expect(saved).toEqual({ ids: ["light.b"], isSwitchOnly: false });
+
+    expect(mergeChanges(switched("light.a"), switched("light.b"))).toEqual({
+      ids: ["light.a", "light.b"],
+      isSwitchOnly: true,
+    });
+    expect(mergeChanges(switched("light.a"), saved).isSwitchOnly).toBe(false);
+    expect(mergeChanges(saved, switched("light.a")).isSwitchOnly).toBe(false);
+  });
+
+  it("never says only switching without naming what", () => {
+    expect(mergeChanges(switched("light.a"), ANY_CHANGE)).toEqual(ANY_CHANGE);
+
+    const many = {
+      ids: Array.from({ length: LIVE_IDS_MAX }, (_, index) => `light.l${index}`),
+      isSwitchOnly: true,
+    };
+    expect(mergeChanges(many, switched("light.one_more"))).toEqual(ANY_CHANGE);
   });
 });

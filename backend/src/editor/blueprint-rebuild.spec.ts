@@ -35,6 +35,7 @@ function setUp() {
     () => clock.now,
     ha as unknown as HaConnectionService,
     new VersionRestoreGuard(),
+    { notify: () => undefined },
   );
   const saves: Stored[] = [];
   /** HA's save: writes the file. */

@@ -70,7 +70,8 @@ list in `checkupStore.trash`, loaded with the findings; model and caveats in
 ## Rules
 
 - Ignored findings are kept in `overlay.checkupIgnored` as `<kind>:<entityId>`.
-- The check-up reloads after every entries change and when its view opens.
+- The check-up reloads after every real change, after an automation or script was switched or ran, and when its view
+  opens.
 - The card's content shows while neither an entry nor a plain entity is open (`StudioDetail.vue`). Both
   opened from a card, or by a link from there (a group's member, "Abhängigkeiten"), lead back with
   "← <link source>" step by step, then "← <card>".
