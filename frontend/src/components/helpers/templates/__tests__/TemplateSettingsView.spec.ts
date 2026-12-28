@@ -17,6 +17,9 @@ import type { Entry } from "@/types/entry";
 import TemplateFields from "../TemplateFields.vue";
 import TemplateSettingsView from "../TemplateSettingsView.vue";
 
+vi.mock("@/services/entriesService", () => ({
+  fetchEntries: vi.fn<() => Promise<never[]>>(() => Promise.resolve([])),
+}));
 vi.mock("@/services/templateHelpersService", () => ({
   fetchTemplate: vi.fn<(entityId: string) => Promise<TemplateView>>(),
   saveTemplate: vi.fn<(options: { entityId: string }) => Promise<TemplateView>>(),

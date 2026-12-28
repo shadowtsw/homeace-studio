@@ -108,7 +108,8 @@ Problems (min/max, a circle, left-out members) stay where they were, above or be
   it shows as HA's settings along as `base`. When HA's differ, the backend saves nothing and answers
   `409 FLOW_CHANGED_IN_HA` (`backend/src/common/api/save-guard.ts`, compared without key order); the tab
   loads HA's settings quietly (`showChangeInHa`), keeps the edits, and the footer says
-  `save.remoteChanged` instead of a toast. Saving again sends HA's settings as `base` and overwrites them
+  `save.remoteChanged` instead of a toast (what the message is for instead: `useSaveRefusal`, as in
+  [flow-editor.md](flow-editor.md)). Saving again sends HA's settings as `base` and overwrites them
   on purpose. No allowance for HA still loading, as for flows: HA answers the saved settings at once.
 
 ## Group helpers

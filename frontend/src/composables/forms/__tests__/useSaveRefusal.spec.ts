@@ -6,14 +6,20 @@ import { defineComponent } from "vue";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
-import { ApiError } from "@/services/api";
+import { ApiError, type HaList } from "@/services/api";
+import { fetchEntries } from "@/services/entriesService";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
+import { moveHeldIds } from "@/utils/heldIds";
 
 import { useSaveRefusal } from "../useSaveRefusal";
+
+vi.mock("@/services/entriesService", () => ({
+  fetchEntries: vi.fn<() => Promise<HaList<Entry>>>(),
+}));
 
 const FLUR = "automation.flur";
 const KUECHE = "automation.kueche";
@@ -23,14 +29,16 @@ const changedInHa = new ApiError("FLOW_CHANGED_IN_HA", 409);
 /** The form that saves; unmounted by a click on another tab inside the same details. */
 let form: ReturnType<typeof mount>;
 
-function setUp() {
-  useEntriesStore().entries = [{ entityId: FLUR, name: "Licht im Flur" } as Entry];
+const LISTED = { entityId: FLUR, registryId: "r1", name: "Licht im Flur" } as Entry;
+
+function setUp(options?: Parameters<typeof useSaveRefusal>[0]) {
+  useEntriesStore().entries = [LISTED];
   useMessagesStore().catalog = { FLOW_CHANGED_IN_HA: CHANGED };
   let refusal!: ReturnType<typeof useSaveRefusal>;
   form = mount(
     defineComponent({
       setup() {
-        refusal = useSaveRefusal();
+        refusal = useSaveRefusal(options);
         return () => null;
       },
     }),
@@ -42,7 +50,10 @@ function setUp() {
 const toasts = () => useToastStore().toasts.map(({ text, detail }) => ({ text, detail }));
 const LEFT = "„Licht im Flur“ ist nicht gespeichert, deine Änderungen daran bleiben.";
 
-beforeEach(() => setActivePinia(createPinia()));
+beforeEach(() => {
+  setActivePinia(createPinia());
+  vi.mocked(fetchEntries).mockReset().mockResolvedValue([LISTED]);
+});
 
 describe("useSaveRefusal", () => {
   it("the open entry: the reason alone, as ever", async () => {
@@ -63,6 +74,70 @@ describe("useSaveRefusal", () => {
     await refusal.tell({ error: changedInHa, entityId: FLUR, showHa: async () => true });
 
     expect(toasts()).toEqual([]);
+  });
+
+  it("changed once more while the save line says so already: the message does (284 finding 6)", async () => {
+    const refusal = setUp({ isNoted: () => true });
+    useStudioStore().selectEntry(FLUR);
+    const showHa = vi.fn<() => Promise<boolean>>().mockResolvedValue(true);
+
+    await refusal.tell({ error: changedInHa, entityId: FLUR, showHa });
+
+    expect(showHa).toHaveBeenCalledTimes(1);
+    expect(toasts()).toEqual([{ text: CHANGED, detail: undefined }]);
+  });
+
+  /** What a fresh list does when the page had not heard of it (`useGoneEntries`). */
+  function handOn({ to }: { to: string }): void {
+    vi.mocked(fetchEntries).mockImplementationOnce(async () => {
+      moveHeldIds([
+        { from: FLUR, to },
+        { from: KUECHE, to: FLUR },
+      ]);
+      return [
+        { ...LISTED, entityId: to },
+        { entityId: FLUR, registryId: "r2", name: "Küche" } as Entry,
+      ];
+    });
+  }
+
+  it("another entry has its entity ID by now: names the one not saved, never shows the other's", async () => {
+    const refusal = setUp();
+    useStudioStore().selectEntry(FLUR);
+    handOn({ to: "automation.flur_alt" });
+    const showHa = vi.fn<() => Promise<boolean>>().mockResolvedValue(true);
+
+    await refusal.tell({ error: changedInHa, entityId: FLUR, showHa });
+
+    expect(showHa).not.toHaveBeenCalled();
+    expect(toasts()).toEqual([{ text: LEFT, detail: CHANGED }]);
+  });
+
+  it("gone by now: the list has said so and dropped the edits, no word that they stay", async () => {
+    const refusal = setUp();
+    const studio = useStudioStore();
+    studio.selectEntry(FLUR);
+    vi.mocked(fetchEntries).mockImplementationOnce(async () => {
+      studio.selectEntry(null);
+      return [{ entityId: FLUR, registryId: "r2", name: "Küche" } as Entry];
+    });
+
+    await refusal.tell({ error: changedInHa, entityId: FLUR, showHa: async () => true });
+
+    expect(toasts()).toEqual([]);
+  });
+
+  it("a flow's refusal (`show`) names the entry the save was about, too", () => {
+    const refusal = setUp();
+    useStudioStore().selectEntry("automation.flur_alt");
+    useEntriesStore().entries = [
+      { ...LISTED, entityId: "automation.flur_alt" },
+      { entityId: FLUR, registryId: "r2", name: "Küche" } as Entry,
+    ];
+
+    refusal.show({ ...LISTED, error: changedInHa });
+
+    expect(toasts()).toEqual([{ text: LEFT, detail: CHANGED }]);
   });
 
   it("changed in HA and nothing in the save line to say it: the message does", async () => {

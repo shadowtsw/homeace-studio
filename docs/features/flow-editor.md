@@ -331,7 +331,10 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   not show: HA's own editor, a second tab, or an older version a late answer put into the editor in a way
   the 0.16.3 numbering does not catch. A refusal also ends the 30 s in which HA's old config shows as the saved one
   (`forget`, 0.18): the server has seen HA past the save, so set back in HA right after it is shown and named; before,
-  the save did nothing and said nothing. When HA cannot be read just then, the refusal itself is the message. HA already holding exactly what is sent is no such change (0.17.3):
+  the save did nothing and said nothing. When HA cannot be read just then, the refusal itself is the message, and also
+  when HA changes once more while the footer's note stands already (0.18; the forms alike, `useSaveRefusal`). After every
+  refusal HA's list is read first: another entry may have the entity ID by now, and then its version is never shown as a
+  change of this one; the edits go to their entry, and the message names it. HA already holding exactly what is sent is no such change (0.17.3):
   after "Home Assistant war kurz nicht erreichbar … Bitte noch einmal speichern." the save had reached HA
   and only the answer was lost, so the second click saves instead of claiming a change by someone else
   ([api.md](../api.md), `refuseIfChangedInHa`). The footer follows the same rule when the page read the

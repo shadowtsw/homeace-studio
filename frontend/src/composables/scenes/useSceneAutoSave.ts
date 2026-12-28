@@ -35,8 +35,8 @@ type SceneAutoSaveOptions = {
   nameOfScene: () => string;
   /** After "Alles rückgängig" of the scene of that name: a running preview shows it, and a toast. */
   onUndone: (name: string) => void;
-  /** Nothing saved: the footer or a message says why. */
-  refused: (options: { entityId: string; error: unknown }) => Promise<void>;
+  /** Nothing saved: the footer or a message says why. Null: the scene is gone meanwhile. */
+  refused: (options: { entityId: string | null; error: unknown }) => Promise<void>;
 };
 
 /**
@@ -102,7 +102,7 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
       // The normal footer takes over, with the note when the scene changed in HA. The scene opened
       // meanwhile goes on saving by itself
       if (loadedId.value === own.now()) hasFailed.value = true;
-      await refused({ entityId, error });
+      await refused({ entityId: own.now(), error });
       return;
     } finally {
       own.release();
@@ -137,7 +137,7 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
       void versions.noteSaved(sending.entityId() ?? entityId);
     } catch (error) {
       sending.failed();
-      await refused({ entityId, error });
+      await refused({ entityId: sending.entityId(), error });
     }
   }
 
@@ -186,7 +186,7 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
       onUndone(name);
     } catch (error) {
       sending.failed();
-      await refused({ entityId, error });
+      await refused({ entityId: sending.entityId(), error });
     } finally {
       saving.end(entityId);
     }

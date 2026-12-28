@@ -21,6 +21,9 @@ import HelperSettingsViewComponent from "../HelperSettingsView.vue";
 const answers = new Map<string, (view: HelperSettingsView) => void>();
 const saves = new Map<string, (view: HelperSettingsView) => void>();
 
+vi.mock("@/services/entriesService", () => ({
+  fetchEntries: vi.fn<() => Promise<never[]>>(() => Promise.resolve([])),
+}));
 vi.mock("@/services/helpersService", () => ({
   fetchHelperSettings: vi.fn<(entityId: string) => Promise<HelperSettingsView>>(
     (entityId) => new Promise((resolve) => answers.set(entityId, resolve)),

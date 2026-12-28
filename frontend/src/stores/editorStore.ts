@@ -9,7 +9,9 @@ import { isChangedInHa, isDisabledElsewhere, isGone } from "@/services/api";
 import { fetchCatalog, fetchFlow, saveFlow } from "@/services/editorService";
 import type { EditorCatalog, Flow } from "@/types/editor";
 import type { EntityIdMove } from "@/utils/drafts";
+import { holdId } from "@/utils/heldIds";
 
+import { useEntriesStore } from "./entriesStore";
 import { useVersionsStore } from "./versionsStore";
 
 /** What makes a copy a flow of its own in HA: its id (automations) and its name. */
@@ -193,7 +195,8 @@ export const useEditorStore = defineStore("editor", () => {
    * while it is being saved stays unsaved, on the version saved now (0.17.1, review finding 2).
    *
    * @returns Whether it was saved.
-   * @throws ApiError when HA rejects the config, or it changed there and the user has left the flow.
+   * @throws ApiError when HA rejects the config, or it changed there and the footer cannot say it: the
+   *   user has left the flow, its entity ID is another one's by now, or the note stood there before.
    */
   async function save(): Promise<boolean> {
     const draft = drafts.openDraft.value;
@@ -203,8 +206,10 @@ export const useEditorStore = defineStore("editor", () => {
     const { entityId, config: before } = flow.value;
     saving.start(entityId);
     // After the footer's note the user saves over the version it showed, on purpose
-    const base = drafts.hasRemoteChange.value ? before : draft.base;
+    const wasNoted = drafts.hasRemoteChange.value;
+    const base = wasNoted ? before : draft.base;
     const sending = drafts.send(entityId);
+    const own = holdId(entityId);
 
     try {
       const saved = await saveFlow({ entityId, config: draft.value, base });
@@ -221,13 +226,17 @@ export const useEditorStore = defineStore("editor", () => {
       sending.failed();
       // Left meanwhile: no save line of this flow is there to say it
       if (!isChangedInHa(error) || flow.value?.entityId !== entityId) throw error;
+      // It may be another flow that has the entity ID by now: HA's list brings the edits to theirs
+      await useEntriesStore().refresh();
+      if (own.now() !== entityId || flow.value?.entityId !== entityId) throw error;
       // The server has seen HA past the last save: what HA answers now is no late answer
       answers.forget(entityId);
       await refreshFlow();
-      // HA did not answer: no note in the footer, so the refusal itself has to say it
-      if (!drafts.hasRemoteChange.value) throw error;
+      // HA did not answer, or the note stood there before: the refusal itself has to say it
+      if (wasNoted || !drafts.hasRemoteChange.value) throw error;
       return false;
     } finally {
+      own.release();
       saving.end(entityId);
     }
   }

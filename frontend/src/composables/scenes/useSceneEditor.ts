@@ -9,6 +9,7 @@ import { useToastStore } from "@/stores/toastStore";
 import { useVersionsStore } from "@/stores/versionsStore";
 import type { Entry } from "@/types/entry";
 import { isSameThing } from "@/utils/entries/listChanges";
+import { holdId } from "@/utils/heldIds";
 import type { SceneValue } from "@/utils/sceneValues";
 
 import { useSceneAutoSave } from "./useSceneAutoSave";
@@ -29,7 +30,7 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
   const messages = useMessagesStore();
   const versions = useVersionsStore();
   const entriesStore = useEntriesStore();
-  const refusal = useSaveRefusal();
+  const refusal = useSaveRefusal({ isNoted: () => scene.hasRemoteChange.value });
   const scene = useSceneDraft({ sceneId: () => entry.value.entityId });
   const limit = useSceneLimit(scene.order);
 
@@ -40,9 +41,11 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
     });
   }
 
-  /** HA did not save the scene, or it changed there since it loaded (409). */
-  const refused = ({ entityId, error }: { entityId: string; error: unknown }): Promise<void> =>
-    refusal.tell({ entityId, error, showHa: () => scene.showChangeInHa(entityId) });
+  /** HA did not save the scene (null: gone meanwhile), or it changed there since it loaded (409). */
+  async function refused(options: { entityId: string | null; error: unknown }): Promise<void> {
+    const { entityId, error } = options;
+    if (entityId) await refusal.tell({ entityId, error, showHa: scene.showChangeInHa });
+  }
 
   // reactive(): the template reads isPreviewing and isAutoSave without .value.
   const preview = reactive(
@@ -135,17 +138,19 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
     if (!entityId) return;
     // Another scene may be open once HA answers: the message is about this one
     const { name } = entry.value;
+    const own = holdId(entityId);
 
     scene.saving.start(entityId);
 
     try {
       await scene.send(entityId);
-      void versions.noteSaved(entityId);
+      void versions.noteSaved(own.now() ?? entityId);
       toasts.show({ text: t("scene.toast.saved", { name }) });
-      if (scene.loadedId.value === entityId) autoSave.reset();
+      if (scene.loadedId.value === own.now()) autoSave.reset();
     } catch (error) {
-      await refused({ entityId, error });
+      await refused({ entityId: own.now(), error });
     } finally {
+      own.release();
       scene.saving.end(entityId);
     }
   }

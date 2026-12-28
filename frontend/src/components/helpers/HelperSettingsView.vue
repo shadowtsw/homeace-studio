@@ -89,7 +89,7 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const toasts = useToastStore();
-const refusal = useSaveRefusal();
+const refusal = useSaveRefusal({ isNoted: () => hasRemoteChange.value });
 const drafts = useDraftsStore();
 const loadOrder = useLoadOrderStore();
 
@@ -155,7 +155,7 @@ function show(view: HaSettings, entityId: string): void {
 async function save(): Promise<void> {
   if (!draft.value || !required.check() || problem.value) return;
 
-  const { entityId, name } = props.entry;
+  const { entityId, name, registryId } = props.entry;
   saving.start(entityId);
   const sending = drafts.sendHelper(entityId);
 
@@ -175,7 +175,7 @@ async function save(): Promise<void> {
     if (!isEditedOn) draft.value = structuredClone(view.settings);
   } catch (error) {
     sending.failed();
-    await refusal.tell({ error, entityId, showHa: () => showChangeInHa(entityId) });
+    await refusal.tell({ error, entityId, name, registryId, showHa: showChangeInHa });
   } finally {
     saving.end(entityId);
   }
