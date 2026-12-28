@@ -97,7 +97,8 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   listed; for versions any error while HA says it is starting). It serves the flow, block names and words of device
   blocks (`useDisplayFlow`), an entity's properties, versions, areas/floors/labels/tags (`lookupsStore`) and the forms
   of scenes, helpers, templates, groups and blueprint values (`composables/forms/useSettingsLoad.ts`, their one
-  loader). Dependencies, runs and the lists had their own way before.
+  loader). A form HA answered while it was starting loads once more when it is done, too: a scene named its lamps by
+  their entity IDs until then, because their integration was not there yet. Dependencies, runs and the lists had their own way before.
 - **What a group counts as in a blueprint (0.17.3):** a group fits a blueprint's filter by the
   device classes of its members (`memberClasses` on the entities, see
   [blueprints.md](blueprints.md), "Groups fit by their members"), and they come only with the entity

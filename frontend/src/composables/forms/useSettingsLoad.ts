@@ -2,12 +2,15 @@ import { computed, ref, shallowRef } from "vue";
 
 import { useLoadAgain } from "@/composables/studio/useLoadAgain";
 import { isPassing } from "@/services/api";
+import { useEntriesStore } from "@/stores/entriesStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
+import { LIST_STATE } from "@/utils/live/haList";
 
 /**
  * Loads what HA has for the open entry of a settings form (scene, helper, template, group, values of
  * a blueprint). Only the answer for the entry still open counts; what failed because HA was away or
- * starting loads again by itself, quietly (`useLoadAgain`).
+ * starting loads again by itself, quietly (`useLoadAgain`). So does an answer from a starting HA,
+ * once it is done: a lamp that was not there yet has only its entity ID for a name.
  */
 export function useSettingsLoad<T>({
   entityId,
@@ -23,8 +26,12 @@ export function useSettingsLoad<T>({
   onFailed?: () => void;
 }) {
   const loadOrder = useLoadOrderStore();
+  const entriesStore = useEntriesStore();
+  const isStarting = (): boolean => entriesStore.listState === LIST_STATE.starting;
   const isLoading = ref(false);
   const loadError = shallowRef<unknown>(null);
+  /** The answer shown came while HA was starting. */
+  const isEarly = ref(false);
 
   async function read({ isQuiet }: { isQuiet: boolean }): Promise<void> {
     const asked = entityId();
@@ -39,10 +46,12 @@ export function useSettingsLoad<T>({
       // Another entry may have been opened meanwhile
       if (asked !== entityId()) return;
       loadError.value = null;
+      isEarly.value = isStarting();
       await show(answer, asked);
     } catch (error) {
       if (asked !== entityId()) return;
       loadError.value = error;
+      isEarly.value = false;
       onFailed?.();
     } finally {
       // The next entry is still loading then: ended here, it would show this one's values
@@ -51,7 +60,7 @@ export function useSettingsLoad<T>({
   }
 
   useLoadAgain({
-    isFailed: () => isPassing(loadError.value),
+    isFailed: () => isPassing(loadError.value) || (isEarly.value && !isStarting()),
     load: () => read({ isQuiet: true }),
   });
 

@@ -6,6 +6,7 @@ import { effectScope, ref } from "vue";
 import { ApiError } from "@/services/api";
 import { useEntriesStore } from "@/stores/entriesStore";
 import type { Entry } from "@/types/entry";
+import { LIST_STATE } from "@/utils/live/haList";
 
 import { useSettingsLoad } from "../useSettingsLoad";
 
@@ -48,6 +49,21 @@ describe("useSettingsLoad", () => {
     await flushPromises();
     expect(show).toHaveBeenCalledExactlyOnceWith("values", "scene.a");
     expect(form.hasError.value).toBe(false);
+  });
+
+  it("read from a starting HA: once more when it is done, for the names it did not have yet", async () => {
+    const { fetch, show, form, freshList } = setup();
+    useEntriesStore().listState = LIST_STATE.starting;
+    fetch.mockResolvedValueOnce("light.bed").mockResolvedValue("Bed Light");
+    await form.load();
+    await freshList();
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    useEntriesStore().listState = LIST_STATE.whole;
+    await freshList();
+    await freshList();
+    expect(show.mock.calls.map(([answer]) => answer)).toEqual(["light.bed", "Bed Light"]);
+    expect(form.isLoading.value).toBe(false);
   });
 
   it("a real error stays: no list makes it ask again", async () => {
