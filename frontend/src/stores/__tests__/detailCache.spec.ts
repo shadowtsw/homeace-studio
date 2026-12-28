@@ -325,3 +325,22 @@ it("never shows the flow from before a version was brought back", async () => {
 
   expect(editor.flow).toBeNull();
 });
+
+it("calls nothing a change in HA by what stands there from before", async () => {
+  const editor = useEditorStore();
+  ask.mockImplementation(async (id) => answerOf(id, "light.old"));
+  await editor.loadFlow(FLUR);
+  editor.applyChange({ type: "set", path: ["mode"], value: "single" });
+  await editor.loadFlow(BAD);
+  // HomeAce changed the entity ID, in HA and in the edits
+  editor.renameIdInDrafts({ from: "light.old", to: "light.new" });
+  const next = waiting();
+
+  const loading = editor.loadFlow(FLUR);
+  expect(editor.hasRemoteChange).toBe(false);
+
+  next.arrive(answerOf(FLUR, "light.new"));
+  await loading;
+  expect(editor.hasRemoteChange).toBe(false);
+  expect(editor.isDirty).toBe(true);
+});

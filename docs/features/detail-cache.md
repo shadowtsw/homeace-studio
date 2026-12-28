@@ -69,7 +69,8 @@ table above.
   "Home Assistant ist gerade nicht erreichbar. Du siehst den Stand von vorhin." comes at once. With unsaved edits the
   save footer says it instead of the line.
 - Unsaved edits stay when HA's answer is different; the footer says so (`save.remoteChanged`), and the server checks
-  `base` anyway.
+  `base` anyway. Never before the answer: edits and a state from before may differ by what HomeAce wrote itself
+  meanwhile (a new entity ID).
 
 ## Limits
 

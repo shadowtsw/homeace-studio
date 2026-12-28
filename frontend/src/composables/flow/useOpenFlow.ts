@@ -137,6 +137,8 @@ export function useOpenFlow() {
 
   return {
     flow,
+    /** It is what HA had when it was open last; HA has not answered yet. */
+    isFromBefore: remembered.isWaiting,
     isFlowLoading,
     hasFlowError,
     flowError,

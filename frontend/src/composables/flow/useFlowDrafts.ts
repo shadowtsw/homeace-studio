@@ -36,7 +36,14 @@ export type SentFlow = {
  * The unsaved edits of automations and scripts (part of `editorStore`), kept per entry, so
  * switching to another entry and back loses nothing; with "Rückgängig" after "Löschen".
  */
-export function useFlowDrafts({ flow }: { flow: Readonly<Ref<Flow | null>> }) {
+export function useFlowDrafts({
+  flow,
+  isFromBefore = () => false,
+}: {
+  flow: Readonly<Ref<Flow | null>>;
+  /** `flow` is what HA had when it was open last; HA has not answered yet. */
+  isFromBefore?: () => boolean;
+}) {
   const flowUndo = useFlowUndoStore();
   const drafts = ref<Record<string, Draft<Config>>>({});
   /** What HA has, per edited flow, for "Rückgängig" once another entry is open. */
@@ -61,10 +68,11 @@ export function useFlowDrafts({ flow }: { flow: Readonly<Ref<Flow | null>> }) {
    * save whose answer was lost (HA away for a moment) HA holds exactly these edits, nobody else
    * changed anything, and the next save goes through (`refuseIfChangedInHa`, 0.17.3). Compared
    * like the server does, without the order of the keys: HA writes a flow's head in its own order.
+   * A flow from before says nothing about that: HomeAce may have written it itself since.
    */
   const hasRemoteChange = computed(() => {
     const draft = openDraft.value;
-    if (draft === undefined || flow.value === null) return false;
+    if (draft === undefined || flow.value === null || isFromBefore()) return false;
 
     const inHaNow = flow.value.config;
     return !isSameConfig(draft.base, inHaNow) && !isSameConfig(draft.value, inHaNow);

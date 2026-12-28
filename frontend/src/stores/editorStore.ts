@@ -29,7 +29,7 @@ export const useEditorStore = defineStore("editor", () => {
   const open = useOpenFlow();
   const { flow, answers, refreshFlow } = open;
   const saving = useSavingIds(() => flow.value?.entityId);
-  const drafts = useFlowDrafts({ flow });
+  const drafts = useFlowDrafts({ flow, isFromBefore: open.isFromBefore });
 
   /** Loads the catalog of a language once; without it, blocks show their technical keys. */
   async function loadCatalog(language: string): Promise<void> {
