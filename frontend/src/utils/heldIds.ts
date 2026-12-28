@@ -3,7 +3,7 @@
  * and its old one can be handed on (Fund 132): what the answer is about lies under `now` by then.
  */
 export type HeldId = {
-  /** The entity ID the entry has now; null when it is gone and another entry has its ID. */
+  /** The entity ID the entry has now; null when it is gone, whoever may have its ID. */
   now: () => string | null;
   /** The answer is here: `now` stays as it is from now on. */
   release: () => void;
@@ -28,4 +28,9 @@ export function moveHeldIds(moves: readonly { from: string; to: string }[]): voi
     if (move) one.entityId = move.to;
     else if (moves.some(({ to }) => to === one.entityId)) one.entityId = null;
   }
+}
+
+/** The entry is gone: what is held of it is nobody's any more. */
+export function dropHeldId(entityId: string): void {
+  for (const one of held) if (one.entityId === entityId) one.entityId = null;
 }

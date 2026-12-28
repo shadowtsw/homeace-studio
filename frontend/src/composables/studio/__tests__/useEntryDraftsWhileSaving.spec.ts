@@ -83,6 +83,26 @@ describe("useEntryDrafts, renamed while saving", () => {
     expect(drafts.helpers).toEqual({ [OLD]: { base: settings(1), value: settings(2) } });
   });
 
+  // Counter-review 286, finding 6: only moves reached what is held
+  it("gone while saving, its ID given to a new entry: the answer is nobody's", async () => {
+    const [entityId, config] = ["automation.a", { alias: "Of the new one" }];
+    const editor = useEditorStore();
+    vi.mocked(fetchFlow).mockResolvedValueOnce(flowOf(entityId, { alias: "A" }));
+    await editor.loadFlow(entityId);
+    editor.applyChange({ type: "set", path: ["alias"], value: "B" });
+    let answer: (flow: Flow) => void = () => undefined;
+    vi.mocked(saveFlow).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const saving = editor.save();
+    useEntryDrafts().drop(entityId);
+    vi.mocked(fetchFlow).mockResolvedValueOnce(flowOf(entityId, config));
+    const loading = editor.loadFlow(entityId);
+    answer(flowOf(entityId, { alias: "B" }));
+    await Promise.all([saving, loading]);
+
+    expect(editor.flow?.config).toEqual(config);
+    expect(noteSaved).not.toHaveBeenCalled();
+  });
+
   it("a flow: no dot is left, and the page shows what is saved under the new entity ID", async () => {
     const [from, to] = ["automation.a", "automation.b"];
     const editor = useEditorStore();

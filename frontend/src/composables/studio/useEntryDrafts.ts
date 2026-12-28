@@ -4,12 +4,15 @@ import { useEditorStore } from "@/stores/editorStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import type { EntityIdMove } from "@/utils/drafts";
-import { moveHeldIds } from "@/utils/heldIds";
+import { dropHeldId, moveHeldIds } from "@/utils/heldIds";
 
 type EntryDrafts = {
   /** Whether the entry has unsaved edits anywhere: flow, settings, scene, group, blueprint values. */
   hasUnsaved: (entityId: string) => boolean;
-  /** The entry is gone: none of its edits has anywhere to go. */
+  /**
+   * The entry is gone: none of its edits has anywhere to go, and an answer still on its way is
+   * nobody's (a new entry may have the ID).
+   */
   drop: (entityId: string) => void;
   /**
    * Entries have new entity IDs: every edit goes along and stays unsaved (Fund 106). All at once, so
@@ -57,6 +60,7 @@ export function useEntryDrafts(): EntryDrafts {
       drafts.unsavedIds.has(entityId) ||
       groupDrafts.unsavedIds.has(entityId),
     drop: (entityId) => {
+      dropHeldId(entityId);
       editorStore.dropDraft(entityId);
       drafts.dropEntry(entityId);
       groupDrafts.dropEdit(entityId);
