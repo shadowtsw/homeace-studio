@@ -10,11 +10,11 @@ import { withEntryFolders } from "@/utils/entries/entryFolders";
 import { withEntryNames } from "@/utils/entries/entryNames";
 import { hasUnknownEntry } from "@/utils/entries/unknownEntries";
 import { useLoadAgain } from "@/composables/studio/useLoadAgain";
-import { LIST_STATE, listStateOf, withKept, type ListState } from "@/utils/live/haList";
 import type { LiveState } from "@/utils/live/liveStates";
 import { knownEntitiesOf, type KnownEntities } from "@/utils/templates/formulaPatterns";
 
 import { useEntriesStore } from "./entriesStore";
+import { createHaListHead } from "./haListHead";
 
 /** Areas, floors, labels, tags and all entities from HA, for the pickers in the detail view and the editor. */
 export const useLookupsStore = defineStore("lookups", () => {
@@ -29,8 +29,7 @@ export const useLookupsStore = defineStore("lookups", () => {
   const entitiesWithFolders = computed(() =>
     withEntryFolders(entities.value, entriesStore.entries),
   );
-  /** Whether an entity missing in both lists is really gone, or HA is only starting. */
-  const listState = ref<ListState>(LIST_STATE.unread);
+  const { listState, renamed, read } = createHaListHead();
   /** Disabled entities of the registry (no state): only the list and their details show them. */
   const disabledEntities = ref<EntityOption[]>([]);
 
@@ -161,8 +160,7 @@ export const useLookupsStore = defineStore("lookups", () => {
         hasMissedGroups = false;
         try {
           const list = await fetchEntities(true);
-          listState.value = listStateOf(list);
-          const all = withKept({ list, known: entities.value });
+          const all = read({ list, known: entities.value });
           // An entry's name is the one the list has: one source for names (finding 10)
           const named = withEntryNames(all, entriesStore.entries);
           entities.value = named.filter((entity) => !entity.isDisabled);
@@ -235,6 +233,7 @@ export const useLookupsStore = defineStore("lookups", () => {
     entities,
     disabledEntities,
     listState,
+    renamed,
     doubleNameIds,
     entityNames,
     entitiesWithFolders,

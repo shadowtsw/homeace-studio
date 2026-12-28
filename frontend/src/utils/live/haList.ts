@@ -15,7 +15,7 @@ export function listStateOf(list: HaList<unknown>): ListState {
   return list.isHaStarting ? LIST_STATE.starting : LIST_STATE.whole;
 }
 
-type ListItem = { entityId: string; state: string | null; isInRegistry: boolean };
+export type ListItem = { entityId: string; state: string | null; isInRegistry: boolean };
 
 /** What HA itself says of an entity whose integration is not loaded yet. */
 const STATE_UNAVAILABLE = "unavailable";

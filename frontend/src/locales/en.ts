@@ -4191,7 +4191,7 @@ const en: MessageSchema = {
     noteSaved: "Note saved",
     deleted: 'Deleted "{name}"',
     deletedToTrash: 'Deleted "{name}". Restore it under Check-up → Recently deleted.',
-    /** The open entry, or one with unsaved edits, was deleted in HA (or got a new entity ID there). */
+    /** The open entry, or one with unsaved edits, was deleted in HA. */
     goneInHa: '"{name}" no longer exists in Home Assistant.',
     goneInHaUnsaved:
       '"{name}" no longer exists in Home Assistant. Your unsaved changes to it were discarded.',
@@ -4199,6 +4199,9 @@ const en: MessageSchema = {
     goneInHaMany: "{names} no longer exist in Home Assistant.",
     goneManyUnsaved: "Your unsaved changes to them were discarded.",
     goneTabs: "One tab is closed. | {n} tabs are closed.",
+    newIdInHa: '"{name}" has a new entity ID in Home Assistant: "{id}".',
+    newIdsInHa: "{names} have new entity IDs in Home Assistant.",
+    editsKept: "Your unsaved changes are still here.",
     action: {
       run: 'Ran "{name}"',
       turnOn: 'Switched on "{name}"',

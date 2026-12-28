@@ -15,8 +15,10 @@ import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
 import { goneText } from "@/utils/entries/goneText";
+import { newIdText } from "@/utils/entries/newIdText";
 
 import { useEntryDrafts } from "./useEntryDrafts";
+import { useNewIds, type NewId } from "./useNewIds";
 
 type UseGoneEntriesOptions = {
   /** Closes the detail layer on phones; the list stays where it was. */
@@ -26,8 +28,9 @@ type UseGoneEntriesOptions = {
 type GoneEntry = Pick<Entry, "entityId" | "name">;
 
 /**
- * Entries that leave the list: deleted here, deleted in HA, or given a new entity ID. Every open tab
- * with one closes, also those in the background (the list stays where it was), instead of showing a
+ * Entries that leave the list: deleted here, deleted in HA, or given a new entity ID. One with a new
+ * ID in HA stays open under it, with its unsaved edits (0.18, `useNewIds`). Of the others every tab
+ * closes, also those in the background (the list stays where it was), instead of showing a
  * gone entity whose properties fail; the switch of a deleted "Schalter als …" opens in its place.
  * Gone without HomeAce, it says so, and edits not saved yet are dropped (nowhere left to save them).
  * The entity list in the browser reloads once, so no gone entity stays behind in "Entitäten". An open
@@ -47,6 +50,7 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
   const entityDetail = useEntityDetailStore();
   const detailTabs = useDetailTabsStore();
   const failedRenames = useFailedRenames();
+  const { newIdOf } = useNewIds();
 
   /** HomeAce took it away itself: what it did says so already. */
   function onOwnRemoval({ entityId, opens }: { entityId: string; opens: string | null }): void {
@@ -73,7 +77,27 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
     return detailTabs.isLive && isInTab ? "behind" : null;
   }
 
-  /** Gone in HA (or renamed there): nothing silent when it was open or had edits. */
+  /** A new entity ID given in HA: like one given here, unsaved edits and the tab go on with it. */
+  function followInHa(news: readonly NewId[]): void {
+    const told = news.flatMap(({ from, to, name }) => {
+      const hadEdits = entryDrafts.hasUnsaved(from);
+      const isOpen = howOpen(from) !== null;
+      entryDrafts.move({ from, to });
+      detailTabs.move({ from, to });
+      if (studio.selectedEntityId === from) studio.selectEntry(to);
+      return isOpen || hadEdits ? [{ name, to, hadEdits }] : [];
+    });
+    if (told.length > 0) toasts.show({ text: newIdText(told), tone: "info" });
+  }
+
+  /** Not here any more without HomeAce's doing: renamed in HA, or gone. */
+  function missingInHa(missing: readonly GoneEntry[]): void {
+    const news = missing.map(({ entityId }) => newIdOf(entityId));
+    followInHa(news.filter((move) => move !== null));
+    goneInHa(missing.filter((_, index) => !news[index]));
+  }
+
+  /** Gone in HA: nothing silent when it was open or had edits. */
   function goneInHa(gone: readonly GoneEntry[]): void {
     const things = gone.map(({ entityId, name }) => ({
       name,
@@ -93,7 +117,7 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
    * are gone in HA like `news`.
    */
   const lookAtFailedRenames = (news: readonly GoneEntry[] = []): void =>
-    goneInHa([...news, ...failedRenames.settle()]);
+    missingInHa([...news, ...failedRenames.settle()]);
 
   watch(
     () => entriesStore.entries,
@@ -125,7 +149,7 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
       !hasFailedRename(entityId) &&
       !entriesStore.entries.some((entry) => entry.entityId === entityId);
 
-    goneInHa(entities.filter(isGone));
+    missingInHa(entities.filter(isGone));
   }
 
   // While "Entitäten" is shown the entity list follows HA, and is often quicker than the details
@@ -146,12 +170,13 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
   // Otherwise its details ask HA again on live updates, and hear it is gone
   watch(
     () => entityDetail.goneId,
-    (entityId) => {
+    async (entityId) => {
       if (!entityId) return;
 
       const known = knownEntities().find((entity) => entity.entityId === entityId);
+      // The list tells whether it is gone or has a new entity ID
+      await lookups.loadEntities(true);
       closeGonePlain([{ entityId, name: known?.name ?? entityId }]);
-      void lookups.loadEntities(true);
     },
   );
 }

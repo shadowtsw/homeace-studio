@@ -117,6 +117,28 @@ describe("the open tabs after a reload (0.18)", () => {
     expect(kept()).toEqual({ v: 1, ids: [A, B], active: 1 });
   });
 
+  it("renamed in HA while the page was closed: the tab goes on with the new ID (owner 22.12.)", async () => {
+    const [NEW, NEW_LAMP] = ["automation.new", "light.new"];
+    const renamed = [
+      { from: B, to: NEW },
+      { from: LAMP, to: NEW_LAMP },
+    ];
+    keep(LAMP, A, B);
+    vi.mocked(fetchEntries).mockResolvedValue(Object.assign(entries(A, NEW), { renamed }));
+    vi.mocked(fetchEntities).mockResolvedValue(Object.assign(entities(NEW_LAMP), { renamed }));
+    const { ids, studio, store, lookups } = reload();
+    await Promise.all([store.load(), lookups.loadEntities()]);
+    await nextTick();
+
+    expect(ids()).toEqual([NEW_LAMP, A, NEW]);
+    expect(studio.selectedEntityId).toBe(NEW);
+    expect(texts()).toEqual([
+      "„light.new“, „automation.new“ haben in Home Assistant neue Entity-IDs.",
+    ]);
+    await nextTick();
+    expect(kept()).toEqual({ v: 1, ids: [NEW_LAMP, A, NEW], active: 2 });
+  });
+
   it("one left empty tab when all are gone", async () => {
     keep("automation.deleted");
     vi.mocked(fetchEntries).mockResolvedValue(entries(A));

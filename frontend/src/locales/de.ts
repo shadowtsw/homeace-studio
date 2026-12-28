@@ -4292,7 +4292,7 @@ export default {
     noteSaved: "Notiz gespeichert",
     deleted: "„{name}“ gelöscht",
     deletedToTrash: "„{name}“ gelöscht. Wiederherstellen unter Durchsicht → Kürzlich gelöscht.",
-    /** The open entry, or one with unsaved edits, was deleted in HA (or got a new entity ID there). */
+    /** The open entry, or one with unsaved edits, was deleted in HA. */
     goneInHa: "„{name}“ gibt es in Home Assistant nicht mehr.",
     goneInHaUnsaved:
       "„{name}“ gibt es in Home Assistant nicht mehr. Deine ungespeicherten Änderungen daran sind verworfen.",
@@ -4302,6 +4302,10 @@ export default {
     goneInHaMany: "{names} gibt es in Home Assistant nicht mehr.",
     goneManyUnsaved: "Deine ungespeicherten Änderungen daran sind verworfen.",
     goneTabs: "Ein Tab ist geschlossen. | {n} Tabs sind geschlossen.",
+    /** A new entity ID given in Home Assistant itself, for what is open or has unsaved changes. */
+    newIdInHa: "„{name}“ hat in Home Assistant eine neue Entity-ID: „{id}“.",
+    newIdsInHa: "{names} haben in Home Assistant neue Entity-IDs.",
+    editsKept: "Deine ungespeicherten Änderungen sind noch da.",
     action: {
       run: "„{name}“ ausgeführt",
       turnOn: "„{name}“ eingeschaltet",

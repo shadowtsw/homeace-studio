@@ -23,16 +23,15 @@ import {
 import { deleteScene as deleteSceneRequest } from "@/services/scenesService";
 import type { HaList } from "@/services/api";
 import type { Entry, EntryChanges, FlowSetUp } from "@/types/entry";
-import { LIST_STATE, listStateOf, withKept, type ListState } from "@/utils/live/haList";
 
+import { createHaListHead } from "./haListHead";
 import { createOwnRemovals } from "./ownRemovals";
 
 export const useEntriesStore = defineStore("entries", () => {
   const entries = ref<Entry[]>([]);
   const isLoading = ref(false);
   const hasLoadError = ref(false);
-  /** Whether an entry missing in the list is really gone, or HA is only starting. */
-  const listState = ref<ListState>(LIST_STATE.unread);
+  const { listState, renamed, read } = createHaListHead();
   /** Actions waiting for HA, per entity ID: the run button spins, the switch is locked. */
   const pendingActions = ref<Record<string, EntryAction>>({});
   /** Entries shown in their new folder while the move is on its way (blass, with a spinner). */
@@ -48,8 +47,7 @@ export const useEntriesStore = defineStore("entries", () => {
   );
 
   function show(list: HaList<Entry>): void {
-    listState.value = listStateOf(list);
-    entries.value = withKept({ list, known: entries.value });
+    entries.value = read({ list, known: entries.value });
   }
 
   async function load(): Promise<void> {
@@ -336,6 +334,7 @@ export const useEntriesStore = defineStore("entries", () => {
     isLoading,
     hasLoadError,
     listState,
+    renamed,
     load,
     refresh,
     moveEntry,

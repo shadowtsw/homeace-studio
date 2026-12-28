@@ -108,7 +108,7 @@
     "frontend/src/services/blueprintsService.ts": 331,
     "frontend/src/stores/blueprintFillStore.ts": 337,
     "frontend/src/stores/blueprintVersionsStore.ts": 355,
-    "frontend/src/stores/entriesStore.ts": 357,
+    "frontend/src/stores/entriesStore.ts": 356,
     "frontend/src/stores/ownBlueprintStore.ts": 559,
     "frontend/src/utils/blueprints/fillCandidates.ts": 319,
     "frontend/src/utils/blueprints/recipeFlow.ts": 324,
