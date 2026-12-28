@@ -5,7 +5,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
-import { closeOpenVersion, fetchVersions, type Version, type VersionsView } from "@/services/versionsService";
+import {
+  closeOpenVersion,
+  fetchVersions,
+  type Version,
+  type VersionsView,
+} from "@/services/versionsService";
 import { usePreferencesStore } from "@/stores/preferencesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
