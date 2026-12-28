@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fetchEntries } from "@/services/entriesService";
 import type { Entry } from "@/types/entry";
+import type { LiveState } from "@/utils/live/liveStates";
 
 import { createEntryList } from "../entryList";
 
@@ -109,5 +110,63 @@ describe("createEntryList: a quiet request beside 'Erneut versuchen'", () => {
     again.answer([entry("off")]);
     await both;
     expect(list.entries.value[0]?.state).toBe("on");
+  });
+});
+
+describe("createEntryList: values of helpers HA does not manage itself (Fund 138)", () => {
+  const group = (state: string): Entry =>
+    entry(state, { entityId: "light.alle", kind: "helper", domain: "light", isGroupHelper: true });
+  const value = (entityId: string, state: string): LiveState => ({
+    entityId,
+    state,
+    unit: null,
+    deviceClass: null,
+  });
+
+  async function listOf(...entries: Entry[]) {
+    const list = createEntryList();
+    request().answer(entries);
+    await list.load();
+    return list;
+  }
+
+  it("writes them in place: no request, no news of a change, no new list", async () => {
+    const list = await listOf(group("off"));
+    const before = list.entries.value;
+
+    list.applyStates([value("light.alle", "on"), value("light.fremd", "on")]);
+
+    expect(list.entries.value[0]?.state).toBe("on");
+    expect(list.entries.value).toBe(before);
+    expect(list.news.changeCount.value).toBe(1);
+    expect(list.news.switched.value).toEqual([]);
+    expect(fetchEntries).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves everything alone that has a message of its own", async () => {
+    const list = await listOf(
+      entry("on", { domain: "automation" }),
+      entry("on", { entityId: "input_boolean.gast", kind: "helper", domain: "input_boolean" }),
+    );
+
+    list.applyStates([value("automation.flur", "off"), value("input_boolean.gast", "off")]);
+
+    expect(list.entries.value.map(({ state }) => state)).toEqual(["on", "on"]);
+  });
+
+  it("keeps a value that came while the list was read: the answer may be older", async () => {
+    const list = await listOf(group("off"));
+    const slow = request();
+    const refreshed = list.refresh();
+
+    list.applyStates([value("light.alle", "on")]);
+    slow.answer([group("off")]);
+    await refreshed;
+    expect(list.entries.value[0]?.state).toBe("on");
+
+    // Only for that answer: the next one was asked for later and knows it
+    request().answer([group("off")]);
+    await list.refresh();
+    expect(list.entries.value[0]?.state).toBe("off");
   });
 });

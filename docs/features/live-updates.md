@@ -115,7 +115,7 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   (`LIVE_STATES_MS`), only while a browser has the event stream open (`listen` / `unlisten` from the
   controller; with none, nothing is collected or sent) and only when something changed. At most 300 per
   batch (`LIVE_STATES_MAX`), the ones changed last; more set `isTrimmed`. The browser reads it into
-  fresh objects (`utils/live/liveStates.ts`, allow-list, at most 300) and applies it only while the
+  fresh objects (`utils/live/liveStates.ts`, allow-list, at most 300) and applies it to the entities only while the
   entity list (`studio.isShowingEntities`) or an entity's details are open: `lookupsStore.applyStates`
   writes state, unit, device class and event type into the loaded entities in place (only changed rows
   draw again, no `loadEntities`); the open details read their entity again when it is in the batch. A
@@ -124,6 +124,13 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   message per 2 s instead of a reload per change, and "Heute, 23:47" stays as fresh as HA's "vor 9
   Sekunden" needs. An event entity's last event (`eventType`, only for `event.*`, as in the entity
   list) comes along, so "2_short_release · Heute, 23:47" (finding 11) follows too.
+- **On or off of a group or template helper (0.18, Fund 138):** a new state of a helper HA does not manage itself
+  (`hasOnlyLiveState`: group, template, "Schalter als …") is no change for "changed", so the list of entries takes it from
+  the same `states` batch, at most 2 s old and whatever is shown: `entriesStore.applyStates` writes only the state, in
+  place, without a request and without raising `changeCount` or `switched`. A value that comes while the list is being
+  read is written over that answer once more, which may be older. Before, the row changed only with the next change of
+  something else. In a batch cut to 300 values a group may be missing; then it follows with its next change or the next
+  reading of the list.
 - **Event values (0.17.0, Fund 18):** an event entity also brings `eventValues` (what the last event
   sent besides its kind: other attributes than `event_type`, `event_types` and HA's own, only text, at
   most 10 keys, a value over 255 characters drops them all; `lookups/event-values.ts`) and `events`, every

@@ -3,6 +3,9 @@ import { ref } from "vue";
 import type { HaList } from "@/services/api";
 import { fetchEntries } from "@/services/entriesService";
 import type { Entry } from "@/types/entry";
+import { hasOnlyLiveState } from "@/utils/entries/entryActions";
+import type { LiveState } from "@/utils/live/liveStates";
+
 import { createHaListHead } from "./haListHead";
 import { createListNews } from "./listNews";
 
@@ -22,17 +25,25 @@ export function createEntryList() {
    * good answer waits here for a newer request, and is shown should that one fail.
    */
   let asked: { request: number; answer?: HaList<Entry> } | null = null;
+  /** Values that came while a request was on its way: its answer may have been read before them. */
+  const heard = new Map<string, string>();
 
   const isNewest = (request: number): boolean =>
     request > shown && ![...underway].some((other) => other > request);
 
   function show({ request, answer }: { request: number; answer: HaList<Entry> }): void {
     entries.value = read({ list: answer, known: entries.value });
+    writeStates(heard);
     hasLoadError.value = false;
     if (asked?.answer) isLoading.value = false;
     asked = null;
     shown = request;
     news.arrived(request);
+  }
+
+  function settle(request: number): void {
+    underway.delete(request);
+    if (underway.size === 0) heard.clear();
   }
 
   async function load(): Promise<void> {
@@ -51,7 +62,7 @@ export function createEntryList() {
       if (asked === mine) hasLoadError.value = true;
       if (isNewest(request)) noteSize(error);
     } finally {
-      underway.delete(request);
+      settle(request);
       if (asked !== mine || !mine.answer) isLoading.value = false;
     }
   }
@@ -73,7 +84,7 @@ export function createEntryList() {
       if (asked?.answer) show({ request: asked.request, answer: asked.answer });
       readFailed(error);
     } finally {
-      underway.delete(request);
+      settle(request);
     }
   }
 
@@ -84,6 +95,24 @@ export function createEntryList() {
   /** What was asked for failed: asks again, unless the answer would be too large once more. */
   function refreshIfOwed(): void {
     if (news.isOwed() && !isTooLarge.value) void refreshIfIdle({ switched: [] });
+  }
+
+  function writeStates(stateById: ReadonlyMap<string, string>): void {
+    if (stateById.size === 0) return;
+    for (const entry of entries.value) {
+      const state = stateById.get(entry.entityId);
+      if (state !== undefined && hasOnlyLiveState(entry)) entry.state = state;
+    }
+  }
+
+  /**
+   * New values (the live message "states"), written in place: no request, and no news of a change.
+   * Only for helpers HA does not manage itself; every other entry has a message of its own.
+   */
+  function applyStates(states: readonly LiveState[]): void {
+    const stateById = new Map(states.map(({ entityId, state }) => [entityId, state]));
+    writeStates(stateById);
+    if (underway.size > 0) for (const [id, state] of stateById) heard.set(id, state);
   }
 
   return {
@@ -97,5 +126,6 @@ export function createEntryList() {
     refresh,
     refreshIfIdle,
     refreshIfOwed,
+    applyStates,
   };
 }
