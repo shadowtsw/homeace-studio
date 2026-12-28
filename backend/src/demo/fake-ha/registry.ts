@@ -5,6 +5,7 @@ import type { DemoEntity } from "../demo-home";
 import { deviceIdOf, registryIdOf } from "../demo-ids";
 import { ensureCategory } from "./categories";
 import { emit, removeRegistryEntry, takeDeletedName, type FakeHaData } from "./data";
+import { applyDisplay } from "./display";
 import { applyScheduleState, checkedScheduleItem } from "./schedules";
 import { setLoaded } from "./set-up";
 import {
@@ -307,6 +308,7 @@ export function updateEntity({ ha, payload }: { ha: FakeHaData; payload: Payload
   }
 
   // Like HA: a new entity ID moves registry entry and state; the unique_id stays.
+  const previous = entry.entity_id;
   if (typeof payload.new_entity_id === "string" && payload.new_entity_id !== entry.entity_id) {
     moveEntity({ ha, entry, next: payload.new_entity_id });
   }
@@ -354,36 +356,14 @@ export function updateEntity({ ha, payload }: { ha: FakeHaData; payload: Payload
   emit({
     ha,
     eventType: "entity_registry_updated",
-    data: { action: "update", entity_id: entry.entity_id },
+    data: {
+      action: "update",
+      entity_id: entry.entity_id,
+      ...(entry.entity_id !== previous ? { old_entity_id: previous } : {}),
+    },
   });
 
   return { entity_entry: structuredClone(entry) };
-}
-
-/** Factors from the base unit, for the units the demo offers (`DISPLAY_UNITS`). */
-const UNIT_FACTORS: Record<string, number> = { W: 1, kW: 1000, Wh: 1, kWh: 1000, MWh: 1_000_000 };
-
-/** The units a device class can be shown in, like `sensor/device_class_convertible_units`. */
-export const DISPLAY_UNITS: Record<string, string[]> = {
-  power: ["W", "kW"],
-  energy: ["Wh", "kWh", "MWh"],
-};
-
-/** Like HA: a new unit converts the state; decimal places only change what HA shows. */
-function applyDisplay({ ha, entry }: { ha: FakeHaData; entry: HaEntityRegistryEntry }): void {
-  const state = ha.states.get(entry.entity_id);
-  const domain = domainOf(entry.entity_id);
-  const unit = entry.options?.[domain]?.unit_of_measurement;
-  if (!state || typeof unit !== "string") return;
-
-  const from = String(state.attributes.unit_of_measurement ?? "");
-  const value = Number(state.state);
-  const factorFrom = UNIT_FACTORS[from];
-  const factorTo = UNIT_FACTORS[unit];
-  if (factorFrom && factorTo && Number.isFinite(value)) {
-    state.state = String((value * factorFrom) / factorTo);
-  }
-  state.attributes.unit_of_measurement = unit;
 }
 
 /** Like `config/device_registry/update`, area only (the only field HomeAce Studio writes). */

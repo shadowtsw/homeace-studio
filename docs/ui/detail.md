@@ -24,7 +24,7 @@ detail ([Entity detail](#entity-detail)).
 | Check-up banner above the tabs | `components/checkup/CheckupBanner.vue` |
 | Save footer ("Ungespeicherte Änderungen · Verwerfen · In HA speichern", or the status line of automatic saving) | `components/common/SaveFooter.vue` |
 | Unsaved helper settings and scene edits per entry | `stores/draftsStore.ts` |
-| A load of scene or helper settings, or of a blueprint flow's values, waits for a save of the same entry that runs, and asks again when one ended meanwhile (0.16.3, 0.17.1) | `stores/loadOrderStore.ts` |
+| A load of scene or helper settings, or of a blueprint flow's values, waits for a save of the same entry that runs, and asks again when one ended meanwhile (0.16.3, 0.17.1) | `stores/loadOrderStore.ts`, `composables/forms/useSettingsLoad.ts` (the one loader of these forms) |
 | Entity detail: header, tabs, properties, its dialogs | `components/entities/EntityDetail.vue`, `EntityProperties.vue`, `EntityIdentityForm.vue`, `EntityVisibilityForm.vue`, `EntityDisplayForm.vue`, `EntityDialogs.vue`; the texts of its header in `composables/entities/useEntityHeadTexts.ts` |
 | Entity data and actions | `stores/entityDetailStore.ts` (`GET /api/entities/:id/properties`), `stores/entityExtrasStore.ts` (favorites, notes), `composables/actions/useEntityActions.ts`, form state in `composables/useEntityForm.ts`, pure parts in `utils/entities/entityForm.ts`, `entityDisplay.ts` |
 
@@ -175,7 +175,8 @@ shows, or the card it was opened from. Tabs in the background close the same way
 | --- | --- | --- |
 | Deleted here (detail header, right-click) | close | the existing "„…“ gelöscht" / "… Kürzlich gelöscht" |
 | "Schalter als …" deleted here | the switch opens in its place (dummy V75) | "„…“ gelöscht" |
-| Deleted in HA (or renamed there) | close | info toast "„{name}“ gibt es in Home Assistant nicht mehr." |
+| New entity ID given in HA, or by another window of HomeAce (0.18) | the new ID opens, unsaved edits go along; a tab in the background goes on too, and after a reload a tab from before | info toast "„{name}“ hat in Home Assistant eine neue Entity-ID: „{id}“.", with edits also "Deine ungespeicherten Änderungen sind noch da." (`utils/entries/newIdText.ts`); several at once are one toast. Neither open nor edited: no word |
+| Deleted in HA | close | info toast "„{name}“ gibt es in Home Assistant nicht mehr." |
 | … with unsaved edits | close, edits dropped (nowhere left to save them) | "… Deine ungespeicherten Änderungen daran sind verworfen." (owner 11.12.) |
 | New entity ID given here | the new ID opens (the rename action) | the rename toast |
 | New entity ID given here, the request failed, but HA had renamed | the new ID opens, unsaved edits go along | error toast, 12 s: "Entity-ID ist jetzt „{id}“. Nicht alle Verweise ließen sich anpassen, bitte prüfen." (owner 23.12.) |
@@ -183,8 +184,16 @@ shows, or the card it was opened from. Tabs in the background close the same way
 | Gone in HA while open in a tab in the background (0.18) | its tab closes, the shown one stays | the info toast + "Sein Tab ist geschlossen." |
 | Several gone in HA at once (0.18), one of them open or with unsaved edits | their tabs close | one toast (`utils/entries/goneText.ts`): "„A“, „B“ gibt es in Home Assistant nicht mehr.", then the sentence for lost edits and, when a tab in the background closed, "3 Tabs sind geschlossen." At most three names, the rest counted |
 
+**A new entity ID given in HA** (0.18; owner 22.12.). The lists say themselves which ID became which (`renamed` beside
+`data`, [api.md](../api.md), read by `apiFetchList`, kept by `stores/haListHead.ts`), so `useNewIds` can tell it from
+"gone" also when the page was closed or asleep meanwhile. Before, the tab closed and the unsaved edits were dropped. Only
+what HomeAce heard: a server started after the rename knows nothing of it, and the entry then counts as gone. References
+are not touched: HA leaves them on the old ID, and so do the unsaved edits of other entries. A plain entity whose details
+hear `ENTITY_NOT_FOUND` waits for the entity list to say which of the two it is.
+
 HA restarting is no "gone" (0.18): entries and entities HA knows only as a state (YAML without `id`) are missing
-until HA has loaded them. The backend keeps them in the lists as "nicht verfügbar" meanwhile
+until HA has loaded them, and an entity of the registry has no state until its integration is there (a lamp behind a
+slow bridge). The backend keeps both in the lists as "nicht verfügbar" meanwhile
 ([architecture](../architecture.md), `RestartProofStates`), and an open entity's details say "kurz nicht
 erreichbar" (`entities/entity-not-found.ts`) instead of closing. One really deleted from YAML goes when HA says
 `homeassistant_started` or the connection is back: the lists are read again then. A HomeAce that started together

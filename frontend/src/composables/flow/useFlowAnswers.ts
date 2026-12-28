@@ -63,6 +63,7 @@ export function useFlowAnswers({
     }, SAVE_LOADING_WINDOW_MS);
   }
 
+  /** From now on HA's answer counts as it is, also one from before the last save. */
   function forget(entityId: string): void {
     clearTimeout(chains.get(entityId)?.forgetTimer);
     chains.delete(entityId);
@@ -131,5 +132,5 @@ export function useFlowAnswers({
     return isLastSave ? loaded : { ...loaded, config: saved };
   }
 
-  return { ask, newest, noteSave, move };
+  return { ask, newest, noteSave, move, forget };
 }

@@ -26,10 +26,13 @@ describe("LiveService", () => {
     service.onModuleInit();
 
     const emitted = firstValueFrom(service.changes$.pipe(take(1), toArray()));
-    const registryHandler = handlers.get("category_registry_updated");
     const stateHandler = handlers.get("state_changed");
 
-    registryHandler?.({ event_type: "category_registry_updated", data: {} });
+    const entityHandler = handlers.get("entity_registry_updated");
+    entityHandler?.({
+      event_type: "entity_registry_updated",
+      data: { action: "update", entity_id: "script.neu", old_entity_id: "script.alt" },
+    });
     stateHandler?.({
       event_type: "state_changed",
       data: {
@@ -40,8 +43,50 @@ describe("LiveService", () => {
     });
     jest.advanceTimersByTime(LIVE_DEBOUNCE_MS);
 
-    await expect(emitted).resolves.toHaveLength(1);
-    expect([...handlers.keys()]).toContain("entity_registry_updated");
+    // Everything the burst touched, the renamed one with both IDs
+    await expect(emitted).resolves.toEqual([["script.alt", "script.neu", "automation.licht"]]);
+    jest.useRealTimers();
+  });
+
+  it("starts anew after each burst; a category or a plan from an AI means anything", () => {
+    jest.useFakeTimers();
+    const handlers = new Map<string, HaEventHandler>();
+    const ha = {
+      subscribe: ({ eventType, handler }: HaSubscribeOptions) => handlers.set(eventType, handler),
+      onRestored: () => undefined,
+      onEventDropped: () => undefined,
+    } as unknown as HaConnectionService;
+    const service = new LiveService(ha);
+    service.onModuleInit();
+    const changed = jest.fn();
+    const removed = (entity_id: string) =>
+      handlers.get("entity_registry_updated")?.({
+        event_type: "entity_registry_updated",
+        data: { action: "remove", entity_id },
+      });
+    // Before a browser listens nothing is collected
+    removed("light.before");
+    service.changes$.subscribe(changed);
+
+    removed("light.a");
+    jest.advanceTimersByTime(LIVE_DEBOUNCE_MS);
+    removed("light.b");
+    handlers.get("category_registry_updated")?.({
+      event_type: "category_registry_updated",
+      data: {},
+    });
+    jest.advanceTimersByTime(LIVE_DEBOUNCE_MS);
+    service.notify();
+    jest.advanceTimersByTime(LIVE_DEBOUNCE_MS);
+    removed("light.c");
+    jest.advanceTimersByTime(LIVE_DEBOUNCE_MS);
+
+    expect(changed.mock.calls.map(([ids]: [string[] | null]) => ids)).toEqual([
+      ["light.a"],
+      null,
+      null,
+      ["light.c"],
+    ]);
     jest.useRealTimers();
   });
 

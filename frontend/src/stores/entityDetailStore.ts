@@ -1,7 +1,8 @@
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { computed, ref, shallowRef } from "vue";
 
-import { ApiError } from "@/services/api";
+import { useLoadAgain } from "@/composables/studio/useLoadAgain";
+import { ApiError, isPassing } from "@/services/api";
 import { fetchEntityProperties } from "@/services/entitiesService";
 import type { EntityProperties } from "@/types/entity";
 
@@ -15,32 +16,38 @@ const isGone = (error: unknown): boolean =>
 export const useEntityDetailStore = defineStore("entityDetail", () => {
   const current = ref<EntityProperties | null>(null);
   const isLoading = ref(false);
-  const hasError = ref(false);
+  const loadError = shallowRef<unknown>(null);
+  const hasError = computed(() => loadError.value !== null);
   /** The open entity HA answered as gone (removed, or renamed outside HomeAce); `useGoneEntries`. */
   const goneId = ref<string | null>(null);
   /** The entity whose properties are wanted now; null while no entity is open. */
   let wanted: string | null = null;
 
-  async function load(entityId: string | null): Promise<void> {
+  /** `isQuiet`: another try after a failure; the details keep saying so until the answer is here. */
+  async function load(entityId: string | null, { isQuiet = false } = {}): Promise<void> {
     wanted = entityId;
     if (!entityId) {
       current.value = null;
-      hasError.value = false;
+      loadError.value = null;
       return;
     }
 
     if (current.value?.entityId !== entityId) current.value = null;
-    isLoading.value = true;
-    hasError.value = false;
+    if (!isQuiet) {
+      isLoading.value = true;
+      loadError.value = null;
+    }
     goneId.value = null;
 
     try {
       const properties = await fetchEntityProperties(entityId);
-      if (wanted === entityId) current.value = properties;
+      if (wanted !== entityId) return;
+      current.value = properties;
+      loadError.value = null;
     } catch (error) {
       // Gone meanwhile (renamed or removed; the lists catch up a moment later): no error worth logging
       if (!isGone(error)) console.error("Loading the entity's properties failed", error);
-      if (wanted === entityId) hasError.value = true;
+      if (wanted === entityId) loadError.value = error;
       if (wanted === entityId && isGone(error)) goneId.value = entityId;
     } finally {
       if (wanted === entityId) isLoading.value = false;
@@ -51,6 +58,12 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
   function refresh(): Promise<void> {
     return wanted ? load(wanted) : Promise.resolve();
   }
+
+  // HA was starting: its answer comes by itself as soon as there is one
+  useLoadAgain({
+    isFailed: () => isPassing(loadError.value),
+    load: () => load(wanted, { isQuiet: true }),
+  });
 
   /** A save answered with the entity as HA now has it. */
   function apply(properties: EntityProperties): void {
@@ -71,7 +84,7 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
     wanted = null;
     current.value = null;
     isLoading.value = false;
-    hasError.value = false;
+    loadError.value = null;
     goneId.value = null;
   }
 

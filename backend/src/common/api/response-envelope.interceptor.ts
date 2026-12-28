@@ -17,9 +17,14 @@ import { RESPONSE_MESSAGE_KEY } from "./response-message.decorator";
 
 const CREATED_STATUS: number = HttpStatus.CREATED;
 
-function payloadOf(result: unknown): Pick<ApiResponse, "data" | "isHaStarting"> {
+function payloadOf(result: unknown): Pick<ApiResponse, "data" | "isHaStarting" | "renamed"> {
   if (!(result instanceof HaList)) return { data: result ?? null };
-  return { data: result.items, ...(result.isHaStarting && { isHaStarting: true }) };
+  const { items, isHaStarting, renamed } = result;
+  return {
+    data: items,
+    ...(isHaStarting && { isHaStarting }),
+    ...(renamed.length > 0 && { renamed }),
+  };
 }
 
 /** Wraps every successful handler result into `{ message, error: false, data }`. */

@@ -4271,13 +4271,16 @@ const ru: MessageSchema = {
     noteSaved: "Заметка сохранена",
     deleted: "Удалено: «{name}»",
     deletedToTrash: "Удалено: «{name}». Восстановить можно в разделе Проверка → Недавно удалённые.",
-    /** The open entry, or one with unsaved edits, was deleted in HA (or got a new entity ID there). */
+    /** The open entry, or one with unsaved edits, was deleted in HA. */
     goneInHa: "«{name}» больше нет в Home Assistant.",
     goneInHaUnsaved: "«{name}» больше нет в Home Assistant. Несохранённые изменения отброшены.",
     goneTab: "Его вкладка закрыта.",
     goneInHaMany: "{names} больше нет в Home Assistant.",
     goneManyUnsaved: "Несохранённые изменения отброшены.",
     goneTabs: "{n} вкладка закрыта. | {n} вкладки закрыты. | {n} вкладок закрыто.",
+    newIdInHa: "У «{name}» новый ID объекта в Home Assistant: «{id}».",
+    newIdsInHa: "Новые ID объектов в Home Assistant: {names}.",
+    editsKept: "Несохранённые изменения на месте.",
     action: {
       run: "Выполнено: «{name}»",
       turnOn: "Включено: «{name}»",

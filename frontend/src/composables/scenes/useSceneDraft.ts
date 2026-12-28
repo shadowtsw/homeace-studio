@@ -1,6 +1,7 @@
 import { computed, reactive, ref, toRaw, watch } from "vue";
 
 import { useSavingIds } from "@/composables/forms/useSavingIds";
+import { useSettingsLoad } from "@/composables/forms/useSettingsLoad";
 import { fetchScene, saveScene, type SceneDevice, type SceneView } from "@/services/scenesService";
 import { useDraftsStore, type SceneEntities } from "@/stores/draftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
@@ -26,8 +27,11 @@ export function useSceneDraft({ sceneId }: { sceneId: () => string }) {
   const saved = ref<SceneEntities>({});
   const draft = ref<SceneEntities>({});
   const order = ref<string[]>([]);
-  const isLoading = ref(false);
-  const hasError = ref(false);
+  const { isLoading, hasError, load } = useSettingsLoad({
+    entityId: sceneId,
+    fetch: fetchScene,
+    show,
+  });
   /** The scene the shown values belong to; null while another one loads. */
   const loadedId = ref<string | null>(null);
   const saving = useSavingIds(() => loadedId.value);
@@ -55,24 +59,6 @@ export function useSceneDraft({ sceneId }: { sceneId: () => string }) {
         current: null,
       }
     );
-  }
-
-  async function load(): Promise<void> {
-    const entityId = sceneId();
-    isLoading.value = true;
-    hasError.value = false;
-
-    try {
-      // Waits for a save of this scene that still runs: HA has the old values until it ends
-      const result = await loadOrder.load({ entityId, fetch: () => fetchScene(entityId) });
-      if (entityId !== sceneId()) return;
-      show(result);
-    } catch {
-      if (entityId === sceneId()) hasError.value = true;
-    } finally {
-      // The next scene is still loading then: ended here, it would show this one's values
-      if (entityId === sceneId()) isLoading.value = false;
-    }
   }
 
   /** Shows a scene as HA has it, or with the edits kept from before switching tabs or entries. */

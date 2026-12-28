@@ -6,7 +6,7 @@
 
     <p v-else-if="hasError || !view || !draft" class="group-settings-view__state">
       {{ t("helperSettings.error") }}
-      <button class="btn" type="button" @click="load">{{ t("errors.retry") }}</button>
+      <button class="btn" type="button" @click="load()">{{ t("errors.retry") }}</button>
     </p>
 
     <template v-else>
@@ -84,6 +84,7 @@ import CardColumns from "@/components/common/CardColumns.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useSaveRefusal } from "@/composables/forms/useSaveRefusal";
 import { useSavingIds } from "@/composables/forms/useSavingIds";
+import { useSettingsLoad } from "@/composables/forms/useSettingsLoad";
 import { useGroupRequiredFields } from "@/composables/groups/useGroupRequiredFields";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { DETAIL_TAB } from "@/constants/entries";
@@ -126,8 +127,13 @@ const view = ref<GroupView | null>(null);
 const draft = ref<GroupSettings | null>(null);
 /** Members taken out that HA should show again (the answer to "wieder anzeigen?"). */
 const showAgain = ref<string[]>([]);
-const isLoading = ref(false);
-const hasError = ref(false);
+const { isLoading, hasError, load } = useSettingsLoad({
+  entityId: () => props.entry.entityId,
+  fetch: fetchGroup,
+  show,
+  // No members to show: the kept group goes
+  onFailed: () => openGroup.hide(openGroupToken),
+});
 const { isSaving, ...saving } = useSavingIds(() => props.entry.entityId);
 /** The group the shown settings belong to; null while another one loads. */
 const loadedId = ref<string | null>(null);
@@ -197,32 +203,14 @@ function remove(entityId: string, again: boolean | null): void {
   circle.value = null;
 }
 
-async function load(): Promise<void> {
-  const entityId = props.entry.entityId;
-  isLoading.value = true;
-  hasError.value = false;
-
-  try {
-    // Waits for a save of this group that still runs: HA has the old settings until it ends
-    const loaded = await loadOrder.load({ entityId, fetch: () => fetchGroup(entityId) });
-    // Another entry may have been opened meanwhile.
-    if (entityId !== props.entry.entityId) return;
-    view.value = loaded;
-    groupDrafts.noteView({ entityId, view: loaded });
-    // Edits made before switching to another tab or entry come back.
-    const kept = groupDrafts.edits[entityId];
-    draft.value = plainCopy(toRaw(kept?.value) ?? loaded.settings);
-    showAgain.value = kept ? [...kept.showAgain] : [];
-    loadedId.value = entityId;
-  } catch {
-    // Another entry may have been opened meanwhile: its own load decides
-    if (entityId !== props.entry.entityId) return;
-    hasError.value = true;
-    // No members to show: the kept group goes
-    openGroup.hide(openGroupToken);
-  } finally {
-    if (entityId === props.entry.entityId) isLoading.value = false;
-  }
+function show(loaded: GroupView, entityId: string): void {
+  view.value = loaded;
+  groupDrafts.noteView({ entityId, view: loaded });
+  // Edits made before switching to another tab or entry come back.
+  const kept = groupDrafts.edits[entityId];
+  draft.value = plainCopy(toRaw(kept?.value) ?? loaded.settings);
+  showAgain.value = kept ? [...kept.showAgain] : [];
+  loadedId.value = entityId;
 }
 
 async function save(): Promise<void> {

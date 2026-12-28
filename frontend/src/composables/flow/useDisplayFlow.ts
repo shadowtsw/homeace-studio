@@ -3,8 +3,11 @@ import { computed, watch, type ComputedRef } from "vue";
 import { useAttributeText } from "@/composables/texts/useAttributeText";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { useStateText } from "@/composables/texts/useStateText";
+import { useLoadAgain } from "@/composables/studio/useLoadAgain";
+import { isPassing } from "@/services/api";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useEditorStore } from "@/stores/editorStore";
+import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import type { Entry } from "@/types/entry";
@@ -22,6 +25,7 @@ const FLOW_KINDS = ["automation", "script"];
  */
 export function useDisplayFlow({ entry }: { entry: ComputedRef<Entry | null> }) {
   const editorStore = useEditorStore();
+  const entriesStore = useEntriesStore();
   const settings = useSettingsStore();
   const lookups = useLookupsStore();
   const checkup = useCheckupStore();
@@ -44,24 +48,35 @@ export function useDisplayFlow({ entry }: { entry: ComputedRef<Entry | null> }) 
     { immediate: true },
   );
 
+  // HA was starting (also "gone": it has the list before its flows) – then the flow comes by itself
+  useLoadAgain({
+    isFailed: () => editorStore.isFlowGone || isPassing(editorStore.flowError),
+    load: async () => {
+      if (entry.value) await editorStore.loadFlow(entry.value.entityId, { isQuiet: true });
+    },
+  });
+
   // Block names come from HA in the UI language.
-  watch(
-    () => settings.locale,
-    (language) => void editorStore.loadCatalog(language),
-    { immediate: true },
-  );
+  const loadCatalog = () => editorStore.loadCatalog(settings.locale);
+  watch(() => settings.locale, loadCatalog, { immediate: true });
 
   /** Block types in the UI language; null until HA sent them. */
   const catalog = computed(() => editorStore.catalogs[settings.locale] ?? null);
 
   // HA's words of device blocks: for the integrations of the open flow, in the UI language.
   const deviceDomains = computed(() => deviceDomainsIn(editorStore.editedFlow?.config ?? {}));
+  const loadDeviceWords = () =>
+    editorStore.loadDeviceWords({ language: settings.locale, domains: deviceDomains.value });
   watch(
     // As text, so an edit elsewhere in the flow does not count as a change
     () => [settings.locale, ...deviceDomains.value].join(","),
-    () =>
-      void editorStore.loadDeviceWords({ language: settings.locale, domains: deviceDomains.value }),
+    loadDeviceWords,
     { immediate: true },
+  );
+  // Both ask only for what is not there yet: after HA was away, a fresh list makes up for it
+  watch(
+    () => entriesStore.entries,
+    () => void Promise.all([loadCatalog(), loadDeviceWords()]),
   );
 
   const displayFlow = computed(() => {

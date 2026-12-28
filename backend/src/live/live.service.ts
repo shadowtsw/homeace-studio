@@ -1,7 +1,19 @@
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
-import { debounceTime, groupBy, merge, mergeMap, Observable, share, Subject } from "rxjs";
+import {
+  debounceTime,
+  defer,
+  groupBy,
+  map,
+  merge,
+  mergeMap,
+  Observable,
+  share,
+  Subject,
+  tap,
+} from "rxjs";
 
 import { HaConnectionService } from "../ha/ha-connection.service";
+import { changedIdsOf, mergeIds, type ChangedIds } from "./live-changes";
 import {
   changesGroupClasses,
   isRelevantChange,
@@ -35,7 +47,7 @@ export type LiveStates = { states: LiveState[]; isTrimmed: boolean };
 /** Tells the UI when something it shows changed in HA. */
 @Injectable()
 export class LiveService implements OnModuleInit, OnModuleDestroy {
-  private readonly changes = new Subject<void>();
+  private readonly changes = new Subject<ChangedIds>();
   /** Events too large to read, dropped unread (HaConnectionService, answer limit). */
   private readonly skips = new Subject<void>();
   /** Automations and scripts whose run started or ended. */
@@ -57,10 +69,24 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
    * For caches: a request right after a change must not get the old data while the burst is
    * still going on.
    */
-  readonly eachChange$: Observable<void> = merge(this.changes, this.skips);
+  readonly eachChange$: Observable<unknown> = merge(this.changes, this.skips);
 
-  /** Fires once after a burst of relevant HA events. Shared by all connected browsers. */
-  readonly changes$: Observable<void> = this.changes.pipe(debounceTime(LIVE_DEBOUNCE_MS), share());
+  /**
+   * Fires once after a burst of relevant HA events, with the entities they touched. Shared by all
+   * connected browsers; collected only while there is one.
+   */
+  readonly changes$: Observable<ChangedIds> = defer(() => {
+    let burst: ChangedIds = [];
+    return this.changes.pipe(
+      tap((ids) => (burst = mergeIds(burst, ids))),
+      debounceTime(LIVE_DEBOUNCE_MS),
+      map(() => {
+        const whole = burst;
+        burst = [];
+        return whole;
+      }),
+    );
+  }).pipe(share());
 
   /**
    * Fires once after a burst of skipped events: the UI says it may miss a change, and reloads
@@ -141,7 +167,7 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
 
   /** For changes that do not come from HA, e.g. a new folder plan from an AI. */
   notify(): void {
-    this.changes.next();
+    this.changes.next(null);
   }
 
   onModuleInit(): void {
@@ -149,7 +175,7 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
       this.ha.subscribe({
         eventType,
         handler: (event) => {
-          if (isRelevantChange(event)) this.changes.next();
+          if (isRelevantChange(event)) this.changes.next(changedIdsOf(event));
           const runEntity = runEntityOf(event);
           if (runEntity) this.runs.next(runEntity);
           if (changesGroupClasses(event)) this.groupChanges.next();
@@ -160,7 +186,7 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
     }
     // What happened while the connection was down was never heard: a home that came back without a
     // change of its own would go on showing what is no longer there
-    this.ha.onRestored(() => this.changes.next());
+    this.ha.onRestored(() => this.changes.next(null));
     this.ha.onEventDropped(() => this.skips.next());
   }
 }

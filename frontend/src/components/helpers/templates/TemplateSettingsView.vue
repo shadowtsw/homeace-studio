@@ -6,7 +6,7 @@
 
     <p v-else-if="hasError || !view" class="template-settings-view__state">
       {{ t("helperSettings.error") }}
-      <button class="btn" type="button" @click="load">{{ t("errors.retry") }}</button>
+      <button class="btn" type="button" @click="load()">{{ t("errors.retry") }}</button>
     </p>
 
     <template v-else>

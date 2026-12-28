@@ -104,6 +104,25 @@ describe("entity options", () => {
     );
   });
 
+  it("names a registered one without attributes (HA is starting) like HA does: device and own name", () => {
+    const options = toEntityOptions({
+      states: [
+        { entity_id: "sensor.door_battery", state: "unavailable", attributes: {} },
+        { entity_id: "light.loose", state: "unavailable", attributes: {} },
+      ],
+      registry: [registry("sensor.door_battery", { device_id: "d1", original_name: "Battery" })],
+      devices: [{ id: "d1", name: "Front door", name_by_user: null, area_id: null }],
+      areas: [],
+      labels: [],
+      entityCategories: [],
+    });
+
+    expect(options.map(({ name, shortName }) => [name, shortName])).toEqual([
+      ["Front door Battery", "Battery"],
+      ["light.loose", "light.loose"],
+    ]);
+  });
+
   it("adds the disabled entities without a state only when asked, marked as disabled", () => {
     const sources = {
       states: [{ entity_id: "light.on", state: "on", attributes: { friendly_name: "On" } }],

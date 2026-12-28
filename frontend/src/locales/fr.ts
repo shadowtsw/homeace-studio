@@ -4298,7 +4298,7 @@ const fr: MessageSchema = {
     noteSaved: "Note enregistrée",
     deleted: "« {name} » supprimé",
     deletedToTrash: "« {name} » supprimé. Restauration possible sous Bilan → Supprimés récemment.",
-    /** The open entry, or one with unsaved edits, was deleted in HA (or got a new entity ID there). */
+    /** The open entry, or one with unsaved edits, was deleted in HA. */
     goneInHa: "« {name} » n’existe plus dans Home Assistant.",
     goneInHaUnsaved:
       "« {name} » n’existe plus dans Home Assistant. Vos modifications non enregistrées ont été abandonnées.",
@@ -4306,6 +4306,9 @@ const fr: MessageSchema = {
     goneInHaMany: "{names} n’existent plus dans Home Assistant.",
     goneManyUnsaved: "Vos modifications non enregistrées ont été abandonnées.",
     goneTabs: "Un onglet est fermé. | {n} onglets sont fermés.",
+    newIdInHa: "« {name} » a un nouvel ID d'entité dans Home Assistant : « {id} ».",
+    newIdsInHa: "{names} ont de nouveaux ID d'entité dans Home Assistant.",
+    editsKept: "Vos modifications non enregistrées sont toujours là.",
     action: {
       run: "« {name} » exécuté",
       turnOn: "« {name} » allumé",

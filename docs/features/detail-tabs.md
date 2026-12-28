@@ -119,7 +119,8 @@ and when is in [detail → When the open entry is gone](../ui/detail.md#when-the
   was opened from a card or a blueprint and the navigation still stands there. Then that page shows again
   (`pageBehind` in `useTabPlace`, the one place that decides it).
 - While the tabs rest the detail is empty as before there were tabs; the waiting tabs lose the entry too.
-- **A new entity ID** (`move`, called by `useRenameId` and `useFailedRenames` next to `useEntryDrafts.move`): the
+- **A new entity ID** (`move`, called by `useRenameId`, `useFailedRenames` and, for one given in HA, `useGoneEntries`,
+  each next to `useEntryDrafts.move`): the
   tab goes on with it in its place, with its view, its place scrolled to and its way back. `move` does not select
   the new ID: whoever renames does. Call `move` first, else the new ID opens as a fresh entry. Until the list is read again, its old
   row can still be clicked and opens a tab for the old ID: `useRenameId` closes that one at the end. The store keeps
@@ -144,7 +145,8 @@ same HA.
 - **The lists decide what is gone, not the start.** A restored ID waits (`isWaitingFor`) until a list has it. It is
   gone when the entry list and, if it is no entry, the entity list are whole (`LIST_STATE.whole`): answered, and not
   while HA was starting. Then its tab closes with "Ein Tab ist zu, weil sein Eintrag nicht mehr da ist." (without a
-  name, there is none). A failed list closes nothing.
+  name, there is none). One that only has a new entity ID, given in HA while the page was closed, stays and goes on with
+  it (`useNewIds`), and the toast names the new ID. A failed list closes nothing.
 - **Nothing is written before that check**, so a start without HA loses no tab. The price: a tab closed while HA is
   still starting is back after the next reload.
 - **A waiting tab** is called "Wird geladen …"; the window below says that Home Assistant is still starting when it

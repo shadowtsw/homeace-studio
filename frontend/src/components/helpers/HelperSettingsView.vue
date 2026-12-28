@@ -12,7 +12,7 @@
 
     <p v-else-if="hasError || !type || !draft" class="helper-settings-view__state">
       {{ t("helperSettings.error") }}
-      <button class="btn" type="button" @click="load">{{ t("errors.retry") }}</button>
+      <button class="btn" type="button" @click="load()">{{ t("errors.retry") }}</button>
     </p>
 
     <template v-else>
@@ -57,10 +57,15 @@ import { computed, ref, watch, toRaw, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { HelperSettings, HelperType } from "@/constants/helpers";
-import { fetchHelperSettings, saveHelperSettings } from "@/services/helpersService";
+import {
+  fetchHelperSettings,
+  saveHelperSettings,
+  type HelperSettingsView as HaSettings,
+} from "@/services/helpersService";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { useSaveRefusal } from "@/composables/forms/useSaveRefusal";
 import { useSavingIds } from "@/composables/forms/useSavingIds";
+import { useSettingsLoad } from "@/composables/forms/useSettingsLoad";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useToastStore } from "@/stores/toastStore";
@@ -94,8 +99,11 @@ const timeZone = ref<string | null>(null);
 /** The settings as HA has them, and the user's edited copy. */
 const saved = ref<HelperSettings | null>(null);
 const draft = ref<HelperSettings | null>(null);
-const isLoading = ref(false);
-const hasError = ref(false);
+const { isLoading, hasError, load } = useSettingsLoad({
+  entityId: () => props.entry.entityId,
+  fetch: fetchHelperSettings,
+  show,
+});
 const { isSaving, ...saving } = useSavingIds(() => props.entry.entityId);
 /** The helper the shown settings belong to; null while another one loads. */
 const loadedId = ref<string | null>(null);
@@ -135,29 +143,13 @@ const problem = computed(() =>
 );
 const invalidFields = computed(() => problem.value?.fields ?? []);
 
-async function load(): Promise<void> {
-  if (!isEditable.value) return;
-
-  const entityId = props.entry.entityId;
-  isLoading.value = true;
-  hasError.value = false;
-
-  try {
-    // Waits for a save of this helper that still runs: HA has the old settings until it ends
-    const view = await loadOrder.load({ entityId, fetch: () => fetchHelperSettings(entityId) });
-    // Another entry may have been opened meanwhile.
-    if (entityId !== props.entry.entityId) return;
-    type.value = view.type;
-    timeZone.value = view.timeZone ?? null;
-    saved.value = view.settings;
-    // Edits made before switching to another tab or entry come back.
-    draft.value = structuredClone(toRaw(drafts.helpers[entityId]?.value) ?? view.settings);
-    loadedId.value = entityId;
-  } catch {
-    if (entityId === props.entry.entityId) hasError.value = true;
-  } finally {
-    if (entityId === props.entry.entityId) isLoading.value = false;
-  }
+function show(view: HaSettings, entityId: string): void {
+  type.value = view.type;
+  timeZone.value = view.timeZone ?? null;
+  saved.value = view.settings;
+  // Edits made before switching to another tab or entry come back.
+  draft.value = structuredClone(toRaw(drafts.helpers[entityId]?.value) ?? view.settings);
+  loadedId.value = entityId;
 }
 
 async function save(): Promise<void> {
@@ -223,7 +215,7 @@ watch(
     type.value = null;
     saved.value = null;
     draft.value = null;
-    void load();
+    if (isEditable.value) void load();
   },
   { immediate: true },
 );

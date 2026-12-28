@@ -37,6 +37,8 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 | What | File |
 | --- | --- |
 | Which events count | `backend/src/live/live-events.ts` (`LIVE_EVENT_TYPES`, `isRelevantChange`, `runEntityOf` for runs, `changesGroupClasses` for what a group counts as in a blueprint) |
+| Which entities a change touched (`ids` of the message `changed`, 0.18) | `backend/src/live/live-changes.ts` (`changedIdsOf`, `mergeIds`, at most 50) |
+| New entity IDs since the server started, for the lists (`renamed`, 0.18) | `backend/src/ha/recent-renames.ts` |
 | Subscribing, debounce, `notify()` for own changes, `runs$`, `groups$` | `backend/src/live/live.service.ts` |
 | SSE endpoint | `backend/src/live/live.controller.ts` |
 | HA subscriptions and reconnect | `backend/src/ha/ha-connection.service.ts` (`subscribe`) |
@@ -87,6 +89,16 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 - **Not whole, so read again (0.18):** while a list came from a starting HA, the page asks for it again by itself
   (`composables/studio/useListRetry.ts`: after 5 s, then ever later, at most every 60 s). HomeAce and HA started
   together: the page's own connection was gone just when the message about the start went out.
+- **A detail that failed loads again by itself (0.18):** HA hands out its lists seconds before its flows (measured on
+  HA 2026.12.3: list after 6.3 s, the config of an automation after 9.7 s), so a page reloaded in that time showed
+  "konnte nicht geladen werden" for good. `composables/studio/useLoadAgain.ts` tries once more with every fresh list of
+  entries, quietly: the error stays until the answer is there. No timer, so nothing goes in a circle. Only for what
+  passes (`isPassing` in `services/api.ts`: no answer, 502 to 504; for a flow also `FLOW_GONE` while its entry is
+  listed; for versions any error while HA says it is starting). It serves the flow, block names and words of device
+  blocks (`useDisplayFlow`), an entity's properties, versions, areas/floors/labels/tags (`lookupsStore`) and the forms
+  of scenes, helpers, templates, groups and blueprint values (`composables/forms/useSettingsLoad.ts`, their one
+  loader). A form HA answered while it was starting loads once more when it is done, too: a scene named its lamps by
+  their entity IDs until then, because their integration was not there yet. Dependencies, runs and the lists had their own way before.
 - **What a group counts as in a blueprint (0.17.3):** a group fits a blueprint's filter by the
   device classes of its members (`memberClasses` on the entities, see
   [blueprints.md](blueprints.md), "Groups fit by their members"), and they come only with the entity

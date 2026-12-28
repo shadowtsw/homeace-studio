@@ -9,11 +9,12 @@ import { doubleNameIdsOf } from "@/utils/entities/doubleNames";
 import { withEntryFolders } from "@/utils/entries/entryFolders";
 import { withEntryNames } from "@/utils/entries/entryNames";
 import { hasUnknownEntry } from "@/utils/entries/unknownEntries";
-import { LIST_STATE, listStateOf, withKept, type ListState } from "@/utils/live/haList";
+import { useLoadAgain } from "@/composables/studio/useLoadAgain";
 import type { LiveState } from "@/utils/live/liveStates";
 import { knownEntitiesOf, type KnownEntities } from "@/utils/templates/formulaPatterns";
 
 import { useEntriesStore } from "./entriesStore";
+import { createHaListHead } from "./haListHead";
 
 /** Areas, floors, labels, tags and all entities from HA, for the pickers in the detail view and the editor. */
 export const useLookupsStore = defineStore("lookups", () => {
@@ -28,8 +29,7 @@ export const useLookupsStore = defineStore("lookups", () => {
   const entitiesWithFolders = computed(() =>
     withEntryFolders(entities.value, entriesStore.entries),
   );
-  /** Whether an entity missing in both lists is really gone, or HA is only starting. */
-  const listState = ref<ListState>(LIST_STATE.unread);
+  const { listState, renamed, read } = createHaListHead();
   /** Disabled entities of the registry (no state): only the list and their details show them. */
   const disabledEntities = ref<EntityOption[]>([]);
 
@@ -108,6 +108,9 @@ export const useLookupsStore = defineStore("lookups", () => {
     return Object.fromEntries(places);
   });
 
+  /** Areas, floors, labels and tags are still missing; they load once and stay. */
+  const hasLoadError = ref(false);
+
   async function load(): Promise<void> {
     try {
       [areas.value, floors.value, labels.value, tags.value] = await Promise.all([
@@ -116,11 +119,14 @@ export const useLookupsStore = defineStore("lookups", () => {
         fetchLabels(),
         fetchTags(),
       ]);
+      hasLoadError.value = false;
     } catch (error) {
       // The detail still shows the names that come with each entry.
       console.error("Loading areas, floors, labels and tags failed", error);
+      hasLoadError.value = true;
     }
   }
+  useLoadAgain({ isFailed: () => hasLoadError.value, load });
 
   /** The load that is running, so overlapping reloads wait for it instead of racing it. */
   let running: Promise<void> | null = null;
@@ -154,8 +160,7 @@ export const useLookupsStore = defineStore("lookups", () => {
         hasMissedGroups = false;
         try {
           const list = await fetchEntities(true);
-          listState.value = listStateOf(list);
-          const all = withKept({ list, known: entities.value });
+          const all = read({ list, known: entities.value });
           // An entry's name is the one the list has: one source for names (finding 10)
           const named = withEntryNames(all, entriesStore.entries);
           entities.value = named.filter((entity) => !entity.isDisabled);
@@ -228,6 +233,7 @@ export const useLookupsStore = defineStore("lookups", () => {
     entities,
     disabledEntities,
     listState,
+    renamed,
     doubleNameIds,
     entityNames,
     entitiesWithFolders,

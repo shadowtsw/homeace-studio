@@ -1,5 +1,6 @@
 import { computed, shallowRef, watch, type ComputedRef, type ShallowRef } from "vue";
 
+import { useNewIds, type NewId } from "@/composables/studio/useNewIds";
 import { usePreference } from "@/composables/usePreference";
 import { PREFERENCES } from "@/constants/preferences";
 import { i18n } from "@/i18n";
@@ -8,6 +9,8 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 import { useToastStore } from "@/stores/toastStore";
 import { readStoredTabs, tabListOf, toStoredTabs } from "@/utils/detailTabs/storedTabs";
 import { emptyTabList, type TabList } from "@/utils/detailTabs/tabList";
+import type { EntityIdMove } from "@/utils/drafts";
+import { newIdText } from "@/utils/entries/newIdText";
 import { LIST_STATE } from "@/utils/live/haList";
 
 import { useKnownEntries } from "./useKnownEntries";
@@ -18,6 +21,8 @@ type KeepOptions = {
   isLive: ComputedRef<boolean>;
   /** Closes the tabs of entries that are gone. */
   dropGone: (entityIds: readonly string[]) => void;
+  /** An entry has a new entity ID: its tab goes on with it. */
+  follow: (move: EntityIdMove) => void;
 };
 
 /**
@@ -34,6 +39,7 @@ export function useKeptTabs() {
   const lookups = useLookupsStore();
   const toasts = useToastStore();
   const { entryOf, knownOf } = useKnownEntries();
+  const { newIdOf } = useNewIds();
   const { t } = i18n.global;
 
   // As text: the ref follows other windows, and what they write is never read here
@@ -70,7 +76,7 @@ export function useKeptTabs() {
   });
 
   /** Follows the open tabs from now on: checks the restored ones once, then keeps every change. */
-  function keep({ list, isLive, dropGone }: KeepOptions): void {
+  function keep({ list, isLive, dropGone, follow }: KeepOptions): void {
     const now = computed(() => toStoredTabs(list.value));
     const isKept = shallowRef(false);
 
@@ -78,6 +84,16 @@ export function useKeptTabs() {
       isKept.value = true;
       // The first start leaves the storage empty until a tab changes
       if (raw !== "" || now.value !== toStoredTabs(start)) stored.value = now.value;
+    }
+
+    /** Renamed in HA while the page was closed: the tab stays, and says so like one that was open. */
+    function followNewIds(news: readonly NewId[]): void {
+      const open = news.filter(({ from }) => list.value.tabs.some((tab) => tab.entityId === from));
+      open.forEach(follow);
+      if (open.length === 0 || !isLive.value) return;
+
+      const told = open.map(({ name, to }) => ({ name, to, hadEdits: false }));
+      toasts.show({ text: newIdText(told), tone: "info" });
     }
 
     function closeGone(entityIds: readonly string[]): void {
@@ -106,7 +122,9 @@ export function useKeptTabs() {
       (entityIds) => {
         if (entityIds === null || isKept.value) return;
         unchecked.value = [];
-        closeGone(entityIds);
+        const news = entityIds.map(newIdOf);
+        followNewIds(news.filter((move) => move !== null));
+        closeGone(entityIds.filter((_, index) => !news[index]));
         startKeeping();
       },
       { immediate: true },

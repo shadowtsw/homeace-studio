@@ -96,16 +96,17 @@ import { useRunningNote } from "@/composables/blueprints/useRunningNote";
 import { useValueTiles } from "@/composables/blueprints/useValueTiles";
 import { useValuesSave } from "@/composables/blueprints/useValuesSave";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
+import { useSettingsLoad } from "@/composables/forms/useSettingsLoad";
 import { buildForm, FIELD_STATE } from "@/core/blueprints/form/formModel";
 import { formInputsOf } from "@/core/blueprints/form/prefill";
 import { INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
+import { isPassing } from "@/services/api";
 import { fetchBlueprintValues, type BlueprintFlowValues } from "@/services/blueprintsService";
 import { useBlueprintFillStore, type FillSession } from "@/stores/blueprintFillStore";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useDraftsStore } from "@/stores/draftsStore";
-import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import type { Entry } from "@/types/entry";
 import { valuesFor } from "@/utils/blueprints/versionTargets";
@@ -131,12 +132,24 @@ const fillStore = useBlueprintFillStore();
 const blueprints = useBlueprintsStore();
 const versions = useBlueprintVersionsStore();
 const drafts = useDraftsStore();
-const loadOrder = useLoadOrderStore();
 const messages = useMessagesStore();
 
 /** What HA has stored, with the blueprint it comes from. */
 const stored = ref<BlueprintFlowValues | null>(null);
-const loadError = ref<unknown>(null);
+const { loadError, load } = useSettingsLoad({
+  entityId: () => props.entry.entityId,
+  fetch: (entityId) => {
+    void fillStore.loadDevices();
+    return fetchBlueprintValues(entityId);
+  },
+  show: async (answer) => {
+    stored.value = answer;
+    await blueprints.read(answer);
+    const blueprint = blueprints.readOf(answer);
+    // HA was starting: not "unreadable", it loads again by itself
+    if (blueprint?.status === "error" && isPassing(blueprint.error)) throw blueprint.error;
+  },
+});
 const marked = ref<string | null>(null);
 
 const saved = computed(() => stored.value?.values ?? null);
@@ -153,25 +166,12 @@ const values = computed<Raw>(
 );
 const isDirty = computed(() => props.entry.entityId in drafts.blueprintValues);
 
-async function loadStored(entityId: string): Promise<void> {
-  try {
-    const answer = await loadOrder.load({ entityId, fetch: () => fetchBlueprintValues(entityId) });
-    if (entityId !== props.entry.entityId) return;
-    stored.value = answer;
-    await blueprints.read({ domain: answer.domain, path: answer.path });
-  } catch (error) {
-    if (entityId === props.entry.entityId) loadError.value = error;
-  }
-}
-
 watch(
   () => props.entry.entityId,
-  async (entityId) => {
+  () => {
     stored.value = null;
-    loadError.value = null;
     marked.value = null;
-    void fillStore.loadDevices();
-    await loadStored(entityId);
+    void load();
   },
   { immediate: true },
 );
@@ -308,7 +308,7 @@ const { isSaving, remoteNote, save } = useValuesSave({
   recipe,
   canSave: required.check,
   isStill: () => standStill.value.length > 0,
-  load: loadStored,
+  load,
 });
 
 function discard(): void {

@@ -62,6 +62,37 @@ describe("editorStore save guard", () => {
     expect(editor.isSaving).toBe(false);
   });
 
+  it("set back in HA right after a save: refused, and the footer says so (finding 131)", async () => {
+    const editor = await openV1();
+    editor.applyChange({ type: "set", path: ["description"], value: "v2" });
+    vi.mocked(saveFlow).mockImplementationOnce(async ({ config }) => flowWith(config));
+    await editor.save();
+    // HA's editor put v1 back; the page takes such an answer for "HA still loads the save" …
+    vi.mocked(fetchFlow).mockResolvedValue(flowWith(V1));
+    await editor.refreshFlow();
+    expect(editor.flow?.config.description).toBe("v2");
+
+    // … until the server, which knows better, refuses the next save
+    editor.applyChange({ type: "set", path: ["description"], value: "v3" });
+    vi.mocked(saveFlow).mockRejectedValueOnce(CHANGED);
+
+    expect(await editor.save()).toBe(false);
+    expect(editor.flow?.config).toEqual(V1);
+    expect(editor.editedFlow?.config.description).toBe("v3");
+    expect(editor.hasRemoteChange).toBe(true);
+  });
+
+  it("refused, and HA's version cannot be read: the refusal itself is told", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => undefined);
+    const editor = await openV1();
+    editor.applyChange({ type: "set", path: ["alias"], value: "B" });
+    vi.mocked(saveFlow).mockRejectedValueOnce(CHANGED);
+    vi.mocked(fetchFlow).mockRejectedValueOnce(new ApiError("HA_UNREACHABLE", 503));
+
+    await expect(editor.save()).rejects.toMatchObject({ messageId: "FLOW_CHANGED_IN_HA" });
+    expect(editor.isDirty).toBe(true);
+  });
+
   it("saving again after the note overwrites the version the footer showed, on purpose", async () => {
     const editor = await openV1();
     editor.applyChange({ type: "set", path: ["alias"], value: "B" });

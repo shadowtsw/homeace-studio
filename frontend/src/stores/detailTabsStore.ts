@@ -199,6 +199,13 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
     list.value = moveEntry(list.value, { from, to });
   }
 
+  /** Renamed in HA while this page was closed: its restored tab goes on with the new ID. */
+  function followNewId(renamed: { from: string; to: string }): void {
+    const isOpen = studio.selectedEntityId === renamed.from;
+    move(renamed);
+    if (isOpen) select(renamed.to);
+  }
+
   /** The new ID of the open entry was selected: nothing new was opened, the tab has it already. */
   function isRenamed({ from, to }: { from: string | null; to: string | null }): boolean {
     return from !== null && movedIds.get(from) === to && active.value.entityId === to;
@@ -225,7 +232,7 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
   }
   // #endregion Entries renamed or gone
 
-  kept.keep({ list, isLive, dropGone });
+  kept.keep({ list, isLive, dropGone, follow: followNewId });
   const memory = useTabMemory({
     list,
     resting,

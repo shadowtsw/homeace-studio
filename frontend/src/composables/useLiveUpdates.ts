@@ -13,6 +13,7 @@ import { useFoldersStore } from "@/stores/foldersStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useTracesStore } from "@/stores/tracesStore";
+import { readChangedIds } from "@/utils/live/changedIds";
 import { readLiveStates, type LiveStates } from "@/utils/live/liveStates";
 
 import { useLiveStream } from "./useLiveStream";
@@ -38,10 +39,16 @@ export const LIVE_MESSAGE = {
   groups: "groups",
 } as const;
 
-type LiveMessage = { type: string; entityId: string | null; values: LiveStates | null };
+type LiveMessage = {
+  type: string;
+  entityId: string | null;
+  values: LiveStates | null;
+  /** What a change touched; null: anything may have changed. */
+  ids: string[] | null;
+};
 
 /**
- * A message (`{"type":"changed","seq":3}`, `{"type":"run","entityId":"automation.x","seq":4}`);
+ * A message (`{"type":"changed","ids":["light.a"],"seq":3}`, `{"type":"run","entityId":"automation.x","seq":4}`);
  * unreadable counts as a change.
  */
 function readMessage(message: string | null): LiveMessage {
@@ -53,9 +60,10 @@ function readMessage(message: string | null): LiveMessage {
       type,
       entityId: typeof parsed?.entityId === "string" ? parsed.entityId : null,
       values: type === LIVE_MESSAGE.states && parsed ? readLiveStates(parsed) : null,
+      ids: parsed ? readChangedIds(parsed) : null,
     };
   } catch {
-    return { type: LIVE_MESSAGE.changed, entityId: null, values: null };
+    return { type: LIVE_MESSAGE.changed, entityId: null, values: null, ids: null };
   }
 }
 
@@ -125,7 +133,7 @@ export function useLiveUpdates(): {
     void lookups.loadEntities(true);
   }
 
-  watch(data, (message) => {
+  function take(message: string | null): void {
     const { type, entityId, values } = readMessage(message);
     if (type === LIVE_MESSAGE.states) {
       if (values) applyStates(values);
@@ -156,7 +164,10 @@ export function useLiveUpdates(): {
     if (entityDetail.current) void entityDetail.refresh();
     // New folder plans from an AI arrive the same way.
     void ai.loadPlans();
-  });
+  }
+  // Sync: `useLiveStream` hands over all messages of a network packet at once, and a change often
+  // comes with "groups"; a batched watcher would only see the last one
+  watch(data, take, { flush: "sync" });
 
   // Blueprint values opened after such a signal make up for it, once. A form did so before it
   // opened, for its suggestions (`blueprintFillStore.start`); this is for a finished entry

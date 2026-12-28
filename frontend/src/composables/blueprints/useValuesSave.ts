@@ -32,7 +32,7 @@ type Options = {
   /** It stood still before saving: the toast then says it runs again. */
   isStill: () => boolean;
   /** Reads it anew, once "Wert eintragen …" moved it onto the newest version. */
-  load: (entityId: string) => Promise<void>;
+  load: () => Promise<void>;
 };
 
 type SavedTextOptions = { saved: SavedValues; shown: BlueprintFlowValues; wasStill: boolean };
@@ -93,7 +93,7 @@ export function useValuesSave(options: Options) {
       traces.noteValuesSaved(id);
       if (id !== entityId()) return;
       stored.value = null;
-      return options.load(id);
+      return options.load();
     }
     saving.start(id);
     try {

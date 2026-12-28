@@ -77,6 +77,18 @@ describe("useLiveUpdates", () => {
     expect(live.hasSkippedMessage.value).toBe(false);
   });
 
+  it("reads every message when several arrive at once (one network packet)", async () => {
+    const { live, refresh } = setup();
+
+    stream.value = JSON.stringify({ type: "changed", ids: ["light.a"], seq: 1 });
+    stream.value = JSON.stringify({ type: "skipped", seq: 2 });
+    stream.value = JSON.stringify({ type: "groups", seq: 3 });
+    await nextTick();
+
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(live.hasSkippedMessage.value).toBe(true);
+  });
+
   it("marks a skipped event and reloads nothing for it, also not after later changes", async () => {
     const { live, refresh, refreshFlow } = setup();
 

@@ -86,17 +86,22 @@ export function saveFlow({
     showLoaded({ ha, kind, entityId: existing.entity_id, isLoaded: true, attributes });
   } else {
     const objectId = kind === "script" ? key : slugify(name);
+    const entityId = freeEntityId({ ha, domain: kind, objectId });
     addEntity({
       ha,
       entity: {
-        entityId: freeEntityId({ ha, domain: kind, objectId }),
+        entityId,
         name,
         state: kind === "automation" ? "on" : "off",
         platform: kind,
         uniqueId: key,
       },
     });
-    emit({ ha, eventType: "entity_registry_updated", data: { action: "create" } });
+    emit({
+      ha,
+      eventType: "entity_registry_updated",
+      data: { action: "create", entity_id: entityId },
+    });
   }
 
   return { result: "ok" };

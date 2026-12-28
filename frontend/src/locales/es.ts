@@ -4243,7 +4243,7 @@ const es: MessageSchema = {
     noteSaved: "Nota guardada",
     deleted: "“{name}” eliminado",
     deletedToTrash: "“{name}” eliminado. Puedes recuperarlo en Revisión → Borrados hace poco.",
-    /** The open entry, or one with unsaved edits, was deleted in HA (or got a new entity ID there). */
+    /** The open entry, or one with unsaved edits, was deleted in HA. */
     goneInHa: "“{name}” ya no existe en Home Assistant.",
     goneInHaUnsaved:
       "“{name}” ya no existe en Home Assistant. Se descartaron tus cambios sin guardar.",
@@ -4251,6 +4251,9 @@ const es: MessageSchema = {
     goneInHaMany: "{names} ya no existen en Home Assistant.",
     goneManyUnsaved: "Se descartaron tus cambios sin guardar.",
     goneTabs: "Una pestaña está cerrada. | {n} pestañas están cerradas.",
+    newIdInHa: "“{name}” tiene un nuevo ID de entidad en Home Assistant: “{id}”.",
+    newIdsInHa: "{names} tienen nuevos ID de entidad en Home Assistant.",
+    editsKept: "Tus cambios sin guardar siguen aquí.",
     action: {
       run: "“{name}” ejecutado",
       turnOn: "“{name}” encendido",
