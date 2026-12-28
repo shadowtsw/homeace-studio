@@ -45,7 +45,7 @@ export function useContextMenuTriggers(resolve: ContextMenuResolver): void {
   }): void {
     const model = resolve(key);
     if (!model) return;
-    store.show({ ...model, key, anchor: host, point, isKeyboard, isTouch });
+    store.show({ ...model, key, anchor: host, point, isKeyboard, isTouch, resolve });
   }
 
   const hostOf = (target: EventTarget | null): HTMLElement | null =>

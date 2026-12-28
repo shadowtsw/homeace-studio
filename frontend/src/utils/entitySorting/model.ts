@@ -1,4 +1,5 @@
 import type { SortingDevice, SortingEntity, SortingRole, SortingRule } from "@/types/entitySorting";
+import type { ThingRef } from "@/utils/entries/listChanges";
 
 /** All entities of one device, or one entity without a device: one decision in the tool. */
 export type SortingBundle = {
@@ -129,4 +130,4 @@ export type SortingComputation = {
 export type SuggestionChange = "surer" | "lessSure" | "newTarget";
 
 /** One entity move the apply sends. */
-export type PlannedMove = { entityId: string; categoryPath: string };
+export type PlannedMove = ThingRef & { categoryPath: string };

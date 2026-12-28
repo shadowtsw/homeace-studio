@@ -1123,8 +1123,9 @@ never started.
 
 `GET` → plans, newest first: `{ id, title, reasoning, client, createdAt, status: "open" | "applied" |
 "partial" | "rejected", operations, appliedOperationIds, decidedAt }`. An operation is
-`{ id: "op1", type: "renameFolder", from, to }` or `{ id, type: "moveEntry", entityId, entryName, to,
-currentFolder, kind }`, each with `state`: `ok`, `gone` (folder or entry no longer exists), `done`
+`{ id: "op1", type: "renameFolder", from, to }` or `{ id, type: "moveEntry", entityId, registryId?, entryName, to,
+currentFolder, kind }`, each with `state`: `ok`, `gone` (folder or entry no longer exists, or another entry has the
+entity ID: `registryId` is HA's own ID from when the plan came in), `done`
 (already true) or `conflict` (rename target exists; entry cannot have a category).
 `apply` `{ operationIds }` runs the chosen operations that are still `ok` (renames first, through
 `POST /api/categories/rename` logic; moves like `POST /api/entries/:id/move`) →
@@ -1187,21 +1188,22 @@ The tool computes its proposals in the browser; the backend serves the data and 
 
 - `GET` → `{ entities, devices, areas, floors, integrations, flows, folders, memory }`. `entities` are all
   plain entities: registry entries (disabled ones too) and state-only ones (`isInRegistry: false`), without
-  automations, scripts, scenes and helpers. Each has `deviceId`, `areaId` (own or the device's),
+  automations, scripts, scenes and helpers. Each has `registryId` (HA's own ID, only with a registry entry), `deviceId`, `areaId` (own or the device's),
   `deviceClass`, `entityCategory` (`diagnostic`/`config`/null), `integration` (domain), label names,
   `categoryPath`, `isDisabled`, `isHidden`. `devices` carry `manufacturer` and `model`, `areas` their
   `floorId`. `integrations` maps a domain to its name (empty when HA does not hand them out). `flows` are
   the entries that use entities: `{ entityId, name, kind, categoryPath, uses: [{ entityId, roles }] }`.
   `folderKinds` says per folder what lies in it (entry kinds, `entity`, or `empty`).
   `memory` is the overlay `entitySorting`: `rules`, `rejected` (`[{ bundleKey, paths }]`), `ignored`
-  (bundle keys), `areaParent` (where new area folders go: `""` top level, a path, or null) and `lastRun` (`{ runId, at, moves: [{ entityId, from, to }] }`).
+  (bundle keys), `areaParent` (where new area folders go: `""` top level, a path, or null) and `lastRun` (`{ runId, at, moves: [{ entityId, registryId?, from, to }] }`).
 - `PUT /memory` `{ rules, rejected, ignored, areaParent }` replaces them (`ENTITY_SORTING_SAVED`); `lastRun` stays.
   A rule is `{ conditions: [{ type, value }], target }` with `type` one of `label`, `area`, `floor`,
   `manufacturer`, `integration`, `domain`, `deviceClass`, `nameContains` (area, floor: ids; label: its name); the
   target may hold `{area}` and `{floor}`.
-- `POST /moves` `{ runId, moves: [{ entityId, categoryPath }] }` (at most 100) moves one batch and
+- `POST /moves` `{ runId, moves: [{ entityId, registryId?, categoryPath }] }` (at most 100) moves one batch and
   answers per entity `[{ entityId, status, from }]` with `status` `moved`, `unchanged`, `notInRegistry`
-  or `failed` (`ENTITY_SORTING_MOVED`). A new `runId` starts a new last run; batches with the same one
+  or `failed` (`ENTITY_SORTING_MOVED`). `registryId` (HA's own ID, at most 64 characters, only compared): when
+  another entity has the `entityId` by now, nothing is moved and the status is `notInRegistry`; `/undo` compares the kept one. A new `runId` starts a new last run; batches with the same one
   add to it. Each `entityId` (here and in `/undo`) must be an entity ID HA can have
   (`@IsPossibleEntityId`, 0.18.0), else `400 VALIDATION_FAILED`.
 - `POST /undo` `{ runId, entityIds }` (at most 100) moves them back to `from`; an entity whose folder

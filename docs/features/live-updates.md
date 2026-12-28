@@ -88,7 +88,9 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 - **A clock never overtakes the list (0.18):** the minute and `useListRetry` ask for the entries only while no request
   for them is on its way (`refreshIfIdle` in `stores/entryList.ts`), and never again for a list over the answer limit.
   A `load` (page start, "Erneut versuchen") that fails is said ("Keine Verbindung") also when a live message overtook
-  it, as long as no answer is shown since. Before, a minute that struck while HA hung took the message away, and the page
+  it, as long as no answer is shown since. The other way round its good answer counts when only the quiet request
+  beside it failed: it waits for the newer one and is shown should that fail; what the failed one was asked for stays
+  owed. Before, a minute that struck while HA hung took the message away, and the page
   stood there as connected with 0 entries.
 - **What HA does not tell comes once a minute (0.18):** a lamp out of reach, an automation whose run failed, a device
   renamed or moved, new members of a group: no relevant change says so. Until 0.17 all of it came along with the next
@@ -113,7 +115,7 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   (`LIVE_STATES_MS`), only while a browser has the event stream open (`listen` / `unlisten` from the
   controller; with none, nothing is collected or sent) and only when something changed. At most 300 per
   batch (`LIVE_STATES_MAX`), the ones changed last; more set `isTrimmed`. The browser reads it into
-  fresh objects (`utils/live/liveStates.ts`, allow-list, at most 300) and applies it only while the
+  fresh objects (`utils/live/liveStates.ts`, allow-list, at most 300) and applies it to the entities only while the
   entity list (`studio.isShowingEntities`) or an entity's details are open: `lookupsStore.applyStates`
   writes state, unit, device class and event type into the loaded entities in place (only changed rows
   draw again, no `loadEntities`); the open details read their entity again when it is in the batch. A
@@ -122,6 +124,13 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   message per 2 s instead of a reload per change, and "Heute, 23:47" stays as fresh as HA's "vor 9
   Sekunden" needs. An event entity's last event (`eventType`, only for `event.*`, as in the entity
   list) comes along, so "2_short_release · Heute, 23:47" (finding 11) follows too.
+- **On or off of a group or template helper (0.18, Fund 138):** a new state of a helper HA does not manage itself
+  (`hasOnlyLiveState`: group, template, "Schalter als …") is no change for "changed", so the list of entries takes it from
+  the same `states` batch, at most 2 s old and whatever is shown: `entriesStore.applyStates` writes only the state, in
+  place, without a request and without raising `changeCount` or `switched`. A value that comes while the list is being
+  read is written over that answer once more, which may be older. Before, the row changed only with the next change of
+  something else. In a batch cut to 300 values a group may be missing; then it follows with its next change or the next
+  reading of the list.
 - **Event values (0.17.0, Fund 18):** an event entity also brings `eventValues` (what the last event
   sent besides its kind: other attributes than `event_type`, `event_types` and HA's own, only text, at
   most 10 keys, a value over 255 characters drops them all; `lookups/event-values.ts`) and `events`, every
@@ -182,11 +191,14 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   and the message that follows brings the final answer. With the filter "Entitäten" on and blueprint
   values open, a registry event reads the list twice in a row (once for `changed`, once for
   `groups`); that is accepted.
-- **A change while something is still loading (0.18):** check-up, trash, batteries, blueprints, clean-up, areas and AI
-  plans load through `stores/freshLoad.ts`: one request at a time, and whoever asks during one gets the answer of a second
+- **A change while something is still loading (0.18):** check-up, trash, batteries, blueprints, clean-up, areas, AI
+  plans, folders and the areas, floors, labels and tags to pick from load through `stores/freshLoad.ts`: one request at a time, and whoever asks during one gets the answer of a second
   one after it. Before, a change during a slow check-up kept the state from before it until the next change, and an older
-  clean-up or area answer could replace a newer one. A failed load stays owed (`loadIfOwed`). Dependencies and runs count
-  their requests instead, because the entry they are for changes.
+  clean-up or area answer could replace a newer one. A failed load stays owed (`loadIfOwed`). What belongs to the
+  open entry or entity (dependencies, details of an entity) goes through `stores/freshLoadOf.ts`: the same per entry, and
+  another one never waits for the answer about the one before. A save in the details outranks an answer asked for before
+  it. So the minute never overtakes a slow request, and its failure is said and stands until an answer is here; before,
+  the spinner of the dependencies turned for good. Runs count their requests instead.
 - Changes that do not come from HA (a new AI plan) call `LiveService.notify()`. So does an entry deleted in HA once it is
   in the trash (0.18, `VersionsService.sweepTrash`): HA's own message goes out after 0.5 s, the compare that puts it there
   runs after 2 s, and the page would show "Kürzlich gelöscht" without it for up to a minute. No loop: nothing listens to

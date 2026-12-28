@@ -32,6 +32,24 @@ describe("SortingMovesDto", () => {
   });
 });
 
+describe("SortingMovesDto: HA's own ID", () => {
+  const moves = (registryId: unknown) => ({
+    runId: "run-1",
+    moves: [{ entityId: "light.kitchen", registryId, categoryPath: null }],
+  });
+
+  it("takes one, or none from a page of an older version", async () => {
+    expect(await refused(SortingMovesDto, moves("a1b2c3"))).toEqual([]);
+    expect(await refused(SortingMovesDto, moves(undefined))).toEqual([]);
+  });
+
+  it("refuses anything but a short text", async () => {
+    for (const registryId of [42, {}, ["a"], "a".repeat(65)]) {
+      expect(await refused(SortingMovesDto, moves(registryId))).toEqual(["moves"]);
+    }
+  });
+});
+
 describe("SortingUndoDto", () => {
   it("takes entity IDs and refuses anything else", async () => {
     expect(await refused(SortingUndoDto, { runId: "run-1", entityIds: ["sensor.a"] })).toEqual([]);

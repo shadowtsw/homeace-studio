@@ -6,6 +6,7 @@ import { createDemoHome } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
 import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
+import { SameEntriesService } from "../common/api/same-entries.service";
 import { DependenciesService } from "../dependencies/dependencies.service";
 import { DisabledFlowFiles } from "../editor/disabled-flow-files";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
@@ -17,6 +18,8 @@ import { HaEntriesRepository } from "../entries/repositories/ha-entries.reposito
 import { FlowRunsService } from "../entries/runs/flow-runs.service";
 import { HaFlowRunRepository } from "../entries/runs/ha-flow-run.repository";
 import { GroupsService } from "../groups/groups.service";
+import { HA_COMMAND } from "../ha/ha.constants";
+import type { HaEntityRegistryEntry } from "../ha/ha.types";
 import { LiveService } from "../live/live.service";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import { ENTITY_MOVE_STATUS } from "./entity-sorting.model";
@@ -56,9 +59,19 @@ function setup() {
     categories,
     new HaSortingSourcesRepository(ha),
     overlay,
+    new SameEntriesService(ha),
   );
+  const registry = () => ha.call<HaEntityRegistryEntry[]>({ type: HA_COMMAND.entityRegistryList });
+  /** HA's own ID of whoever has the entity ID right now. */
+  const ownIdOf = async (entityId: string) =>
+    (await registry()).find((entry) => entry.entity_id === entityId)?.id;
+  const rename = (from: string, to: string) =>
+    ha.call({
+      type: HA_COMMAND.entityRegistryUpdate,
+      payload: { entity_id: from, new_entity_id: to },
+    });
 
-  return { service, overlay };
+  return { service, overlay, categories, ownIdOf, rename };
 }
 
 describe("EntitySortingService", () => {
@@ -177,5 +190,71 @@ describe("EntitySortingService", () => {
     expect(memory.ignored).toEqual(["entity:sun.sun"]);
     expect(memory.areaParent).toBe("");
     expect(memory.lastRun?.runId).toBe("run-1");
+  });
+
+  describe("an entity ID that another entity has by now (Fund 137)", () => {
+    const COFFEE = "switch.coffee_machine";
+    const LIGHT = "light.kitchen_ceiling_light";
+
+    it("tells the page which entity it lists, and moves only that one", async () => {
+      const { service, ownIdOf } = setup();
+      const listed = (await service.context()).entities.find((e) => e.entityId === COFFEE);
+      expect(listed?.registryId).toBe(await ownIdOf(COFFEE));
+
+      const results = await service.applyMoves({
+        runId: "run-1",
+        moves: [
+          { entityId: COFFEE, registryId: "whoever had it before", categoryPath: "Kitchen" },
+          { entityId: LIGHT, registryId: await ownIdOf(LIGHT), categoryPath: "Kitchen" },
+        ],
+      });
+
+      expect(results.map(({ entityId, status }) => [entityId, status])).toEqual([
+        [COFFEE, ENTITY_MOVE_STATUS.notInRegistry],
+        [LIGHT, ENTITY_MOVE_STATUS.moved],
+      ]);
+      const after = await service.context();
+      expect(after.entities.find((e) => e.entityId === COFFEE)?.categoryPath).toBeNull();
+      expect(after.memory.lastRun?.moves.map(({ entityId }) => entityId)).toEqual([LIGHT]);
+    });
+
+    it("undoes nothing at the one that has the entity ID by now", async () => {
+      const { service, categories, ownIdOf, rename } = setup();
+      await service.applyMoves({
+        runId: "run-1",
+        moves: [{ entityId: COFFEE, registryId: await ownIdOf(COFFEE), categoryPath: "Kitchen" }],
+      });
+      // In HA: the coffee machine gets a new ID, a fan its old one and by hand the same folder
+      await rename(COFFEE, "switch.espresso");
+      const other = (await service.context()).entities.find(
+        (e) =>
+          e.isInRegistry && e.entityId.startsWith("switch.") && e.entityId !== "switch.espresso",
+      );
+      await rename(other?.entityId ?? "", COFFEE);
+      await categories.moveEntity({ entityId: COFFEE, targetPath: "Kitchen" });
+
+      const results = await service.undo({ runId: "run-1", entityIds: [COFFEE] });
+
+      expect(results.map(({ status }) => status)).toEqual([ENTITY_MOVE_STATUS.notInRegistry]);
+      const now = (await service.context()).entities.find((e) => e.entityId === COFFEE);
+      expect(now?.categoryPath).toBe("Kitchen");
+    });
+
+    it("still undoes a run kept before 0.18, which knows no own IDs", async () => {
+      const { service, overlay } = setup();
+      await service.applyMoves({
+        runId: "run-1",
+        moves: [{ entityId: COFFEE, categoryPath: "Kitchen" }],
+      });
+      expect((await overlay.read()).entitySorting?.lastRun?.moves[0]).toEqual({
+        entityId: COFFEE,
+        from: null,
+        to: "Kitchen",
+      });
+
+      const results = await service.undo({ runId: "run-1", entityIds: [COFFEE] });
+
+      expect(results.map(({ status }) => status)).toEqual([ENTITY_MOVE_STATUS.moved]);
+    });
   });
 });

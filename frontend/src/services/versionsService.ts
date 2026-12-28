@@ -71,8 +71,11 @@ export function nameVersion({
 }
 
 /** Closes the open version, so the next save starts a new one. */
-export function closeOpenVersion(entityId: string): Promise<VersionsView> {
-  return apiPost<VersionsView>({ path: `${base(entityId)}/close` });
+export function closeOpenVersion(ref: ThingRef): Promise<VersionsView> {
+  return apiPost<VersionsView>({
+    path: `${base(ref.entityId)}/close`,
+    headers: sameEntryHeader(ref),
+  });
 }
 
 export type RestoreVersionOptions = ThingRef & { versionId: string };

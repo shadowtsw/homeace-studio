@@ -1,5 +1,6 @@
 import type { SortingEntity } from "@/types/entitySorting";
 import { cleanFolderPath } from "@/utils/categories/categoryPath";
+import { refOf } from "@/utils/entries/listChanges";
 
 import { buildBundles } from "./bundles";
 import { areaParents, existingFolders, type SortingHome } from "./home";
@@ -130,7 +131,7 @@ export function collectMoves(input: {
       if (state.excluded.has(entity.entityId)) continue;
 
       const own = entityTarget({ entity, bundle, input });
-      moves.push({ entityId: entity.entityId, categoryPath: own?.target ?? target });
+      moves.push({ ...refOf(entity), categoryPath: own?.target ?? target });
     }
   });
 

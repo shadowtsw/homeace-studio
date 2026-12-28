@@ -17,28 +17,31 @@ export function createListNews() {
    * arrives after a newer one would show the older list again (review B3-02).
    */
   let lastRequest = 0;
-  let isChangeOwed = false;
-  const owedSwitches = new Set<string>();
+  /** The requests for a real change none of whose answers is shown yet. */
+  let owedChanges: number[] = [];
+  /** Entity ID → the last request after it was switched. */
+  const owedSwitches = new Map<string, number>();
 
   /**
    * A request goes out: after `ids` were only switched, or because anything may have changed.
    *
-   * @returns Whether it is still the latest one, for its answer.
+   * @returns Its number, for `arrived`; whatever is asked later has a higher one.
    */
-  function ask(ids?: readonly string[]): () => boolean {
-    if (ids) for (const id of ids) owedSwitches.add(id);
-    else isChangeOwed = true;
+  function ask(ids?: readonly string[]): number {
     const request = ++lastRequest;
-    return () => request === lastRequest;
+    if (ids) for (const id of ids) owedSwitches.set(id, request);
+    else owedChanges.push(request);
+    return request;
   }
 
-  /** The answer of the latest request is shown: it knows all that was asked for before it. */
-  function arrived(): void {
-    const ids = [...owedSwitches];
-    owedSwitches.clear();
-    if (isChangeOwed) tell();
+  /** The answer of this request is shown: it knows all that was asked for up to it. */
+  function arrived(request: number): void {
+    const ids = [...owedSwitches].flatMap(([id, asked]) => (asked <= request ? [id] : []));
+    for (const id of ids) owedSwitches.delete(id);
+    const later = owedChanges.filter((asked) => asked > request);
+    if (later.length < owedChanges.length) tell();
     else if (ids.length > 0) switched.value = ids;
-    isChangeOwed = false;
+    owedChanges = later;
   }
 
   /** HomeAce changed entries itself, without reading the list. */
@@ -46,7 +49,7 @@ export function createListNews() {
     changeCount.value += 1;
   }
 
-  const isOwed = (): boolean => isChangeOwed || owedSwitches.size > 0;
+  const isOwed = (): boolean => owedChanges.length > 0 || owedSwitches.size > 0;
 
   return { changeCount, switched, ask, arrived, tell, isOwed };
 }

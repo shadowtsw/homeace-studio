@@ -19,7 +19,7 @@ It never changes anything itself: the user reviews every plan in the UI and appl
 
 ## Plans
 
-- Operations: `renameFolder { from, to }` and `moveEntry { entityId, entryName, to }`. Status: `open`,
+- Operations: `renameFolder { from, to }` and `moveEntry { entityId, registryId?, entryName, to }`. Status: `open`,
   `applied`, `partial`, `rejected`. Plans are kept in `overlay.aiPlans` (at most 10 open, 30 kept).
 - `propose` throws `PlanInputError` with **every** problem, so the AI can fix them in one go. A new plan
   calls `LiveService.notify()`, and the browser shows the hint at once. Folder paths follow the REST rules
@@ -29,6 +29,10 @@ It never changes anything itself: the user reviews every plan in the UI and appl
 - `apply(planId, operationIds)`: folder renames first, then moves, using the same services as the UI
   (`CategoriesService`, `EntriesService`). One failing operation does not stop the others. Operations that
   were already true count as done.
+- **Which entry a move means (0.18, Fund 137):** a plan waits for days, and its entity ID can be another entry's by
+  then. So it keeps HA's own ID (`registryId`) from when it came in; when the entry under the entity ID is another
+  one, the operation is `gone` like one that was deleted, and nothing of the other entry is shown or moved. Older plans
+  without it are judged by the entity ID as before.
 
 ## Rules
 

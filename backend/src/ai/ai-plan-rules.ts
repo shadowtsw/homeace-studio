@@ -60,6 +60,15 @@ export function collectFolders({ entries, savedFolders }: CollectFoldersOptions)
   return folders;
 }
 
+/** The entry a move is about; none when it is gone, also when another one has its entity ID by now. */
+function entryOf(
+  { entityId, registryId }: { entityId: string; registryId?: string },
+  { entries }: PlanContext,
+): Entry | undefined {
+  const entry = entries.get(entityId);
+  return registryId && entry?.registryId !== registryId ? undefined : entry;
+}
+
 export type OperationStateOptions = {
   operation: AiPlanOperation;
   context: PlanContext;
@@ -74,7 +83,7 @@ export function operationState({ operation, context }: OperationStateOptions): A
     return AI_OPERATION_STATE.ok;
   }
 
-  const entry = context.entries.get(operation.entityId);
+  const entry = entryOf(operation, context);
 
   if (!entry) return AI_OPERATION_STATE.gone;
   if (!entry.isInRegistry) return AI_OPERATION_STATE.conflict;
@@ -133,6 +142,7 @@ export function checkProposal({ input, context }: CheckProposalOptions): {
           id,
           type: proposed.type,
           entityId: entry.entityId,
+          ...(entry.registryId ? { registryId: entry.registryId } : {}),
           entryName: entry.name,
           to,
         });
@@ -174,7 +184,7 @@ export function toView({ plan, context }: ToViewOptions): AiPlanView {
 
       if (operation.type === AI_OPERATION_TYPE.renameFolder) return { ...operation, state };
 
-      const entry = context.entries.get(operation.entityId);
+      const entry = entryOf(operation, context);
 
       return { ...operation, state, currentFolder: entry?.categoryPath ?? null, kind: entry?.kind };
     }),

@@ -117,13 +117,15 @@ export function useLiveUpdates(): {
   let lastStatesReload: number | null = null;
 
   /**
-   * New values (0.17-Fund 12): only while the entity list or an entity's details are open, written
-   * in place (no full read per change); the open details read their entity again. A trimmed batch
+   * New values (0.17-Fund 12), written in place (no full read per change): always into the helpers of
+   * the list HA does not manage itself (Fund 138), into the entities only while their list or an
+   * entity's details are open; the open details read their entity again. A trimmed batch
    * still brings the values changed last; the list reads all at most every 30 s for the rest.
    */
   function applyStates({ states, isTrimmed }: LiveStates): void {
     // Events are kept whatever is shown: a menu may wait for a press (Fund 18)
     eventValues.learn(states);
+    entriesStore.applyStates(states);
     const openEntity = entityDetail.current?.entityId ?? null;
     if (!studio.isShowingEntities && openEntity === null) return;
     lookups.applyStates(states);

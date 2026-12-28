@@ -9,23 +9,24 @@ import {
   setFolderOrder,
 } from "@/services/foldersService";
 
+import { createFreshLoad } from "./freshLoad";
+
 /** Empty folders the user created and the colors of folders (both only in HomeAce Studio). */
 export const useFoldersStore = defineStore("folders", () => {
   const folders = ref<string[]>([]);
   const colors = ref<Record<string, string>>({});
   const order = ref<Record<string, string[]>>({});
 
-  async function load(): Promise<void> {
-    try {
+  const { load } = createFreshLoad({
+    read: async () => {
       const overview = await fetchFolders();
       folders.value = overview.saved;
       colors.value = overview.colors;
       order.value = overview.order ?? {};
-    } catch (error) {
-      // The tree still works with the folders that come from HA categories.
-      console.error("Loading folders failed", error);
-    }
-  }
+    },
+    // The tree still works with the folders that come from HA categories.
+    onError: (error) => console.error("Loading folders failed", error),
+  });
 
   /** Errors go to the caller, which shows them. @returns The stored path. */
   async function create(path: string): Promise<string> {

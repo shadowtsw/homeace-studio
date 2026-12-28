@@ -155,7 +155,7 @@ export function useEntityActions() {
   function toggleFavorite(entity: EntityRef) {
     const isFavorite = !extras.isFavorite(entity.entityId);
     return run(async () => {
-      await extras.setFavorite({ ...shown(entity.entityId), isFavorite });
+      await extras.setFavorite({ ...refOf(asked(entity)), isFavorite });
       if (detail.current?.entityId === entity.entityId)
         detail.apply({ ...detail.current, isFavorite });
       toasts.show({

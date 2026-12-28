@@ -220,8 +220,9 @@ function finish(): void {
   drag?.onEnd?.();
 }
 
-/** Back to the row, nothing happens (dropped where it does not fit, or Escape). */
+/** Back to the row, nothing happens (dropped where it does not fit, Escape, or the row is gone). */
 function cancel(): void {
+  stopListening();
   if (!active.value) return;
   const box = source?.isConnected ? source.getBoundingClientRect() : null;
   if (!ghost || reducedMotion()) {
@@ -321,7 +322,6 @@ function onKey(event: KeyboardEvent): void {
   // A dialog behind must not close on this Escape
   event.preventDefault();
   event.stopPropagation();
-  stopListening();
   cancel();
 }
 
@@ -345,7 +345,6 @@ function onPressAgain(): void {
 function onMenu(event: Event): void {
   if (!active.value) return;
   event.preventDefault();
-  stopListening();
   cancel();
 }
 

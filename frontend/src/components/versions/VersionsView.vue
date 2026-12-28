@@ -25,7 +25,7 @@
           · {{ t("versions.saves", { count: openVersion.saves ?? 1 }, openVersion.saves ?? 1) }} ·
           {{ t("versions.closesAt", { time: closesAt }) }}
         </span>
-        <button class="btn" type="button" @click="versions.closeOpen()">
+        <button class="btn" type="button" @click="closeNow">
           {{ t("versions.closeNow") }}
         </button>
         <button class="btn" type="button" @click="openId = openVersion.id">
@@ -76,8 +76,10 @@ import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useVersionLines } from "@/composables/versions/useVersionLines";
 import { VERSION_LIMITS } from "@/constants/versions";
 import type { Version } from "@/services/versionsService";
+import { useMessagesStore } from "@/stores/messagesStore";
 import { usePreferencesStore } from "@/stores/preferencesStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { useToastStore } from "@/stores/toastStore";
 import { useVersionsStore } from "@/stores/versionsStore";
 import type { Entry } from "@/types/entry";
 import type { SegmentedOption } from "@/types/segmented";
@@ -93,9 +95,11 @@ const MINUTE_MS = 60_000;
 const props = defineProps<{ entry: Entry }>();
 
 const { t } = useI18n();
+const messages = useMessagesStore();
 const preferences = usePreferencesStore();
 const versions = useVersionsStore();
 const settings = useSettingsStore();
+const toasts = useToastStore();
 const { whenOf, summaryOf } = useVersionLines({ entry: toRef(props, "entry") });
 // The time moves on twice a minute: enough for "noch N min".
 const now = ref(new Date());
@@ -123,6 +127,17 @@ const openVersion = computed(() => {
   const id = view.value?.openVersionId;
   return view.value?.versions.find((version) => version.id === id) ?? null;
 });
+
+async function closeNow(): Promise<void> {
+  try {
+    await versions.closeOpen();
+  } catch (error) {
+    toasts.show({
+      text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
+      tone: "error",
+    });
+  }
+}
 
 /** Newest first; the open version has its own row above. */
 const shown = computed(() => {

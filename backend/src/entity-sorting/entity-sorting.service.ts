@@ -1,7 +1,8 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 
-import { CategoriesService } from "../categories/categories.service";
+import { CategoriesService, type EntityMove } from "../categories/categories.service";
 import { apiError } from "../common/api/api-response";
+import { SameEntriesService } from "../common/api/same-entries.service";
 import { DependenciesService } from "../dependencies/dependencies.service";
 import { MESSAGE_ID } from "../messages/message-ids";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
@@ -14,6 +15,7 @@ import {
   type EntityMoveResult,
   type EntitySortingMemory,
   type SortingContext,
+  type SortingRunMove,
 } from "./entity-sorting.model";
 import type { SortingSourcesRepository } from "./repositories/sorting-sources.repository";
 import { buildSortingContext } from "./sorting-context";
@@ -22,7 +24,7 @@ import { addToRun } from "./sorting-memory";
 /** What the browser may change of the memory; the last run is written by the moves only. */
 export type SortingMemoryChanges = Omit<EntitySortingMemory, "lastRun">;
 
-export type SortingMove = { entityId: string; categoryPath: string | null };
+export type SortingMove = { entityId: string; registryId?: string; categoryPath: string | null };
 
 export type ApplyMovesOptions = {
   runId: string;
@@ -43,6 +45,7 @@ export class EntitySortingService {
     private readonly categories: CategoriesService,
     @Inject(SORTING_SOURCES_REPOSITORY) private readonly sources: SortingSourcesRepository,
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
+    private readonly sameEntries: SameEntriesService,
   ) {}
 
   async context(): Promise<SortingContext> {
@@ -84,17 +87,17 @@ export class EntitySortingService {
    * covers the whole latest apply, however many batches it took.
    */
   async applyMoves({ runId, moves }: ApplyMovesOptions): Promise<EntityMoveResult[]> {
-    const results = await this.categories.moveEntities(
-      moves.map((move) => ({ entityId: move.entityId, targetPath: move.categoryPath })),
+    const results = await this.moveSame(
+      moves.map(({ categoryPath, ...ref }) => ({ ...ref, targetPath: categoryPath })),
     );
-    const targetOf = new Map(moves.map((move) => [move.entityId, move.categoryPath]));
+    const moveOf = new Map(moves.map((move) => [move.entityId, move]));
     const moved = results
       .filter((result) => result.status === ENTITY_MOVE_STATUS.moved)
-      .map((result) => ({
-        entityId: result.entityId,
-        from: result.from,
-        to: targetOf.get(result.entityId) ?? null,
-      }));
+      .map(({ entityId, from }): SortingRunMove => {
+        const move = moveOf.get(entityId);
+        const ownId = move?.registryId ? { registryId: move.registryId } : {};
+        return { entityId, ...ownId, from, to: move?.categoryPath ?? null };
+      });
 
     await this.overlay.update((overlay) => {
       const memory = overlay.entitySorting ?? EMPTY_SORTING_MEMORY;
@@ -123,12 +126,8 @@ export class EntitySortingService {
 
     const wanted = new Set(entityIds);
     const moves = run.moves.filter((move) => wanted.has(move.entityId));
-    const results = await this.categories.moveEntities(
-      moves.map((move) => ({
-        entityId: move.entityId,
-        targetPath: move.from,
-        expectedPath: move.to,
-      })),
+    const results = await this.moveSame(
+      moves.map(({ from, to, ...ref }) => ({ ...ref, targetPath: from, expectedPath: to })),
     );
     const done = new Set(
       results
@@ -148,5 +147,31 @@ export class EntitySortingService {
     });
 
     return results;
+  }
+
+  /**
+   * Moves those that still are who the page or the run means. One whose entity ID is another one's
+   * by now counts as gone: the suggestions and the run may be hours old (Fund 137).
+   */
+  private async moveSame(
+    moves: (EntityMove & { registryId?: string })[],
+  ): Promise<EntityMoveResult[]> {
+    const entityIds = moves.map((move) => move.entityId);
+    const { handedOn } = await this.sameEntries.split({
+      entityIds,
+      registryIds: moves.map((move) => move.registryId ?? ""),
+    });
+    const results = await this.categories.moveEntities(
+      moves
+        .filter((move) => !handedOn.has(move.entityId))
+        .map(({ entityId, targetPath, expectedPath }) => ({ entityId, targetPath, expectedPath })),
+    );
+    const refused = (entityId: string): EntityMoveResult => ({
+      entityId,
+      status: ENTITY_MOVE_STATUS.notInRegistry,
+      from: null,
+    });
+
+    return this.sameEntries.inOrder({ entityIds, results, handedOn, refused });
   }
 }

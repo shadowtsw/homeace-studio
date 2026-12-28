@@ -88,7 +88,7 @@ export const useVersionsStore = defineStore("versions", () => {
 
   async function closeOpen(): Promise<void> {
     if (!wanted) return;
-    keep(await closeOpenVersion(wanted));
+    keep(await closeOpenVersion(meant(wanted)));
   }
 
   /** Brings a version back; the answer lists entity IDs that were replaced by their new ones. */

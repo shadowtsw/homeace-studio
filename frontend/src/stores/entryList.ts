@@ -3,6 +3,8 @@ import { ref } from "vue";
 import type { HaList } from "@/services/api";
 import { fetchEntries } from "@/services/entriesService";
 import type { Entry } from "@/types/entry";
+import { hasOnlyLiveState } from "@/utils/entries/entryActions";
+import type { LiveState } from "@/utils/live/liveStates";
 
 import { createHaListHead } from "./haListHead";
 import { createListNews } from "./listNews";
@@ -15,34 +17,53 @@ export function createEntryList() {
   const { listState, isTooLarge, read, readFailed, noteSize } = createHaListHead();
   const news = createListNews();
 
-  /** Requests for the list on their way. */
-  let underway = 0;
-  /** The last `load` while no answer is shown since: its failure is said, also when overtaken. */
-  let unanswered: (() => boolean) | null = null;
+  /** Requests for the list on their way, by number; and the one whose answer is shown. */
+  const underway = new Set<number>();
+  let shown = 0;
+  /**
+   * The last `load` while no answer is shown since: its failure is said, also when overtaken. Its
+   * good answer waits here for a newer request, and is shown should that one fail.
+   */
+  let asked: { request: number; answer?: HaList<Entry> } | null = null;
+  /** Values that came while a request was on its way: its answer may have been read before them. */
+  const heard = new Map<string, string>();
 
-  function show(list: HaList<Entry>): void {
-    entries.value = read({ list, known: entries.value });
+  const isNewest = (request: number): boolean =>
+    request > shown && ![...underway].some((other) => other > request);
+
+  function show({ request, answer }: { request: number; answer: HaList<Entry> }): void {
+    entries.value = read({ list: answer, known: entries.value });
+    writeStates(heard);
     hasLoadError.value = false;
-    unanswered = null;
-    news.arrived();
+    if (asked?.answer) isLoading.value = false;
+    asked = null;
+    shown = request;
+    news.arrived(request);
+  }
+
+  function settle(request: number): void {
+    underway.delete(request);
+    if (underway.size === 0) heard.clear();
   }
 
   async function load(): Promise<void> {
-    const isLatest = (unanswered = news.ask());
+    const request = news.ask();
+    const mine: typeof asked = (asked = { request });
     isLoading.value = true;
     hasLoadError.value = false;
-    underway += 1;
+    underway.add(request);
 
     try {
       const answer = await fetchEntries();
-      if (isLatest()) show(answer);
+      if (isNewest(request)) show({ request, answer });
+      else if (asked === mine) mine.answer = answer;
     } catch (error) {
       console.error("Loading entries failed", error);
-      if (unanswered === isLatest) hasLoadError.value = true;
-      if (isLatest()) noteSize(error);
+      if (asked === mine) hasLoadError.value = true;
+      if (isNewest(request)) noteSize(error);
     } finally {
-      underway -= 1;
-      isLoading.value = false;
+      settle(request);
+      if (asked !== mine || !mine.answer) isLoading.value = false;
     }
   }
 
@@ -51,29 +72,47 @@ export function createEntryList() {
    * `switched`: these entries were only switched, set or ran, nothing else changed.
    */
   async function refresh({ switched }: { switched?: readonly string[] } = {}): Promise<void> {
-    const isLatest = news.ask(switched);
-    underway += 1;
+    const request = news.ask(switched);
+    underway.add(request);
 
     try {
       const answer = await fetchEntries();
-      if (isLatest()) show(answer);
+      if (isNewest(request)) show({ request, answer });
     } catch (error) {
       console.error("Refreshing entries failed", error);
-      if (!isLatest()) return;
-      if (unanswered) hasLoadError.value = true;
+      if (!isNewest(request)) return;
+      if (asked?.answer) show({ request: asked.request, answer: asked.answer });
       readFailed(error);
     } finally {
-      underway -= 1;
+      settle(request);
     }
   }
 
   /** For clocks: never overtakes a request on its way, whose answer or failure the page waits for. */
   const refreshIfIdle: typeof refresh = async (options) =>
-    underway > 0 ? undefined : refresh(options);
+    underway.size > 0 ? undefined : refresh(options);
 
   /** What was asked for failed: asks again, unless the answer would be too large once more. */
   function refreshIfOwed(): void {
     if (news.isOwed() && !isTooLarge.value) void refreshIfIdle({ switched: [] });
+  }
+
+  function writeStates(stateById: ReadonlyMap<string, string>): void {
+    if (stateById.size === 0) return;
+    for (const entry of entries.value) {
+      const state = stateById.get(entry.entityId);
+      if (state !== undefined && hasOnlyLiveState(entry)) entry.state = state;
+    }
+  }
+
+  /**
+   * New values (the live message "states"), written in place: no request, and no news of a change.
+   * Only for helpers HA does not manage itself; every other entry has a message of its own.
+   */
+  function applyStates(states: readonly LiveState[]): void {
+    const stateById = new Map(states.map(({ entityId, state }) => [entityId, state]));
+    writeStates(stateById);
+    if (underway.size > 0) for (const [id, state] of stateById) heard.set(id, state);
   }
 
   return {
@@ -87,5 +126,6 @@ export function createEntryList() {
     refresh,
     refreshIfIdle,
     refreshIfOwed,
+    applyStates,
   };
 }

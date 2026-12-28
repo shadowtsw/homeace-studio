@@ -25,7 +25,12 @@
       <button class="btn" type="button" :disabled="isBusy" @click="emit('cancel')">
         {{ t("common.cancel") }}
       </button>
-      <button class="btn label-delete__danger" type="submit" :disabled="isBusy" :aria-busy="isBusy">
+      <button
+        class="btn btn--danger label-delete__danger"
+        type="submit"
+        :disabled="isBusy"
+        :aria-busy="isBusy"
+      >
         <span class="mdi mdi-delete-outline" />{{ t("labels.deleteConfirm") }}
       </button>
     </template>
@@ -98,12 +103,6 @@ const flowNames = computed(() =>
 .label-delete__warn,
 .label-delete__warn .mdi {
   color: var(--warn);
-}
-
-.label-delete__danger {
-  border-color: var(--err);
-  background: var(--err);
-  color: var(--on-accent, #fff);
 }
 
 .label-delete__more {

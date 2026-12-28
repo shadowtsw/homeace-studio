@@ -267,6 +267,19 @@ describe("useLiveUpdates", () => {
       expect(refresh).not.toHaveBeenCalled();
     });
 
+    it("hands them to the entries whatever is shown: a group in the list follows its lamps", async () => {
+      const { refresh } = setup();
+      const applyStates = vi.spyOn(useEntriesStore(), "applyStates");
+
+      stream.value = batch(1);
+      await nextTick();
+
+      expect(applyStates).toHaveBeenCalledExactlyOnceWith([
+        expect.objectContaining({ entityId: "sensor.temp", state: "22" }),
+      ]);
+      expect(refresh).not.toHaveBeenCalled();
+    });
+
     it("lets the open details read their entity again when its value changed", async () => {
       setup();
       const detail = useEntityDetailStore();

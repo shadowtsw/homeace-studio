@@ -5,7 +5,9 @@ import { usePreference } from "@/composables/usePreference";
 import { CATEGORY_FILTER, SCOPE_ALL, type ListScope } from "@/constants/entries";
 import { PREFERENCES } from "@/constants/preferences";
 import { useEntriesStore } from "@/stores/entriesStore";
+import type { ListChanges, Listed } from "@/utils/entries/listChanges";
 import { showsEntities, toggleScope, validScopes } from "@/utils/entries/listScopes";
+import { followedIds } from "@/utils/entries/selection";
 
 /** What the user is looking at: tree selection, filters, search, the open entry and ticked rows. */
 export const useStudioStore = defineStore("studio", () => {
@@ -119,6 +121,19 @@ export const useStudioStore = defineStore("studio", () => {
     return clearsOther;
   }
 
+  /**
+   * A fresh list: a tick stays with its entry, also under a new entity ID, and goes when the entry is
+   * gone. Else it would sit at whoever has the ID now, and the next action would hit that one (Fund 135).
+   */
+  function followChecked(changes: ListChanges<Listed>): void {
+    checkedIds.value = followedIds(checkedIds.value, changes);
+  }
+
+  /** The same for ticked plain entities. */
+  function followCheckedEntities(changes: ListChanges<Listed>): void {
+    checkedEntityIds.value = followedIds(checkedEntityIds.value, changes);
+  }
+
   function clearChecked(): void {
     if (checkedIds.value.size > 0) checkedIds.value = new Set();
     if (checkedEntityIds.value.size > 0) checkedEntityIds.value = new Set();
@@ -147,6 +162,8 @@ export const useStudioStore = defineStore("studio", () => {
     selectEntry,
     setChecked,
     setEntityChecked,
+    followChecked,
+    followCheckedEntities,
     clearChecked,
   };
 });

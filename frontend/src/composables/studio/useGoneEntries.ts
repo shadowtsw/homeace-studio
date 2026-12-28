@@ -19,6 +19,7 @@ import { newIdText } from "@/utils/entries/newIdText";
 
 import { useDisplacedTabs } from "./useDisplacedTabs";
 import { useEntryDrafts } from "./useEntryDrafts";
+import { useHeldRows } from "./useHeldRows";
 
 type UseGoneEntriesOptions = {
   /** Closes the detail layer on phones; the list stays where it was. */
@@ -41,7 +42,7 @@ type News = {
  * the switch of a deleted "Schalter als …" opens in its place. Gone without HomeAce, it says so, and
  * edits not saved yet are dropped (nowhere left to save them). The entity list in the browser reloads
  * once, so no gone entity stays behind in "Entitäten". An open plain entity follows the same way
- * (owner 11.12.).
+ * (owner 11.12.). Ticks, a drag and an open context menu do too (`useHeldRows`).
  *
  * Everything one list shows happens in one go: an ID may be handed on, and edits must never lie under
  * an ID that is another entry's by now, not even for a moment (Fund 132).
@@ -59,6 +60,7 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
   const entityDetail = useEntityDetailStore();
   const detailTabs = useDetailTabsStore();
   const failedRenames = useFailedRenames();
+  const heldRows = useHeldRows();
   const displacedTabs = useDisplacedTabs({ howOpen });
 
   /** HomeAce took it away itself: what it did says so already. */
@@ -173,9 +175,11 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
   watch(
     () => entriesStore.entries,
     (next, previous) => {
-      const { renamed, gone } = listChanges({ previous, next });
+      const changes = listChanges({ previous, next });
+      const { renamed, gone } = changes;
       if (renamed.length + gone.length === 0) return;
 
+      heldRows.follow("entry", changes);
       look({
         renamed: renamed.map((one) => ({
           ...one,
@@ -212,7 +216,10 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
   // While "Entitäten" is shown the entity list follows HA, and is often quicker than the details
   // (which then close without an answer). Batched: a reload sets enabled and disabled one by one.
   watch(knownEntities, (next, previous) => {
-    const { renamed, gone } = listChanges({ previous, next });
+    const changes = listChanges({ previous, next });
+    const { renamed, gone } = changes;
+    // Of all rows, not only the open ones
+    heldRows.follow("entity", changes);
     const registryIds = new Map(previous.map((item) => [item.entityId, item.registryId]));
     look({
       renamed: renamed

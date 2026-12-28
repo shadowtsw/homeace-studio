@@ -41,6 +41,7 @@ import {
   supportsAction,
   toggleAction,
 } from "@/utils/entries/entryActions";
+import { refOf } from "@/utils/entries/listChanges";
 
 import type { ContextMenuResolver } from "./useContextMenuTriggers";
 
@@ -218,11 +219,7 @@ export function useStudioContextMenu(options: StudioContextMenuOptions): Context
         // The dialog names who uses the switch: that needs its details open
         run: () => {
           options.select(entity.entityId);
-          entityActions.askSwitchAs({
-            entityId: entity.entityId,
-            name: entity.name,
-            categoryPath: entity.categoryPath,
-          });
+          entityActions.askSwitchAs(entity);
         },
       },
     ];
@@ -234,7 +231,7 @@ export function useStudioContextMenu(options: StudioContextMenuOptions): Context
 
     const entity = entityById(entityId);
     if (!entity) return null;
-    const ref = { entityId, name: entity.name };
+    const ref = { ...refOf(entity), name: entity.name };
     const favorite = favoriteLine(
       extras.isFavorite(entityId),
       () => void entityActions.toggleFavorite(ref),
@@ -292,7 +289,7 @@ export function useStudioContextMenu(options: StudioContextMenuOptions): Context
         sub: entity.isDisabled ? t("contextMenu.hideWhileDisabled") : undefined,
         icon: entity.isHidden ? "mdi-eye-outline" : "mdi-eye-off-outline",
         isDisabled: entity.isDisabled,
-        run: () => void entityActions.save({ entityId, changes: { isHidden: !entity.isHidden } }),
+        run: () => void entityActions.save({ ...ref, changes: { isHidden: !entity.isHidden } }),
       },
       ...switchAsLines(entity),
       // The list does not know who disabled it; HA's refusal (device off) comes as a toast
@@ -301,7 +298,7 @@ export function useStudioContextMenu(options: StudioContextMenuOptions): Context
             id: "enable",
             label: t("contextMenu.enable"),
             icon: "mdi-power",
-            run: () => void entityActions.save({ entityId, changes: { isDisabled: false } }),
+            run: () => void entityActions.save({ ...ref, changes: { isDisabled: false } }),
           }
         : {
             id: "disable",

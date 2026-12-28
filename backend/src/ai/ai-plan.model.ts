@@ -10,6 +10,11 @@ export type AiPlanOperation =
       id: string;
       type: typeof AI_OPERATION_TYPE.moveEntry;
       entityId: string;
+      /**
+       * HA's own ID of it when the plan came in: a plan waits for days, and another entry may have the
+       * entity ID by then (0.18). Missing in older plans and for YAML without `id`. Only compared.
+       */
+      registryId?: string;
       /** Name when the plan came in, to show it even if the entry is gone later. */
       entryName: string;
       to: string;

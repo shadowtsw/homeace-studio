@@ -68,6 +68,7 @@ export function buildSortingContext(sources: SortingSources): SortingContext {
 
       return {
         entityId: entry.entity_id,
+        registryId: entry.id,
         name: state?.attributes.friendly_name ?? registryName({ entry, deviceName }),
         domain: entry.entity_id.split(DOMAIN_SEPARATOR)[0] ?? "",
         deviceId: device?.id ?? null,

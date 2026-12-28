@@ -8,6 +8,8 @@ import type { EntityProperties } from "@/types/entity";
 import type { EntityIdMove } from "@/utils/drafts";
 import { isSameThing } from "@/utils/entries/listChanges";
 
+import { createFreshLoadOf } from "./freshLoadOf";
+
 const isGone = (error: unknown): boolean =>
   error instanceof ApiError && error.messageId === "ENTITY_NOT_FOUND";
 
@@ -17,66 +19,68 @@ const isGone = (error: unknown): boolean =>
  */
 export const useEntityDetailStore = defineStore("entityDetail", () => {
   const current = ref<EntityProperties | null>(null);
-  const isLoading = ref(false);
   const loadError = shallowRef<unknown>(null);
   const hasError = computed(() => loadError.value !== null);
   /** The open entity HA answered as gone (removed, or renamed outside HomeAce); `useGoneEntries`. */
   const goneId = ref<string | null>(null);
   /** …and another entity has its ID: whether it is gone or only renamed, the entity list tells. */
   const isTaken = ref(false);
-  /** The entity whose properties are wanted now; null while no entity is open. */
-  let wanted: string | null = null;
+  /** Counts the saves: an answer asked for before the last one is older than what it answered. */
+  let saves = 0;
+
+  const reading = createFreshLoadOf({
+    read: async (entityId) => {
+      const shown = current.value;
+      const savesBefore = saves;
+      const properties = await fetchEntityProperties(entityId);
+      return () => {
+        loadError.value = null;
+        // Older than the save, but maybe with something else that is new: asked once more
+        if (saves !== savesBefore) return void reading.refresh();
+        // Handed on in HA: the details stay with theirs, and so does what is typed in them
+        isTaken.value = shown !== null && !isSameThing(properties, shown);
+        goneId.value = isTaken.value ? entityId : null;
+        if (!isTaken.value) current.value = properties;
+      };
+    },
+    onError: (error) => {
+      loadError.value = error;
+      // Gone meanwhile (renamed or removed; the lists catch up a moment later): no error worth logging
+      if (isGone(error)) goneId.value = reading.wanted();
+      else console.error("Loading the entity's properties failed", error);
+    },
+  });
+  const { isLoading } = reading;
 
   /** `isQuiet`: another try after a failure; the details keep saying so until the answer is here. */
-  async function load(entityId: string | null, { isQuiet = false } = {}): Promise<void> {
-    wanted = entityId;
-    if (!entityId) {
-      current.value = null;
-      loadError.value = null;
-      return;
-    }
-
+  function load(entityId: string | null, { isQuiet = false } = {}): Promise<void> {
     if (current.value?.entityId !== entityId) current.value = null;
-    if (!isQuiet) {
-      isLoading.value = true;
-      loadError.value = null;
-    }
+    if (!isQuiet) loadError.value = null;
+    if (entityId) forgetGone();
+    return reading.load(entityId);
+  }
+
+  function forgetGone(): void {
     goneId.value = null;
     isTaken.value = false;
-    const shown = current.value;
-
-    try {
-      const properties = await fetchEntityProperties(entityId);
-      if (wanted !== entityId) return;
-      loadError.value = null;
-      // Handed on in HA: the details stay with theirs, and so does what is typed in them
-      isTaken.value = shown !== null && !isSameThing(properties, shown);
-      if (isTaken.value) goneId.value = entityId;
-      else current.value = properties;
-    } catch (error) {
-      // Gone meanwhile (renamed or removed; the lists catch up a moment later): no error worth logging
-      if (!isGone(error)) console.error("Loading the entity's properties failed", error);
-      if (wanted === entityId) loadError.value = error;
-      if (wanted === entityId && isGone(error)) goneId.value = entityId;
-    } finally {
-      if (wanted === entityId) isLoading.value = false;
-    }
   }
 
   /** Reads the open entity again (live updates, after a change elsewhere). */
   function refresh(): Promise<void> {
-    return wanted ? load(wanted) : Promise.resolve();
+    return reading.wanted() ? load(reading.wanted()) : Promise.resolve();
   }
 
   // HA was starting: its answer comes by itself as soon as there is one
   useLoadAgain({
     isFailed: () => isPassing(loadError.value),
-    load: () => load(wanted, { isQuiet: true }),
+    load: () => load(reading.wanted(), { isQuiet: true }),
   });
 
   /** A save answered with the entity as HA now has it. */
   function apply(properties: EntityProperties): void {
-    if (properties.entityId === wanted) current.value = properties;
+    if (properties.entityId !== reading.wanted()) return;
+    saves += 1;
+    current.value = properties;
   }
 
   /** With HA's own ID of the open entity: so a save says whom it means (services/registryIds.ts). */
@@ -90,13 +94,13 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
    * with what was typed in them, until HA's answer for the new ID is here.
    */
   function follow(moves: readonly EntityIdMove[]): void {
+    const wanted = reading.wanted();
     const to = moves.find(({ from }) => from === wanted)?.to;
     if (!to) return;
     if (current.value?.entityId === wanted) current.value = { ...current.value, entityId: to };
-    wanted = to;
+    reading.follow(to);
     // Said about the old ID, and the list has just told what became of it
-    goneId.value = null;
-    isTaken.value = false;
+    forgetGone();
   }
 
   /**
@@ -104,10 +108,9 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
    * Another entity opened meanwhile stays.
    */
   function close(entityId: string): void {
-    if (wanted !== entityId) return;
-    wanted = null;
+    if (reading.wanted() !== entityId) return;
+    reading.follow(null);
     current.value = null;
-    isLoading.value = false;
     loadError.value = null;
     goneId.value = null;
   }

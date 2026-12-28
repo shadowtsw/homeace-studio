@@ -56,6 +56,10 @@ page stays complete.
   `not_found` becomes `notInRegistry`.
 - **Runs:** the browser picks a `runId` per apply and sends batches of at most 100. The first batch of a
   new `runId` replaces `lastRun`. Undo passes `expectedPath`, so an entity moved elsewhere since stays.
+- **Which entity is meant (0.18, Fund 137):** the suggestions may be old when "Anwenden" is clicked, and a run waits
+  for its undo until the next one. So each move carries HA's own ID (`registryId`), kept in `lastRun` too; an entity
+  ID that is another one's by now is left alone and named as `notInRegistry` ("HA kennt sie nicht (mehr).", `moveSame`).
+  Runs kept before 0.18 have no such ID and are undone by the entity ID as before.
 - **Memory** is shared by all HA users (folders are shared in HA too). Bundle keys are the device id, or
   `entity:<entityId>` for entities without a device. Folder renames move rule targets, turned-down paths
   and the last run along (`moveSortingPaths`); entity ID renames move `entity:` keys and the last run

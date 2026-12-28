@@ -84,6 +84,14 @@ export function canDuplicate(entry: Entry): boolean {
   );
 }
 
+/**
+ * A helper HA does not manage itself (group, template, "Schalter als …"): a new state of it sends no
+ * message of its own, it only comes with the live values.
+ */
+export function hasOnlyLiveState(entry: Entry): boolean {
+  return entry.kind === "helper" && !DELETABLE_HELPER_DOMAINS.includes(entry.domain);
+}
+
 /** Helpers whose settings HomeAce Studio edits: the storage helpers (input_*, counter, timer). */
 export function hasEditableSettings(entry: Entry): boolean {
   return entry.isInRegistry && DELETABLE_HELPER_DOMAINS.includes(entry.domain);
