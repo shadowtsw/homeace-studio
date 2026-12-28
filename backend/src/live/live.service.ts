@@ -13,7 +13,7 @@ import {
 } from "rxjs";
 
 import { HaConnectionService } from "../ha/ha-connection.service";
-import { changedIdsOf, mergeIds, type ChangedIds } from "./live-changes";
+import { ANY_CHANGE, liveChangeOf, mergeChanges, type LiveChange } from "./live-changes";
 import {
   changesGroupClasses,
   isRelevantChange,
@@ -47,7 +47,7 @@ export type LiveStates = { states: LiveState[]; isTrimmed: boolean };
 /** Tells the UI when something it shows changed in HA. */
 @Injectable()
 export class LiveService implements OnModuleInit, OnModuleDestroy {
-  private readonly changes = new Subject<ChangedIds>();
+  private readonly changes = new Subject<LiveChange>();
   /** Events too large to read, dropped unread (HaConnectionService, answer limit). */
   private readonly skips = new Subject<void>();
   /** Automations and scripts whose run started or ended. */
@@ -72,17 +72,17 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
   readonly eachChange$: Observable<unknown> = merge(this.changes, this.skips);
 
   /**
-   * Fires once after a burst of relevant HA events, with the entities they touched. Shared by all
-   * connected browsers; collected only while there is one.
+   * Fires once after a burst of relevant HA events, with the entities they touched and whether they
+   * were only switched. Shared by all connected browsers; collected only while there is one.
    */
-  readonly changes$: Observable<ChangedIds> = defer(() => {
-    let burst: ChangedIds = [];
+  readonly changes$: Observable<LiveChange> = defer(() => {
+    let burst: LiveChange | null = null;
     return this.changes.pipe(
-      tap((ids) => (burst = mergeIds(burst, ids))),
+      tap((change) => (burst = burst ? mergeChanges(burst, change) : change)),
       debounceTime(LIVE_DEBOUNCE_MS),
       map(() => {
-        const whole = burst;
-        burst = [];
+        const whole = burst ?? ANY_CHANGE;
+        burst = null;
         return whole;
       }),
     );
@@ -167,7 +167,7 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
 
   /** For changes that do not come from HA, e.g. a new folder plan from an AI. */
   notify(): void {
-    this.changes.next(null);
+    this.changes.next(ANY_CHANGE);
   }
 
   onModuleInit(): void {
@@ -175,7 +175,7 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
       this.ha.subscribe({
         eventType,
         handler: (event) => {
-          if (isRelevantChange(event)) this.changes.next(changedIdsOf(event));
+          if (isRelevantChange(event)) this.changes.next(liveChangeOf(event));
           const runEntity = runEntityOf(event);
           if (runEntity) this.runs.next(runEntity);
           if (changesGroupClasses(event)) this.groupChanges.next();
@@ -186,7 +186,7 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
     }
     // What happened while the connection was down was never heard: a home that came back without a
     // change of its own would go on showing what is no longer there
-    this.ha.onRestored(() => this.changes.next(null));
+    this.ha.onRestored(() => this.changes.next(ANY_CHANGE));
     this.ha.onEventDropped(() => this.skips.next());
   }
 }

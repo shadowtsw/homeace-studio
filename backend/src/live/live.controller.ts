@@ -31,9 +31,10 @@ export class LiveController {
   constructor(private readonly live: LiveService) {}
 
   /**
-   * Server-sent events: a default "message" event with `{ "type": "changed", "ids": [...], "seq": n }`
-   * after relevant changes in HA (the entities touched, a renamed one with both IDs;
-   * null: anything may have changed), `{ "type": "skipped", "seq": n }` after an event too large to read,
+   * Server-sent events: a default "message" event with `{ "type": "changed", "ids": [...],
+   * "isSwitchOnly": false, "seq": n }` after relevant changes in HA (the entities touched, a renamed
+   * one with both IDs; null: anything may have changed; `isSwitchOnly`: they were only switched, set
+   * or ran, their settings are as before), `{ "type": "skipped", "seq": n }` after an event too large to read,
    * `{ "type": "run", "entityId": "automation.x", "seq": n }` after a run of that automation or script
    * started or ended, `{ "type": "states", "states": [...], "isTrimmed": false, "seq": n }` with the
    * values of entities changed meanwhile (at most every 2 s, only while a stream is open),
@@ -51,8 +52,8 @@ export class LiveController {
 
   private messages(): Observable<MessageEvent> {
     const changes = this.live.changes$.pipe(
-      map((ids): MessageEvent => ({
-        data: { type: LIVE_MESSAGE.changed, ids, seq: ++this.sequence },
+      map(({ ids, isSwitchOnly }): MessageEvent => ({
+        data: { type: LIVE_MESSAGE.changed, ids, isSwitchOnly, seq: ++this.sequence },
       })),
     );
     const skips = this.live.skipped$.pipe(

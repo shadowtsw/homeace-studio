@@ -5,6 +5,7 @@ import type {
   HaEventHandler,
   HaSubscribeOptions,
 } from "../ha/ha-connection.service";
+import type { LiveChange } from "./live-changes";
 import {
   LIVE_DEBOUNCE_MS,
   LIVE_STATES_MAX,
@@ -44,7 +45,9 @@ describe("LiveService", () => {
     jest.advanceTimersByTime(LIVE_DEBOUNCE_MS);
 
     // Everything the burst touched, the renamed one with both IDs
-    await expect(emitted).resolves.toEqual([["script.alt", "script.neu", "automation.licht"]]);
+    await expect(emitted).resolves.toEqual([
+      { ids: ["script.alt", "script.neu", "automation.licht"], isSwitchOnly: false },
+    ]);
     jest.useRealTimers();
   });
 
@@ -81,11 +84,62 @@ describe("LiveService", () => {
     removed("light.c");
     jest.advanceTimersByTime(LIVE_DEBOUNCE_MS);
 
-    expect(changed.mock.calls.map(([ids]: [string[] | null]) => ids)).toEqual([
+    expect(changed.mock.calls.map(([{ ids }]: [LiveChange]) => ids)).toEqual([
       ["light.a"],
       null,
       null,
       ["light.c"],
+    ]);
+    jest.useRealTimers();
+  });
+
+  it("says when a burst was nothing but switching; a save in it, a plan or a reconnect is more", () => {
+    jest.useFakeTimers();
+    const handlers = new Map<string, HaEventHandler>();
+    let restored: () => void = () => undefined;
+    const ha = {
+      subscribe: ({ eventType, handler }: HaSubscribeOptions) => handlers.set(eventType, handler),
+      onRestored: (handler: () => void) => (restored = handler),
+      onEventDropped: () => undefined,
+    } as unknown as HaConnectionService;
+    const service = new LiveService(ha);
+    service.onModuleInit();
+    const changes: LiveChange[] = [];
+    service.changes$.subscribe((change) => changes.push(change));
+    const goes = (entity_id: string, from: string, to: string) =>
+      handlers.get("state_changed")?.({
+        event_type: "state_changed",
+        data: {
+          entity_id,
+          old_state: { state: from, attributes: {} },
+          new_state: { state: to, attributes: {} },
+        },
+      });
+    const settle = () => jest.advanceTimersByTime(LIVE_DEBOUNCE_MS);
+
+    goes("input_boolean.gast", "off", "on");
+    goes("script.abend", "off", "on");
+    settle();
+    goes("input_boolean.gast", "on", "off");
+    goes("automation.licht", "on", "unavailable");
+    goes("automation.licht", "unavailable", "on");
+    settle();
+    // The burst before does not stick to the next one
+    goes("input_boolean.gast", "off", "on");
+    settle();
+    goes("input_boolean.gast", "on", "off");
+    service.notify();
+    settle();
+    goes("input_boolean.gast", "off", "on");
+    restored();
+    settle();
+
+    expect(changes).toEqual([
+      { ids: ["input_boolean.gast", "script.abend"], isSwitchOnly: true },
+      { ids: ["input_boolean.gast", "automation.licht"], isSwitchOnly: false },
+      { ids: ["input_boolean.gast"], isSwitchOnly: true },
+      { ids: null, isSwitchOnly: false },
+      { ids: null, isSwitchOnly: false },
     ]);
     jest.useRealTimers();
   });

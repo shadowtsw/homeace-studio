@@ -40,6 +40,7 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 | --- | --- |
 | Which events count | `backend/src/live/live-events.ts` (`LIVE_EVENT_TYPES`, `isRelevantChange`, `runEntityOf` for runs, `changesGroupClasses` for what a group counts as in a blueprint) |
 | Which entities a change touched (`ids` of the message `changed`, 0.18) | `backend/src/live/live-changes.ts` (`changedIdsOf`, `mergeIds`, at most 50) |
+| Whether something was only switched (`isSwitchOnly` of the message `changed`, 0.18) | `backend/src/live/switch-only.ts` (the rule for one event), `live-changes.ts` (`liveChangeOf`, `mergeChanges` for a burst) |
 | Subscribing, debounce, `notify()` for own changes, `runs$`, `groups$` | `backend/src/live/live.service.ts` |
 | SSE endpoint | `backend/src/live/live.controller.ts` |
 | HA subscriptions and reconnect | `backend/src/ha/ha-connection.service.ts` (`subscribe`) |
@@ -52,6 +53,14 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 - Registry events always count. `state_changed` counts only for shown domains (automation, script,
   scene, HA-managed helpers) and only when the **state** changes. Attribute-only changes like
   `last_triggered` do not count, and neither do sensors or config-entry helpers, which change constantly.
+- **Only switched (0.18):** `isSwitchOnly` is an allow-list; what it does not know is a real change. True for a
+  `state_changed` whose two states are there, neither `unavailable`, and whose attributes are the same but for the ones
+  HA changes with the state (`VALUES_OF_SWITCHING`: `current`, `last_triggered`, `last_action` of automations and
+  scripts, the times of a running timer, the parts of a date). Measured on HA 2025.8.0 and 2026.12.3 by saving, reloading and
+  switching every kind: an automation, script or scene that is saved goes `unavailable` for a moment and comes back;
+  every helper that is saved changes one of its other attributes or its registry entry. **Schedules never count as only
+  switched:** saved with other times they turn on or off and change only `next_event`, just as when their time comes.
+  One other event in the burst, more than 50 entities, an AI plan or a reconnect to HA makes it a real change.
 - **Runs (0.17.0):** a run's start and end change only the attributes `current` (running runs) and
   `last_triggered` of the automation or script, its state stays `on` (lab HA 2025.8.0 and 2026.12.2).
   That is its own narrow message `run` with the entity id, debounced per entity, and it reloads only

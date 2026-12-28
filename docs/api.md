@@ -878,13 +878,18 @@ HA's helper `switch_as_x` through HA's own dialog, with the checks of
 ## GET /api/events
 
 Server-sent events (no envelope). After relevant changes in HA, a default message with
-`{ "type": "changed", "ids": ["automation.x"] }` (bursts are combined: one message 500 ms after the last
-change); every 25 s a `ping` event as heartbeat for proxies. The UI reloads its entries on `changed`.
+`{ "type": "changed", "ids": ["automation.x"], "isSwitchOnly": false }` (bursts are combined: one message 500 ms after
+the last change); every 25 s a `ping` event as heartbeat for proxies. The UI reloads its entries on `changed`.
 
 `ids` (0.18): the entities the burst touched, each once, a renamed one with its old and its new ID. `null` means
 that anything may have changed: more than 50 entities, a category, label or area, the end of HA's start, the
 connection to HA is back, or HomeAce itself changed something (an AI plan). Whoever cannot read `ids` takes it as
 `null`.
+
+`isSwitchOnly` (0.18): `true` only when every event of the burst did no more than switch, set or run something `ids`
+names: turned on or off, a value set, a scene applied, a script started or ended. Settings, names and everything made from
+them are as before. Anything else, and every message with `ids: null`, says `false`. Whoever finds the field missing or
+odd takes it as `false` and reads everything ([features/live-updates.md](features/live-updates.md#rules)).
 
 `{ "type": "run", "entityId": "automation.x" }` (0.17.0): a run of that automation or script started or
 ended (HA changes only its attributes `current` / `last_triggered`), once 500 ms after the last change per
