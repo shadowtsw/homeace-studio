@@ -80,7 +80,7 @@ describe("tracesStore.refreshRuns (live message of a run)", () => {
     expect(fetchRunHistory).toHaveBeenCalledTimes(1);
   });
 
-  it("never lets an older answer replace a newer one (start and end of a run close together)", async () => {
+  it("start and end of a run close together: asks once more after the first answer, the end wins", async () => {
     const traces = useTracesStore();
     fetchRunHistory.mockResolvedValueOnce(history("automation.licht", []));
     await traces.load("automation.licht");
@@ -90,11 +90,12 @@ describe("tracesStore.refreshRuns (live message of a run)", () => {
 
     const first = traces.refreshRuns("automation.licht");
     const second = traces.refreshRuns("automation.licht");
-    atEnd.arrive(history("automation.licht", [run("r1", "finished")]));
-    await second;
+    expect(fetchRunHistory).toHaveBeenCalledTimes(2);
     atStart.arrive(history("automation.licht", [run("r1", "running")]));
-    await first;
+    atEnd.arrive(history("automation.licht", [run("r1", "finished")]));
+    await Promise.all([first, second]);
 
+    expect(fetchRunHistory).toHaveBeenCalledTimes(3);
     expect(traces.current?.runs[0]?.result).toBe("finished");
     expect(traces.isLoading).toBe(false);
   });

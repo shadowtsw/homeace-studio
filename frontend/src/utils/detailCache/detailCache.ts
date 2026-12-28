@@ -109,7 +109,8 @@ export function createDetailCache({
     if (maxEntries === 0 || asked <= forgettings.last(kind, ref.entityId)) return answer;
 
     const known = recordOf(ref)?.slots.get(kind);
-    if (known && asked < known.asked) return answer;
+    // What is known was asked for later, or HomeAce wrote it meanwhile
+    if (known && asked < known.asked) return known.answer as T;
 
     const { print, size } = fingerprintOf(answer);
     if (size > maxAnswer) {

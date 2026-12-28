@@ -1,0 +1,217 @@
+import { flushPromises } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { watch } from "vue";
+
+import { DETAIL_KIND, type DetailKind } from "@/constants/detailCache";
+import { ApiError } from "@/services/api";
+import type { Entry } from "@/types/entry";
+
+import { useDependenciesStore } from "../dependenciesStore";
+import { useDetailCacheStore } from "../detailCacheStore";
+import { useEditorStore } from "../editorStore";
+import { useEntityDetailStore } from "../entityDetailStore";
+import { useEntriesStore } from "../entriesStore";
+import { useTracesStore } from "../tracesStore";
+import { useVersionsStore } from "../versionsStore";
+
+/** One way to HA for all five: the test answers for each request on its own. */
+const ask = vi.hoisted(() => vi.fn<(entityId: string) => Promise<object>>());
+vi.mock("@/services/editorService", () => ({ fetchFlow: ask }));
+vi.mock("@/services/dependenciesService", () => ({ fetchDependencies: ask }));
+vi.mock("@/services/tracesService", () => ({ fetchRunHistory: ask }));
+vi.mock("@/services/versionsService", () => ({ fetchVersions: ask }));
+vi.mock("@/services/entitiesService", () => ({ fetchEntityProperties: ask }));
+
+const FLUR = "automation.flur";
+const BAD = "automation.bad";
+const REGISTRY_IDS: Record<string, string> = { [FLUR]: "r-flur", [BAD]: "r-bad" };
+
+/** An answer of any of the five kinds: each reads only its own fields. */
+const answerOf = (entityId: string, text = "v1") => ({
+  entityId,
+  registryId: REGISTRY_IDS[entityId],
+  ref: { kind: "automation", key: entityId, entityId },
+  config: { alias: entityId, description: text },
+  text,
+});
+
+type Detail = {
+  load: (entityId: string) => Promise<void>;
+  shown: () => unknown;
+  hasError: () => boolean;
+};
+const DETAILS: Record<DetailKind, () => Detail> = {
+  flow: () => {
+    const store = useEditorStore();
+    return {
+      load: (id) => store.loadFlow(id),
+      shown: () => store.flow,
+      hasError: () => store.hasFlowError || store.isFlowGone,
+    };
+  },
+  dependencies: () => detailOf(useDependenciesStore()),
+  runs: () => detailOf(useTracesStore()),
+  versions: () => detailOf(useVersionsStore()),
+  properties: () => detailOf(useEntityDetailStore()),
+};
+const detailOf = (store: {
+  current: unknown;
+  hasError: boolean;
+  load: (id: string) => Promise<void>;
+}): Detail => ({
+  load: (id) => store.load(id),
+  shown: () => store.current,
+  hasError: () => store.hasError,
+});
+
+/** The next request waits until the test answers it. */
+function waiting() {
+  let arrive!: (value: object) => void;
+  let refuse!: (error: unknown) => void;
+  ask.mockReturnValueOnce(
+    new Promise<object>((resolve, reject) => {
+      arrive = resolve;
+      refuse = reject;
+    }),
+  );
+  return { arrive, refuse };
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  useEntriesStore().entries = [FLUR, BAD].map(
+    (entityId) => ({ entityId, registryId: REGISTRY_IDS[entityId] }) as Entry,
+  );
+  useDetailCacheStore().setHeard(true);
+  ask.mockReset();
+  ask.mockImplementation(async (entityId) => answerOf(entityId));
+});
+afterEach(() => void vi.restoreAllMocks());
+
+describe.each(Object.values(DETAIL_KIND))("coming back to an entry: %s", (kind) => {
+  /** Opens the first entry, then the second one. */
+  async function openBoth(): Promise<Detail> {
+    const detail = DETAILS[kind]();
+    await detail.load(FLUR);
+    await detail.load(BAD);
+    return detail;
+  }
+
+  it("shows what it had at once and still asks HA (F11)", async () => {
+    const detail = await openBoth();
+    const next = waiting();
+
+    const loading = detail.load(FLUR);
+    expect(detail.shown()).toMatchObject({ text: "v1" });
+    expect(ask).toHaveBeenCalledTimes(3);
+    expect(useDetailCacheStore().waitingFor(kind, FLUR)).toEqual({
+      isStale: false,
+      hasFailed: false,
+    });
+
+    next.arrive(answerOf(FLUR, "v2"));
+    await loading;
+    expect(detail.shown()).toMatchObject({ text: "v2" });
+    expect(useDetailCacheStore().waitingFor(kind, FLUR)).toBeNull();
+  });
+
+  it("redraws nothing when HA has the same", async () => {
+    const detail = await openBoth();
+    const next = waiting();
+    const loading = detail.load(FLUR);
+    const shown = detail.shown();
+    const onChange = vi.fn<() => void>();
+    watch(detail.shown, onChange, { flush: "sync" });
+
+    next.arrive(answerOf(FLUR));
+    await loading;
+
+    expect(detail.shown()).toBe(shown);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("says that it may be old after a change in HA", async () => {
+    const detail = await openBoth();
+    useDetailCacheStore().markStale({ entityIds: [FLUR] });
+    waiting();
+    void detail.load(FLUR);
+
+    expect(detail.shown()).toMatchObject({ text: "v1" });
+    expect(useDetailCacheStore().waitingFor(kind, FLUR)).toMatchObject({ isStale: true });
+  });
+
+  it("HA away: the state from before stays, without an error of its own (U58)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const detail = await openBoth();
+    ask.mockRejectedValueOnce(new ApiError("HA_UNREACHABLE", 503));
+    await detail.load(FLUR);
+
+    expect(detail.shown()).toMatchObject({ text: "v1" });
+    expect(detail.hasError()).toBe(false);
+    expect(useDetailCacheStore().waitingFor(kind, FLUR)).toMatchObject({ hasFailed: true });
+  });
+
+  it("HA away, then back: it reconciles by itself with the next list", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const detail = await openBoth();
+    ask.mockRejectedValueOnce(new ApiError("HA_UNREACHABLE", 503));
+    await detail.load(FLUR);
+    ask.mockImplementation(async (entityId) => answerOf(entityId, "v2"));
+    useEntriesStore().entries = [...useEntriesStore().entries];
+    await flushPromises();
+
+    expect(detail.shown()).toMatchObject({ text: "v2" });
+    expect(useDetailCacheStore().waitingFor(kind, FLUR)).toBeNull();
+  });
+
+  it("gone in HA: the old state goes, now and later (404)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const detail = await openBoth();
+    ask.mockRejectedValueOnce(new ApiError("ENTITY_NOT_FOUND", 404));
+    await detail.load(FLUR);
+
+    expect(detail.shown()).toBeNull();
+    expect(detail.hasError()).toBe(true);
+
+    await detail.load(BAD);
+    waiting();
+    void detail.load(FLUR);
+    expect(detail.shown()).toBeNull();
+  });
+
+  it("another entry that has the entity ID by now gets nothing of it (Fund 132)", async () => {
+    const detail = await openBoth();
+    useEntriesStore().entries = [{ entityId: FLUR, registryId: "r-new" } as Entry];
+    waiting();
+    void detail.load(FLUR);
+
+    expect(detail.shown()).toBeNull();
+  });
+
+  it("never remembers an error", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const detail = DETAILS[kind]();
+    ask.mockRejectedValueOnce(new ApiError("HA_ANSWER_TOO_LARGE", 502));
+    await detail.load(FLUR);
+    await detail.load(BAD);
+    waiting();
+    void detail.load(FLUR);
+
+    expect(detail.shown()).toBeNull();
+  });
+
+  it("changes no remembered answer in place", async () => {
+    const frozen = deepFreeze(answerOf(FLUR));
+    ask.mockResolvedValueOnce(frozen);
+    const detail = await openBoth();
+    await detail.load(FLUR);
+
+    expect(detail.shown()).toMatchObject({ text: "v1" });
+  });
+});
+
+function deepFreeze<T extends object>(value: T): T {
+  for (const item of Object.values(value)) if (item && typeof item === "object") deepFreeze(item);
+  return Object.freeze(value);
+}
