@@ -76,7 +76,7 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
 
   /** Everything that shows versions reads again: the list, the open blueprint, the check-up. */
   async function refresh(target: BlueprintRef): Promise<void> {
-    await Promise.all([blueprints.load(), load(target), useCheckupStore().load()]);
+    await Promise.all([blueprints.load({ isChanged: true }), load(target), useCheckupStore().load()]);
   }
 
   // ---- Moving on (E3 c) ----

@@ -10,6 +10,7 @@ import { isSameBlocks, runFitOf, type RunFit } from "@/utils/runs/runFit";
 
 import { useDraftsStore } from "./draftsStore";
 import { useEditorStore } from "./editorStore";
+import { useDetailCacheStore } from "./detailCacheStore";
 import { createFreshLoadOf } from "./freshLoadOf";
 import { createRemembered } from "./remembered";
 
@@ -123,6 +124,8 @@ export const useTracesStore = defineStore("traces", () => {
 
   /** "Werte speichern" or "Wert eintragen …" saved new values of the open entry. */
   function noteValuesSaved(entityId: string): void {
+    // HA answers the old flow until it has reloaded it: not to be shown again as what was known
+    useDetailCacheStore().forget([{ entityId }], [DETAIL_KIND.flow, DETAIL_KIND.runs]);
     const flow = editorStore.flow;
     if (flow?.entityId === entityId) awaited.value = { entityId, config: flow.config };
   }

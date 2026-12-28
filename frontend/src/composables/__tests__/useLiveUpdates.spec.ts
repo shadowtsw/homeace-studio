@@ -8,6 +8,7 @@ import { reportOtherEntry } from "@/services/otherEntryWatch";
 import { useAiStore } from "@/stores/aiStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useBlueprintFillStore, type FillSession } from "@/stores/blueprintFillStore";
+import { useDetailCacheStore } from "@/stores/detailCacheStore";
 import { useFoldersStore } from "@/stores/foldersStore";
 import { SCOPE_ENTITIES } from "@/constants/entries";
 import { useEditorStore } from "@/stores/editorStore";
@@ -79,6 +80,69 @@ describe("useLiveUpdates", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(refreshFlow).toHaveBeenCalledTimes(1);
     expect(live.hasSkippedMessage.value).toBe(false);
+  });
+
+  describe("what the details remember", () => {
+    const A = "automation.a";
+    const LAMP = "light.lamp";
+
+    /** Both are remembered as up to date. @returns Whether the flow of one still counts as that. */
+    function remember() {
+      const cache = useDetailCacheStore();
+      for (const id of [A, LAMP]) cache.answered(cache.ask("flow", id), { entityId: id });
+      return (id: string): boolean => {
+        cache.open("flow", id);
+        return cache.waitingFor("flow", id)?.isStale === false;
+      };
+    }
+
+    it("a change makes old what it names, before anything is asked again", () => {
+      const { refreshFlow } = setup();
+      const isFresh = remember();
+      let atRequest: boolean | null = null;
+      refreshFlow.mockImplementation(async () => void (atRequest = isFresh(A)));
+
+      stream.value = JSON.stringify({ type: "changed", ids: [A], seq: 1 });
+
+      expect(atRequest).toBe(false);
+      expect(isFresh(LAMP)).toBe(true);
+    });
+
+    it("only switched: the flow stays up to date", () => {
+      setup();
+      const isFresh = remember();
+
+      stream.value = JSON.stringify({ type: "changed", ids: [A], isSwitchOnly: true, seq: 1 });
+
+      expect(isFresh(A)).toBe(true);
+    });
+
+    it("the connection is gone: all of it is old, and nothing new counts as up to date (U58)", async () => {
+      setup();
+      const isFresh = remember();
+      status.value = "CLOSED";
+      await nextTick();
+      expect(isFresh(A)).toBe(false);
+
+      expect(remember()(A)).toBe(false);
+
+      status.value = "OPEN";
+      await nextTick();
+      expect(isFresh(A)).toBe(false);
+      expect(remember()(A)).toBe(true);
+    });
+
+    it.each(["starting", "outdated"] as const)(
+      "the list of entries is %s: the same (U59)",
+      (listState) => {
+        setup();
+        const isFresh = remember();
+        useEntriesStore().listState = listState;
+
+        expect(isFresh(A)).toBe(false);
+        expect(remember()(A)).toBe(false);
+      },
+    );
   });
 
   it("reads everything again when the stream is back: what HA sent meanwhile was never heard", async () => {

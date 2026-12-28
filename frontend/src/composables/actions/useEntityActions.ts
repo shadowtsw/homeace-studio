@@ -156,8 +156,7 @@ export function useEntityActions() {
     const isFavorite = !extras.isFavorite(entity.entityId);
     return run(async () => {
       await extras.setFavorite({ ...refOf(asked(entity)), isFavorite });
-      if (detail.current?.entityId === entity.entityId)
-        detail.apply({ ...detail.current, isFavorite });
+      detail.applyOwn({ entityId: entity.entityId, isFavorite });
       toasts.show({
         text: t(isFavorite ? "entity.toast.favoriteOn" : "entity.toast.favoriteOff", {
           name: entity.name,
@@ -172,8 +171,7 @@ export function useEntityActions() {
 
     await run(async () => {
       await extras.saveNote({ ...shown(entityId), note });
-      if (detail.current?.entityId === entityId)
-        detail.apply({ ...detail.current, note: note.trim() || null });
+      detail.applyOwn({ entityId, note: note.trim() || null });
       toasts.show({ text: t("toast.noteSaved") });
     }, NOT_IN_HA);
   }

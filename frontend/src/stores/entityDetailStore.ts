@@ -95,6 +95,20 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
     remembered.put(properties.entityId, properties);
   }
 
+  /**
+   * The star or the note, HomeAce's own data: nothing of HA is new by that. While HA has not
+   * answered about a state from before, that one still counts as from before.
+   */
+  function applyOwn({
+    entityId,
+    ...own
+  }: { entityId: string } & Partial<Pick<EntityProperties, "isFavorite" | "note">>): void {
+    if (current.value?.entityId !== entityId) return;
+    if (!remembered.isWaiting()) return apply({ ...current.value, ...own });
+    saves += 1;
+    current.value = { ...current.value, ...own };
+  }
+
   /** With HA's own ID of the open entity: so a save says whom it means (services/registryIds.ts). */
   const idsOf = (entityId: string): { entityId: string; registryId?: string } =>
     current.value?.entityId === entityId
@@ -136,6 +150,7 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
     load,
     refresh,
     apply,
+    applyOwn,
     idsOf,
     follow,
     close,

@@ -4,7 +4,7 @@ import { isPassing } from "@/services/api";
 import type { DetailRequest } from "@/utils/detailCache/detailCache";
 import type { ThingRef } from "@/utils/entries/listChanges";
 
-import { useDetailCacheStore } from "./detailCacheStore";
+import { useDetailCacheStore, type WaitingDetail } from "./detailCacheStore";
 
 /** What a failed request means for a state shown from before. */
 export type AfterFailure =
@@ -28,25 +28,26 @@ export function createRemembered<T extends object>({
   load: (entityId: string) => Promise<void>;
 }) {
   const cache = useDetailCacheStore();
-  /** The entry opened last. */
-  let openId: string | null = null;
-  const isWaiting = (): boolean => openId !== null && cache.waitingFor(kind, openId) !== null;
+  cache.register(kind, load);
+  /** What is shown is from before; for the entry opened last. */
+  const waiting = (): WaitingDetail | null => {
+    const openId = cache.openIdOf(kind);
+    return openId === null ? null : cache.waitingFor(kind, openId);
+  };
 
   useLoadAgain({
-    isFailed: () => openId !== null && cache.waitingFor(kind, openId)?.hasFailed === true,
+    isFailed: () => waiting()?.hasFailed === true,
     load: async () => {
+      const openId = cache.openIdOf(kind);
       if (openId !== null) await load(openId);
     },
   });
 
   return {
     /** Another entry is opened, null: none. @returns What it had before, until HA answers. */
-    open(entityId: string | null): T | null {
-      openId = entityId;
-      return cache.open(kind, entityId) as T | null;
-    },
+    open: (entityId: string | null): T | null => cache.open(kind, entityId) as T | null,
     /** What is shown is from before, and HA has not answered yet. */
-    isWaiting,
+    isWaiting: (): boolean => waiting() !== null,
     ask: (entityId: string): DetailRequest => cache.ask(kind, entityId),
     /** @returns What to show: the object known before when the answer says the same. */
     keep: (request: DetailRequest, answer: T): T => cache.answered(request, answer),

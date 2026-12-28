@@ -355,7 +355,7 @@ async function save(mode: ImportSaveMode): Promise<void> {
   try {
     const saved = await importStore.save(mode);
     if (!saved) return;
-    await blueprints.load();
+    await blueprints.load({ isChanged: true });
     blueprints.pick(saved);
     toasts.show({
       text:

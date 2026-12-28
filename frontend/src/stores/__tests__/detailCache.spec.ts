@@ -201,6 +201,47 @@ describe.each(Object.values(DETAIL_KIND))("coming back to an entry: %s", (kind) 
     expect(detail.shown()).toBeNull();
   });
 
+  it("looked at again after too long: it stays, is said to be old, and HA is asked (U77)", async () => {
+    const detail = await openBoth();
+    const next = waiting();
+    useDetailCacheStore().reconcile(BAD);
+
+    expect(ask).toHaveBeenCalledTimes(3);
+    expect(detail.shown()).toMatchObject({ entityId: BAD, text: "v1" });
+    expect(useDetailCacheStore().waitingFor(kind, BAD)).toEqual({
+      isStale: true,
+      hasFailed: false,
+    });
+
+    next.arrive(answerOf(BAD, "v2"));
+    await flushPromises();
+    expect(detail.shown()).toMatchObject({ text: "v2" });
+    expect(useDetailCacheStore().waitingFor(kind, BAD)).toBeNull();
+  });
+
+  it("the same with HA away: it stays and says so, until HA answers", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const detail = await openBoth();
+    ask.mockRejectedValueOnce(new ApiError("HA_UNREACHABLE", 503));
+    useDetailCacheStore().reconcile(BAD);
+    await flushPromises();
+
+    expect(detail.shown()).toMatchObject({ text: "v1" });
+    expect(detail.hasError()).toBe(false);
+    expect(useDetailCacheStore().waitingFor(kind, BAD)).toMatchObject({ hasFailed: true });
+
+    useEntriesStore().entries = [...useEntriesStore().entries];
+    await flushPromises();
+    expect(useDetailCacheStore().waitingFor(kind, BAD)).toBeNull();
+  });
+
+  it("an entry that is not open is not asked about", async () => {
+    await openBoth();
+    useDetailCacheStore().reconcile(FLUR);
+
+    expect(ask).toHaveBeenCalledTimes(2);
+  });
+
   it("changes no remembered answer in place", async () => {
     const frozen = deepFreeze(answerOf(FLUR));
     ask.mockResolvedValueOnce(frozen);
@@ -215,3 +256,44 @@ function deepFreeze<T extends object>(value: T): T {
   for (const item of Object.values(value)) if (item && typeof item === "object") deepFreeze(item);
   return Object.freeze(value);
 }
+
+describe("the details of an entity shown from before", () => {
+  it("a star or a note set meanwhile does not count as HA's answer: saving stays locked", async () => {
+    const detail = useEntityDetailStore();
+    const cache = useDetailCacheStore();
+    await detail.load(FLUR);
+    await detail.load(BAD);
+    const next = waiting();
+    void detail.load(FLUR);
+    detail.applyOwn({ entityId: FLUR, isFavorite: true });
+
+    expect(detail.current).toMatchObject({ text: "v1", isFavorite: true });
+    expect(cache.waitingFor(DETAIL_KIND.properties, FLUR)).not.toBeNull();
+
+    // Asked for before the star: asked once more, and only that answer counts
+    ask.mockImplementation(async (id) => ({ ...answerOf(id, "v2"), isFavorite: true }));
+    next.arrive(answerOf(FLUR, "v2"));
+    await flushPromises();
+    expect(detail.current).toMatchObject({ text: "v2", isFavorite: true });
+    expect(cache.waitingFor(DETAIL_KIND.properties, FLUR)).toBeNull();
+  });
+
+  it("renamed while HA was away: it is asked again under the new entity ID", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const NEW = "automation.new";
+    const detail = useEntityDetailStore();
+    const cache = useDetailCacheStore();
+    await detail.load(FLUR);
+    await detail.load(BAD);
+    ask.mockRejectedValueOnce(new ApiError("HA_UNREACHABLE", 503));
+    await detail.load(FLUR);
+    detail.follow([{ from: FLUR, to: NEW }]);
+    cache.follow({ renamed: [{ from: FLUR, to: NEW, registryId: "r-flur" }], gone: [] });
+    ask.mockImplementation(async () => ({ ...answerOf(NEW, "v2"), registryId: "r-flur" }));
+    useEntriesStore().entries = [{ entityId: NEW, registryId: "r-flur" } as Entry];
+    await flushPromises();
+
+    expect(detail.current).toMatchObject({ entityId: NEW, text: "v2" });
+    expect(cache.waitingFor(DETAIL_KIND.properties, NEW)).toBeNull();
+  });
+});

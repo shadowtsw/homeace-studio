@@ -200,8 +200,9 @@ export function createDetailCache({
     open = new Set(who.open);
   }
 
-  /** Throws away what nobody used for too long; asks HA nothing. */
-  const sweep = (): void => drop(isTooOld);
+  /** Throws away what nobody used for too long, except these; asks HA nothing. */
+  const sweep = (kept: readonly ThingRef[] = []): void =>
+    drop((record) => isTooOld(record) && !kept.some((ref) => recordOf(ref) === record));
   // #endregion Limits
 
   return {
