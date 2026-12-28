@@ -8,7 +8,7 @@
         {{ cancelLabel ?? t("common.cancel") }}
       </button>
       <button
-        class="btn confirm-dialog__danger"
+        class="btn btn--danger confirm-dialog__danger"
         type="submit"
         :disabled="isBusy"
         :aria-busy="isBusy"
@@ -45,11 +45,5 @@ const { t } = useI18n();
 .confirm-dialog__text {
   margin: 0;
   color: var(--muted);
-}
-
-.confirm-dialog__danger {
-  border-color: var(--err);
-  background: var(--err);
-  color: var(--on-accent);
 }
 </style>

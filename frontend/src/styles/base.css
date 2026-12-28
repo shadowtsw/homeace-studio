@@ -144,10 +144,31 @@ code,
   font-size: var(--font-size-12-5);
 }
 
+/*
+ * Filled buttons keep their ground and text under the pointer, only a little nearer to the text
+ * colour: `.btn:hover` weighs more than one class and would take the ground away (Fund 136).
+ */
 .btn--primary {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
+}
+
+.btn--primary:hover {
+  background: color-mix(in srgb, var(--accent) 88%, var(--fg));
+  color: var(--on-accent);
+}
+
+/* Deletes or drops something. The text is the surface: every theme keeps err readable on it. */
+.btn--danger {
+  background: var(--err);
+  border-color: var(--err);
+  color: var(--surface);
+}
+
+.btn--danger:hover {
+  background: color-mix(in srgb, var(--err) 88%, var(--fg));
+  color: var(--surface);
 }
 
 .icon-btn {
