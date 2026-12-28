@@ -16,9 +16,14 @@ function entry(state: string, extra: Partial<Entry> = {}): Entry {
 
 /** The next request; it is answered or fails only when the test says so. */
 function request() {
-  const { promise, resolve, reject } = Promise.withResolvers<Entry[]>();
+  let answer: (list: Entry[]) => void = () => undefined;
+  let fail: () => void = () => undefined;
+  const promise = new Promise<Entry[]>((resolve, reject) => {
+    answer = resolve;
+    fail = () => reject(new Error("no answer"));
+  });
   vi.mocked(fetchEntries).mockReturnValueOnce(promise as never);
-  return { answer: (list: Entry[]) => resolve(list), fail: () => reject(new Error("no answer")) };
+  return { answer: (list: Entry[]) => answer(list), fail: () => fail() };
 }
 
 beforeEach(() => {
