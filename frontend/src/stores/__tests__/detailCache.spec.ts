@@ -21,7 +21,7 @@ const send = vi.hoisted(() => vi.fn<(options: { entityId: string }) => Promise<o
 vi.mock("@/services/editorService", () => ({ fetchFlow: ask, saveFlow: send }));
 vi.mock("@/services/dependenciesService", () => ({ fetchDependencies: ask }));
 vi.mock("@/services/tracesService", () => ({ fetchRunHistory: ask }));
-vi.mock("@/services/versionsService", () => ({ fetchVersions: ask }));
+vi.mock("@/services/versionsService", () => ({ fetchVersions: ask, restoreVersion: ask }));
 vi.mock("@/services/entitiesService", () => ({ fetchEntityProperties: ask }));
 
 const FLUR = "automation.flur";
@@ -310,4 +310,18 @@ describe("the details of an entity shown from before", () => {
     expect(detail.current).toMatchObject({ entityId: NEW, text: "v2" });
     expect(cache.waitingFor(DETAIL_KIND.properties, NEW)).toBeNull();
   });
+});
+
+it("never shows the flow from before a version was brought back", async () => {
+  const editor = useEditorStore();
+  const versions = useVersionsStore();
+  await editor.loadFlow(FLUR);
+  await versions.load(FLUR);
+  await versions.restore("1");
+  await editor.loadFlow(BAD);
+  waiting();
+
+  void editor.loadFlow(FLUR);
+
+  expect(editor.flow).toBeNull();
 });

@@ -108,7 +108,10 @@ export const useVersionsStore = defineStore("versions", () => {
     const wanted = reading.wanted();
     if (!wanted) return null;
     const restored = await restoreVersion({ ...meant(wanted), versionId });
-    useDetailCacheStore().markStale({ entityIds: [wanted] });
+    // The flow from before must not come back, not even for a moment
+    const cache = useDetailCacheStore();
+    cache.forget([{ entityId: wanted }], [DETAIL_KIND.flow]);
+    cache.markStale({ entityIds: [wanted] });
     const { renamed: _renamed, ...view } = restored;
     keep(view);
     lastSavedEntityId.value = null;

@@ -46,6 +46,7 @@ entry changed after it was **asked for**; an answer that was on its way during a
 | `states` | nothing |
 | Stream closed, HA starting (`LIST_STATE.starting`), lists outdated, window back on view, an ID was another entry's | everything |
 | A blueprint saved, deleted or replaced by HomeAce | everything |
+| A version brought back | everything of that entry; its flow is forgotten, it would show what was just replaced |
 
 "Old" decides **only about the hint**. The lock does not look at it: a change nobody told us about (a file changed by
 hand) would otherwise be saved over.
