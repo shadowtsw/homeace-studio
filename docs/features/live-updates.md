@@ -191,11 +191,14 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   and the message that follows brings the final answer. With the filter "Entitäten" on and blueprint
   values open, a registry event reads the list twice in a row (once for `changed`, once for
   `groups`); that is accepted.
-- **A change while something is still loading (0.18):** check-up, trash, batteries, blueprints, clean-up, areas and AI
-  plans load through `stores/freshLoad.ts`: one request at a time, and whoever asks during one gets the answer of a second
+- **A change while something is still loading (0.18):** check-up, trash, batteries, blueprints, clean-up, areas, AI
+  plans, folders and the areas, floors, labels and tags to pick from load through `stores/freshLoad.ts`: one request at a time, and whoever asks during one gets the answer of a second
   one after it. Before, a change during a slow check-up kept the state from before it until the next change, and an older
-  clean-up or area answer could replace a newer one. A failed load stays owed (`loadIfOwed`). Dependencies and runs count
-  their requests instead, because the entry they are for changes.
+  clean-up or area answer could replace a newer one. A failed load stays owed (`loadIfOwed`). What belongs to the
+  open entry or entity (dependencies, details of an entity) goes through `stores/freshLoadOf.ts`: the same per entry, and
+  another one never waits for the answer about the one before. A save in the details outranks an answer asked for before
+  it. So the minute never overtakes a slow request, and its failure is said and stands until an answer is here; before,
+  the spinner of the dependencies turned for good. Runs count their requests instead.
 - Changes that do not come from HA (a new AI plan) call `LiveService.notify()`. So does an entry deleted in HA once it is
   in the trash (0.18, `VersionsService.sweepTrash`): HA's own message goes out after 0.5 s, the compare that puts it there
   runs after 2 s, and the page would show "Kürzlich gelöscht" without it for up to a minute. No loop: nothing listens to

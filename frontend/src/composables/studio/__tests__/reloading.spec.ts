@@ -325,6 +325,29 @@ describe("what the page loads again", () => {
     });
   });
 
+  describe("the dependencies of the open entry, while HomeAce does not answer for long", () => {
+    it("the minute does not turn the error into a spinner that never ends", async () => {
+      const store = useDependenciesStore();
+      Object.assign(home, { failing: /^dependencies/, held: /^dependencies/ });
+      void store.load("script.other");
+      await flushPromises();
+
+      for (let minute = 0; minute < 3; minute++) {
+        await pass(MINUTE_MS);
+        // Given up after a while, always just after the next one was asked for
+        held.shift()?.();
+        await flushPromises();
+        expect(store.hasError).toBe(true);
+      }
+
+      home.failing = null;
+      await letGo();
+      await pass(MINUTE_MS);
+      expect(store.hasError).toBe(false);
+      expect(store.current).not.toBeNull();
+    });
+  });
+
   describe("own clicks", () => {
     it("a switch: the click and the entries", async () => {
       asked = [];

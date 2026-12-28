@@ -96,6 +96,27 @@ describe("entityDetailStore", () => {
     expect(store.current?.entityId).toBe("light.a");
   });
 
+  it("keeps what a save answered: an answer asked for before it is older", async () => {
+    vi.mocked(fetchEntityProperties).mockResolvedValueOnce(props("light.a"));
+    const store = useEntityDetailStore();
+    await store.load("light.a");
+    const slow = later<EntityProperties>();
+    vi.mocked(fetchEntityProperties)
+      .mockReturnValueOnce(slow.promise)
+      .mockResolvedValueOnce({ ...props("light.a"), displayName: "Neu", note: "aus HA" });
+    const refreshed = store.refresh();
+
+    store.apply({ ...props("light.a"), displayName: "Neu" });
+    slow.arrive({ ...props("light.a"), displayName: "Alt" });
+    await refreshed;
+    expect(store.current?.displayName).toBe("Neu");
+
+    // What else that answer had to say is not lost: it is asked for once more
+    await flushPromises();
+    expect(store.current).toMatchObject({ displayName: "Neu", note: "aus HA" });
+    expect(fetchEntityProperties).toHaveBeenCalledTimes(3);
+  });
+
   it("reads nothing more once the details were left", async () => {
     vi.mocked(fetchEntityProperties).mockResolvedValue(props("light.a"));
     const store = useEntityDetailStore();
