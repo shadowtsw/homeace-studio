@@ -179,11 +179,10 @@ const unitWarning = computed(() => {
 }
 
 .entity-display__preview,
-.entity-display__warn,
-.entity-display__preview,
 .entity-display__warn {
   display: flex;
   gap: 8px;
+  grid-column: 1 / -1;
   margin: 0;
   font-size: var(--font-size-12-5);
 }

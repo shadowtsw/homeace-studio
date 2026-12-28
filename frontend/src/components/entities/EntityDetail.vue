@@ -144,7 +144,6 @@ import { useEntityExtrasStore } from "@/stores/entityExtrasStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityOption } from "@/types/editor";
-
 import type { Entry } from "@/types/entry";
 
 import EntityProperties from "./EntityProperties.vue";

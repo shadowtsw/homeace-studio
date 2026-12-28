@@ -136,7 +136,6 @@ import CheckupBanner from "@/components/checkup/CheckupBanner.vue";
 import DependencyView from "@/components/dependencies/DependencyView.vue";
 import RunHistoryView from "@/components/history/RunHistoryView.vue";
 import SceneEditorView from "@/components/scenes/SceneEditorView.vue";
-
 import VersionsView from "@/components/versions/VersionsView.vue";
 import { useDetailTabs } from "@/composables/useDetailTabs";
 import type { CheckupFinding } from "@/services/checkupService";
@@ -228,7 +227,10 @@ const hasProblemFinding = computed(() =>
   overflow: hidden;
 }
 
-.entry-detail__top,
+.entry-detail__top {
+  flex: none;
+}
+
 .entry-detail__scroll {
   flex: 1;
   min-height: 0;
