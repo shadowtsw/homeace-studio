@@ -1,7 +1,9 @@
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
+import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import type { EntityIdMove } from "@/utils/drafts";
+import { moveHeldIds } from "@/utils/heldIds";
 
 type EntryDrafts = {
   /** Whether the entry has unsaved edits anywhere: flow, settings, scene, group, blueprint values. */
@@ -11,7 +13,8 @@ type EntryDrafts = {
   /**
    * Entries have new entity IDs: every edit goes along and stays unsaved (Fund 106). All at once, so
    * an ID handed on or swapped never brings edits to another entry (Fund 132). The edits of an entry
-   * that is gone are dropped before: one of these may have its ID now.
+   * that is gone are dropped before: one of these may have its ID now. A save on its way to HA
+   * follows, too (`holdId`).
    */
   move: (moves: readonly EntityIdMove[]) => void;
   /**
@@ -44,6 +47,7 @@ export function useEntryDrafts(): EntryDrafts {
   const editorStore = useEditorStore();
   const drafts = useDraftsStore();
   const groupDrafts = useGroupDraftsStore();
+  const loadOrder = useLoadOrderStore();
 
   return {
     hasUnsaved: (entityId) =>
@@ -56,6 +60,8 @@ export function useEntryDrafts(): EntryDrafts {
       groupDrafts.dropEdit(entityId);
     },
     move: (moves) => {
+      moveHeldIds(moves);
+      loadOrder.move(moves);
       editorStore.moveDrafts(moves);
       drafts.moveEntries(moves);
       groupDrafts.moveEdits(moves);

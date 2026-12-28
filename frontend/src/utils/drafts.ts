@@ -1,6 +1,7 @@
 import type { Ref } from "vue";
 
 import { countEntityId, replaceEntityId } from "@/core/entityIdRefs";
+import { holdId } from "@/utils/heldIds";
 import { plainCopy } from "@/utils/plainCopy";
 
 /**
@@ -23,6 +24,8 @@ export type SentDraft<T> = {
   saved: (saved: T) => boolean;
   /** HA did not save it: the edits stay as they are now. */
   failed: () => void;
+  /** The entry's entity ID, also after a rename meanwhile; null when it is gone (`holdId`). */
+  entityId: () => string | null;
 };
 
 type SendOptions<D extends Draft<unknown>> = {
@@ -182,7 +185,8 @@ export function keepIn<T>(
 
 /**
  * Marks an entry's draft as being saved and says what becomes of it once HA answers. What the user
- * edits until then is not part of the save and must not go with it (0.17.1, review finding 2).
+ * edits until then is not part of the save and must not go with it (0.17.1, review finding 2). The
+ * answer finds the draft under a new entity ID, too, and never touches another entry's.
  *
  * @example
  * const sending = sendDraft({ drafts: helpers, entityId });
@@ -196,24 +200,31 @@ export function sendDraft<D extends Draft<unknown>>({
 }: SendOptions<D>): SentDraft<D["base"]> {
   const sent = drafts.value[entityId];
   if (sent) drafts.value = { ...drafts.value, [entityId]: { ...sent, isSending: true } };
+  const own = holdId(entityId);
 
-  /** Goes on from `base`; without a difference to it or to what was sent nothing is left to save. */
-  function settle({ base, done }: { base: D["base"]; done: D["value"][] }): boolean {
-    const kept = drafts.value[entityId];
-    if (!kept || done.some((value) => isSame(kept.value, value))) {
-      drafts.value = dropFrom(drafts.value, entityId);
+  /**
+   * Goes on from `base` (left out: the draft's own); without a difference to it or to what was sent
+   * nothing is left to save.
+   */
+  function settle(answer?: { base: D["base"]; sent?: D["value"] }): boolean {
+    own.release();
+    const id = own.now();
+    const kept = id === null ? undefined : drafts.value[id];
+    if (id === null || !kept) return false;
+
+    const base = answer ? answer.base : kept.base;
+    const done = answer && sent ? [sent.value, base] : [base];
+    if (done.some((value) => isSame(kept.value, value))) {
+      drafts.value = dropFrom(drafts.value, id);
       return false;
     }
-    drafts.value = { ...drafts.value, [entityId]: { ...kept, base, isSending: false } };
+    drafts.value = { ...drafts.value, [id]: { ...kept, base, isSending: false } };
     return true;
   }
 
   return {
-    saved: (saved) =>
-      settle({ base: plainCopy(saved), done: [...(sent ? [sent.value] : []), saved] }),
-    failed: () => {
-      const base = drafts.value[entityId]?.base;
-      settle({ base, done: [base] });
-    },
+    saved: (saved) => settle({ base: plainCopy(saved) }),
+    failed: () => void settle(),
+    entityId: own.now,
   };
 }

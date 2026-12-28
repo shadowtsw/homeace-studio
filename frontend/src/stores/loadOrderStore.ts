@@ -1,5 +1,8 @@
 import { defineStore } from "pinia";
 
+import { moveKeys, type EntityIdMove } from "@/utils/drafts";
+import { holdId } from "@/utils/heldIds";
+
 /** A load asks HA at most this often; only a save ending during each of them gets there. */
 const MAX_TRIES = 3;
 
@@ -52,14 +55,27 @@ export const useLoadOrderStore = defineStore("loadOrder", () => {
     const sending = send();
     const saves = running.get(entityId) ?? new Set();
     running.set(entityId, saves.add(sending));
+    const own = holdId(entityId);
     try {
       return await sending;
     } finally {
-      savedAt.set(entityId, ++lastNumber);
+      own.release();
       saves.delete(sending);
-      if (saves.size === 0) running.delete(entityId);
+      const id = own.now();
+      if (id) savedAt.set(id, ++lastNumber);
+      if (saves.size === 0) endRun(saves);
     }
   }
 
-  return { load, save };
+  /** By the saves, not by the ID: of an entry that is gone meanwhile they lie under another's. */
+  function endRun(saves: Set<Promise<unknown>>): void {
+    for (const [entityId, kept] of running) if (kept === saves) running.delete(entityId);
+  }
+
+  /** Entries have new entity IDs, all at once: a load under the new one waits for their saves. */
+  function move(moves: readonly EntityIdMove[]): void {
+    for (const kept of [savedAt, running]) moveKeys<unknown>(kept, moves);
+  }
+
+  return { load, save, move };
 });

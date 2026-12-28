@@ -91,6 +91,7 @@ export const useDraftsStore = defineStore("drafts", () => {
     const sending = sendDraft({ drafts: blueprintValues, entityId });
 
     return {
+      ...sending,
       saved: (saved) => {
         undo.saved();
         return sending.saved(saved);

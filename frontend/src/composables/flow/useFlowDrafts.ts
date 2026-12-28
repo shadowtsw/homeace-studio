@@ -28,6 +28,8 @@ export type SentFlow = {
   saved: (config: Config) => void;
   /** HA did not save it. */
   failed: () => void;
+  /** Its entity ID, also after a rename meanwhile (`SentDraft`). */
+  entityId: () => string | null;
 };
 
 /**
@@ -184,14 +186,16 @@ export function useFlowDrafts({ flow }: { flow: Readonly<Ref<Flow | null>> }) {
 
     return {
       saved: (config) => {
-        inHa.set(entityId, config);
+        const id = sending.entityId();
+        if (id) inHa.set(id, config);
         undo.saved();
-        if (sending.saved(config) && sent) asSent.set(entityId, sent);
+        if (sending.saved(config) && id && sent) asSent.set(id, sent);
       },
       failed: () => {
         undo.failed();
         sending.failed();
       },
+      entityId: sending.entityId,
     };
   }
 

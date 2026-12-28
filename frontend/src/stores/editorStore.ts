@@ -208,12 +208,14 @@ export const useEditorStore = defineStore("editor", () => {
 
     try {
       const saved = await saveFlow({ entityId, config: draft.value, base });
-      answers.noteSave({ entityId, before, saved: saved.config });
+      // Renamed in HA meanwhile, the answer is about the flow under its new entity ID
+      const savedId = sending.entityId();
+      if (savedId) answers.noteSave({ entityId: savedId, before, saved: saved.config });
       // The user may have opened another entry meanwhile; only this entry's draft is done.
       sending.saved(saved.config);
-      if (flow.value?.entityId === entityId) flow.value = saved;
+      if (savedId && flow.value?.entityId === savedId) flow.value = { ...saved, entityId: savedId };
       // The versions tab and the footer say which version the save went into.
-      void useVersionsStore().noteSaved(entityId);
+      if (savedId) void useVersionsStore().noteSaved(savedId);
       return true;
     } catch (error) {
       sending.failed();

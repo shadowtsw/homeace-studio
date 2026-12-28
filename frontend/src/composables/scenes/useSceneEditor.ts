@@ -3,10 +3,12 @@ import { useI18n } from "vue-i18n";
 
 import { useSaveRefusal } from "@/composables/forms/useSaveRefusal";
 import { fetchSceneDevice } from "@/services/scenesService";
+import { useEntriesStore } from "@/stores/entriesStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { useVersionsStore } from "@/stores/versionsStore";
 import type { Entry } from "@/types/entry";
+import { isSameThing } from "@/utils/entries/listChanges";
 import type { SceneValue } from "@/utils/sceneValues";
 
 import { useSceneAutoSave } from "./useSceneAutoSave";
@@ -26,6 +28,7 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
   const toasts = useToastStore();
   const messages = useMessagesStore();
   const versions = useVersionsStore();
+  const entriesStore = useEntriesStore();
   const refusal = useSaveRefusal();
   const scene = useSceneDraft({ sceneId: () => entry.value.entityId });
   const limit = useSceneLimit(scene.order);
@@ -154,11 +157,23 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
 
   // ---- switching scenes and leaving: waiting edits are saved, devices go back ----------------
 
+  /**
+   * An edit still waiting is saved for the scene it was made in: renamed in HA, under its new entity
+   * ID; gone there, not at all. Its old entity ID may be another scene's by now (0.18, Fund 132).
+   */
+  function followInHa(left: Entry): void {
+    const { entries } = entriesStore;
+    if (entries.length === 0 || scene.loadedId.value !== left.entityId) return;
+    scene.loadedId.value = entries.find((item) => isSameThing(item, left))?.entityId ?? null;
+  }
+
   watch(
-    () => entry.value.entityId,
-    (entityId, previous) => {
+    entry,
+    (next, previous) => {
+      if (next.entityId === previous?.entityId) return;
+      if (previous) followInHa(previous);
       autoSave.flush();
-      if (previous) preview.leave(previous);
+      if (previous) preview.leave(previous.entityId);
       autoSave.reset();
       scene.loadedId.value = null;
       void scene.load();
@@ -167,6 +182,7 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
   );
 
   onBeforeUnmount(() => {
+    followInHa(entry.value);
     autoSave.flush();
     preview.leave(entry.value.entityId);
   });

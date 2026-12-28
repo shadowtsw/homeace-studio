@@ -188,7 +188,8 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
       ...sending,
       saved: (saved) => {
         const isEditedOn = sending.saved(saved);
-        const kept = edits.value[entityId];
+        const id = sending.entityId();
+        const kept = id ? edits.value[id] : undefined;
         if (kept) kept.showAgain = kept.showAgain.filter((id) => !again.includes(id));
         void lookups.loadEntities(true);
         return isEditedOn;

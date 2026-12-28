@@ -90,7 +90,7 @@ export function useValuesSave(options: Options) {
       }
       sending.saved(next);
       // The page shows the new values before HA reloaded the flow: no old run on them meanwhile
-      traces.noteValuesSaved(id);
+      traces.noteValuesSaved(sending.entityId() ?? id);
       if (id !== entityId()) return;
       stored.value = null;
       return options.load();
@@ -102,7 +102,7 @@ export function useValuesSave(options: Options) {
         send: () => saveBlueprintValues({ entityId: id, values: next, base }),
       });
       sending.saved(next);
-      traces.noteValuesSaved(id);
+      traces.noteValuesSaved(sending.entityId() ?? id);
       // Another entry opened meanwhile keeps its own; one opened again loads what is saved
       if (id === entityId() && stored.value)
         stored.value = { ...stored.value, path: saved.path, values: next };

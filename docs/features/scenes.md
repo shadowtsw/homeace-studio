@@ -98,7 +98,8 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
 - **Automatic saving** ("Szenen automatisch speichern" in Settings → Bearbeiten, `settings.isSceneAutoSave`, off
   by default): saves ~1 s after the last edit, without a toast. Leaving the scene with an edit still
   waiting saves it right away (`flush`), or right after the save that still runs, so coming back waits for
-  both (0.17.1). Edits made while a save runs stay in the draft and
+  both (0.17.1). Renamed in HA meanwhile, the waiting edit is saved under the new entity ID; of a scene that is gone it
+  is not saved at all, since the ID may be another scene's by now (0.18, `followInHa`). Edits made while a save runs stay in the draft and
   follow, also one that goes back to the value before (`useSceneDraft.send`, 0.17.1). A failed automatic save falls back to the normal footer for this scene.
 - **Pitfall: back to a scene while it saves** (0.16.3). Saving (by hand, automatic, "Alles
   rückgängig") and loading go through `frontend/src/stores/loadOrderStore.ts`: a load waits for a save of

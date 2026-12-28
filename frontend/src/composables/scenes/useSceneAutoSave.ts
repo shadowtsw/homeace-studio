@@ -8,6 +8,7 @@ import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useVersionsStore } from "@/stores/versionsStore";
 import type { SentDraft } from "@/utils/drafts";
+import { holdId } from "@/utils/heldIds";
 
 import { valuesOf } from "./useSceneDraft";
 
@@ -30,11 +31,7 @@ type SceneAutoSaveOptions = {
   /** Saves what the scene sets now and takes over what HA saved; edits made meanwhile stay. */
   send: (entityId: string) => Promise<void>;
   /** Shows HA's answer; what was edited while it saved stays (`sending` knows). */
-  showAnswer: (options: {
-    entityId: string;
-    sending: SentDraft<SceneEntities>;
-    result: SceneView;
-  }) => void;
+  showAnswer: (options: { sending: SentDraft<SceneEntities>; result: SceneView }) => void;
   nameOfScene: () => string;
   /** After "Alles rückgängig" of the scene of that name: a running preview shows it, and a toast. */
   onUndone: (name: string) => void;
@@ -90,6 +87,7 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
     // Save what the scene sets now, remember how it was for "Alles rückgängig"
     const before = saved.value;
     saving.start(entityId);
+    const own = holdId(entityId);
 
     try {
       await send(entityId);
@@ -97,23 +95,26 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
         hour: "2-digit",
         minute: "2-digit",
       });
-      drafts.noteAutoSave({ entityId, before, savedAt });
-      void versions.noteSaved(entityId);
+      const savedId = own.now();
+      if (savedId) drafts.noteAutoSave({ entityId: savedId, before, savedAt });
+      if (savedId) void versions.noteSaved(savedId);
     } catch (error) {
       // The normal footer takes over, with the note when the scene changed in HA. The scene opened
       // meanwhile goes on saving by itself
-      if (loadedId.value === entityId) hasFailed.value = true;
+      if (loadedId.value === own.now()) hasFailed.value = true;
       await refused({ entityId, error });
       return;
     } finally {
+      own.release();
       saving.end(entityId);
     }
 
-    // Edited further while saving: those edits follow
-    const hasNewerEdits = isAutoSave.value && isDirty.value && loadedId.value === entityId;
+    // Edited further while saving: those edits follow, also when the scene was renamed meanwhile
+    const now = own.now();
+    const hasNewerEdits = isAutoSave.value && isDirty.value && loadedId.value === now;
     if (hasNewerEdits && isLeaving) void autoSave();
     else if (hasNewerEdits) schedule();
-    else if (isAutoSave.value && loadedId.value !== entityId) void saveKept(entityId);
+    else if (isAutoSave.value && now && loadedId.value !== now) void saveKept(now);
   }
 
   /**
@@ -133,7 +134,7 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
         send: () => saveScene({ entityId, entities: kept.value, base: kept.base }),
       });
       sending.saved(valuesOf(result));
-      void versions.noteSaved(entityId);
+      void versions.noteSaved(sending.entityId() ?? entityId);
     } catch (error) {
       sending.failed();
       await refused({ entityId, error });
@@ -180,8 +181,8 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
         send: () => saveScene({ entityId, entities: base, base: shown }),
       });
       drafts.forgetUndo();
-      showAnswer({ entityId, sending, result });
-      void versions.noteSaved(entityId);
+      showAnswer({ sending, result });
+      void versions.noteSaved(sending.entityId() ?? entityId);
       onUndone(name);
     } catch (error) {
       sending.failed();

@@ -198,6 +198,11 @@ entries go first, then all moves at the same time, then the selection. The same 
 entry got. Only YAML without `id` has no ID of HA's own; there the entity ID tells, as before. Whoever still holds an
 entity ID after waiting for HA asks `isHandedOn` (`useKnownEntries`) before touching edits or tabs under it.
 
+**Renamed while it saves:** HA's answer is about the entry, not about the ID the save was sent to. So a save holds
+its entity ID (`holdId`, `utils/heldIds.ts`), and `useEntryDrafts.move` moves what is held, together with the edits
+and the saves a load waits for (`loadOrderStore.move`): no dot is left on what is saved, and the answer never touches
+the edits of an entry that has the old ID now.
+
 HA restarting is no "gone" (0.18): entries and entities HA knows only as a state (YAML without `id`) are missing
 until HA has loaded them, and an entity of the registry has no state until its integration is there (a lamp behind a
 slow bridge). The backend keeps both in the lists as "nicht verfügbar" meanwhile
