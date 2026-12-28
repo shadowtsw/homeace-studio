@@ -198,6 +198,28 @@ describe("VersionsService trash", () => {
     expect(live.notify).toHaveBeenCalledTimes(1);
   });
 
+  it("tells them about the first of two also when HA fails at the second", async () => {
+    const { service, ha, live } = setup();
+    const TEA: VersionRef = { kind: "automation", key: "1801", entityId: "automation.tea" };
+    ha.refs = [COFFEE, TEA];
+    ha.configs.set(TEA.key, { id: TEA.key, alias: "Tee", actions: [] });
+    await service.list(COFFEE.entityId);
+    await service.list(TEA.entityId);
+
+    ha.remove(COFFEE);
+    ha.remove(TEA);
+    const load = ha.loadStoredConfig.bind(ha);
+    jest
+      .spyOn(ha, "loadStoredConfig")
+      .mockImplementation((ref) =>
+        ref.key === TEA.key ? Promise.reject(new Error("HA is away")) : load(ref),
+      );
+    await service.compareAll(VERSION_SOURCE.outside).catch(() => undefined);
+
+    expect(await service.trash()).toEqual([expect.objectContaining({ key: COFFEE.key })]);
+    expect(live.notify).toHaveBeenCalledTimes(1);
+  });
+
   it("deleted in HomeAce itself: nothing to tell, the page reads the trash after its own click", async () => {
     const { service, ha, live } = setup();
     await service.list(COFFEE.entityId);

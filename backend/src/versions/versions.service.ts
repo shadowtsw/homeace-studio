@@ -37,6 +37,7 @@ import {
   isOpen,
   nameVersion,
   sameConfig,
+  trashDaysLeft,
 } from "./version-history";
 import {
   CALL_SERVICE_EVENT,
@@ -47,8 +48,6 @@ import {
   RELOAD_EVENTS,
   RELOAD_SETTLE_MS,
   VERSION_TARGET_REPOSITORY,
-  DAY_MS,
-  TRASH_DAYS,
   VERSIONS_CLOCK,
   VERSIONS_REPOSITORY,
 } from "./versions.constants";
@@ -512,7 +511,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
           name: mark.name,
           deletedAt: mark.at,
           where: mark.where,
-          daysLeft: this.daysLeft(mark.at),
+          daysLeft: trashDaysLeft(mark.at, this.now()),
           versionCount: history.versions.length,
         };
         return [item];
@@ -574,17 +573,21 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
   /** Entries deleted outside HomeAce Studio go into the trash; the trash forgets after TRASH_DAYS. */
   private async sweepTrash(refs: readonly VersionRef[]): Promise<void> {
     let added = 0;
-    for (const history of await this.missingHistories(refs)) {
-      if (history.deleted) {
-        if (this.daysLeft(history.deleted.at) <= 0) await this.versions.remove(history.ref);
-        continue;
+    try {
+      for (const { ref, deleted } of await this.missingHistories(refs)) {
+        if (deleted) {
+          if (trashDaysLeft(deleted.at, this.now()) <= 0) await this.versions.remove(ref);
+          continue;
+        }
+        // Gone from the registry; only a missing stored config makes it "deleted" (HA may be starting).
+        const stored = await this.target.loadStoredConfig(ref);
+        if (!stored && (await this.markDeleted({ ref, where: "outside" }))) added++;
       }
-      // Gone from the registry; only a missing stored config makes it "deleted" (HA may be starting).
-      const stored = await this.target.loadStoredConfig(history.ref);
-      if (!stored && (await this.markDeleted({ ref: history.ref, where: "outside" }))) added++;
+    } finally {
+      // HA's own message about the deletion went out before: the open pages read the trash too early.
+      // Also when HA fails at a later one: what is in the trash by now is told all the same
+      if (added > 0) this.live.notify();
     }
-    // HA's own message about the deletion went out before: the open pages read the trash too early
-    if (added > 0) this.live.notify();
   }
 
   /** Histories of entries HA no longer lists (deleted ones, or ones HA did not report). */
@@ -602,11 +605,6 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     );
 
     return histories.flatMap((history) => (history ? [history] : []));
-  }
-
-  private daysLeft(deletedAt: string): number {
-    const passed = (this.now() - Date.parse(deletedAt)) / DAY_MS;
-    return Math.max(0, Math.ceil(TRASH_DAYS - passed));
   }
 
   /** Adds the stored config as a version when it is newer than the history knows. */

@@ -1,8 +1,10 @@
 import {
+  DAY_MS,
   MAX_NAMED_VERSIONS,
   MAX_UNNAMED_VERSIONS,
   MAX_VERSION_NAME_LENGTH,
   OPEN_VERSION_MS,
+  TRASH_DAYS,
 } from "./versions.constants";
 import {
   VERSION_SOURCE,
@@ -263,4 +265,10 @@ export function applyRenames({
 
   const replaced = replace(config) as Record<string, unknown>;
   return { config: replaced, applied: [...applied.values()] };
+}
+
+/** For how many more days an entry stays in the trash; 0: its time is up. */
+export function trashDaysLeft(deletedAt: string, now: number): number {
+  const passed = (now - Date.parse(deletedAt)) / DAY_MS;
+  return Math.max(0, Math.ceil(TRASH_DAYS - passed));
 }
