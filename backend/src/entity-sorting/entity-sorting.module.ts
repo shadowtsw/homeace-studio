@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 
 import { CategoriesModule } from "../categories/categories.module";
+import { SameEntriesService } from "../common/api/same-entries.service";
 import { DependenciesModule } from "../dependencies/dependencies.module";
 import { HaModule } from "../ha/ha.module";
 import { OverlayModule } from "../overlay/overlay.module";
@@ -16,6 +17,7 @@ import { HaSortingSourcesRepository } from "./repositories/ha-sorting-sources.re
   controllers: [EntitySortingController],
   providers: [
     EntitySortingService,
+    SameEntriesService,
     { provide: SORTING_SOURCES_REPOSITORY, useClass: HaSortingSourcesRepository },
   ],
 })

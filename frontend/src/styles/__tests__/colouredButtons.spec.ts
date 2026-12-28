@@ -66,7 +66,7 @@ const ownThemes = [COLOR_MODE.light, COLOR_MODE.dark].flatMap((mode) =>
   ["#ff0000", "#00ff00", "#0000ff", "#ffff00", "#808080", "#3b6cff", "#000000", "#ffffff"].map(
     (accent) => ({
       name: `${accent} (${mode})`,
-      tokens: deriveTokens({ colors: { ...STANDARD_COLORS[mode], accent }, mode }),
+      tokens: deriveTokens({ colors: { ...STANDARD_COLORS[mode], accent }, mode, isStrong: false }),
     }),
   ),
 );

@@ -34,6 +34,8 @@ export type EntitySortingMemory = {
 
 export type SortingEntity = {
   entityId: string;
+  /** HA's own ID of it; sent along, as another one may have its entity ID when it is moved. */
+  registryId?: string;
   name: string;
   domain: string;
   deviceId: string | null;

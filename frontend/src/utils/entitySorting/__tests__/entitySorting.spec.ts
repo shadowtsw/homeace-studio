@@ -174,12 +174,17 @@ describe("rules", () => {
     const opened = open(state);
     const fridge = keyOfDevice("Küche Kühlschrank", opened);
     opened.state.choices.set(fridge, { isOn: true, isTouched: true });
+    const [plug] = opened.home.context.entities.filter(
+      ({ entityId }) => entityId === "switch.kuehlschrank",
+    );
+    if (plug) plug.registryId = "own-id";
 
     const moves = collectMoves(opened);
 
     expect(moves).toEqual(
       expect.arrayContaining([
-        { entityId: "switch.kuehlschrank", categoryPath: "Haus/Küche" },
+        // HA's own ID goes along: another one may have the entity ID when it is moved (Fund 137)
+        { entityId: "switch.kuehlschrank", registryId: "own-id", categoryPath: "Haus/Küche" },
         { entityId: "update.kuehlschrank_firmware", categoryPath: "Technik/Updates" },
         { entityId: "sensor.bewegung_kueche_akku", categoryPath: "Technik/Diagnose" },
       ]),

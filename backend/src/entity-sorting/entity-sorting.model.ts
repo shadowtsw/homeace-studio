@@ -29,7 +29,13 @@ export type SortingRule = { conditions: SortingCondition[]; target: string };
 export type SortingRejection = { bundleKey: string; paths: string[] };
 
 /** One entity moved by the tool, with where it was before. */
-export type SortingRunMove = { entityId: string; from: string | null; to: string | null };
+export type SortingRunMove = {
+  entityId: string;
+  /** HA's own ID of it, for the undo; missing in runs kept before 0.18. Only compared. */
+  registryId?: string;
+  from: string | null;
+  to: string | null;
+};
 
 /** The last apply of the tool; it can be undone until the next one. */
 export type SortingRun = { runId: string; at: string; moves: SortingRunMove[] };
@@ -62,6 +68,8 @@ export const ENTITY_BUNDLE_PREFIX = "entity:";
 /** A plain entity as the tool sees it; disabled ones included, entries left out. */
 export type SortingEntity = {
   entityId: string;
+  /** HA's own ID of it; missing without a registry entry. */
+  registryId?: string;
   name: string;
   domain: string;
   deviceId: string | null;

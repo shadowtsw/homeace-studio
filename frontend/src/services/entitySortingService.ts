@@ -1,4 +1,5 @@
 import type { EntityMoveResult, EntitySortingMemory, SortingContext } from "@/types/entitySorting";
+import type { ThingRef } from "@/utils/entries/listChanges";
 
 import { apiFetch, apiPost, apiSend } from "./api";
 
@@ -14,7 +15,8 @@ export function saveSortingMemory(memory: Omit<EntitySortingMemory, "lastRun">):
 
 export type ApplySortingMovesOptions = {
   runId: string;
-  moves: { entityId: string; categoryPath: string | null }[];
+  /** With HA's own ID each: whoever has the entity ID by then is not moved. */
+  moves: (ThingRef & { categoryPath: string | null })[];
 };
 
 /** One batch of an apply; all batches of one apply share `runId`. */
