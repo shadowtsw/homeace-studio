@@ -313,6 +313,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | blueprints, recipes ("Rezept"), ingredients, YAML for HA | [features/blueprints.md](features/blueprints.md) |
 | run, rename, entity ID, duplicate, delete, favorites, notes | [features/entry-actions.md](features/entry-actions.md) |
 | several entries open at once in the detail column | [features/detail-tabs.md](features/detail-tabs.md) |
+| what an entry opened again shows at once, lock and hint until HA has answered | [features/detail-cache.md](features/detail-cache.md) |
 | live updates | [features/live-updates.md](features/live-updates.md) |
 | AI / MCP | [features/ai-mcp.md](features/ai-mcp.md) |
 | login in HomeAce's own container (Docker), sessions | [features/docker-login.md](features/docker-login.md) |

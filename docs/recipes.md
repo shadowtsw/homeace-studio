@@ -94,6 +94,12 @@ before storing, and again whenever stored data is read.
 3. Settings changed on purpose go into `stores/settingsStore.ts`, the look of the columns into
    `stores/layoutStore.ts`, list filters into `stores/studioStore.ts`.
 
+## New kind of answer in the details' memory
+
+What HA answers about the open entry is remembered while the page lives. A new kind of answer, or a new place that saves
+something of it: the steps are in [features/detail-cache.md](features/detail-cache.md#recipe-a-new-kind-of-answer).
+Saving must stay locked until HA has answered.
+
 ## New UI component or text
 
 - No UI library: scoped plain CSS on the tokens in `frontend/src/styles/tokens.css` (light + dark).

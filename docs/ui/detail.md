@@ -162,7 +162,10 @@ HA answers a save after a moment, and the next entry may be open by then. Every 
 | Run history | `RunHistoryView` → `tracesStore.load`. The run shown on the flow is reset when the entry changes |
 | Scene / helper settings | their tab components on mount and on entity change; a kept draft from `draftsStore` comes back on top |
 
-Every store drops answers that arrive for an entry that is no longer open.
+Every store drops answers that arrive for an entry that is no longer open. All of them but the scene and helper settings
+remember their last answers (0.18, [detail-cache](../features/detail-cache.md)): an entry opened again stands there at
+once, HA is asked all the same, and saving waits for that answer. The line at the bottom (`EntryDetailFooter`,
+`EarlierLine`) says when it is a state from before.
 
 ## When the open entry is gone (0.17.0)
 

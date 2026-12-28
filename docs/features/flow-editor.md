@@ -315,7 +315,7 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 - **Pitfall: late answers after saving** (fixed in 0.16.3). A reload sent before a save can answer after
   it, and the own live message after a save starts a reload while HA still answers the old config. Shown,
   either one puts the old flow back in the editor, and the next save writes it over the newer one. So
-  `loadFlow` and `refreshFlow` number every request (`useFlowAnswers`, `ask`); per flow an answer only counts when it
+  `loadFlow` and `refreshFlow` (`composables/flow/useOpenFlow.ts`) number every request (`useFlowAnswers`, `ask`); per flow an answer only counts when it
   was asked after the newest one shown and after the last save (`newest`, `newestAt`). Right after a save
   HA's old config shows as the saved one until HA answers the saved config or another one, at most 30 s
   (`SAVE_LOADING_WINDOW_MS`). That is kept per flow (0.18; before, saving a second flow made the first one show
@@ -386,7 +386,8 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   `loadFlow` asks once more (two tries at most) instead of leaving A's details empty. Answered before the
   save ends, A shows with its draft, and the end of the save puts the saved version under it: the flow
   lives in the store, not in the view, so the gap of the forms (`loadOrderStore`, 0.17.1) is none here.
-  The flow the user left goes out of the store the moment the next one is asked for: kept until the answer,
+  The flow the user left goes out of the store the moment the next one is asked for (in its place comes what is
+  remembered of the next one, [detail-cache.md](detail-cache.md)): kept until the answer,
   its unsaved edits stood under the next entry's name, and "Verwerfen" there threw them away.
 - A flow that is disabled in HA and in no file HomeAce can read (a package, another YAML file) is
   not gone either (0.17.3, Fund 116): `404 FLOW_DISABLED_ELSEWHERE` sets `isFlowDisabledElsewhere`,

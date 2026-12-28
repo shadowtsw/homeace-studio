@@ -20,6 +20,8 @@ HA WebSocket ──state_changed, *_registry_updated──► LiveService (isRel
         → entriesStore.switched → useStudioLoading → check-up (an automation or script among them),
                                   runs (the open entry among them), nothing else
         → open entity details and shown plain entities as above; not the flow, not the plans
+every message, before anything else → detailCacheStore.markStale: what the details remember of it is old
+                    (table in detail-cache.md)
 tab visible again → entries, everything made from them, the open flow, folders and AI plans reload once (events may
                     have been missed)
 once a minute while the page is visible → what HA does not tell: cleanup, check-up, dependencies, traces, entry areas,
@@ -198,7 +200,8 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   open entry or entity (dependencies, details of an entity) goes through `stores/freshLoadOf.ts`: the same per entry, and
   another one never waits for the answer about the one before. A save in the details outranks an answer asked for before
   it. So the minute never overtakes a slow request, and its failure is said and stands until an answer is here; before,
-  the spinner of the dependencies turned for good. Runs count their requests instead.
+  the spinner of the dependencies turned for good. Runs and versions go the same way since the details remember their
+  answers ([detail-cache.md](detail-cache.md)).
 - Changes that do not come from HA (a new AI plan) call `LiveService.notify()`. So does an entry deleted in HA once it is
   in the trash (0.18, `VersionsService.sweepTrash`): HA's own message goes out after 0.5 s, the compare that puts it there
   runs after 2 s, and the page would show "Kürzlich gelöscht" without it for up to a minute. No loop: nothing listens to

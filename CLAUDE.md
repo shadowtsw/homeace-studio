@@ -48,7 +48,7 @@ rules and pitfalls, and recipes.
   [navigation.md](docs/ui/navigation.md), [list.md](docs/ui/list.md), [detail.md](docs/ui/detail.md)
 - Features in [docs/features/](docs/features/): flow-editor, scenes, helpers, schedules, folders, areas, checkup, battery,
   themes, versions, dry-run, templates, blueprints, dependencies, run-history, entry-actions, live-updates,
-  detail-tabs, ai-mcp, entity-sorting, i18n, tutorial-site (the public tutorial on GitHub Pages, `site/`),
+  detail-tabs, detail-cache, ai-mcp, entity-sorting, i18n, tutorial-site (the public tutorial on GitHub Pages, `site/`),
   docker-login
 
 ## Commands
