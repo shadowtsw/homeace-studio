@@ -14,7 +14,7 @@ import type { HaArea, HaDevice, HaEntityRegistryEntry, HaState } from "../ha/ha.
 import { LiveService } from "../live/live.service";
 import { toRun, type HaTrace } from "../traces/trace-mapper";
 import type { RunResult } from "../traces/traces.model";
-import { SNAPSHOT_CACHE_MS, SNAPSHOT_CLOCK } from "./snapshot.constants";
+import { MINUTE_READING_MAX_AGE_MS, SNAPSHOT_CACHE_MS, SNAPSHOT_CLOCK } from "./snapshot.constants";
 
 /** The newest run HA kept of an automation or script. */
 export type LastRun = { startedAt: string; result: RunResult; error: string | null };
@@ -61,8 +61,8 @@ export type HomeSnapshot = {
 
 const FLOW_KINDS: readonly FlowKind[] = [FLOW_KIND.automation, FLOW_KIND.script];
 
-/** A read in progress, with the generation of the data it started on. */
-type RunningRead = { generation: number; snapshot: Promise<HomeSnapshot> };
+/** A read in progress: when it began, and the generation of the data it started on. */
+type RunningRead = { at: number; generation: number; snapshot: Promise<HomeSnapshot> };
 
 const ignore = (): undefined => undefined;
 
@@ -113,6 +113,12 @@ export class HomeSnapshotService implements OnModuleInit {
     this.generation++;
   }
 
+  /** A page's minute has struck: what it reads next is at most {@link MINUTE_READING_MAX_AGE_MS} old. */
+  renew(): void {
+    const newest = this.running ?? this.cached;
+    if (newest && this.clock() - newest.at > MINUTE_READING_MAX_AGE_MS) this.invalidate();
+  }
+
   /**
    * The current snapshot. Requests during a read share it, unless something changed meanwhile; then
    * they share one read that starts when the running one is done, with the data as it is then.
@@ -136,9 +142,11 @@ export class HomeSnapshotService implements OnModuleInit {
   /** Starts a read on the data as it is now. */
   private start(): RunningRead {
     const generation = this.generation;
+    const at = this.clock();
     const read: RunningRead = {
+      at,
       generation,
-      snapshot: this.readAndKeep({ now: this.clock(), generation }).finally(() => {
+      snapshot: this.readAndKeep({ now: at, generation }).finally(() => {
         if (this.running === read) this.running = null;
       }),
     };

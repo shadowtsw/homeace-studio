@@ -57,7 +57,7 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 | The requests for the entries: `load`, `refresh`, whether one is on its way, "Keine Verbindung" | `frontend/src/stores/entryList.ts` (used by `entriesStore`) |
 | What loads after which news | `frontend/src/composables/studio/useStudioLoading.ts` (its table as a test: `__tests__/reloading.spec.ts`) |
 | Skipped events: dropped, reported, shown | `ha-connection.service.ts` (`dropIfTooLarge`, `onEventDropped`), `live.service.ts` (`skipped$`), `AppTopBar.vue` |
-| Snapshot cache cleared by live changes | `backend/src/snapshot/home-snapshot.service.ts` |
+| Snapshot cache cleared by live changes, and by the minute of a page (`renew`) | `backend/src/snapshot/home-snapshot.service.ts` |
 
 ## Rules
 
@@ -93,9 +93,12 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 - **What HA does not tell comes once a minute (0.18):** a lamp out of reach, an automation whose run failed, a device
   renamed or moved, new members of a group: no relevant change says so. Until 0.17 all of it came along with the next
   switch of whatever helper; since a switch loads less, `useStudioLoading` (`loadUnheard`) reads it every minute, only
-  while the page is visible. The backend shares one reading of the home for 20 s (`SNAPSHOT_CACHE_MS`), so in the worst
-  case it takes 80 s. Blueprint files put into HA's folder by hand come with the next real change or when the
-  page is visible again: reading them costs HA one question per file.
+  while the page is visible. The backend shares one reading of the home for 20 s (`SNAPSHOT_CACHE_MS`); the minute first
+  tells it to read again when that one is older than 5 s (`POST /api/snapshot/renew`, `MINUTE_READING_MAX_AGE_MS`), so
+  it takes 65 s at most, and pages whose minutes strike close together still share one. Only the first look after opening
+  the page or coming back to it may be up to 20 s old; the next one is a minute later. Blueprint files put into HA's
+  folder by hand come with the next real change or when the page is visible again: reading them costs HA one question
+  per file.
 - **Runs (0.17.0):** a run's start and end change only the attributes `current` (running runs) and
   `last_triggered` of the automation or script, its state stays `on` (lab HA 2025.8.0 and 2026.12.2).
   That is its own narrow message `run` with the entity id, debounced per entity, and it reloads only

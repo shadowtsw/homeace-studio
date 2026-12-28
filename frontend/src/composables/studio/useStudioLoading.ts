@@ -2,6 +2,7 @@ import { useDocumentVisibility, useIntervalFn } from "@vueuse/core";
 import { onMounted, watch } from "vue";
 
 import { DELETABLE_FLOW_DOMAINS } from "@/constants/entries";
+import { renewReading } from "@/services/snapshotService";
 import { useAiStore } from "@/stores/aiStore";
 import { useBatteryStore } from "@/stores/batteryStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
@@ -89,8 +90,10 @@ export function useStudioLoading(): void {
   // or moved, the members of a group, or an automation whose run failed: once a minute is enough.
   // Not while the page is hidden (each load reads the whole home in the backend, also on a wall
   // tablet nobody looks at); back on screen everything is read again (`useLiveUpdates`).
-  function loadUnheard(): void {
+  async function loadUnheard(): Promise<void> {
     entriesStore.refreshIfOwed();
+    // First, or what follows is made from a reading of up to 20 s ago; without an answer it still is
+    await renewReading().catch((error) => console.error("Renewing the reading failed", error));
     loadMade();
     void editor.refreshFlow();
     ai.loadPlansIfOwed();

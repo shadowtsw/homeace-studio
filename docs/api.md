@@ -1244,6 +1244,12 @@ tell whether they use it, with one sentence per reason:
   files (`snapshot.disabledConfigs`). Before, a real HA showed "Wird benutzt von 0" for a helper only a
   disabled automation uses, and the disable and delete dialogs did not name it.
 
+## Shared reading of the home: POST /api/snapshot/renew
+
+Check-up, batteries, areas and dependencies are made from one reading of the home, shared for 20 s. An open page calls
+this once a minute before it asks for them (0.18): a reading older than 5 s is dropped, the next request reads HA
+anew. No body, `data` is `null`. It asks HA nothing itself, and calling it often reads HA at most every 5 s.
+
 ## Area view: GET /api/entry-areas
 
 The areas of every entry, own or derived, for the area view:

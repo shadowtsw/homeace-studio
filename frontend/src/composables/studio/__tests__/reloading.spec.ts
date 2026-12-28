@@ -383,6 +383,7 @@ describe("what the page loads again", () => {
 
   describe("what HA does not tell (a lamp out of reach, a device renamed or moved)", () => {
     const UNHEARD = [
+      "POST snapshot/renew",
       "battery",
       "categories/cleanup",
       "checkup",
@@ -395,6 +396,14 @@ describe("what the page loads again", () => {
 
     it("comes once a minute, blueprint files not", async () => {
       expect(await pass(MINUTE_MS)).toEqual(UNHEARD);
+      expect(await pass(MINUTE_MS)).toEqual(UNHEARD);
+    });
+
+    it("made from a reading of now: HomeAce is told first, and without its answer it goes on", async () => {
+      await pass(MINUTE_MS);
+      expect(asked[0]).toBe("POST snapshot/renew");
+
+      home.failing = /^snapshot/;
       expect(await pass(MINUTE_MS)).toEqual(UNHEARD);
     });
 

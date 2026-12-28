@@ -161,6 +161,8 @@ const WRITE_ROUTES: Record<string, "save" | "retry"> = {
   "POST scenes/:entityId/preview": "retry",
   "DELETE scenes/:entityId": "retry",
   "POST scenes/:entityId/restore": "retry",
+  // The minute tick of an open page: throws away the shared reading, writes nothing into HA
+  "POST snapshot/renew": "retry",
   "POST templates/render": "retry",
   // Own themes
   "POST themes": "save",
