@@ -1,5 +1,4 @@
 import type { MessageId } from "src/messages/message-ids";
-import type { EntityRename } from "../../ha/recent-renames";
 
 /** Envelope of every response (see docs/api.md). */
 export interface ApiResponse<T = unknown> {
@@ -8,8 +7,6 @@ export interface ApiResponse<T = unknown> {
   data: T | null;
   /** Only while HA starts: something may still be missing from the list in `data` (`HaList`). */
   isHaStarting?: true;
-  /** Lists of HA only: entities with a new ID; left out when there is none (`RecentRenames`). */
-  renamed?: EntityRename[];
 }
 
 /**

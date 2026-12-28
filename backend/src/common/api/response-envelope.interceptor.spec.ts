@@ -58,18 +58,6 @@ describe("ResponseEnvelopeInterceptor", () => {
     });
   });
 
-  it("sends the new entity IDs beside a list of HA, also after `with`", async () => {
-    const renamed = [{ from: "light.a", to: "light.b" }];
-    const list = new HaList({ items: ["light.b"], isHaStarting: false, renamed }).with(["b"]);
-
-    await expect(envelope("read", list)).resolves.toEqual({
-      message: "OK",
-      error: false,
-      data: ["b"],
-      renamed,
-    });
-  });
-
   it("uses CREATED for POST endpoints answering 201", async () => {
     await expect(envelope("create", {})).resolves.toMatchObject({
       message: "CREATED",

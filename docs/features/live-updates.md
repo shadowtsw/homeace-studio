@@ -38,7 +38,6 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 | --- | --- |
 | Which events count | `backend/src/live/live-events.ts` (`LIVE_EVENT_TYPES`, `isRelevantChange`, `runEntityOf` for runs, `changesGroupClasses` for what a group counts as in a blueprint) |
 | Which entities a change touched (`ids` of the message `changed`, 0.18) | `backend/src/live/live-changes.ts` (`changedIdsOf`, `mergeIds`, at most 50) |
-| New entity IDs since the server started, for the lists (`renamed`, 0.18) | `backend/src/ha/recent-renames.ts` |
 | Subscribing, debounce, `notify()` for own changes, `runs$`, `groups$` | `backend/src/live/live.service.ts` |
 | SSE endpoint | `backend/src/live/live.controller.ts` |
 | HA subscriptions and reconnect | `backend/src/ha/ha-connection.service.ts` (`subscribe`) |

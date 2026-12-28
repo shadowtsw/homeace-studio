@@ -1,11 +1,11 @@
 import { HELPER_DOMAINS, KIND_BY_DOMAIN } from "../entries/entries.constants";
 import { isRecord } from "../common/utils/record";
 import type { HaEvent } from "../ha/ha.types";
-import { ENTITY_REGISTRY_EVENT } from "../ha/recent-renames";
 import { FLOW_KIND } from "../editor/editor.model";
 import { EVENT_PREFIX, eventTypeIn, eventValuesOf } from "../lookups/event-values";
 
 export const STATE_CHANGED_EVENT = "state_changed";
+export const ENTITY_REGISTRY_EVENT = "entity_registry_updated";
 
 /** Registry changes always matter: names, icons, areas, labels and categories come from there. */
 export const REGISTRY_EVENTS: readonly string[] = [

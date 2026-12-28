@@ -1,7 +1,6 @@
 import { isPossibleEntityId } from "../core/entityId";
 import type { HaEvent } from "../ha/ha.types";
-import { ENTITY_REGISTRY_EVENT } from "../ha/recent-renames";
-import { STATE_CHANGED_EVENT } from "./live-events";
+import { ENTITY_REGISTRY_EVENT, STATE_CHANGED_EVENT } from "./live-events";
 
 /** The entity IDs a change touched, each once; null: anything may have changed. */
 export type ChangedIds = readonly string[] | null;
