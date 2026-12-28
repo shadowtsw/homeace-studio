@@ -49,7 +49,8 @@ export const isSameData = (first: unknown, second: unknown): boolean =>
 export const isSameConfig = (first: unknown, second: unknown): boolean =>
   isSameData(withSortedKeys(first), withSortedKeys(second));
 
-function withSortedKeys(value: unknown): unknown {
+/** The value with the keys of every object in order; one set to `undefined` is left out. */
+export function withSortedKeys(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(withSortedKeys);
   if (value === null || typeof value !== "object") return value;
 
