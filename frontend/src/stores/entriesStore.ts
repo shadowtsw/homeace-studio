@@ -24,7 +24,7 @@ import { deleteScene as deleteSceneRequest } from "@/services/scenesService";
 import type { HaList } from "@/services/api";
 import { provideEntries } from "@/services/registryIds";
 import type { Entry, EntryChanges, FlowSetUp } from "@/types/entry";
-import { withNewId, type NewId } from "@/utils/entries/listChanges";
+import { isSameThing, withFresh, withNewId, type NewId } from "@/utils/entries/listChanges";
 
 import { createHaListHead } from "./haListHead";
 import { createOwnRemovals } from "./ownRemovals";
@@ -201,9 +201,7 @@ export const useEntriesStore = defineStore("entries", () => {
 
   /** Replaces one entry in the list with a fresh copy, without reloading all of them. */
   function replaceEntry(updated: Entry): void {
-    entries.value = entries.value.map((entry) =>
-      entry.entityId === updated.entityId ? updated : entry,
-    );
+    entries.value = withFresh(entries.value, updated);
   }
 
   /** HA gave an entry a new ID, and the list read after it did not come: the entry stands under it. */
@@ -253,7 +251,7 @@ export const useEntriesStore = defineStore("entries", () => {
     try {
       await runEntryAction({ entityId, action });
     } catch (error) {
-      const now = entries.value.find((entry) => entry.entityId === entityId);
+      const now = entries.value.find((entry) => before && isSameThing(entry, before));
       if (before && shownState && now) replaceEntry({ ...now, state: before.state });
       throw error;
     } finally {

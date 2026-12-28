@@ -87,3 +87,10 @@ export function withNewId<T extends Listed>(
     ? list.map((item) => (isIt(item) ? { ...item, entityId: to } : item))
     : list;
 }
+
+/**
+ * The list with a fresh copy of one thing, e.g. HA's answer to a save. The list says which entity ID
+ * it has: the answer may be older than a rename, and its entity ID another one's by now.
+ */
+export const withFresh = <T extends Listed>(list: readonly T[], fresh: T): T[] =>
+  list.map((item) => (isSameThing(item, fresh) ? { ...fresh, entityId: item.entityId } : item));
