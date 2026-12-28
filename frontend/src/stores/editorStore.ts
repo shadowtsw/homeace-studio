@@ -21,6 +21,8 @@ const FLOW_IDENTITY = ["id", "alias"];
  */
 export const useEditorStore = defineStore("editor", () => {
   const catalogs = ref<Record<string, EditorCatalog>>({});
+  /** Catalogs on their way, per language: every fresh list asks for the one it does not see yet. */
+  const catalogLoads = new Map<string, Promise<void>>();
   const { deviceWords, loadDeviceWords } = useDeviceWords();
   const flow = ref<Flow | null>(null);
   const isFlowLoading = ref(false);
@@ -46,10 +48,19 @@ export const useEditorStore = defineStore("editor", () => {
   async function loadCatalog(language: string): Promise<void> {
     if (catalogs.value[language]) return;
 
+    const running = catalogLoads.get(language) ?? readCatalog(language);
+    catalogLoads.set(language, running);
+    await running;
+  }
+
+  async function readCatalog(language: string): Promise<void> {
     try {
-      catalogs.value = { ...catalogs.value, [language]: await fetchCatalog(language) };
+      const catalog = await fetchCatalog(language);
+      catalogs.value = { ...catalogs.value, [language]: catalog };
     } catch (error) {
       console.error("Loading the editor catalog failed", error);
+    } finally {
+      catalogLoads.delete(language);
     }
   }
 
