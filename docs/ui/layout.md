@@ -61,9 +61,10 @@ Choosing a tree node always sets `isNavOpen = false`, and opening an entry alway
 
 1. `onMounted`: `entriesStore.load()`, `foldersStore.load()`, `lookups.load()` (areas, labels),
    `ai.loadPlans()`.
-2. Every new `entriesStore.entries` (after moves, renames or live updates) triggers a quiet reload of the
-   cleanup proposals, check-up, dependencies, run history and entry areas (the `watch` in
-   `useStudioLoading`, called at the end of StudioView).
+2. Whenever more than a state may have changed (`entriesStore.changeCount`: moves, renames, live updates), the
+   cleanup proposals, check-up, dependencies, run history, entry areas, batteries and blueprints reload quietly (the
+   `watch` in `useStudioLoading`, called at the end of StudioView). After a mere switch far less does, see
+   [../features/live-updates.md](../features/live-updates.md#rules).
 3. Opening an automation or script loads its flow (`editorStore.loadFlow`). Other kinds clear it. The
    block catalog is loaded per UI language.
 4. Live updates: see [../features/live-updates.md](../features/live-updates.md).

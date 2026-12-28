@@ -1,12 +1,14 @@
 import { useDocumentVisibility, useIntervalFn } from "@vueuse/core";
 import { onMounted, watch } from "vue";
 
+import { DELETABLE_FLOW_DOMAINS } from "@/constants/entries";
 import { useAiStore } from "@/stores/aiStore";
 import { useBatteryStore } from "@/stores/batteryStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useCleanupStore } from "@/stores/cleanupStore";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
+import { useEditorStore } from "@/stores/editorStore";
 import { useEntityExtrasStore } from "@/stores/entityExtrasStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useEntryAreasStore } from "@/stores/entryAreasStore";
@@ -21,13 +23,14 @@ const BATTERY_REFRESH_MS = 60_000;
 const VISIBLE = "visible";
 
 /**
- * Loads what the studio page shows once it is mounted, and reloads what is derived from the
- * entries (proposals, check-up, dependencies, runs, areas) whenever the entries change.
+ * Loads what the studio page shows once it is mounted, and reloads what is made from the entries
+ * (proposals, check-up, dependencies, runs, areas, …) whenever more than a state may have changed.
  */
 export function useStudioLoading(): void {
   const entriesStore = useEntriesStore();
   const foldersStore = useFoldersStore();
   const lookups = useLookupsStore();
+  const editor = useEditorStore();
   const ai = useAiStore();
   const cleanup = useCleanupStore();
   const checkup = useCheckupStore();
@@ -39,19 +42,47 @@ export function useStudioLoading(): void {
   const blueprints = useBlueprintsStore();
   useListRetry();
 
-  // Proposals follow the categories: after moves, renames and live updates from HA.
+  /** All but the blueprints: they are made from files, too, which costs HA a question for each. */
+  function loadMade(): void {
+    // Proposals follow the categories: after moves, renames and live updates from HA
+    void cleanup.load();
+    void checkup.load();
+    void dependencies.refresh();
+    void traces.refresh();
+    void entryAreas.load();
+    void battery.load();
+  }
+
+  /** What an earlier change asked for and did not get. */
+  function loadOwed(): void {
+    for (const store of [cleanup, checkup, dependencies, traces, entryAreas, battery, blueprints])
+      store.loadIfOwed();
+    editor.refreshFlowIfOwed();
+    ai.loadPlansIfOwed();
+  }
+
   watch(
-    () => entriesStore.entries,
+    () => entriesStore.changeCount,
     () => {
-      void cleanup.load();
-      void checkup.load();
-      void dependencies.refresh();
-      void traces.refresh();
-      void entryAreas.load();
-      void battery.load();
+      loadMade();
       // Who uses a blueprint changes with the entries (a new automation made from one)
       void blueprints.load();
+      editor.refreshFlowIfOwed();
+      ai.loadPlansIfOwed();
     },
+  );
+
+  // Something was only switched: the check-up says which automations are off and which runs failed,
+  // and a script that ran says so only this way. Sync: two answers in a row are two lists of names
+  watch(
+    () => entriesStore.switched,
+    (ids) => {
+      const hasFlow = ids.some((id) => DELETABLE_FLOW_DOMAINS.includes(id.split(".")[0] ?? ""));
+      if (hasFlow) void checkup.load();
+      traces.refreshOf(ids);
+      loadOwed();
+    },
+    { flush: "sync" },
   );
 
   // Battery levels and silent devices change without entry changes (sensor values are no live

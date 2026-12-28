@@ -37,9 +37,10 @@ import {
 } from "@/utils/entries/listChanges";
 
 import { createHaListHead } from "./haListHead";
+import { createListNews } from "./listNews";
 import { createOwnRemovals } from "./ownRemovals";
+import { createPendingMoves, type FolderMove } from "./pendingMoves";
 
-type FolderMove = ThingRef & { categoryPath: string | null };
 /** The entries that could not be moved, with their errors. */
 type MovesDone = { failed: { entityId: string; error: unknown }[] };
 
@@ -51,33 +52,32 @@ export const useEntriesStore = defineStore("entries", () => {
   const { listState, isTooLarge, read, readFailed, noteSize } = createHaListHead();
   /** Actions waiting for HA, per entity ID: the run button spins, the switch is locked. */
   const pendingActions = ref<Record<string, EntryAction>>({});
-  /** Entries shown in their new folder while the move is on its way (blass, with a spinner). */
-  const pendingMoves = ref<string[]>([]);
 
-  /**
-   * Counts the list requests. Moving, switching and live changes reload side by side; an answer
-   * that arrives after a newer one would show the older list again (review B3-02).
-   */
-  let lastRequest = 0;
+  const news = createListNews();
+  const { pendingMoves, moveLocally, putBack, settleMoves } = createPendingMoves({
+    entries,
+    onPutBack: news.tell,
+  });
   const { removing, isRemoving, takeOwnRemoval } = createOwnRemovals((entityId) =>
     entries.value.some((entry) => entry.entityId === entityId),
   );
 
   function show(list: HaList<Entry>): void {
     entries.value = read({ list, known: entries.value });
+    news.arrived();
   }
 
   async function load(): Promise<void> {
-    const request = ++lastRequest;
+    const isLatest = news.ask();
     isLoading.value = true;
     hasLoadError.value = false;
 
     try {
       const answer = await fetchEntries();
-      if (request === lastRequest) show(answer);
+      if (isLatest()) show(answer);
     } catch (error) {
       console.error("Loading entries failed", error);
-      if (request !== lastRequest) return;
+      if (!isLatest()) return;
       hasLoadError.value = true;
       noteSize(error);
     } finally {
@@ -85,19 +85,25 @@ export const useEntriesStore = defineStore("entries", () => {
     }
   }
 
-  /** Reloads quietly, e.g. after a live change in HA. On an error the list keeps what it had. */
-  async function refresh(): Promise<void> {
-    const request = ++lastRequest;
+  /**
+   * Reloads quietly, e.g. after a live change in HA. On an error the list keeps what it had.
+   * `switched`: these entries were only switched, set or ran, nothing else changed.
+   */
+  async function refresh({ switched }: { switched?: readonly string[] } = {}): Promise<void> {
+    const isLatest = news.ask(switched);
     try {
       const answer = await fetchEntries();
-      if (request !== lastRequest) return;
+      if (!isLatest()) return;
       show(answer);
       hasLoadError.value = false;
     } catch (error) {
       console.error("Refreshing entries failed", error);
-      if (request === lastRequest) readFailed(error);
+      if (isLatest()) readFailed(error);
     }
   }
+
+  /** What was asked for failed (or is still on its way): asks again. */
+  const refreshIfOwed = (): void => void (news.isOwed() && refresh({ switched: [] }));
 
   /**
    * Moves an entry, then reloads quietly: the backend may have created or deleted categories on the
@@ -117,39 +123,6 @@ export const useEntriesStore = defineStore("entries", () => {
     } finally {
       settleMoves([entityId]);
     }
-  }
-
-  /** Shows the moves at once and marks the entries as moving. @returns Where they were. */
-  function moveLocally(moves: readonly FolderMove[]): Map<string, string | null> {
-    const before = new Map<string, string | null>();
-    const targets = new Map(moves.map((move) => [move.entityId, move.categoryPath]));
-
-    entries.value = entries.value.map((entry) => {
-      if (!targets.has(entry.entityId)) return entry;
-      before.set(entry.entityId, entry.categoryPath);
-      return { ...entry, categoryPath: targets.get(entry.entityId) ?? null };
-    });
-    pendingMoves.value = [...pendingMoves.value, ...targets.keys()];
-
-    return before;
-  }
-
-  function putBack({
-    entityIds,
-    before,
-  }: {
-    entityIds: readonly string[];
-    before: Map<string, string | null>;
-  }): void {
-    entries.value = entries.value.map((entry) =>
-      entityIds.includes(entry.entityId) && before.has(entry.entityId)
-        ? { ...entry, categoryPath: before.get(entry.entityId) ?? null }
-        : entry,
-    );
-  }
-
-  function settleMoves(entityIds: readonly string[]): void {
-    pendingMoves.value = pendingMoves.value.filter((id) => !entityIds.includes(id));
   }
 
   /**
@@ -220,6 +193,7 @@ export const useEntriesStore = defineStore("entries", () => {
   /** HA gave an entry a new ID, and the list read after it did not come: the entry stands under it. */
   function showNewId(move: Omit<NewId, "name">): void {
     entries.value = withNewId(entries.value, move);
+    news.tell();
   }
 
   /**
@@ -230,6 +204,7 @@ export const useEntriesStore = defineStore("entries", () => {
   async function updateEntry(update: UpdateEntryOptions): Promise<FlowSetUp | null> {
     const { flowSetUp = null, ...entry } = await updateEntryRequest(update);
     replaceEntry(entry);
+    news.tell();
     return flowSetUp;
   }
 
@@ -263,7 +238,7 @@ export const useEntriesStore = defineStore("entries", () => {
       );
     }
 
-    await refresh();
+    await refresh({ switched: [entityId] });
     return true;
   }
 
@@ -322,8 +297,11 @@ export const useEntriesStore = defineStore("entries", () => {
     hasLoadError,
     listState,
     isTooLarge,
+    changeCount: news.changeCount,
+    switched: news.switched,
     load,
     refresh,
+    refreshIfOwed,
     moveEntry,
     moveEntries,
     moveEach,

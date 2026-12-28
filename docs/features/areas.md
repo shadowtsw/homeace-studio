@@ -61,7 +61,7 @@ serves it to the filter (`areaIdsOf`), the area nav counts and the row notes (`u
 - **Tidy-up:** entries without a folder that have an area (`tidyCandidates`) can be moved into folders
   named after their areas (`folderForArea` reuses an existing folder with that name). After applying, the
   nav switches to folders and selects the new folder (`onTidied` in StudioView).
-- `entryAreasStore` reloads after every entries change and after area actions.
+- `entryAreasStore` reloads after every real change of the entries and after area actions.
 
 ## Rules
 

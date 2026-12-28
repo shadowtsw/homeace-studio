@@ -10,11 +10,16 @@ HA WebSocket ──state_changed, *_registry_updated──► LiveService (isRel
    ──debounce 500 ms, shared──► GET /api/events (SSE, LiveController, heartbeat as own event type)
    ──► useLiveUpdates (VueUse useEventSource, autoReconnect; in HomeAce's own container useLiveStream:
         fetch with the session header, see docker-login.md)
-        → entriesStore.refresh()   → useStudioLoading watch → cleanup, check-up, dependencies, traces, entry areas
+        → entriesStore.refresh()   → changeCount goes up → useStudioLoading → cleanup, check-up, dependencies, traces,
+                                      entry areas, batteries, blueprints
         → editorStore.refreshFlow() → hasRemoteChange if a draft's base differs
                                       (saving checks base in the backend: 409 FLOW_CHANGED_IN_HA)
         → lookups.loadEntities(true) → only while plain entities are shown (filter "Entitäten")
         → ai.loadPlans()
+   ──the same with isSwitchOnly: true──► entriesStore.refresh({ switched: ids })
+        → entriesStore.switched → useStudioLoading → check-up (an automation or script among them),
+                                  runs (the open entry among them), nothing else
+        → open entity details and shown plain entities as above; not the flow, not the plans
 tab visible again → entries, folders and AI plans reload once (events may have been missed)
 stream open again after it was cut off → the same as "changed": what HA sent meanwhile was never heard
 a list that fails after "changed" (no answer, 502 to 504) → LIST_STATE.outdated, useListRetry asks again
@@ -45,6 +50,8 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 | SSE endpoint | `backend/src/live/live.controller.ts` |
 | HA subscriptions and reconnect | `backend/src/ha/ha-connection.service.ts` (`subscribe`) |
 | Browser side | `frontend/src/composables/useLiveUpdates.ts` (returns `isLive` and `hasSkippedMessage` for the top bar) |
+| Whether a fresh list is news of a real change or only of a switch, and what is still owed | `frontend/src/stores/listNews.ts` (`changeCount`, `switched` of `entriesStore`) |
+| What loads after which news | `frontend/src/composables/studio/useStudioLoading.ts` (its table as a test: `__tests__/reloading.spec.ts`) |
 | Skipped events: dropped, reported, shown | `ha-connection.service.ts` (`dropIfTooLarge`, `onEventDropped`), `live.service.ts` (`skipped$`), `AppTopBar.vue` |
 | Snapshot cache cleared by live changes | `backend/src/snapshot/home-snapshot.service.ts` |
 
@@ -61,6 +68,17 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   every helper that is saved changes one of its other attributes or its registry entry. **Schedules never count as only
   switched:** saved with other times they turn on or off and change only `next_event`, just as when their time comes.
   One other event in the burst, more than 50 entities, an AI plan or a reconnect to HA makes it a real change.
+- **What a switch loads (0.18):** the entries alone; for an automation or script also the check-up (it says which
+  automations are off and which runs failed, and a script that ran says so only this way), and its runs when it is the
+  open entry. A message without `isSwitchOnly: true` or without readable `ids` is a real change and loads everything.
+  Before, every lamp switch in HA (as a helper or a scene) cost 10 requests and some 260 questions to HA per open page.
+- **Never watch `entriesStore.entries` to load something (0.18):** the array is a new one with every answer, a star or
+  a click on a switch. Watch `entriesStore.changeCount`: it goes up when more than a state may have changed.
+  Whoever changes entries in the list without reading it calls `news.tell()` (new name, new entity ID, a refused move).
+- **A real change stays owed until it is shown (0.18):** the news belong to the list, not to one request. A switch
+  that overtakes a change, an answer that never came or a page that was cut off lose nothing: the next answer counts
+  for all that was asked before it, and a load that failed is asked for again with the next message or minute
+  (`loadIfOwed`, `refreshFlowIfOwed`).
 - **Runs (0.17.0):** a run's start and end change only the attributes `current` (running runs) and
   `last_triggered` of the automation or script, its state stays `on` (lab HA 2025.8.0 and 2026.12.2).
   That is its own narrow message `run` with the entity id, debounced per entity, and it reloads only

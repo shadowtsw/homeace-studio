@@ -1,0 +1,306 @@
+// @vitest-environment jsdom
+import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, ref } from "vue";
+
+import { useLiveUpdates } from "@/composables/useLiveUpdates";
+import { ENTRY_ACTION } from "@/constants/entries";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
+import { useCheckupStore } from "@/stores/checkupStore";
+import { useDependenciesStore } from "@/stores/dependenciesStore";
+import { useEditorStore } from "@/stores/editorStore";
+import { useEntriesStore } from "@/stores/entriesStore";
+import { useTracesStore } from "@/stores/tracesStore";
+
+import { useStudioLoading } from "../useStudioLoading";
+
+// What the page asks HomeAce for, message by message: the whole way from the stream to the requests
+const stream = ref<string | null>(null);
+const status = ref("OPEN");
+const visibility = ref("visible");
+vi.mock("@vueuse/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@vueuse/core")>()),
+  useEventSource: () => ({ data: stream, status }),
+  useDocumentVisibility: () => visibility,
+}));
+
+const OPEN = "script.open";
+const HELPER = "input_boolean.guest";
+
+/** HomeAce's answers; `word` stands in everything that comes from HA. */
+const home = { word: "first", failing: null as RegExp | null, held: null as RegExp | null };
+let asked: string[] = [];
+let held: (() => void)[] = [];
+
+function answerFor(path: string): unknown {
+  const { word } = home;
+  if (path === "entries") return [entry(OPEN), entry(HELPER), entry("automation.other")];
+  if (path.startsWith("editor/flows/"))
+    return { entityId: OPEN, kind: "script", isEditable: true, config: { alias: word } };
+  if (path === "categories/cleanup") return { proposals: [], ignoredCount: 0 };
+  if (path === "checkup") return { findings: [{ key: word, entityId: OPEN }], ignoredCount: 0 };
+  if (path.startsWith("dependencies/")) return { entityId: OPEN, unread: [], word };
+  if (path === "battery") return { devices: [], counts: { needsCare: 0 } };
+  if (path === "blueprints") return [{ domain: "script", path: word, users: [] }];
+  if (path.startsWith("traces/"))
+    return { entityId: OPEN, runs: [], todaysConfig: { alias: word } };
+  if (path === "folders") return { saved: [], colors: {} };
+  if (path.startsWith("entities/extras")) return { favorites: [], notes: {} };
+  return [];
+}
+const entry = (entityId: string) => ({
+  entityId,
+  name: entityId,
+  kind: entityId.startsWith("input_") ? "helper" : entityId.split(".")[0],
+  domain: entityId.split(".")[0],
+  state: "off",
+});
+
+const answerNow = (path: string): Response =>
+  home.failing?.test(path)
+    ? new Response(JSON.stringify({ message: "HA_UNREACHABLE", error: true, data: null }), {
+        status: 502,
+      })
+    : new Response(JSON.stringify({ message: "OK", error: false, data: answerFor(path) }));
+
+function fakeFetch(url: string, init?: RequestInit): Promise<Response> {
+  const path = decodeURIComponent(url.replace(/^.*?api\//, ""));
+  const method = init?.method ?? "GET";
+  asked.push(method === "GET" ? path : `${method} ${path}`);
+  // An answer is what HA has when it is asked, whenever it arrives
+  const answer = answerNow(path);
+  if (!home.held?.test(path)) return Promise.resolve(answer);
+  return new Promise((resolve) => held.push(() => resolve(answer)));
+}
+
+const ALL_DERIVED = [
+  "battery",
+  "blueprints",
+  "categories/cleanup",
+  "checkup",
+  `dependencies/${OPEN}`,
+  "entry-areas",
+  `traces/${OPEN}`,
+  "versions/trash",
+];
+const EVERYTHING = ["ai-plans", ...ALL_DERIVED, `editor/flows/${OPEN}`, "entries"].sort();
+
+describe("what the page loads again", () => {
+  let page: VueWrapper;
+  let seq = 0;
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    vi.stubGlobal("fetch", vi.fn<typeof fakeFetch>(fakeFetch));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    Object.assign(home, { word: "first", failing: null, held: null });
+    held = [];
+    stream.value = null;
+    status.value = "OPEN";
+    visibility.value = "visible";
+    setActivePinia(createPinia());
+    page = mount(
+      defineComponent({
+        setup() {
+          useLiveUpdates();
+          useStudioLoading();
+          return () => null;
+        },
+      }),
+    );
+    await flushPromises();
+    await Promise.all([
+      useEditorStore().loadFlow(OPEN),
+      useDependenciesStore().load(OPEN),
+      useTracesStore().load(OPEN),
+    ]);
+    await flushPromises();
+    asked = [];
+  });
+
+  afterEach(() => {
+    page.unmount();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  /** A live message, and everything it sets off; what was asked, sorted. */
+  async function say(message: object): Promise<string[]> {
+    asked = [];
+    stream.value = JSON.stringify({ type: "changed", seq: ++seq, ...message });
+    await flushPromises();
+    return [...asked].sort();
+  }
+  const switched = (...ids: string[]) => say({ ids, isSwitchOnly: true });
+  async function letGo(): Promise<void> {
+    home.held = null;
+    for (const arrive of held.splice(0)) arrive();
+    await flushPromises();
+  }
+
+  describe("after something was only switched", () => {
+    it("a helper or a scene: only the entries", async () => {
+      expect(await switched(HELPER)).toEqual(["entries"]);
+      expect(await switched("scene.evening")).toEqual(["entries"]);
+    });
+
+    it("an automation or script: also the check-up, a failed run shows at once", async () => {
+      expect(await switched(HELPER, "automation.other")).toEqual([
+        "checkup",
+        "entries",
+        "versions/trash",
+      ]);
+    });
+
+    it("the open script itself: also its runs, they send no message of their own", async () => {
+      expect(await switched(OPEN)).toEqual([
+        "checkup",
+        "entries",
+        `traces/${OPEN}`,
+        "versions/trash",
+      ]);
+    });
+
+    it("the open script while its runs are loading for the first time: reads them again", async () => {
+      home.held = /^traces/;
+      void useTracesStore().load(null);
+      void useTracesStore().load(OPEN);
+      await switched(OPEN);
+      expect(asked).toContain(`traces/${OPEN}`);
+    });
+
+    it("switches that come faster than the answers are all counted", async () => {
+      home.held = /^entries$/;
+      await switched("automation.other");
+      await switched(HELPER);
+      asked = [];
+      await letGo();
+      expect(asked.sort()).toEqual(["checkup", "versions/trash"]);
+    });
+  });
+
+  it.each([
+    ["the field is missing (an older HomeAce)", { ids: [HELPER] }],
+    ["it is no plain true", { ids: [HELPER], isSwitchOnly: "true" }],
+    ["a real change", { ids: [HELPER], isSwitchOnly: false }],
+    ["nobody says what was switched", { ids: null, isSwitchOnly: true }],
+    ["what was switched cannot be read", { ids: ["<b>"], isSwitchOnly: true }],
+    ["nothing was switched", { ids: [], isSwitchOnly: true }],
+  ])("everything when %s", async (_name, message) => {
+    expect(await say(message)).toEqual(EVERYTHING);
+  });
+
+  describe("a real change is never lost", () => {
+    it("when a switch overtakes it", async () => {
+      home.held = /^entries$/;
+      await say({ ids: [HELPER], isSwitchOnly: false });
+      home.word = "second";
+      await switched(HELPER);
+      asked = [];
+      await letGo();
+
+      expect(asked.sort()).toEqual(ALL_DERIVED);
+      expect(useBlueprintsStore().allRows[0]?.path).toBe("second");
+    });
+
+    it("when it fails: the next message brings it, also one about a switch", async () => {
+      home.failing = /./;
+      await say({ ids: [HELPER], isSwitchOnly: false });
+      Object.assign(home, { failing: null, word: "second" });
+
+      expect(await switched(HELPER)).toEqual([...EVERYTHING].sort());
+      // Made up for: from now on a switch is a switch again
+      expect(await switched(HELPER)).toEqual(["entries"]);
+    });
+
+    it("when only what is made from the entries fails", async () => {
+      home.failing = /^(?!entries$)/;
+      await say({ ids: [HELPER], isSwitchOnly: false });
+      home.failing = null;
+
+      expect(await switched(HELPER)).toEqual([...EVERYTHING].sort());
+    });
+
+    it("when the connection was cut off meanwhile", async () => {
+      home.held = /^entries$/;
+      status.value = "CONNECTING";
+      await flushPromises();
+      status.value = "OPEN";
+      await flushPromises();
+      await switched(HELPER);
+      home.held = null;
+      asked = [];
+      await letGo();
+
+      expect(asked.sort()).toEqual(ALL_DERIVED);
+    });
+
+    it("when it comes while what the last one asked for is still loading", async () => {
+      home.held = /^checkup$/;
+      await say({ ids: [HELPER], isSwitchOnly: false });
+      home.word = "second";
+      await say({ ids: [HELPER], isSwitchOnly: false });
+      await letGo();
+
+      expect(useCheckupStore().findings[0]?.key).toBe("second");
+    });
+  });
+
+  describe("own clicks", () => {
+    it("a switch: the click and the entries", async () => {
+      asked = [];
+      await useEntriesStore().runAction({ entityId: HELPER, action: ENTRY_ACTION.turnOn });
+      await flushPromises();
+      expect(asked).toEqual([`POST entries/${HELPER}/turn-on`, "entries"]);
+    });
+
+    it("an automation, also without a live connection: the check-up follows", async () => {
+      asked = [];
+      await useEntriesStore().runAction({
+        entityId: "automation.other",
+        action: ENTRY_ACTION.turnOff,
+      });
+      await flushPromises();
+      expect(asked.sort()).toEqual([
+        "POST entries/automation.other/turn-off",
+        "checkup",
+        "entries",
+        "versions/trash",
+      ]);
+    });
+
+    it("the star or a note: nothing is loaded again", async () => {
+      asked = [];
+      await useEntriesStore().updateExtras({ entityId: HELPER, extras: { isFavorite: true } });
+      await flushPromises();
+      expect(asked).toEqual([`PATCH entries/${HELPER}/extras`]);
+    });
+
+    it("a new name or area: everything made from the entries, also without a live connection", async () => {
+      asked = [];
+      await useEntriesStore().updateEntry({ entityId: HELPER, changes: { name: "New" } });
+      await flushPromises();
+      expect(asked.sort()).toEqual([`PATCH entries/${HELPER}`, ...ALL_DERIVED].sort());
+    });
+  });
+
+  describe("what HomeAce changes in the list itself", () => {
+    it("a move HA refused: the entry goes back, and everything made from the entries is read", async () => {
+      home.failing = /\/move$/;
+      asked = [];
+      const move = useEntriesStore().moveEntry({ entityId: HELPER, categoryPath: "Bath" });
+      await expect(move).rejects.toThrow("HA_UNREACHABLE");
+      await flushPromises();
+      expect(asked.sort()).toEqual([`POST entries/${HELPER}/move`, ...ALL_DERIVED].sort());
+    });
+
+    it("a new entity ID, when the list read after it did not come", async () => {
+      asked = [];
+      useEntriesStore().showNewId({ from: HELPER, to: "input_boolean.new", registryId: undefined });
+      await flushPromises();
+      expect(asked.sort()).toEqual(ALL_DERIVED);
+    });
+  });
+});

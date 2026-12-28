@@ -14,7 +14,7 @@ import { useFoldersStore } from "@/stores/foldersStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useTracesStore } from "@/stores/tracesStore";
-import { readChangedIds } from "@/utils/live/changedIds";
+import { readChangedIds, readSwitchedIds } from "@/utils/live/changedIds";
 import { readLiveStates, type LiveStates } from "@/utils/live/liveStates";
 
 import { useLiveStream } from "./useLiveStream";
@@ -46,6 +46,8 @@ type LiveMessage = {
   values: LiveStates | null;
   /** What a change touched; null: anything may have changed. */
   ids: string[] | null;
+  /** The same when all of it was only switched, set or ran; null: a real change. */
+  switched: string[] | null;
 };
 
 /**
@@ -62,9 +64,10 @@ function readMessage(message: string | null): LiveMessage {
       entityId: typeof parsed?.entityId === "string" ? parsed.entityId : null,
       values: type === LIVE_MESSAGE.states && parsed ? readLiveStates(parsed) : null,
       ids: parsed ? readChangedIds(parsed) : null,
+      switched: parsed ? readSwitchedIds(parsed) : null,
     };
   } catch {
-    return { type: LIVE_MESSAGE.changed, entityId: null, values: null, ids: null };
+    return { type: LIVE_MESSAGE.changed, entityId: null, values: null, ids: null, switched: null };
   }
 }
 
@@ -135,7 +138,7 @@ export function useLiveUpdates(): {
   }
 
   function take(message: string | null): void {
-    const { type, entityId, values } = readMessage(message);
+    const { type, entityId, values, switched } = readMessage(message);
     if (type === LIVE_MESSAGE.states) {
       if (values) applyStates(values);
       return;
@@ -157,12 +160,15 @@ export function useLiveUpdates(): {
       else lookups.missGroups();
       return;
     }
-    void entriesStore.refresh();
-    void editorStore.refreshFlow();
+    // Only switched: what is made from settings and names stays; what follows from the switch comes
+    // with the entries (`useStudioLoading`)
+    void entriesStore.refresh(switched ? { switched } : {});
     // Plain entities only while they are shown; reading every state is not free in a big HA.
     if (studio.isShowingEntities) void lookups.loadEntities(true);
     // An open entity's details follow HA (its form keeps what the user is typing)
     if (entityDetail.current) void entityDetail.refresh();
+    if (switched) return;
+    void editorStore.refreshFlow();
     // New folder plans from an AI arrive the same way.
     void ai.loadPlans();
   }
