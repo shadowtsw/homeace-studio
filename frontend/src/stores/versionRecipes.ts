@@ -1,12 +1,11 @@
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { fetchOwnVersion, type BlueprintRef } from "@/services/blueprintsService";
-
-import { blueprintKey } from "./blueprintList";
+import { blueprintKey } from "@/utils/blueprints/blueprintList";
 
 /**
- * Recipes per version of own blueprints, read once. A failure is not kept (the next opening asks
- * again), and a changed version list drops them (`forget`): a blueprint made anew under the same
- * name starts at 1 again.
+ * Recipes per version of own blueprints, read once; part of `blueprintVersionsStore`. A failure is
+ * not kept (the next opening asks again), and a changed version list drops them (`forget`): a
+ * blueprint made anew under the same name starts at 1 again.
  */
 export function createVersionRecipes() {
   const recipes = new Map<string, Promise<Recipe | null>>();

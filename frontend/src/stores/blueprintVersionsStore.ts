@@ -16,7 +16,6 @@ import {
 } from "@/services/blueprintsService";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
 import type { FillingMove, MoveDialog, VersionsRead } from "@/types/blueprintVersions";
-import { createVersionRecipes } from "@/utils/blueprints/versionRecipes";
 import { changesSince, targetRows, valuesFor } from "@/utils/blueprints/versionTargets";
 import type { EntityIdMove } from "@/utils/drafts";
 
@@ -26,6 +25,7 @@ import { useEntriesStore } from "./entriesStore";
 import { useMessagesStore } from "./messagesStore";
 import { useSettingsStore } from "./settingsStore";
 import { useToastStore } from "./toastStore";
+import { createVersionRecipes } from "./versionRecipes";
 
 /** What a version list is made of; another one means other recipes behind the numbers. */
 const listOf = (view: OwnVersionsView): string =>
