@@ -22,7 +22,7 @@ import { renameEntity } from "../renameService";
 import { deleteScene, saveScene } from "../scenesService";
 import { saveTemplate } from "../templateHelpersService";
 import { keepRuns } from "../tracesService";
-import { nameVersion, restoreVersion } from "../versionsService";
+import { closeOpenVersion, nameVersion, restoreVersion } from "../versionsService";
 
 const HEADER = "x-homeace-registry-id";
 const entityId = "light.a";
@@ -94,6 +94,7 @@ describe("whose save it is", () => {
       ["run", (ref) => runEntryAction({ ...ref, action: "run" })],
       ["favorite and note", (ref) => updateEntryExtras({ ...ref, extras: { isFavorite: true } })],
       ["name a version", (ref) => nameVersion({ ...ref, versionId: "v", name: "A" })],
+      ["close the open version", (ref) => closeOpenVersion(ref)],
       ["restore a version", (ref) => restoreVersion({ ...ref, versionId: "v" })],
     ];
 

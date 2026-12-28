@@ -5,8 +5,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
-import { fetchVersions, type Version, type VersionsView } from "@/services/versionsService";
+import { ApiError } from "@/services/api";
+import { closeOpenVersion, fetchVersions, type Version, type VersionsView } from "@/services/versionsService";
 import { usePreferencesStore } from "@/stores/preferencesStore";
+import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
 
 import VersionsViewComponent from "../VersionsView.vue";
@@ -17,6 +19,7 @@ vi.mock("@/services/versionsService", async (original) => {
   return {
     ...actual,
     fetchVersions: vi.fn<() => Promise<VersionsView>>(),
+    closeOpenVersion: vi.fn<() => Promise<VersionsView>>(),
   };
 });
 
@@ -79,6 +82,25 @@ describe("VersionsView: the line below the list", () => {
     await named?.trigger("click");
 
     expect(wrapper.text()).toContain(EMPTY_NAMED);
+  });
+});
+
+describe("VersionsView: closing the open version", () => {
+  it("says so when it was refused, instead of standing there as if nothing was clicked", async () => {
+    const open = version("v1", { openUntil: Date.now() + 600_000, saves: 1 });
+    const wrapper = await setup({ ref, versions: [open], openVersionId: "v1" });
+    vi.mocked(closeOpenVersion).mockRejectedValue(new Error("refused"));
+
+    await wrapper
+      .findAll("button")
+      .find((button) => button.text() === de.versions.closeNow)
+      ?.trigger("click");
+    await flushPromises();
+
+    expect(useToastStore().toasts.at(-1)).toMatchObject({
+      text: de.errors.actionFailed,
+      tone: "error",
+    });
   });
 });
 

@@ -63,11 +63,15 @@ ends a run of another flow. Every way that enables goes through one of two route
   `409 ENTRY_HANDED_ON_…` when the entity ID is another entry's by now: "Diese Entity-ID gehört in Home Assistant
   inzwischen einem anderen Eintrag. Nichts gelöscht." The own ID is the one from when the dialog, name field, label
   picker or "Rückgängig" was made, never the list's at the click: the list may show the other entry by then. One entry:
-  the `Entry` the dialog holds (`refOf`); ticked rows: `composables/actions/useMeantIds.ts`. Of several rows only the
-  ones handed on are left out, and the summary toast names the reason. The page then reads both lists again
-  (`services/otherEntryWatch.ts`, heard in `useLiveUpdates`): it had missed the rename. A new action sends
+  the `Entry` the dialog holds (`refOf`); ticked rows: `composables/actions/useMeantIds.ts`. What only stands for a row
+  (a tick, a drag, the open context menu) needs no ID kept beside it: it follows its entry with every fresh list
+  (`composables/studio/useHeldRows.ts`, [list.md](../ui/list.md)), so there the list's ID at the click is the right one.
+  Of several rows only the ones handed on are left out, and the summary toast names the reason. The page had missed the
+  rename then, so after a refusal (409) it reads both lists again (`services/otherEntryWatch.ts`, heard in
+  `useLiveUpdates`); a request for several plain entities answers 200 and reads only the list of entities again. A new action sends
   `sameEntryHeader(ref)` (several plain entities: `idsOfMany`) and its route gets `@HandedOn` in the backend.
-  Not covered: YAML without `id` has no ID of HA's own, and trying out a scene sets devices, not the entry.
+  Not covered: YAML without `id` has no ID of HA's own, so there the list decides which entry it is; and trying out a
+  scene sets devices, not the entry.
 - **Labels for ticked rows (0.18):** one entry HA refuses never stops the rest; "Für 1 von 2 gespeichert." and why.
 - **Run (0.17.2):** "„…“ ausgeführt" comes as soon as HA has begun the run, also when it goes on for
   hours. Refused because it runs already and its mode takes no other one: "„…“ läuft schon und wurde
