@@ -404,3 +404,95 @@ describe("useGoneEntries: an entity ID handed on, seen in one go (Fund 132)", ()
     ]);
   });
 });
+
+// Counter-review 286, finding 4: only the open details are read again while "Entitäten" is not shown
+describe("useGoneEntries: the ID of an open plain entity is another one's by now", () => {
+  /** What HA answers for the lamp's old ID: the other lamp has it. */
+  const properties = (registryId: string) => ({ entityId: LAMP, registryId }) as EntityProperties;
+
+  beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => undefined));
+
+  /** The lamp is open; then HA hands its ID on, and only the details hear it. */
+  async function handOn(lists: Row[], { isListLoaded = true } = {}) {
+    if (!isListLoaded) vi.mocked(fetchEntities).mockRejectedValueOnce(new Error("away"));
+    const made = await setUp(B, LAMP);
+    vi.mocked(fetchEntityProperties).mockResolvedValue(properties("lamp"));
+    const detail = useEntityDetailStore();
+    await detail.load(LAMP);
+    vi.mocked(fetchEntityProperties).mockResolvedValue(properties("other"));
+    vi.mocked(fetchEntities).mockResolvedValue(
+      listed<EntityOption>(["one", A], ["two", B], ...lists),
+    );
+    await detail.refresh();
+    await flushPromises();
+    return { ...made, detail };
+  }
+
+  it.each([true, false])(
+    "the tab and what is typed go along (entity list known before: %s)",
+    async (isListLoaded) => {
+      const { ids, studio, detail } = await handOn([["lamp", NEW_LAMP], ["other", LAMP]], { isListLoaded }); // prettier-ignore
+
+      expect(ids()).toEqual([B, NEW_LAMP]);
+      expect(studio.selectedEntityId).toBe(NEW_LAMP);
+      // The forms ask by HA's own ID: with the lamp's they keep what is typed
+      expect(detail.current).toMatchObject({ entityId: NEW_LAMP, registryId: "lamp" });
+      expect(texts()).toEqual([
+        "„LAMP“ hat in Home Assistant eine neue Entity-ID: „light.new_lamp“.",
+      ]);
+    },
+  );
+
+  it("deleted, and the other one has its ID: the tab closes and it says so", async () => {
+    const { ids, detail } = await handOn([["other", LAMP]]);
+
+    expect(ids()).toEqual([B]);
+    expect(detail.current).toBeNull();
+    expect(texts()).toEqual(["„LAMP“ gibt es in Home Assistant nicht mehr."]);
+  });
+
+  it("deleted, and the neighbour in the next tab has its ID: that tab stays", async () => {
+    const OTHER = "light.other";
+    const { lookups, studio, ids } = await setUp();
+    vi.mocked(fetchEntities).mockResolvedValue(
+      listed<EntityOption>(["lamp", LAMP], ["other", OTHER]),
+    );
+    await lookups.loadEntities(true);
+    studio.selectEntry(OTHER);
+    useDetailTabsStore().openMany([LAMP]);
+    vi.mocked(fetchEntityProperties).mockResolvedValue(properties("lamp"));
+    const detail = useEntityDetailStore();
+    await detail.load(LAMP);
+    vi.mocked(fetchEntityProperties).mockResolvedValue(properties("other"));
+    vi.mocked(fetchEntities).mockResolvedValue(listed<EntityOption>(["other", LAMP]));
+    await detail.refresh();
+    await flushPromises();
+    await detail.load(studio.selectedEntityId);
+    await flushPromises();
+
+    expect(ids()).toEqual([LAMP]);
+    expect(studio.selectedEntityId).toBe(LAMP);
+    expect(detail.current?.registryId).toBe("other");
+  });
+
+  it("the entity list does not come: nothing closes and nothing typed goes, the next answer tells", async () => {
+    const { ids } = await setUp(B, LAMP);
+    vi.mocked(fetchEntityProperties).mockResolvedValue(properties("lamp"));
+    const detail = useEntityDetailStore();
+    await detail.load(LAMP);
+    vi.mocked(fetchEntityProperties).mockResolvedValue(properties("other"));
+    vi.mocked(fetchEntities).mockRejectedValue(new Error("away"));
+    await detail.refresh();
+    await flushPromises();
+    expect(ids()).toEqual([B, LAMP]);
+    expect(detail.current?.registryId).toBe("lamp");
+    expect(texts()).toEqual([]);
+
+    vi.mocked(fetchEntities).mockResolvedValue(
+      listed<EntityOption>(["one", A], ["two", B], ["lamp", NEW_LAMP], ["other", LAMP]),
+    );
+    await detail.refresh();
+    await flushPromises();
+    expect(ids()).toEqual([B, NEW_LAMP]);
+  });
+});

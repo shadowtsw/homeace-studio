@@ -189,7 +189,9 @@ who has a new entity ID and who is gone (`utils/entries/listChanges.ts`), whethe
 also when the page was asleep, the connection was lost or HomeAce started after it. Before, the tab closed and the
 unsaved edits were dropped. References are not touched: HA leaves them on the old ID, and so do the unsaved edits of
 other entries. A plain entity whose details hear `ENTITY_NOT_FOUND` waits for the entity list to say which of the two
-it is.
+it is. So do details that hear of another entity under the open ID (`entityDetailStore.isTaken`, another
+`registryId`): they keep showing theirs, with what is typed in them, until the list has moved them. While that list
+cannot be read, nothing closes.
 
 **An entity ID can be handed on** (Fund 132): `light.a` becomes `light.old`, `light.new` becomes `light.a`, and one
 answer shows both. So nobody may compare entity IDs alone: the list still has `light.a`, but for another entry.

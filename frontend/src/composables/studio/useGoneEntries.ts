@@ -139,7 +139,11 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
     const words = wordsFor({ renamed, gone });
 
     // The gone ones first: a renamed one may have an ID of theirs by now
-    for (const { entityId } of gone) entryDrafts.drop(entityId);
+    for (const { entityId } of gone) {
+      entryDrafts.drop(entityId);
+      // Else its details would stand for the next one that has its ID
+      entityDetail.close(entityId);
+    }
     if (gone.length > 0) detailTabs.dropGone(gone.map(({ entityId }) => entityId));
     displacedTabs.note(renamed);
     entryDrafts.move(renamed);
@@ -225,23 +229,31 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
   // rename knows at once whether its edits went along
   watch(failedRename, () => look(), { flush: "sync" });
 
-  // Otherwise its details ask HA again on live updates, and hear it is gone
+  /** The open plain entity as the list has it, else as its details know it. */
+  function openPlain(entityId: string): Listed {
+    const shown = entityDetail.current;
+    const listed = knownEntities().find((item) => item.entityId === entityId);
+    if (listed && (!shown || isSameThing(listed, shown))) return listed;
+    return { entityId, name: shown?.displayName ?? entityId, registryId: shown?.registryId };
+  }
+
+  // Otherwise its details ask HA again on live updates, and hear it is gone, or that another one has
+  // its ID (counter-review 286, finding 4)
   watch(
     () => entityDetail.goneId,
     async (entityId) => {
       if (!entityId) return;
 
-      const known = knownEntities().find((entity) => entity.entityId === entityId);
-      const entity = { entityId, name: known?.name ?? entityId, registryId: known?.registryId };
+      const entity = openPlain(entityId);
       await lookups.loadEntities(true);
       if (!isGonePlain(entity)) return;
       // The list tells whether it is gone or has a new entity ID; the watcher above hears it first
       await nextTick();
-      const isToldByList = known && !knownEntities().some((item) => isStillAt(item, known));
-      if (!isToldByList && isGonePlain(entity)) look({ renamed: [], gone: [entity] });
+      if (entityDetail.goneId !== entityId || !isGonePlain(entity)) return;
+      const news = listChanges({ previous: [entity], next: knownEntities() });
+      const isTold = news.renamed.length + news.gone.length > 0;
+      // The list did not come: HA itself said "gone". That another one has its ID tells too little
+      if (isTold || !entityDetail.isTaken) look(isTold ? news : { renamed: [], gone: [entity] });
     },
   );
 }
-
-const isStillAt = (now: Listed, before: Listed): boolean =>
-  now.entityId === before.entityId && isSameThing(now, before);

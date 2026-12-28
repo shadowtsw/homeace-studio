@@ -6,6 +6,7 @@ import { ApiError, isPassing } from "@/services/api";
 import { fetchEntityProperties } from "@/services/entitiesService";
 import type { EntityProperties } from "@/types/entity";
 import type { EntityIdMove } from "@/utils/drafts";
+import { isSameThing } from "@/utils/entries/listChanges";
 
 const isGone = (error: unknown): boolean =>
   error instanceof ApiError && error.messageId === "ENTITY_NOT_FOUND";
@@ -21,6 +22,8 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
   const hasError = computed(() => loadError.value !== null);
   /** The open entity HA answered as gone (removed, or renamed outside HomeAce); `useGoneEntries`. */
   const goneId = ref<string | null>(null);
+  /** …and another entity has its ID: whether it is gone or only renamed, the entity list tells. */
+  const isTaken = ref(false);
   /** The entity whose properties are wanted now; null while no entity is open. */
   let wanted: string | null = null;
 
@@ -39,12 +42,17 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
       loadError.value = null;
     }
     goneId.value = null;
+    isTaken.value = false;
+    const shown = current.value;
 
     try {
       const properties = await fetchEntityProperties(entityId);
       if (wanted !== entityId) return;
-      current.value = properties;
       loadError.value = null;
+      // Handed on in HA: the details stay with theirs, and so does what is typed in them
+      isTaken.value = shown !== null && !isSameThing(properties, shown);
+      if (isTaken.value) goneId.value = entityId;
+      else current.value = properties;
     } catch (error) {
       // Gone meanwhile (renamed or removed; the lists catch up a moment later): no error worth logging
       if (!isGone(error)) console.error("Loading the entity's properties failed", error);
@@ -106,6 +114,7 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
     isLoading,
     hasError,
     goneId,
+    isTaken,
     load,
     refresh,
     apply,
