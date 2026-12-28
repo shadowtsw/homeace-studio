@@ -8,6 +8,8 @@ export const LIST_STATE = {
   starting: "starting",
   /** What is not in it does not exist. */
   whole: "whole",
+  /** It was whole, but reading it again failed: HA may have something else by now. */
+  outdated: "outdated",
 } as const;
 export type ListState = (typeof LIST_STATE)[keyof typeof LIST_STATE];
 

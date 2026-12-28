@@ -1,6 +1,6 @@
 import { ref } from "vue";
 
-import type { HaList } from "@/services/api";
+import { isPassing, type HaList } from "@/services/api";
 import {
   LIST_STATE,
   listStateOf,
@@ -23,5 +23,12 @@ export function createHaListHead() {
     return withKept(answer);
   }
 
-  return { listState, read };
+  /** Reading it again failed for now: the list stays as it is, and `useListRetry` asks again. */
+  function readFailed(error: unknown): void {
+    if (listState.value === LIST_STATE.whole && isPassing(error)) {
+      listState.value = LIST_STATE.outdated;
+    }
+  }
+
+  return { listState, read, readFailed };
 }

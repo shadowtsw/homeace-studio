@@ -16,6 +16,8 @@ HA WebSocket ──state_changed, *_registry_updated──► LiveService (isRel
         → lookups.loadEntities(true) → only while plain entities are shown (filter "Entitäten")
         → ai.loadPlans()
 tab visible again → entries, folders and AI plans reload once (events may have been missed)
+stream open again after it was cut off → the same as "changed": what HA sent meanwhile was never heard
+a list that fails after "changed" (no answer, 502 to 504) → LIST_STATE.outdated, useListRetry asks again
 
 run of an automation or script started or ended (only `current` / `last_triggered` change, state stays)
    ──LiveService.runEntityOf──► runs$ (debounce 500 ms per entity) ──► SSE {"type":"run","entityId":…}

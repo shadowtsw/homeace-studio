@@ -35,7 +35,7 @@ export const useEntriesStore = defineStore("entries", () => {
   provideEntries(() => entries.value);
   const isLoading = ref(false);
   const hasLoadError = ref(false);
-  const { listState, read } = createHaListHead();
+  const { listState, read, readFailed } = createHaListHead();
   /** Actions waiting for HA, per entity ID: the run button spins, the switch is locked. */
   const pendingActions = ref<Record<string, EntryAction>>({});
   /** Entries shown in their new folder while the move is on its way (blass, with a spinner). */
@@ -70,10 +70,7 @@ export const useEntriesStore = defineStore("entries", () => {
     }
   }
 
-  /**
-   * Reloads quietly, without the loading state, e.g. after a live change in HA.
-   * Errors are only logged; the list keeps what it had.
-   */
+  /** Reloads quietly, e.g. after a live change in HA. On an error the list keeps what it had. */
   async function refresh(): Promise<void> {
     const request = ++lastRequest;
     try {
@@ -83,6 +80,7 @@ export const useEntriesStore = defineStore("entries", () => {
       hasLoadError.value = false;
     } catch (error) {
       console.error("Refreshing entries failed", error);
+      if (request === lastRequest) readFailed(error);
     }
   }
 

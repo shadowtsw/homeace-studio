@@ -29,7 +29,7 @@ export const useLookupsStore = defineStore("lookups", () => {
   const entitiesWithFolders = computed(() =>
     withEntryFolders(entities.value, entriesStore.entries),
   );
-  const { listState, read } = createHaListHead();
+  const { listState, read, readFailed } = createHaListHead();
   /** Disabled entities of the registry (no state): only the list and their details show them. */
   const disabledEntities = ref<EntityOption[]>([]);
 
@@ -167,6 +167,7 @@ export const useLookupsStore = defineStore("lookups", () => {
           disabledEntities.value = named.filter((entity) => entity.isDisabled);
         } catch (error) {
           console.error("Loading the entities failed", error);
+          readFailed(error);
           hasMissedGroups = hasMissedGroups || owed;
         }
       } while (isOutdated);

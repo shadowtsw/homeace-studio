@@ -5,7 +5,7 @@ import { effectScope, nextTick, watch, type EffectScope } from "vue";
 
 import { FIRST_RETRY_MS, LAST_RETRY_MS, useListRetry } from "@/composables/studio/useListRetry";
 import { PREFERENCES } from "@/constants/preferences";
-import type { HaList } from "@/services/api";
+import { ApiError, type HaList } from "@/services/api";
 import { fetchEntities } from "@/services/editorService";
 import { fetchEntries } from "@/services/entriesService";
 import type { EntityOption } from "@/types/editor";
@@ -363,6 +363,30 @@ describe("the page reloads while HA is starting (0.18)", () => {
     vi.mocked(fetchEntries).mockClear();
     await vi.advanceTimersByTimeAsync(5 * LAST_RETRY_MS);
     expect(fetchEntries).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["nobody answered", new ApiError("NETWORK_ERROR", 0), 2],
+    ["too large, the next one is too", new ApiError("HA_ANSWER_TOO_LARGE", 502), 1],
+  ])("a list read again fails (%s)", async (_why, error, reads) => {
+    vi.mocked(fetchEntries).mockResolvedValue(rows(["f1", A]));
+    vi.mocked(fetchEntities).mockResolvedValue(rows(["f2", LAMP]));
+    const { store, lookups } = reload();
+    scope.run(useListRetry);
+    await Promise.all([store.load(), lookups.loadEntities()]);
+
+    // A live message came, but its lists did not: no other one may follow for hours
+    vi.mocked(fetchEntries).mockReset().mockRejectedValueOnce(error);
+    vi.mocked(fetchEntities).mockReset().mockRejectedValueOnce(error);
+    vi.mocked(fetchEntries).mockResolvedValue(rows(["f1", B]));
+    vi.mocked(fetchEntities).mockResolvedValue(rows(["f2", "light.new_id"]));
+    await Promise.all([store.refresh(), lookups.loadEntities(true)]);
+    expect(store.entries.map(({ entityId }) => entityId)).toEqual([A]);
+
+    await vi.advanceTimersByTimeAsync(5 * LAST_RETRY_MS);
+    expect(fetchEntries).toHaveBeenCalledTimes(reads);
+    expect(fetchEntities).toHaveBeenCalledTimes(reads);
+    expect(store.entries.map(({ entityId }) => entityId)).toEqual([reads > 1 ? B : A]);
   });
 
   it("HA hangs in its start: the looks get rare, the tabs stay usable", async () => {
