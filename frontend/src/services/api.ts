@@ -1,6 +1,3 @@
-import type { EntityIdMove } from "@/utils/drafts";
-import { readRenames } from "@/utils/live/renamedIds";
-
 import { reportAnswer } from "./authWatch";
 import {
   GIVE_UP_REQUEST_MS,
@@ -32,15 +29,13 @@ type ApiResponse<T> = {
   data: T | null;
   /** Lists of HA only (`HaList`). */
   isHaStarting?: true;
-  renamed?: unknown;
 };
 
 /**
  * A list as HA has it. With `isHaStarting` HA had not started yet when it answered: something may be
- * missing without being deleted (docs/api.md, "While Home Assistant starts"). `renamed`: what is
- * missing because it has another entity ID now.
+ * missing without being deleted (docs/api.md, "While Home Assistant starts").
  */
-export type HaList<T> = T[] & { isHaStarting?: true; renamed?: EntityIdMove[] };
+export type HaList<T> = T[] & { isHaStarting?: true };
 
 export type ApiErrorData = {
   params?: Record<string, string | number>;
@@ -112,12 +107,8 @@ export async function apiFetch<T>(request: ApiFetchOptions): Promise<T> {
 
 /** Like {@link apiFetch}, for a list of HA. */
 export async function apiFetchList<T>(request: ApiFetchOptions): Promise<HaList<T>> {
-  const { data, isHaStarting, renamed } = await fetchAnswer<T[]>(request);
-  const moves = readRenames(renamed);
-  return Object.assign(data ?? [], {
-    ...(isHaStarting === true && { isHaStarting }),
-    ...(moves.length > 0 && { renamed: moves }),
-  });
+  const { data, isHaStarting } = await fetchAnswer<T[]>(request);
+  return Object.assign(data ?? [], isHaStarting === true && { isHaStarting });
 }
 
 /** @throws ApiError, see {@link apiFetch}. */

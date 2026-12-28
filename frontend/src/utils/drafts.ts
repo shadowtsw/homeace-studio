@@ -74,19 +74,32 @@ export function dropFrom<D>(drafts: Record<string, D>, entityId: string): Record
 export type EntityIdMove = { from: string; to: string };
 
 /**
- * The drafts with this entry's draft under its new entity ID (Fund 106). Returns the same object
- * when the entry has none, so a store that assigns it notices nothing.
+ * The drafts of renamed entries under their new entity IDs (Fund 106), all at once: one may get the
+ * ID another one had until now (Fund 132). Returns the same object when none of them has a draft, so
+ * a store that assigns it notices nothing.
  *
- * @example moveIn({ "a.x": draft }, { from: "a.x", to: "a.y" }) // { "a.y": draft }
+ * @example moveIn({ "a.x": 1, "a.y": 2 }, [{ from: "a.x", to: "a.y" }, { from: "a.y", to: "a.x" }])
+ *   // { "a.x": 2, "a.y": 1 }
  */
 export function moveIn<D>(
   drafts: Record<string, D>,
-  { from, to }: EntityIdMove,
+  moves: readonly EntityIdMove[],
 ): Record<string, D> {
-  const draft = drafts[from];
-  if (draft === undefined || from === to) return drafts;
+  const moved = moves.flatMap(({ from, to }) => {
+    const draft = drafts[from];
+    return draft === undefined || from === to ? [] : [{ from, to, draft }];
+  });
+  if (moved.length === 0) return drafts;
 
-  return { ...dropFrom(drafts, from), [to]: draft };
+  const rest = moved.reduce((left, { from }) => dropFrom(left, from), drafts);
+  return { ...rest, ...Object.fromEntries(moved.map(({ to, draft }) => [to, draft])) };
+}
+
+/** {@link moveIn} for a map a store keeps beside its drafts; changes the map. */
+export function moveKeys<D>(kept: Map<string, D>, moves: readonly EntityIdMove[]): void {
+  const next = moveIn(Object.fromEntries(kept), moves);
+  kept.clear();
+  for (const [entityId, value] of Object.entries(next)) kept.set(entityId, value);
 }
 
 /**

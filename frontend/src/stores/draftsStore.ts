@@ -154,18 +154,19 @@ export const useDraftsStore = defineStore("drafts", () => {
   }
 
   /**
-   * The entry has a new entity ID ("Entity-ID ändern"): its edits go along and stay unsaved (Fund
-   * 106); "Rückgängig" in places of its blueprint values ends with the old ID (`useFlowDrafts.move`).
+   * Entries have new entity IDs ("Entity-ID ändern", or renamed in HA): their edits go along and
+   * stay unsaved (Fund 106), all at once. "Rückgängig" in places of blueprint values ends with the
+   * old ID (`useFlowDrafts.move`).
    */
-  function moveEntry(move: EntityIdMove): void {
-    helpers.value = moveIn(helpers.value, move);
-    scenes.value = moveIn(scenes.value, move);
-    templates.value = moveIn(templates.value, move);
-    blueprintValues.value = moveIn(blueprintValues.value, move);
-    if (sceneUndo.value?.entityId === move.from) {
-      sceneUndo.value = { ...sceneUndo.value, entityId: move.to };
-    }
-    useFlowUndoStore().drop(move.from);
+  function moveEntries(moves: readonly EntityIdMove[]): void {
+    helpers.value = moveIn(helpers.value, moves);
+    scenes.value = moveIn(scenes.value, moves);
+    templates.value = moveIn(templates.value, moves);
+    blueprintValues.value = moveIn(blueprintValues.value, moves);
+    const undo = sceneUndo.value;
+    const undoMove = moves.find(({ from }) => from === undo?.entityId);
+    if (undo && undoMove) sceneUndo.value = { ...undo, entityId: undoMove.to };
+    for (const { from } of moves) useFlowUndoStore().drop(from);
   }
 
   /**
@@ -214,7 +215,7 @@ export const useDraftsStore = defineStore("drafts", () => {
     dropScene,
     sendScene,
     dropEntry,
-    moveEntry,
+    moveEntries,
     copyEntry,
     renameIdInValues,
     valueIdCounts: (entityId: string) => idCountsIn(blueprintValues.value, entityId),

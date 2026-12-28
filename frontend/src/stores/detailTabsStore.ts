@@ -16,15 +16,17 @@ import {
   dropEntries,
   emptyTabList,
   freshContent,
-  moveEntry,
+  moveEntries,
   openEntry,
   openFrom,
   openInNewTabs,
   showInTab,
+  tabWith,
   withTrail,
   type TabList,
 } from "@/utils/detailTabs/tabList";
 import { isEntryStep } from "@/utils/detailTabs/trail";
+import type { EntityIdMove } from "@/utils/drafts";
 
 /**
  * The open tabs of the detail column: several entries at once, one of them shown. These are neither
@@ -193,17 +195,25 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
   /** New entity IDs by the old one, for what still comes in about the old one. */
   const movedIds = new Map<string, string>();
 
-  /** An entry has a new entity ID: its tab goes on with it. Whoever renames selects the new ID. */
-  function move({ from, to }: { from: string; to: string }): void {
-    movedIds.set(from, to);
-    list.value = moveEntry(list.value, { from, to });
+  /** Entries have new entity IDs: their tabs go on with them. Whoever renames selects the new ID. */
+  function move(moves: readonly EntityIdMove[]): void {
+    for (const { from, to } of moves) movedIds.set(from, to);
+    list.value = moveEntries(list.value, moves);
   }
 
-  /** Renamed in HA while this page was closed: its restored tab goes on with the new ID. */
-  function followNewId(renamed: { from: string; to: string }): void {
-    const isOpen = studio.selectedEntityId === renamed.from;
+  /** Renamed in HA while this page was closed: the restored tabs go on with the new IDs. */
+  function followNewIds(renamed: readonly EntityIdMove[]): void {
+    const open = renamed.find(({ from }) => from === studio.selectedEntityId);
     move(renamed);
-    if (isOpen) select(renamed.to);
+    if (open) select(open.to);
+  }
+
+  /** A tab whose ID went to another entry comes back under its own new one. False without room. */
+  function bringBack({ entityId, isShown }: { entityId: string; isShown: boolean }): boolean {
+    if (isShown) return openMany([entityId]);
+    const next = openInNewTabs(list.value, [entityId]);
+    list.value = activateTab(next, list.value.activeKey);
+    return tabWith(next, entityId) !== null;
   }
 
   /** The new ID of the open entry was selected: nothing new was opened, the tab has it already. */
@@ -232,7 +242,7 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
   }
   // #endregion Entries renamed or gone
 
-  kept.keep({ list, isLive, dropGone, follow: followNewId });
+  kept.keep({ list, isLive, dropGone, follow: followNewIds });
   const memory = useTabMemory({
     list,
     resting,
@@ -258,6 +268,7 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
     replace,
     openMany,
     move,
+    bringBack,
     dropGone,
     isWaiting: kept.isWaiting,
     isWaitingFor: kept.isWaitingFor,

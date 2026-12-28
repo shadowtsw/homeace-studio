@@ -31,11 +31,34 @@ const entries = (...ids: string[]): HaList<Entry> =>
   ids.map((entityId) => ({ entityId, name: entityId, isInRegistry: entityId !== YAML }) as Entry);
 const entities = (...ids: string[]): HaList<EntityOption> =>
   ids.map((entityId) => ({ entityId, name: entityId, isInRegistry: true }) as EntityOption);
+/** With HA's own ID each: `[registryId, entityId]`, the name is the registry ID. */
+const rows = <T>(...items: [string, string][]): HaList<T> =>
+  items.map(([registryId, entityId]) => ({
+    entityId,
+    registryId,
+    name: registryId.toUpperCase(),
+    isInRegistry: true,
+  })) as HaList<T>;
 const starting = <T>(list: HaList<T>): HaList<T> => Object.assign(list, { isHaStarting: true });
 
 const keep = (...ids: (string | null)[]) =>
   localStorage.setItem(storageKey, JSON.stringify({ v: 1, ids, active: ids.length - 1 }));
-const kept = () => JSON.parse(localStorage.getItem(storageKey) ?? "null");
+const keepRows = (...items: [string | null, string][]) =>
+  localStorage.setItem(
+    storageKey,
+    JSON.stringify({
+      v: 1,
+      ids: items.map(([, entityId]) => entityId),
+      registryIds: items.map(([registryId]) => registryId),
+      active: items.length - 1,
+    }),
+  );
+/** What the storage holds, without HA's own IDs: they have their own test. */
+function kept() {
+  const value = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+  delete value?.registryIds;
+  return value;
+}
 const texts = () => useToastStore().toasts.map(({ text }) => text);
 
 /** The page after a reload: nothing is loaded yet. */
@@ -117,26 +140,86 @@ describe("the open tabs after a reload (0.18)", () => {
     expect(kept()).toEqual({ v: 1, ids: [A, B], active: 1 });
   });
 
+  /** Reloads the page while HA has these lists, until the tabs are checked. */
+  async function reloadWith(lists: { entries: [string, string][]; plain?: [string, string][] }) {
+    vi.mocked(fetchEntries).mockResolvedValue(rows<Entry>(...lists.entries));
+    vi.mocked(fetchEntities).mockResolvedValue(rows<EntityOption>(...(lists.plain ?? [])));
+    const page = reload();
+    await Promise.all([page.store.load(), page.lookups.loadEntities()]);
+    await nextTick();
+    await nextTick();
+    return page;
+  }
+
   it("renamed in HA while the page was closed: the tab goes on with the new ID (owner 22.12.)", async () => {
     const [NEW, NEW_LAMP] = ["automation.new", "light.new"];
-    const renamed = [
-      { from: B, to: NEW },
-      { from: LAMP, to: NEW_LAMP },
-    ];
-    keep(LAMP, A, B);
-    vi.mocked(fetchEntries).mockResolvedValue(Object.assign(entries(A, NEW), { renamed }));
-    vi.mocked(fetchEntities).mockResolvedValue(Object.assign(entities(NEW_LAMP), { renamed }));
-    const { ids, studio, store, lookups } = reload();
-    await Promise.all([store.load(), lookups.loadEntities()]);
-    await nextTick();
+    keepRows(["lamp", LAMP], ["one", A], ["two", B]);
+    const { ids, studio } = await reloadWith({
+      entries: [["one", A], ["two", NEW]], // prettier-ignore
+      plain: [["lamp", NEW_LAMP]],
+    });
 
     expect(ids()).toEqual([NEW_LAMP, A, NEW]);
     expect(studio.selectedEntityId).toBe(NEW);
-    expect(texts()).toEqual([
-      "„light.new“, „automation.new“ haben in Home Assistant neue Entity-IDs.",
-    ]);
+    expect(texts()).toEqual(["„LAMP“, „TWO“ haben in Home Assistant neue Entity-IDs."]);
+    expect(JSON.parse(localStorage.getItem(storageKey) ?? "")).toEqual({
+      v: 1,
+      ids: [NEW_LAMP, A, NEW],
+      registryIds: ["lamp", "one", "two"],
+      active: 2,
+    });
+  });
+
+  it.each<[string, [string, string][], string[], string[]]>([
+    [
+      "handed on",
+      [["one", "automation.old"], ["two", A]], // prettier-ignore
+      ["automation.old", A],
+      ["„ONE“, „TWO“ haben in Home Assistant neue Entity-IDs."],
+    ],
+    [
+      "swapped",
+      [["one", B], ["two", A]], // prettier-ignore
+      [B, A],
+      ["„ONE“, „TWO“ haben in Home Assistant neue Entity-IDs."],
+    ],
+    [
+      "given to a new entry",
+      [["one", "automation.old"], ["two", B], ["new", A]], // prettier-ignore
+      ["automation.old", B],
+      ["„ONE“ hat in Home Assistant eine neue Entity-ID: „automation.old“."],
+    ],
+    ["deleted, and the ID is a new entry's", [["new", A], ["two", B]], [B], [ONE_GONE]], // prettier-ignore
+  ])("the ID %s while the page was closed: each tab its own entry", async (_, now, tabs, said) => {
+    keepRows(["one", A], ["two", B]);
+    const { ids, studio } = await reloadWith({ entries: now });
+
+    expect(ids()).toEqual(tabs);
+    expect(studio.selectedEntityId).toBe(tabs.at(-1));
+    expect(texts()).toEqual(said);
+  });
+
+  it("kept without HA's own ID (YAML, an older HomeAce): the entity ID tells", async () => {
+    keepRows([null, A], [null, "automation.renamed_meanwhile"]);
+    const { ids } = await reloadWith({ entries: [["one", A], ["two", B]] }); // prettier-ignore
+
+    expect(ids()).toEqual([A]);
+    expect(texts()).toEqual([ONE_GONE]);
+  });
+
+  it("an entry under the ID of a kept one is not that one: the tab waits for both lists", async () => {
+    keepRows(["one", A]);
+    vi.mocked(fetchEntries).mockResolvedValue(rows<Entry>(["new", A]));
+    vi.mocked(fetchEntities).mockResolvedValue(rows<EntityOption>(["one", LAMP]));
+    const { tabs, ids, store, lookups } = reload();
+    await store.load();
     await nextTick();
-    expect(kept()).toEqual({ v: 1, ids: [NEW_LAMP, A, NEW], active: 2 });
+    expect(tabs.isWaitingFor(A)).toBe(true);
+    expect(ids()).toEqual([A]);
+
+    await lookups.loadEntities();
+    await nextTick();
+    expect(ids()).toEqual([LAMP]);
   });
 
   it("one left empty tab when all are gone", async () => {
@@ -208,7 +291,7 @@ describe("the open tabs after a reload (0.18)", () => {
     const { tabs, store } = reload();
     await store.load();
     await nextTick();
-    tabs.move({ from: A, to: "automation.new" });
+    tabs.move([{ from: A, to: "automation.new" }]);
     await nextTick();
     expect(kept()).toEqual({ v: 1, ids: ["automation.new", B], active: 1 });
   });

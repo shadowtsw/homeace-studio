@@ -119,26 +119,33 @@ and when is in [detail → When the open entry is gone](../ui/detail.md#when-the
   was opened from a card or a blueprint and the navigation still stands there. Then that page shows again
   (`pageBehind` in `useTabPlace`, the one place that decides it).
 - While the tabs rest the detail is empty as before there were tabs; the waiting tabs lose the entry too.
-- **A new entity ID** (`move`, called by `useRenameId`, `useFailedRenames` and, for one given in HA, `useGoneEntries`,
-  each next to `useEntryDrafts.move`): the
-  tab goes on with it in its place, with its view, its place scrolled to and its way back. `move` does not select
-  the new ID: whoever renames does. Call `move` first, else the new ID opens as a fresh entry. Until the list is read again, its old
-  row can still be clicked and opens a tab for the old ID: `useRenameId` closes that one at the end. The store keeps
-  the old ID → new ID (`movedIds`), because the detail notes its place under the old one after the change.
+- **A new entity ID** (`move`, called by `useGoneEntries` for everything a list shows, whoever renamed, and by
+  `useRenameId` where no list did, each next to `useEntryDrafts.move`): the tab goes on with it in its place, with its
+  view, its place scrolled to and its way back. `move` does not select the new ID: whoever renames does. Call `move`
+  first, else the new ID opens as a fresh entry. The store keeps the old ID → new ID (`movedIds`), because the detail
+  notes its place under the old one after the change.
+- **All at once** (Fund 132). `move` takes a list: with `light.a` → `light.old` and `light.new` → `light.a` in one
+  answer of HA, one after the other would put both under one ID. The tabs of gone entries close before, and no way back
+  leads to them any more: their ID may be another entry's.
+- **The ID of a plain entity taken by an entry** (a group takes over the ID of its lamp): the entry list knows the
+  group's new ID, only the entity list knows the lamp's. The lamp's tab gives way and comes back under its new ID when
+  that list is here (`useDisplacedTabs`), behind the others unless it was the shown one.
 - A list that could not be loaded closes nothing: only an answer without the entry does. While HA restarts the
   answer keeps entries from YAML without `id` ([detail](../ui/detail.md#when-the-open-entry-is-gone-0170)): their
   tabs stay.
 
 ## After a reload
 
-`homeace.openTabs` in the browser's storage: `{ "v": 1, "ids": ["automation.a", null], "active": 0 }`. IDs and the
-active place, nothing else: no names, no views, no ways back, no edits. A restored tab is one just opened. It belongs
+`homeace.openTabs` in the browser's storage: `{ "v": 1, "ids": ["automation.a", null], "registryIds": ["0f3c…", null],
+"active": 0 }`. IDs (the entity ID and HA's own one, `registryId` in [api.md](../api.md)) and the active place,
+nothing else: no names, no views, no ways back, no edits. A restored tab is one just opened. It belongs
 to the device (like the folded blocks), whoever is logged in: only IDs, and everybody in HomeAce is an admin of the
 same HA.
 
 - **The storage is outside input.** `readStoredTabs` builds a fresh object: a text over 10 000 characters is not
   parsed, `v` is exactly 1, at most five, only entity IDs up to 255 characters or null, each once. Something wrong
-  inside falls out without a word. Not readable at all: one empty tab, the hint "Deine offenen Tabs konnten nicht
+  inside falls out without a word; HA's own ID counts as unknown then (letters and digits, at most 64), and the entity
+  ID alone tells. Not readable at all: one empty tab, the hint "Deine offenen Tabs konnten nicht
   wiederhergestellt werden." once, and the value is replaced.
 - **A one-way street.** Read once, when the store is made; after that only written. Another window that writes it
   changes nothing here; after a reload the last writer counts.
@@ -146,7 +153,8 @@ same HA.
   gone when the entry list and, if it is no entry, the entity list are whole (`LIST_STATE.whole`): answered, and not
   while HA was starting. Then its tab closes with "Ein Tab ist zu, weil sein Eintrag nicht mehr da ist." (without a
   name, there is none). One that only has a new entity ID, given in HA while the page was closed, stays and goes on with
-  it (`useNewIds`), and the toast names the new ID. A failed list closes nothing.
+  it, and the toast names the new ID; another entry under the old ID is not taken for it (Fund 132): until both lists
+  are here such a tab waits like one nobody knows. A failed list closes nothing.
 - **Nothing is written before that check**, so a start without HA loses no tab. The price: a tab closed while HA is
   still starting is back after the next reload.
 - **A waiting tab** is called "Wird geladen …"; the window below says that Home Assistant is still starting when it

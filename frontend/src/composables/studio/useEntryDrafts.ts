@@ -8,8 +8,12 @@ type EntryDrafts = {
   hasUnsaved: (entityId: string) => boolean;
   /** The entry is gone: none of its edits has anywhere to go. */
   drop: (entityId: string) => void;
-  /** The entry has a new entity ID: every edit goes along and stays unsaved (Fund 106). */
-  move: (move: EntityIdMove) => void;
+  /**
+   * Entries have new entity IDs: every edit goes along and stays unsaved (Fund 106). All at once, so
+   * an ID handed on or swapped never brings edits to another entry (Fund 132). The edits of an entry
+   * that is gone are dropped before: one of these may have its ID now.
+   */
+  move: (moves: readonly EntityIdMove[]) => void;
   /**
    * The entry was duplicated "Mit Änderungen" (owner 22.12.): the copy (`to`) gets every edit as
    * its own unsaved work, the original keeps them. Nothing is saved in HA.
@@ -51,10 +55,10 @@ export function useEntryDrafts(): EntryDrafts {
       drafts.dropEntry(entityId);
       groupDrafts.dropEdit(entityId);
     },
-    move: (move) => {
-      editorStore.moveDraft(move);
-      drafts.moveEntry(move);
-      groupDrafts.moveEdit(move);
+    move: (moves) => {
+      editorStore.moveDrafts(moves);
+      drafts.moveEntries(moves);
+      groupDrafts.moveEdits(moves);
     },
     copy: async (copy) => {
       drafts.copyEntry(copy);

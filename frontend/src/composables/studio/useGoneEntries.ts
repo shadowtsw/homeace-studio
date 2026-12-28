@@ -1,4 +1,4 @@
-import { watch } from "vue";
+import { nextTick, watch } from "vue";
 
 import {
   failedRename,
@@ -13,33 +13,37 @@ import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
-import type { Entry } from "@/types/entry";
 import { goneText } from "@/utils/entries/goneText";
+import { isSameThing, listChanges, type Listed, type NewId } from "@/utils/entries/listChanges";
 import { newIdText } from "@/utils/entries/newIdText";
 
+import { useDisplacedTabs } from "./useDisplacedTabs";
 import { useEntryDrafts } from "./useEntryDrafts";
-import { useNewIds, type NewId } from "./useNewIds";
 
 type UseGoneEntriesOptions = {
   /** Closes the detail layer on phones; the list stays where it was. */
   closeDetail: () => void;
 };
 
-type GoneEntry = Pick<Entry, "entityId" | "name">;
+/** What a fresh list showed. `isOwn`: HomeAce gave the new ID itself and says so elsewhere. */
+type News = { renamed: readonly (NewId & { isOwn?: boolean })[]; gone: readonly Listed[] };
 
 /**
- * Entries that leave the list: deleted here, deleted in HA, or given a new entity ID. One with a new
- * ID in HA stays open under it, with its unsaved edits (0.18, `useNewIds`). Of the others every tab
- * closes, also those in the background (the list stays where it was), instead of showing a
- * gone entity whose properties fail; the switch of a deleted "Schalter als …" opens in its place.
- * Gone without HomeAce, it says so, and edits not saved yet are dropped (nowhere left to save them).
- * The entity list in the browser reloads once, so no gone entity stays behind in "Entitäten". An open
- * plain entity HA no longer has closes the same way (owner 11.12.).
+ * Entries that leave the list, or have another entity ID in it. HA's own ID of each tells which
+ * (`listChanges`): one with a new ID stays open under it, with its unsaved edits (0.18), whoever gave
+ * it and whether or not HomeAce heard of it. Of one that is gone every tab closes, also those in the
+ * background (the list stays where it was), instead of showing a gone entity whose properties fail;
+ * the switch of a deleted "Schalter als …" opens in its place. Gone without HomeAce, it says so, and
+ * edits not saved yet are dropped (nowhere left to save them). The entity list in the browser reloads
+ * once, so no gone entity stays behind in "Entitäten". An open plain entity follows the same way
+ * (owner 11.12.).
  *
- * The watcher runs in sync with the list: an entity-ID rename sets the new ID only after its reload,
- * and must find the old one still marked as its own. A rename whose request failed may have renamed
- * in HA all the same: its old ID is judged by `useFailedRenames` with every look at the lists (the
- * new ID is there: the edits go along and the new ID opens; neither is: gone in HA like any other).
+ * Everything one list shows happens in one go: an ID may be handed on, and edits must never lie under
+ * an ID that is another entry's by now, not even for a moment (Fund 132).
+ *
+ * The watcher runs in sync with the list, so nothing on the page sees the new list with the old tabs
+ * and edits. A rename whose request failed may have renamed in HA all the same: `useFailedRenames`
+ * judges it with every look at the lists.
  */
 export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
   const entriesStore = useEntriesStore();
@@ -50,23 +54,23 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
   const entityDetail = useEntityDetailStore();
   const detailTabs = useDetailTabsStore();
   const failedRenames = useFailedRenames();
-  const { newIdOf } = useNewIds();
+  const displacedTabs = useDisplacedTabs({ howOpen });
 
   /** HomeAce took it away itself: what it did says so already. */
   function onOwnRemoval({ entityId, opens }: { entityId: string; opens: string | null }): void {
     forgetFailedRename(entityId);
     const isOpen = studio.selectedEntityId === entityId;
     if (isOpen && opens) studio.selectEntry(opens);
+    entryDrafts.drop(entityId);
     detailTabs.dropGone([entityId]);
     if (isOpen && !opens) closeDetail();
   }
 
   /** Whether an entry that left the list is news from HA, not HomeAce's own doing. */
-  function isNews({ entityId }: GoneEntry): boolean {
+  function isNews({ entityId }: Listed): boolean {
     const own = entriesStore.takeOwnRemoval(entityId);
     if (own?.reason === "delete") onOwnRemoval({ entityId, opens: own.opens });
-    // After a rename its edits and its tab went along to the new ID already (`useRenameId`, Fund
-    // 106). One whose rename failed: whether it is gone or has its new ID, `useFailedRenames` tells
+    // One whose rename failed: whether it is gone or has its new ID, `useFailedRenames` tells
     return !own && !hasFailedRename(entityId);
   }
 
@@ -77,56 +81,91 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
     return detailTabs.isLive && isInTab ? "behind" : null;
   }
 
-  /** A new entity ID given in HA: like one given here, unsaved edits and the tab go on with it. */
-  function followInHa(news: readonly NewId[]): void {
-    const told = news.flatMap(({ from, to, name }) => {
-      const hadEdits = entryDrafts.hasUnsaved(from);
-      const isOpen = howOpen(from) !== null;
-      entryDrafts.move({ from, to });
-      detailTabs.move({ from, to });
-      if (studio.selectedEntityId === from) studio.selectEntry(to);
-      return isOpen || hadEdits ? [{ name, to, hadEdits }] : [];
+  /** What had edits or was open, before anything moves: only that is worth a word. */
+  function wordsFor({ renamed, gone }: News): string[] {
+    const toldRenamed = renamed
+      .filter(({ from, isOwn }) => !isOwn && (howOpen(from) || entryDrafts.hasUnsaved(from)))
+      .map(({ from, to, name }) => ({ name, to, hadEdits: entryDrafts.hasUnsaved(from) }));
+    const toldGone = gone
+      .map(({ entityId, name }) => ({
+        name,
+        hadEdits: entryDrafts.hasUnsaved(entityId),
+        open: howOpen(entityId),
+      }))
+      .filter(({ open, hadEdits }) => open !== null || hadEdits);
+    return [newIdText(toldRenamed), goneText(toldGone)].filter((text) => text !== "");
+  }
+
+  /** The renamed one that is open is selected under its new ID. */
+  function selectNewId(renamed: readonly NewId[], shownBefore: string | null): void {
+    const shown = renamed.find(({ from }) => from === studio.selectedEntityId);
+    if (!shown) return;
+    if (shown.to !== shownBefore) return studio.selectEntry(shown.to);
+    // It took the place and the ID of the one shown until now: without a step between, the page
+    // would see the same ID as before and go on showing what it had loaded for the other one
+    void nextTick(() => {
+      if (studio.selectedEntityId === shown.from) studio.selectEntry(shown.to);
     });
-    if (told.length > 0) toasts.show({ text: newIdText(told), tone: "info" });
   }
 
-  /** Not here any more without HomeAce's doing: renamed in HA, or gone. */
-  function missingInHa(missing: readonly GoneEntry[]): void {
-    const news = missing.map(({ entityId }) => newIdOf(entityId));
-    followInHa(news.filter((move) => move !== null));
-    goneInHa(missing.filter((_, index) => !news[index]));
+  /** Edits nobody in the lists has a claim to, under an ID that is somebody's now. */
+  function ownerless({ renamed, gone }: News): Listed[] {
+    const known = new Set([
+      ...renamed.map(({ from }) => from),
+      ...gone.map(({ entityId }) => entityId),
+    ]);
+    return renamed
+      .filter(({ to }) => !known.has(to) && entryDrafts.hasUnsaved(to))
+      .map(({ to }) => ({ entityId: to, name: to }));
   }
 
-  /** Gone in HA: nothing silent when it was open or had edits. */
-  function goneInHa(gone: readonly GoneEntry[]): void {
-    const things = gone.map(({ entityId, name }) => ({
-      name,
-      hadEdits: entryDrafts.hasUnsaved(entityId),
-      open: howOpen(entityId),
-    }));
+  /** Tabs, edits and the selection follow what a list showed; nothing silent that was open or edited. */
+  function follow({ renamed, gone: listedGone }: News): void {
+    const gone = [...listedGone, ...ownerless({ renamed, gone: listedGone })];
+    if (renamed.length + gone.length === 0) return;
+
+    const shownBefore = studio.selectedEntityId;
+    const isShownGone = gone.some(({ entityId }) => entityId === shownBefore);
+    const words = wordsFor({ renamed, gone });
+
+    // The gone ones first: a renamed one may have an ID of theirs by now
     for (const { entityId } of gone) entryDrafts.drop(entityId);
-    detailTabs.dropGone(gone.map(({ entityId }) => entityId));
-    if (things.some(({ open }) => open === "shown")) closeDetail();
+    if (gone.length > 0) detailTabs.dropGone(gone.map(({ entityId }) => entityId));
+    displacedTabs.note(renamed);
+    entryDrafts.move(renamed);
+    detailTabs.move(renamed);
+    selectNewId(renamed, shownBefore);
+    if (isShownGone) closeDetail();
 
-    const told = things.filter(({ open, hadEdits }) => open !== null || hadEdits);
-    if (told.length > 0) toasts.show({ text: goneText(told), tone: "info" });
+    for (const text of words) toasts.show({ text, tone: "info" });
+    void displacedTabs.bringBack();
   }
 
-  /**
-   * The renames that failed: carried over to the new ID where HA renamed; where both are gone, they
-   * are gone in HA like `news`.
-   */
-  const lookAtFailedRenames = (news: readonly GoneEntry[] = []): void =>
-    missingInHa([...news, ...failedRenames.settle()]);
+  /** The news of a list, and what it says of the renames whose request failed. */
+  function look({ renamed, gone }: News = { renamed: [], gone: [] }): void {
+    const failed = failedRenames.settle();
+    const seen = new Set(renamed.map(({ from }) => from));
+    const others = failed.renamed.filter(({ from }) => !seen.has(from));
+    follow({
+      renamed: [...renamed, ...others.map((one) => ({ ...one, isOwn: true }))],
+      gone: [...gone, ...failed.gone],
+    });
+    failed.tell();
+  }
 
   watch(
     () => entriesStore.entries,
     (next, previous) => {
-      const kept = new Set(next.map((entry) => entry.entityId));
-      const gone = previous.filter((entry) => !kept.has(entry.entityId));
-      if (gone.length === 0) return;
+      const { renamed, gone } = listChanges({ previous, next });
+      if (renamed.length + gone.length === 0) return;
 
-      lookAtFailedRenames(gone.filter(isNews));
+      look({
+        renamed: renamed.map((one) => ({
+          ...one,
+          isOwn: !isNews({ entityId: one.from, name: one.name }),
+        })),
+        gone: gone.filter(isNews),
+      });
       // The entity list still holds them, and maybe an old "ausgeblendet" of a switch given back
       if (lookups.entities.length > 0) void lookups.loadEntities(true);
     },
@@ -136,36 +175,40 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
   const knownEntities = () => [...lookups.entities, ...lookups.disabledEntities];
 
   /**
-   * Open plain entities HA no longer has: the same as entries gone in HA, unless HomeAce is giving
-   * one a new entity ID right now (the new one opens after that). Entries are the list watcher's.
+   * Whether the entity list is the one to ask about it: an open plain entity. Entries are the entry
+   * list's, also one that has the ID by now, and so is everything HomeAce removes itself.
    */
-  function closeGonePlain(entities: readonly GoneEntry[]): void {
-    const isGone = ({ entityId }: GoneEntry): boolean =>
-      howOpen(entityId) !== null &&
-      !entriesStore.isRemoving(entityId) &&
-      // The entry list showed the old ID gone already and used the mark up: the rename still runs
-      !isRenamingId(entityId) &&
-      // Its rename failed and the old ID is still in a list: the next look at the lists tells
-      !hasFailedRename(entityId) &&
-      !entriesStore.entries.some((entry) => entry.entityId === entityId);
-
-    missingInHa(entities.filter(isGone));
-  }
+  const isOpenPlain = ({ entityId, registryId }: Pick<Listed, "entityId" | "registryId">) =>
+    howOpen(entityId) !== null &&
+    !entriesStore.isRemoving(entityId) &&
+    !entriesStore.entries.some(
+      (entry) => entry.entityId === entityId || isSameThing(entry, { entityId, registryId }),
+    );
+  /**
+   * Gone for good? Not while HomeAce gives it a new ID right now (the new one opens after that; the
+   * entry list may have used its mark up), nor when that failed and the next look tells.
+   */
+  const isGonePlain = (entity: Listed): boolean =>
+    isOpenPlain(entity) && !isRenamingId(entity.entityId) && !hasFailedRename(entity.entityId);
 
   // While "Entitäten" is shown the entity list follows HA, and is often quicker than the details
   // (which then close without an answer). Batched: a reload sets enabled and disabled one by one.
   watch(knownEntities, (next, previous) => {
-    lookAtFailedRenames();
-
-    const kept = new Set(next.map((entity) => entity.entityId));
-    closeGonePlain(previous.filter((entity) => !kept.has(entity.entityId)));
+    const { renamed, gone } = listChanges({ previous, next });
+    const registryIds = new Map(previous.map((item) => [item.entityId, item.registryId]));
+    look({
+      renamed: renamed
+        .filter(({ from }) => isOpenPlain({ entityId: from, registryId: registryIds.get(from) }))
+        .map((one) => ({ ...one, isOwn: isRenamingId(one.from) || hasFailedRename(one.from) })),
+      gone: gone.filter(isGonePlain),
+    });
   });
 
   // A rename that failed after HA had renamed already (0.17.3, counter-reviews of Sessions 154 and
   // 163): the lists dropped the old ID while the marks held "gone" back, and nothing fires for it
   // again. So one look when the request has failed and the list was read again; in sync, so the
   // rename knows at once whether its edits went along
-  watch(failedRename, () => lookAtFailedRenames(), { flush: "sync" });
+  watch(failedRename, () => look(), { flush: "sync" });
 
   // Otherwise its details ask HA again on live updates, and hear it is gone
   watch(
@@ -174,9 +217,16 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
       if (!entityId) return;
 
       const known = knownEntities().find((entity) => entity.entityId === entityId);
-      // The list tells whether it is gone or has a new entity ID
+      const entity = { entityId, name: known?.name ?? entityId, registryId: known?.registryId };
       await lookups.loadEntities(true);
-      closeGonePlain([{ entityId, name: known?.name ?? entityId }]);
+      if (!isGonePlain(entity)) return;
+      // The list tells whether it is gone or has a new entity ID; the watcher above hears it first
+      await nextTick();
+      const isToldByList = known && !knownEntities().some((item) => isStillAt(item, known));
+      if (!isToldByList && isGonePlain(entity)) look({ renamed: [], gone: [entity] });
     },
   );
 }
+
+const isStillAt = (now: Listed, before: Listed): boolean =>
+  now.entityId === before.entityId && isSameThing(now, before);

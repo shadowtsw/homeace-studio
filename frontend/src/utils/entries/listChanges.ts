@@ -1,0 +1,69 @@
+import type { EntityIdMove } from "@/utils/drafts";
+
+/** An entry or a plain entity as a list has it. */
+export type Listed = {
+  entityId: string;
+  name: string;
+  /** HA's own ID of it, which stays whatever its entity ID is; missing for YAML without an id. */
+  registryId?: string;
+};
+
+/** An entry or a plain entity that has a new entity ID in HA. */
+export type NewId = EntityIdMove & { name: string };
+
+/** What a fresh list says of the things the one before had. */
+export type ListChanges<T extends Listed> = { renamed: NewId[]; gone: T[] };
+
+/**
+ * Whether two are the same thing in HA: by HA's own ID, whatever the entity IDs are. Where one of
+ * them has none, only the entity ID can tell.
+ */
+export const isSameThing = (
+  first: Pick<Listed, "entityId" | "registryId">,
+  second: Pick<Listed, "entityId" | "registryId">,
+): boolean =>
+  first.registryId && second.registryId
+    ? first.registryId === second.registryId
+    : first.entityId === second.entityId;
+
+/**
+ * Who has a new entity ID and who is gone (0.18, Fund 132). An entity ID alone does not tell: it can
+ * be handed on, so the list still has it, but for another entry. No entity ID leads two things to
+ * one: whoever is `renamed` or still there is there alone.
+ *
+ * @example listChanges({ previous: [{ entityId: "light.a", registryId: "1", name: "A" }],
+ *   next: [{ entityId: "light.b", registryId: "1", name: "A" }] })
+ *   // { renamed: [{ from: "light.a", to: "light.b", name: "A" }], gone: [] }
+ */
+export function listChanges<T extends Listed>({
+  previous,
+  next,
+}: {
+  previous: readonly T[];
+  next: readonly Listed[];
+}): ListChanges<T> {
+  const byEntityId = new Map(next.map((item) => [item.entityId, item]));
+  const byRegistryId = new Map(
+    next.flatMap((item) => (item.registryId ? [[item.registryId, item] as const] : [])),
+  );
+  const knownBefore = new Set(previous.map(({ registryId }) => registryId));
+
+  function nowOf(item: T): Listed | null {
+    const moved = item.registryId && byRegistryId.get(item.registryId);
+    if (moved) return moved;
+
+    const holder = byEntityId.get(item.entityId);
+    if (!holder?.registryId) return holder ?? null;
+    // Another entry has its ID now: a new one, or one that was known here under another ID
+    return item.registryId || knownBefore.has(holder.registryId) ? null : holder;
+  }
+
+  const changes: ListChanges<T> = { renamed: [], gone: [] };
+  for (const item of previous) {
+    const now = nowOf(item);
+    if (!now) changes.gone.push(item);
+    else if (now.entityId !== item.entityId)
+      changes.renamed.push({ from: item.entityId, to: now.entityId, name: now.name });
+  }
+  return changes;
+}

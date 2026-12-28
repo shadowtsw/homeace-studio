@@ -1,6 +1,7 @@
 import { ref, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useKnownEntries } from "@/composables/detailTabs/useKnownEntries";
 import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
 import { ENTRY_ACTION, type EntryAction } from "@/constants/entries";
 import { useBatteryStore } from "@/stores/batteryStore";
@@ -68,6 +69,7 @@ export function useEntryActions(): EntryActions {
   const messages = useMessagesStore();
   const toasts = useToastStore();
   const entryDrafts = useEntryDrafts();
+  const { isHandedOn } = useKnownEntries();
   const { renameId } = useRenameId();
   const renameToast = useRenameToast();
   const duplication = useDuplicateEntry({ run });
@@ -160,8 +162,9 @@ export function useEntryActions(): EntryActions {
     if (!isDeleted) return;
     deletingEntry.value = null;
     // The details close, or show the switch of a "Schalter als …" (dummy V75): `useGoneEntries`
-    // Unsaved edits of a deleted entry have nowhere to go: the browser must not ask about them
-    entryDrafts.drop(entry.entityId);
+    // Unsaved edits of a deleted entry have nowhere to go: the browser must not ask about them.
+    // Those under an ID that is another entry's by now are that one's
+    if (!isHandedOn(entry)) entryDrafts.drop(entry.entityId);
   }
 
   async function rename({ entry, name }: { entry: Entry; name: string }): Promise<boolean> {

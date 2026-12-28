@@ -9,7 +9,13 @@ import { activeTabOf, emptyTabList, openInNewTabs, rememberIn, withTrail } from 
 const A = "automation.a";
 const B = "light.b";
 const NINE = Array.from({ length: 9 }, (_, index) => `light.l${index}`);
-const stored = (value: unknown) => readStoredTabs(JSON.stringify(value));
+/** What is read, without HA's own IDs: those have their own tests. */
+function stored(value: unknown) {
+  const read = readStoredTabs(JSON.stringify(value));
+  return read && { ids: read.ids, active: read.active };
+}
+const noRegistryId = () => undefined;
+const HEX = "0123456789abcdef0123456789abcdef";
 
 describe("readStoredTabs: the browser's storage may hold anything", () => {
   it.each([
@@ -62,10 +68,33 @@ describe("readStoredTabs: the browser's storage may hold anything", () => {
     expect(stored({ v: 1, ids: [A, "light", B], active: 1 })).toEqual({ ids: [A, B], active: 0 });
   });
 
+  it.each([
+    ["no list of them (kept by an older HomeAce)", undefined, [null, null]],
+    ["no list", { 0: HEX }, [null, null]],
+    ["too short", [HEX], [HEX, null]],
+    ["a number", [7, HEX], [null, HEX]],
+    ["too long", ["a".repeat(65), HEX], [null, HEX]],
+    ["HTML", ["<img src=x>", HEX], [null, HEX]],
+    ["an entity ID", [A, HEX], [null, HEX]],
+    ["empty", ["", HEX], [null, HEX]],
+  ])("HA's own IDs, %s: that one counts as unknown", (_, registryIds, expected) => {
+    const read = readStoredTabs(JSON.stringify({ v: 1, ids: [A, B], registryIds, active: 0 }));
+    expect(read?.registryIds).toEqual(expected);
+  });
+
+  it("HA's own IDs stay with their tab when another one falls out", () => {
+    const raw = { v: 1, ids: [A, "light", null, B], registryIds: ["1", "2", "3", "4"], active: 3 };
+    expect(readStoredTabs(JSON.stringify(raw))).toEqual({
+      ids: [A, null, B],
+      registryIds: ["1", null, "4"],
+      active: 2,
+    });
+  });
+
   it("passes nothing else on", () => {
     const raw = '{"v":1,"ids":["light.b"],"active":0,"__proto__":{"x":1},"name":"<b>"}';
     const read = readStoredTabs(raw);
-    expect(Object.keys(read ?? {})).toEqual(["ids", "active"]);
+    expect(Object.keys(read ?? {})).toEqual(["ids", "registryIds", "active"]);
     expect(Object.getPrototypeOf(read)).toBe(Object.prototype);
   });
 });
@@ -76,16 +105,22 @@ describe("toStoredTabs", () => {
     list = rememberIn(list, { entityId: A, scrollTop: 40, runId: "run" });
     list = withTrail(list, [{ card: null } as never]);
 
-    expect(JSON.parse(toStoredTabs(list))).toEqual({ v: 1, ids: [null, A, B], active: 2 });
+    const registryIdOf = (id: string) => (id === B ? HEX : undefined);
+    expect(JSON.parse(toStoredTabs(list, registryIdOf))).toEqual({
+      v: 1,
+      ids: [null, A, B],
+      registryIds: [null, null, HEX],
+      active: 2,
+    });
   });
 
   it("comes back the same, each as if just opened", () => {
-    const raw = toStoredTabs(openInNewTabs(emptyTabList(), [A, B]));
+    const raw = toStoredTabs(openInNewTabs(emptyTabList(), [A, B]), noRegistryId);
     const read = readStoredTabs(raw);
     const list = tabListOf(read ?? { ids: [], active: 0 });
 
     expect(activeTabOf(list)).toMatchObject({ entityId: B, trail: [], view: null, runId: null });
     expect(list.nextKey).toBe(4);
-    expect(toStoredTabs(list)).toBe(raw);
+    expect(toStoredTabs(list, noRegistryId)).toBe(raw);
   });
 });

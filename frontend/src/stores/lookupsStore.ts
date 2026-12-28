@@ -29,7 +29,7 @@ export const useLookupsStore = defineStore("lookups", () => {
   const entitiesWithFolders = computed(() =>
     withEntryFolders(entities.value, entriesStore.entries),
   );
-  const { listState, renamed, read } = createHaListHead();
+  const { listState, read } = createHaListHead();
   /** Disabled entities of the registry (no state): only the list and their details show them. */
   const disabledEntities = ref<EntityOption[]>([]);
 
@@ -233,7 +233,6 @@ export const useLookupsStore = defineStore("lookups", () => {
     entities,
     disabledEntities,
     listState,
-    renamed,
     doubleNameIds,
     entityNames,
     entitiesWithFolders,

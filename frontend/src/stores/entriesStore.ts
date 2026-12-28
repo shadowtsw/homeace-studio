@@ -31,7 +31,7 @@ export const useEntriesStore = defineStore("entries", () => {
   const entries = ref<Entry[]>([]);
   const isLoading = ref(false);
   const hasLoadError = ref(false);
-  const { listState, renamed, read } = createHaListHead();
+  const { listState, read } = createHaListHead();
   /** Actions waiting for HA, per entity ID: the run button spins, the switch is locked. */
   const pendingActions = ref<Record<string, EntryAction>>({});
   /** Entries shown in their new folder while the move is on its way (blass, with a spinner). */
@@ -334,7 +334,6 @@ export const useEntriesStore = defineStore("entries", () => {
     isLoading,
     hasLoadError,
     listState,
-    renamed,
     load,
     refresh,
     moveEntry,

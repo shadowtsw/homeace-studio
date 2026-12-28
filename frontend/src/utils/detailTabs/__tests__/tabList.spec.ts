@@ -11,7 +11,7 @@ import {
   dropEntries,
   emptyTabList,
   jumpTo,
-  moveEntry,
+  moveEntries,
   openEntry,
   openFrom,
   openInNewTabs,
@@ -159,15 +159,40 @@ describe("tabList: entries gone or with a new ID", () => {
 
   it("a new entity ID keeps the tab, its place and the active one", () => {
     const start = open(A, B, C);
-    const list = moveEntry(start, { from: A, to: "automation.new" });
+    const list = moveEntries(start, [{ from: A, to: "automation.new" }]);
 
     expect(ids(list)).toEqual(["automation.new", B, C]);
     expect(keyOf(list, "automation.new")).toBe(keyOf(start, A));
     expect(activeId(list)).toBe(C);
   });
 
+  it("an ID handed on or swapped: every tab goes on with its own entry (Fund 132)", () => {
+    const start = open(A, B, C);
+    const handedOn = moveEntries(start, [
+      { from: A, to: "automation.old" },
+      { from: C, to: A },
+    ]);
+    expect(ids(handedOn)).toEqual(["automation.old", B, A]);
+    expect(keyOf(handedOn, A)).toBe(keyOf(start, C));
+    expect(activeId(handedOn)).toBe(A);
+
+    const swapped = moveEntries(start, [
+      { from: A, to: C },
+      { from: C, to: A },
+    ]);
+    expect(ids(swapped)).toEqual([C, B, A]);
+    expect(activeId(swapped)).toBe(A);
+  });
+
+  it("no way leads back to one that is gone: its ID may be another entry's", () => {
+    const step = (entityId: string): TrailStep => ({ entityId, name: entityId, tab: null });
+    const start = withTrail(open(A, B), [step(C), step(A)]);
+
+    expect(activeTabOf(dropEntries(start, new Set([C]))).trail).toEqual([step(A)]);
+  });
+
   it("never leaves two tabs with the new ID", () => {
-    const list = moveEntry(open(A, B, C), { from: A, to: C });
+    const list = moveEntries(open(A, B, C), [{ from: A, to: C }]);
 
     expect(ids(list)).toEqual([C, B]);
     expect(activeId(list)).toBe(C);
@@ -247,7 +272,7 @@ describe("tabList: ways back", () => {
 
   it("a new entity ID moves the ways back to it too", () => {
     const start = jumpTo(open(A), { from: from(A), to: B });
-    const list = moveEntry(start, { from: A, to: "automation.new" });
+    const list = moveEntries(start, [{ from: A, to: "automation.new" }]);
 
     expect(activeTabOf(list).trail).toEqual([{ ...from(A), entityId: "automation.new" }]);
   });

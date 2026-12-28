@@ -184,12 +184,19 @@ shows, or the card it was opened from. Tabs in the background close the same way
 | Gone in HA while open in a tab in the background (0.18) | its tab closes, the shown one stays | the info toast + "Sein Tab ist geschlossen." |
 | Several gone in HA at once (0.18), one of them open or with unsaved edits | their tabs close | one toast (`utils/entries/goneText.ts`): "„A“, „B“ gibt es in Home Assistant nicht mehr.", then the sentence for lost edits and, when a tab in the background closed, "3 Tabs sind geschlossen." At most three names, the rest counted |
 
-**A new entity ID given in HA** (0.18; owner 22.12.). The lists say themselves which ID became which (`renamed` beside
-`data`, [api.md](../api.md), read by `apiFetchList`, kept by `stores/haListHead.ts`), so `useNewIds` can tell it from
-"gone" also when the page was closed or asleep meanwhile. Before, the tab closed and the unsaved edits were dropped. Only
-what HomeAce heard: a server started after the rename knows nothing of it, and the entry then counts as gone. References
-are not touched: HA leaves them on the old ID, and so do the unsaved edits of other entries. A plain entity whose details
-hear `ENTITY_NOT_FOUND` waits for the entity list to say which of the two it is.
+**A new entity ID given in HA** (0.18; owner 22.12.). HA's own ID in both lists (`registryId`, [api.md](../api.md)) tells
+who has a new entity ID and who is gone (`utils/entries/listChanges.ts`), whether or not anybody heard of the rename:
+also when the page was asleep, the connection was lost or HomeAce started after it. Before, the tab closed and the
+unsaved edits were dropped. References are not touched: HA leaves them on the old ID, and so do the unsaved edits of
+other entries. A plain entity whose details hear `ENTITY_NOT_FOUND` waits for the entity list to say which of the two
+it is.
+
+**An entity ID can be handed on** (Fund 132): `light.a` becomes `light.old`, `light.new` becomes `light.a`, and one
+answer shows both. So nobody may compare entity IDs alone: the list still has `light.a`, but for another entry.
+`useGoneEntries` is the one place that follows a list. Everything in it happens in one go: the edits and tabs of gone
+entries go first, then all moves at the same time, then the selection. The same for a swap, a chain, and an ID a new
+entry got. Only YAML without `id` has no ID of HA's own; there the entity ID tells, as before. Whoever still holds an
+entity ID after waiting for HA asks `isHandedOn` (`useKnownEntries`) before touching edits or tabs under it.
 
 HA restarting is no "gone" (0.18): entries and entities HA knows only as a state (YAML without `id`) are missing
 until HA has loaded them, and an entity of the registry has no state until its integration is there (a lamp behind a

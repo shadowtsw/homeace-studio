@@ -1,3 +1,4 @@
+import { useKnownEntries } from "@/composables/detailTabs/useKnownEntries";
 import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
 import { isRefusedBeforeRename, renameEntity } from "@/services/renameService";
 import { useDetailTabsStore } from "@/stores/detailTabsStore";
@@ -55,10 +56,7 @@ export function useRenameId() {
   const entryDrafts = useEntryDrafts();
   const detailTabs = useDetailTabsStore();
 
-  const isListed = (entityId: string): boolean =>
-    [...entriesStore.entries, ...lookups.entities, ...lookups.disabledEntities].some(
-      (item) => item.entityId === entityId,
-    );
+  const { listedAt, isHandedOn } = useKnownEntries();
 
   async function renameId({
     target,
@@ -67,12 +65,14 @@ export function useRenameId() {
     onRenamed,
   }: RenameIdOptions): Promise<void> {
     const { entityId, name } = target;
+    const registryId = listedAt(entityId)?.registryId;
     const failed: FailedRename = {
       entityId,
       name,
+      registryId,
       newEntityId,
       withReferences,
-      wasTaken: isListed(newEntityId),
+      wasTaken: listedAt(newEntityId) !== undefined,
       onRenamed,
     };
     // An entry is in the list of entries, a plain entity only in the entity list
@@ -102,11 +102,15 @@ export function useRenameId() {
         const move = { from: entityId, to: renamed.entityId };
         // Other entries' unsaved edits name the new ID like HA's saved flows now (Frage 3)
         if (withReferences) entryDrafts.renameId(move);
-        // Unsaved edits go along and stay unsaved; nothing is saved in HA (Fund 106)
-        entryDrafts.move(move);
-        // An open tab goes on with it, also one in the background
-        detailTabs.move(move);
+        // The list lets unsaved edits and the tab go along, with whatever else happened in HA
+        // (`useGoneEntries`). Nothing is saved in HA (Fund 106)
         await entriesStore.load();
+        // Where it did not (a plain entity, no answer), they go now. The old ID may be another
+        // entry's by now: then the list has moved these, and what is there is not theirs
+        if (!isHandedOn({ entityId, registryId })) {
+          entryDrafts.move([move]);
+          detailTabs.move([move]);
+        }
         return renamed;
       },
     });
@@ -123,9 +127,11 @@ export function useRenameId() {
     if (!result) return;
     // A plain entity is only in the entity list (its row, its details)
     void lookups.loadEntities(true);
-    if (studio.selectedEntityId === entityId) studio.selectEntry(result.entityId);
-    // Its old row was still in the list while that was read again: a click there opened a tab for it
-    detailTabs.dropGone([entityId]);
+    if (!isHandedOn({ entityId, registryId })) {
+      if (studio.selectedEntityId === entityId) studio.selectEntry(result.entityId);
+      // Its old row was still in the list while that was read again: a click there opened a tab
+      detailTabs.dropGone([entityId]);
+    }
 
     // The new ID, and who still names the old one and why, by name
     for (const toast of renameToasts(result)) toasts.show(toast);

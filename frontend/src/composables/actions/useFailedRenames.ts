@@ -1,13 +1,13 @@
 import { shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useKnownEntries } from "@/composables/detailTabs/useKnownEntries";
 import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
-import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
-import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { RenameTarget } from "@/types/entry";
+import type { NewId } from "@/utils/entries/listChanges";
 
 /** What the lists say of a failed rename: HA renamed, the old ID is still there, or both are gone. */
 type Outcome = "renamed" | "open" | "gone";
@@ -19,6 +19,8 @@ type Outcome = "renamed" | "open" | "gone";
  * refused before it asked HA is not one of these (`isRefusedBeforeRename`): nothing happened.
  */
 export type FailedRename = RenameTarget & {
+  /** HA's own ID of it: with it the lists tell for sure what became of it. */
+  registryId?: string;
   newEntityId: string;
   /** "… mit umbenennen" was ticked: unsaved edits of other entries get the new ID too. */
   withReferences: boolean;
@@ -66,6 +68,15 @@ export function noteFailedRename(failed: FailedRename): void {
 export const forgetFailedRename = (entityId: string): void => void open.delete(entityId);
 export const hasFailedRename = (entityId: string): boolean => open.has(entityId);
 
+type Settled = {
+  /** HA has the new ID, and nothing here has followed yet. */
+  renamed: NewId[];
+  /** Those in no list under any of their IDs: gone in HA, for the caller to say. */
+  gone: FailedRename[];
+  /** What is left to do for the renamed ones once their edits and tabs have moved. */
+  tell: () => void;
+};
+
 /**
  * What became of the renames that failed (0.17.3, counter-review of Session 163, Fund 3). Before,
  * a rename that failed after HA had renamed dropped the unsaved edits and said "gibt es in Home
@@ -77,10 +88,9 @@ export function useFailedRenames() {
   const { t } = useI18n();
   const entriesStore = useEntriesStore();
   const lookups = useLookupsStore();
-  const studio = useStudioStore();
   const toasts = useToastStore();
   const entryDrafts = useEntryDrafts();
-  const detailTabs = useDetailTabsStore();
+  const { isHandedOn } = useKnownEntries();
 
   /**
    * Each list on its own: one read after the rename has a new ID without the old one, one read
@@ -96,9 +106,16 @@ export function useFailedRenames() {
     entityId: string;
     tries: FailedRename[];
   }): FailedRename | Exclude<Outcome, "renamed"> {
-    const lists = [entriesStore.entries, [...lookups.entities, ...lookups.disabledEntities]].map(
-      (list) => new Set(list.map((item) => item.entityId)),
-    );
+    const known = [entriesStore.entries, [...lookups.entities, ...lookups.disabledEntities]];
+    const last = tries.at(-1);
+    if (last?.registryId) {
+      // The list of entries first: for an entry the other one may be older
+      const now = known.flat().find((item) => item.registryId === last.registryId);
+      if (!now) return "gone";
+      return now.entityId === entityId ? "open" : { ...last, newEntityId: now.entityId };
+    }
+
+    const lists = known.map((list) => new Set(list.map((item) => item.entityId)));
 
     const done = [...tries]
       .reverse()
@@ -111,15 +128,9 @@ export function useFailedRenames() {
   }
 
   /** HA has the new ID: the same as after a rename that worked (`useRenameId`), and it says so. */
-  function carryOver({ entityId, newEntityId, withReferences }: FailedRename): void {
-    const move = { from: entityId, to: newEntityId };
-    // The old ID is in no entity any more: edits that name it would save a dead one (Frage 3)
-    if (withReferences) entryDrafts.renameId(move);
-    // Unsaved edits go along and stay unsaved (Fund 106)
-    entryDrafts.move(move);
-    // An open tab goes on with it, also one in the background
-    detailTabs.move(move);
-    if (studio.selectedEntityId === entityId) studio.selectEntry(newEntityId);
+  function tellRenamed({ entityId, newEntityId, withReferences }: FailedRename): void {
+    // The old ID is not this entity's any more: edits that name it would save a wrong one (Frage 3)
+    if (withReferences) entryDrafts.renameId({ from: entityId, to: newEntityId });
     void lookups.loadEntities(true);
 
     // Which references got the new ID, nobody here knows: the answer never came
@@ -131,14 +142,13 @@ export function useFailedRenames() {
   }
 
   /**
-   * Looks at every open one again. Renamed ones are carried over to their new ID; those whose old
-   * ID is still listed stay open (nothing happened, or the list is older than the rename), and so
-   * do those a new try is asking for right now.
-   *
-   * @returns Those in no list under any of their IDs: gone in HA, for the caller to say.
+   * Looks at every open one again. Those whose old ID is still listed stay open (nothing happened,
+   * or the list is older than the rename), and so do those a new try is asking for right now. The
+   * caller lets edits and tabs follow the others together with whatever else the list showed.
    */
-  function settle(): FailedRename[] {
+  function settle(): Settled {
     const gone: FailedRename[] = [];
+    const renamed: { found: FailedRename; tries: FailedRename[] }[] = [];
 
     for (const [entityId, tries] of open) {
       if (asking.has(entityId)) continue;
@@ -153,12 +163,25 @@ export function useFailedRenames() {
         gone.push(...tries.slice(-1));
         continue;
       }
-      carryOver(found);
-      // The dialog on the old ID has nothing left to change, whichever try it was
-      for (const one of tries) one.onRenamed?.();
+      renamed.push({ found, tries });
     }
 
-    return gone;
+    return {
+      gone,
+      // Handed on: the list that showed the next one under the old ID has moved this one, too
+      renamed: renamed.flatMap(({ found }) =>
+        isHandedOn(found)
+          ? []
+          : [{ from: found.entityId, to: found.newEntityId, name: found.name }],
+      ),
+      tell: () => {
+        for (const { found, tries } of renamed) {
+          tellRenamed(found);
+          // The dialog on the old ID has nothing left to change, whichever try it was
+          for (const one of tries) one.onRenamed?.();
+        }
+      },
+    };
   }
 
   return { settle };

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, nextTick } from "vue";
@@ -283,7 +283,8 @@ describe("useGoneEntries: an open plain entity HA answers as gone (owner 11.12.)
     studio.selectEntry(PLAIN);
 
     useEntityDetailStore().goneId = PLAIN;
-    await nextTick();
+    // Once the list was asked where it is
+    await flushPromises();
 
     expect(studio.selectedEntityId).toBeNull();
     expect(closeDetail).toHaveBeenCalledOnce();

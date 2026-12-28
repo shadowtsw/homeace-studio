@@ -144,7 +144,7 @@ describe("detailTabsStore: one entry, one tab", () => {
   it("a new entity ID keeps the tab", () => {
     const { studio, tabs, ids } = setUp(A, B);
 
-    tabs.move({ from: B, to: "script.new" });
+    tabs.move([{ from: B, to: "script.new" }]);
     studio.selectEntry("script.new");
 
     expect(ids()).toEqual([A, "script.new"]);
@@ -155,7 +155,7 @@ describe("detailTabsStore: one entry, one tab", () => {
     tabs.jump({ from: { entityId: A, name: "A", tab: "flow" }, to: B });
     tabs.remember({ entityId: B, view: "versions" });
 
-    tabs.move({ from: B, to: "script.new" });
+    tabs.move([{ from: B, to: "script.new" }]);
     // The detail notes the place it was scrolled to under the old ID, once the new one shows
     studio.selectEntry("script.new");
     tabs.remember({ entityId: B, scrollTop: 120 });
@@ -168,7 +168,7 @@ describe("detailTabsStore: one entry, one tab", () => {
   it("a new entity ID in the background changes nothing that is shown", () => {
     const { studio, tabs, ids } = setUp(A, B);
 
-    tabs.move({ from: A, to: "automation.new" });
+    tabs.move([{ from: A, to: "automation.new" }]);
 
     expect(ids()).toEqual(["automation.new", B]);
     expect(studio.selectedEntityId).toBe(B);
