@@ -72,6 +72,8 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   every helper that is saved changes one of its other attributes or its registry entry. **Schedules never count as only
   switched:** saved with other times they turn on or off and change only `next_event`, just as when their time comes.
   One other event in the burst, more than 50 entities, an AI plan or a reconnect to HA makes it a real change.
+  A future HA may save differently, so this is checked with every release ([ha-compatibility.md](../ha-compatibility.md),
+  "Only switched or saved").
 - **What a switch loads (0.18):** the entries alone; for an automation or script also the check-up (it says which
   automations are off and which runs failed, and a script that ran says so only this way), and its runs when it is the
   open entry. A message without `isSwitchOnly: true` or without readable `ids` is a real change and loads everything.
