@@ -98,3 +98,30 @@ export type VersionHistory = {
 
 /** An entity ID the user renamed in HomeAce Studio, so old versions can be brought back. */
 export type EntityRename = { from: string; to: string; at: string };
+
+/** What the UI gets: the versions, oldest first, and which one is still open. */
+export type VersionsView = {
+  ref: VersionRef;
+  versions: Version[];
+  /** The version later saves in HomeAce Studio still join, if any. */
+  openVersionId: string | null;
+};
+
+/** An entry in the trash, for "Kürzlich gelöscht". */
+export type TrashItem = {
+  kind: VersionKind;
+  key: string;
+  /** The entity ID it had. */
+  entityId: string;
+  name: string;
+  deletedAt: string;
+  where: DeletedWhere;
+  /** Days until it is removed for good. */
+  daysLeft: number;
+  versionCount: number;
+};
+
+export type RestoreResult = VersionsView & {
+  /** Entity IDs that were renamed since that version and were replaced by their current ones. */
+  renamed: EntityRename[];
+};

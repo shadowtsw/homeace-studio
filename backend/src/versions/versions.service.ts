@@ -22,6 +22,7 @@ import { isHaAway } from "../ha/ha-away";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { numberNotExact } from "../ha/ha-rest.service";
 import type { HaEvent } from "../ha/ha.types";
+import { LiveService } from "../live/live.service";
 import type { VersionTargetRepository } from "./repositories/version-target.repository";
 import type { VersionsRepository } from "./repositories/versions.repository";
 import { OwnSaveGrace } from "./own-save-grace";
@@ -56,41 +57,15 @@ import {
   VERSION_SOURCE,
   versionKeyOf,
   type DeletedWhere,
-  type EntityRename,
   type RecordSavedOptions,
+  type RestoreResult,
+  type TrashItem,
   type VersionKind,
-  type Version,
   type VersionHistory,
   type VersionRef,
+  type VersionsView,
   type VersionUser,
 } from "./versions.model";
-
-/** What the UI gets: the versions, oldest first, and which one is still open. */
-export type VersionsView = {
-  ref: VersionRef;
-  versions: Version[];
-  /** The version later saves in HomeAce Studio still join, if any. */
-  openVersionId: string | null;
-};
-
-/** An entry in the trash, for "Kürzlich gelöscht". */
-export type TrashItem = {
-  kind: VersionKind;
-  key: string;
-  /** The entity ID it had. */
-  entityId: string;
-  name: string;
-  deletedAt: string;
-  where: DeletedWhere;
-  /** Days until it is removed for good. */
-  daysLeft: number;
-  versionCount: number;
-};
-
-export type RestoreResult = VersionsView & {
-  /** Entity IDs that were renamed since that version and were replaced by their current ones. */
-  renamed: EntityRename[];
-};
 
 /**
  * Keeps earlier versions of automations, scripts and scenes ("Git light"). A version is taken when
@@ -123,6 +98,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     @Inject(VERSIONS_CLOCK) private readonly now: () => number,
     private readonly ha: HaConnectionService,
     private readonly guard: VersionRestoreGuard,
+    @Inject(LiveService) private readonly live: Pick<LiveService, "notify">,
   ) {}
 
   onModuleInit(): void {
@@ -503,8 +479,8 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     }
   }
 
-  /** Puts a deleted entry into the trash, with its versions. Never throws. */
-  async markDeleted({ ref, where }: { ref: VersionRef; where: DeletedWhere }): Promise<void> {
+  /** Puts a deleted entry into the trash, with its versions. Never throws. @returns Whether it is in. */
+  async markDeleted({ ref, where }: { ref: VersionRef; where: DeletedWhere }): Promise<boolean> {
     try {
       await this.versions.update({
         ref,
@@ -514,8 +490,10 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
           return { ...closeOpenVersion(history), deleted };
         },
       });
+      return true;
     } catch (error) {
       this.logger.warn(`${ref.entityId} not put into the trash: ${logError(error)}`);
+      return false;
     }
   }
 
@@ -595,6 +573,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
 
   /** Entries deleted outside HomeAce Studio go into the trash; the trash forgets after TRASH_DAYS. */
   private async sweepTrash(refs: readonly VersionRef[]): Promise<void> {
+    let added = 0;
     for (const history of await this.missingHistories(refs)) {
       if (history.deleted) {
         if (this.daysLeft(history.deleted.at) <= 0) await this.versions.remove(history.ref);
@@ -602,8 +581,10 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
       }
       // Gone from the registry; only a missing stored config makes it "deleted" (HA may be starting).
       const stored = await this.target.loadStoredConfig(history.ref);
-      if (!stored) await this.markDeleted({ ref: history.ref, where: "outside" });
+      if (!stored && (await this.markDeleted({ ref: history.ref, where: "outside" }))) added++;
     }
+    // HA's own message about the deletion went out before: the open pages read the trash too early
+    if (added > 0) this.live.notify();
   }
 
   /** Histories of entries HA no longer lists (deleted ones, or ones HA did not report). */

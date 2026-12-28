@@ -33,6 +33,7 @@ function setUp() {
     () => clock.now,
     ha as unknown as HaConnectionService,
     new VersionRestoreGuard(),
+    { notify: () => undefined },
   );
   const editor = {
     loadStoredConfig: ({ key }: { key: string }) => Promise.resolve(files.get(key) ?? null),

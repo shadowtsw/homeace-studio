@@ -19,13 +19,14 @@ import { MESSAGE_ID } from "src/messages/message-ids";
 import type { HaUser } from "../preferences/ha-user";
 import { HaUserParam } from "../preferences/ha-user.decorator";
 import { NameVersionDto } from "./dto/name-version.dto";
-import { VERSION_KIND, type VersionKind } from "./versions.model";
 import {
-  VersionsService,
+  VERSION_KIND,
   type RestoreResult,
   type TrashItem,
+  type VersionKind,
   type VersionsView,
-} from "./versions.service";
+} from "./versions.model";
+import { VersionsService } from "./versions.service";
 
 function isVersionKind(value: string): value is VersionKind {
   return Object.values<string>(VERSION_KIND).includes(value);

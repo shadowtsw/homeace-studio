@@ -187,7 +187,10 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   one after it. Before, a change during a slow check-up kept the state from before it until the next change, and an older
   clean-up or area answer could replace a newer one. A failed load stays owed (`loadIfOwed`). Dependencies and runs count
   their requests instead, because the entry they are for changes.
-- Changes that do not come from HA (a new AI plan) call `LiveService.notify()`.
+- Changes that do not come from HA (a new AI plan) call `LiveService.notify()`. So does an entry deleted in HA once it is
+  in the trash (0.18, `VersionsService.sweepTrash`): HA's own message goes out after 0.5 s, the compare that puts it there
+  runs after 2 s, and the page would show "Kürzlich gelöscht" without it for up to a minute. No loop: nothing listens to
+  `notify` that compares, and an entry comes into the trash only once.
 - An event too large to read (64 MB, [architecture.md](../architecture.md), "Answer limit") is never parsed,
   so nobody knows whether it changed something shown. It is not silent (owner 11.12.): the top bar says
   "Verbunden" instead of "Live", and its tooltip says a change may be missing and a page reload shows the
