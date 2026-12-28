@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
-import { ApiError } from "@/services/api";
 import { closeOpenVersion, fetchVersions, type Version, type VersionsView } from "@/services/versionsService";
 import { usePreferencesStore } from "@/stores/preferencesStore";
 import { useToastStore } from "@/stores/toastStore";
