@@ -54,6 +54,7 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 | HA subscriptions and reconnect | `backend/src/ha/ha-connection.service.ts` (`subscribe`) |
 | Browser side | `frontend/src/composables/useLiveUpdates.ts` (returns `isLive` and `hasSkippedMessage` for the top bar) |
 | Whether a fresh list is news of a real change or only of a switch, and what is still owed | `frontend/src/stores/listNews.ts` (`changeCount`, `switched` of `entriesStore`) |
+| The requests for the entries: `load`, `refresh`, whether one is on its way, "Keine Verbindung" | `frontend/src/stores/entryList.ts` (used by `entriesStore`) |
 | What loads after which news | `frontend/src/composables/studio/useStudioLoading.ts` (its table as a test: `__tests__/reloading.spec.ts`) |
 | Skipped events: dropped, reported, shown | `ha-connection.service.ts` (`dropIfTooLarge`, `onEventDropped`), `live.service.ts` (`skipped$`), `AppTopBar.vue` |
 | Snapshot cache cleared by live changes | `backend/src/snapshot/home-snapshot.service.ts` |
@@ -82,6 +83,11 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   that overtakes a change, an answer that never came or a page that was cut off lose nothing: the next answer counts
   for all that was asked before it, and a load that failed is asked for again with the next message or minute
   (`loadIfOwed`, `refreshFlowIfOwed`).
+- **A clock never overtakes the list (0.18):** the minute and `useListRetry` ask for the entries only while no request
+  for them is on its way (`refreshIfIdle` in `stores/entryList.ts`), and never again for a list over the answer limit.
+  A `load` (page start, "Erneut versuchen") that fails is said ("Keine Verbindung") also when a live message overtook
+  it, as long as no answer is shown since. Before, a minute that struck while HA hung took the message away, and the page
+  stood there as connected with 0 entries.
 - **What HA does not tell comes once a minute (0.18):** a lamp out of reach, an automation whose run failed, a device
   renamed or moved, new members of a group: no relevant change says so. Until 0.17 all of it came along with the next
   switch of whatever helper; since a switch loads less, `useStudioLoading` (`loadUnheard`) reads it every minute, only

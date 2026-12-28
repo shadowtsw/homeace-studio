@@ -30,7 +30,12 @@ const HELPER = "input_boolean.guest";
 const MINUTE_MS = 60_000;
 
 /** HomeAce's answers; `word` stands in everything that comes from HA. */
-const home = { word: "first", failing: null as RegExp | null, held: null as RegExp | null };
+const home = {
+  word: "first",
+  failing: null as RegExp | null,
+  failure: "HA_UNREACHABLE",
+  held: null as RegExp | null,
+};
 let asked: string[] = [];
 let held: (() => void)[] = [];
 
@@ -60,7 +65,7 @@ const entry = (entityId: string) => ({
 
 const answerNow = (path: string): Response =>
   home.failing?.test(path)
-    ? new Response(JSON.stringify({ message: "HA_UNREACHABLE", error: true, data: null }), {
+    ? new Response(JSON.stringify({ message: home.failure, error: true, data: null }), {
         status: 502,
       })
     : new Response(JSON.stringify({ message: "OK", error: false, data: answerFor(path) }));
@@ -95,7 +100,7 @@ describe("what the page loads again", () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     vi.stubGlobal("fetch", vi.fn<typeof fakeFetch>(fakeFetch));
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    Object.assign(home, { word: "first", failing: null, held: null });
+    Object.assign(home, { word: "first", failing: null, failure: "HA_UNREACHABLE", held: null });
     held = [];
     stream.value = null;
     status.value = "OPEN";
@@ -260,6 +265,63 @@ describe("what the page loads again", () => {
       await letGo();
 
       expect(useCheckupStore().findings[0]?.key).toBe("second");
+    });
+  });
+
+  // Counter-review 292, findings 1 and 3
+  describe("a list still on its way", () => {
+    /** HA hangs: "Erneut versuchen" was clicked, and no answer comes. */
+    async function loadHeld(): Promise<void> {
+      home.held = /^entries$/;
+      void useEntriesStore().load();
+      await flushPromises();
+    }
+
+    it("the minute does not overtake it: when it fails, the page says so", async () => {
+      home.failing = /^entries$/;
+      await loadHeld();
+      expect(await pass(MINUTE_MS)).not.toContain("entries");
+
+      await letGo();
+      expect(useEntriesStore().hasLoadError).toBe(true);
+    });
+
+    it("the minute does not overtake it: a slow answer is shown when it comes", async () => {
+      useEntriesStore().entries = [];
+      await loadHeld();
+      await pass(MINUTE_MS);
+      held.splice(1);
+      await letGo();
+      expect(useEntriesStore().entries).toHaveLength(3);
+    });
+
+    it("the minute asks again once it failed", async () => {
+      home.failing = /^entries$/;
+      await loadHeld();
+      await letGo();
+      home.failing = null;
+      expect(await pass(MINUTE_MS)).toContain("entries");
+      expect(useEntriesStore().hasLoadError).toBe(false);
+    });
+
+    it("a live message that overtakes it does not hide that it failed", async () => {
+      home.failing = /^entries$/;
+      await loadHeld();
+      await switched(HELPER);
+      await letGo();
+      expect(useEntriesStore().hasLoadError).toBe(true);
+    });
+
+    it("too large to read: only the next change asks again, not the clock", async () => {
+      Object.assign(home, { failing: /^entries$/, failure: "HA_ANSWER_TOO_LARGE" });
+      await useEntriesStore().load();
+      for (let minute = 0; minute < 3; minute++)
+        expect(await pass(MINUTE_MS)).not.toContain("entries");
+      expect(useEntriesStore().hasLoadError).toBe(true);
+
+      home.failing = null;
+      expect(await switched(HELPER)).toContain("entries");
+      expect(useEntriesStore().hasLoadError).toBe(false);
     });
   });
 

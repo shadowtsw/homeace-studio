@@ -34,7 +34,7 @@ export function useListRetry(): void {
   function retryIn(delay: number): void {
     const mine = setTimeout(async () => {
       await Promise.all([
-        isWanted(entriesStore) ? entriesStore.refresh() : null,
+        isWanted(entriesStore) ? entriesStore.refreshIfIdle() : null,
         isWanted(lookups) ? lookups.loadEntities(true) : null,
       ]);
       if (timer === mine) retryIn(Math.min(delay * 2, LAST_RETRY_MS));

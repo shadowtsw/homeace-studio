@@ -4,7 +4,6 @@ import { ref } from "vue";
 import { renameCategory as renameCategoryRequest } from "@/services/categoriesService";
 import { SWITCHED_STATE, type EntryAction } from "@/constants/entries";
 import {
-  fetchEntries,
   moveEntry as moveEntryRequest,
   runEntryAction,
   updateEntry as updateEntryRequest,
@@ -24,7 +23,6 @@ import {
   type NewHelper,
 } from "@/services/helpersService";
 import { deleteScene as deleteSceneRequest } from "@/services/scenesService";
-import type { HaList } from "@/services/api";
 import { provideEntries } from "@/services/registryIds";
 import type { Entry, FlowSetUp } from "@/types/entry";
 import {
@@ -36,8 +34,7 @@ import {
   type ThingRef,
 } from "@/utils/entries/listChanges";
 
-import { createHaListHead } from "./haListHead";
-import { createListNews } from "./listNews";
+import { createEntryList } from "./entryList";
 import { createOwnRemovals } from "./ownRemovals";
 import { createPendingMoves, type FolderMove } from "./pendingMoves";
 
@@ -45,15 +42,11 @@ import { createPendingMoves, type FolderMove } from "./pendingMoves";
 type MovesDone = { failed: { entityId: string; error: unknown }[] };
 
 export const useEntriesStore = defineStore("entries", () => {
-  const entries = ref<Entry[]>([]);
+  const { entries, news, load, refresh, ...list } = createEntryList();
   provideEntries(() => entries.value);
-  const isLoading = ref(false);
-  const hasLoadError = ref(false);
-  const { listState, isTooLarge, read, readFailed, noteSize } = createHaListHead();
   /** Actions waiting for HA, per entity ID: the run button spins, the switch is locked. */
   const pendingActions = ref<Record<string, EntryAction>>({});
 
-  const news = createListNews();
   const { pendingMoves, moveLocally, putBack, settleMoves } = createPendingMoves({
     entries,
     onPutBack: news.tell,
@@ -61,49 +54,6 @@ export const useEntriesStore = defineStore("entries", () => {
   const { removing, isRemoving, takeOwnRemoval } = createOwnRemovals((entityId) =>
     entries.value.some((entry) => entry.entityId === entityId),
   );
-
-  function show(list: HaList<Entry>): void {
-    entries.value = read({ list, known: entries.value });
-    news.arrived();
-  }
-
-  async function load(): Promise<void> {
-    const isLatest = news.ask();
-    isLoading.value = true;
-    hasLoadError.value = false;
-
-    try {
-      const answer = await fetchEntries();
-      if (isLatest()) show(answer);
-    } catch (error) {
-      console.error("Loading entries failed", error);
-      if (!isLatest()) return;
-      hasLoadError.value = true;
-      noteSize(error);
-    } finally {
-      isLoading.value = false;
-    }
-  }
-
-  /**
-   * Reloads quietly, e.g. after a live change in HA. On an error the list keeps what it had.
-   * `switched`: these entries were only switched, set or ran, nothing else changed.
-   */
-  async function refresh({ switched }: { switched?: readonly string[] } = {}): Promise<void> {
-    const isLatest = news.ask(switched);
-    try {
-      const answer = await fetchEntries();
-      if (!isLatest()) return;
-      show(answer);
-      hasLoadError.value = false;
-    } catch (error) {
-      console.error("Refreshing entries failed", error);
-      if (isLatest()) readFailed(error);
-    }
-  }
-
-  /** What was asked for failed (or is still on its way): asks again. */
-  const refreshIfOwed = (): void => void (news.isOwed() && refresh({ switched: [] }));
 
   /**
    * Moves an entry, then reloads quietly: the backend may have created or deleted categories on the
@@ -293,15 +243,11 @@ export const useEntriesStore = defineStore("entries", () => {
 
   return {
     entries,
-    isLoading,
-    hasLoadError,
-    listState,
-    isTooLarge,
+    ...list,
     changeCount: news.changeCount,
     switched: news.switched,
     load,
     refresh,
-    refreshIfOwed,
     moveEntry,
     moveEntries,
     moveEach,
