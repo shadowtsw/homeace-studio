@@ -85,7 +85,8 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 - **What HA does not tell comes once a minute (0.18):** a lamp out of reach, an automation whose run failed, a device
   renamed or moved, new members of a group: no relevant change says so. Until 0.17 all of it came along with the next
   switch of whatever helper; since a switch loads less, `useStudioLoading` (`loadUnheard`) reads it every minute, only
-  while the page is visible. Blueprint files put into HA's folder by hand come with the next real change or when the
+  while the page is visible. The backend shares one reading of the home for 20 s (`SNAPSHOT_CACHE_MS`), so in the worst
+  case it takes 80 s. Blueprint files put into HA's folder by hand come with the next real change or when the
   page is visible again: reading them costs HA one question per file.
 - **Runs (0.17.0):** a run's start and end change only the attributes `current` (running runs) and
   `last_triggered` of the automation or script, its state stays `on` (lab HA 2025.8.0 and 2026.12.2).
