@@ -149,7 +149,6 @@ function fromRegistry({
     : null;
   const labels = registryEntry.labels.map((labelId) => lookups.labelsById.get(labelId));
   const templateFlag = templateHelperFlag({ registryEntry, lookups });
-  const area = registryEntry.area_id ? lookups.areasById.get(registryEntry.area_id) : undefined;
 
   return {
     entityId: registryEntry.entity_id,
@@ -162,7 +161,7 @@ function fromRegistry({
     categoryPath,
     // A label deleted in HA can linger in the entity for a moment; skip unknown ids.
     labels: labels.filter((label): label is EntryLabel => label !== undefined),
-    area: area ?? null,
+    area: lookups.areasById.get(registryEntry.area_id ?? "") ?? null,
     state: state?.state ?? null,
     ...placesIn({
       entityId: registryEntry.entity_id,
@@ -172,6 +171,7 @@ function fromRegistry({
     isDisabled: registryEntry.disabled_by !== null,
     isHidden: registryEntry.hidden_by !== null,
     isInRegistry: true,
+    registryId: registryEntry.id,
     // Template helpers are changed in HA's list of helpers: kinds HomeAce Studio shows read-only.
     haPage: templateFlag.isTemplateHelper
       ? HA_HELPERS_PAGE

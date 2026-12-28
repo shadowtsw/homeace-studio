@@ -11,10 +11,9 @@ may be missing from `data` without being deleted, e.g. an automation from YAML w
 HA does not say. In code: the handler returns a `HaList` (`common/api/ha-list.ts`), the envelope interceptor puts
 the field beside the items; in the frontend `apiFetchList` and `LIST_STATE` (`utils/live/haList.ts`).
 
-**New entity IDs** (0.18): the same two answers carry `renamed: [{ "from": "light.old", "to": "light.new" }]` beside
-`data` when an entity got a new ID since the server started, in HA's own UI or through HomeAce (`RecentRenames` in
-`ha/recent-renames.ts`, at most 200). Only those whose new ID is in HA and whose old one is not, by the same answer
-of HA as `data`; renamed twice, the first ID leads to the last. Left out when there is none.
+**Who is who** (0.18): the items of the same two answers carry `registryId`, HA's own ID of the registry entry (32 hex
+characters). It stays when the entity ID changes and tells an entry from another one that was given its entity ID, so
+the frontend compares two lists by it (`utils/entries/listChanges.ts`). Left out for what is only a state in HA.
 
 Errors every route can send: an unexpected one is `500 INTERNAL_ERROR` (logged, no details). When
 Home Assistant gives no answer within 15 s (`HA_REQUEST_TIMEOUT_MS`, WebSocket or REST) the answer
@@ -178,7 +177,8 @@ All automations, scripts, scenes and helpers, sorted by name (case-insensitive).
       "state": "on",
       "isDisabled": false,
       "isHidden": false,
-      "isInRegistry": true
+      "isInRegistry": true,
+      "registryId": "0f3c…"
     }
   ]
 }

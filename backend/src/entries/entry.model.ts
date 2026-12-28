@@ -54,6 +54,11 @@ export type Entry = {
    */
   isInRegistry: boolean;
   /**
+   * HA's own ID of the registry entry, which stays whatever the entity ID is: only it tells an entry
+   * from another one that was given its entity ID (0.18). Left out without a registry entry.
+   */
+  registryId?: string;
+  /**
    * HA's own page of it, e.g. "/config/automation/edit/17", or "…/show/automation.x" where HA can
    * only show it. Null where HA has none (helpers, scenes of integrations).
    */
