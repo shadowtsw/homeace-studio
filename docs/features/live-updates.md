@@ -144,6 +144,11 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   and the message that follows brings the final answer. With the filter "Entitäten" on and blueprint
   values open, a registry event reads the list twice in a row (once for `changed`, once for
   `groups`); that is accepted.
+- **A change while something is still loading (0.18):** check-up, trash, batteries, blueprints, clean-up, areas and AI
+  plans load through `stores/freshLoad.ts`: one request at a time, and whoever asks during one gets the answer of a second
+  one after it. Before, a change during a slow check-up kept the state from before it until the next change, and an older
+  clean-up or area answer could replace a newer one. A failed load stays owed (`loadIfOwed`). Dependencies and runs count
+  their requests instead, because the entry they are for changes.
 - Changes that do not come from HA (a new AI plan) call `LiveService.notify()`.
 - An event too large to read (64 MB, [architecture.md](../architecture.md), "Answer limit") is never parsed,
   so nobody knows whether it changed something shown. It is not silent (owner 11.12.): the top bar says

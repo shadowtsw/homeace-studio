@@ -24,6 +24,8 @@ import {
   type BatteryQuick,
 } from "@/utils/battery/batteryView";
 
+import { createFreshLoad } from "./freshLoad";
+
 /**
  * Every device with a battery and the battery settings of the home, plus how the battery view is
  * filtered. Loaded with the page, after every change of the entries and once a minute, so levels
@@ -33,7 +35,6 @@ import {
 export const useBatteryStore = defineStore("battery", () => {
   const overview = ref<BatteryOverview | null>(null);
   const hasLoaded = ref(false);
-  let running: Promise<void> | null = null;
 
   // How the view is filtered and grouped; kept while the page is open
   const quick = ref<BatteryQuick>("all");
@@ -64,21 +65,13 @@ export const useBatteryStore = defineStore("battery", () => {
     return map;
   });
 
-  /** One load at a time; calls during a load share it. */
-  function load(): Promise<void> {
-    running ??= (async () => {
-      try {
-        overview.value = await fetchBattery();
-        hasLoaded.value = true;
-      } catch (error) {
-        console.error("Loading the batteries failed", error);
-      } finally {
-        running = null;
-      }
-    })();
-
-    return running;
-  }
+  const { load, loadIfOwed } = createFreshLoad({
+    read: async () => {
+      overview.value = await fetchBattery();
+      hasLoaded.value = true;
+    },
+    onError: (error) => console.error("Loading the batteries failed", error),
+  });
 
   async function saveSettings(settings: BatterySettingsInput): Promise<void> {
     await saveBatterySettings(settings);
@@ -145,6 +138,7 @@ export const useBatteryStore = defineStore("battery", () => {
     isDeletedNoticePending,
     isUnwatchedShown,
     load,
+    loadIfOwed,
     loadNotify,
     createNotify,
     saveNotifyTargets,

@@ -21,6 +21,7 @@ import { defaultCard } from "@/utils/checkup/cards";
 
 import { useBatteryStore } from "./batteryStore";
 import { BUSY_KEY, useBusyStore } from "./busyStore";
+import { createFreshLoad } from "./freshLoad";
 
 /**
  * The check-up: findings from HA and the trash, loaded in the background and after changes, and
@@ -33,11 +34,9 @@ export const useCheckupStore = defineStore("checkup", () => {
   const unread = ref<UnreadFlow[]>([]);
   /** Deleted automations, scripts and scenes, kept 30 days ("Kürzlich gelöscht"). */
   const trash = ref<TrashItem[]>([]);
-  const isLoading = ref(false);
   const hasLoaded = ref(false);
   /** The card the user picked; null until then, so the first one with something to do shows. */
   const pickedCard = ref<CheckupCard | null>(null);
-  let running: Promise<void> | null = null;
 
   /** Findings per entity, for the banner in the detail and red chips in the flow. */
   const byEntity = computed(() => {
@@ -80,33 +79,30 @@ export const useCheckupStore = defineStore("checkup", () => {
     showRequests.value += 1;
   }
 
-  async function loadTrash(): Promise<void> {
-    try {
+  const trashLoad = createFreshLoad({
+    read: async () => {
       trash.value = await fetchTrash();
-    } catch (error) {
-      console.error("Loading the trash failed", error);
-    }
-  }
+    },
+    onError: (error) => console.error("Loading the trash failed", error),
+  });
+  const { load: loadTrash } = trashLoad;
 
-  /** One load at a time; calls during a load share it. The trash comes along. */
-  function load(): Promise<void> {
-    running ??= (async () => {
-      isLoading.value = true;
-      try {
-        const [overview] = await Promise.all([fetchCheckup(), loadTrash()]);
-        findings.value = overview.findings;
-        ignoredCount.value = overview.ignoredCount;
-        unread.value = overview.unread ?? [];
-        hasLoaded.value = true;
-      } catch (error) {
-        console.error("Loading the check-up failed", error);
-      } finally {
-        isLoading.value = false;
-        running = null;
-      }
-    })();
+  /** The trash comes along. */
+  const overviewLoad = createFreshLoad({
+    read: async () => {
+      const [overview] = await Promise.all([fetchCheckup(), loadTrash()]);
+      findings.value = overview.findings;
+      ignoredCount.value = overview.ignoredCount;
+      unread.value = overview.unread ?? [];
+      hasLoaded.value = true;
+    },
+    onError: (error) => console.error("Loading the check-up failed", error),
+  });
+  const { load, isLoading } = overviewLoad;
 
-    return running;
+  function loadIfOwed(): void {
+    overviewLoad.loadIfOwed();
+    trashLoad.loadIfOwed();
   }
 
   /** Marked as waiting here, so its button spins in the card and in the banner alike. */
@@ -114,6 +110,8 @@ export const useCheckupStore = defineStore("checkup", () => {
     await useBusyStore().track(BUSY_KEY.ignoreFinding(key), () => ignoreFinding(key));
     findings.value = findings.value.filter((finding) => finding.key !== key);
     ignoredCount.value++;
+    // The answer on its way still has the finding
+    if (isLoading.value) void load();
   }
 
   async function restore(): Promise<void> {
@@ -150,6 +148,7 @@ export const useCheckupStore = defineStore("checkup", () => {
     showRequests,
     load,
     loadTrash,
+    loadIfOwed,
     ignore,
     restore,
     findingsFor,
