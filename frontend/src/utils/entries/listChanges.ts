@@ -9,7 +9,7 @@ export type Listed = {
 };
 
 /** An entry or a plain entity that has a new entity ID in HA. */
-export type NewId = EntityIdMove & { name: string };
+export type NewId = EntityIdMove & Pick<Listed, "name" | "registryId">;
 
 /** What a fresh list says of the things the one before had. */
 export type ListChanges<T extends Listed> = { renamed: NewId[]; gone: T[] };
@@ -63,7 +63,27 @@ export function listChanges<T extends Listed>({
     const now = nowOf(item);
     if (!now) changes.gone.push(item);
     else if (now.entityId !== item.entityId)
-      changes.renamed.push({ from: item.entityId, to: now.entityId, name: now.name });
+      changes.renamed.push({
+        from: item.entityId,
+        to: now.entityId,
+        name: now.name,
+        registryId: now.registryId,
+      });
   }
   return changes;
+}
+
+/**
+ * The list with one entry under its new entity ID. Returns the same list when the entry is not under
+ * the old ID (any more), so a store that assigns it notices nothing.
+ */
+export function withNewId<T extends Listed>(
+  list: T[],
+  { from, to, registryId }: Omit<NewId, "name">,
+): T[] {
+  const isIt = (item: T): boolean =>
+    item.entityId === from && !!registryId && item.registryId === registryId;
+  return list.some(isIt)
+    ? list.map((item) => (isIt(item) ? { ...item, entityId: to } : item))
+    : list;
 }

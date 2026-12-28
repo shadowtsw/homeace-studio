@@ -6,7 +6,7 @@ import {
   hasFailedRename,
   useFailedRenames,
 } from "@/composables/actions/useFailedRenames";
-import { isRenamingId } from "@/composables/actions/useRenameId";
+import { isRenamingId, noteFollowed } from "@/composables/actions/useRenameId";
 import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -26,7 +26,12 @@ type UseGoneEntriesOptions = {
 };
 
 /** What a fresh list showed. `isOwn`: HomeAce gave the new ID itself and says so elsewhere. */
-type News = { renamed: readonly (NewId & { isOwn?: boolean })[]; gone: readonly Listed[] };
+type News = {
+  renamed: readonly (NewId & { isOwn?: boolean })[];
+  gone: readonly Listed[];
+  /** The list as it was before; without it the lists of now, for what no fresh list tells. */
+  before?: readonly Listed[];
+};
 
 /**
  * Entries that leave the list, or have another entity ID in it. HA's own ID of each tells which
@@ -108,20 +113,25 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
     });
   }
 
-  /** Edits nobody in the lists has a claim to, under an ID that is somebody's now. */
-  function ownerless({ renamed, gone }: News): Listed[] {
+  /**
+   * Edits nobody in the lists has a claim to, under an ID that is somebody's now. Whoever had the ID
+   * before already has moved before: those edits are its own (counter-review 286, finding 1).
+   */
+  function ownerless({ renamed, gone, before = entriesStore.entries }: News): Listed[] {
+    const hadIt = ({ to, registryId }: NewId): boolean =>
+      before.some((item) => item.entityId === to && !!registryId && item.registryId === registryId);
     const known = new Set([
       ...renamed.map(({ from }) => from),
       ...gone.map(({ entityId }) => entityId),
     ]);
     return renamed
-      .filter(({ to }) => !known.has(to) && entryDrafts.hasUnsaved(to))
+      .filter((one) => !known.has(one.to) && !hadIt(one) && entryDrafts.hasUnsaved(one.to))
       .map(({ to }) => ({ entityId: to, name: to }));
   }
 
   /** Tabs, edits and the selection follow what a list showed; nothing silent that was open or edited. */
-  function follow({ renamed, gone: listedGone }: News): void {
-    const gone = [...listedGone, ...ownerless({ renamed, gone: listedGone })];
+  function follow({ renamed, gone: listedGone, before }: News): void {
+    const gone = [...listedGone, ...ownerless({ renamed, gone: listedGone, before })];
     if (renamed.length + gone.length === 0) return;
 
     const shownBefore = studio.selectedEntityId;
@@ -136,6 +146,7 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
     entityDetail.follow(renamed);
     detailTabs.move(renamed);
     selectNewId(renamed, shownBefore);
+    for (const { from } of renamed) noteFollowed(from);
     if (isShownGone) closeDetail();
 
     for (const text of words) toasts.show({ text, tone: "info" });
@@ -143,13 +154,14 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
   }
 
   /** The news of a list, and what it says of the renames whose request failed. */
-  function look({ renamed, gone }: News = { renamed: [], gone: [] }): void {
+  function look({ renamed, gone, before }: News = { renamed: [], gone: [] }): void {
     const failed = failedRenames.settle();
     const seen = new Set(renamed.map(({ from }) => from));
     const others = failed.renamed.filter(({ from }) => !seen.has(from));
     follow({
       renamed: [...renamed, ...others.map((one) => ({ ...one, isOwn: true }))],
       gone: [...gone, ...failed.gone],
+      before,
     });
     failed.tell();
   }
@@ -166,6 +178,7 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
           isOwn: !isNews({ entityId: one.from, name: one.name }),
         })),
         gone: gone.filter(isNews),
+        before: previous,
       });
       // The entity list still holds them, and maybe an old "ausgeblendet" of a switch given back
       if (lookups.entities.length > 0) void lookups.loadEntities(true);
@@ -202,6 +215,7 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
         .filter(({ from }) => isOpenPlain({ entityId: from, registryId: registryIds.get(from) }))
         .map((one) => ({ ...one, isOwn: isRenamingId(one.from) || hasFailedRename(one.from) })),
       gone: gone.filter(isGonePlain),
+      before: previous,
     });
   });
 

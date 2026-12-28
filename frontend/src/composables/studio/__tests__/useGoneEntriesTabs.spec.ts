@@ -228,9 +228,14 @@ describe("useGoneEntries: deleted here", () => {
   });
 });
 
-describe("useGoneEntries: a new entity ID", () => {
+describe.each([
+  { by: "by HA's own ID", registryId: "one" },
+  { by: "by the entity ID", registryId: undefined },
+])("useGoneEntries: a new entity ID ($by)", ({ registryId }) => {
   const NEW = "input_boolean.neu";
-  const renamed = { ...A, entityId: NEW };
+  const renamed = { ...A, entityId: NEW, registryId };
+  beforeEach(() => void Object.assign(A, { registryId }));
+  afterEach(() => void delete A.registryId);
 
   const rename = () =>
     useRenameId().renameId({ target: A, newEntityId: NEW, withReferences: true });
@@ -279,14 +284,19 @@ describe("useGoneEntries: a new entity ID", () => {
     expect(infoTexts()).toEqual([]);
   });
 
-  it("renamed in HA: to HomeAce the old one is gone, its tab closes and says so", () => {
-    const { store, names } = setUp(A, B);
+  it("renamed in HA: only HA's own ID tells that it is not gone", () => {
+    const { store, tabs } = setUp(A, B);
 
     store.entries = [renamed, B, C, D];
 
-    expect(names()).toEqual(["B"]);
+    expect(tabs.tabs.map((tab) => tab.entityId)).toEqual([
+      ...(registryId ? [NEW] : []),
+      B.entityId,
+    ]);
     expect(infoTexts()).toEqual([
-      "„A“ gibt es in Home Assistant nicht mehr. Sein Tab ist geschlossen.",
+      registryId
+        ? "„A“ hat in Home Assistant eine neue Entity-ID: „input_boolean.neu“."
+        : "„A“ gibt es in Home Assistant nicht mehr. Sein Tab ist geschlossen.",
     ]);
   });
 });

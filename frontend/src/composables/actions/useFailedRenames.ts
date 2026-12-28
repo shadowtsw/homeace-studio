@@ -28,6 +28,8 @@ export type FailedRename = RenameTarget & {
   wasTaken: boolean;
   /** HA renamed after all: the dialog on the old ID has nothing left to change. */
   onRenamed?: () => void;
+  /** A list showed the new ID before the request ended: edits and tabs have moved already. */
+  isFollowed?: boolean;
   /**
    * What the lists told of the old ID in the end, the same for every try for it (HA may have done
    * an earlier one); not set while the old ID is still listed.
@@ -168,11 +170,12 @@ export function useFailedRenames() {
 
     return {
       gone,
-      // Handed on: the list that showed the next one under the old ID has moved this one, too
-      renamed: renamed.flatMap(({ found }) =>
-        isHandedOn(found)
+      // Never twice: what lies under the new ID by now is its own. Handed on: the list that showed
+      // the next one under the old ID has moved this one, too
+      renamed: renamed.flatMap(({ found: { entityId, newEntityId, name, ...found } }) =>
+        found.isFollowed || isHandedOn({ entityId, registryId: found.registryId })
           ? []
-          : [{ from: found.entityId, to: found.newEntityId, name: found.name }],
+          : [{ from: entityId, to: newEntityId, name, registryId: found.registryId }],
       ),
       tell: () => {
         for (const { found, tries } of renamed) {

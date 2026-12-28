@@ -24,11 +24,14 @@ import { deleteScene as deleteSceneRequest } from "@/services/scenesService";
 import type { HaList } from "@/services/api";
 import { provideEntries } from "@/services/registryIds";
 import type { Entry, EntryChanges, FlowSetUp } from "@/types/entry";
+import { withNewId, type NewId } from "@/utils/entries/listChanges";
 
 import { createHaListHead } from "./haListHead";
 import { createOwnRemovals } from "./ownRemovals";
 
 type FolderMove = { entityId: string; categoryPath: string | null };
+/** The entries that could not be moved, with their errors. */
+type MovesDone = { failed: { entityId: string; error: unknown }[] };
 
 export const useEntriesStore = defineStore("entries", () => {
   const entries = ref<Entry[]>([]);
@@ -137,10 +140,8 @@ export const useEntriesStore = defineStore("entries", () => {
   }
 
   /**
-   * Moves several entries, one after another: in parallel, two of them could both create the same
-   * new category, and HA refuses the second. Reloads once at the end.
-   *
-   * @returns The IDs that could not be moved, with their errors.
+   * Moves several entries, one after another: in parallel, two of them could both create the same new
+   * category, and HA refuses the second. Reloads once at the end.
    */
   function moveEntries({
     entityIds,
@@ -151,23 +152,16 @@ export const useEntriesStore = defineStore("entries", () => {
     categoryPath: string | null;
     /** After each entry, moved or not: the folder's counter moves on (0.17.0). */
     onStep?: () => void;
-  }): Promise<{ failed: { entityId: string; error: unknown }[] }> {
+  }): Promise<MovesDone> {
     return moveEach(
       entityIds.map((entityId) => ({ entityId, categoryPath })),
       onStep,
     );
   }
 
-  /**
-   * Like {@link moveEntries}, but every entry has its own target (sorting by area).
-   *
-   * @returns The IDs that could not be moved, with their errors.
-   */
-  async function moveEach(
-    moves: readonly { entityId: string; categoryPath: string | null }[],
-    onStep?: () => void,
-  ): Promise<{ failed: { entityId: string; error: unknown }[] }> {
-    const failed: { entityId: string; error: unknown }[] = [];
+  /** Like {@link moveEntries}, but every entry has its own target (sorting by area). */
+  async function moveEach(moves: readonly FolderMove[], onStep?: () => void): Promise<MovesDone> {
+    const failed: MovesDone["failed"] = [];
     const before = moveLocally(moves);
 
     try {
@@ -210,6 +204,11 @@ export const useEntriesStore = defineStore("entries", () => {
     entries.value = entries.value.map((entry) =>
       entry.entityId === updated.entityId ? updated : entry,
     );
+  }
+
+  /** HA gave an entry a new ID, and the list read after it did not come: the entry stands under it. */
+  function showNewId(move: Omit<NewId, "name">): void {
+    entries.value = withNewId(entries.value, move);
   }
 
   /**
@@ -335,6 +334,7 @@ export const useEntriesStore = defineStore("entries", () => {
     moveEach,
     renameCategory,
     createHelper,
+    showNewId,
     updateEntry,
     runAction,
     pendingActions,

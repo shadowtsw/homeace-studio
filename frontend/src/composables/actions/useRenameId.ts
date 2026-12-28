@@ -27,11 +27,20 @@ type RenameIdOptions = {
 };
 
 /**
- * Old IDs HomeAce is renaming right now. In a big home the lists drop the old ID (live update)
- * seconds before HA's answer is here; until then the open details wait for the new ID.
+ * What HomeAce is renaming right now, by the old ID. In a big home the lists drop the old ID (live
+ * update) seconds before HA's answer is here; until then the open details wait for the new ID.
  */
-const renaming = new Set<string>();
+const renaming = new Map<string, FailedRename>();
 export const isRenamingId = (entityId: string): boolean => renaming.has(entityId);
+
+/**
+ * A list showed the new ID, and edits and tabs have moved (`useGoneEntries`). The end of the request
+ * must not move them once more: the edits under the new ID would count as another entry's.
+ */
+export function noteFollowed(entityId: string): void {
+  const attempt = renaming.get(entityId);
+  if (attempt) attempt.isFollowed = true;
+}
 
 /**
  * "Entity-ID ändern" (part of `useEntryActions`): the entry or plain entity gets its new ID, the open
@@ -66,7 +75,7 @@ export function useRenameId() {
   }: RenameIdOptions): Promise<void> {
     const { entityId, name } = target;
     const registryId = listedAt(entityId)?.registryId;
-    const failed: FailedRename = {
+    const attempt: FailedRename = {
       entityId,
       name,
       registryId,
@@ -79,7 +88,7 @@ export function useRenameId() {
     const isEntry = entriesStore.entries.some((entry) => entry.entityId === entityId);
 
     // The old ID leaves the list: no "gibt es nicht mehr", the new ID opens instead
-    renaming.add(entityId);
+    renaming.set(entityId, attempt);
     const rename = entriesStore.removing({
       entityId,
       removal: { reason: "rename" },
@@ -93,7 +102,7 @@ export function useRenameId() {
             // ID seen later is another entity's (counter-review of Session 195, Fund 1)
             if (isRefusedBeforeRename(error)) throw error;
             // Still under the marks: the list that knows the entity is read again, quietly
-            noteFailedRename(failed);
+            noteFailedRename(attempt);
             await (isEntry ? entriesStore.refresh() : lookups.loadEntities(true));
             throw error;
           });
@@ -105,9 +114,11 @@ export function useRenameId() {
         // The list lets unsaved edits and the tab go along, with whatever else happened in HA
         // (`useGoneEntries`). Nothing is saved in HA (Fund 106)
         await entriesStore.load();
-        // Where it did not (a plain entity, no answer), they go now. The old ID may be another
-        // entry's by now: then the list has moved these, and what is there is not theirs
-        if (!isHandedOn({ entityId, registryId })) {
+        // It did not come: it shows the new ID all the same, so they go along now and only once
+        entriesStore.showNewId({ ...move, registryId });
+        // A plain entity's go here. The old ID may be another one's by now: what is there is not
+        // theirs then
+        if (!attempt.isFollowed && !isHandedOn({ entityId, registryId })) {
           entryDrafts.move([move]);
           detailTabs.move([move]);
         }
@@ -118,8 +129,8 @@ export function useRenameId() {
       .finally(() => renaming.delete(entityId))
       .catch((error: unknown) => {
         // After the marks are gone: who looks now sees the lists as they are
-        failedRename.value = failed;
-        if (failed.outcome !== "renamed") throw error;
+        failedRename.value = attempt;
+        if (attempt.outcome !== "renamed") throw error;
         console.error("The rename failed after Home Assistant had renamed", error);
         return null;
       });

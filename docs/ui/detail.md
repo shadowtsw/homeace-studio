@@ -198,6 +198,13 @@ entries go first, then all moves at the same time, then the selection. The same 
 entry got. Only YAML without `id` has no ID of HA's own; there the entity ID tells, as before. Whoever still holds an
 entity ID after waiting for HA asks `isHandedOn` (`useKnownEntries`) before touching edits or tabs under it.
 
+**One rename is followed once** (counter-review 286). "Entity-ID ändern" renames in HA first, and the references take
+seconds: a live update shows the new ID long before the request ends, well or badly. The list has moved everything by
+then, and moving it again would take the edits under the new ID for somebody else's and drop them. So
+`useGoneEntries` notes what it followed (`noteFollowed`), and the end of the request leaves that alone. When the list
+does not come after a rename that worked, the page writes the new ID into its own list (`entriesStore.showNewId`),
+which is followed like HA's. Tests of this need entries with `registryId`: without it the lists follow nothing.
+
 **Renamed while it saves:** HA's answer is about the entry, not about the ID the save was sent to. So a save holds
 its entity ID (`holdId`, `utils/heldIds.ts`), and `useEntryDrafts.move` moves what is held, together with the edits
 and the saves a load waits for (`loadOrderStore.move`): no dot is left on what is saved, and the answer never touches
