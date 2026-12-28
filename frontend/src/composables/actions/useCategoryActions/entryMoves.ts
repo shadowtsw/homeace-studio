@@ -1,6 +1,7 @@
 import { ref, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useMeantIds } from "@/composables/actions/useMeantIds";
 import { moveEntityToFolder } from "@/services/editorService";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -10,6 +11,9 @@ import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { EntityOption } from "@/types/editor";
 import { byFolder, type MoveBack } from "@/utils/categories/moveBack";
+import { refOf } from "@/utils/entries/listChanges";
+
+type Move = { entityId: string; categoryPath: string | null };
 
 /**
  * Moving entries and plain entities into folders: one, or the ticked ones together. While a move
@@ -32,7 +36,7 @@ export function useEntryMoves({
   const studio = useStudioStore();
   const toasts = useToastStore();
 
-  const movingIds = ref<string[] | null>(null);
+  const { ids: movingIds, open, close, refsOf } = useMeantIds();
   const movingEntity = ref<EntityOption | null>(null);
 
   /** It lies there already: said instead of doing nothing (0.17.0, F5b). */
@@ -63,17 +67,18 @@ export function useEntryMoves({
     isBusy.value = true;
     const failed: { entityId: string; error: unknown }[] = [];
     try {
-      for (const [categoryPath, entityIds] of byFolder(back)) {
-        const run = moves.start({ target: categoryPath, ids: entityIds });
+      for (const [categoryPath, refs] of byFolder(back)) {
+        const ids = refs.map(({ entityId }) => entityId);
+        const run = moves.start({ target: categoryPath, ids });
         try {
           const result = await entriesStore.moveEntries({
-            entityIds,
+            refs,
             categoryPath,
             onStep: () => moves.step(run, 1),
           });
           failed.push(...result.failed);
         } catch (error) {
-          failed.push(...entityIds.map((entityId) => ({ entityId, error })));
+          failed.push(...ids.map((entityId) => ({ entityId, error })));
         } finally {
           moves.finish(run);
         }
@@ -93,11 +98,11 @@ export function useEntryMoves({
       moves.start({ target: categoryPath, ids: [entityId] }),
     );
     try {
-      for (const [index, { entityId, categoryPath }] of back.entries()) {
+      for (const [index, entity] of back.entries()) {
         try {
-          await moveEntityToFolder({ entityId, categoryPath });
+          await moveEntityToFolder(entity);
         } catch (error) {
-          failed.push({ entityId, error });
+          failed.push({ entityId: entity.entityId, error });
         }
         moves.step(runs[index] ?? 0, 1);
       }
@@ -109,13 +114,7 @@ export function useEntryMoves({
     reportBack(failed);
   }
 
-  async function moveEntry({
-    entityId,
-    categoryPath,
-  }: {
-    entityId: string;
-    categoryPath: string | null;
-  }): Promise<void> {
+  async function moveEntry({ entityId, categoryPath }: Move): Promise<void> {
     const entry = entriesStore.entries.find((item) => item.entityId === entityId);
     if (!entry) return;
     if (entry.categoryPath === categoryPath) {
@@ -128,13 +127,13 @@ export function useEntryMoves({
     const run = moves.start({ target: categoryPath, ids: [entityId] });
 
     try {
-      await entriesStore.moveEntry({ entityId, categoryPath });
+      await entriesStore.moveEntry({ ...refOf(entry), categoryPath });
       const text = categoryPath
         ? t("toast.moved", { name: entry.name, path: categoryPath })
         : t("toast.movedOut", { name: entry.name });
       toasts.show({
         text,
-        undo: () => void moveEntriesBack([{ entityId, categoryPath: previous }]),
+        undo: () => void moveEntriesBack([{ ...refOf(entry), categoryPath: previous }]),
       });
     } catch (error) {
       showError(error);
@@ -144,13 +143,7 @@ export function useEntryMoves({
     }
   }
 
-  async function moveEntity({
-    entityId,
-    categoryPath,
-  }: {
-    entityId: string;
-    categoryPath: string | null;
-  }): Promise<void> {
+  async function moveEntity({ entityId, categoryPath }: Move): Promise<void> {
     // A disabled entity can go into a folder too (Fund 8): it is among the disabled ones
     const entity = [...lookups.entities, ...lookups.disabledEntities].find(
       (item) => item.entityId === entityId,
@@ -167,12 +160,15 @@ export function useEntryMoves({
       return;
     }
 
+    // The one the dialog was opened for: the list may have another one under the ID by now
+    const asked = movingEntity.value?.entityId === entityId ? movingEntity.value : entity;
+    const ref = refOf(asked);
     isBusy.value = true;
     const run = moves.start({ target: categoryPath, ids: [entityId] });
 
     try {
       // Move in HA, then read the entities again so list and tree show it
-      await moveEntityToFolder({ entityId, categoryPath });
+      await moveEntityToFolder({ ...ref, categoryPath });
       await lookups.loadEntities(true);
       movingEntity.value = null;
 
@@ -182,7 +178,7 @@ export function useEntryMoves({
         text: categoryPath
           ? t("toast.entityMoved", { name, path: categoryPath })
           : t("toast.entityMovedOut", { name }),
-        undo: () => void moveEntitiesBack([{ entityId, categoryPath: previous }]),
+        undo: () => void moveEntitiesBack([{ ...ref, categoryPath: previous }]),
       });
     } catch (error) {
       showError(error);
@@ -200,7 +196,8 @@ export function useEntryMoves({
     categoryPath: string | null;
   }): Promise<void> {
     if (entityIds.length === 0) return;
-    movingIds.value = null;
+    const meant = refsOf(entityIds);
+    close();
 
     // Only what really moves counts; the ones there already are named (0.17.0, F5)
     const known = entriesStore.entries.filter((entry) => entityIds.includes(entry.entityId));
@@ -229,7 +226,7 @@ export function useEntryMoves({
 
     try {
       const { failed } = await entriesStore.moveEntries({
-        entityIds: toMove,
+        refs: meant.filter(({ entityId }) => toMove.includes(entityId)),
         categoryPath,
         onStep: () => moves.step(run, 1),
       });
@@ -238,7 +235,7 @@ export function useEntryMoves({
       const back = known
         .filter((entry) => toMove.includes(entry.entityId))
         .filter((entry) => !failed.some((item) => item.entityId === entry.entityId))
-        .map((entry) => ({ entityId: entry.entityId, categoryPath: entry.categoryPath }));
+        .map((entry) => ({ ...refOf(entry), categoryPath: entry.categoryPath }));
 
       const parts: string[] = [];
       if (moved > 0) {
@@ -286,8 +283,8 @@ export function useEntryMoves({
   return {
     moveEntry,
     movingIds,
-    startMoveMany: (entityIds: string[]) => (movingIds.value = entityIds),
-    cancelMoveMany: () => (movingIds.value = null),
+    startMoveMany: open,
+    cancelMoveMany: close,
     moveEntries,
     movingEntity,
     startMoveEntity: (entity: EntityOption) => (movingEntity.value = entity),

@@ -1,4 +1,5 @@
 import type { HelperSettings, HelperType } from "@/constants/helpers";
+import type { ThingRef } from "@/utils/entries/listChanges";
 
 import { apiFetch, apiPost, apiSend } from "./api";
 import { sameEntryHeader } from "./registryIds";
@@ -55,14 +56,14 @@ export function saveHelperSettings({
     method: "PUT",
     path: settingsPath(entityId),
     body: { settings, base },
-    headers: sameEntryHeader(entityId),
+    headers: sameEntryHeader({ entityId }),
   });
 }
 
 /** Deletes a helper in HA (storage helpers only). */
-export async function deleteHelper(entityId: string): Promise<void> {
+export async function deleteHelper(ref: ThingRef): Promise<void> {
   await apiFetch<null>({
-    path: `/helpers/${encodeURIComponent(entityId)}`,
-    options: { method: "DELETE" },
+    path: `/helpers/${encodeURIComponent(ref.entityId)}`,
+    options: { method: "DELETE", headers: sameEntryHeader(ref) },
   });
 }

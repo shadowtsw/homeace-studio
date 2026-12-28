@@ -1,4 +1,5 @@
 import { apiFetch, apiSend } from "./api";
+import { sameEntryHeader } from "./registryIds";
 
 /** How a run ended (backend: traces.model.ts). */
 export type RunResult =
@@ -70,6 +71,7 @@ export async function keepRuns({ entityId, count }: KeepRunsOptions): Promise<vo
     body: {
       count,
     },
+    headers: sameEntryHeader({ entityId }),
   });
 }
 

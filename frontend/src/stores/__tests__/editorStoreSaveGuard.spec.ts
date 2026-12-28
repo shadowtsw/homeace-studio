@@ -132,6 +132,19 @@ describe("editorStore save guard", () => {
     expect(editor.flow?.config).toEqual(V1);
   });
 
+  it("refused as another flow's, and the list did not come: its config is never read over the edits", async () => {
+    const editor = await openV1();
+    editor.applyChange({ type: "set", path: ["alias"], value: "B" });
+    vi.mocked(saveFlow).mockRejectedValueOnce(new ApiError("ENTRY_HANDED_ON", 409));
+    vi.mocked(fetchFlow).mockResolvedValue(flowWith({ alias: "Another one" }));
+
+    await expect(editor.save()).rejects.toMatchObject({ messageId: "ENTRY_HANDED_ON" });
+    expect(fetchEntries).toHaveBeenCalled();
+    expect(fetchFlow).toHaveBeenCalledTimes(1);
+    expect(editor.editedFlow?.config).toEqual({ alias: "B", description: "v1" });
+    expect(editor.flow?.config).toEqual(V1);
+  });
+
   it("saving again after the note overwrites the version the footer showed, on purpose", async () => {
     const editor = await openV1();
     editor.applyChange({ type: "set", path: ["alias"], value: "B" });

@@ -7,11 +7,22 @@ import type { Entry } from "@/types/entry";
 import { adoptBlueprint, moveToVersion, saveBlueprintValues } from "../blueprintsService";
 import { saveFlow } from "../editorService";
 import { updateEntity, updateEntityDisplay } from "../entitiesService";
-import { updateEntry } from "../entriesService";
+import {
+  duplicateEntry,
+  moveEntry,
+  runEntryAction,
+  updateEntry,
+  updateEntryExtras,
+} from "../entriesService";
+import { deleteFlow } from "../flowsService";
 import { saveGroup } from "../groupHelpersService";
-import { saveHelperSettings } from "../helpersService";
-import { saveScene } from "../scenesService";
+import { deleteHelper, saveHelperSettings } from "../helpersService";
+import { watchOtherEntry } from "../otherEntryWatch";
+import { renameEntity } from "../renameService";
+import { deleteScene, saveScene } from "../scenesService";
 import { saveTemplate } from "../templateHelpersService";
+import { keepRuns } from "../tracesService";
+import { nameVersion, restoreVersion } from "../versionsService";
 
 const HEADER = "x-homeace-registry-id";
 const entityId = "light.a";
@@ -66,6 +77,64 @@ describe("whose save it is", () => {
     await save();
 
     expect(sent()).toBe("one");
+  });
+
+  /** Everything else that changes an entry: deleting the other one would be the worst (Frage 8). */
+  const actions: [string, (ref: { entityId: string; registryId?: string }) => Promise<unknown>][] =
+    [
+      ["delete an automation or script", (ref) => deleteFlow(ref)],
+      ["delete a scene", (ref) => deleteScene(ref)],
+      ["delete a helper", (ref) => deleteHelper(ref)],
+      [
+        "change the entity ID",
+        (ref) => renameEntity({ ...ref, newEntityId: "light.b", withReferences: false }),
+      ],
+      ["move", (ref) => moveEntry({ ...ref, categoryPath: "Haus" })],
+      ["duplicate", (ref) => duplicateEntry({ ...ref, name: "B" })],
+      ["run", (ref) => runEntryAction({ ...ref, action: "run" })],
+      ["favorite and note", (ref) => updateEntryExtras({ ...ref, extras: { isFavorite: true } })],
+      ["name a version", (ref) => nameVersion({ ...ref, versionId: "v", name: "A" })],
+      ["restore a version", (ref) => restoreVersion({ ...ref, versionId: "v" })],
+    ];
+
+  it.each(actions)("%s: the one the list has", async (_, act) => {
+    await act({ entityId });
+
+    expect(sent()).toBe("one");
+  });
+
+  it.each(actions)(
+    "%s: the one a dialog was opened for, whatever the list has by now",
+    async (_, act) => {
+      await act({ entityId, registryId: "asked" });
+
+      expect(sent()).toBe("asked");
+    },
+  );
+
+  it("how many runs HA keeps goes into the flow's config, too", async () => {
+    await keepRuns({ entityId, count: 5 });
+
+    expect(sent()).toBe("one");
+  });
+
+  it.each([
+    ["ENTRY_HANDED_ON_DELETE", 1],
+    ["ENTRY_HANDED_ON", 1],
+    ["FLOW_CHANGED_IN_HA", 0],
+  ])("%s: the page hears that its lists are old (%d)", async (message, times) => {
+    const heard = vi.fn<() => void>();
+    watchOtherEntry(heard);
+    fetch.mockImplementation(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ message, error: true, data: {} }), { status: 409 }),
+      ),
+    );
+
+    await expect(deleteHelper({ entityId })).rejects.toMatchObject({ messageId: message });
+
+    expect(heard).toHaveBeenCalledTimes(times);
+    watchOtherEntry(null);
   });
 
   it("says nothing for YAML without an id: HA has none for it", async () => {

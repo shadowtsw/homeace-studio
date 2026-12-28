@@ -1,5 +1,6 @@
 import type { EntryAction } from "@/constants/entries";
 import type { Entry, EntryChanges, EntryDetails } from "@/types/entry";
+import type { ThingRef } from "@/utils/entries/listChanges";
 
 import { apiFetch, apiFetchList, apiPost, apiSend, type HaList } from "./api";
 import { sameEntryHeader } from "./registryIds";
@@ -18,8 +19,7 @@ export function fetchEntries(): Promise<HaList<Entry>> {
   return apiFetchList<Entry>({ path: "/entries" });
 }
 
-export type MoveEntryOptions = {
-  entityId: string;
+export type MoveEntryOptions = ThingRef & {
   /** Target folder like "Haus/Pool"; null takes the entry out of every category. */
   categoryPath: string | null;
 };
@@ -27,26 +27,25 @@ export type MoveEntryOptions = {
 /**
  * Moves an entry into a folder. HA categories are created and cleaned up by the backend.
  */
-export async function moveEntry({ entityId, categoryPath }: MoveEntryOptions): Promise<void> {
-  await apiPost<null>({ path: `${entryPath(entityId)}/move`, body: { categoryPath } });
+export async function moveEntry({ categoryPath, ...ref }: MoveEntryOptions): Promise<void> {
+  await apiPost<null>({
+    path: `${entryPath(ref.entityId)}/move`,
+    body: { categoryPath },
+    headers: sameEntryHeader(ref),
+  });
 }
 
-export type DuplicateEntryOptions = {
-  entityId: string;
-  name: string;
-};
+export type DuplicateEntryOptions = ThingRef & { name: string };
 
 /** The copy; for a group, how many members HA no longer has and the copy left out. */
 export type DuplicatedEntry = { entityId: string; leftOutMembers?: number };
 
 /** Copies an automation, script or helper with folder, labels and area. */
-export function duplicateEntry({
-  entityId,
-  name,
-}: DuplicateEntryOptions): Promise<DuplicatedEntry> {
+export function duplicateEntry({ name, ...ref }: DuplicateEntryOptions): Promise<DuplicatedEntry> {
   return apiPost<DuplicatedEntry>({
-    path: `${entryPath(entityId)}/duplicate`,
+    path: `${entryPath(ref.entityId)}/duplicate`,
     body: { name },
+    headers: sameEntryHeader(ref),
   });
 }
 
@@ -55,41 +54,46 @@ export function fetchEntryDetails(entityId: string): Promise<EntryDetails> {
   return apiFetch<EntryDetails>({ path: `${entryPath(entityId)}/details` });
 }
 
-export type UpdateEntryOptions = {
-  entityId: string;
-  changes: EntryChanges;
-};
+export type UpdateEntryOptions = ThingRef & { changes: EntryChanges };
 
 /**
  * Changes name, icon, area, labels, aliases, hidden or disabled in HA. @returns The entry as HA now
  * has it.
  */
-export function updateEntry({ entityId, changes }: UpdateEntryOptions): Promise<Entry> {
-  const headers = sameEntryHeader(entityId);
-  return apiSend<Entry>({ method: "PATCH", path: entryPath(entityId), body: changes, headers });
+export function updateEntry({ changes, ...ref }: UpdateEntryOptions): Promise<Entry> {
+  return apiSend<Entry>({
+    method: "PATCH",
+    path: entryPath(ref.entityId),
+    body: changes,
+    headers: sameEntryHeader(ref),
+  });
 }
 
-export type RunEntryActionOptions = {
-  entityId: string;
-  action: EntryAction;
-};
+export type RunEntryActionOptions = ThingRef & { action: EntryAction };
 
 /** Runs, switches on or switches off an entry in HA. */
-export async function runEntryAction({ entityId, action }: RunEntryActionOptions): Promise<void> {
-  await apiPost<null>({ path: `${entryPath(entityId)}/${ACTION_PATH[action]}` });
+export async function runEntryAction({ action, ...ref }: RunEntryActionOptions): Promise<void> {
+  await apiPost<null>({
+    path: `${entryPath(ref.entityId)}/${ACTION_PATH[action]}`,
+    headers: sameEntryHeader(ref),
+  });
 }
 
-export type UpdateEntryExtrasOptions = {
-  entityId: string;
+export type UpdateEntryExtrasOptions = ThingRef & {
   extras: { isFavorite?: boolean; note?: string | null };
 };
 
 /** Saves favorite and note (only in HomeAce Studio). */
 export async function updateEntryExtras({
-  entityId,
   extras,
+  ...ref
 }: UpdateEntryExtrasOptions): Promise<void> {
-  await apiSend<null>({ method: "PATCH", path: `${entryPath(entityId)}/extras`, body: extras });
+  await apiSend<null>({
+    method: "PATCH",
+    path: `${entryPath(ref.entityId)}/extras`,
+    body: extras,
+    headers: sameEntryHeader(ref),
+  });
 }
 
 /**

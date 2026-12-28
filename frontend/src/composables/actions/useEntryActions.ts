@@ -6,7 +6,6 @@ import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
 import { ENTRY_ACTION, type EntryAction } from "@/constants/entries";
 import { useBatteryStore } from "@/stores/batteryStore";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
-import { isChangedInHa } from "@/services/api";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useFoldersStore } from "@/stores/foldersStore";
 import { useMessagesStore } from "@/stores/messagesStore";
@@ -16,6 +15,7 @@ import type { Entry, EntryChanges, RenameTarget } from "@/types/entry";
 import { notifyHits } from "@/utils/battery/batteryNotify";
 import { enabledFlowToast } from "@/composables/actions/enabledToast";
 import { goesToTrash } from "@/utils/entries/entryActions";
+import { refOf } from "@/utils/entries/listChanges";
 
 import { useDuplicateEntry, type DuplicateEntry } from "./useDuplicateEntry";
 import { useRenameId } from "./useRenameId";
@@ -70,7 +70,7 @@ export function useEntryActions(): EntryActions {
   const messages = useMessagesStore();
   const toasts = useToastStore();
   const entryDrafts = useEntryDrafts();
-  const { isHandedOn } = useKnownEntries();
+  const { isHandedOn, listedAt } = useKnownEntries();
   const { renameId } = useRenameId();
   const renameToast = useRenameToast();
   const duplication = useDuplicateEntry({ run });
@@ -86,7 +86,7 @@ export function useEntryActions(): EntryActions {
 
   async function runNow({ entry, action }: { entry: Entry; action: EntryAction }): Promise<void> {
     await run({
-      action: () => entriesStore.runAction({ entityId: entry.entityId, action }),
+      action: () => entriesStore.runAction({ ...refOf(entry), action }),
       successText: t(`toast.action.${action}`, { name: entry.name }),
     });
   }
@@ -126,8 +126,6 @@ export function useEntryActions(): EntryActions {
       if (successText && hasRun) toasts.show({ text: successText });
       return true;
     } catch (error) {
-      // The entity ID may be another entry's by now: the list tells, and what was typed follows
-      if (isChangedInHa(error)) void entriesStore.refresh();
       toasts.show({
         text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
         tone: "error",
@@ -143,8 +141,7 @@ export function useEntryActions(): EntryActions {
     if (!entry) return;
 
     const isDone = await run({
-      action: () =>
-        entriesStore.updateEntry({ entityId: entry.entityId, changes: { isDisabled: true } }),
+      action: () => entriesStore.updateEntry({ ...refOf(entry), changes: { isDisabled: true } }),
       successText: t("toast.disabled", { name: entry.name }),
     });
 
@@ -176,7 +173,7 @@ export function useEntryActions(): EntryActions {
     isBusy.value = true;
     const toastText = await renameToast.prepare(entry);
     const isDone = await run({
-      action: () => entriesStore.updateEntry({ entityId: entry.entityId, changes: { name } }),
+      action: () => entriesStore.updateEntry({ ...refOf(entry), changes: { name } }),
     });
     if (!isDone) return false;
     entryDrafts.followName({ entityId: entry.entityId, name });
@@ -187,10 +184,7 @@ export function useEntryActions(): EntryActions {
       undo: () => {
         void run({
           action: async () => {
-            await entriesStore.updateEntry({
-              entityId: entry.entityId,
-              changes: { name: previous },
-            });
+            await entriesStore.updateEntry({ ...refOf(entry), changes: { name: previous } });
             entryDrafts.followName({ entityId: entry.entityId, name: previous });
           },
           successText: t("toast.undone"),
@@ -204,8 +198,10 @@ export function useEntryActions(): EntryActions {
   async function renameInPlace({ entityId, name }: { entityId: string; name: string }) {
     const entry = entriesStore.entries.find((item) => item.entityId === entityId);
     if (!entry) return studio.stopRename();
+    // The one the field was opened for: the list may have another entry under its ID by now
+    const registryId = studio.renaming?.registryId ?? entry.registryId;
     studio.keepRename({ entityId, draft: name, isSaving: true });
-    const isDone = await rename({ entry, name });
+    const isDone = await rename({ entry: { ...entry, registryId }, name });
     // Another field opened meanwhile is not this one
     if (studio.renaming?.entityId !== entityId) return;
     if (isDone) studio.stopRename();
@@ -255,7 +251,7 @@ export function useEntryActions(): EntryActions {
       await run({
         action: () =>
           entriesStore.updateExtras({
-            entityId: entry.entityId,
+            ...refOf(entry),
             extras: { isFavorite: !entry.isFavorite },
           }),
       });
@@ -265,14 +261,17 @@ export function useEntryActions(): EntryActions {
       if (note.trim() === (entry.note ?? "")) return;
 
       await run({
-        action: () => entriesStore.updateExtras({ entityId: entry.entityId, extras: { note } }),
+        action: () => entriesStore.updateExtras({ ...refOf(entry), extras: { note } }),
         successText: t("toast.noteSaved"),
       });
     },
     askDelete: (entry) => (deletingEntry.value = entry),
     disablingEntry,
     renamingId,
-    startRenameId: ({ entry, preset }) => (renamingId.value = { entry, preset }),
+    startRenameId: ({ entry, preset }) => {
+      const registryId = entry.registryId ?? listedAt(entry.entityId)?.registryId;
+      renamingId.value = { entry: { ...entry, registryId }, preset };
+    },
     cancelRenameId: () => (renamingId.value = null),
     confirmRenameId,
     askDisable: (entry) => (disablingEntry.value = entry),

@@ -8,6 +8,7 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Label } from "@/types/entry";
+import { refOf, type ThingRef } from "@/utils/entries/listChanges";
 import { freeLabelColor } from "@/utils/labelColors";
 
 /**
@@ -22,11 +23,10 @@ export function useLabelActions() {
   const toasts = useToastStore();
   const messages = useMessagesStore();
 
-  function fail(error: unknown): void {
-    toasts.show({
-      text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
-      tone: "error",
-    });
+  /** The toast with the reason; `before` it what worked, when several were to change. */
+  function fail(error: unknown, before = ""): void {
+    const reason = messages.textFor({ error, fallback: t("errors.actionFailed") });
+    toasts.show({ text: before ? `${before} ${reason}` : reason, tone: "error" });
   }
 
   /** How many entries carry each label, for the numbers in the picker. */
@@ -86,41 +86,50 @@ export function useLabelActions() {
 
   /**
    * Mehrfachauswahl: when every ticked entry has the label, it is taken away from all; otherwise
-   * every ticked entry gets it. Each entry keeps its other labels.
+   * every ticked entry gets it. Each entry keeps its other labels. One that HA refuses never stops
+   * the rest; the toast says how many worked and why the first other one did not.
    */
   async function toggleOnEntries({
     labelId,
-    entityIds,
+    refs,
   }: {
     labelId: string;
-    entityIds: readonly string[];
+    refs: readonly ThingRef[];
   }): Promise<void> {
     // Who has it now
-    const entries = entriesStore.entries.filter((entry) => entityIds.includes(entry.entityId));
+    const ownIds = new Map(refs.map(({ entityId, registryId }) => [entityId, registryId]));
+    const entries = entriesStore.entries.filter((entry) => ownIds.has(entry.entityId));
     const hasLabel = (entry: (typeof entries)[number]): boolean =>
       entry.labels.some((label) => label.labelId === labelId);
     const isRemoving = entries.length > 0 && entries.every(hasLabel);
 
     // Change only those that differ, one after another
     const changing = entries.filter((entry) => (isRemoving ? hasLabel(entry) : !hasLabel(entry)));
-    try {
-      for (const entry of changing) {
-        const otherIds = entry.labels.map((label) => label.labelId).filter((id) => id !== labelId);
-        const withLabel = [...otherIds, labelId];
-        const labelIds = isRemoving ? otherIds : withLabel;
-        await entriesStore.updateEntry({ entityId: entry.entityId, changes: { labelIds } });
+    const errors: unknown[] = [];
+    for (const entry of changing) {
+      const otherIds = entry.labels.map((label) => label.labelId).filter((id) => id !== labelId);
+      const labelIds = isRemoving ? otherIds : [...otherIds, labelId];
+      // The one that was ticked: the list may have another entry under its ID by now
+      const registryId = ownIds.get(entry.entityId) ?? entry.registryId;
+      try {
+        await entriesStore.updateEntry({ ...refOf(entry), registryId, changes: { labelIds } });
+      } catch (error) {
+        errors.push(error);
       }
-
-      const name = lookups.labels.find((label) => label.labelId === labelId)?.name ?? labelId;
-      const count = changing.length;
-      toasts.show({
-        text: isRemoving
-          ? t("labels.toast.removedMany", { name, count }, count)
-          : t("labels.toast.addedMany", { name, count }, count),
-      });
-    } catch (error) {
-      fail(error);
     }
+
+    const count = changing.length;
+    if (errors.length > 0) {
+      const done = t("entity.toast.bulkPartly", { done: count - errors.length, total: count });
+      fail(errors[0], count > 1 ? done : "");
+      return;
+    }
+    const name = lookups.labels.find((label) => label.labelId === labelId)?.name ?? labelId;
+    toasts.show({
+      text: isRemoving
+        ? t("labels.toast.removedMany", { name, count }, count)
+        : t("labels.toast.addedMany", { name, count }, count),
+    });
   }
 
   return {

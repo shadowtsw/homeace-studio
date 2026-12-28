@@ -19,8 +19,6 @@ type Outcome = "renamed" | "open" | "gone";
  * refused before it asked HA is not one of these (`isRefusedBeforeRename`): nothing happened.
  */
 export type FailedRename = RenameTarget & {
-  /** HA's own ID of it: with it the lists tell for sure what became of it. */
-  registryId?: string;
   newEntityId: string;
   /** "… mit umbenennen" was ticked: unsaved edits of other entries get the new ID too. */
   withReferences: boolean;

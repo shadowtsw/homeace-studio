@@ -199,6 +199,7 @@ answer shows both. So nobody may compare entity IDs alone: the list still has `l
 entries go first, then all moves at the same time, then the selection. The same for a swap, a chain, and an ID a new
 entry got. Only YAML without `id` has no ID of HA's own; there the entity ID tells, as before. Whoever still holds an
 entity ID after waiting for HA asks `isHandedOn` (`useKnownEntries`) before touching edits or tabs under it.
+What goes to HA says with HA's own ID who is meant ([entry-actions.md](../features/entry-actions.md#behavior)).
 
 **One rename is followed once** (counter-review 286). "Entity-ID ändern" renames in HA first, and the references take
 seconds: a live update shows the new ID long before the request ends, well or badly. The list has moved everything by

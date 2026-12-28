@@ -76,7 +76,7 @@ export type EntryChanges = {
 };
 
 /** What "Entity-ID ändern" needs of an entry or a plain entity. */
-export type RenameTarget = Pick<Entry, "entityId" | "name">;
+export type RenameTarget = Pick<Entry, "entityId" | "name" | "registryId">;
 
 /** Registry fields the list does not carry (aliases), for the open entry. */
 export type EntryDetails = { aliases: string[] };

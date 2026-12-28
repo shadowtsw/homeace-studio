@@ -9,6 +9,9 @@ import {
   runEntryAction,
   updateEntry as updateEntryRequest,
   updateEntryExtras,
+  type RunEntryActionOptions,
+  type UpdateEntryExtrasOptions,
+  type UpdateEntryOptions,
 } from "@/services/entriesService";
 import {
   createFlow as createFlowRequest,
@@ -23,13 +26,20 @@ import {
 import { deleteScene as deleteSceneRequest } from "@/services/scenesService";
 import type { HaList } from "@/services/api";
 import { provideEntries } from "@/services/registryIds";
-import type { Entry, EntryChanges, FlowSetUp } from "@/types/entry";
-import { isSameThing, withFresh, withNewId, type NewId } from "@/utils/entries/listChanges";
+import type { Entry, FlowSetUp } from "@/types/entry";
+import {
+  isSameThing,
+  refOf,
+  withFresh,
+  withNewId,
+  type NewId,
+  type ThingRef,
+} from "@/utils/entries/listChanges";
 
 import { createHaListHead } from "./haListHead";
 import { createOwnRemovals } from "./ownRemovals";
 
-type FolderMove = { entityId: string; categoryPath: string | null };
+type FolderMove = ThingRef & { categoryPath: string | null };
 /** The entries that could not be moved, with their errors. */
 type MovesDone = { failed: { entityId: string; error: unknown }[] };
 
@@ -94,11 +104,12 @@ export const useEntriesStore = defineStore("entries", () => {
    * way. The entry stands in its new folder at once and goes back if moving fails (decision
    * 28.11.2026, "Lade-Anzeigen"). Errors go to the caller, which shows them.
    */
-  async function moveEntry({ entityId, categoryPath }: FolderMove): Promise<void> {
-    const before = moveLocally([{ entityId, categoryPath }]);
+  async function moveEntry(move: FolderMove): Promise<void> {
+    const { entityId } = move;
+    const before = moveLocally([move]);
 
     try {
-      await moveEntryRequest({ entityId, categoryPath });
+      await moveEntryRequest(move);
       await refresh();
     } catch (error) {
       putBack({ entityIds: [entityId], before });
@@ -146,17 +157,19 @@ export const useEntriesStore = defineStore("entries", () => {
    * category, and HA refuses the second. Reloads once at the end.
    */
   function moveEntries({
-    entityIds,
+    refs,
     categoryPath,
     onStep,
   }: {
-    entityIds: readonly string[];
+    refs: readonly ThingRef[];
     categoryPath: string | null;
     /** After each entry, moved or not: the folder's counter moves on (0.17.0). */
     onStep?: () => void;
   }): Promise<MovesDone> {
-    const moves = entityIds.map((entityId) => ({ entityId, categoryPath }));
-    return moveEach(moves, onStep);
+    return moveEach(
+      refs.map((ref) => ({ ...ref, categoryPath })),
+      onStep,
+    );
   }
 
   /** Like {@link moveEntries}, but every entry has its own target (sorting by area). */
@@ -165,11 +178,11 @@ export const useEntriesStore = defineStore("entries", () => {
     const before = moveLocally(moves);
 
     try {
-      for (const { entityId, categoryPath } of moves) {
+      for (const move of moves) {
         try {
-          await moveEntryRequest({ entityId, categoryPath });
+          await moveEntryRequest(move);
         } catch (error) {
-          failed.push({ entityId, error });
+          failed.push({ entityId: move.entityId, error });
         }
         onStep?.();
       }
@@ -214,14 +227,8 @@ export const useEntriesStore = defineStore("entries", () => {
    *
    * @returns After enabling an automation or script: what Home Assistant's reload for it came to.
    */
-  async function updateEntry({
-    entityId,
-    changes,
-  }: {
-    entityId: string;
-    changes: EntryChanges;
-  }): Promise<FlowSetUp | null> {
-    const { flowSetUp = null, ...entry } = await updateEntryRequest({ entityId, changes });
+  async function updateEntry(update: UpdateEntryOptions): Promise<FlowSetUp | null> {
+    const { flowSetUp = null, ...entry } = await updateEntryRequest(update);
     replaceEntry(entry);
     return flowSetUp;
   }
@@ -234,13 +241,8 @@ export const useEntriesStore = defineStore("entries", () => {
    *
    * @returns Whether it ran; false for an action ignored while another one waits (review B3-01).
    */
-  async function runAction({
-    entityId,
-    action,
-  }: {
-    entityId: string;
-    action: EntryAction;
-  }): Promise<boolean> {
+  async function runAction({ action, ...ref }: RunEntryActionOptions): Promise<boolean> {
+    const { entityId } = ref;
     if (pendingActions.value[entityId]) return false;
 
     const before = entries.value.find((entry) => entry.entityId === entityId);
@@ -249,7 +251,7 @@ export const useEntriesStore = defineStore("entries", () => {
     if (before && shownState) replaceEntry({ ...before, state: shownState });
 
     try {
-      await runEntryAction({ entityId, action });
+      await runEntryAction({ ...ref, action });
     } catch (error) {
       const now = entries.value.find((entry) => before && isSameThing(entry, before));
       if (before && shownState && now) replaceEntry({ ...now, state: before.state });
@@ -269,14 +271,8 @@ export const useEntriesStore = defineStore("entries", () => {
    * Saves favorite or note. The list shows the change at once and goes back if saving fails.
    * Errors go to the caller.
    */
-  async function updateExtras({
-    entityId,
-    extras,
-  }: {
-    entityId: string;
-    extras: { isFavorite?: boolean; note?: string | null };
-  }): Promise<void> {
-    const before = entries.value.find((entry) => entry.entityId === entityId);
+  async function updateExtras({ extras, ...ref }: UpdateEntryExtrasOptions): Promise<void> {
+    const before = entries.value.find((entry) => entry.entityId === ref.entityId);
     if (!before) return;
 
     replaceEntry({
@@ -286,7 +282,7 @@ export const useEntriesStore = defineStore("entries", () => {
     });
 
     try {
-      await updateEntryExtras({ entityId, extras });
+      await updateEntryExtras({ ...ref, extras });
     } catch (error) {
       replaceEntry(before);
       throw error;
@@ -310,9 +306,10 @@ export const useEntriesStore = defineStore("entries", () => {
       entityId: entry.entityId,
       removal: { reason: "delete", opens: entry.switchAs?.switchId ?? null },
       work: async () => {
-        if (isFlow) await deleteFlowRequest(entry.entityId);
-        else if (entry.kind === "scene") await deleteSceneRequest(entry.entityId);
-        else await deleteHelperRequest(entry.entityId);
+        const ref = refOf(entry);
+        if (isFlow) await deleteFlowRequest(ref);
+        else if (entry.kind === "scene") await deleteSceneRequest(ref);
+        else await deleteHelperRequest(ref);
 
         await load();
       },

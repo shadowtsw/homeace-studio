@@ -8,9 +8,10 @@ import type {
   EntityProperties,
   EntityUpdateResult,
 } from "@/types/entity";
+import type { ThingRef } from "@/utils/entries/listChanges";
 
 import { apiFetch, apiPost, apiSend } from "./api";
-import { registryIdHeader } from "./registryIds";
+import { idsOfMany, registryIdHeader } from "./registryIds";
 
 /** Plain entities: properties, display, favorite and note, the device's area, several at once. */
 
@@ -61,42 +62,52 @@ export function updateEntityDisplay({
   });
 }
 
-export type UpdateEntityExtrasOptions = {
-  entityId: string;
+export type UpdateEntityExtrasOptions = ThingRef & {
   extras: { isFavorite?: boolean; note?: string | null };
 };
 
 /** Favorite and note, kept in HomeAce Studio (also for entities without a registry entry). */
 export async function updateEntityExtras({
   entityId,
+  registryId,
   extras,
 }: UpdateEntityExtrasOptions): Promise<void> {
-  await apiSend<null>({ method: "PATCH", path: `${entityPath(entityId)}/extras`, body: extras });
+  await apiSend<null>({
+    method: "PATCH",
+    path: `${entityPath(entityId)}/extras`,
+    body: extras,
+    headers: registryIdHeader(registryId),
+  });
 }
 
 export function fetchEntityExtras(): Promise<EntityExtras> {
   return apiFetch<EntityExtras>({ path: "/entities/extras" });
 }
 
-export type SetDeviceAreaOptions = { entityId: string; areaId: string | null };
+export type SetDeviceAreaOptions = ThingRef & { areaId: string | null };
 
 /** The area of the entity's device: every entity of it without an area of its own follows. */
 export function setDeviceArea({
   entityId,
+  registryId,
   areaId,
 }: SetDeviceAreaOptions): Promise<DeviceAreaResult> {
   return apiPost<DeviceAreaResult>({
     path: `${entityPath(entityId)}/device-area`,
     body: { areaId },
+    headers: registryIdHeader(registryId),
   });
 }
 
-export type UpdateEntitiesOptions = { entityIds: string[]; changes: BulkEntityChanges };
+export type UpdateEntitiesOptions = { entities: readonly ThingRef[]; changes: BulkEntityChanges };
 
 /** The same change for several entities, one after the other; one result each. */
 export function updateEntities({
-  entityIds,
+  entities,
   changes,
 }: UpdateEntitiesOptions): Promise<BulkEntityResult[]> {
-  return apiPost<BulkEntityResult[]>({ path: "/entities/bulk", body: { entityIds, changes } });
+  return apiPost<BulkEntityResult[]>({
+    path: "/entities/bulk",
+    body: { ...idsOfMany(entities), changes },
+  });
 }

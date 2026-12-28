@@ -7,7 +7,7 @@
     :counts="labelActions.counts.value"
     :is-busy="labelActions.isBusy.value"
     :add-blocked-by="addBlockedBy"
-    @toggle="(labelId) => labelActions.toggleOnEntries({ labelId, entityIds: [...entityIds] })"
+    @toggle="(labelId) => labelActions.toggleOnEntries({ labelId, refs: meant.refsOf(entityIds) })"
     @create="createBulkLabel"
     @update="(labelId, fields) => void labelActions.update({ labelId, fields })"
     @delete="deleteBulkLabel"
@@ -19,6 +19,7 @@
 import { computed } from "vue";
 
 import { useLabelActions } from "@/composables/actions/useLabelActions";
+import { useMeantIds } from "@/composables/actions/useMeantIds";
 import { useLabelLimit } from "@/composables/labels/useLabelLimit";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -56,6 +57,8 @@ const bulkLabels = computed(() => {
 });
 
 const labelLimit = useLabelLimit();
+const meant = useMeantIds();
+meant.open([...props.entityIds]);
 
 /** A label cannot go to all of them while one that lacks it has 50 already; taking away works. */
 function addBlockedBy(labelId: string | null): string | null {
@@ -72,7 +75,7 @@ async function createBulkLabel(name: string): Promise<void> {
   if (label)
     await labelActions.toggleOnEntries({
       labelId: label.labelId,
-      entityIds: [...props.entityIds],
+      refs: meant.refsOf(props.entityIds),
     });
 }
 

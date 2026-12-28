@@ -85,6 +85,9 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   [flow-editor.md](flow-editor.md)) shows a value pressed now even when the entity list is closed.
 - **HA has started (0.18):** `homeassistant_started` counts as a relevant change. What HA knows only as a state
   (YAML without `id`) is kept in the lists while HA starts; the read after this event shows what is really there.
+- **An answer says it (0.18):** `409 ENTRY_HANDED_ON_…` (an entity ID is another entry's by now) means that this page
+  missed a change: both lists are read again, once for several answers at the same time (`services/otherEntryWatch.ts`).
+  Not the open flow: its entity ID may be the other entry's until the list has moved it.
 - **The connection is back (0.18):** `HaConnectionService.onRestored` counts as a change too. What HA sent while it was
   down was never heard, and a home that starts without a change of its own would go on showing what is gone.
 - **Not whole, so read again (0.18):** while a list came from a starting HA, the page asks for it again by itself

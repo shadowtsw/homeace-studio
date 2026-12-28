@@ -1,8 +1,10 @@
+import { flushPromises } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope, nextTick, ref, type EffectScope } from "vue";
 
 import { fetchEntities } from "@/services/editorService";
+import { reportOtherEntry } from "@/services/otherEntryWatch";
 import { useAiStore } from "@/stores/aiStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useBlueprintFillStore, type FillSession } from "@/stores/blueprintFillStore";
@@ -94,6 +96,26 @@ describe("useLiveUpdates", () => {
     await nextTick();
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(refreshFlow).toHaveBeenCalledTimes(1);
+  });
+
+  it("an answer says an entity ID is another entry's by now: reads the lists again, once for several", async () => {
+    const { refresh, refreshFlow } = setup();
+    const loadEntities = vi.spyOn(useLookupsStore(), "loadEntities").mockResolvedValue();
+
+    reportOtherEntry();
+    reportOtherEntry();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(loadEntities).toHaveBeenCalledExactlyOnceWith(true);
+    // The open flow follows its entry with the list; under the old ID it would be the other one's
+    expect(refreshFlow).not.toHaveBeenCalled();
+
+    await flushPromises();
+    reportOtherEntry();
+    expect(refresh).toHaveBeenCalledTimes(2);
+
+    scope.stop();
+    reportOtherEntry();
+    expect(refresh).toHaveBeenCalledTimes(2);
   });
 
   it("reads every message when several arrive at once (one network packet)", async () => {

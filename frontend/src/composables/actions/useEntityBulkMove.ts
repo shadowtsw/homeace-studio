@@ -1,6 +1,7 @@
 import { ref, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useMeantIds } from "@/composables/actions/useMeantIds";
 import {
   ENTITY_MOVE_STATUS,
   moveEntitiesToFolder,
@@ -12,6 +13,7 @@ import { useMoveProgressStore } from "@/stores/moveProgressStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import { byFolder, type MoveBack } from "@/utils/categories/moveBack";
+import { refOf, type ThingRef } from "@/utils/entries/listChanges";
 
 /**
  * Entities per request (0.17.0, F4): the backend reads HA's registry once per packet, and the
@@ -50,10 +52,12 @@ export function useEntityBulkMove(): EntityBulkMove {
   const studio = useStudioStore();
   const toasts = useToastStore();
 
-  const movingIds = ref<string[] | null>(null);
+  const { ids: movingIds, open, close, refsOf } = useMeantIds();
   const isBusy = ref(false);
 
   function reasonOf(status: EntityMoveStatus): string {
+    if (status === ENTITY_MOVE_STATUS.handedOn)
+      return messages.catalog.ENTRY_HANDED_ON_MOVE ?? t("errors.actionFailed");
     return status === ENTITY_MOVE_STATUS.notInRegistry
       ? t("entityRow.hintNoFolder")
       : t("errors.actionFailed");
@@ -141,8 +145,9 @@ export function useEntityBulkMove(): EntityBulkMove {
       (entity) => entityIds.includes(entity.entityId) && entity.isInRegistry,
     );
     const toMove = movable.filter((entity) => entity.categoryPath !== categoryPath);
+    const meant = refsOf(toMove.map((entity) => entity.entityId));
     // The dialog closes at once: the rows and the folder show the waiting
-    movingIds.value = null;
+    close();
 
     if (toMove.length === 0) {
       reportAllThere({ entities: movable, categoryPath });
@@ -156,7 +161,7 @@ export function useEntityBulkMove(): EntityBulkMove {
     let result: SendResult;
 
     try {
-      result = await sendInPackets({ ids, categoryPath, run });
+      result = await sendInPackets({ refs: meant, categoryPath, run });
       // Read them again so list and tree show the new folders; the rows stay faded until then
       await lookups.loadEntities(true);
     } finally {
@@ -173,7 +178,7 @@ export function useEntityBulkMove(): EntityBulkMove {
     // Where each moved one lay before: "Rückgängig" puts every one back there, not all into one
     const back = toMove
       .filter((entity) => movedIds.includes(entity.entityId))
-      .map((entity) => ({ entityId: entity.entityId, categoryPath: entity.categoryPath }));
+      .map((entity) => ({ ...refOf(entity), categoryPath: entity.categoryPath }));
     report({
       categoryPath,
       moved: movedIds.length,
@@ -184,24 +189,24 @@ export function useEntityBulkMove(): EntityBulkMove {
   }
 
   /**
-   * Sends `ids` into the folder, packet by packet; the folder's counter of `run` moves on. Reads
+   * Sends `refs` into the folder, packet by packet; the folder's counter of `run` moves on. Reads
    * nothing again and leaves the run open: the rows wait until the caller has read them again.
    */
   async function sendInPackets({
-    ids,
+    refs,
     categoryPath,
     run,
   }: {
-    ids: readonly string[];
+    refs: readonly ThingRef[];
     categoryPath: string | null;
     run: number;
   }): Promise<SendResult> {
     const result: SendResult = { movedIds: [], already: 0, failedIds: [], reason: "" };
 
     // One packet after another: two at once could both create the same new folder in HA
-    for (const [index, packet] of packets(ids, ENTITY_MOVE_PACKET).entries()) {
+    for (const [index, packet] of packets(refs, ENTITY_MOVE_PACKET).entries()) {
       try {
-        const answers = await moveEntitiesToFolder({ entityIds: packet, categoryPath });
+        const answers = await moveEntitiesToFolder({ entities: packet, categoryPath });
         for (const { entityId, status } of answers) {
           if (status === ENTITY_MOVE_STATUS.moved) result.movedIds.push(entityId);
           else if (status === ENTITY_MOVE_STATUS.unchanged) result.already += 1;
@@ -213,7 +218,8 @@ export function useEntityBulkMove(): EntityBulkMove {
         moves.step(run, packet.length);
       } catch (error) {
         // HA or the connection refused the packet: the rest is not tried, all of it is named
-        result.failedIds.push(...ids.slice(index * ENTITY_MOVE_PACKET));
+        const rest = refs.slice(index * ENTITY_MOVE_PACKET);
+        result.failedIds.push(...rest.map(({ entityId }) => entityId));
         result.reason ||= messages.textFor({ error, fallback: t("errors.actionFailed") });
         break;
       }
@@ -230,11 +236,13 @@ export function useEntityBulkMove(): EntityBulkMove {
     const failed = { count: 0, reason: "" };
     const groups = [...byFolder(back)];
     // Every row waits from the start until all are read again, each folder counts its own
-    const runs = groups.map(([categoryPath, ids]) => moves.start({ target: categoryPath, ids }));
+    const runs = groups.map(([categoryPath, refs]) =>
+      moves.start({ target: categoryPath, ids: refs.map(({ entityId }) => entityId) }),
+    );
     isBusy.value = true;
     try {
-      for (const [index, [categoryPath, ids]] of groups.entries()) {
-        const result = await sendInPackets({ ids, categoryPath, run: runs[index] ?? 0 });
+      for (const [index, [categoryPath, refs]] of groups.entries()) {
+        const result = await sendInPackets({ refs, categoryPath, run: runs[index] ?? 0 });
         failed.count += result.failedIds.length;
         failed.reason ||= result.reason;
       }
@@ -251,8 +259,8 @@ export function useEntityBulkMove(): EntityBulkMove {
   return {
     movingIds,
     isBusy,
-    start: (entityIds) => (movingIds.value = entityIds),
-    cancel: () => (movingIds.value = null),
+    start: open,
+    cancel: close,
     move,
   };
 }

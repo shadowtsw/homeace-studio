@@ -72,20 +72,20 @@ describe("entryMoves: what lies there already is said (0.17.0, F5/F5b)", () => {
     const { moves, store, studio } = setUp(list);
     const progress = useMoveProgressStore();
     const seen: (number | undefined)[] = [];
-    const moveEntries = vi
-      .spyOn(store, "moveEntries")
-      .mockImplementation(({ entityIds, onStep }) => {
-        for (const _ of entityIds) {
-          onStep?.();
-          seen.push(progress.progressFor("Haus")?.done);
-        }
-        return Promise.resolve({ failed: [] });
-      });
+    const moveEntries = vi.spyOn(store, "moveEntries").mockImplementation(({ refs, onStep }) => {
+      for (const _ of refs) {
+        onStep?.();
+        seen.push(progress.progressFor("Haus")?.done);
+      }
+      return Promise.resolve({ failed: [] });
+    });
 
     await moves.moveEntries({ entityIds: list.map((item) => item.entityId), categoryPath: "Haus" });
 
     expect(moveEntries).toHaveBeenCalledWith(
-      expect.objectContaining({ entityIds: ["automation.a", "automation.b"] }),
+      expect.objectContaining({
+        refs: [{ entityId: "automation.a" }, { entityId: "automation.b" }],
+      }),
     );
     expect(seen).toEqual([1, 2]);
     expect(progress.isBusy).toBe(false);
@@ -134,7 +134,7 @@ describe("entryMoves: „Rückgängig“ after a move (0.17.0, Demo-Fund 4)", ()
     await flushPromises();
 
     expect(moveEntries).toHaveBeenCalledWith(
-      expect.objectContaining({ entityIds: ["automation.licht"], categoryPath: "Haus" }),
+      expect.objectContaining({ refs: [{ entityId: "automation.licht" }], categoryPath: "Haus" }),
     );
     expect(texts()).toContain("Rückgängig gemacht");
   });
@@ -149,7 +149,7 @@ describe("entryMoves: „Rückgängig“ after a move (0.17.0, Demo-Fund 4)", ()
     await flushPromises();
 
     expect(moveEntries).toHaveBeenCalledWith(
-      expect.objectContaining({ entityIds: ["script.a"], categoryPath: "Haus" }),
+      expect.objectContaining({ refs: [{ entityId: "script.a" }], categoryPath: "Haus" }),
     );
   });
 
@@ -171,7 +171,11 @@ describe("entryMoves: „Rückgängig“ after a move (0.17.0, Demo-Fund 4)", ()
     toasts.toasts.find((toast) => toast.undo)?.undo?.();
     await flushPromises();
 
-    expect(moveEntries.mock.calls.map(([call]) => [call.entityIds, call.categoryPath])).toEqual([
+    const sent = moveEntries.mock.calls.map(([call]) => [
+      call.refs.map(({ entityId }) => entityId),
+      call.categoryPath,
+    ]);
+    expect(sent).toEqual([
       [["automation.a", "automation.d"], "Haus"],
       [["automation.b"], null],
     ]);

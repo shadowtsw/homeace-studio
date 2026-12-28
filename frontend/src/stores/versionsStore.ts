@@ -11,6 +11,7 @@ import {
   type RestoredVersions,
   type VersionsView,
 } from "@/services/versionsService";
+import type { ThingRef } from "@/utils/entries/listChanges";
 import { LIST_STATE } from "@/utils/live/haList";
 
 import { useEntriesStore } from "./entriesStore";
@@ -29,10 +30,13 @@ export const useVersionsStore = defineStore("versions", () => {
   const lastSavedEntityId = ref<string | null>(null);
   /** The entry the next answer is for; answers for an older one are dropped. */
   let wanted: string | null = null;
+  /** HA's own ID of it when its versions were read: they are brought back into no other entry. */
+  let ownId: string | undefined;
 
   /** `isQuiet`: another try after a failure; the tab keeps saying so until the answer is here. */
   async function load(entityId: string | null, { isQuiet = false } = {}): Promise<void> {
     wanted = entityId;
+    ownId = useEntriesStore().entries.find((entry) => entry.entityId === entityId)?.registryId;
     isWorthAgain.value = false;
     if (!entityId) {
       current.value = null;
@@ -71,13 +75,15 @@ export const useVersionsStore = defineStore("versions", () => {
     if (wanted === view.ref.entityId) current.value = view;
   }
 
+  const meant = (entityId: string): ThingRef => ({ entityId, registryId: ownId });
+
   async function name(options: {
     versionId: string;
     name: string | null;
     confirmDrop?: boolean;
   }): Promise<void> {
     if (!wanted) return;
-    keep(await nameVersion({ entityId: wanted, ...options }));
+    keep(await nameVersion({ ...meant(wanted), ...options }));
   }
 
   async function closeOpen(): Promise<void> {
@@ -88,7 +94,7 @@ export const useVersionsStore = defineStore("versions", () => {
   /** Brings a version back; the answer lists entity IDs that were replaced by their new ones. */
   async function restore(versionId: string): Promise<RestoredVersions | null> {
     if (!wanted) return null;
-    const restored = await restoreVersion({ entityId: wanted, versionId });
+    const restored = await restoreVersion({ ...meant(wanted), versionId });
     keep(restored);
     lastSavedEntityId.value = null;
     return restored;

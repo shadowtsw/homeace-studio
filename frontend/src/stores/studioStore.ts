@@ -4,6 +4,7 @@ import { computed, ref, watch } from "vue";
 import { usePreference } from "@/composables/usePreference";
 import { CATEGORY_FILTER, SCOPE_ALL, type ListScope } from "@/constants/entries";
 import { PREFERENCES } from "@/constants/preferences";
+import { useEntriesStore } from "@/stores/entriesStore";
 import { showsEntities, toggleScope, validScopes } from "@/utils/entries/listScopes";
 
 /** What the user is looking at: tree selection, filters, search, the open entry and ticked rows. */
@@ -35,11 +36,16 @@ export const useStudioStore = defineStore("studio", () => {
   const renaming = ref<RenameInPlace | null>(null);
 
   function startRename({ entityId, place }: Pick<RenameInPlace, "entityId" | "place">): void {
-    renaming.value = { entityId, place };
+    const entry = useEntriesStore().entries.find((item) => item.entityId === entityId);
+    renaming.value = { entityId, registryId: entry?.registryId, place };
   }
 
   /** The typed name of the entry being renamed goes to HA (`isSaving`) or was refused there. */
-  function keepRename({ entityId, draft, isSaving }: Omit<RenameInPlace, "place">): void {
+  function keepRename({
+    entityId,
+    draft,
+    isSaving,
+  }: Omit<RenameInPlace, "place" | "registryId">): void {
     if (renaming.value?.entityId !== entityId) return;
     renaming.value = { ...renaming.value, draft, isSaving };
   }
@@ -147,6 +153,8 @@ export const useStudioStore = defineStore("studio", () => {
 
 type RenameInPlace = {
   entityId: string;
+  /** HA's own ID of the entry the field was opened for. */
+  registryId?: string;
   place: "list" | "title";
   draft?: string;
   isSaving?: boolean;

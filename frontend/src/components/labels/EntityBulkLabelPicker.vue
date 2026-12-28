@@ -20,6 +20,7 @@ import { computed } from "vue";
 
 import type { useEntityActions } from "@/composables/actions/useEntityActions";
 import { useLabelActions } from "@/composables/actions/useLabelActions";
+import { useMeantIds } from "@/composables/actions/useMeantIds";
 import { useLabelLimit } from "@/composables/labels/useLabelLimit";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { Label } from "@/types/entry";
@@ -63,6 +64,8 @@ const bulkLabels = computed(() => {
 });
 
 const labelLimit = useLabelLimit();
+const meant = useMeantIds();
+meant.open([...props.entityIds]);
 
 /** A label cannot go to all of them while one that lacks it has 50 already; taking away works. */
 function addBlockedBy(labelId: string | null): string | null {
@@ -72,8 +75,8 @@ function addBlockedBy(labelId: string | null): string | null {
 
 async function toggle(labelId: string): Promise<void> {
   const hasAll = bulkLabels.value.all.includes(labelId);
-  await props.entityActions.applyMany({
-    entityIds: [...props.entityIds],
+  await props.entityActions.applyTo({
+    entities: meant.refsOf(props.entityIds),
     changes: hasAll ? { removeLabelIds: [labelId] } : { addLabelIds: [labelId] },
   });
 }
@@ -82,8 +85,8 @@ async function toggle(labelId: string): Promise<void> {
 async function createBulkLabel(name: string): Promise<void> {
   const label = await labelActions.create(name);
   if (label)
-    await props.entityActions.applyMany({
-      entityIds: [...props.entityIds],
+    await props.entityActions.applyTo({
+      entities: meant.refsOf(props.entityIds),
       changes: { addLabelIds: [label.labelId] },
     });
 }

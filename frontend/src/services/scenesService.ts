@@ -1,3 +1,4 @@
+import type { ThingRef } from "@/utils/entries/listChanges";
 import type { SceneValue } from "@/utils/sceneValues";
 
 import { API_BASE_URL, apiFetch, apiPost, apiSend } from "./api";
@@ -25,8 +26,11 @@ export type SceneView = {
 const scenePath = (entityId: string): string => `/scenes/${encodeURIComponent(entityId)}`;
 
 /** Deletes a scene from scenes.yaml; it stays 30 days under "Kürzlich gelöscht". */
-export async function deleteScene(entityId: string): Promise<void> {
-  await apiFetch<null>({ path: scenePath(entityId), options: { method: "DELETE" } });
+export async function deleteScene(ref: ThingRef): Promise<void> {
+  await apiFetch<null>({
+    path: scenePath(ref.entityId),
+    options: { method: "DELETE", headers: sameEntryHeader(ref) },
+  });
 }
 
 export function fetchScene(entityId: string): Promise<SceneView> {
@@ -53,7 +57,7 @@ export function saveScene({ entityId, entities, base }: SaveSceneOptions): Promi
     method: "PUT",
     path: scenePath(entityId),
     body: { entities, base },
-    headers: sameEntryHeader(entityId),
+    headers: sameEntryHeader({ entityId }),
   });
 }
 

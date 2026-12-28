@@ -113,6 +113,22 @@ describe("useSaveRefusal", () => {
     expect(toasts()).toEqual([{ text: LEFT, detail: CHANGED }]);
   });
 
+  it("the list did not come: what HA has there is another entry's all the same, never shown", async () => {
+    const refusal = setUp();
+    useStudioStore().selectEntry(FLUR);
+    useMessagesStore().catalog = { ENTRY_HANDED_ON: "Gehört einem anderen. Nichts gespeichert." };
+    const showHa = vi.fn<() => Promise<boolean>>().mockResolvedValue(true);
+
+    const error = new ApiError("ENTRY_HANDED_ON", 409);
+    await refusal.tell({ error, entityId: FLUR, showHa });
+
+    expect(fetchEntries).toHaveBeenCalledTimes(1);
+    expect(showHa).not.toHaveBeenCalled();
+    expect(toasts()).toEqual([
+      { text: "Gehört einem anderen. Nichts gespeichert.", detail: undefined },
+    ]);
+  });
+
   it("gone by now: the list has said so and dropped the edits, no word that they stay", async () => {
     const refusal = setUp();
     const studio = useStudioStore();

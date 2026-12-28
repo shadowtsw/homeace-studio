@@ -66,7 +66,7 @@ export function saveTemplate({
     method: "PUT",
     path: templatePath(entityId),
     body: { settings, base },
-    headers: sameEntryHeader(entityId),
+    headers: sameEntryHeader({ entityId }),
   });
 }
 

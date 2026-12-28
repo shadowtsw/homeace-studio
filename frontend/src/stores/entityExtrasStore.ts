@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
 import { fetchEntityExtras, updateEntityExtras } from "@/services/entitiesService";
+import type { ThingRef } from "@/utils/entries/listChanges";
 
 /**
  * Favorites and notes of plain entities, kept in HomeAce Studio (not in HA). The list shows the
@@ -30,12 +31,10 @@ export const useEntityExtrasStore = defineStore("entityExtras", () => {
   /** @throws ApiError when HomeAce could not save it; nothing changes then. */
   async function setFavorite({
     entityId,
+    registryId,
     isFavorite: favorite,
-  }: {
-    entityId: string;
-    isFavorite: boolean;
-  }): Promise<void> {
-    await updateEntityExtras({ entityId, extras: { isFavorite: favorite } });
+  }: ThingRef & { isFavorite: boolean }): Promise<void> {
+    await updateEntityExtras({ entityId, registryId, extras: { isFavorite: favorite } });
     const next = new Set(favorites.value);
     if (favorite) next.add(entityId);
     else next.delete(entityId);
@@ -43,9 +42,13 @@ export const useEntityExtrasStore = defineStore("entityExtras", () => {
   }
 
   /** A blank note removes it. @throws ApiError when HomeAce could not save it. */
-  async function saveNote({ entityId, note }: { entityId: string; note: string }): Promise<void> {
+  async function saveNote({
+    entityId,
+    registryId,
+    note,
+  }: ThingRef & { note: string }): Promise<void> {
     const text = note.trim();
-    await updateEntityExtras({ entityId, extras: { note: text || null } });
+    await updateEntityExtras({ entityId, registryId, extras: { note: text || null } });
     const next = { ...notes.value };
     if (text) next[entityId] = text;
     else delete next[entityId];

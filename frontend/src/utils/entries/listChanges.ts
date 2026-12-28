@@ -8,6 +8,12 @@ export type Listed = {
   registryId?: string;
 };
 
+/** Which one is meant: by its entity ID and by HA's own ID of it (`services/registryIds.ts`). */
+export type ThingRef = Pick<Listed, "entityId" | "registryId">;
+
+/** Only that of an entry, to send or keep. */
+export const refOf = ({ entityId, registryId }: ThingRef): ThingRef => ({ entityId, registryId });
+
 /** An entry or a plain entity that has a new entity ID in HA. */
 export type NewId = EntityIdMove & Pick<Listed, "name" | "registryId">;
 
@@ -18,10 +24,7 @@ export type ListChanges<T extends Listed> = { renamed: NewId[]; gone: T[] };
  * Whether two are the same thing in HA: by HA's own ID, whatever the entity IDs are. Where one of
  * them has none, only the entity ID can tell.
  */
-export const isSameThing = (
-  first: Pick<Listed, "entityId" | "registryId">,
-  second: Pick<Listed, "entityId" | "registryId">,
-): boolean =>
+export const isSameThing = (first: ThingRef, second: ThingRef): boolean =>
   first.registryId && second.registryId
     ? first.registryId === second.registryId
     : first.entityId === second.entityId;
