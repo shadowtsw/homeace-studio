@@ -1,4 +1,4 @@
-import { computed, shallowRef, watch, type ComputedRef, type ShallowRef } from "vue";
+import { computed, nextTick, shallowRef, watch, type ComputedRef, type ShallowRef } from "vue";
 
 import { usePreference } from "@/composables/usePreference";
 import { PREFERENCES } from "@/constants/preferences";
@@ -132,8 +132,11 @@ export function useKeptTabs() {
       }
     }
 
-    watch(now, (value) => {
-      if (isKept.value) stored.value = value;
+    // After the tick, once: a list and the tab that follows it change one after the other, and the
+    // storage ref misses a second value in the tick it has just written in
+    watch(now, async () => {
+      await nextTick();
+      if (isKept.value) stored.value = now.value;
     });
 
     if (isUnreadable && isLive.value) {

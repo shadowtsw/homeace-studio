@@ -149,6 +149,8 @@ same HA.
   wiederhergestellt werden." once, and the value is replaced.
 - **A one-way street.** Read once, when the store is made; after that only written. Another window that writes it
   changes nothing here; after a reload the last writer counts.
+- **Written once, after the tick.** VueUse's storage ref misses a second value in the tick it has just written in. A
+  list and the tab that follows it change one after the other in one tick, so an earlier write would keep the old ID.
 - **The lists decide what is gone, not the start.** A restored ID waits (`isWaitingFor`) until a list has it. It is
   gone when the entry list and, if it is no entry, the entity list are whole (`LIST_STATE.whole`): answered, and not
   while HA was starting. Then its tab closes with "Ein Tab ist zu, weil sein Eintrag nicht mehr da ist." (without a

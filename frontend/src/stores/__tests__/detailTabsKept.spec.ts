@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { effectScope, nextTick, type EffectScope } from "vue";
+import { effectScope, nextTick, watch, type EffectScope } from "vue";
 
 import { FIRST_RETRY_MS, LAST_RETRY_MS, useListRetry } from "@/composables/studio/useListRetry";
 import { PREFERENCES } from "@/constants/preferences";
@@ -61,6 +61,11 @@ function kept() {
 }
 const texts = () => useToastStore().toasts.map(({ text }) => text);
 
+/** The page has settled and written what it keeps. */
+async function settled(): Promise<void> {
+  for (let tick = 0; tick < 3; tick++) await nextTick();
+}
+
 /** The page after a reload: nothing is loaded yet. */
 function reload() {
   setActivePinia(createPinia());
@@ -92,7 +97,7 @@ describe("the open tabs after a reload (0.18)", () => {
     expect(tabs.isWaitingFor(A)).toBe(true);
 
     await Promise.all([store.load(), lookups.loadEntities()]);
-    await nextTick();
+    await settled();
     expect(ids()).toEqual([A, LAMP, B]);
     expect(tabs.isWaiting).toBe(false);
     expect(texts()).toEqual([]);
@@ -100,13 +105,13 @@ describe("the open tabs after a reload (0.18)", () => {
 
   it("the first start: one empty tab, nothing written, no word", async () => {
     const { ids, studio } = reload();
-    await nextTick();
+    await settled();
     expect(ids()).toEqual([null]);
     expect(localStorage.getItem(storageKey)).toBeNull();
     expect(texts()).toEqual([]);
 
     studio.selectEntry(A);
-    await nextTick();
+    await settled();
     expect(kept()).toEqual({ v: 1, ids: [A], active: 0 });
   });
 
@@ -114,7 +119,7 @@ describe("the open tabs after a reload (0.18)", () => {
     localStorage.setItem(storageKey, "{oh");
     expect(reload().ids()).toEqual([null]);
     expect(texts()).toEqual(["Deine offenen Tabs konnten nicht wiederhergestellt werden."]);
-    await nextTick();
+    await settled();
     expect(kept()).toEqual({ v: 1, ids: [null], active: 0 });
 
     reload();
@@ -127,16 +132,16 @@ describe("the open tabs after a reload (0.18)", () => {
     const { ids, studio, store, lookups } = reload();
 
     await store.load();
-    await nextTick();
+    await settled();
     // The entities may still have them: only both lists together tell
     expect(ids()).toHaveLength(4);
 
     await lookups.loadEntities();
-    await nextTick();
+    await settled();
     expect(ids()).toEqual([A, B]);
     expect(studio.selectedEntityId).toBe(B);
     expect(texts()).toEqual(["2 Tabs sind zu, weil ihre Einträge nicht mehr da sind."]);
-    await nextTick();
+    await settled();
     expect(kept()).toEqual({ v: 1, ids: [A, B], active: 1 });
   });
 
@@ -146,8 +151,8 @@ describe("the open tabs after a reload (0.18)", () => {
     vi.mocked(fetchEntities).mockResolvedValue(rows<EntityOption>(...(lists.plain ?? [])));
     const page = reload();
     await Promise.all([page.store.load(), page.lookups.loadEntities()]);
-    await nextTick();
-    await nextTick();
+    await settled();
+    await settled();
     return page;
   }
 
@@ -213,12 +218,12 @@ describe("the open tabs after a reload (0.18)", () => {
     vi.mocked(fetchEntities).mockResolvedValue(rows<EntityOption>(["one", LAMP]));
     const { tabs, ids, store, lookups } = reload();
     await store.load();
-    await nextTick();
+    await settled();
     expect(tabs.isWaitingFor(A)).toBe(true);
     expect(ids()).toEqual([A]);
 
     await lookups.loadEntities();
-    await nextTick();
+    await settled();
     expect(ids()).toEqual([LAMP]);
   });
 
@@ -227,7 +232,7 @@ describe("the open tabs after a reload (0.18)", () => {
     vi.mocked(fetchEntries).mockResolvedValue(entries(A));
     const { ids, studio, store, lookups } = reload();
     await Promise.all([store.load(), lookups.loadEntities()]);
-    await nextTick();
+    await settled();
     expect(ids()).toEqual([null]);
     expect(studio.selectedEntityId).toBeNull();
     expect(texts()).toEqual([ONE_GONE]);
@@ -239,18 +244,18 @@ describe("the open tabs after a reload (0.18)", () => {
     vi.mocked(fetchEntries).mockRejectedValueOnce(new Error("away"));
     const { tabs, ids, store, lookups } = reload();
     await Promise.all([store.load(), lookups.loadEntities()]);
-    await nextTick();
+    await settled();
     expect(ids()).toEqual([A, B]);
 
     tabs.activate(tabs.tabs[0]?.key ?? -1);
     tabs.add();
-    await nextTick();
+    await settled();
     expect(localStorage.getItem(storageKey)).toBe(before);
 
     vi.mocked(fetchEntries).mockResolvedValue(entries(A, B));
     await store.refresh();
-    await nextTick();
-    await nextTick();
+    await settled();
+    await settled();
     expect(kept()).toEqual({ v: 1, ids: [A, B, null], active: 2 });
   });
 
@@ -260,7 +265,7 @@ describe("the open tabs after a reload (0.18)", () => {
     vi.mocked(fetchEntities).mockRejectedValueOnce(new Error("away"));
     const { tabs, ids, store, lookups } = reload();
     await Promise.all([store.load(), lookups.loadEntities()]);
-    await nextTick();
+    await settled();
     expect(ids()).toEqual([A, LAMP]);
     expect([tabs.isWaitingFor(A), tabs.isWaitingFor(LAMP)]).toEqual([false, true]);
   });
@@ -270,19 +275,46 @@ describe("the open tabs after a reload (0.18)", () => {
     vi.mocked(fetchEntries).mockResolvedValue(entries(A, B));
     const { ids, store, studio } = reload();
     await store.load();
-    await nextTick();
+    await settled();
 
     const newValue = JSON.stringify({ v: 1, ids: [B, LAMP], active: 0 });
     localStorage.setItem(storageKey, newValue);
     window.dispatchEvent(
       new StorageEvent("storage", { key: storageKey, newValue, storageArea: localStorage }),
     );
-    await nextTick();
+    await settled();
     expect(ids()).toEqual([A]);
 
     studio.selectEntry(B);
-    await nextTick();
+    await settled();
     expect(kept()).toEqual({ v: 1, ids: [B], active: 0 });
+  });
+
+  it("a plain entity with a new ID: the tab that moves right after its list is kept", async () => {
+    keepRows(["f1", LAMP]);
+    vi.mocked(fetchEntries).mockResolvedValue(rows());
+    vi.mocked(fetchEntities).mockResolvedValue(rows(["f1", LAMP]));
+    const { tabs, store, lookups } = reload();
+    await Promise.all([store.load(), lookups.loadEntities()]);
+    await settled();
+
+    // The list and then the tab, one after the other in the same tick (`useGoneEntries`)
+    const scope = effectScope();
+    scope.run(() =>
+      watch(
+        () => lookups.entities,
+        () => tabs.move([{ from: LAMP, to: "light.new_id" }]),
+      ),
+    );
+    vi.mocked(fetchEntities).mockResolvedValue(rows(["f1", "light.new_id"]));
+    await lookups.loadEntities(true);
+    await settled();
+    scope.stop();
+
+    expect(JSON.parse(localStorage.getItem(storageKey) ?? "null")).toMatchObject({
+      ids: ["light.new_id"],
+      registryIds: ["f1"],
+    });
   });
 
   it("a new entity ID is kept (U20)", async () => {
@@ -290,9 +322,9 @@ describe("the open tabs after a reload (0.18)", () => {
     vi.mocked(fetchEntries).mockResolvedValue(entries(A, B));
     const { tabs, store } = reload();
     await store.load();
-    await nextTick();
+    await settled();
     tabs.move([{ from: A, to: "automation.new" }]);
-    await nextTick();
+    await settled();
     expect(kept()).toEqual({ v: 1, ids: ["automation.new", B], active: 1 });
   });
 });
