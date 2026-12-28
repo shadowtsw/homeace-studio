@@ -588,10 +588,10 @@ Properties of a plain entity (light, sensor …) as HA's entity settings have th
 the AI assistant. The registry field `options` never leaves the backend as a whole: it can hold the code
 of a lock or an alarm panel.
 
-- `GET /api/entities/:entityId/properties` → `{ entityId, domain, isInRegistry, name, originalName,
-  displayName, icon, originalIcon, deviceId, deviceName, deviceAreaId, deviceEntityCount, areaId,
-  hasOwnName, labelIds, aliases, isHidden, hiddenBy, isDisabled, disabledBy, canEnable, display,
-  isFavorite, note }`. `display` is `{ deviceClass, isDeviceClassChanged, deviceClassChoices, unit,
+- `GET /api/entities/:entityId/properties` → `{ entityId, registryId?, domain, isInRegistry, name,
+  originalName, displayName, icon, originalIcon, deviceId, deviceName, deviceAreaId,
+  deviceEntityCount, areaId, hasOwnName, labelIds, aliases, isHidden, hiddenBy, isDisabled, disabledBy,
+  canEnable, display, isFavorite, note }`. `display` is `{ deviceClass, isDeviceClassChanged, deviceClassChoices, unit,
   unitChoices, precision, suggestedPrecision, canSetPrecision }`. `hiddenBy` / `disabledBy`: `user`,
   `integration`, `device`, `config_entry`, `other` or `null`. `hasOwnName` is an estimate (HA's answer
   decides); `deviceEntityCount` counts the entities of the device that follow its area.

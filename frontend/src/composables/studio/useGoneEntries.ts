@@ -133,6 +133,7 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
     if (gone.length > 0) detailTabs.dropGone(gone.map(({ entityId }) => entityId));
     displacedTabs.note(renamed);
     entryDrafts.move(renamed);
+    entityDetail.follow(renamed);
     detailTabs.move(renamed);
     selectNewId(renamed, shownBefore);
     if (isShownGone) closeDetail();

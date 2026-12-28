@@ -5,6 +5,7 @@ import { useLoadAgain } from "@/composables/studio/useLoadAgain";
 import { ApiError, isPassing } from "@/services/api";
 import { fetchEntityProperties } from "@/services/entitiesService";
 import type { EntityProperties } from "@/types/entity";
+import type { EntityIdMove } from "@/utils/drafts";
 
 const isGone = (error: unknown): boolean =>
   error instanceof ApiError && error.messageId === "ENTITY_NOT_FOUND";
@@ -70,9 +71,15 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
     if (properties.entityId === wanted) current.value = properties;
   }
 
-  /** After a new entity ID the open entity is the renamed one. */
-  function follow(entityId: string): void {
-    wanted = entityId;
+  /**
+   * New entity IDs in HA: the open entity is shown under its own, so its details stay on the page
+   * with what was typed in them, until HA's answer for the new ID is here.
+   */
+  function follow(moves: readonly EntityIdMove[]): void {
+    const to = moves.find(({ from }) => from === wanted)?.to;
+    if (!to) return;
+    if (current.value?.entityId === wanted) current.value = { ...current.value, entityId: to };
+    wanted = to;
   }
 
   /**

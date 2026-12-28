@@ -2,13 +2,11 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
 import type { Raw } from "@/core/blueprints/import/tree";
-import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { i18n } from "@/i18n";
 import {
   deleteBlueprint,
   fetchBehind,
   fetchBlueprintValues,
-  fetchOwnVersion,
   fetchOwnVersions,
   fetchRunning,
   moveToVersion,
@@ -18,7 +16,9 @@ import {
 } from "@/services/blueprintsService";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
 import type { FillingMove, MoveDialog, VersionsRead } from "@/types/blueprintVersions";
+import { createVersionRecipes } from "@/utils/blueprints/versionRecipes";
 import { changesSince, targetRows, valuesFor } from "@/utils/blueprints/versionTargets";
+import type { EntityIdMove } from "@/utils/drafts";
 
 import { useBlueprintsStore } from "./blueprintsStore";
 import { useCheckupStore } from "./checkupStore";
@@ -47,6 +47,7 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
   const move = ref<MoveDialog | null>(null);
   const filling = ref<FillingMove | null>(null);
   const isBusy = ref(false);
+  const recipes = createVersionRecipes();
 
   function readOf(target: BlueprintRef | null): VersionsRead | null {
     return target ? (reads.value[blueprintKey(target)] ?? null) : null;
@@ -69,7 +70,7 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
   function keep(view: OwnVersionsView): void {
     const key = blueprintKey(view);
     const before = reads.value[key];
-    if (before?.status !== "ok" || listOf(before.view) !== listOf(view)) forgetRecipes(key);
+    if (before?.status !== "ok" || listOf(before.view) !== listOf(view)) recipes.forget(view);
     reads.value = { ...reads.value, [key]: { status: "ok", view } };
   }
 
@@ -79,30 +80,6 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
   }
 
   // ---- Moving on (E3 c) ----
-
-  /**
-   * Recipes per version, read once. A failure is not kept (the next opening asks again), and a
-   * changed version list drops them: a blueprint made anew under the same name starts at 1 again.
-   */
-  const recipes = new Map<string, Promise<Recipe | null>>();
-  function recipeOf(target: BlueprintRef, number: number): Promise<Recipe | null> {
-    const key = `${blueprintKey(target)}#${number}`;
-    let known = recipes.get(key);
-    if (!known) {
-      known = fetchOwnVersion(target, number).catch(() => {
-        recipes.delete(key);
-        return null;
-      });
-      recipes.set(key, known);
-    }
-    return known;
-  }
-
-  function forgetRecipes(blueprint: string): void {
-    for (const key of recipes.keys()) {
-      if (key.startsWith(`${blueprint}#`)) recipes.delete(key);
-    }
-  }
 
   /**
    * Counts the openings: an answer for an earlier one is dropped. (Comparing `move.value.target`
@@ -141,9 +118,9 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
       const behind = allBehind.filter((row) => !only || only.includes(row.entityId));
       const froms = [...new Set(behind.map((row) => row.number))];
       const [next, running, ...olders] = await Promise.all([
-        recipeOf(target, number),
+        recipes.read(target, number),
         fetchRunning(behind.map((row) => row.entityId)),
-        ...froms.map((from) => recipeOf(target, from)),
+        ...froms.map((from) => recipes.read(target, from)),
       ]);
       const before = new Map(froms.map((from, index) => [from, olders[index] ?? null]));
       const from = froms.length > 0 ? Math.min(...froms) : number;
@@ -182,7 +159,7 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
     let moved = 0;
     let isFailed = false;
     try {
-      const next = await recipeOf(current.target, current.number);
+      const next = await recipes.read(current.target, current.number);
       if (!next) throw new Error("newest version not readable");
       for (const entityId of picked) {
         const { values } = await fetchBlueprintValues(entityId);
@@ -310,6 +287,13 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
     filling.value = null;
   }
 
+  /** New entity IDs in HA, all at once: it goes on with its automation (0.18). */
+  function moveFilling(moves: readonly EntityIdMove[]): void {
+    const current = filling.value;
+    const to = moves.find(({ from }) => from === current?.entityId)?.to;
+    if (current && to) filling.value = { ...current, entityId: to };
+  }
+
   /**
    * Saving the values entered for the newest version moves the automation onto it. A refusal throws
    * and it stays filling: the page says why, like for any save of values (`base`: Fund 65).
@@ -321,9 +305,11 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
     try {
       const { entityId, number, target } = current;
       const done = await moveToVersion({ entityId, number, values, base });
+      // Its entity ID by now: it may have a new one since it was sent
+      const entityIds = [filling.value?.entityId ?? entityId];
       filling.value = null;
       const left = new Set(done.unusedCopy ? [done.unusedCopy] : []);
-      movedToast({ target, entityIds: [entityId], number, left });
+      movedToast({ target, entityIds, number, left });
       await refresh(target);
       return true;
     } finally {
@@ -350,6 +336,7 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
     startFilling,
     fillingFor,
     stopFilling,
+    moveFilling,
     finishFilling,
   };
 });

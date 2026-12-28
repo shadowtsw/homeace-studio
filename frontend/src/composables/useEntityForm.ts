@@ -3,6 +3,7 @@ import { computed, ref, watch, type Ref } from "vue";
 import { useUnsavedForm } from "@/composables/forms/useUnsavedForm";
 import type { EntityChanges, EntityProperties } from "@/types/entity";
 import { isFormEdited, type EntryFormValues } from "@/utils/entries/entryForm";
+import { isSameThing } from "@/utils/entries/listChanges";
 import { canOwnArea, entityFormChanges, entityFormValuesOf } from "@/utils/entities/entityForm";
 
 type UseEntityFormOptions = {
@@ -59,7 +60,7 @@ export function useEntityForm({ properties, onSave }: UseEntityFormOptions) {
   watch(
     properties,
     (next, previous) => {
-      const isOther = !previous || next.entityId !== previous.entityId;
+      const isOther = !previous || !isSameThing(next, previous);
       if (isOther || (!isSaving.value && !isEdited.value)) fill(next);
     },
     { immediate: true },
@@ -67,7 +68,7 @@ export function useEntityForm({ properties, onSave }: UseEntityFormOptions) {
 
   async function save(): Promise<void> {
     if (isSaving.value) return;
-    const entityId = properties.value.entityId;
+    const of = properties.value;
     const sent = formValues();
     isSaving.value = true;
 
@@ -75,7 +76,7 @@ export function useEntityForm({ properties, onSave }: UseEntityFormOptions) {
       const saved = await onSave(
         entityFormChanges({ form: sent, base: base.value, properties: properties.value }),
       );
-      if (!saved || saved.entityId !== entityId || properties.value.entityId !== entityId) return;
+      if (!saved || !isSameThing(saved, of) || !isSameThing(properties.value, of)) return;
 
       // Typed on while saving: keep that, but compare with what HA has now
       const typedOn = isFormEdited({ form: formValues(), base: sent });

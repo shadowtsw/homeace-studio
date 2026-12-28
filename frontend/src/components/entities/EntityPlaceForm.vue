@@ -58,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import FormField from "@/components/common/FormField.vue";
@@ -97,7 +97,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 const form = usePlaceForm({
-  id: computed(() => props.properties.entityId),
+  of: toRef(props, "properties"),
   values: computed(() => ({
     folder: props.categoryPath ?? "",
     areaId: props.properties.areaId,

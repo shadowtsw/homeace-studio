@@ -9,6 +9,7 @@ import type { TemplateSettings } from "@/constants/templateHelpers";
 import de from "@/locales/de";
 import type { HaList } from "@/services/api";
 import { fetchEntities } from "@/services/editorService";
+import { fetchEntityProperties } from "@/services/entitiesService";
 import { fetchEntries } from "@/services/entriesService";
 import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useDraftsStore } from "@/stores/draftsStore";
@@ -18,12 +19,16 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { EntityOption } from "@/types/editor";
+import type { EntityProperties } from "@/types/entity";
 import type { Entry } from "@/types/entry";
 
 import { useGoneEntries } from "../useGoneEntries";
 
 vi.mock("@/services/entriesService", () => ({ fetchEntries: vi.fn<typeof fetchEntries>() }));
 vi.mock("@/services/editorService", () => ({ fetchEntities: vi.fn<typeof fetchEntities>() }));
+vi.mock("@/services/entitiesService", () => ({
+  fetchEntityProperties: vi.fn<typeof fetchEntityProperties>(),
+}));
 
 /** HA's registry ID and the entity ID it has now; without a registry ID: YAML without `id`. */
 type Row = readonly [registryId: string | null, entityId: string];
@@ -162,11 +167,16 @@ describe("useGoneEntries: a new entity ID given in Home Assistant (owner 22.12.)
       listed<EntityOption>(["one", A], ["two", B], ["lamp", NEW_LAMP]),
     );
 
-    useEntityDetailStore().goneId = LAMP;
+    const detail = useEntityDetailStore();
+    vi.mocked(fetchEntityProperties).mockResolvedValue({ entityId: LAMP } as EntityProperties);
+    await detail.load(LAMP);
+    detail.goneId = LAMP;
     await flushPromises();
 
     expect(ids()).toEqual([NEW_LAMP]);
     expect(studio.selectedEntityId).toBe(NEW_LAMP);
+    // Its details stay, with what was typed in them
+    expect(detail.current?.entityId).toBe(NEW_LAMP);
     expect(closeDetail).not.toHaveBeenCalled();
     expect(texts()).toEqual([
       "„LAMP“ hat in Home Assistant eine neue Entity-ID: „light.new_lamp“.",

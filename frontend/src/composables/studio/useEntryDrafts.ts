@@ -1,3 +1,4 @@
+import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
@@ -14,7 +15,7 @@ type EntryDrafts = {
    * Entries have new entity IDs: every edit goes along and stays unsaved (Fund 106). All at once, so
    * an ID handed on or swapped never brings edits to another entry (Fund 132). The edits of an entry
    * that is gone are dropped before: one of these may have its ID now. A save on its way to HA
-   * follows, too (`holdId`).
+   * follows, too (`holdId`), and so does "Wert eintragen …" of a blueprint's newer version.
    */
   move: (moves: readonly EntityIdMove[]) => void;
   /**
@@ -48,6 +49,7 @@ export function useEntryDrafts(): EntryDrafts {
   const drafts = useDraftsStore();
   const groupDrafts = useGroupDraftsStore();
   const loadOrder = useLoadOrderStore();
+  const versions = useBlueprintVersionsStore();
 
   return {
     hasUnsaved: (entityId) =>
@@ -58,6 +60,7 @@ export function useEntryDrafts(): EntryDrafts {
       editorStore.dropDraft(entityId);
       drafts.dropEntry(entityId);
       groupDrafts.dropEdit(entityId);
+      if (versions.fillingFor(entityId)) versions.stopFilling();
     },
     move: (moves) => {
       moveHeldIds(moves);
@@ -65,6 +68,7 @@ export function useEntryDrafts(): EntryDrafts {
       editorStore.moveDrafts(moves);
       drafts.moveEntries(moves);
       groupDrafts.moveEdits(moves);
+      versions.moveFilling(moves);
     },
     copy: async (copy) => {
       drafts.copyEntry(copy);

@@ -141,7 +141,7 @@ describe("useStudioWindowEvents: the browser asks before unsaved work goes (R36-
             onSave: () => undefined,
           });
           place = usePlaceForm({
-            id: ref("script.a"),
+            of: ref({ entityId: "script.a" }),
             values: ref({ folder: "", areaId: null }),
             onSave: () => undefined,
           });

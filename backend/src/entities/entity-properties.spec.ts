@@ -152,10 +152,10 @@ describe("toEntityProperties", () => {
     expect(properties).not.toHaveProperty("options");
   });
 
-  it("says who disabled it and whether it can be enabled", () => {
+  it("says who disabled it and whether it can be enabled, and gives HA's own ID of it", () => {
     const properties = toEntityProperties({
       entityId: "sensor.washer_power",
-      entry: registryEntry({ disabled_by: "device", hidden_by: "integration" }),
+      entry: registryEntry({ id: "4f2a", disabled_by: "device", hidden_by: "integration" }),
       state: undefined,
       device: undefined,
       deviceName: "Washer",
@@ -166,6 +166,7 @@ describe("toEntityProperties", () => {
     });
 
     expect(properties).toMatchObject({
+      registryId: "4f2a",
       isDisabled: true,
       disabledBy: "device",
       canEnable: false,

@@ -203,6 +203,10 @@ its entity ID (`holdId`, `utils/heldIds.ts`), and `useEntryDrafts.move` moves wh
 and the saves a load waits for (`loadOrderStore.move`): no dot is left on what is saved, and the answer never touches
 the edits of an entry that has the old ID now.
 
+**What is typed under "Eigenschaften"** and not saved stays with the entry, too: the forms ask `isSameThing`
+(`utils/entries/listChanges.ts`), never whether the entity ID is the same. The details of a plain entity stay on the
+page meanwhile (`entityDetailStore.follow`), or its forms would start empty.
+
 HA restarting is no "gone" (0.18): entries and entities HA knows only as a state (YAML without `id`) are missing
 until HA has loaded them, and an entity of the registry has no state until its integration is there (a lamp behind a
 slow bridge). The backend keeps both in the lists as "nicht verfügbar" meanwhile
@@ -283,8 +287,9 @@ and a disabled one only moves between them.
   restored on leaving.
 - Form components take over a new `entry` object from live updates only while the user is not editing
   (`useEntryForm` compares with the values the form was filled from, its `base`), and save only what the
-  user changed against that base. New forms should follow the same pattern, and call `useUnsavedForm`, so
-  closing the page and logging out ask while something typed is not saved.
+  user changed against that base. Whether it is still the same entry tells
+  `isSameThing`. New forms should follow the same pattern, and call `useUnsavedForm`, so closing the page and
+  logging out ask while something typed is not saved.
 - **Taking an entry away needs a mark:** a new way to delete an entry, or to change its entity ID, runs
   through `entriesStore.removing`. Without it, `useGoneEntries` reports the change as made in HA, and a
   rename loses the open details (the watcher runs before the code after `await load()`).

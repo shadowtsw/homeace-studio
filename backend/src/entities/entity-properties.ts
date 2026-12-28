@@ -1,4 +1,5 @@
 import type { HaDevice, HaEntityRegistryEntry, HaState } from "../ha/ha.types";
+import { DEVICE_CLASS_GROUPS } from "./device-class-groups";
 
 /**
  * What HomeAce Studio shows and lets the user change about a plain entity (a light, a sensor …).
@@ -8,38 +9,6 @@ import type { HaDevice, HaEntityRegistryEntry, HaState } from "../ha/ha.types";
  * Never part of anything here: the registry field `options` as a whole. It can hold the default code of
  * a lock or an alarm panel.
  */
-
-/**
- * "Show as": HA offers only the device classes of the same group, so a door contact can become a window
- * but not a smoke detector (the words for its states must fit). After HA's `OVERRIDE_DEVICE_CLASSES`.
- */
-export const DEVICE_CLASS_GROUPS: Readonly<Record<string, readonly (readonly string[])[]>> = {
-  cover: [
-    [
-      "awning",
-      "blind",
-      "curtain",
-      "damper",
-      "door",
-      "garage",
-      "gate",
-      "shade",
-      "shutter",
-      "window",
-    ],
-  ],
-  binary_sensor: [
-    ["lock"],
-    ["window", "door", "garage_door", "opening"],
-    ["battery", "battery_charging"],
-    ["cold", "gas", "heat"],
-    ["running", "motion", "moving", "occupancy", "presence", "vibration"],
-    ["power", "plug", "light"],
-    ["smoke", "safety", "glass_break", "sound", "problem", "tamper", "carbon_monoxide", "moisture"],
-    ["connectivity"],
-    ["update"],
-  ],
-};
 
 /** Domains whose unit can be changed (`options.<domain>.unit_of_measurement`). */
 export const UNIT_DOMAINS = ["sensor", "number"] as const;
@@ -83,6 +52,8 @@ export type EntityDisplay = {
 /** One entity as its detail view shows it. */
 export type EntityProperties = {
   entityId: string;
+  /** HA's own ID of it, which stays when the entity ID changes; missing without a registry entry. */
+  registryId?: string;
   domain: string;
   /** False for entities without a registry entry (YAML without unique_id, `sun.sun` …). */
   isInRegistry: boolean;
@@ -277,6 +248,7 @@ export function toEntityProperties({
 
   return {
     entityId,
+    ...(entry?.id && { registryId: entry.id }),
     domain,
     isInRegistry: entry !== undefined,
     name: entry?.name ?? null,

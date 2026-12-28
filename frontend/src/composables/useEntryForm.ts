@@ -2,6 +2,7 @@ import { computed, ref, watch, type Ref } from "vue";
 
 import { useUnsavedForm } from "@/composables/forms/useUnsavedForm";
 import type { Entry, EntryChanges } from "@/types/entry";
+import { isSameThing } from "@/utils/entries/listChanges";
 import {
   entryFormChanges,
   entryFormValuesOf,
@@ -74,8 +75,8 @@ export function useEntryForm({ entry, onSave }: UseEntryFormOptions) {
   }
 
   /**
-   * A new entry of the same entity (a save coming back, a live update, a change elsewhere), field by
-   * field: what the user has not touched shows HA now, and so does a field HA changed while it still
+   * The same entry anew (a save coming back, a live update, a change elsewhere, also a new entity ID),
+   * field by field: what the user has not touched shows HA now, and so does a field HA changed while it still
    * holds what was saved (HA may rewrite it: spaces trimmed, a cleared icon becomes the entity's
    * own). What they typed otherwise stays, and is a change only where HA has something else. Ticked
    * and unticked labels stay on top of HA's labels now. Never "the next entry is the saved one": HA
@@ -114,8 +115,8 @@ export function useEntryForm({ entry, onSave }: UseEntryFormOptions) {
   watch(
     entry,
     (next, previous) => {
-      if (!previous || next.entityId !== previous.entityId) reset();
-      else takeOver();
+      if (previous && isSameThing(next, previous)) takeOver();
+      else reset();
     },
     { immediate: true },
   );
