@@ -207,6 +207,7 @@ not fit into the window (12px margin above and below).
 | Opening: right click, long press, "⋮", menu key / Shift+F10; where the browser's menu stays | `composables/contextMenu/useContextMenuTriggers.ts`, rules in `utils/contextMenu.ts` |
 | What each element offers | `composables/contextMenu/useStudioContextMenu.ts` (entities, entries, folders, areas, blueprint rows; the flow part from `useEntityMenu`) |
 | "⋮" of a row or node | `components/common/RowMenuButton.vue` |
+| The open menu and a drag stay with their entry when a fresh list has it under a new entity ID | `composables/studio/useHeldRows.ts` |
 
 - **Marking an element:** `data-ctx="entity:light.kitchen"` on the row (`contextKey`); kinds `entry`,
   `entity`, `folder`, `area` (`area:` with an empty id is "Ohne Bereich"), `blueprint` (a row of the

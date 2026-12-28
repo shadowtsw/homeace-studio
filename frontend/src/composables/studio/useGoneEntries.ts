@@ -19,6 +19,7 @@ import { newIdText } from "@/utils/entries/newIdText";
 
 import { useDisplacedTabs } from "./useDisplacedTabs";
 import { useEntryDrafts } from "./useEntryDrafts";
+import { useHeldRows } from "./useHeldRows";
 
 type UseGoneEntriesOptions = {
   /** Closes the detail layer on phones; the list stays where it was. */
@@ -41,7 +42,7 @@ type News = {
  * the switch of a deleted "Schalter als …" opens in its place. Gone without HomeAce, it says so, and
  * edits not saved yet are dropped (nowhere left to save them). The entity list in the browser reloads
  * once, so no gone entity stays behind in "Entitäten". An open plain entity follows the same way
- * (owner 11.12.). The ticks in the list go along too, or go with the one that is gone (Fund 135).
+ * (owner 11.12.). Ticks, a drag and an open context menu do too (`useHeldRows`).
  *
  * Everything one list shows happens in one go: an ID may be handed on, and edits must never lie under
  * an ID that is another entry's by now, not even for a moment (Fund 132).
@@ -59,6 +60,7 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
   const entityDetail = useEntityDetailStore();
   const detailTabs = useDetailTabsStore();
   const failedRenames = useFailedRenames();
+  const heldRows = useHeldRows();
   const displacedTabs = useDisplacedTabs({ howOpen });
 
   /** HomeAce took it away itself: what it did says so already. */
@@ -177,7 +179,7 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
       const { renamed, gone } = changes;
       if (renamed.length + gone.length === 0) return;
 
-      studio.followChecked(changes);
+      heldRows.follow("entry", changes);
       look({
         renamed: renamed.map((one) => ({
           ...one,
@@ -217,7 +219,7 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
     const changes = listChanges({ previous, next });
     const { renamed, gone } = changes;
     // Of all rows, not only the open ones
-    studio.followCheckedEntities(changes);
+    heldRows.follow("entity", changes);
     const registryIds = new Map(previous.map((item) => [item.entityId, item.registryId]));
     look({
       renamed: renamed

@@ -20,6 +20,8 @@ export type OpenContextMenu = ContextMenuModel & {
   isKeyboard: boolean;
   /** Opened by touch: no hint about the browser's menu (phones have no right click). */
   isTouch: boolean;
+  /** Builds the menu again for a key: its entry got a new entity ID while it is open (useHeldRows). */
+  resolve?: (key: string) => ContextMenuModel | null;
 };
 
 /** Time in which a second "contextmenu" event still belongs to the same press (long press, menu key). */
