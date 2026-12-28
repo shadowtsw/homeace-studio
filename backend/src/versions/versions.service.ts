@@ -575,10 +575,9 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     let added = 0;
     try {
       for (const { ref, deleted } of await this.missingHistories(refs)) {
-        if (deleted) {
-          if (trashDaysLeft(deleted.at, this.now()) <= 0) await this.versions.remove(ref);
-          continue;
-        }
+        const isExpired = deleted && trashDaysLeft(deleted.at, this.now()) <= 0;
+        if (isExpired) await this.versions.remove(ref);
+        if (deleted) continue;
         // Gone from the registry; only a missing stored config makes it "deleted" (HA may be starting).
         const stored = await this.target.loadStoredConfig(ref);
         if (!stored && (await this.markDeleted({ ref, where: "outside" }))) added++;
