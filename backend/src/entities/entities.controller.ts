@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post } from "@nestjs/common";
 
 import { ResponseMessage } from "../common/api/response-message.decorator";
+import { SameEntriesService } from "../common/api/same-entries.service";
 import { SavePlace } from "../common/api/save-place.decorator";
 import { EntityIdPipe } from "../common/pipes/entity-id.pipe";
 import { MESSAGE_ID } from "../messages/message-ids";
@@ -26,7 +27,10 @@ import type { EntityProperties } from "./entity-properties";
  */
 @Controller("entities")
 export class EntitiesController {
-  constructor(private readonly entities: EntitiesService) {}
+  constructor(
+    private readonly entities: EntitiesService,
+    private readonly sameEntries: SameEntriesService,
+  ) {}
 
   /** Favorites and notes of all entities. */
   @Get("extras")
@@ -38,8 +42,22 @@ export class EntitiesController {
   @Post("bulk")
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.entitiesBulkDone)
-  bulk(@Body() dto: BulkEntitiesDto): Promise<BulkEntityResult[]> {
-    return this.entities.updateMany({ entityIds: dto.entityIds, changes: dto.changes });
+  async bulk(@Body() dto: BulkEntitiesDto): Promise<BulkEntityResult[]> {
+    const { entityIds, changes } = dto;
+    const { same, handedOn } = await this.sameEntries.split(dto);
+    const results = await this.entities.updateMany({ entityIds: same, changes });
+
+    return this.sameEntries.inOrder<BulkEntityResult>({
+      entityIds,
+      results,
+      handedOn,
+      refused: (entityId) => ({
+        entityId,
+        isOk: false,
+        message: MESSAGE_ID.entryHandedOnChange,
+        params: { entityId },
+      }),
+    });
   }
 
   @Get(":entityId/properties")

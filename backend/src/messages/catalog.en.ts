@@ -158,6 +158,24 @@ export const CATALOG_EN: Catalog = {
   FLOW_SAVED: "Flow saved in Home Assistant.",
   FLOW_CHANGED_IN_HA:
     "{entityId} was changed in Home Assistant meanwhile. Nothing was saved; saving again overwrites that.",
+  ENTRY_HANDED_ON:
+    "This entity ID belongs to another entry in Home Assistant by now. Nothing was saved.",
+  ENTRY_HANDED_ON_CHANGE:
+    "This entity ID belongs to another entry in Home Assistant by now. Nothing was changed.",
+  ENTRY_HANDED_ON_DELETE:
+    "This entity ID belongs to another entry in Home Assistant by now. Nothing was deleted.",
+  ENTRY_HANDED_ON_MOVE:
+    "This entity ID belongs to another entry in Home Assistant by now. Nothing was moved.",
+  ENTRY_HANDED_ON_DUPLICATE:
+    "This entity ID belongs to another entry in Home Assistant by now. Nothing was duplicated.",
+  ENTRY_HANDED_ON_RUN:
+    "This entity ID belongs to another entry in Home Assistant by now. Nothing was run.",
+  ENTRY_HANDED_ON_SWITCH:
+    "This entity ID belongs to another entry in Home Assistant by now. Nothing was switched.",
+  ENTRY_HANDED_ON_RESTORE:
+    "This entity ID belongs to another entry in Home Assistant by now. Nothing was restored.",
+  ENTRY_HANDED_ON_CREATE:
+    "This entity ID belongs to another entry in Home Assistant by now. Nothing was created.",
   FLOW_GONE: "{entityId} no longer exists in Home Assistant.",
   FLOW_DISABLED_ELSEWHERE:
     "{entityId} is disabled in Home Assistant and is not in automations.yaml or scripts.yaml. HomeAce can only read it once it is enabled.",

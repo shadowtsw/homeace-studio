@@ -164,6 +164,24 @@ export const CATALOG_RU: Catalog = {
   FLOW_SAVED: "Логика сохранена в Home Assistant.",
   FLOW_CHANGED_IN_HA:
     "{entityId} тем временем изменили в Home Assistant. Ничего не сохранено; повторное сохранение перезапишет это.",
+  ENTRY_HANDED_ON:
+    "Этот ID объекта в Home Assistant теперь принадлежит другой записи. Ничего не сохранено.",
+  ENTRY_HANDED_ON_CHANGE:
+    "Этот ID объекта в Home Assistant теперь принадлежит другой записи. Ничего не изменено.",
+  ENTRY_HANDED_ON_DELETE:
+    "Этот ID объекта в Home Assistant теперь принадлежит другой записи. Ничего не удалено.",
+  ENTRY_HANDED_ON_MOVE:
+    "Этот ID объекта в Home Assistant теперь принадлежит другой записи. Ничего не перемещено.",
+  ENTRY_HANDED_ON_DUPLICATE:
+    "Этот ID объекта в Home Assistant теперь принадлежит другой записи. Ничего не скопировано.",
+  ENTRY_HANDED_ON_RUN:
+    "Этот ID объекта в Home Assistant теперь принадлежит другой записи. Ничего не запущено.",
+  ENTRY_HANDED_ON_SWITCH:
+    "Этот ID объекта в Home Assistant теперь принадлежит другой записи. Ничего не переключено.",
+  ENTRY_HANDED_ON_RESTORE:
+    "Этот ID объекта в Home Assistant теперь принадлежит другой записи. Ничего не восстановлено.",
+  ENTRY_HANDED_ON_CREATE:
+    "Этот ID объекта в Home Assistant теперь принадлежит другой записи. Ничего не создано.",
   FLOW_GONE: "{entityId} больше нет в Home Assistant.",
   FLOW_DISABLED_ELSEWHERE:
     "{entityId} отключён в Home Assistant и находится не в automations.yaml или scripts.yaml. HomeAce сможет прочитать его только после включения.",

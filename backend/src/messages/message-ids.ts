@@ -171,6 +171,24 @@ export const MESSAGE_ID = {
   flowDisabledElsewhere: "FLOW_DISABLED_ELSEWHERE",
   /** Also for scenes and helper, group and template settings (0.17.0): the text names the entity. */
   flowChangedInHa: "FLOW_CHANGED_IN_HA",
+  /**
+   * The entity ID is another entry's in HA by now than the one the page means (409, params
+   * `entityId`; `SameEntryInterceptor`): nothing happened, and doing it again would hit the other
+   * one. This one under a save place; the page knows the family by its prefix.
+   */
+  entryHandedOn: "ENTRY_HANDED_ON",
+  /** The same under every other route without a text of its own. */
+  entryHandedOnChange: "ENTRY_HANDED_ON_CHANGE",
+  entryHandedOnDelete: "ENTRY_HANDED_ON_DELETE",
+  entryHandedOnMove: "ENTRY_HANDED_ON_MOVE",
+  entryHandedOnDuplicate: "ENTRY_HANDED_ON_DUPLICATE",
+  entryHandedOnRun: "ENTRY_HANDED_ON_RUN",
+  /** Turning on and off. */
+  entryHandedOnSwitch: "ENTRY_HANDED_ON_SWITCH",
+  /** Bringing back an earlier version. */
+  entryHandedOnRestore: "ENTRY_HANDED_ON_RESTORE",
+  /** "Schalter als …". */
+  entryHandedOnCreate: "ENTRY_HANDED_ON_CREATE",
   flowInvalid: "FLOW_INVALID",
   numberNotExact: "NUMBER_NOT_EXACT",
   flowCreated: "FLOW_CREATED",

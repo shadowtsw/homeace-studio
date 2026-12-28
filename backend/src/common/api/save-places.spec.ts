@@ -5,9 +5,10 @@ import { METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
+import { HANDED_ON_KEY, type HandedOnRule } from "./handed-on.decorator";
 import { SAVE_PLACE_KEY } from "./save-place.decorator";
 
-type Route = { key: string; isSavePlace: boolean };
+type Route = { key: string; isSavePlace: boolean; handedOn: HandedOnRule | undefined };
 
 const SRC = join(__dirname, "..", "..");
 
@@ -40,6 +41,7 @@ function routesOf(controller: unknown): Route[] {
       {
         key: `${RequestMethod[method]} ${path}`,
         isSavePlace: Reflect.getMetadata(SAVE_PLACE_KEY, handler) === true,
+        handedOn: Reflect.getMetadata(HANDED_ON_KEY, handler) as HandedOnRule | undefined,
       },
     ];
   });
@@ -172,6 +174,40 @@ const WRITE_ROUTES: Record<string, "save" | "retry"> = {
   "POST versions/:entityId/close": "retry",
   "POST versions/:entityId/:versionId/restore": "retry",
 };
+
+/**
+ * The routes that say more than "Nichts gespeichert." (save places) or "Nichts geändert." (all
+ * others) when the entity ID is another entry's by now (0.18, `SameEntryInterceptor`).
+ */
+const HANDED_ON_ROUTES: Record<string, string> = {
+  "DELETE flows/:entityId": "ENTRY_HANDED_ON_DELETE",
+  "DELETE scenes/:entityId": "ENTRY_HANDED_ON_DELETE",
+  "DELETE helpers/:entityId": "ENTRY_HANDED_ON_DELETE",
+  "POST entries/:entityId/move": "ENTRY_HANDED_ON_MOVE",
+  "POST entities/:entityId/move": "ENTRY_HANDED_ON_MOVE",
+  "POST entries/:entityId/duplicate": "ENTRY_HANDED_ON_DUPLICATE",
+  "POST entries/:entityId/run": "ENTRY_HANDED_ON_RUN",
+  "POST entries/:entityId/turn-on": "ENTRY_HANDED_ON_SWITCH",
+  "POST entries/:entityId/turn-off": "ENTRY_HANDED_ON_SWITCH",
+  "POST versions/:entityId/:versionId/restore": "ENTRY_HANDED_ON_RESTORE",
+  "POST helpers/switch-as": "ENTRY_HANDED_ON_CREATE",
+};
+
+describe("the entity ID is another entry's by now: which text a route answers", () => {
+  const writes = allRoutes().filter((route) => !route.key.startsWith("GET "));
+
+  it("says what did not happen where neither saving nor changing fits", () => {
+    const own = writes.flatMap(({ key, handedOn }) => (handedOn ? [[key, handedOn.message]] : []));
+    expect(Object.fromEntries(own)).toEqual(HANDED_ON_ROUTES);
+  });
+
+  it("names the body field only where the path has no entity ID", () => {
+    const inBody = writes.filter((route) => route.handedOn?.idIn);
+    expect(inBody.map((route) => [route.key, route.handedOn?.idIn])).toEqual([
+      ["POST helpers/switch-as", "switchId"],
+    ]);
+  });
+});
 
 describe("save places: which text a route answers when Home Assistant drops away", () => {
   const routes = allRoutes();

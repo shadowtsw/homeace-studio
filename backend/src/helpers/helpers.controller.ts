@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Query } from "@nestjs/common";
 
+import { HandedOn } from "src/common/api/handed-on.decorator";
 import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { SavePlace } from "src/common/api/save-place.decorator";
 import { EntityIdPipe } from "src/common/pipes/entity-id.pipe";
@@ -59,6 +60,7 @@ export class HelpersController {
   /** Shows a switch as a light, cover … (HA's `switch_as_x`); HA hides the switch. */
   @Post("switch-as")
   @SavePlace()
+  @HandedOn({ message: MESSAGE_ID.entryHandedOnCreate, idIn: "switchId" })
   @ResponseMessage(MESSAGE_ID.helperCreated)
   createSwitchAs(@Body() dto: CreateSwitchAsDto): Promise<{ entityId: string | null }> {
     return this.switchAs.create({
@@ -149,6 +151,7 @@ export class HelpersController {
 
   /** Any helper HomeAce Studio can delete, group, template and "Schalter als …" helpers too. */
   @Delete(":entityId")
+  @HandedOn({ message: MESSAGE_ID.entryHandedOnDelete })
   @ResponseMessage(MESSAGE_ID.helperDeleted)
   async delete(@Param("entityId", EntityIdPipe) entityId: string): Promise<null> {
     await this.helpersService.delete(entityId);

@@ -38,6 +38,16 @@ describe("MoveEntitiesDto", () => {
     for (const errors of results) expect(errors).toEqual(["entityIds"]);
   });
 
+  it("takes HA's own IDs as short texts only", async () => {
+    const withIds = (registryIds: unknown) =>
+      errorsOf({ entityIds: ["light.flur"], categoryPath: null, registryIds });
+
+    expect(await withIds(["0f3c"])).toEqual([]);
+    expect(await withIds([""])).toEqual([]);
+    for (const wrong of ["0f3c", [7], ["x".repeat(65)], Array(ENTITY_MOVE_MAX + 1).fill("a")])
+      expect(await withIds(wrong)).toEqual(["registryIds"]);
+  });
+
   it("refuses a missing, empty, too long or non-text folder", async () => {
     const results = await Promise.all([
       errorsOf({ entityIds: ["light.flur"] }),

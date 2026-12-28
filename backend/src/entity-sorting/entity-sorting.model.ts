@@ -147,6 +147,8 @@ export const ENTITY_MOVE_STATUS = {
   changed: "changed",
   /** HA has no registry entry for it (any more). */
   notInRegistry: "notInRegistry",
+  /** Another one has its entity ID by now; only for `POST /api/entities/move`. */
+  handedOn: "handedOn",
   failed: "failed",
 } as const;
 
