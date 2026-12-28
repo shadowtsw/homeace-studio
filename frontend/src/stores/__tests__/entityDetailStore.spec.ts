@@ -128,6 +128,23 @@ describe("entityDetailStore", () => {
     expect(store.current?.displayName).toBe("Neu");
   });
 
+  // Counter-review 286, note B: the word about the old ID stood until the next answer
+  it("said to be gone or another one's: no word of it is left once it has its new entity ID", async () => {
+    const one = { ...props("light.a"), registryId: "one" };
+    vi.mocked(fetchEntityProperties)
+      .mockResolvedValueOnce(one)
+      .mockResolvedValueOnce({ ...props("light.a"), registryId: "two" });
+    const store = useEntityDetailStore();
+    await store.load("light.a");
+    await store.refresh();
+    expect([store.goneId, store.isTaken]).toEqual(["light.a", true]);
+
+    store.follow([{ from: "light.a", to: "light.new" }]);
+
+    expect([store.goneId, store.isTaken]).toEqual([null, false]);
+    expect(store.current).toEqual({ ...one, entityId: "light.new" });
+  });
+
   it("closing one entity leaves another one opened meanwhile", async () => {
     vi.mocked(fetchEntityProperties).mockImplementation((entityId) =>
       Promise.resolve(props(entityId)),
