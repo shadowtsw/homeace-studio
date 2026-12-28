@@ -185,15 +185,18 @@ export type ApiSendOptions = {
   body: unknown;
   /** Another login's key than this page's own (services/sessionKey.ts). */
   key?: string | null;
+  /** More headers, e.g. whose save it is (services/registryIds.ts). */
+  headers?: Record<string, string>;
 };
 
 /** Sends a JSON body with POST, PATCH or PUT. */
-export function apiSend<T>({ method, path, body, key }: ApiSendOptions): Promise<T> {
+export function apiSend<T>({ method, path, body, key, headers }: ApiSendOptions): Promise<T> {
   return apiFetch<T>({
     path,
     options: {
       method,
       headers: {
+        ...headers,
         "Content-Type": "application/json",
         ...(key ? { [SESSION_KEY_HEADER]: key } : {}),
       },
@@ -202,15 +205,11 @@ export function apiSend<T>({ method, path, body, key }: ApiSendOptions): Promise
   });
 }
 
-export type ApiPostOptions = {
-  path: string;
-  body?: unknown;
-  key?: string | null;
-};
+export type ApiPostOptions = Omit<ApiSendOptions, "method" | "body"> & { body?: unknown };
 
 /** Sends a JSON body with POST. */
-export function apiPost<T>({ path, body = {}, key }: ApiPostOptions): Promise<T> {
-  return apiSend<T>({ method: "POST", path, body, key });
+export function apiPost<T>({ body = {}, ...options }: ApiPostOptions): Promise<T> {
+  return apiSend<T>({ method: "POST", body, ...options });
 }
 
 /** A proxy error page or an empty body is no envelope; treat it as "no usable answer". */

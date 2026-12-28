@@ -1,6 +1,7 @@
 import type { DeviceWords, EditorCatalog, EntityOption, Flow } from "@/types/editor";
 
 import { apiFetch, apiFetchList, apiPost, apiSend, type HaList } from "./api";
+import { sameEntryHeader } from "./registryIds";
 
 /** All trigger, condition and action types with names in this language. */
 export function fetchCatalog(language: string): Promise<EditorCatalog> {
@@ -41,6 +42,7 @@ export function saveFlow({ entityId, config, base }: SaveFlowOptions): Promise<F
     method: "PUT",
     path: `/editor/flows/${encodeURIComponent(entityId)}`,
     body: { config, base },
+    headers: sameEntryHeader(entityId),
   });
 }
 

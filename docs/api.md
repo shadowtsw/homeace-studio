@@ -14,6 +14,10 @@ the field beside the items; in the frontend `apiFetchList` and `LIST_STATE` (`ut
 **Who is who** (0.18): the items of the same two answers carry `registryId`, HA's own ID of the registry entry (32 hex
 characters). It stays when the entity ID changes and tells an entry from another one that was given its entity ID, so
 the frontend compares two lists by it (`utils/entries/listChanges.ts`). Left out for what is only a state in HA.
+A save of edits names it, too, in the header `X-HomeAce-Registry-Id` (flow, helper, group, template, scene, blueprint
+values, a newer version, onto a blueprint, `PATCH` of an entry or a plain entity). When another entry has the
+`:entityId` of the path by now, nothing is saved: `409 FLOW_CHANGED_IN_HA`. For every route with an `:entityId`
+(`common/api/same-entry.interceptor.ts`); without the header nothing is asked. The value is compared, never used.
 
 Errors every route can send: an unexpected one is `500 INTERNAL_ERROR` (logged, no details). When
 Home Assistant gives no answer within 15 s (`HA_REQUEST_TIMEOUT_MS`, WebSocket or REST) the answer

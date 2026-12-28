@@ -22,13 +22,17 @@ import {
 } from "@/services/helpersService";
 import { deleteScene as deleteSceneRequest } from "@/services/scenesService";
 import type { HaList } from "@/services/api";
+import { provideEntries } from "@/services/registryIds";
 import type { Entry, EntryChanges, FlowSetUp } from "@/types/entry";
 
 import { createHaListHead } from "./haListHead";
 import { createOwnRemovals } from "./ownRemovals";
 
+type FolderMove = { entityId: string; categoryPath: string | null };
+
 export const useEntriesStore = defineStore("entries", () => {
   const entries = ref<Entry[]>([]);
+  provideEntries(() => entries.value);
   const isLoading = ref(false);
   const hasLoadError = ref(false);
   const { listState, read } = createHaListHead();
@@ -87,13 +91,7 @@ export const useEntriesStore = defineStore("entries", () => {
    * way. The entry stands in its new folder at once and goes back if moving fails (decision
    * 28.11.2026, "Lade-Anzeigen"). Errors go to the caller, which shows them.
    */
-  async function moveEntry({
-    entityId,
-    categoryPath,
-  }: {
-    entityId: string;
-    categoryPath: string | null;
-  }): Promise<void> {
+  async function moveEntry({ entityId, categoryPath }: FolderMove): Promise<void> {
     const before = moveLocally([{ entityId, categoryPath }]);
 
     try {
@@ -108,9 +106,7 @@ export const useEntriesStore = defineStore("entries", () => {
   }
 
   /** Shows the moves at once and marks the entries as moving. @returns Where they were. */
-  function moveLocally(
-    moves: readonly { entityId: string; categoryPath: string | null }[],
-  ): Map<string, string | null> {
+  function moveLocally(moves: readonly FolderMove[]): Map<string, string | null> {
     const before = new Map<string, string | null>();
     const targets = new Map(moves.map((move) => [move.entityId, move.categoryPath]));
 

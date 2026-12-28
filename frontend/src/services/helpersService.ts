@@ -1,6 +1,7 @@
 import type { HelperSettings, HelperType } from "@/constants/helpers";
 
 import { apiFetch, apiPost, apiSend } from "./api";
+import { sameEntryHeader } from "./registryIds";
 
 export type NewHelper = {
   type: HelperType;
@@ -54,6 +55,7 @@ export function saveHelperSettings({
     method: "PUT",
     path: settingsPath(entityId),
     body: { settings, base },
+    headers: sameEntryHeader(entityId),
   });
 }
 

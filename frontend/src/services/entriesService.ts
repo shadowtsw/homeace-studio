@@ -2,6 +2,7 @@ import type { EntryAction } from "@/constants/entries";
 import type { Entry, EntryChanges, EntryDetails } from "@/types/entry";
 
 import { apiFetch, apiFetchList, apiPost, apiSend, type HaList } from "./api";
+import { sameEntryHeader } from "./registryIds";
 
 /** URL path segment per action (POST /api/entries/:id/<segment>). */
 const ACTION_PATH: Record<EntryAction, string> = {
@@ -64,7 +65,8 @@ export type UpdateEntryOptions = {
  * has it.
  */
 export function updateEntry({ entityId, changes }: UpdateEntryOptions): Promise<Entry> {
-  return apiSend<Entry>({ method: "PATCH", path: entryPath(entityId), body: changes });
+  const headers = sameEntryHeader(entityId);
+  return apiSend<Entry>({ method: "PATCH", path: entryPath(entityId), body: changes, headers });
 }
 
 export type RunEntryActionOptions = {

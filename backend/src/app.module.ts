@@ -18,6 +18,7 @@ import { RenameModule } from "./rename/rename.module";
 import { DuplicateModule } from "./duplicate/duplicate.module";
 import { ApiExceptionFilter } from "./common/api/api-exception.filter";
 import { ResponseEnvelopeInterceptor } from "./common/api/response-envelope.interceptor";
+import { SameEntryInterceptor } from "./common/api/same-entry.interceptor";
 import { SavePlaceInterceptor } from "./common/api/save-place.interceptor";
 import { EditorModule } from "./editor/editor.module";
 import { EntitiesModule } from "./entities/entities.module";
@@ -70,6 +71,8 @@ import { TemplatesModule } from "./templates/templates.module";
     { provide: APP_INTERCEPTOR, useClass: ResponseEnvelopeInterceptor },
     // Home Assistant away under a save place: "save again", everywhere else "try again"
     { provide: APP_INTERCEPTOR, useClass: SavePlaceInterceptor },
+    // A save for an entry whose entity ID is another one's by now is refused
+    { provide: APP_INTERCEPTOR, useClass: SameEntryInterceptor },
     { provide: APP_FILTER, useClass: ApiExceptionFilter },
   ],
 })

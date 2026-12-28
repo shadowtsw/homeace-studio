@@ -6,6 +6,7 @@ import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
 import { ENTRY_ACTION, type EntryAction } from "@/constants/entries";
 import { useBatteryStore } from "@/stores/batteryStore";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
+import { isChangedInHa } from "@/services/api";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useFoldersStore } from "@/stores/foldersStore";
 import { useMessagesStore } from "@/stores/messagesStore";
@@ -125,6 +126,8 @@ export function useEntryActions(): EntryActions {
       if (successText && hasRun) toasts.show({ text: successText });
       return true;
     } catch (error) {
+      // The entity ID may be another entry's by now: the list tells, and what was typed follows
+      if (isChangedInHa(error)) void entriesStore.refresh();
       toasts.show({
         text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
         tone: "error",

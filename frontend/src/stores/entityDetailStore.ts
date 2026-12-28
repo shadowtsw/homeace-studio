@@ -71,6 +71,12 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
     if (properties.entityId === wanted) current.value = properties;
   }
 
+  /** With HA's own ID of the open entity: so a save says whom it means (services/registryIds.ts). */
+  const idsOf = (entityId: string): { entityId: string; registryId?: string } =>
+    current.value?.entityId === entityId
+      ? { entityId, registryId: current.value.registryId }
+      : { entityId };
+
   /**
    * New entity IDs in HA: the open entity is shown under its own, so its details stay on the page
    * with what was typed in them, until HA's answer for the new ID is here.
@@ -95,5 +101,16 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
     goneId.value = null;
   }
 
-  return { current, isLoading, hasError, goneId, load, refresh, apply, follow, close };
+  return {
+    current,
+    isLoading,
+    hasError,
+    goneId,
+    load,
+    refresh,
+    apply,
+    idsOf,
+    follow,
+    close,
+  };
 });
