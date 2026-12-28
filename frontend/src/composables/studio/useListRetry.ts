@@ -11,8 +11,9 @@ export const LAST_RETRY_MS = 60_000;
 
 /**
  * Reads HA's lists again, quietly, while they are not whole: HA was still starting, reading them
- * again after a live message failed, or restored tabs wait for a list that failed. The live updates say when HA has started, but not to a page that lost
- * its connection just then (HomeAce and HA started together).
+ * again after a live message failed, or restored tabs wait for a list that failed. The live updates
+ * say when HA has started, but not to a page that lost its connection just then (HomeAce and HA
+ * started together). A list too large to read is left to the live updates.
  */
 export function useListRetry(): void {
   const entriesStore = useEntriesStore();
@@ -20,16 +21,21 @@ export function useListRetry(): void {
   const detailTabs = useDetailTabsStore();
 
   const UNFINISHED: readonly ListState[] = [LIST_STATE.starting, LIST_STATE.outdated];
-  const isUnfinished = computed(() =>
-    [entriesStore.listState, lookups.listState].some((state) => UNFINISHED.includes(state)),
+  type List = { listState: ListState; isTooLarge: boolean };
+  const isWanted = (list: List): boolean => list.listState !== LIST_STATE.whole && !list.isTooLarge;
+  /** Whether a list has something to wait for. One nobody has asked for yet only counts for tabs. */
+  const isOpen = computed(() =>
+    [entriesStore, lookups]
+      .filter(isWanted)
+      .some(({ listState }) => detailTabs.isWaiting || UNFINISHED.includes(listState)),
   );
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function retryIn(delay: number): void {
     const mine = setTimeout(async () => {
       await Promise.all([
-        entriesStore.listState === LIST_STATE.whole ? null : entriesStore.refresh(),
-        lookups.listState === LIST_STATE.whole ? null : lookups.loadEntities(true),
+        isWanted(entriesStore) ? entriesStore.refresh() : null,
+        isWanted(lookups) ? lookups.loadEntities(true) : null,
       ]);
       if (timer === mine) retryIn(Math.min(delay * 2, LAST_RETRY_MS));
     }, delay);
@@ -42,10 +48,10 @@ export function useListRetry(): void {
   }
 
   watch(
-    () => isUnfinished.value || detailTabs.isWaiting,
-    (isOpen) => {
+    isOpen,
+    () => {
       stop();
-      if (isOpen) retryIn(FIRST_RETRY_MS);
+      if (isOpen.value) retryIn(FIRST_RETRY_MS);
     },
     { immediate: true },
   );

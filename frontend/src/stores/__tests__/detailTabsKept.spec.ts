@@ -389,6 +389,45 @@ describe("the page reloads while HA is starting (0.18)", () => {
     expect(store.entries.map(({ entityId }) => entityId)).toEqual([reads > 1 ? B : A]);
   });
 
+  it.each(["HA_ANSWER_TOO_LARGE", "HA_ANSWER_TOO_LARGE_GENERAL"])(
+    "a list too large to read is not asked for again while a tab waits (%s)",
+    async (messageId) => {
+      keep(A, LAMP);
+      const error = new ApiError(messageId, 502);
+      vi.mocked(fetchEntries).mockReset().mockResolvedValue(entries(A));
+      vi.mocked(fetchEntities).mockReset().mockRejectedValue(error);
+      const { tabs, store, lookups } = reload();
+      scope.run(useListRetry);
+      await Promise.all([store.load(), lookups.loadEntities()]);
+      await vi.advanceTimersByTimeAsync(10 * LAST_RETRY_MS);
+      expect(tabs.isWaitingFor(LAMP)).toBe(true);
+      expect(fetchEntities).toHaveBeenCalledTimes(1);
+
+      // A live message reads it all the same, and it is small enough by now
+      vi.mocked(fetchEntities).mockResolvedValue(entities(LAMP));
+      await lookups.loadEntities(true);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(tabs.isWaiting).toBe(false);
+    },
+  );
+
+  it("only the list that is too large is left out, the other one is asked for again", async () => {
+    keep(A, LAMP);
+    const tooLarge = new ApiError("HA_ANSWER_TOO_LARGE", 502);
+    vi.mocked(fetchEntries).mockReset().mockRejectedValue(tooLarge);
+    vi.mocked(fetchEntities)
+      .mockReset()
+      .mockRejectedValueOnce(new ApiError("NETWORK_ERROR", 0))
+      .mockResolvedValue(entities(LAMP));
+    const { store, lookups } = reload();
+    scope.run(useListRetry);
+    await Promise.all([store.load(), lookups.loadEntities()]);
+    expect(store.hasLoadError).toBe(true);
+    await vi.advanceTimersByTimeAsync(10 * LAST_RETRY_MS);
+    expect(fetchEntries).toHaveBeenCalledTimes(1);
+    expect(fetchEntities).toHaveBeenCalledTimes(2);
+  });
+
   it("HA hangs in its start: the looks get rare, the tabs stay usable", async () => {
     keep(A, YAML);
     vi.mocked(fetchEntries).mockImplementation(async () => starting(entries(A)));

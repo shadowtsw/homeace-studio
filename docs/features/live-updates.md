@@ -89,7 +89,8 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   down was never heard, and a home that starts without a change of its own would go on showing what is gone.
 - **Not whole, so read again (0.18):** while a list came from a starting HA, the page asks for it again by itself
   (`composables/studio/useListRetry.ts`: after 5 s, then ever later, at most every 60 s). HomeAce and HA started
-  together: the page's own connection was gone just when the message about the start went out.
+  together: the page's own connection was gone just when the message about the start went out. A list over the answer
+  limit is not asked for again that way (`isTooLarge` in `stores/haListHead.ts`), only by the next live change.
 - **A detail that failed loads again by itself (0.18):** HA hands out its lists seconds before its flows (measured on
   HA 2026.12.3: list after 6.3 s, the config of an automation after 9.7 s), so a page reloaded in that time showed
   "konnte nicht geladen werden" for good. `composables/studio/useLoadAgain.ts` tries once more with every fresh list of

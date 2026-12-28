@@ -81,6 +81,8 @@ export const isChangedInHa = (error: unknown): boolean =>
 const HTTP_BAD_GATEWAY = 502;
 /** HA's answer is over HomeAce's limit (sent as 502): the next one is just as large. */
 const ANSWER_TOO_LARGE_IDS = ["HA_ANSWER_TOO_LARGE", "HA_ANSWER_TOO_LARGE_GENERAL"];
+export const isAnswerTooLarge = (error: unknown): boolean =>
+  error instanceof ApiError && ANSWER_TOO_LARGE_IDS.includes(error.messageId);
 
 /**
  * Nobody answered, or HA was away or still starting (502 to 504): nothing is wrong with what was
@@ -88,7 +90,7 @@ const ANSWER_TOO_LARGE_IDS = ["HA_ANSWER_TOO_LARGE", "HA_ANSWER_TOO_LARGE_GENERA
  */
 export const isPassing = (error: unknown): boolean =>
   error instanceof ApiError &&
-  !ANSWER_TOO_LARGE_IDS.includes(error.messageId) &&
+  !isAnswerTooLarge(error) &&
   (error.status === NO_RESPONSE_STATUS || error.status >= HTTP_BAD_GATEWAY);
 
 export type ApiFetchOptions = {

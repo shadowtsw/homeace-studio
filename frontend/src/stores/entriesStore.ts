@@ -38,7 +38,7 @@ export const useEntriesStore = defineStore("entries", () => {
   provideEntries(() => entries.value);
   const isLoading = ref(false);
   const hasLoadError = ref(false);
-  const { listState, read, readFailed } = createHaListHead();
+  const { listState, isTooLarge, read, readFailed, noteSize } = createHaListHead();
   /** Actions waiting for HA, per entity ID: the run button spins, the switch is locked. */
   const pendingActions = ref<Record<string, EntryAction>>({});
   /** Entries shown in their new folder while the move is on its way (blass, with a spinner). */
@@ -66,8 +66,10 @@ export const useEntriesStore = defineStore("entries", () => {
       const answer = await fetchEntries();
       if (request === lastRequest) show(answer);
     } catch (error) {
-      if (request === lastRequest) hasLoadError.value = true;
       console.error("Loading entries failed", error);
+      if (request !== lastRequest) return;
+      hasLoadError.value = true;
+      noteSize(error);
     } finally {
       isLoading.value = false;
     }
@@ -153,10 +155,8 @@ export const useEntriesStore = defineStore("entries", () => {
     /** After each entry, moved or not: the folder's counter moves on (0.17.0). */
     onStep?: () => void;
   }): Promise<MovesDone> {
-    return moveEach(
-      entityIds.map((entityId) => ({ entityId, categoryPath })),
-      onStep,
-    );
+    const moves = entityIds.map((entityId) => ({ entityId, categoryPath }));
+    return moveEach(moves, onStep);
   }
 
   /** Like {@link moveEntries}, but every entry has its own target (sorting by area). */
@@ -277,7 +277,6 @@ export const useEntriesStore = defineStore("entries", () => {
     extras: { isFavorite?: boolean; note?: string | null };
   }): Promise<void> {
     const before = entries.value.find((entry) => entry.entityId === entityId);
-
     if (!before) return;
 
     replaceEntry({
@@ -325,6 +324,7 @@ export const useEntriesStore = defineStore("entries", () => {
     isLoading,
     hasLoadError,
     listState,
+    isTooLarge,
     load,
     refresh,
     moveEntry,
