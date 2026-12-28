@@ -6,6 +6,8 @@ import { defineComponent } from "vue";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
+import { updateEntity } from "@/services/entitiesService";
+import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityProperties } from "@/types/entity";
 
@@ -51,6 +53,20 @@ describe("useEntityActions: what reads the list again (review R5)", () => {
     await flushPromises();
 
     expect(loadEntities).not.toHaveBeenCalled();
+  });
+
+  it("a save says with HA's own ID which entity the details show (0.18, Fund 132)", async () => {
+    const { actions } = setUp();
+    const entityId = "light.kitchen";
+    useEntityDetailStore().current = { entityId, registryId: "one" } as EntityProperties;
+
+    await actions.save({ entityId, changes: { name: "Küche" } });
+
+    expect(updateEntity).toHaveBeenLastCalledWith({
+      entityId,
+      registryId: "one",
+      changes: { name: "Küche" },
+    });
   });
 
   it("a change in HA reads the list again", async () => {

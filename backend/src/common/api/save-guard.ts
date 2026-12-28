@@ -7,7 +7,8 @@ import { apiError } from "./api-response";
 /**
  * 409 `FLOW_CHANGED_IN_HA`: someone changed the entry in HA since the editor loaded it, nothing was
  * saved. One message for flows, scenes and helper settings: its text names the entity, not the kind
- * ("{entityId} wurde inzwischen in Home Assistant geändert …").
+ * ("{entityId} wurde inzwischen in Home Assistant geändert …"). Also when the entity ID is another
+ * entry's by now (`SameEntryInterceptor`).
  */
 export function changedInHa(entityId: string): ConflictException {
   return new ConflictException(

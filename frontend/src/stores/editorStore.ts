@@ -9,7 +9,9 @@ import { isChangedInHa, isDisabledElsewhere, isGone } from "@/services/api";
 import { fetchCatalog, fetchFlow, saveFlow } from "@/services/editorService";
 import type { EditorCatalog, Flow } from "@/types/editor";
 import type { EntityIdMove } from "@/utils/drafts";
+import { holdId } from "@/utils/heldIds";
 
+import { useEntriesStore } from "./entriesStore";
 import { useVersionsStore } from "./versionsStore";
 
 /** What makes a copy a flow of its own in HA: its id (automations) and its name. */
@@ -21,6 +23,8 @@ const FLOW_IDENTITY = ["id", "alias"];
  */
 export const useEditorStore = defineStore("editor", () => {
   const catalogs = ref<Record<string, EditorCatalog>>({});
+  /** Catalogs on their way, per language: every fresh list asks for the one it does not see yet. */
+  const catalogLoads = new Map<string, Promise<void>>();
   const { deviceWords, loadDeviceWords } = useDeviceWords();
   const flow = ref<Flow | null>(null);
   const isFlowLoading = ref(false);
@@ -46,10 +50,19 @@ export const useEditorStore = defineStore("editor", () => {
   async function loadCatalog(language: string): Promise<void> {
     if (catalogs.value[language]) return;
 
+    const running = catalogLoads.get(language) ?? readCatalog(language);
+    catalogLoads.set(language, running);
+    await running;
+  }
+
+  async function readCatalog(language: string): Promise<void> {
     try {
-      catalogs.value = { ...catalogs.value, [language]: await fetchCatalog(language) };
+      const catalog = await fetchCatalog(language);
+      catalogs.value = { ...catalogs.value, [language]: catalog };
     } catch (error) {
       console.error("Loading the editor catalog failed", error);
+    } finally {
+      catalogLoads.delete(language);
     }
   }
 
@@ -164,10 +177,10 @@ export const useEditorStore = defineStore("editor", () => {
     drafts.copy({ from, to, identity });
   }
 
-  /** A new entity ID: the edits go along, and the saves HA may still be loading. */
-  function moveDraft(move: EntityIdMove): void {
-    drafts.move(move);
-    answers.move(move);
+  /** New entity IDs: the edits go along, and the saves HA may still be loading. */
+  function moveDrafts(moves: readonly EntityIdMove[]): void {
+    drafts.move(moves);
+    answers.move(moves);
   }
 
   /** Throws away the edits of the open flow. */
@@ -182,7 +195,8 @@ export const useEditorStore = defineStore("editor", () => {
    * while it is being saved stays unsaved, on the version saved now (0.17.1, review finding 2).
    *
    * @returns Whether it was saved.
-   * @throws ApiError when HA rejects the config, or it changed there and the user has left the flow.
+   * @throws ApiError when HA rejects the config, or it changed there and the footer cannot say it: the
+   *   user has left the flow, its entity ID is another one's by now, or the note stood there before.
    */
   async function save(): Promise<boolean> {
     const draft = drafts.openDraft.value;
@@ -192,29 +206,37 @@ export const useEditorStore = defineStore("editor", () => {
     const { entityId, config: before } = flow.value;
     saving.start(entityId);
     // After the footer's note the user saves over the version it showed, on purpose
-    const base = drafts.hasRemoteChange.value ? before : draft.base;
+    const wasNoted = drafts.hasRemoteChange.value;
+    const base = wasNoted ? before : draft.base;
     const sending = drafts.send(entityId);
+    const own = holdId(entityId);
 
     try {
       const saved = await saveFlow({ entityId, config: draft.value, base });
-      answers.noteSave({ entityId, before, saved: saved.config });
+      // Renamed in HA meanwhile, the answer is about the flow under its new entity ID
+      const savedId = sending.entityId();
+      if (savedId) answers.noteSave({ entityId: savedId, before, saved: saved.config });
       // The user may have opened another entry meanwhile; only this entry's draft is done.
       sending.saved(saved.config);
-      if (flow.value?.entityId === entityId) flow.value = saved;
+      if (savedId && flow.value?.entityId === savedId) flow.value = { ...saved, entityId: savedId };
       // The versions tab and the footer say which version the save went into.
-      void useVersionsStore().noteSaved(entityId);
+      if (savedId) void useVersionsStore().noteSaved(savedId);
       return true;
     } catch (error) {
       sending.failed();
       // Left meanwhile: no save line of this flow is there to say it
       if (!isChangedInHa(error) || flow.value?.entityId !== entityId) throw error;
+      // It may be another flow that has the entity ID by now: HA's list brings the edits to theirs
+      await useEntriesStore().refresh();
+      if (own.now() !== entityId || flow.value?.entityId !== entityId) throw error;
       // The server has seen HA past the last save: what HA answers now is no late answer
       answers.forget(entityId);
       await refreshFlow();
-      // HA did not answer: no note in the footer, so the refusal itself has to say it
-      if (!drafts.hasRemoteChange.value) throw error;
+      // HA did not answer, or the note stood there before: the refusal itself has to say it
+      if (wasNoted || !drafts.hasRemoteChange.value) throw error;
       return false;
     } finally {
+      own.release();
       saving.end(entityId);
     }
   }
@@ -242,7 +264,7 @@ export const useEditorStore = defineStore("editor", () => {
     discard,
     renamed,
     dropDraft: drafts.drop,
-    moveDraft,
+    moveDrafts,
     copyDraft,
     renameIdInDrafts: drafts.renameId,
     draftIdCounts: drafts.idCounts,

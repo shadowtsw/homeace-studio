@@ -97,7 +97,7 @@ export function useSceneDraft({ sceneId }: { sceneId: () => string }) {
         entityId,
         send: () => saveScene({ entityId, entities: values, base }),
       });
-      showAnswer({ entityId, sending, result });
+      showAnswer({ sending, result });
     } catch (error) {
       sending.failed();
       throw error;
@@ -106,21 +106,21 @@ export function useSceneDraft({ sceneId }: { sceneId: () => string }) {
 
   /**
    * HA's answer to a save (or to "Alles rückgängig"): shown as the scene, or below the edits made
-   * while it saved, which stay. Another scene opened meanwhile: only its kept draft is done.
+   * while it saved, which stay. Another scene opened meanwhile: only its kept draft is done. Renamed
+   * meanwhile, the answer still has the old entity ID.
    */
   function showAnswer({
-    entityId,
     sending,
     result,
   }: {
-    entityId: string;
     sending: SentDraft<SceneEntities>;
     result: SceneView;
   }): void {
     const isEditedOn = sending.saved(valuesOf(result));
-    if (loadedId.value !== entityId) return;
-    if (isEditedOn) showBelowEdits(result);
-    else show(result);
+    const entityId = sending.entityId();
+    if (entityId === null || loadedId.value !== entityId) return;
+    if (isEditedOn) showBelowEdits({ ...result, entityId });
+    else show({ ...result, entityId });
   }
 
   /** HA's answer to a save while the user edited further: it is the saved one, the edits stay. */

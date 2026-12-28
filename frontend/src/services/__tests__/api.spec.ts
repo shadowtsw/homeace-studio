@@ -42,15 +42,6 @@ describe("apiFetchList: whether HA was still starting (0.18)", () => {
     expect([...list]).toEqual(["a"]);
     expect(list.isHaStarting).toBe(expected);
   });
-
-  it("the new entity IDs beside the data, checked", async () => {
-    const renamed = [{ from: "light.a", to: "light.b" }, { from: "<b>" }];
-    const body = { message: "OK", error: false, data: ["b"], renamed };
-    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(body)));
-
-    const list = await apiFetchList<string>({ path: "/entries" });
-    expect(list.renamed).toEqual([{ from: "light.a", to: "light.b" }]);
-  });
 });
 
 describe("apiFetch: long waits (decision 28.11.2026)", () => {

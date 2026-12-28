@@ -69,6 +69,17 @@ describe("mapToEntries", () => {
     });
   });
 
+  it("carries HA's own ID, none for what is only a state (Fund 132)", () => {
+    const entries = mapToEntries(
+      snapshot({
+        registryEntries: [registryEntry({ id: "0a1b", entity_id: "automation.licht" })],
+        states: [state("script.alt", "off", "Alt")],
+      }),
+    );
+
+    expect(entries.map((entry) => entry.registryId)).toEqual(["0a1b", undefined]);
+  });
+
   it("knows HA's own page of an entry, also without a registry entry", () => {
     const entries = mapToEntries(
       snapshot({

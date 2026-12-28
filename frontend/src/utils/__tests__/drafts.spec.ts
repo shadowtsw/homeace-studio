@@ -92,7 +92,7 @@ describe("moveIn (Fund 106)", () => {
   const draft: Draft<number> = { base: 1, value: 2 };
 
   it("puts the draft under the new entity ID and nothing under the old one", () => {
-    expect(moveIn({ "a.x": draft, "a.z": draft }, { from: "a.x", to: "a.y" })).toEqual({
+    expect(moveIn({ "a.x": draft, "a.z": draft }, [{ from: "a.x", to: "a.y" }])).toEqual({
       "a.y": draft,
       "a.z": draft,
     });
@@ -101,7 +101,39 @@ describe("moveIn (Fund 106)", () => {
   it("answers the same object when the entry has no draft", () => {
     const drafts = { "a.z": draft };
 
-    expect(moveIn(drafts, { from: "a.x", to: "a.y" })).toBe(drafts);
+    expect(moveIn(drafts, [{ from: "a.x", to: "a.y" }])).toBe(drafts);
+  });
+});
+
+describe("moveIn: several at once (Fund 132)", () => {
+  const [first, second] = [
+    { base: 1, value: 2 },
+    { base: 3, value: 4 },
+  ];
+
+  it("an ID handed on: each draft ends at its own entry", () => {
+    const moves = [
+      { from: "a.new", to: "a.x" },
+      { from: "a.x", to: "a.old" },
+    ];
+    expect(moveIn({ "a.x": first, "a.new": second }, moves)).toEqual({
+      "a.old": first,
+      "a.x": second,
+    });
+    expect(moveIn({ "a.x": first }, moves)).toEqual({ "a.old": first });
+  });
+
+  it("swapped: none is overwritten, in either order", () => {
+    const moves = [
+      { from: "a.x", to: "a.y" },
+      { from: "a.y", to: "a.x" },
+    ];
+    for (const order of [moves, [...moves].reverse()]) {
+      expect(moveIn({ "a.x": first, "a.y": second }, order)).toEqual({
+        "a.y": first,
+        "a.x": second,
+      });
+    }
   });
 });
 

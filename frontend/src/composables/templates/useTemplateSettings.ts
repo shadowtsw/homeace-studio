@@ -22,7 +22,7 @@ import { templateProblem } from "@/utils/templates/templateSettings";
 export function useTemplateSettings({ entry }: { entry: Ref<Entry> }) {
   const { t } = useI18n();
   const toasts = useToastStore();
-  const refusal = useSaveRefusal();
+  const refusal = useSaveRefusal({ isNoted: () => hasRemoteChange.value });
   const drafts = useDraftsStore();
   const loadOrder = useLoadOrderStore();
 
@@ -71,7 +71,7 @@ export function useTemplateSettings({ entry }: { entry: Ref<Entry> }) {
   async function save(): Promise<void> {
     if (!draft.value || problem.value) return;
 
-    const { entityId, name } = entry.value;
+    const { entityId, name, registryId } = entry.value;
     saving.start(entityId);
     const sending = drafts.sendTemplate(entityId);
 
@@ -91,7 +91,7 @@ export function useTemplateSettings({ entry }: { entry: Ref<Entry> }) {
       if (!isEditedOn) draft.value = saved.settings ? plainCopy(saved.settings) : null;
     } catch (error) {
       sending.failed();
-      await refusal.tell({ error, entityId, showHa: () => showChangeInHa(entityId) });
+      await refusal.tell({ error, entityId, name, registryId, showHa: showChangeInHa });
     } finally {
       saving.end(entityId);
     }

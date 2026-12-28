@@ -3,6 +3,7 @@ import { computed, ref, watch, type Ref } from "vue";
 import { useUnsavedForm } from "@/composables/forms/useUnsavedForm";
 import { useAreasStore } from "@/stores/areasStore";
 import { cleanFolderPath } from "@/utils/categories/categoryPath";
+import { isSameThing, type Listed } from "@/utils/entries/listChanges";
 
 /** Value of "+ Neuer Bereich …" in the area field; never saved. */
 export const NEW_AREA = "__new_area__";
@@ -14,8 +15,8 @@ export type PlaceValues = { folder: string; areaId: string | null };
 export type PlaceChanges = { categoryPath?: string | null; areaId?: string | null };
 
 type UsePlaceFormOptions = {
-  /** Whose place it is; another one fills the form anew. */
-  id: Ref<string>;
+  /** Whose place it is; another one fills the form anew, a new entity ID of the same does not. */
+  of: Ref<Pick<Listed, "entityId" | "registryId">>;
   /** Folder and area as HA has them now. */
   values: Ref<PlaceValues>;
   onSave: (changes: PlaceChanges) => void | Promise<void>;
@@ -28,7 +29,7 @@ type UsePlaceFormOptions = {
  * changed while it still holds what was saved. What they picked otherwise stays. Folder paths are
  * compared cleaned on both sides: a category HA keeps as "Haus / Terrasse" is no change by itself.
  */
-export function usePlaceForm({ id, values, onSave }: UsePlaceFormOptions) {
+export function usePlaceForm({ of, values, onSave }: UsePlaceFormOptions) {
   const folder = ref("");
   const areaId = ref<string | null>(null);
   const base = ref<PlaceValues>({ ...values.value });
@@ -64,7 +65,9 @@ export function usePlaceForm({ id, values, onSave }: UsePlaceFormOptions) {
     base.value = { ...now };
   }
 
-  watch(id, reset, { immediate: true });
+  watch(of, (next, previous) => !(previous && isSameThing(next, previous)) && reset(), {
+    immediate: true,
+  });
   watch(
     () => [values.value.folder, values.value.areaId],
     () => takeOver(),

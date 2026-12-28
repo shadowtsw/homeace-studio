@@ -58,7 +58,7 @@ describe("a new entity ID while its old row can still be clicked", () => {
     await rename(() => studio.selectEntry(OLD));
 
     expect(studio.selectedEntityId).toBe(NEW);
-    expect(openIds()).toEqual([NEW, OTHER]);
+    expect(openIds()).toEqual([NEW, OTHER, THIRD]);
   });
 
   it("the old row clicked and gone on from: no tab stays on the old ID in the background", async () => {
@@ -71,7 +71,7 @@ describe("a new entity ID while its old row can still be clicked", () => {
     });
 
     expect(studio.selectedEntityId).toBe(OTHER);
-    expect(openIds()).toEqual([NEW, OTHER]);
+    expect(openIds()).toEqual([NEW, OTHER, THIRD]);
   });
 
   it("without such a click every tab stays as it is", async () => {

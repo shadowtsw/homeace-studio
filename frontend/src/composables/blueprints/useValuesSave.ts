@@ -1,6 +1,7 @@
 import { computed, type ComputedRef, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useKnownEntries } from "@/composables/detailTabs/useKnownEntries";
 import { useSaveRefusal } from "@/composables/forms/useSaveRefusal";
 import { useSavingIds } from "@/composables/forms/useSavingIds";
 import { withoutEmptyValues } from "@/core/blueprints/import/selectors";
@@ -51,7 +52,8 @@ export function useValuesSave(options: Options) {
   const versions = useBlueprintVersionsStore();
   const blueprints = useBlueprintsStore();
   const loadOrder = useLoadOrderStore();
-  const refusal = useSaveRefusal();
+  const refusal = useSaveRefusal({ isNoted: () => hasRemoteChange.value });
+  const { listedAt } = useKnownEntries();
   const toasts = useToastStore();
   const traces = useTracesStore();
   const { isSaving, ...saving } = useSavingIds(entityId);
@@ -77,6 +79,7 @@ export function useValuesSave(options: Options) {
     const base = hasRemoteChange.value || !kept ? shown.values : kept.base;
     // What is changed until HA answers stays a draft
     const sending = drafts.sendBlueprintValues(id);
+    const refused = { ...listedAt(id), entityId: id, showHa: showChangeInHa };
     if (versions.fillingFor(id)) {
       // Saving the values for the newest version is what moves it onto that one; with the values the
       // edits started from, like a save of values (rest of Fund 65)
@@ -86,11 +89,11 @@ export function useValuesSave(options: Options) {
       } catch (error) {
         sending.failed();
         const fallback = t("blueprints.versions.moveFailed");
-        return refusal.tell({ error, entityId: id, fallback, showHa: () => showChangeInHa(id) });
+        return refusal.tell({ ...refused, error, fallback });
       }
       sending.saved(next);
       // The page shows the new values before HA reloaded the flow: no old run on them meanwhile
-      traces.noteValuesSaved(id);
+      traces.noteValuesSaved(sending.entityId() ?? id);
       if (id !== entityId()) return;
       stored.value = null;
       return options.load();
@@ -102,14 +105,14 @@ export function useValuesSave(options: Options) {
         send: () => saveBlueprintValues({ entityId: id, values: next, base }),
       });
       sending.saved(next);
-      traces.noteValuesSaved(id);
+      traces.noteValuesSaved(sending.entityId() ?? id);
       // Another entry opened meanwhile keeps its own; one opened again loads what is saved
       if (id === entityId() && stored.value)
         stored.value = { ...stored.value, path: saved.path, values: next };
       toasts.show({ text: savedText({ saved, shown, wasStill }) });
     } catch (error) {
       sending.failed();
-      await refusal.tell({ error, entityId: id, showHa: () => showChangeInHa(id) });
+      await refusal.tell({ ...refused, error });
     } finally {
       saving.end(id);
     }

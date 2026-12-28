@@ -209,7 +209,7 @@ const onSaveFlow = onSelected(async (entry) => {
     // Not saved because HA's version changed meanwhile: the footer says so, no toast
     if (await editorStore.save()) toasts.show({ text: t("toast.flowSaved", { name: entry.name }) });
   } catch (error) {
-    saveRefusal.show({ error, entityId: entry.entityId });
+    saveRefusal.show({ ...entry, error });
   }
 });
 

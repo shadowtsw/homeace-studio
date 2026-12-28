@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "@/core/blueprints/recipe/recipe";
+import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
 import {
   fetchBehind,
   fetchBlueprintValues,
@@ -122,6 +123,43 @@ describe("blueprintVersionsStore: moving on (E3 c)", () => {
       base: { door: "binary_sensor.tuer", delay: 5 },
     });
     expect(versions.move).toBeNull();
+  });
+
+  // Counter-review 284, finding 3: "Wert eintragen …" half filled in, renamed in Home Assistant
+  describe("filling in while the automation gets a new entity ID", () => {
+    async function filling() {
+      const versions = useBlueprintVersionsStore();
+      await versions.openMove(target);
+      versions.startFilling("automation.bad");
+      return versions;
+    }
+
+    it("goes on under the new one, and saving moves that one", async () => {
+      vi.mocked(moveToVersion).mockResolvedValue({ warnings: [], unusedCopy: null });
+      const versions = await filling();
+      // Handed on: another automation has the old entity ID from now on
+      useEntryDrafts().move([
+        { from: "automation.other", to: "automation.bad" },
+        { from: "automation.bad", to: "automation.bad_old" },
+      ]);
+
+      expect(versions.fillingFor("automation.bad")).toBeNull();
+      expect(versions.fillingFor("automation.bad_old")).toMatchObject({ target, number: 3 });
+      await versions.finishFilling({ door: "binary_sensor.tuer" });
+      expect(moveToVersion).toHaveBeenCalledWith(
+        expect.objectContaining({ entityId: "automation.bad_old", number: 3 }),
+      );
+      expect(versions.filling).toBeNull();
+    });
+
+    it("ends when the automation is gone, so another one with its entity ID is not filled in", async () => {
+      const versions = await filling();
+      useEntryDrafts().drop("automation.other");
+      expect(versions.fillingFor("automation.bad")).not.toBeNull();
+
+      useEntryDrafts().drop("automation.bad");
+      expect(versions.filling).toBeNull();
+    });
   });
 
   it("asks again for a version recipe that failed instead of keeping the failure (R1-F2)", async () => {

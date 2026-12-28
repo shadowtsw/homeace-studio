@@ -5,6 +5,7 @@ import type {
 } from "@/constants/templateHelpers";
 
 import { apiFetch, apiPost, apiSend } from "./api";
+import { sameEntryHeader } from "./registryIds";
 
 /** One template HA has stored for a helper, by HA's field name ("state", "value_template" …). */
 export type StoredTemplate = { field: string; template: string };
@@ -65,6 +66,7 @@ export function saveTemplate({
     method: "PUT",
     path: templatePath(entityId),
     body: { settings, base },
+    headers: sameEntryHeader(entityId),
   });
 }
 

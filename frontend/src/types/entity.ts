@@ -28,6 +28,8 @@ export type EntityDisplay = {
 
 export type EntityProperties = {
   entityId: string;
+  /** HA's own ID of it, which stays when the entity ID changes; missing without a registry entry. */
+  registryId?: string;
   domain: string;
   /** False for YAML without unique_id: nothing of HA's can be set, only note and favorite. */
   isInRegistry: boolean;

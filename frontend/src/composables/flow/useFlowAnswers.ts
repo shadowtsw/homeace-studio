@@ -97,12 +97,14 @@ export function useFlowAnswers({
     keep(entityId, [first, ...[...later, saved].slice(-MAX_SAVES_PER_FLOW)]);
   }
 
-  /** The flow has a new entity ID: HA may still be loading its saves under that one. */
-  function move({ from, to }: EntityIdMove): void {
-    const chain = chains.get(from);
-    if (!chain || from === to) return;
-    forget(from);
-    keep(to, chain.configs);
+  /** Flows have new entity IDs: HA may still be loading their saves under those. */
+  function move(moves: readonly EntityIdMove[]): void {
+    const moved = moves.flatMap(({ from, to }) => {
+      const chain = chains.get(from);
+      return chain ? [{ from, to, configs: chain.configs }] : [];
+    });
+    for (const { from } of moved) forget(from);
+    for (const { to, configs } of moved) keep(to, configs);
   }
 
   /**

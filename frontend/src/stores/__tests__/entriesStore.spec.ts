@@ -2,7 +2,12 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ENTRY_ACTION } from "@/constants/entries";
-import { fetchEntries, runEntryAction } from "@/services/entriesService";
+import {
+  fetchEntries,
+  runEntryAction,
+  updateEntry,
+  updateEntryExtras,
+} from "@/services/entriesService";
 import { useEntriesStore } from "@/stores/entriesStore";
 import type { Entry } from "@/types/entry";
 
@@ -112,6 +117,67 @@ describe("entriesStore loading", () => {
     await older;
 
     expect(store.entries).toEqual([entry("on")]);
+  });
+});
+
+// Counter-review 286, finding 3: the answer went to whoever had the entity ID by then
+describe("entriesStore: an answer that comes after the entity ID was handed on in HA", () => {
+  const row = (registryId: string, entityId: string, more: Partial<Entry> = {}) =>
+    ({ entityId, registryId, name: registryId, state: "off", ...more }) as Entry;
+  const [A, A_OLD, B] = ["switch.a", "switch.a_old", "switch.b"] as const;
+
+  it.each<
+    [string, (store: ReturnType<typeof useEntriesStore>) => Promise<unknown>, Partial<Entry>]
+  >([
+    [
+      "properties saved: they are the renamed one's",
+      (store) => {
+        vi.mocked(updateEntry).mockImplementation(async () => {
+          await store.refresh();
+          return row("one", A, { name: "New name" });
+        });
+        return store.updateEntry({ entityId: A, changes: { name: "New name" } });
+      },
+      { name: "New name" },
+    ],
+    [
+      "a note HA refused: the renamed one has its old one back",
+      (store) => {
+        vi.mocked(updateEntryExtras).mockImplementation(async () => {
+          await store.refresh();
+          throw new Error("refused");
+        });
+        return store.updateExtras({ entityId: A, extras: { note: "New note" } }).catch(() => null);
+      },
+      {},
+    ],
+    [
+      "switching on refused: the renamed one is off again",
+      (store) => {
+        vi.mocked(runEntryAction).mockImplementation(async () => {
+          await store.refresh();
+          store.entries = store.entries.map((item) => ({ ...item, state: "on" }));
+          throw new Error("refused");
+        });
+        return store.runAction({ entityId: A, action: ENTRY_ACTION.turnOn }).catch(() => null);
+      },
+      { state: "off" },
+    ],
+  ])("%s", async (_, act, more) => {
+    setActivePinia(createPinia());
+    const store = useEntriesStore();
+    store.entries = [row("one", A), row("two", B)];
+    vi.mocked(fetchEntries)
+      .mockReset()
+      .mockResolvedValue([row("one", A_OLD), row("two", A)]);
+    await act(store);
+
+    const other = store.entries.find(({ registryId }) => registryId === "two");
+    expect(store.entries[0]).toMatchObject(row("one", A_OLD, more));
+    expect(store.entries).toHaveLength(2);
+    expect(other).toMatchObject({ entityId: A, name: "two" });
+    // Switched on meanwhile: that is the other one's own state
+    expect(other?.state).toBe("state" in more ? "on" : "off");
   });
 });
 

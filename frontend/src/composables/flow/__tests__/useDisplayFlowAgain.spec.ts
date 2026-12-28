@@ -69,15 +69,19 @@ describe("useDisplayFlow after a reload while HA was starting (finding 130)", ()
     },
   );
 
-  it("a flow HA cannot give is not asked for again and again", async () => {
-    const editor = await openWith(new ApiError("HA_ANSWER_TOO_LARGE", 413));
-    const asked = vi.mocked(fetchFlow).mock.calls.length;
-    await freshList();
-    await freshList();
+  // The status the backend sends for both (api-exception.filter.ts), the same as for "HA is away"
+  it.each(["HA_ANSWER_TOO_LARGE", "HA_ANSWER_TOO_LARGE_GENERAL"])(
+    "a flow HA cannot give is not asked for again and again (%s)",
+    async (messageId) => {
+      const editor = await openWith(new ApiError(messageId, 502));
+      const asked = vi.mocked(fetchFlow).mock.calls.length;
+      await freshList();
+      await freshList();
 
-    expect(fetchFlow).toHaveBeenCalledTimes(asked);
-    expect(editor.hasFlowError).toBe(true);
-  });
+      expect(fetchFlow).toHaveBeenCalledTimes(asked);
+      expect(editor.hasFlowError).toBe(true);
+    },
+  );
 
   it("the names of the blocks come later, too", async () => {
     vi.mocked(fetchCatalog).mockReset().mockRejectedValueOnce(AWAY);

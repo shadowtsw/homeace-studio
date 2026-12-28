@@ -13,6 +13,7 @@ import type { OwnVersionRow } from "@/types/ownVersion";
 import type { ForeignCopies, OlderUser, VersionMark } from "@/types/versionMark";
 
 import { apiFetch, apiPost, apiSend } from "./api";
+import { sameEntryHeader } from "./registryIds";
 
 /** Mirrors `backend/src/blueprints/blueprints.model.ts`. */
 
@@ -137,6 +138,7 @@ export function saveBlueprintValues({ entityId, ...body }: ValuesToSave): Promis
     method: "PUT",
     path: `/blueprints/flows/${encodeURIComponent(entityId)}/values`,
     body,
+    headers: sameEntryHeader(entityId),
   });
 }
 
@@ -272,11 +274,11 @@ export type MovedFlow = { warnings: ValueWarning[]; unusedCopy: string | null };
 
 type MoveOptions = { entityId: string; number: number; values: Raw; base?: Raw };
 /** Puts an automation onto a newer version of its own blueprint; `base` as for values (Fund 65). */
-export function moveToVersion(options: MoveOptions): Promise<MovedFlow> {
-  const { entityId, base, ...body } = options;
+export function moveToVersion({ entityId, base, ...body }: MoveOptions): Promise<MovedFlow> {
   return apiPost<MovedFlow>({
     path: `/blueprints/flows/${encodeURIComponent(entityId)}/move`,
     body: base ? { ...body, base } : body,
+    headers: sameEntryHeader(entityId),
   });
 }
 
@@ -294,14 +296,10 @@ export async function restoreCopy(options: {
   number: number;
   language: string;
 }): Promise<string> {
+  const { target, number, language } = options;
   const restored = await apiPost<{ path: string }>({
     path: "/blueprints/own/copy",
-    body: {
-      domain: options.target.domain,
-      path: options.target.path,
-      number: options.number,
-      language: options.language,
-    },
+    body: { domain: target.domain, path: target.path, number, language },
   });
   return restored.path;
 }
@@ -327,5 +325,6 @@ export function adoptBlueprint(options: {
       values: options.values,
       allowDifferent: options.allowDifferent,
     },
+    headers: sameEntryHeader(options.entityId),
   });
 }

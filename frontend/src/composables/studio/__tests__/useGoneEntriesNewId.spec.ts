@@ -2,13 +2,14 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, nextTick } from "vue";
+import { defineComponent, nextTick, watch } from "vue";
 import { createI18n } from "vue-i18n";
 
 import type { TemplateSettings } from "@/constants/templateHelpers";
 import de from "@/locales/de";
 import type { HaList } from "@/services/api";
 import { fetchEntities } from "@/services/editorService";
+import { fetchEntityProperties } from "@/services/entitiesService";
 import { fetchEntries } from "@/services/entriesService";
 import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useDraftsStore } from "@/stores/draftsStore";
@@ -18,25 +19,35 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { EntityOption } from "@/types/editor";
+import type { EntityProperties } from "@/types/entity";
 import type { Entry } from "@/types/entry";
-import type { EntityIdMove } from "@/utils/drafts";
 
 import { useGoneEntries } from "../useGoneEntries";
 
 vi.mock("@/services/entriesService", () => ({ fetchEntries: vi.fn<typeof fetchEntries>() }));
 vi.mock("@/services/editorService", () => ({ fetchEntities: vi.fn<typeof fetchEntities>() }));
+vi.mock("@/services/entitiesService", () => ({
+  fetchEntityProperties: vi.fn<typeof fetchEntityProperties>(),
+}));
 
-const item = (entityId: string) =>
-  ({ entityId, name: entityId.split(".")[1]?.toUpperCase(), isInRegistry: true }) as unknown;
-/** A list as the backend sends it, with the new entity IDs it knows of. */
-const listed = <T>(ids: string[], renamed: EntityIdMove[] = []): HaList<T> =>
-  Object.assign(
-    ids.map((id) => item(id) as T),
-    renamed.length > 0 ? { renamed } : {},
+/** HA's registry ID and the entity ID it has now; without a registry ID: YAML without `id`. */
+type Row = readonly [registryId: string | null, entityId: string];
+const nameOf = (entityId: string) => entityId.split(".")[1]?.toUpperCase() ?? "";
+/** A list as the backend sends it. The name is the registry's, else made of the entity ID. */
+const listed = <T>(...rows: Row[]): HaList<T> =>
+  rows.map(
+    ([registryId, entityId]) =>
+      ({
+        entityId,
+        name: registryId ? nameOf(`.${registryId}`) : nameOf(entityId),
+        isInRegistry: registryId !== null,
+        ...(registryId && { registryId }),
+      }) as T,
   );
 
 const A = "input_number.a";
 const B = "input_number.b";
+const C = "input_number.c";
 const NEW = "input_number.new";
 const LAMP = "light.lamp";
 const NEW_LAMP = "light.new_lamp";
@@ -48,8 +59,10 @@ afterEach(() => mounted.splice(0).forEach((wrapper) => wrapper.unmount()));
 
 /** These are open in tabs, the last one shown. */
 async function setUp(...open: string[]) {
-  vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>([A, B]));
-  vi.mocked(fetchEntities).mockResolvedValue(listed<EntityOption>([A, B, LAMP]));
+  vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>(["one", A], ["two", B]));
+  vi.mocked(fetchEntities).mockResolvedValue(
+    listed<EntityOption>(["one", A], ["two", B], ["lamp", LAMP]),
+  );
   const store = useEntriesStore();
   const lookups = useLookupsStore();
   await Promise.all([store.load(), lookups.loadEntities()]);
@@ -72,13 +85,22 @@ async function setUp(...open: string[]) {
   return { store, lookups, studio, closeDetail, ids: () => tabs.tabs.map((tab) => tab.entityId) };
 }
 
-function edit(entityId: string): void {
+/** An unsaved edit that says whose it is. */
+function edit(entityId: string, state = entityId): void {
   useDraftsStore().keepTemplate({
     entityId,
-    saved: { state: "1" } as unknown as TemplateSettings,
-    value: { state: "2" } as unknown as TemplateSettings,
+    saved: { state: "" } as unknown as TemplateSettings,
+    value: { state } as unknown as TemplateSettings,
   });
 }
+/** Entity ID → whose edits lie under it. */
+const edits = () =>
+  Object.fromEntries(
+    Object.entries(useDraftsStore().templates).map(([entityId, { value }]) => [
+      entityId,
+      (value as unknown as { state: string }).state,
+    ]),
+  );
 
 beforeEach(() => {
   localStorage.clear();
@@ -92,7 +114,7 @@ describe("useGoneEntries: a new entity ID given in Home Assistant (owner 22.12.)
     const { store, studio, ids, closeDetail } = await setUp(B, A);
     edit(A);
 
-    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>([NEW, B], [{ from: A, to: NEW }]));
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>(["one", NEW], ["two", B]));
     await store.refresh();
 
     expect(ids()).toEqual([B, NEW]);
@@ -100,27 +122,27 @@ describe("useGoneEntries: a new entity ID given in Home Assistant (owner 22.12.)
     expect(closeDetail).not.toHaveBeenCalled();
     expect([...useDraftsStore().unsavedIds]).toEqual([NEW]);
     expect(texts()).toEqual([
-      "„NEW“ hat in Home Assistant eine neue Entity-ID: „input_number.new“. Deine ungespeicherten Änderungen sind noch da.",
+      "„ONE“ hat in Home Assistant eine neue Entity-ID: „input_number.new“. Deine ungespeicherten Änderungen sind noch da.",
     ]);
   });
 
   it("in a tab behind: it goes on in its place, the shown one stays", async () => {
     const { store, studio, ids } = await setUp(A, B);
 
-    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>([NEW, B], [{ from: A, to: NEW }]));
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>(["one", NEW], ["two", B]));
     await store.refresh();
 
     expect(ids()).toEqual([NEW, B]);
     expect(studio.selectedEntityId).toBe(B);
     expect(texts()).toEqual([
-      "„NEW“ hat in Home Assistant eine neue Entity-ID: „input_number.new“.",
+      "„ONE“ hat in Home Assistant eine neue Entity-ID: „input_number.new“.",
     ]);
   });
 
   it("neither open nor edited: no word", async () => {
     const { store } = await setUp(B);
 
-    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>([NEW, B], [{ from: A, to: NEW }]));
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>(["one", NEW], ["two", B]));
     await store.refresh();
 
     expect(texts()).toEqual([]);
@@ -129,41 +151,348 @@ describe("useGoneEntries: a new entity ID given in Home Assistant (owner 22.12.)
   it("one renamed, one deleted at once: each says what happened to it", async () => {
     const { store, ids } = await setUp(A, B);
 
-    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>([NEW], [{ from: A, to: NEW }]));
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>(["one", NEW]));
     await store.refresh();
 
     expect(ids()).toEqual([NEW]);
     expect(texts()).toEqual([
-      "„NEW“ hat in Home Assistant eine neue Entity-ID: „input_number.new“.",
-      "„B“ gibt es in Home Assistant nicht mehr.",
+      "„ONE“ hat in Home Assistant eine neue Entity-ID: „input_number.new“.",
+      "„TWO“ gibt es in Home Assistant nicht mehr.",
     ]);
   });
 
   it("a plain entity: its details hear it is gone, the list then says where it went", async () => {
     const { studio, ids, closeDetail } = await setUp(LAMP);
     vi.mocked(fetchEntities).mockResolvedValue(
-      listed<EntityOption>([A, B, NEW_LAMP], [{ from: LAMP, to: NEW_LAMP }]),
+      listed<EntityOption>(["one", A], ["two", B], ["lamp", NEW_LAMP]),
     );
 
-    useEntityDetailStore().goneId = LAMP;
+    const detail = useEntityDetailStore();
+    vi.mocked(fetchEntityProperties).mockResolvedValue({ entityId: LAMP } as EntityProperties);
+    await detail.load(LAMP);
+    detail.goneId = LAMP;
     await flushPromises();
 
     expect(ids()).toEqual([NEW_LAMP]);
     expect(studio.selectedEntityId).toBe(NEW_LAMP);
+    // Its details stay, with what was typed in them
+    expect(detail.current?.entityId).toBe(NEW_LAMP);
     expect(closeDetail).not.toHaveBeenCalled();
     expect(texts()).toEqual([
-      "„NEW_LAMP“ hat in Home Assistant eine neue Entity-ID: „light.new_lamp“.",
+      "„LAMP“ hat in Home Assistant eine neue Entity-ID: „light.new_lamp“.",
     ]);
   });
 
-  it("a new ID nothing here has leads nowhere: gone, as before", async () => {
-    const { store, ids } = await setUp(A, B);
+  it("the lists of HA tell it all: also what no event told, and back to the old ID", async () => {
+    const { store, ids } = await setUp(A);
+    edit(A, "one");
 
-    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>([B], [{ from: A, to: NEW }]));
+    for (const entityId of [NEW, C, A]) {
+      vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>(["one", entityId], ["two", B]));
+      await store.refresh();
+      expect(ids()).toEqual([entityId]);
+      expect(edits()).toEqual({ [entityId]: "one" });
+    }
+  });
+});
+
+describe("useGoneEntries: an entity ID handed on, seen in one go (Fund 132)", () => {
+  const HANDED_ON = [
+    ["one", C],
+    ["two", A],
+  ] as const;
+
+  it("both edited: each keeps its own edits and its tab", async () => {
+    const { store, studio, ids } = await setUp(A, B);
+    edit(A, "one");
+    edit(B, "two");
+
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>(...HANDED_ON));
     await store.refresh();
+
+    expect(edits()).toEqual({ [C]: "one", [A]: "two" });
+    expect(ids()).toEqual([C, A]);
+    expect(studio.selectedEntityId).toBe(A);
+    expect(texts()).toEqual([
+      "„ONE“, „TWO“ haben in Home Assistant neue Entity-IDs. Deine ungespeicherten Änderungen sind noch da.",
+    ]);
+  });
+
+  it.each([
+    ["the one that had the ID", A, "one", C],
+    ["the one that has it now", B, "two", A],
+  ])("only %s edited", async (_, entityId, whose, now) => {
+    const { store } = await setUp();
+    edit(entityId, whose);
+
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>(...HANDED_ON));
+    await store.refresh();
+
+    expect(edits()).toEqual({ [now]: whose });
+  });
+
+  it("two IDs swapped: nothing left the list, and still everything goes along", async () => {
+    const { store, studio, ids } = await setUp(A, B);
+    edit(A, "one");
+    edit(B, "two");
+
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>(["one", B], ["two", A]));
+    await store.refresh();
+
+    expect(edits()).toEqual({ [B]: "one", [A]: "two" });
+    expect(ids()).toEqual([B, A]);
+    expect(studio.selectedEntityId).toBe(A);
+  });
+
+  it("a chain: each goes one on", async () => {
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>());
+    const { store, ids } = await setUp();
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>(["one", A], ["two", B], ["three", C]));
+    await store.refresh();
+    useStudioStore().selectEntry(A);
+    useDetailTabsStore().openMany([B, C]);
+    for (const [entityId, whose] of [
+      [A, "one"],
+      [B, "two"],
+      [C, "three"],
+    ] as const)
+      edit(entityId, whose);
+
+    vi.mocked(fetchEntries).mockResolvedValue(
+      listed<Entry>(["one", B], ["two", C], ["three", NEW]),
+    );
+    await store.refresh();
+
+    expect(edits()).toEqual({ [B]: "one", [C]: "two", [NEW]: "three" });
+    expect(ids()).toEqual([B, C, NEW]);
+  });
+
+  it("the old ID given to a new entry: the edits stay with theirs", async () => {
+    const { store, studio, ids } = await setUp(A);
+    edit(A, "one");
+
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>(["fresh", A], ["one", NEW]));
+    await store.refresh();
+
+    expect(edits()).toEqual({ [NEW]: "one" });
+    expect(ids()).toEqual([NEW]);
+    expect(studio.selectedEntityId).toBe(NEW);
+  });
+
+  it("deleted, and another entry has its ID now: said, and never left at that one", async () => {
+    const { store, ids, closeDetail } = await setUp(A);
+    edit(A, "one");
+
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>(["fresh", A], ["two", B]));
+    await store.refresh();
+
+    expect(edits()).toEqual({});
+    expect(ids()).toEqual([null]);
+    expect(closeDetail).toHaveBeenCalledOnce();
+    expect(texts()).toEqual([
+      "„ONE“ gibt es in Home Assistant nicht mehr. Deine ungespeicherten Änderungen daran sind verworfen.",
+    ]);
+  });
+
+  it("deleted, and its neighbour took its ID: the page changes over to that one", async () => {
+    const { store, studio, ids } = await setUp(A, B);
+    useDetailTabsStore().activate(useDetailTabsStore().tabs[0]?.key ?? -1);
+    edit(A, "one");
+    edit(B, "two");
+    const seen: (string | null)[] = [];
+    watch(
+      () => studio.selectedEntityId,
+      (entityId) => seen.push(entityId),
+    );
+
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>(["two", A]));
+    await store.refresh();
+    await flushPromises();
+
+    expect(edits()).toEqual({ [A]: "two" });
+    expect(ids()).toEqual([A]);
+    expect(studio.selectedEntityId).toBe(A);
+    // Without a step between, nothing on the page would notice that this is another entry
+    expect(seen).toEqual([B, A]);
+  });
+
+  it("without a registry ID (YAML without an id) the entity ID tells, as before", async () => {
+    const YAML = "automation.yaml";
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>());
+    const { store, ids } = await setUp();
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>([null, YAML], ["one", A]));
+    await store.refresh();
+    useStudioStore().selectEntry(YAML);
+    edit(YAML, "yaml");
+    await store.refresh();
+    expect(edits()).toEqual({ [YAML]: "yaml" });
+
+    // It got an id in YAML: still the same
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>(["yaml", YAML], ["one", A]));
+    await store.refresh();
+    expect(ids()).toEqual([YAML]);
+    expect(edits()).toEqual({ [YAML]: "yaml" });
+  });
+
+  it("an entry known here under another ID took that of a YAML one: that one is gone", async () => {
+    const YAML = "input_number.yaml";
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>());
+    const { store } = await setUp();
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>([null, YAML], ["one", A]));
+    await store.refresh();
+    edit(YAML, "yaml");
+    edit(A, "one");
+
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>(["one", YAML]));
+    await store.refresh();
+
+    expect(edits()).toEqual({ [YAML]: "one" });
+    expect(texts()).toContain(
+      "„YAML“ gibt es in Home Assistant nicht mehr. Deine ungespeicherten Änderungen daran sind verworfen.",
+    );
+  });
+
+  it("plain entities that swapped their IDs: the tabs follow", async () => {
+    const OTHER = "light.other";
+    const { lookups, ids } = await setUp();
+    vi.mocked(fetchEntities).mockResolvedValue(
+      listed<EntityOption>(["lamp", LAMP], ["other", OTHER]),
+    );
+    await lookups.loadEntities(true);
+    useStudioStore().selectEntry(LAMP);
+    useDetailTabsStore().openMany([OTHER]);
+
+    vi.mocked(fetchEntities).mockResolvedValue(
+      listed<EntityOption>(["lamp", OTHER], ["other", LAMP]),
+    );
+    await lookups.loadEntities(true);
     await nextTick();
 
+    expect(ids()).toEqual([OTHER, LAMP]);
+    expect(useStudioStore().selectedEntityId).toBe(LAMP);
+  });
+
+  it("the entity list, read later or older, never moves an entry's tab a second time", async () => {
+    const { store, lookups, ids } = await setUp(A, B);
+    edit(A, "one");
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>(...HANDED_ON));
+    vi.mocked(fetchEntities).mockResolvedValue(
+      listed<EntityOption>(["one", C], ["two", A], ["lamp", LAMP]),
+    );
+    await store.refresh();
+    await lookups.loadEntities(true);
+    await flushPromises();
+
+    expect(ids()).toEqual([C, A]);
+    expect(edits()).toEqual({ [C]: "one" });
+  });
+
+  it("an entry took the ID of a plain entity in a tab: that tab comes back under its new ID", async () => {
+    const { store, studio, ids } = await setUp(LAMP, B);
+    vi.mocked(fetchEntries).mockResolvedValue(listed<Entry>(["one", A], ["two", LAMP]));
+    vi.mocked(fetchEntities).mockResolvedValue(
+      listed<EntityOption>(["one", A], ["two", LAMP], ["lamp", NEW_LAMP]),
+    );
+    await store.refresh();
+    await flushPromises();
+
+    expect(ids()).toEqual([LAMP, NEW_LAMP]);
+    expect(studio.selectedEntityId).toBe(LAMP);
+    expect(texts()).toEqual([
+      "„TWO“ hat in Home Assistant eine neue Entity-ID: „light.lamp“.",
+      "„LAMP“ hat in Home Assistant eine neue Entity-ID: „light.new_lamp“.",
+    ]);
+  });
+});
+
+// Counter-review 286, finding 4: only the open details are read again while "Entitäten" is not shown
+describe("useGoneEntries: the ID of an open plain entity is another one's by now", () => {
+  /** What HA answers for the lamp's old ID: the other lamp has it. */
+  const properties = (registryId: string) => ({ entityId: LAMP, registryId }) as EntityProperties;
+
+  beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => undefined));
+
+  /** The lamp is open; then HA hands its ID on, and only the details hear it. */
+  async function handOn(lists: Row[], { isListLoaded = true } = {}) {
+    if (!isListLoaded) vi.mocked(fetchEntities).mockRejectedValueOnce(new Error("away"));
+    const made = await setUp(B, LAMP);
+    vi.mocked(fetchEntityProperties).mockResolvedValue(properties("lamp"));
+    const detail = useEntityDetailStore();
+    await detail.load(LAMP);
+    vi.mocked(fetchEntityProperties).mockResolvedValue(properties("other"));
+    vi.mocked(fetchEntities).mockResolvedValue(
+      listed<EntityOption>(["one", A], ["two", B], ...lists),
+    );
+    await detail.refresh();
+    await flushPromises();
+    return { ...made, detail };
+  }
+
+  it.each([true, false])(
+    "the tab and what is typed go along (entity list known before: %s)",
+    async (isListLoaded) => {
+      const { ids, studio, detail } = await handOn([["lamp", NEW_LAMP], ["other", LAMP]], { isListLoaded }); // prettier-ignore
+
+      expect(ids()).toEqual([B, NEW_LAMP]);
+      expect(studio.selectedEntityId).toBe(NEW_LAMP);
+      // The forms ask by HA's own ID: with the lamp's they keep what is typed
+      expect(detail.current).toMatchObject({ entityId: NEW_LAMP, registryId: "lamp" });
+      expect(texts()).toEqual([
+        "„LAMP“ hat in Home Assistant eine neue Entity-ID: „light.new_lamp“.",
+      ]);
+    },
+  );
+
+  it("deleted, and the other one has its ID: the tab closes and it says so", async () => {
+    const { ids, detail } = await handOn([["other", LAMP]]);
+
     expect(ids()).toEqual([B]);
-    expect(texts()[0]).toContain("„A“ gibt es in Home Assistant nicht mehr.");
+    expect(detail.current).toBeNull();
+    expect(texts()).toEqual(["„LAMP“ gibt es in Home Assistant nicht mehr."]);
+  });
+
+  it("deleted, and the neighbour in the next tab has its ID: that tab stays", async () => {
+    const OTHER = "light.other";
+    const { lookups, studio, ids } = await setUp();
+    vi.mocked(fetchEntities).mockResolvedValue(
+      listed<EntityOption>(["lamp", LAMP], ["other", OTHER]),
+    );
+    await lookups.loadEntities(true);
+    studio.selectEntry(OTHER);
+    useDetailTabsStore().openMany([LAMP]);
+    vi.mocked(fetchEntityProperties).mockResolvedValue(properties("lamp"));
+    const detail = useEntityDetailStore();
+    await detail.load(LAMP);
+    vi.mocked(fetchEntityProperties).mockResolvedValue(properties("other"));
+    vi.mocked(fetchEntities).mockResolvedValue(listed<EntityOption>(["other", LAMP]));
+    await detail.refresh();
+    await flushPromises();
+    await detail.load(studio.selectedEntityId);
+    await flushPromises();
+
+    expect(ids()).toEqual([LAMP]);
+    expect(studio.selectedEntityId).toBe(LAMP);
+    expect(detail.current?.registryId).toBe("other");
+  });
+
+  it("the entity list does not come: nothing closes and nothing typed goes, the next answer tells", async () => {
+    const { ids } = await setUp(B, LAMP);
+    vi.mocked(fetchEntityProperties).mockResolvedValue(properties("lamp"));
+    const detail = useEntityDetailStore();
+    await detail.load(LAMP);
+    vi.mocked(fetchEntityProperties).mockResolvedValue(properties("other"));
+    vi.mocked(fetchEntities).mockRejectedValue(new Error("away"));
+    await detail.refresh();
+    await flushPromises();
+    expect(ids()).toEqual([B, LAMP]);
+    expect(detail.current?.registryId).toBe("lamp");
+    expect(texts()).toEqual([]);
+
+    vi.mocked(fetchEntities).mockResolvedValue(
+      listed<EntityOption>(["one", A], ["two", B], ["lamp", NEW_LAMP], ["other", LAMP]),
+    );
+    await detail.refresh();
+    await flushPromises();
+    expect(ids()).toEqual([B, NEW_LAMP]);
   });
 });

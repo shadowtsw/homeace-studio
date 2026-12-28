@@ -1,6 +1,7 @@
 import type { GroupKind, GroupSettings } from "@/constants/groupHelpers";
 
 import { apiFetch, apiPost, apiSend } from "./api";
+import { sameEntryHeader } from "./registryIds";
 
 /** A group helper as HA has it, with the members HA does not have (any more). */
 export type GroupView = { kind: GroupKind; settings: GroupSettings; missing: string[] };
@@ -62,5 +63,6 @@ export function saveGroup({
     method: "PUT",
     path: groupPath(entityId),
     body: { settings, showAgain, base },
+    headers: sameEntryHeader(entityId),
   });
 }

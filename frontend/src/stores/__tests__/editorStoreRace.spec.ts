@@ -288,7 +288,7 @@ describe("editorStore: several saves HA has not loaded yet (0.18, Fund 127)", ()
     await editor.loadFlow(ID);
     await change(editor, "v2");
     inHa[renamed] = "v1";
-    editor.moveDraft({ from: ID, to: renamed });
+    editor.moveDrafts([{ from: ID, to: renamed }]);
 
     await editor.loadFlow(renamed);
     expect(description(editor.flow)).toBe("v2");

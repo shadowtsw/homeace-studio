@@ -16,6 +16,8 @@ HA WebSocket ──state_changed, *_registry_updated──► LiveService (isRel
         → lookups.loadEntities(true) → only while plain entities are shown (filter "Entitäten")
         → ai.loadPlans()
 tab visible again → entries, folders and AI plans reload once (events may have been missed)
+stream open again after it was cut off → the same as "changed": what HA sent meanwhile was never heard
+a list that fails after "changed" (no answer, 502 to 504) → LIST_STATE.outdated, useListRetry asks again
 
 run of an automation or script started or ended (only `current` / `last_triggered` change, state stays)
    ──LiveService.runEntityOf──► runs$ (debounce 500 ms per entity) ──► SSE {"type":"run","entityId":…}
@@ -38,7 +40,6 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 | --- | --- |
 | Which events count | `backend/src/live/live-events.ts` (`LIVE_EVENT_TYPES`, `isRelevantChange`, `runEntityOf` for runs, `changesGroupClasses` for what a group counts as in a blueprint) |
 | Which entities a change touched (`ids` of the message `changed`, 0.18) | `backend/src/live/live-changes.ts` (`changedIdsOf`, `mergeIds`, at most 50) |
-| New entity IDs since the server started, for the lists (`renamed`, 0.18) | `backend/src/ha/recent-renames.ts` |
 | Subscribing, debounce, `notify()` for own changes, `runs$`, `groups$` | `backend/src/live/live.service.ts` |
 | SSE endpoint | `backend/src/live/live.controller.ts` |
 | HA subscriptions and reconnect | `backend/src/ha/ha-connection.service.ts` (`subscribe`) |
@@ -88,7 +89,8 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   down was never heard, and a home that starts without a change of its own would go on showing what is gone.
 - **Not whole, so read again (0.18):** while a list came from a starting HA, the page asks for it again by itself
   (`composables/studio/useListRetry.ts`: after 5 s, then ever later, at most every 60 s). HomeAce and HA started
-  together: the page's own connection was gone just when the message about the start went out.
+  together: the page's own connection was gone just when the message about the start went out. A list over the answer
+  limit is not asked for again that way (`isTooLarge` in `stores/haListHead.ts`), only by the next live change.
 - **A detail that failed loads again by itself (0.18):** HA hands out its lists seconds before its flows (measured on
   HA 2026.12.3: list after 6.3 s, the config of an automation after 9.7 s), so a page reloaded in that time showed
   "konnte nicht geladen werden" for good. `composables/studio/useLoadAgain.ts` tries once more with every fresh list of

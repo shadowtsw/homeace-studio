@@ -135,11 +135,11 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
     edits.value = dropFrom(edits.value, entityId);
   }
 
-  /** The group has a new entity ID ("Entity-ID ändern"): its edits go along (Fund 106). */
-  function moveEdit(move: EntityIdMove): void {
-    edits.value = moveIn(edits.value, move);
-    views.value = moveIn(views.value, move);
-    copyNotes.value = moveIn(copyNotes.value, move);
+  /** Groups have new entity IDs: their edits go along (Fund 106), all at once. */
+  function moveEdits(moves: readonly EntityIdMove[]): void {
+    edits.value = moveIn(edits.value, moves);
+    views.value = moveIn(views.value, moves);
+    copyNotes.value = moveIn(copyNotes.value, moves);
   }
 
   /**
@@ -188,7 +188,8 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
       ...sending,
       saved: (saved) => {
         const isEditedOn = sending.saved(saved);
-        const kept = edits.value[entityId];
+        const id = sending.entityId();
+        const kept = id ? edits.value[id] : undefined;
         if (kept) kept.showAgain = kept.showAgain.filter((id) => !again.includes(id));
         void lookups.loadEntities(true);
         return isEditedOn;
@@ -224,7 +225,7 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
     removeNewMember,
     keepEdit,
     dropEdit,
-    moveEdit,
+    moveEdits,
     copyEdit,
     renameIdInEdits,
     editIdCounts: (entityId: string) => idCountsIn(edits.value, entityId),

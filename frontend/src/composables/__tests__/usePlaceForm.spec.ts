@@ -8,11 +8,11 @@ import type { Area } from "@/types/entry";
 import { NEW_AREA, usePlaceForm, type PlaceChanges, type PlaceValues } from "../usePlaceForm";
 
 function setup(start: PlaceValues = { folder: "Haus", areaId: "kitchen" }) {
-  const id = ref("light.hall");
+  const of = ref({ entityId: "light.hall" });
   const values = ref<PlaceValues>(start);
   const onSave = vi.fn<(changes: PlaceChanges) => void>();
-  const form = usePlaceForm({ id, values, onSave });
-  return { id, values, onSave, form };
+  const form = usePlaceForm({ of, values, onSave });
+  return { of, values, onSave, form };
 }
 
 describe("usePlaceForm", () => {
@@ -98,14 +98,14 @@ describe("usePlaceForm", () => {
   });
 
   it("starts anew for another entity, and Zurücksetzen drops the picks", async () => {
-    const { form, id, values } = setup();
+    const { form, of, values } = setup();
     form.folder.value = "Keller";
 
     form.reset();
     expect(form.folder.value).toBe("Haus");
 
     form.areaId.value = "hall";
-    id.value = "light.porch";
+    of.value = { entityId: "light.porch" };
     values.value = { folder: "", areaId: null };
     await nextTick();
 

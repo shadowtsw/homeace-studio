@@ -1,6 +1,7 @@
 import { MAX_OPEN_TABS } from "@/constants/detailTabs";
 import type { DetailTab } from "@/constants/entries";
 import { ENTITY_ID } from "@/core/entityId";
+import type { EntityIdMove } from "@/utils/drafts";
 
 import { isEntryStep, pushStep, type AnyStep, type TrailStep } from "./trail";
 
@@ -173,28 +174,51 @@ export function closeTab(list: TabList, key: number): TabList {
   return withoutTabs(list, (tab) => tab.key === key);
 }
 
-/** Entries that are gone: every tab with one of them closes. */
+/**
+ * Entries that are gone: every tab with one of them closes, and no way leads back to them. Their IDs
+ * may belong to other entries by now.
+ */
 export function dropEntries(list: TabList, entityIds: ReadonlySet<string>): TabList {
-  return withoutTabs(list, (tab) => tab.entityId !== null && entityIds.has(tab.entityId));
+  const isGone = (step: AnyStep): boolean => isEntryStep(step) && entityIds.has(step.entityId);
+  const left = withoutTabs(list, ({ entityId }) => entityId !== null && entityIds.has(entityId));
+  if (!left.tabs.some(({ trail }) => trail.some(isGone))) return left;
+
+  const tabs = left.tabs.map((tab) => ({
+    ...tab,
+    trail: tab.trail.filter((step) => !isGone(step)),
+  }));
+  return { ...left, tabs };
 }
 
-/** An entry has a new entity ID: its tab goes on with it, as it is, and so do the ways back to it. */
-export function moveEntry(list: TabList, { from, to }: { from: string; to: string }): TabList {
-  if (from === to) return list;
-  const renamed = { ...list, tabs: list.tabs.map((tab) => withStepsMoved(tab, { from, to })) };
-  const tab = tabWith(renamed, from);
-  if (!tab) return renamed;
+/**
+ * Entries have new entity IDs: their tabs go on with them, as they are, and so do the ways back to
+ * them. All at once: one may get the ID another one had until now.
+ */
+export function moveEntries(list: TabList, moves: readonly EntityIdMove[]): TabList {
+  const newIds = new Map(moves.map(({ from, to }) => [from, to]));
+  const newIdOf = (entityId: string): string => newIds.get(entityId) ?? entityId;
+  const isMoved = ({ entityId }: OpenTab): boolean => entityId !== null && newIds.has(entityId);
 
   // A tab that has the new ID already (opened before the news came) goes: one entry, one tab
-  const others = dropEntries(renamed, new Set([to]));
-  const moved = setContent(others, { key: tab.key, content: { ...tab, entityId: to } });
-  return tabWith(list, to)?.key === list.activeKey ? activateTab(moved, tab.key) : moved;
-}
+  const arrived = new Map(
+    list.tabs
+      .filter(isMoved)
+      .map(({ entityId, key }) => [entityId === null ? null : newIdOf(entityId), key]),
+  );
+  const isStale = (tab: OpenTab): boolean => !isMoved(tab) && arrived.has(tab.entityId);
+  const active = activeTabOf(list);
 
-function withStepsMoved(tab: OpenTab, { from, to }: { from: string; to: string }): OpenTab {
-  const move = (step: AnyStep): AnyStep =>
-    isEntryStep(step) && step.entityId === from ? { ...step, entityId: to } : step;
-  return { ...tab, trail: tab.trail.map(move) };
+  const tabs = list.tabs
+    .filter((tab) => !isStale(tab))
+    .map((tab) => ({
+      ...tab,
+      entityId: tab.entityId === null ? null : newIdOf(tab.entityId),
+      trail: tab.trail.map((step) =>
+        isEntryStep(step) ? { ...step, entityId: newIdOf(step.entityId) } : step,
+      ),
+    }));
+  const activeKey = isStale(active) ? arrived.get(active.entityId) : undefined;
+  return { ...list, tabs, activeKey: activeKey ?? list.activeKey };
 }
 
 function setContent(

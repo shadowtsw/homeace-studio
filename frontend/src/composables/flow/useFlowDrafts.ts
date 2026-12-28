@@ -11,6 +11,7 @@ import {
   isSameData,
   keepIn,
   moveIn,
+  moveKeys,
   renameIdIn,
   sendDraft,
   type Draft,
@@ -27,6 +28,8 @@ export type SentFlow = {
   saved: (config: Config) => void;
   /** HA did not save it. */
   failed: () => void;
+  /** Its entity ID, also after a rename meanwhile (`SentDraft`). */
+  entityId: () => string | null;
 };
 
 /**
@@ -117,18 +120,14 @@ export function useFlowDrafts({ flow }: { flow: Readonly<Ref<Flow | null>> }) {
   }
 
   /**
-   * The flow has a new entity ID ("Entity-ID ändern"): its edits go along and stay unsaved (Fund
-   * 106). "Rückgängig" of a deleted block ends, since it would put the block back under the old ID.
+   * Flows have new entity IDs ("Entity-ID ändern", or renamed in HA): their edits go along and stay
+   * unsaved (Fund 106), all at once. "Rückgängig" of a deleted block ends, since it would put the
+   * block back under the old ID.
    */
-  function move({ from, to }: EntityIdMove): void {
-    if (from === to) return;
-    drafts.value = moveIn(drafts.value, { from, to });
-    for (const kept of [inHa, asSent]) {
-      const config = kept.get(from);
-      kept.delete(from);
-      if (config) kept.set(to, config);
-    }
-    flowUndo.drop(from);
+  function move(moves: readonly EntityIdMove[]): void {
+    drafts.value = moveIn(drafts.value, moves);
+    for (const kept of [inHa, asSent]) moveKeys(kept, moves);
+    for (const { from } of moves) flowUndo.drop(from);
   }
 
   /**
@@ -187,14 +186,16 @@ export function useFlowDrafts({ flow }: { flow: Readonly<Ref<Flow | null>> }) {
 
     return {
       saved: (config) => {
-        inHa.set(entityId, config);
+        const id = sending.entityId();
+        if (id) inHa.set(id, config);
         undo.saved();
-        if (sending.saved(config) && sent) asSent.set(entityId, sent);
+        if (sending.saved(config) && id && sent) asSent.set(id, sent);
       },
       failed: () => {
         undo.failed();
         sending.failed();
       },
+      entityId: sending.entityId,
     };
   }
 

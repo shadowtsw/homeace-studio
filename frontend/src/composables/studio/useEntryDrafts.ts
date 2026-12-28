@@ -1,15 +1,26 @@
+import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
+import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import type { EntityIdMove } from "@/utils/drafts";
+import { dropHeldId, moveHeldIds } from "@/utils/heldIds";
 
 type EntryDrafts = {
   /** Whether the entry has unsaved edits anywhere: flow, settings, scene, group, blueprint values. */
   hasUnsaved: (entityId: string) => boolean;
-  /** The entry is gone: none of its edits has anywhere to go. */
+  /**
+   * The entry is gone: none of its edits has anywhere to go, and an answer still on its way is
+   * nobody's (a new entry may have the ID).
+   */
   drop: (entityId: string) => void;
-  /** The entry has a new entity ID: every edit goes along and stays unsaved (Fund 106). */
-  move: (move: EntityIdMove) => void;
+  /**
+   * Entries have new entity IDs: every edit goes along and stays unsaved (Fund 106). All at once, so
+   * an ID handed on or swapped never brings edits to another entry (Fund 132). The edits of an entry
+   * that is gone are dropped before: one of these may have its ID now. A save on its way to HA
+   * follows, too (`holdId`), and so does "Wert eintragen …" of a blueprint's newer version.
+   */
+  move: (moves: readonly EntityIdMove[]) => void;
   /**
    * The entry was duplicated "Mit Änderungen" (owner 22.12.): the copy (`to`) gets every edit as
    * its own unsaved work, the original keeps them. Nothing is saved in HA.
@@ -40,6 +51,8 @@ export function useEntryDrafts(): EntryDrafts {
   const editorStore = useEditorStore();
   const drafts = useDraftsStore();
   const groupDrafts = useGroupDraftsStore();
+  const loadOrder = useLoadOrderStore();
+  const versions = useBlueprintVersionsStore();
 
   return {
     hasUnsaved: (entityId) =>
@@ -47,14 +60,19 @@ export function useEntryDrafts(): EntryDrafts {
       drafts.unsavedIds.has(entityId) ||
       groupDrafts.unsavedIds.has(entityId),
     drop: (entityId) => {
+      dropHeldId(entityId);
       editorStore.dropDraft(entityId);
       drafts.dropEntry(entityId);
       groupDrafts.dropEdit(entityId);
+      if (versions.fillingFor(entityId)) versions.stopFilling();
     },
-    move: (move) => {
-      editorStore.moveDraft(move);
-      drafts.moveEntry(move);
-      groupDrafts.moveEdit(move);
+    move: (moves) => {
+      moveHeldIds(moves);
+      loadOrder.move(moves);
+      editorStore.moveDrafts(moves);
+      drafts.moveEntries(moves);
+      groupDrafts.moveEdits(moves);
+      versions.moveFilling(moves);
     },
     copy: async (copy) => {
       drafts.copyEntry(copy);

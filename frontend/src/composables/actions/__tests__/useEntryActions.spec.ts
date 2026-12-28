@@ -6,6 +6,7 @@ import { defineComponent } from "vue";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
+import { ApiError } from "@/services/api";
 import { renameEntity, type RenameResult } from "@/services/renameService";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useEditorStore } from "@/stores/editorStore";
@@ -201,6 +202,31 @@ describe("useEntryActions: renaming with unsaved edits (Fund 104)", () => {
     await actions.rename({ entry: script, name: "Eingang aus" });
 
     expect(editor.flow?.config.alias).toBe("Flur aus (Kopie)");
+  });
+});
+
+describe("useEntryActions: the entity ID is another entry's by now (0.18, Fund 132)", () => {
+  it("reads the list again when HA's save guard refuses, so the form follows its entry", async () => {
+    const actions = setUp();
+    const entries = useEntriesStore();
+    vi.spyOn(entries, "updateEntry").mockRejectedValue(new ApiError("FLOW_CHANGED_IN_HA", 409));
+    const refresh = vi.spyOn(entries, "refresh").mockResolvedValue(undefined);
+
+    expect(await actions.save({ entityId: "scene.flur", changes: { name: "Flur" } })).toBe(false);
+
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(useToastStore().toasts).toHaveLength(1);
+  });
+
+  it("any other refusal reads nothing", async () => {
+    const actions = setUp();
+    const entries = useEntriesStore();
+    vi.spyOn(entries, "updateEntry").mockRejectedValue(new ApiError("INTERNAL_ERROR", 500));
+    const refresh = vi.spyOn(entries, "refresh").mockResolvedValue(undefined);
+
+    await actions.save({ entityId: "scene.flur", changes: { name: "Flur" } });
+
+    expect(refresh).not.toHaveBeenCalled();
   });
 });
 

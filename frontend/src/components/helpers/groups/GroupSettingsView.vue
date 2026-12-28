@@ -115,7 +115,7 @@ const CONTAINS_ITSELF = "GROUP_CONTAINS_ITSELF";
 
 const { t } = useI18n();
 const toasts = useToastStore();
-const refusal = useSaveRefusal();
+const refusal = useSaveRefusal({ isNoted: () => hasRemoteChange.value });
 const groupDrafts = useGroupDraftsStore();
 const loadOrder = useLoadOrderStore();
 const trail = useDetailTrailStore();
@@ -216,7 +216,7 @@ function show(loaded: GroupView, entityId: string): void {
 async function save(): Promise<void> {
   if (!draft.value || !required.check()) return;
 
-  const { entityId, name } = props.entry;
+  const { entityId, name, registryId } = props.entry;
   const settings = plainCopy(draft.value);
   const again = showAgain.value.filter((id) => !settings.members.includes(id));
   saving.start(entityId);
@@ -251,7 +251,7 @@ async function save(): Promise<void> {
       circle.value = circleWayNames({ path: String(path), nameOf });
       return;
     }
-    await refusal.tell({ error, entityId, showHa: () => showChangeInHa(entityId) });
+    await refusal.tell({ error, entityId, name, registryId, showHa: showChangeInHa });
   } finally {
     saving.end(entityId);
   }

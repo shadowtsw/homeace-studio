@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, nextTick } from "vue";
@@ -220,7 +220,13 @@ describe("useGoneEntries: the open entry leaves the list (Fund 11.12., 0.17.0)",
 // Fund 7 of the counter-review of Session 154: the marks held "gone" back while the lists dropped the
 // old ID; when the request failed after that, the details stayed on an ID no list has. What became
 // of the unsaved edits then: `useGoneEntriesFailedRename.spec.ts`
-describe("useGoneEntries: a new entity ID whose request fails", () => {
+// With HA's own ID the lists move everything by themselves, before the request has failed
+describe.each([
+  { by: "by HA's own ID", registryId: "one" },
+  { by: "by the entity ID", registryId: undefined },
+])("useGoneEntries: a new entity ID whose request fails ($by)", ({ registryId }) => {
+  const helper = { entityId: HELPER, name: "Gast", kind: "helper", registryId } as Entry;
+
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.mocked(fetchEntries).mockReset();
@@ -237,13 +243,13 @@ describe("useGoneEntries: a new entity ID whose request fails", () => {
   it("after HA renamed already: the details follow to the new ID, nothing says „gibt es nicht mehr“", async () => {
     const { store, studio, closeDetail } = setUp([helper, other]);
     const lookups = useLookupsStore();
-    lookups.entities = [{ entityId: HELPER, name: "Gast" } as EntityOption];
+    lookups.entities = [{ entityId: HELPER, name: "Gast", registryId } as EntityOption];
     await nextTick();
     studio.selectEntry(HELPER);
     vi.mocked(renameEntity).mockImplementation(async () => {
       // HA renamed, a live update dropped the old ID from both lists, then the answer got lost
       store.entries = [{ ...helper, entityId: "input_boolean.besuch" }, other];
-      lookups.entities = [{ entityId: "input_boolean.besuch", name: "Gast" } as EntityOption];
+      lookups.entities = [{ ...lookups.entities[0], entityId: "input_boolean.besuch" } as never];
       await nextTick();
       throw new Error("no answer");
     });
@@ -283,7 +289,8 @@ describe("useGoneEntries: an open plain entity HA answers as gone (owner 11.12.)
     studio.selectEntry(PLAIN);
 
     useEntityDetailStore().goneId = PLAIN;
-    await nextTick();
+    // Once the list was asked where it is
+    await flushPromises();
 
     expect(studio.selectedEntityId).toBeNull();
     expect(closeDetail).toHaveBeenCalledOnce();

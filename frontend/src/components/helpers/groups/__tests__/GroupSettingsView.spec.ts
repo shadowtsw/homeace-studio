@@ -28,6 +28,11 @@ const saves = new Map<string, (view: GroupView) => void>();
 vi.mock("@/services/editorService", () => ({
   fetchEntities: vi.fn<() => Promise<never[]>>(() => Promise.resolve([])),
 }));
+vi.mock("@/services/entriesService", () => ({
+  fetchEntries: vi.fn<() => Promise<unknown[]>>(() =>
+    Promise.resolve([{ entityId: "light.group_a", name: "light.group_a", labels: [] }]),
+  ),
+}));
 vi.mock("@/services/groupHelpersService", () => ({
   fetchSensorGroupTypes: vi.fn<() => Promise<string[]>>(() => Promise.resolve(["mean"])),
   fetchGroup: vi.fn<(entityId: string) => Promise<GroupView>>(

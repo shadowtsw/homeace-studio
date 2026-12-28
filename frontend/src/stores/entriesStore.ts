@@ -22,16 +22,23 @@ import {
 } from "@/services/helpersService";
 import { deleteScene as deleteSceneRequest } from "@/services/scenesService";
 import type { HaList } from "@/services/api";
+import { provideEntries } from "@/services/registryIds";
 import type { Entry, EntryChanges, FlowSetUp } from "@/types/entry";
+import { isSameThing, withFresh, withNewId, type NewId } from "@/utils/entries/listChanges";
 
 import { createHaListHead } from "./haListHead";
 import { createOwnRemovals } from "./ownRemovals";
 
+type FolderMove = { entityId: string; categoryPath: string | null };
+/** The entries that could not be moved, with their errors. */
+type MovesDone = { failed: { entityId: string; error: unknown }[] };
+
 export const useEntriesStore = defineStore("entries", () => {
   const entries = ref<Entry[]>([]);
+  provideEntries(() => entries.value);
   const isLoading = ref(false);
   const hasLoadError = ref(false);
-  const { listState, renamed, read } = createHaListHead();
+  const { listState, isTooLarge, read, readFailed, noteSize } = createHaListHead();
   /** Actions waiting for HA, per entity ID: the run button spins, the switch is locked. */
   const pendingActions = ref<Record<string, EntryAction>>({});
   /** Entries shown in their new folder while the move is on its way (blass, with a spinner). */
@@ -59,17 +66,16 @@ export const useEntriesStore = defineStore("entries", () => {
       const answer = await fetchEntries();
       if (request === lastRequest) show(answer);
     } catch (error) {
-      if (request === lastRequest) hasLoadError.value = true;
       console.error("Loading entries failed", error);
+      if (request !== lastRequest) return;
+      hasLoadError.value = true;
+      noteSize(error);
     } finally {
       isLoading.value = false;
     }
   }
 
-  /**
-   * Reloads quietly, without the loading state, e.g. after a live change in HA.
-   * Errors are only logged; the list keeps what it had.
-   */
+  /** Reloads quietly, e.g. after a live change in HA. On an error the list keeps what it had. */
   async function refresh(): Promise<void> {
     const request = ++lastRequest;
     try {
@@ -79,6 +85,7 @@ export const useEntriesStore = defineStore("entries", () => {
       hasLoadError.value = false;
     } catch (error) {
       console.error("Refreshing entries failed", error);
+      if (request === lastRequest) readFailed(error);
     }
   }
 
@@ -87,13 +94,7 @@ export const useEntriesStore = defineStore("entries", () => {
    * way. The entry stands in its new folder at once and goes back if moving fails (decision
    * 28.11.2026, "Lade-Anzeigen"). Errors go to the caller, which shows them.
    */
-  async function moveEntry({
-    entityId,
-    categoryPath,
-  }: {
-    entityId: string;
-    categoryPath: string | null;
-  }): Promise<void> {
+  async function moveEntry({ entityId, categoryPath }: FolderMove): Promise<void> {
     const before = moveLocally([{ entityId, categoryPath }]);
 
     try {
@@ -108,9 +109,7 @@ export const useEntriesStore = defineStore("entries", () => {
   }
 
   /** Shows the moves at once and marks the entries as moving. @returns Where they were. */
-  function moveLocally(
-    moves: readonly { entityId: string; categoryPath: string | null }[],
-  ): Map<string, string | null> {
+  function moveLocally(moves: readonly FolderMove[]): Map<string, string | null> {
     const before = new Map<string, string | null>();
     const targets = new Map(moves.map((move) => [move.entityId, move.categoryPath]));
 
@@ -143,10 +142,8 @@ export const useEntriesStore = defineStore("entries", () => {
   }
 
   /**
-   * Moves several entries, one after another: in parallel, two of them could both create the same
-   * new category, and HA refuses the second. Reloads once at the end.
-   *
-   * @returns The IDs that could not be moved, with their errors.
+   * Moves several entries, one after another: in parallel, two of them could both create the same new
+   * category, and HA refuses the second. Reloads once at the end.
    */
   function moveEntries({
     entityIds,
@@ -157,23 +154,14 @@ export const useEntriesStore = defineStore("entries", () => {
     categoryPath: string | null;
     /** After each entry, moved or not: the folder's counter moves on (0.17.0). */
     onStep?: () => void;
-  }): Promise<{ failed: { entityId: string; error: unknown }[] }> {
-    return moveEach(
-      entityIds.map((entityId) => ({ entityId, categoryPath })),
-      onStep,
-    );
+  }): Promise<MovesDone> {
+    const moves = entityIds.map((entityId) => ({ entityId, categoryPath }));
+    return moveEach(moves, onStep);
   }
 
-  /**
-   * Like {@link moveEntries}, but every entry has its own target (sorting by area).
-   *
-   * @returns The IDs that could not be moved, with their errors.
-   */
-  async function moveEach(
-    moves: readonly { entityId: string; categoryPath: string | null }[],
-    onStep?: () => void,
-  ): Promise<{ failed: { entityId: string; error: unknown }[] }> {
-    const failed: { entityId: string; error: unknown }[] = [];
+  /** Like {@link moveEntries}, but every entry has its own target (sorting by area). */
+  async function moveEach(moves: readonly FolderMove[], onStep?: () => void): Promise<MovesDone> {
+    const failed: MovesDone["failed"] = [];
     const before = moveLocally(moves);
 
     try {
@@ -213,9 +201,12 @@ export const useEntriesStore = defineStore("entries", () => {
 
   /** Replaces one entry in the list with a fresh copy, without reloading all of them. */
   function replaceEntry(updated: Entry): void {
-    entries.value = entries.value.map((entry) =>
-      entry.entityId === updated.entityId ? updated : entry,
-    );
+    entries.value = withFresh(entries.value, updated);
+  }
+
+  /** HA gave an entry a new ID, and the list read after it did not come: the entry stands under it. */
+  function showNewId(move: Omit<NewId, "name">): void {
+    entries.value = withNewId(entries.value, move);
   }
 
   /**
@@ -260,7 +251,7 @@ export const useEntriesStore = defineStore("entries", () => {
     try {
       await runEntryAction({ entityId, action });
     } catch (error) {
-      const now = entries.value.find((entry) => entry.entityId === entityId);
+      const now = entries.value.find((entry) => before && isSameThing(entry, before));
       if (before && shownState && now) replaceEntry({ ...now, state: before.state });
       throw error;
     } finally {
@@ -286,7 +277,6 @@ export const useEntriesStore = defineStore("entries", () => {
     extras: { isFavorite?: boolean; note?: string | null };
   }): Promise<void> {
     const before = entries.value.find((entry) => entry.entityId === entityId);
-
     if (!before) return;
 
     replaceEntry({
@@ -334,7 +324,7 @@ export const useEntriesStore = defineStore("entries", () => {
     isLoading,
     hasLoadError,
     listState,
-    renamed,
+    isTooLarge,
     load,
     refresh,
     moveEntry,
@@ -342,6 +332,7 @@ export const useEntriesStore = defineStore("entries", () => {
     moveEach,
     renameCategory,
     createHelper,
+    showNewId,
     updateEntry,
     runAction,
     pendingActions,

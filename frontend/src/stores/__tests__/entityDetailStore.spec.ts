@@ -108,6 +108,26 @@ describe("entityDetailStore", () => {
     expect(fetchEntityProperties).toHaveBeenCalledTimes(1);
   });
 
+  // Counter-review 284, finding 3: what was typed in the details stays only while they stay
+  it("keeps what is shown while the entity is read under its new entity ID", async () => {
+    vi.mocked(fetchEntityProperties).mockResolvedValue({ ...props("light.a"), registryId: "one" });
+    const store = useEntityDetailStore();
+    await store.load("light.a");
+    const slow = later<EntityProperties>();
+    vi.mocked(fetchEntityProperties).mockReturnValue(slow.promise);
+
+    store.follow([
+      { from: "light.b", to: "light.a" },
+      { from: "light.a", to: "light.new" },
+    ]);
+    const loading = store.load("light.new");
+    expect(store.current).toMatchObject({ entityId: "light.new", registryId: "one" });
+
+    slow.arrive({ ...props("light.new"), registryId: "one", displayName: "Neu" });
+    await loading;
+    expect(store.current?.displayName).toBe("Neu");
+  });
+
   it("closing one entity leaves another one opened meanwhile", async () => {
     vi.mocked(fetchEntityProperties).mockImplementation((entityId) =>
       Promise.resolve(props(entityId)),

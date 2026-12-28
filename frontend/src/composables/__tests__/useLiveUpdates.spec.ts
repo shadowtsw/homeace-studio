@@ -19,12 +19,13 @@ import { STATES_RELOAD_MS, useLiveUpdates } from "../useLiveUpdates";
 
 // The live stream, fed by the test; the tab stays visible
 const stream = ref<string | null>(null);
+const status = ref("OPEN");
 vi.mock("@vueuse/core", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@vueuse/core")>();
 
   return {
     ...actual,
-    useEventSource: () => ({ data: stream, status: ref("OPEN") }),
+    useEventSource: () => ({ data: stream, status }),
     useDocumentVisibility: () => ref("visible"),
   };
 });
@@ -53,6 +54,7 @@ describe("useLiveUpdates", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     stream.value = null;
+    status.value = "OPEN";
   });
 
   function setup() {
@@ -75,6 +77,23 @@ describe("useLiveUpdates", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(refreshFlow).toHaveBeenCalledTimes(1);
     expect(live.hasSkippedMessage.value).toBe(false);
+  });
+
+  it("reads everything again when the stream is back: what HA sent meanwhile was never heard", async () => {
+    status.value = "CONNECTING";
+    const { refresh, refreshFlow } = setup();
+    status.value = "OPEN";
+    await nextTick();
+    // The first connection: the page has just read everything
+    expect(refresh).not.toHaveBeenCalled();
+
+    status.value = "CONNECTING";
+    await nextTick();
+    expect(refresh).not.toHaveBeenCalled();
+    status.value = "OPEN";
+    await nextTick();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(refreshFlow).toHaveBeenCalledTimes(1);
   });
 
   it("reads every message when several arrive at once (one network packet)", async () => {

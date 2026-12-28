@@ -108,7 +108,7 @@ export function useEntityActions() {
   }): Promise<EntityProperties | null> {
     let saved: EntityProperties | null = null;
     await run(async () => {
-      const result = await updateEntity({ entityId, changes });
+      const result = await updateEntity({ ...detail.idsOf(entityId), changes });
       saved = result.properties;
       detail.apply(result.properties);
       const { flowSetUp } = result;
@@ -149,7 +149,7 @@ export function useEntityActions() {
   }): Promise<EntityProperties | null> {
     let saved: EntityProperties | null = null;
     await run(async () => {
-      saved = await updateEntityDisplay({ entityId, changes });
+      saved = await updateEntityDisplay({ ...detail.idsOf(entityId), changes });
       detail.apply(saved);
       toasts.show({ text: t("entity.toast.saved") });
     });

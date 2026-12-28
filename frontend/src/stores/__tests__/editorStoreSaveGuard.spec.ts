@@ -1,14 +1,20 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError } from "@/services/api";
+import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
+import { ApiError, type HaList } from "@/services/api";
 import { fetchFlow, saveFlow } from "@/services/editorService";
+import { fetchEntries } from "@/services/entriesService";
 import { useEditorStore } from "@/stores/editorStore";
 import type { Flow } from "@/types/editor";
+import type { Entry } from "@/types/entry";
 
 vi.mock("@/services/editorService", () => ({
   fetchFlow: vi.fn<() => Promise<Flow>>(),
   saveFlow: vi.fn<() => Promise<Flow>>(),
+}));
+vi.mock("@/services/entriesService", () => ({
+  fetchEntries: vi.fn<() => Promise<HaList<Entry>>>(),
 }));
 vi.mock("@/stores/versionsStore", () => ({
   useVersionsStore: () => ({ noteSaved: vi.fn<() => Promise<void>>() }),
@@ -33,6 +39,7 @@ describe("editorStore save guard", () => {
     setActivePinia(createPinia());
     vi.mocked(fetchFlow).mockReset();
     vi.mocked(saveFlow).mockReset();
+    vi.mocked(fetchEntries).mockReset().mockResolvedValue([]);
   });
 
   it("sends the config the edits started from", async () => {
@@ -91,6 +98,38 @@ describe("editorStore save guard", () => {
 
     await expect(editor.save()).rejects.toMatchObject({ messageId: "FLOW_CHANGED_IN_HA" });
     expect(editor.isDirty).toBe(true);
+  });
+
+  it("changed once more right then: the note stands already, so the refusal is told (284 finding 6)", async () => {
+    const editor = await openV1();
+    editor.applyChange({ type: "set", path: ["alias"], value: "B" });
+    vi.mocked(saveFlow).mockRejectedValue(CHANGED);
+    vi.mocked(fetchFlow).mockResolvedValueOnce(flowWith(IN_HA));
+    expect(await editor.save()).toBe(false);
+    const again = { alias: "A", description: "changed once more" };
+    vi.mocked(fetchFlow).mockResolvedValueOnce(flowWith(again));
+
+    await expect(editor.save()).rejects.toMatchObject({ messageId: "FLOW_CHANGED_IN_HA" });
+    // The next click goes against what the footer is about now
+    expect(editor.flow?.config).toEqual(again);
+    expect(editor.isDirty).toBe(true);
+    expect(editor.isSaving).toBe(false);
+  });
+
+  it("refused since another flow has its entity ID: that one is never named as its change", async () => {
+    const editor = await openV1();
+    editor.applyChange({ type: "set", path: ["alias"], value: "B" });
+    vi.mocked(saveFlow).mockRejectedValueOnce(CHANGED);
+    // The page had not heard of it: the list read now moves the edits (`useGoneEntries`)
+    vi.mocked(fetchEntries).mockImplementationOnce(async () => {
+      useEntryDrafts().move([{ from: "automation.a", to: "automation.a_old" }]);
+      return [];
+    });
+    vi.mocked(fetchFlow).mockResolvedValue(flowWith({ alias: "Another one" }));
+
+    await expect(editor.save()).rejects.toMatchObject({ messageId: "FLOW_CHANGED_IN_HA" });
+    expect([...editor.unsavedIds]).toEqual(["automation.a_old"]);
+    expect(editor.flow?.config).toEqual(V1);
   });
 
   it("saving again after the note overwrites the version the footer showed, on purpose", async () => {

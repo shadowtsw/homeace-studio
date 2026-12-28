@@ -196,8 +196,17 @@ export function useLiveUpdates(): {
     if (current === "ok" && (last !== "ok" || renewals !== before)) catchUp();
   });
 
+  // The connection was cut off and is back: what HA sent meanwhile was never heard, and the page may
+  // stay visible all the time. Counts as "anything may have changed"
+  const isLive = computed(() => status.value === "OPEN");
+  let wasLive = isLive.value;
+  watch(isLive, (isOpen) => {
+    if (isOpen && wasLive) take(null);
+    wasLive ||= isOpen;
+  });
+
   return {
-    isLive: computed(() => status.value === "OPEN"),
+    isLive,
     hasSkippedMessage: readonly(hasSkippedMessage),
   };
 }

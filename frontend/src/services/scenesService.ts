@@ -1,6 +1,7 @@
 import type { SceneValue } from "@/utils/sceneValues";
 
 import { API_BASE_URL, apiFetch, apiPost, apiSend } from "./api";
+import { sameEntryHeader } from "./registryIds";
 import { currentSessionKey, sessionHeaders } from "./sessionKey";
 
 /** One device of a scene: what the scene sets and what the device does right now. */
@@ -52,6 +53,7 @@ export function saveScene({ entityId, entities, base }: SaveSceneOptions): Promi
     method: "PUT",
     path: scenePath(entityId),
     body: { entities, base },
+    headers: sameEntryHeader(entityId),
   });
 }
 

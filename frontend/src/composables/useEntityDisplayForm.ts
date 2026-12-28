@@ -2,6 +2,7 @@ import { computed, ref, watch, type Ref } from "vue";
 
 import { useUnsavedForm } from "@/composables/forms/useUnsavedForm";
 import type { EntityChanges, EntityDisplayChanges, EntityProperties } from "@/types/entity";
+import { isSameThing } from "@/utils/entries/listChanges";
 
 /** Stands for HA's default (a select value cannot be null in every case). */
 export const DISPLAY_DEFAULT = "";
@@ -56,7 +57,7 @@ export function useEntityDisplayForm({
   watch(
     properties,
     (next, previous) => {
-      const isOther = !previous || next.entityId !== previous.entityId;
+      const isOther = !previous || !isSameThing(next, previous);
       if (isOther || (!isSaving.value && !isEdited.value)) reset();
     },
     { immediate: true },

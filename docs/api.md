@@ -11,10 +11,13 @@ may be missing from `data` without being deleted, e.g. an automation from YAML w
 HA does not say. In code: the handler returns a `HaList` (`common/api/ha-list.ts`), the envelope interceptor puts
 the field beside the items; in the frontend `apiFetchList` and `LIST_STATE` (`utils/live/haList.ts`).
 
-**New entity IDs** (0.18): the same two answers carry `renamed: [{ "from": "light.old", "to": "light.new" }]` beside
-`data` when an entity got a new ID since the server started, in HA's own UI or through HomeAce (`RecentRenames` in
-`ha/recent-renames.ts`, at most 200). Only those whose new ID is in HA and whose old one is not, by the same answer
-of HA as `data`; renamed twice, the first ID leads to the last. Left out when there is none.
+**Who is who** (0.18): the items of the same two answers carry `registryId`, HA's own ID of the registry entry (32 hex
+characters). It stays when the entity ID changes and tells an entry from another one that was given its entity ID, so
+the frontend compares two lists by it (`utils/entries/listChanges.ts`). Left out for what is only a state in HA.
+A save of edits names it, too, in the header `X-HomeAce-Registry-Id` (flow, helper, group, template, scene, blueprint
+values, a newer version, onto a blueprint, `PATCH` of an entry or a plain entity). When another entry has the
+`:entityId` of the path by now, nothing is saved: `409 FLOW_CHANGED_IN_HA`. For every route with an `:entityId`
+(`common/api/same-entry.interceptor.ts`); without the header nothing is asked. The value is compared, never used.
 
 Errors every route can send: an unexpected one is `500 INTERNAL_ERROR` (logged, no details). When
 Home Assistant gives no answer within 15 s (`HA_REQUEST_TIMEOUT_MS`, WebSocket or REST) the answer
@@ -178,7 +181,8 @@ All automations, scripts, scenes and helpers, sorted by name (case-insensitive).
       "state": "on",
       "isDisabled": false,
       "isHidden": false,
-      "isInRegistry": true
+      "isInRegistry": true,
+      "registryId": "0f3c…"
     }
   ]
 }
@@ -588,10 +592,10 @@ Properties of a plain entity (light, sensor …) as HA's entity settings have th
 the AI assistant. The registry field `options` never leaves the backend as a whole: it can hold the code
 of a lock or an alarm panel.
 
-- `GET /api/entities/:entityId/properties` → `{ entityId, domain, isInRegistry, name, originalName,
-  displayName, icon, originalIcon, deviceId, deviceName, deviceAreaId, deviceEntityCount, areaId,
-  hasOwnName, labelIds, aliases, isHidden, hiddenBy, isDisabled, disabledBy, canEnable, display,
-  isFavorite, note }`. `display` is `{ deviceClass, isDeviceClassChanged, deviceClassChoices, unit,
+- `GET /api/entities/:entityId/properties` → `{ entityId, registryId?, domain, isInRegistry, name,
+  originalName, displayName, icon, originalIcon, deviceId, deviceName, deviceAreaId,
+  deviceEntityCount, areaId, hasOwnName, labelIds, aliases, isHidden, hiddenBy, isDisabled, disabledBy,
+  canEnable, display, isFavorite, note }`. `display` is `{ deviceClass, isDeviceClassChanged, deviceClassChoices, unit,
   unitChoices, precision, suggestedPrecision, canSetPrecision }`. `hiddenBy` / `disabledBy`: `user`,
   `integration`, `device`, `config_entry`, `other` or `null`. `hasOwnName` is an estimate (HA's answer
   decides); `deviceEntityCount` counts the entities of the device that follow its area.

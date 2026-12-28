@@ -10,6 +10,7 @@ import type {
 } from "@/types/entity";
 
 import { apiFetch, apiPost, apiSend } from "./api";
+import { registryIdHeader } from "./registryIds";
 
 /** Plain entities: properties, display, favorite and note, the device's area, several at once. */
 
@@ -19,31 +20,44 @@ export function fetchEntityProperties(entityId: string): Promise<EntityPropertie
   return apiFetch<EntityProperties>({ path: `${entityPath(entityId)}/properties` });
 }
 
-export type UpdateEntityOptions = { entityId: string; changes: EntityChanges };
+export type UpdateEntityOptions = {
+  entityId: string;
+  /** HA's own ID of the one that was edited; another one under the entity ID refuses it (409). */
+  registryId?: string;
+  changes: EntityChanges;
+};
 
 /** Name, icon, area, labels, aliases, hidden, disabled, "Anzeigen als". */
 export function updateEntity({
   entityId,
+  registryId,
   changes,
 }: UpdateEntityOptions): Promise<EntityUpdateResult> {
   return apiSend<EntityUpdateResult>({
     method: "PATCH",
     path: entityPath(entityId),
     body: changes,
+    headers: registryIdHeader(registryId),
   });
 }
 
-export type UpdateEntityDisplayOptions = { entityId: string; changes: EntityDisplayChanges };
+export type UpdateEntityDisplayOptions = {
+  entityId: string;
+  registryId?: string;
+  changes: EntityDisplayChanges;
+};
 
 /** Unit and decimal places. */
 export function updateEntityDisplay({
   entityId,
+  registryId,
   changes,
 }: UpdateEntityDisplayOptions): Promise<EntityProperties> {
   return apiSend<EntityProperties>({
     method: "PATCH",
     path: `${entityPath(entityId)}/display`,
     body: changes,
+    headers: registryIdHeader(registryId),
   });
 }
 

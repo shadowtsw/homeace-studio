@@ -20,7 +20,6 @@ import {
   LISTEN_HOST_ENV,
 } from "./ha.constants";
 import { listenHost } from "./listen-host";
-import { RecentRenames } from "./recent-renames";
 import { isDemoAddon, isSupervisorTokenSet } from "./request-guard";
 
 @Module({
@@ -100,16 +99,7 @@ import { isDemoAddon, isSupervisorTokenSet } from "./request-guard";
       useFactory: (endpoint: HaEndpoint, fake: FakeHa | null, gate: HaTokenGate): HaRestService =>
         fake ? new DemoHaRestService(fake) : new HaRestService(endpoint, gate),
     },
-    RecentRenames,
   ],
-  exports: [
-    HaConnectionService,
-    HaRestService,
-    RecentRenames,
-    FAKE_HA,
-    HA_ENDPOINT,
-    LISTEN_HOST,
-    DEMO_ADDON,
-  ],
+  exports: [HaConnectionService, HaRestService, FAKE_HA, HA_ENDPOINT, LISTEN_HOST, DEMO_ADDON],
 })
 export class HaModule {}

@@ -89,7 +89,7 @@ export function addEntity({ ha, entity }: { ha: FakeHaData; entity: DemoEntity }
 
   if (!entity.isStateOnly)
     ha.registry.set(entity.entityId, {
-      id: registryIdOf(entity.entityId),
+      id: registryIdOf(entity.entityId, ha.registry.values()),
       entity_id: entity.entityId,
       unique_id: entity.uniqueId ?? entity.entityId,
       name: takeDeletedName({ ha, entity }),

@@ -1,6 +1,3 @@
-import type { EntityIdMove } from "@/utils/drafts";
-import { readRenames } from "@/utils/live/renamedIds";
-
 import { reportAnswer } from "./authWatch";
 import {
   GIVE_UP_REQUEST_MS,
@@ -32,15 +29,13 @@ type ApiResponse<T> = {
   data: T | null;
   /** Lists of HA only (`HaList`). */
   isHaStarting?: true;
-  renamed?: unknown;
 };
 
 /**
  * A list as HA has it. With `isHaStarting` HA had not started yet when it answered: something may be
- * missing without being deleted (docs/api.md, "While Home Assistant starts"). `renamed`: what is
- * missing because it has another entity ID now.
+ * missing without being deleted (docs/api.md, "While Home Assistant starts").
  */
-export type HaList<T> = T[] & { isHaStarting?: true; renamed?: EntityIdMove[] };
+export type HaList<T> = T[] & { isHaStarting?: true };
 
 export type ApiErrorData = {
   params?: Record<string, string | number>;
@@ -84,6 +79,10 @@ export const isChangedInHa = (error: unknown): boolean =>
   error instanceof ApiError && error.messageId === "FLOW_CHANGED_IN_HA";
 
 const HTTP_BAD_GATEWAY = 502;
+/** HA's answer is over HomeAce's limit (sent as 502): the next one is just as large. */
+const ANSWER_TOO_LARGE_IDS = ["HA_ANSWER_TOO_LARGE", "HA_ANSWER_TOO_LARGE_GENERAL"];
+export const isAnswerTooLarge = (error: unknown): boolean =>
+  error instanceof ApiError && ANSWER_TOO_LARGE_IDS.includes(error.messageId);
 
 /**
  * Nobody answered, or HA was away or still starting (502 to 504): nothing is wrong with what was
@@ -91,6 +90,7 @@ const HTTP_BAD_GATEWAY = 502;
  */
 export const isPassing = (error: unknown): boolean =>
   error instanceof ApiError &&
+  !isAnswerTooLarge(error) &&
   (error.status === NO_RESPONSE_STATUS || error.status >= HTTP_BAD_GATEWAY);
 
 export type ApiFetchOptions = {
@@ -112,12 +112,8 @@ export async function apiFetch<T>(request: ApiFetchOptions): Promise<T> {
 
 /** Like {@link apiFetch}, for a list of HA. */
 export async function apiFetchList<T>(request: ApiFetchOptions): Promise<HaList<T>> {
-  const { data, isHaStarting, renamed } = await fetchAnswer<T[]>(request);
-  const moves = readRenames(renamed);
-  return Object.assign(data ?? [], {
-    ...(isHaStarting === true && { isHaStarting }),
-    ...(moves.length > 0 && { renamed: moves }),
-  });
+  const { data, isHaStarting } = await fetchAnswer<T[]>(request);
+  return Object.assign(data ?? [], isHaStarting === true && { isHaStarting });
 }
 
 /** @throws ApiError, see {@link apiFetch}. */
@@ -191,15 +187,18 @@ export type ApiSendOptions = {
   body: unknown;
   /** Another login's key than this page's own (services/sessionKey.ts). */
   key?: string | null;
+  /** More headers, e.g. whose save it is (services/registryIds.ts). */
+  headers?: Record<string, string>;
 };
 
 /** Sends a JSON body with POST, PATCH or PUT. */
-export function apiSend<T>({ method, path, body, key }: ApiSendOptions): Promise<T> {
+export function apiSend<T>({ method, path, body, key, headers }: ApiSendOptions): Promise<T> {
   return apiFetch<T>({
     path,
     options: {
       method,
       headers: {
+        ...headers,
         "Content-Type": "application/json",
         ...(key ? { [SESSION_KEY_HEADER]: key } : {}),
       },
@@ -208,15 +207,11 @@ export function apiSend<T>({ method, path, body, key }: ApiSendOptions): Promise
   });
 }
 
-export type ApiPostOptions = {
-  path: string;
-  body?: unknown;
-  key?: string | null;
-};
+export type ApiPostOptions = Omit<ApiSendOptions, "method" | "body"> & { body?: unknown };
 
 /** Sends a JSON body with POST. */
-export function apiPost<T>({ path, body = {}, key }: ApiPostOptions): Promise<T> {
-  return apiSend<T>({ method: "POST", path, body, key });
+export function apiPost<T>({ body = {}, ...options }: ApiPostOptions): Promise<T> {
+  return apiSend<T>({ method: "POST", body, ...options });
 }
 
 /** A proxy error page or an empty body is no envelope; treat it as "no usable answer". */
