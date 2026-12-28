@@ -93,7 +93,7 @@
     "frontend/src/components/settings/SettingsColumnsSketch.vue#style": 171,
     "frontend/src/components/settings/SettingsWindow.vue": 258,
     "frontend/src/components/settings/SettingsWindow.vue#style": 177,
-    "frontend/src/components/versions/VersionCompareDialog.vue": 238,
+    "frontend/src/components/versions/VersionCompareDialog.vue": 231,
     "frontend/src/components/versions/VersionCompareRows.vue#style": 166,
     "frontend/src/components/versions/VersionRow.vue#style": 172,
     "frontend/src/composables/blueprints/useRecipePlaces.ts": 394,

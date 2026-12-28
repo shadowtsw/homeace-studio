@@ -45,15 +45,7 @@
         <button class="btn" type="button" @click="mode = 'view'">
           {{ t("versions.compare.cancel") }}
         </button>
-        <button
-          class="btn btn--primary"
-          type="button"
-          :disabled="isBusy"
-          :aria-busy="isBusy"
-          @click="restore"
-        >
-          <span class="mdi mdi-history" />{{ t("versions.compare.restoreConfirm") }}
-        </button>
+        <VersionRestoreButton :entity-id="entry.entityId" :is-busy="isBusy" @restore="restore" />
       </template>
       <template v-else-if="mode === 'prev'">
         <button class="btn" type="button" @click="mode = 'view'">
@@ -96,6 +88,7 @@ import VersionCompareHead from "./VersionCompareHead.vue";
 import VersionCompareRows from "./VersionCompareRows.vue";
 import VersionDialogFrame from "./VersionDialogFrame.vue";
 import VersionPicker from "./VersionPicker.vue";
+import VersionRestoreButton from "./VersionRestoreButton.vue";
 import VersionRestoreNotes from "./VersionRestoreNotes.vue";
 
 /** Only shown for a moment while a version that just dropped out is still open. */
