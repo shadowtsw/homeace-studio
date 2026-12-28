@@ -184,7 +184,8 @@ shows, or the card it was opened from. Tabs in the background close the same way
 | Several gone in HA at once (0.18), one of them open or with unsaved edits | their tabs close | one toast (`utils/entries/goneText.ts`): "„A“, „B“ gibt es in Home Assistant nicht mehr.", then the sentence for lost edits and, when a tab in the background closed, "3 Tabs sind geschlossen." At most three names, the rest counted |
 
 HA restarting is no "gone" (0.18): entries and entities HA knows only as a state (YAML without `id`) are missing
-until HA has loaded them. The backend keeps them in the lists as "nicht verfügbar" meanwhile
+until HA has loaded them, and an entity of the registry has no state until its integration is there (a lamp behind a
+slow bridge). The backend keeps both in the lists as "nicht verfügbar" meanwhile
 ([architecture](../architecture.md), `RestartProofStates`), and an open entity's details say "kurz nicht
 erreichbar" (`entities/entity-not-found.ts`) instead of closing. One really deleted from YAML goes when HA says
 `homeassistant_started` or the connection is back: the lists are read again then. A HomeAce that started together

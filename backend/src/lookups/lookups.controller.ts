@@ -55,7 +55,7 @@ export class LookupsController {
   private readonly states: RestartProofStates;
 
   constructor(private readonly ha: HaConnectionService) {
-    this.states = new RestartProofStates(ha);
+    this.states = new RestartProofStates(ha, { withRegistered: true });
   }
 
   @Get("areas")

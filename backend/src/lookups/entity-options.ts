@@ -1,6 +1,7 @@
 import { CATEGORY_SCOPE } from "../categories/categories.constants";
 import { groupClassesOf } from "../groups/group-classes";
 import { createDeviceContext } from "../ha/device-context";
+import { registryName } from "../ha/registry-name";
 import { statePlacesOf } from "../ha/state-words";
 import { eventValuesOf } from "./event-values";
 import { possibleAttributeValues, possibleStates } from "./value-lists";
@@ -174,7 +175,10 @@ export function toEntityOptions(sources: EntitySources): EntityOption[] {
     const device = entry?.device_id ? devices.get(entry.device_id) : undefined;
     const deviceName = device ? deviceContext.nameOf(device) : null;
     const areaId = entry?.area_id ?? (device ? deviceContext.areaIdOf(device) : null);
-    const name = state.attributes.friendly_name ?? state.entity_id;
+    // While HA starts a registered one may come without a name (`RestartProofStates`)
+    const name =
+      state.attributes.friendly_name ??
+      (entry ? registryName({ entry, deviceName }) : state.entity_id);
     const unit = state.attributes.unit_of_measurement;
     const categoryId = entry?.categories[CATEGORY_SCOPE.entities];
     const domain = state.entity_id.split(DOMAIN_SEPARATOR)[0] ?? "";

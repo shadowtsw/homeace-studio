@@ -1,6 +1,7 @@
 import { sortedRoles, type DependencyIndex } from "../dependencies/dependency-analysis";
 import type { Entry } from "../entries/entry.model";
 import { createDeviceContext } from "../ha/device-context";
+import { registryName } from "../ha/registry-name";
 import type {
   HaArea,
   HaCategory,
@@ -40,27 +41,6 @@ export type SortingSources = {
 
 const DOMAIN_SEPARATOR = ".";
 const ENTITY_CATEGORIES = new Set(["config", "diagnostic"]);
-
-/**
- * The name for an entity without state (disabled): user name, else device name + own name, like most
- * integrations name them today. HA 2026.11 leaves `has_entity_name` out of the list, so it is only
- * used when present (tested on a throwaway HA).
- */
-function registryName({
-  entry,
-  deviceName,
-}: {
-  entry: HaEntityRegistryEntry;
-  deviceName: string | null;
-}): string {
-  if (entry.name) return entry.name;
-
-  const usesDeviceName = entry.has_entity_name ?? deviceName !== null;
-  if (usesDeviceName && deviceName)
-    return entry.original_name ? `${deviceName} ${entry.original_name}` : deviceName;
-
-  return entry.original_name ?? entry.entity_id;
-}
 
 /**
  * The tool's view of the home: every plain entity (also disabled ones and YAML ones without

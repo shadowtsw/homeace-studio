@@ -24,7 +24,8 @@ const STATE_UNAVAILABLE = "unavailable";
  * The list to show. While HA starts, those that are only a state in HA (YAML without `id` or
  * `unique_id`) are missing until their integration has loaded: the ones known here stay, as
  * "unavailable". The backend does the same (`RestartProofStates`), but one that started together with
- * HA never saw them.
+ * HA never saw them. One with a registry entry is never missing for that reason: the backend lists it
+ * from the registry, so not in the list means gone.
  */
 export function withKept<T extends ListItem>({
   list,

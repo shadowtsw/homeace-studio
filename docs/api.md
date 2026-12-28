@@ -452,7 +452,8 @@ Tags `[{ tagId, name }]` (NFC, QR codes) are for triggers that wait for one; not
 tag (when and where it was scanned) leaves the backend. Without HA's integration "tag" the list is empty.
 
 `GET /api/entities` lists every entity HA has, for the entity picker of the flow editor and the entities
-in the list, sorted by name (while HA starts with `isHaStarting: true` beside `data`, see the top):
+in the list, sorted by name (while HA starts with `isHaStarting: true` beside `data`, see the top; an enabled entity
+of the registry whose integration has not loaded yet is in it as `"unavailable"`):
 
 ```json
 [{ "entityId": "sensor.front_door_battery", "name": "Front door sensor Battery", "shortName": "Battery",
