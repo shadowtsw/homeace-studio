@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, NETWORK_ERROR_ID, NO_ANSWER_ERROR_ID, apiFetch } from "@/services/api";
+import {
+  ApiError,
+  NETWORK_ERROR_ID,
+  NO_ANSWER_ERROR_ID,
+  apiFetch,
+  apiFetchList,
+} from "@/services/api";
 import { GIVE_UP_REQUEST_MS, SLOW_REQUEST_MS, watchRequests } from "@/services/requestWatch";
 
 /** A fetch that answers only when the test says so, and stops when HomeAce gives up. */
@@ -20,6 +26,23 @@ function hangingFetch(): { answer: (data: unknown) => void } {
 
   return { answer: (data) => answer(data) };
 }
+
+describe("apiFetchList: whether HA was still starting (0.18)", () => {
+  afterEach(() => void vi.unstubAllGlobals());
+
+  it.each([
+    [{ isHaStarting: true }, true],
+    [{}, undefined],
+    [{ isHaStarting: "yes" }, undefined],
+  ])("%j beside the data", async (more, expected) => {
+    const body = { message: "OK", error: false, data: ["a"], ...more };
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(body)));
+
+    const list = await apiFetchList<string>({ path: "/entries" });
+    expect([...list]).toEqual(["a"]);
+    expect(list.isHaStarting).toBe(expected);
+  });
+});
 
 describe("apiFetch: long waits (decision 28.11.2026)", () => {
   const onSlow = vi.fn<() => void>();

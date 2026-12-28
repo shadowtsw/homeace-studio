@@ -46,11 +46,26 @@ describe("the lists while HA starts", () => {
     });
   });
 
+  it("both lists say that something may be missing, also for a server that just started", async () => {
+    const { ha, restart } = setup();
+    const lists = () => [
+      new HaEntriesRepository(ha).findList(),
+      new LookupsController(ha).entities("true"),
+    ];
+    for (const list of await Promise.all(lists())) expect(list.isHaStarting).toBe(false);
+
+    restart();
+    for (const list of await Promise.all(lists())) {
+      expect(list.isHaStarting).toBe(true);
+      expect(list.items.map(({ entityId }) => entityId)).not.toContain(YAML);
+    }
+  });
+
   it("the entities do too", async () => {
     const { ha, restart } = setup();
     const lookups = new LookupsController(ha);
     const find = async () =>
-      (await lookups.entities("true")).find((entity) => entity.entityId === YAML);
+      (await lookups.entities("true")).items.find((entity) => entity.entityId === YAML);
     expect(await find()).toBeDefined();
 
     restart();

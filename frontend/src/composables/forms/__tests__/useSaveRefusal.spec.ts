@@ -20,11 +20,14 @@ const KUECHE = "automation.kueche";
 const CHANGED = "Inzwischen geändert.";
 const changedInHa = new ApiError("FLOW_CHANGED_IN_HA", 409);
 
+/** The form that saves; unmounted by a click on another tab inside the same details. */
+let form: ReturnType<typeof mount>;
+
 function setUp() {
   useEntriesStore().entries = [{ entityId: FLUR, name: "Licht im Flur" } as Entry];
   useMessagesStore().catalog = { FLOW_CHANGED_IN_HA: CHANGED };
   let refusal!: ReturnType<typeof useSaveRefusal>;
-  mount(
+  form = mount(
     defineComponent({
       setup() {
         refusal = useSaveRefusal();
@@ -79,6 +82,38 @@ describe("useSaveRefusal", () => {
 
     expect(toasts()).toEqual([{ text: LEFT, detail: CHANGED }]);
     expect(showHa).not.toHaveBeenCalled();
+  });
+
+  // 278 Fund 4: "Eigenschaften" left for "Verlauf" in the same entry, no save line is there any more
+  it.each([changedInHa, new ApiError("FLOW_CHANGED_IN_HA", 500)])(
+    "the same entry, but its form was closed meanwhile: named, once",
+    async (error) => {
+      const refusal = setUp();
+      useStudioStore().selectEntry(FLUR);
+      form.unmount();
+      const showHa = vi.fn<() => Promise<boolean>>().mockResolvedValue(true);
+
+      await refusal.tell({ error, entityId: FLUR, showHa });
+
+      expect(toasts()).toEqual([{ text: LEFT, detail: CHANGED }]);
+      expect(showHa).not.toHaveBeenCalled();
+    },
+  );
+
+  it("the form closed while HA's version was read: named, once", async () => {
+    const refusal = setUp();
+    useStudioStore().selectEntry(FLUR);
+
+    await refusal.tell({
+      error: changedInHa,
+      entityId: FLUR,
+      showHa: async () => {
+        form.unmount();
+        return true;
+      },
+    });
+
+    expect(toasts()).toEqual([{ text: LEFT, detail: CHANGED }]);
   });
 
   it("left while HA's version was read: named, too", async () => {

@@ -64,7 +64,10 @@ function setUp() {
   return { wrapper, studio };
 }
 
-beforeEach(() => setActivePinia(createPinia()));
+beforeEach(() => {
+  localStorage.clear();
+  setActivePinia(createPinia());
+});
 
 describe("StudioDetail: a link to a plain entity from the check-up (review T1)", () => {
   it("opens the member with a way back to the group, then to the card", async () => {

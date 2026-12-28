@@ -84,6 +84,9 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   (YAML without `id`) is kept in the lists while HA starts; the read after this event shows what is really there.
 - **The connection is back (0.18):** `HaConnectionService.onRestored` counts as a change too. What HA sent while it was
   down was never heard, and a home that starts without a change of its own would go on showing what is gone.
+- **Not whole, so read again (0.18):** while a list came from a starting HA, the page asks for it again by itself
+  (`composables/studio/useListRetry.ts`: after 5 s, then ever later, at most every 60 s). HomeAce and HA started
+  together: the page's own connection was gone just when the message about the start went out.
 - **What a group counts as in a blueprint (0.17.3):** a group fits a blueprint's filter by the
   device classes of its members (`memberClasses` on the entities, see
   [blueprints.md](blueprints.md), "Groups fit by their members"), and they come only with the entity

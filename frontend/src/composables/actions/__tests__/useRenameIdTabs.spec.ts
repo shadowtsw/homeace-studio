@@ -45,6 +45,7 @@ async function rename(whileListed: () => void): Promise<void> {
 const openIds = () => useDetailTabsStore().tabs.map((tab) => tab.entityId);
 
 beforeEach(() => {
+  localStorage.clear();
   setActivePinia(createPinia());
   useStudioStore().selectEntry(OLD);
   useDetailTabsStore().openMany([OTHER, THIRD]);

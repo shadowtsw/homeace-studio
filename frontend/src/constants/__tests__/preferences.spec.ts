@@ -35,6 +35,7 @@ describe("PREFERENCES", () => {
       "flowFolded",
       "listScopes",
       "navMode",
+      "openTabs",
       "ownThemes",
       "paneWidths",
       "previewNoteRead",

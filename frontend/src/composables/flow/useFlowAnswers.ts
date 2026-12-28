@@ -1,5 +1,5 @@
 import type { Flow } from "@/types/editor";
-import { isSameData } from "@/utils/drafts";
+import { isSameData, type EntityIdMove } from "@/utils/drafts";
 
 type Config = Record<string, unknown>;
 
@@ -8,6 +8,17 @@ type Config = Record<string, unknown>;
  * save guard allows the same (`OWN_SAVE_WINDOW_MS`).
  */
 export const SAVE_LOADING_WINDOW_MS = 30_000;
+/** Saves kept per flow within the window, like the backend (`MAX_OWN_SAVES_PER_FLOW`). */
+const MAX_SAVES_PER_FLOW = 8;
+/** Flows with a save that HA may still be loading; the one saved longest ago goes first. */
+export const MAX_FLOWS_LOADING = 20;
+
+/** The saves of one flow that HA may still be loading. */
+type SaveChain = {
+  /** HA's config before the first save, or the save HA answered last; then what was saved, in order. */
+  configs: Config[];
+  forgetTimer: ReturnType<typeof setTimeout>;
+};
 
 /**
  * Which of HA's answers about a flow count (part of `editorStore`): a late or old one never
@@ -28,13 +39,13 @@ export function useFlowAnswers({
   let lastAsked = 0;
   const newestAt = new Map<string, number>();
   /**
-   * The last save: HA's config before it and the saved one. HA reloads the flow after a save and
-   * may still answer the old config for a moment, also to the reload that the own live message
-   * starts. Until HA answers the saved config or another one, such an answer is not shown; after
-   * {@link SAVE_LOADING_WINDOW_MS} it counts as set back in HA (see `forgetSaveLater`).
+   * The last saves, per flow: the user can save one flow, go to the next and save that too, before HA
+   * has loaded the first (Fund 127). HA reloads a flow after a save and may still answer an older
+   * config for a moment, also to the reload that the own live message starts. Until HA answers the
+   * last saved config or one that is none of these, such an answer is not shown; after
+   * {@link SAVE_LOADING_WINDOW_MS} it counts as set back in HA (see `forgetLater`).
    */
-  let lastSave: { entityId: string; before: Config; saved: Config } | null = null;
-  let forgetSaveTimer: ReturnType<typeof setTimeout> | undefined;
+  const chains = new Map<string, SaveChain>();
 
   /** The number of a load or reload sent now. */
   const ask = (): number => ++lastAsked;
@@ -45,20 +56,52 @@ export function useFlowAnswers({
    * forgotten and the open flow read once more, and the footer names a change in HA if there are
    * edits (0.17.0, Session 27).
    */
-  function forgetSaveLater(): void {
-    clearTimeout(forgetSaveTimer);
-    forgetSaveTimer = setTimeout(() => {
-      const save = lastSave;
-      lastSave = null;
-      if (save) onSaveForgotten(save.entityId);
+  function forgetLater(entityId: string): ReturnType<typeof setTimeout> {
+    return setTimeout(() => {
+      chains.delete(entityId);
+      onSaveForgotten(entityId);
     }, SAVE_LOADING_WINDOW_MS);
   }
 
+  function forget(entityId: string): void {
+    clearTimeout(chains.get(entityId)?.forgetTimer);
+    chains.delete(entityId);
+  }
+
+  function keep(entityId: string, configs: Config[]): void {
+    forget(entityId);
+    chains.set(entityId, { configs, forgetTimer: forgetLater(entityId) });
+    // Newest last, so the oldest goes first when there are too many
+    for (const oldest of chains.keys()) {
+      if (chains.size <= MAX_FLOWS_LOADING) break;
+      forget(oldest);
+    }
+  }
+
   /** HA saved the flow: every answer about it asked before now is older than the save. */
-  function noteSave(save: { entityId: string; before: Config; saved: Config }): void {
-    newestAt.set(save.entityId, ask());
-    lastSave = save;
-    forgetSaveLater();
+  function noteSave({
+    entityId,
+    before,
+    saved,
+  }: {
+    entityId: string;
+    before: Config;
+    saved: Config;
+  }): void {
+    newestAt.set(entityId, ask());
+    const known = chains.get(entityId)?.configs ?? [];
+    const last = known.at(-1);
+    // Saved again while HA still loads the save before: any of them may be answered now
+    const [first = before, ...later] = last && isSameData(last, before) ? known : [before];
+    keep(entityId, [first, ...[...later, saved].slice(-MAX_SAVES_PER_FLOW)]);
+  }
+
+  /** The flow has a new entity ID: HA may still be loading its saves under that one. */
+  function move({ from, to }: EntityIdMove): void {
+    const chain = chains.get(from);
+    if (!chain || from === to) return;
+    forget(from);
+    keep(to, chain.configs);
   }
 
   /**
@@ -69,15 +112,24 @@ export function useFlowAnswers({
     if (asked <= (newestAt.get(loaded.entityId) ?? 0)) return null;
     newestAt.set(loaded.entityId, asked);
 
-    const save = lastSave;
-    if (!save || save.entityId !== loaded.entityId) return loaded;
-    const isOldConfig =
-      isSameData(loaded.config, save.before) && !isSameData(save.before, save.saved);
-    if (isOldConfig) return { ...loaded, config: save.saved };
-    lastSave = null;
+    const chain = chains.get(loaded.entityId);
+    const saved = chain?.configs.at(-1);
+    if (!chain || !saved) return loaded;
 
-    return loaded;
+    const isAnswer = chain.configs.map((config) => isSameData(config, loaded.config));
+    const index = isAnswer.lastIndexOf(true);
+    const isLastSave = index === chain.configs.length - 1;
+    // HA has loaded the last save and never goes back behind it. Unless the same was there before:
+    // then this may be that one, with the saves between still to come
+    const isDone = isLastSave && isAnswer.indexOf(true) === index;
+    if (index === -1 || isDone) {
+      forget(loaded.entityId);
+      return loaded;
+    }
+
+    if (!isLastSave) chain.configs = chain.configs.slice(index);
+    return isLastSave ? loaded : { ...loaded, config: saved };
   }
 
-  return { ask, newest, noteSave };
+  return { ask, newest, noteSave, move };
 }

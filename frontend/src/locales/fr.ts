@@ -1953,6 +1953,11 @@ const fr: MessageSchema = {
     closeNamed: "Fermer l’onglet : {name}",
     full: "{max} onglets au maximum. Fermez-en un pour en ouvrir un nouveau.",
     pick: "Choisissez quelque chose dans la liste ou glissez-le ici.",
+    loading: "Chargement …",
+    haStarts: "Home Assistant démarre encore. L’onglet s’ouvrira dès que son élément sera là.",
+    restoredGone:
+      "Un onglet est fermé, car son élément n’existe plus. | {count} onglets sont fermés, car leurs éléments n’existent plus.",
+    notRestored: "Vos onglets ouverts n’ont pas pu être rétablis.",
   },
   detail: {
     noFolder: "Sans dossier",

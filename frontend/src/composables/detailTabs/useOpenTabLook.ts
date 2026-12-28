@@ -2,8 +2,10 @@ import { useI18n } from "vue-i18n";
 
 import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
-import { useEntriesStore } from "@/stores/entriesStore";
+import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+
+import { useKnownEntries } from "./useKnownEntries";
 
 /** How an open tab names what it shows. */
 export type OpenTabLook = {
@@ -22,21 +24,23 @@ export type OpenTabLook = {
  */
 export function useOpenTabLook(): { lookOf: (entityId: string | null) => OpenTabLook } {
   const { t } = useI18n();
-  const entriesStore = useEntriesStore();
+  const detailTabs = useDetailTabsStore();
   const lookups = useLookupsStore();
+  const { entryOf, entityOf } = useKnownEntries();
 
   function lookOf(entityId: string | null): OpenTabLook {
     if (entityId === null) {
       const name = t("openTabs.add");
       return { name, title: name, icon: null, fallback: "mdi-tab", tone: "" };
     }
+    // Restored after a reload: nothing is known but an ID from the browser's storage
+    if (detailTabs.isWaitingFor(entityId)) {
+      const name = t("openTabs.loading");
+      return { name, title: name, icon: null, fallback: "mdi-tab", tone: "" };
+    }
 
-    const entry = entriesStore.entries.find((item) => item.entityId === entityId);
-    const named =
-      entry ??
-      lookups.entities.find((item) => item.entityId === entityId) ??
-      lookups.disabledEntities.find((item) => item.entityId === entityId);
-    const name = named?.name || entityId;
+    const entry = entryOf(entityId);
+    const name = (entry ?? entityOf(entityId))?.name || entityId;
     const domain = entityId.split(".")[0] ?? "";
 
     return {

@@ -2,6 +2,7 @@ import { useMediaQuery } from "@vueuse/core";
 import { defineStore } from "pinia";
 import { computed, ref, shallowRef, watch } from "vue";
 
+import { useKeptTabs } from "@/composables/detailTabs/useKeptTabs";
 import { useTabMemory } from "@/composables/detailTabs/useTabMemory";
 import { useTabPlace } from "@/composables/detailTabs/useTabPlace";
 import { NO_OPEN_TABS_MEDIA_QUERY } from "@/constants/detailTabs";
@@ -37,6 +38,8 @@ import { isEntryStep } from "@/utils/detailTabs/trail";
  *
  * While the tabs rest, a list of one takes their place (`resting`): what is open now, with the way
  * back from it. Anything opened the normal way starts it anew.
+ *
+ * The open tabs outlive a reload (`useKeptTabs`).
  */
 export const useDetailTabsStore = defineStore("detailTabs", () => {
   const studio = useStudioStore();
@@ -48,7 +51,8 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
   /** Whether the tabs count. While they rest, this store neither follows nor writes the selection. */
   const isLive = computed(() => isEnabled.value && !isPhone.value);
 
-  const list = shallowRef<TabList>(emptyTabList());
+  const kept = useKeptTabs();
+  const list = shallowRef<TabList>(kept.start);
   const tabs = computed(() => list.value.tabs);
   const active = computed(() => activeTabOf(list.value));
 
@@ -221,6 +225,7 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
   }
   // #endregion Entries renamed or gone
 
+  kept.keep({ list, isLive, dropGone });
   const memory = useTabMemory({
     list,
     resting,
@@ -247,6 +252,8 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
     openMany,
     move,
     dropGone,
+    isWaiting: kept.isWaiting,
+    isWaitingFor: kept.isWaitingFor,
     ...memory,
   };
 });

@@ -79,7 +79,10 @@ function drop(target: ReturnType<typeof place.new>): boolean {
   return session.release();
 }
 
-beforeEach(() => setActivePinia(createPinia()));
+beforeEach(() => {
+  localStorage.clear();
+  setActivePinia(createPinia());
+});
 afterEach(() => {
   if (session.active.value) session.cancel();
   wrapper?.unmount();

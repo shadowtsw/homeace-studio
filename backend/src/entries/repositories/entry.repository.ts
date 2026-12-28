@@ -1,3 +1,4 @@
+import type { HaList } from "../../common/api/ha-list";
 import type { Entry, EntryChanges, EntryDetails } from "../entry.model";
 
 export type UpdateEntryOptions = {
@@ -24,6 +25,8 @@ export type EntryNames = {
 
 export interface EntryRepository {
   findAll(): Promise<Entry[]>;
+  /** The same, with whether HA is still starting and may be missing some. */
+  findList(): Promise<HaList<Entry>>;
   findOne(entityId: string): Promise<Entry | null>;
   /** Writes name, icon, area and labels to HA's entity registry; missing fields stay. */
   update(options: UpdateEntryOptions): Promise<void>;

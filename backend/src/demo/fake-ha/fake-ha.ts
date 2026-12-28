@@ -183,6 +183,8 @@ export class FakeHa {
       case HA_COMMAND.getConfig:
         // The demo's schedules run on the server's clock (fake-ha/schedules.ts), so its zone is HA's
         return {
+          // The demo's HA is never starting
+          state: "RUNNING",
           version: DEMO_HA_VERSION,
           unit_system: { temperature: this.temperatureUnit },
           time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,

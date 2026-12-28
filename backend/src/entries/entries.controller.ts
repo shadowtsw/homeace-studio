@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post } from "@nestjs/common";
 
+import type { HaList } from "src/common/api/ha-list";
 import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { SavePlace } from "src/common/api/save-place.decorator";
 import { EntityIdPipe } from "src/common/pipes/entity-id.pipe";
@@ -21,8 +22,8 @@ export class EntriesController {
   ) {}
 
   @Get()
-  findAll(): Promise<Entry[]> {
-    return this.entriesService.findAll();
+  findAll(): Promise<HaList<Entry>> {
+    return this.entriesService.findList();
   }
 
   /** Registry fields the list does not carry (aliases). */

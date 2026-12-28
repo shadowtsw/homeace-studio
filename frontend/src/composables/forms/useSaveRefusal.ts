@@ -1,3 +1,4 @@
+import { onScopeDispose } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { isChangedInHa } from "@/services/api";
@@ -16,9 +17,9 @@ type Refusal = {
 
 /**
  * What a refused "In HA speichern" says. HA answers after a moment, and the user may be at another
- * entry by then: its page would show a reason that is not about it, and the save line that tells of
- * a change in HA stands under the entry that was left. So the message names that one; its edits
- * stay, with the dot in the list.
+ * entry by then, or at another tab of the same one: that page would show a reason that is not about
+ * it, and the save line that tells of a change in HA is no longer there. So the message names the
+ * entry; its edits stay, with the dot in the list.
  */
 export function useSaveRefusal() {
   const { t } = useI18n();
@@ -27,7 +28,11 @@ export function useSaveRefusal() {
   const messages = useMessagesStore();
   const toasts = useToastStore();
 
-  const isLeft = (entityId: string): boolean => studio.selectedEntityId !== entityId;
+  /** The form is closed ("Verlauf" instead of "Eigenschaften"), and its save line with it. */
+  let isClosed = false;
+  onScopeDispose(() => (isClosed = true));
+
+  const isLeft = (entityId: string): boolean => isClosed || studio.selectedEntityId !== entityId;
 
   function show({ error, entityId, fallback = t("errors.actionFailed") }: Refusal): void {
     const reason = messages.textFor({ error, fallback });

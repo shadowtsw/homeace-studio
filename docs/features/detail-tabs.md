@@ -4,8 +4,8 @@ Several entries stay open at once in the [detail column](../ui/detail.md), like 
 user switches between them and comes back to where they were.
 
 **State of the work (0.18):** the row is there and works with mouse and keyboard, entries can be dragged
-onto it. Still missing: the tabs after a reload, and the switch in the settings (`isEnabled` in
-`detailTabsStore` is always true).
+onto it, and the tabs outlive a reload. Still missing: the switch in the settings (`isEnabled` in `detailTabsStore`
+is always true).
 
 Three things are called "tab". Keep them apart in names:
 
@@ -30,6 +30,7 @@ Three things are called "tab". Keep them apart in names:
 | What a tab remembers, links and "←" in the list of tabs | `frontend/src/composables/detailTabs/useTabMemory.ts` (part of the store) |
 | Which tab inside the detail and which run come back | `composables/useDetailTabs.ts` (entries), `composables/detailTabs/useEntityView.ts` (plain entities) |
 | The place scrolled to | `frontend/src/composables/detailTabs/useKeptScroll.ts` |
+| After a reload: reading the kept tabs, checking them, keeping every change | `frontend/src/composables/detailTabs/useKeptTabs.ts` (part of the store); the kept form and its strict reading: `utils/detailTabs/storedTabs.ts` |
 | At most five tabs; the width without tabs | `frontend/src/constants/detailTabs.ts` |
 
 ## Rules
@@ -84,7 +85,10 @@ entities too: everything the details can open.
 
 - **Open already** means a jump to its tab from every place, with five open too.
 - **Refused** with five open (the words of "+") and with fewer free tabs than new entries ("Nur noch 2 Tabs frei").
-- Replacing asks nothing: unsaved edits stay with their entry, as with a click in the list.
+- Replacing asks nothing: unsaved edits stay with their entry. Text typed under "Eigenschaften" and not saved is
+  no draft and goes away, both as with a click in the list.
+- **Gone since the drag began** (deleted in HA meanwhile): only what is left counts (`useKnownEntries.knownOf`); with
+  nothing left the place refuses ("Diesen Eintrag gibt es in Home Assistant nicht mehr.").
 - A window that shows something is no place for the tabs; what lies in it (flow, scene, group) keeps its own.
 - Devices, areas, blueprints and blocks are refused with their usual words (`refusalKeyOf`), folders and tiles of an
   own blueprint are no business of the row.
@@ -123,6 +127,32 @@ and when is in [detail → When the open entry is gone](../ui/detail.md#when-the
 - A list that could not be loaded closes nothing: only an answer without the entry does. While HA restarts the
   answer keeps entries from YAML without `id` ([detail](../ui/detail.md#when-the-open-entry-is-gone-0170)): their
   tabs stay.
+
+## After a reload
+
+`homeace.openTabs` in the browser's storage: `{ "v": 1, "ids": ["automation.a", null], "active": 0 }`. IDs and the
+active place, nothing else: no names, no views, no ways back, no edits. A restored tab is one just opened. It belongs
+to the device (like the folded blocks), whoever is logged in: only IDs, and everybody in HomeAce is an admin of the
+same HA.
+
+- **The storage is outside input.** `readStoredTabs` builds a fresh object: a text over 10 000 characters is not
+  parsed, `v` is exactly 1, at most five, only entity IDs up to 255 characters or null, each once. Something wrong
+  inside falls out without a word. Not readable at all: one empty tab, the hint "Deine offenen Tabs konnten nicht
+  wiederhergestellt werden." once, and the value is replaced.
+- **A one-way street.** Read once, when the store is made; after that only written. Another window that writes it
+  changes nothing here; after a reload the last writer counts.
+- **The lists decide what is gone, not the start.** A restored ID waits (`isWaitingFor`) until a list has it. It is
+  gone when the entry list and, if it is no entry, the entity list are whole (`LIST_STATE.whole`): answered, and not
+  while HA was starting. Then its tab closes with "Ein Tab ist zu, weil sein Eintrag nicht mehr da ist." (without a
+  name, there is none). A failed list closes nothing.
+- **Nothing is written before that check**, so a start without HA loses no tab. The price: a tab closed while HA is
+  still starting is back after the next reload.
+- **A waiting tab** is called "Wird geladen …"; the window below says that Home Assistant is still starting when it
+  is. It can be closed, and everything else opens as ever, however long HA takes.
+- **Reading again:** `useListRetry` (studio page) asks for lists that are not whole after 5 s, then ever later, at
+  most every 60 s. The live message for `homeassistant_started` is quicker, but a page that lost its connection just
+  then never gets it.
+- While the tabs rest (phone) nothing is opened and no hint shows; the check runs all the same.
 
 ## What a tab remembers
 

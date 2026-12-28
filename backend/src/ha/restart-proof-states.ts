@@ -6,6 +6,13 @@ import type { HaEntityRegistryEntry, HaState } from "./ha.types";
 /** What HA itself says of a registered entity whose integration is not loaded yet. */
 const STATE_UNAVAILABLE = "unavailable";
 
+type StatesNow = {
+  registry: HaEntityRegistryEntry[];
+  states: HaState[];
+  /** What this server never saw may still be missing: the lists hand this on (`HaList`). */
+  isHaStarting: boolean;
+};
+
 /**
  * The states and the entity registry for a list, without the gap of a restart (0.18). An entity in
  * the registry is there from HA's first moment. One without an entry there (YAML without `id` or
@@ -22,7 +29,7 @@ export class RestartProofStates {
 
   constructor(private readonly ha: HaConnectionService) {}
 
-  async read(): Promise<{ registry: HaEntityRegistryEntry[]; states: HaState[] }> {
+  async read(): Promise<StatesNow> {
     // HA answers in order: asked first, "running" is older than the states and holds for them
     const [isStarting, registry, states] = await Promise.all([
       isHaStarting(() => this.ha.call({ type: HA_COMMAND.getConfig })),
@@ -34,7 +41,7 @@ export class RestartProofStates {
 
     const registered = new Set(registry.map((entry) => entry.entity_id));
     this.stateOnly = all.filter((state) => !registered.has(state.entity_id));
-    return { registry, states: all };
+    return { registry, states: all, isHaStarting: isStarting };
   }
 
   private missingIn({

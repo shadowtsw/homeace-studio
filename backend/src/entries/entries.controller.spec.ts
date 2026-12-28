@@ -4,8 +4,8 @@ import type { AlignNamesService } from "./names/align-names.service";
 
 describe("EntriesController", () => {
   it("returns the entries from the service", async () => {
-    const entries = [{ entityId: "scene.kino" }];
-    const service = { findAll: jest.fn().mockResolvedValue(entries) } as unknown as EntriesService;
+    const entries = { items: [{ entityId: "scene.kino" }], isHaStarting: false };
+    const service = { findList: jest.fn().mockResolvedValue(entries) } as unknown as EntriesService;
     const controller = new EntriesController(service, {} as AlignNamesService);
 
     await expect(controller.findAll()).resolves.toBe(entries);

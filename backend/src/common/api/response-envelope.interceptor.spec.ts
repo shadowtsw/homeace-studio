@@ -3,6 +3,7 @@ import { Reflector } from "@nestjs/core";
 import { lastValueFrom, of } from "rxjs";
 
 import { MESSAGE_ID } from "src/messages/message-ids";
+import { HaList } from "./ha-list";
 import { ResponseEnvelopeInterceptor } from "./response-envelope.interceptor";
 import { ResponseMessage } from "./response-message.decorator";
 
@@ -38,6 +39,22 @@ describe("ResponseEnvelopeInterceptor", () => {
       message: "OK",
       error: false,
       data: [1],
+    });
+  });
+
+  it("sends a list of HA as plain data, and says so while HA starts", async () => {
+    const items = ["automation.a"];
+
+    await expect(envelope("read", new HaList({ items, isHaStarting: false }))).resolves.toEqual({
+      message: "OK",
+      error: false,
+      data: items,
+    });
+    await expect(envelope("read", new HaList({ items, isHaStarting: true }))).resolves.toEqual({
+      message: "OK",
+      error: false,
+      data: items,
+      isHaStarting: true,
     });
   });
 

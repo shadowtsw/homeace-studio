@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 
 import { CATEGORY_SCOPES, type CategoryScope } from "../../categories/categories.constants";
+import { HaList } from "../../common/api/ha-list";
 import { HaConnectionService } from "../../ha/ha-connection.service";
 import { HaCommandError } from "../../ha/ha-command.error";
 import { HA_COMMAND, HA_CONFIG_ENTRY_TYPE, HA_ERROR_CODE } from "../../ha/ha.constants";
@@ -38,16 +39,25 @@ export class HaEntriesRepository implements EntryRepository {
   }
 
   async findAll(): Promise<Entry[]> {
+    return (await this.findList()).items;
+  }
+
+  async findList(): Promise<HaList<Entry>> {
     const helperFilter = { type_filter: [HA_CONFIG_ENTRY_TYPE.helper] };
 
-    const [{ registry, states }, helperConfigEntries, categoriesByScope, labels, areas] =
-      await Promise.all([
-        this.states.read(),
-        this.ha.call<HaConfigEntry[]>({ type: HA_COMMAND.configEntriesGet, payload: helperFilter }),
-        this.loadCategoriesByScope(),
-        this.ha.call<HaLabel[]>({ type: HA_COMMAND.labelRegistryList }),
-        this.ha.call<HaArea[]>({ type: HA_COMMAND.areaRegistryList }),
-      ]);
+    const [
+      { registry, states, isHaStarting },
+      helperConfigEntries,
+      categoriesByScope,
+      labels,
+      areas,
+    ] = await Promise.all([
+      this.states.read(),
+      this.ha.call<HaConfigEntry[]>({ type: HA_COMMAND.configEntriesGet, payload: helperFilter }),
+      this.loadCategoriesByScope(),
+      this.ha.call<HaLabel[]>({ type: HA_COMMAND.labelRegistryList }),
+      this.ha.call<HaArea[]>({ type: HA_COMMAND.areaRegistryList }),
+    ]);
 
     const helperConfigEntryIds = new Set(helperConfigEntries.map((entry) => entry.entry_id));
     const groupConfigEntryIds = new Set(
@@ -66,7 +76,7 @@ export class HaEntriesRepository implements EntryRepository {
         .map((entry) => entry.entry_id),
     );
 
-    return mapToEntries({
+    const items = mapToEntries({
       registryEntries: registry,
       states,
       helperConfigEntryIds,
@@ -77,6 +87,7 @@ export class HaEntriesRepository implements EntryRepository {
       labels,
       areas,
     });
+    return new HaList({ items, isHaStarting });
   }
 
   async findOne(entityId: string): Promise<Entry | null> {

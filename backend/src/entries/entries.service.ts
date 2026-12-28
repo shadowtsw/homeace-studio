@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import type { HaList } from "src/common/api/ha-list";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { CategoriesService } from "../categories/categories.service";
 import { requireNewNamesPlain } from "../common/pipes/is-plain-name";
@@ -18,7 +19,7 @@ import {
   RUN_KINDS,
   SERVICE_BY_ACTION,
 } from "./entries.constants";
-import { applyExtras, withExtras } from "./entry-extras";
+import { applyExtras, byName, withExtras } from "./entry-extras";
 import {
   ENTRY_ACTION,
   type Entry,
@@ -81,11 +82,13 @@ export class EntriesService {
 
   /** All automations, scripts, scenes and helpers with the user's extras, sorted by name. */
   async findAll(): Promise<Entry[]> {
-    const [entries, overlay] = await Promise.all([this.entries.findAll(), this.overlay.read()]);
+    return (await this.findList()).items;
+  }
 
-    return withExtras({ entries, overlay }).sort((first, second) =>
-      first.name.localeCompare(second.name, undefined, { sensitivity: "base" }),
-    );
+  /** The same, with whether HA is still starting and may be missing some. */
+  async findList(): Promise<HaList<Entry>> {
+    const [list, overlay] = await Promise.all([this.entries.findList(), this.overlay.read()]);
+    return list.with(withExtras({ entries: list.items, overlay }).sort(byName));
   }
 
   /**
@@ -102,7 +105,6 @@ export class EntriesService {
     });
   }
 
-  /** Aliases of a registered entry (HA leaves them out of the list). */
   /**
    * Aliases of an entry. Asks HA for this one registry entry only: checking it against the full list
    * (the whole entity registry and every state) on each opened entry cost noticeable CPU, in HA too.

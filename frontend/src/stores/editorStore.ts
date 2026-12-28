@@ -164,6 +164,12 @@ export const useEditorStore = defineStore("editor", () => {
     drafts.copy({ from, to, identity });
   }
 
+  /** A new entity ID: the edits go along, and the saves HA may still be loading. */
+  function moveDraft(move: EntityIdMove): void {
+    drafts.move(move);
+    answers.move(move);
+  }
+
   /** Throws away the edits of the open flow. */
   function discard(): void {
     if (flow.value) drafts.drop(flow.value.entityId);
@@ -232,7 +238,7 @@ export const useEditorStore = defineStore("editor", () => {
     discard,
     renamed,
     dropDraft: drafts.drop,
-    moveDraft: drafts.move,
+    moveDraft,
     copyDraft,
     renameIdInDrafts: drafts.renameId,
     draftIdCounts: drafts.idCounts,

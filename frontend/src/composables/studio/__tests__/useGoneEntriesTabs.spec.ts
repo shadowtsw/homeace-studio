@@ -90,6 +90,7 @@ const infoTexts = () =>
     .map((toast) => toast.text);
 
 beforeEach(() => {
+  localStorage.clear();
   setActivePinia(createPinia());
   vi.mocked(fetchEntries).mockReset();
   vi.mocked(renameEntity).mockReset();

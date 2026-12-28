@@ -28,7 +28,23 @@ function setUp() {
 }
 
 describe("useOpenTabLook", () => {
-  beforeEach(() => setActivePinia(createPinia()));
+  beforeEach(() => {
+    localStorage.clear();
+    setActivePinia(createPinia());
+  });
+
+  it("a tab from before a reload has no name until the list has its entry", () => {
+    const ids = ["script.gong"];
+    localStorage.setItem("homeace.openTabs", JSON.stringify({ v: 1, ids, active: 0 }));
+    const { lookOf } = setUp();
+    expect(lookOf("script.gong")).toMatchObject({
+      name: "Wird geladen …",
+      title: "Wird geladen …",
+    });
+
+    useEntriesStore().entries = [{ entityId: "script.gong", name: "Gong" } as Entry];
+    expect(lookOf("script.gong").name).toBe("Gong");
+  });
 
   it("an entry has its own icon, and the color of its kind", () => {
     useEntriesStore().entries = [

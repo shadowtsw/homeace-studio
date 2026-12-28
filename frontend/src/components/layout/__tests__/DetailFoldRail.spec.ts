@@ -22,7 +22,10 @@ const rail = () =>
   });
 
 describe("DetailFoldRail: what is open behind the folded details", () => {
-  beforeEach(() => setActivePinia(createPinia()));
+  beforeEach(() => {
+    localStorage.clear();
+    setActivePinia(createPinia());
+  });
 
   it("names the active tab, an entry or a plain entity", async () => {
     useEntriesStore().entries = [

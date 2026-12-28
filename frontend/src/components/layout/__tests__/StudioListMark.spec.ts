@@ -29,7 +29,10 @@ function mountList() {
   });
 }
 
-beforeEach(() => setActivePinia(createPinia()));
+beforeEach(() => {
+  localStorage.clear();
+  setActivePinia(createPinia());
+});
 
 describe("StudioList: what is marked on the left is what the details show", () => {
   it("a card is unmarked while an empty tab stands in front of it, and marked again after", async () => {

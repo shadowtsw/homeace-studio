@@ -160,7 +160,7 @@ describe("DuplicateService", () => {
     "light.outdoor_lights",
   ])("loads the list of entries only once to copy %s", async (entityId) => {
     const { service, repository } = setup();
-    const load = jest.spyOn(repository, "findAll");
+    const load = jest.spyOn(repository, "findList");
 
     await service.duplicate({ entityId, name: "Once" });
 

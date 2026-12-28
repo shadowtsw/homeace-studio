@@ -1906,6 +1906,11 @@ const en: MessageSchema = {
     closeNamed: "Close tab: {name}",
     full: "At most {max} tabs. Close one to open a new one.",
     pick: "Pick something in the list or drag it here.",
+    loading: "Loading …",
+    haStarts: "Home Assistant is still starting. The tab opens as soon as its entry is there.",
+    restoredGone:
+      "One tab is closed because its entry is no longer there. | {count} tabs are closed because their entries are no longer there.",
+    notRestored: "Your open tabs could not be restored.",
   },
   detail: {
     noFolder: "No folder",

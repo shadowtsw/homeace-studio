@@ -1945,6 +1945,12 @@ export default {
     closeNamed: "Tab schließen: {name}",
     full: "Höchstens {max} Tabs. Schließe einen, um einen neuen zu öffnen.",
     pick: "Wähle etwas in der Liste oder zieh es hierher.",
+    /** A tab from before a reload, until Home Assistant's list has its entry. */
+    loading: "Wird geladen …",
+    haStarts: "Home Assistant startet noch. Der Tab öffnet sich, sobald sein Eintrag da ist.",
+    restoredGone:
+      "Ein Tab ist zu, weil sein Eintrag nicht mehr da ist. | {count} Tabs sind zu, weil ihre Einträge nicht mehr da sind.",
+    notRestored: "Deine offenen Tabs konnten nicht wiederhergestellt werden.",
   },
   detail: {
     noFolder: "Ohne Ordner",

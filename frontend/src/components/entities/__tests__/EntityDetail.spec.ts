@@ -66,6 +66,7 @@ function mountDetail(entityId: string) {
 }
 
 beforeEach(() => {
+  localStorage.clear();
   setActivePinia(createPinia());
   vi.mocked(fetchEntityProperties).mockClear();
 });
