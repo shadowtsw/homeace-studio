@@ -11,6 +11,11 @@ may be missing from `data` without being deleted, e.g. an automation from YAML w
 HA does not say. In code: the handler returns a `HaList` (`common/api/ha-list.ts`), the envelope interceptor puts
 the field beside the items; in the frontend `apiFetchList` and `LIST_STATE` (`utils/live/haList.ts`).
 
+**New entity IDs** (0.18): the same two answers carry `renamed: [{ "from": "light.old", "to": "light.new" }]` beside
+`data` when an entity got a new ID since the server started, in HA's own UI or through HomeAce (`RecentRenames` in
+`ha/recent-renames.ts`, at most 200). Only those whose new ID is in HA and whose old one is not, by the same answer
+of HA as `data`; renamed twice, the first ID leads to the last. Left out when there is none.
+
 Errors every route can send: an unexpected one is `500 INTERNAL_ERROR` (logged, no details). When
 Home Assistant gives no answer within 15 s (`HA_REQUEST_TIMEOUT_MS`, WebSocket or REST) the answer
 is `504 HA_TIMEOUT` instead ("Home Assistant antwortet nicht rechtzeitig …", a warning in the log):
@@ -848,8 +853,13 @@ HA's helper `switch_as_x` through HA's own dialog, with the checks of
 ## GET /api/events
 
 Server-sent events (no envelope). After relevant changes in HA, a default message with
-`{ "type": "changed" }` (bursts are combined: one message 500 ms after the last change); every 25 s a
-`ping` event as heartbeat for proxies. The UI reloads its entries on `changed`.
+`{ "type": "changed", "ids": ["automation.x"] }` (bursts are combined: one message 500 ms after the last
+change); every 25 s a `ping` event as heartbeat for proxies. The UI reloads its entries on `changed`.
+
+`ids` (0.18): the entities the burst touched, each once, a renamed one with its old and its new ID. `null` means
+that anything may have changed: more than 50 entities, a category, label or area, the end of HA's start, the
+connection to HA is back, or HomeAce itself changed something (an AI plan). Whoever cannot read `ids` takes it as
+`null`.
 
 `{ "type": "run", "entityId": "automation.x" }` (0.17.0): a run of that automation or script started or
 ended (HA changes only its attributes `current` / `last_triggered`), once 500 ms after the last change per

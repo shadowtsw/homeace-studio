@@ -17,6 +17,7 @@ import { isRecord } from "../common/utils/record";
 import { MESSAGE_ID } from "../messages/message-ids";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
+import { RecentRenames } from "../ha/recent-renames";
 import { RestartProofStates } from "../ha/restart-proof-states";
 import type {
   HaArea,
@@ -54,7 +55,11 @@ const byName = (first: { name: string }, second: { name: string }): number =>
 export class LookupsController {
   private readonly states: RestartProofStates;
 
-  constructor(private readonly ha: HaConnectionService) {
+  /** @param renames - Shared with the list of entries; without it (tests) no rename is known. */
+  constructor(
+    private readonly ha: HaConnectionService,
+    private readonly renames: RecentRenames = new RecentRenames(ha),
+  ) {
     this.states = new RestartProofStates(ha, { withRegistered: true });
   }
 
@@ -100,7 +105,11 @@ export class LookupsController {
       entityCategories,
       withDisabled: withDisabled === "true",
     });
-    return new HaList({ items, isHaStarting });
+    return new HaList({
+      items,
+      isHaStarting,
+      renamed: this.renames.among({ registry, states }),
+    });
   }
 
   /**

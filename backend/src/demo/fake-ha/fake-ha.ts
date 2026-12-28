@@ -23,6 +23,7 @@ import {
 } from "./flows";
 import { deleteConfigEntryPath, isConfigEntryPath, postConfigEntryFlow, seedGroup } from "./groups";
 import { seedTemplate } from "./template-helpers";
+import { DISPLAY_UNITS } from "./display";
 import { helperCommand } from "./helpers";
 import { historyDuringPeriod } from "./history";
 import { validateConfig } from "./loading";
@@ -30,7 +31,6 @@ import { renderDemoTemplate } from "./templates";
 import { createLabel, deleteLabel, updateLabel } from "./labels";
 import {
   addEntity,
-  DISPLAY_UNITS,
   entitiesEvent,
   entriesOf,
   requireEntity,

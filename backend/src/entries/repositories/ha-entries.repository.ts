@@ -12,6 +12,7 @@ import type {
   HaEntityRegistryEntry,
   HaLabel,
 } from "../../ha/ha.types";
+import { RecentRenames } from "../../ha/recent-renames";
 import { RestartProofStates } from "../../ha/restart-proof-states";
 import { mapToEntries } from "../entry.mapper";
 import type { Entry, EntryDetails } from "../entry.model";
@@ -34,7 +35,11 @@ const GROUP_DOMAIN = "group";
 export class HaEntriesRepository implements EntryRepository {
   private readonly states: RestartProofStates;
 
-  constructor(private readonly ha: HaConnectionService) {
+  /** @param renames - Shared with the entity list; without it (tests) no rename is known. */
+  constructor(
+    private readonly ha: HaConnectionService,
+    private readonly renames: RecentRenames = new RecentRenames(ha),
+  ) {
     this.states = new RestartProofStates(ha);
   }
 
@@ -87,7 +92,11 @@ export class HaEntriesRepository implements EntryRepository {
       labels,
       areas,
     });
-    return new HaList({ items, isHaStarting });
+    return new HaList({
+      items,
+      isHaStarting,
+      renamed: this.renames.among({ registry, states }),
+    });
   }
 
   async findOne(entityId: string): Promise<Entry | null> {
