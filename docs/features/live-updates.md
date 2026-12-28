@@ -88,7 +88,9 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 - **A clock never overtakes the list (0.18):** the minute and `useListRetry` ask for the entries only while no request
   for them is on its way (`refreshIfIdle` in `stores/entryList.ts`), and never again for a list over the answer limit.
   A `load` (page start, "Erneut versuchen") that fails is said ("Keine Verbindung") also when a live message overtook
-  it, as long as no answer is shown since. Before, a minute that struck while HA hung took the message away, and the page
+  it, as long as no answer is shown since. The other way round its good answer counts when only the quiet request
+  beside it failed: it waits for the newer one and is shown should that fail; what the failed one was asked for stays
+  owed. Before, a minute that struck while HA hung took the message away, and the page
   stood there as connected with 0 entries.
 - **What HA does not tell comes once a minute (0.18):** a lamp out of reach, an automation whose run failed, a device
   renamed or moved, new members of a group: no relevant change says so. Until 0.17 all of it came along with the next
