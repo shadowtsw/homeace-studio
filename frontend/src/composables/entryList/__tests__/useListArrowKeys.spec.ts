@@ -86,8 +86,8 @@ describe("useListArrowKeys", () => {
       attachTo: document.body,
       global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
     });
-    // CodeMirror comes in a chunk of its own
-    const content = await vi.waitFor(() => editor.get(".cm-content").element);
+    // CodeMirror comes in a chunk of its own: longer than vi.waitFor's 1 s on a busy machine
+    const content = await vi.waitFor(() => editor.get(".cm-content").element, { timeout: 20_000 });
 
     const seen = ["ArrowDown", "ArrowDown", "ArrowUp"].map((key) => {
       content.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
