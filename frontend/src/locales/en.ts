@@ -1485,6 +1485,14 @@ const en: MessageSchema = {
     autoSaved: "Saved automatically · {time}",
     undoAll: "Undo all",
     undoAllTitle: "Back to how the scene was when you opened it, also in Home Assistant",
+    /** An entry opened before stands there as it was then, until HA has answered. */
+    earlier: {
+      checking: "As it was earlier. Checking with Home Assistant …",
+      away: "Home Assistant cannot be reached right now. You see how it was earlier.",
+      blocked: "Still checking with Home Assistant. You can save in a moment.",
+      blockedAway:
+        "Home Assistant cannot be reached right now. You can save as soon as this is checked with it.",
+    },
   },
   required: {
     open: "Still missing: {names}",

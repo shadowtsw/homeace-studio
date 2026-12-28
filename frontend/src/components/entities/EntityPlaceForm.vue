@@ -1,6 +1,6 @@
 <template>
   <!-- The card "Ort" (docs/ui/layout.md → "Edit fields"): folder and area, saved with "Speichern" -->
-  <form class="entity-place" @submit.prevent="form.save()">
+  <form class="entity-place" @submit.prevent="lock.run(form.save)">
     <FormSection :title="t('detail.place')">
       <PlaceFolderField v-model="folder" :all-paths="allPaths" :is-disabled="isLocked" />
 
@@ -34,25 +34,18 @@
           class="text-link entity-place__link"
           type="button"
           :disabled="isBusy"
-          @click="emit('deviceArea')"
+          @click="lock.run(() => emit('deviceArea'))"
         >
           {{ t("entity.changeDeviceArea") }}
         </button>
       </FormField>
 
-      <div class="entity-place__buttons">
-        <button class="btn" type="button" :disabled="isLocked || !isEdited" @click="reset">
-          {{ t("common.reset") }}
-        </button>
-        <button
-          class="btn btn--primary"
-          type="submit"
-          :disabled="isLocked || !isEdited"
-          :aria-busy="isSaving"
-        >
-          {{ t("common.save") }}
-        </button>
-      </div>
+      <EntityFormButtons
+        :is-ready="!isLocked && isEdited"
+        :is-saving="isSaving"
+        :lock="lock"
+        @reset="reset"
+      />
     </FormSection>
   </form>
 </template>
@@ -66,10 +59,13 @@ import FormSection from "@/components/common/FormSection.vue";
 import LockedField from "@/components/common/LockedField.vue";
 import SelectField from "@/components/common/SelectField.vue";
 import PlaceFolderField from "@/components/entries/detail/PlaceFolderField.vue";
+import { useEntitySaveLock } from "@/composables/entities/useEntitySaveLock";
 import { NEW_AREA, usePlaceForm } from "@/composables/usePlaceForm";
 import type { EntityChanges, EntityProperties } from "@/types/entity";
 import type { Area } from "@/types/entry";
 import { canOwnArea } from "@/utils/entities/entityForm";
+
+import EntityFormButtons from "./EntityFormButtons.vue";
 
 /**
  * Folder and area of a plain entity. An entity named like its device has no area of its own in HA
@@ -109,6 +105,8 @@ const form = usePlaceForm({
 });
 const { folder, areaId, isEdited, isSaving, reset } = form;
 const isLocked = computed(() => props.isBusy || isSaving.value);
+/** Until HA has answered about a state from before (docs/features/detail-cache.md). */
+const lock = useEntitySaveLock(() => props.properties.entityId);
 
 /** With the name it has in HA (not one typed under "Identität" and not saved yet). */
 const mayOwnArea = computed(() =>
@@ -146,14 +144,5 @@ const areaOptions = computed(() => [
 .entity-place__link {
   justify-self: start;
   font-size: var(--font-size-12-5);
-}
-
-.entity-place__buttons {
-  display: flex;
-  grid-column: 1 / -1;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
 }
 </style>

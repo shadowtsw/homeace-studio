@@ -2,6 +2,12 @@
   <!-- Settings that apply at once: a row each, text left, control right (SettingsRow, the same
        as an entry's "Sichtbarkeit" and the settings window) -->
   <div class="entity-visibility">
+    <MissingNote
+      class="entity-visibility__blocked"
+      :labels="[]"
+      :reason="lock.shown.value"
+      data-blocked-reason
+    />
     <SettingsRow :title="t('visibility.enabled')" :hint="t('entity.enabledHint')">
       <template #below>
         <small v-if="enableBlock" class="entity-visibility__note entity-visibility__block">
@@ -20,7 +26,8 @@
           :label="t('visibility.enabled')"
           :disabled="isBusy || enableBlock !== null"
           @update:model-value="
-            (on: boolean) => (on ? emit('save', { isDisabled: false }) : emit('askDisable'))
+            (on: boolean) =>
+              lock.run(() => (on ? emit('save', { isDisabled: false }) : emit('askDisable')))
           "
         />
       </label>
@@ -43,7 +50,9 @@
           :model-value="properties.isHidden"
           :label="t('visibility.hidden')"
           :disabled="isBusy || properties.isDisabled"
-          @update:model-value="(hidden: boolean) => emit('save', { isHidden: hidden })"
+          @update:model-value="
+            (hidden: boolean) => lock.run(() => emit('save', { isHidden: hidden }))
+          "
         />
       </label>
     </SettingsRow>
@@ -54,6 +63,7 @@
           :aliases="properties.aliases"
           :is-busy="isBusy"
           :owner-id="properties.entityId"
+          :blocked-by="lock.reason.value"
           @save="(aliases) => emit('save', { aliases })"
         />
       </template>
@@ -65,9 +75,11 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import MissingNote from "@/components/common/MissingNote.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import VisibilityAliases from "@/components/entries/detail/VisibilityAliases.vue";
 import SettingsRow from "@/components/settings/SettingsRow.vue";
+import { useEntitySaveLock } from "@/composables/entities/useEntitySaveLock";
 import type { EntityChanges, EntityProperties } from "@/types/entity";
 
 /** Enabled, hidden and aliases of a plain entity: saved right away, like an entry's. */
@@ -84,6 +96,9 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
+/** Until HA has answered about a state from before (docs/features/detail-cache.md). */
+const lock = useEntitySaveLock(() => props.properties.entityId);
+
 /** Why "Aktiviert" cannot be switched on now (its device or integration is off); null when it can. */
 const enableBlock = computed((): string | null => {
   const { properties } = props;
@@ -97,6 +112,10 @@ const enableBlock = computed((): string | null => {
 <style scoped>
 .entity-visibility {
   display: grid;
+}
+
+.entity-visibility__blocked {
+  margin: 12px 16px 0;
 }
 
 .entity-visibility__note {

@@ -1500,6 +1500,14 @@ const ru: MessageSchema = {
     autoSaved: "Сохранено автоматически · {time}",
     undoAll: "Отменить всё",
     undoAllTitle: "Вернуть сцену к состоянию на момент открытия, также в Home Assistant",
+    /** An entry opened before stands there as it was then, until HA has answered. */
+    earlier: {
+      checking: "Прежнее состояние. Сверяется с Home Assistant …",
+      away: "Home Assistant сейчас недоступен. Показано прежнее состояние.",
+      blocked: "Ещё сверяется с Home Assistant. Сохранить можно будет через мгновение.",
+      blockedAway:
+        "Home Assistant сейчас недоступен. Сохранить можно будет, как только состояние будет сверено.",
+    },
   },
   required: {
     open: "Ещё не заполнено: {names}",

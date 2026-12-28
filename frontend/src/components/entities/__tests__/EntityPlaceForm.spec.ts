@@ -82,7 +82,7 @@ describe("EntityPlaceForm: the card „Ort“ of an entity", () => {
 
   it("saves folder and area only with „Speichern“", async () => {
     const { wrapper, saveChanges } = show(properties({ name: "Rollo", hasOwnName: true }));
-    const save = wrapper.get(".entity-place__buttons .btn--primary");
+    const save = wrapper.get(".entity-form-buttons .btn--primary");
     expect(save.attributes("disabled")).toBeDefined();
 
     await wrapper.get("[data-place-folder] input").setValue("Garten");

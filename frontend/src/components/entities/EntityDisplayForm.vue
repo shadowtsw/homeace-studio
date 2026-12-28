@@ -2,7 +2,7 @@
   <!-- A card under the heading of EntityProperties (it also heads "Als Leuchte … anzeigen …"):
        "Anzeigen als" on a full row, unit and decimal places sharing one (docs/ui/layout.md →
        "Edit fields") -->
-  <form class="entity-display" @submit.prevent="save">
+  <form class="entity-display" @submit.prevent="lock.run(save)">
     <FormSection>
       <FormField
         v-if="display.deviceClassChoices.length > 0"
@@ -61,20 +61,14 @@
         <span>{{ unitWarning }}</span>
       </p>
 
-      <div class="entity-display__buttons">
-        <span class="entity-display__hint">{{ t("entity.display.onlyHa") }}</span>
-        <button class="btn" type="button" :disabled="isLocked || !isEdited" @click="reset">
-          {{ t("common.reset") }}
-        </button>
-        <button
-          class="btn btn--primary"
-          type="submit"
-          :disabled="isLocked || !isEdited"
-          :aria-busy="isSaving"
-        >
-          {{ t("common.save") }}
-        </button>
-      </div>
+      <EntityFormButtons
+        :is-ready="!isLocked && isEdited"
+        :is-saving="isSaving"
+        :lock="lock"
+        @reset="reset"
+      >
+        {{ t("entity.display.onlyHa") }}
+      </EntityFormButtons>
     </FormSection>
   </form>
 </template>
@@ -86,9 +80,12 @@ import { useI18n } from "vue-i18n";
 import FormField from "@/components/common/FormField.vue";
 import FormSection from "@/components/common/FormSection.vue";
 import SelectField from "@/components/common/SelectField.vue";
+import { useEntitySaveLock } from "@/composables/entities/useEntitySaveLock";
 import { DISPLAY_DEFAULT, useEntityDisplayForm } from "@/composables/useEntityDisplayForm";
 import type { EntityChanges, EntityDisplayChanges, EntityProperties } from "@/types/entity";
 import { deviceClassLabel, PRECISION_CHOICES } from "@/utils/entities/entityDisplay";
+
+import EntityFormButtons from "./EntityFormButtons.vue";
 
 /**
  * "Anzeige in Home Assistant": "Anzeigen als", unit and decimal places, only where HA offers them
@@ -115,6 +112,8 @@ const form = useEntityDisplayForm({
 });
 const { deviceClass, unit, precision, isUnitEdited, isEdited, isSaving, reset, save } = form;
 const isLocked = computed(() => props.isBusy || isSaving.value);
+/** Until HA has answered about a state from before (docs/features/detail-cache.md). */
+const lock = useEntitySaveLock(() => props.properties.entityId);
 
 const classOptions = computed(() => {
   const own = display.value.isDeviceClassChanged ? null : display.value.deviceClass;
@@ -181,10 +180,6 @@ const unitWarning = computed(() => {
 
 .entity-display__preview,
 .entity-display__warn,
-.entity-display__buttons {
-  grid-column: 1 / -1;
-}
-
 .entity-display__preview,
 .entity-display__warn {
   display: flex;
@@ -202,19 +197,5 @@ const unitWarning = computed(() => {
   border-radius: var(--radius-md);
   background: var(--warn-soft);
   color: var(--warn);
-}
-
-.entity-display__buttons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.entity-display__hint {
-  flex: 1;
-  color: var(--faint);
-  font-size: var(--font-size-12-5);
 }
 </style>

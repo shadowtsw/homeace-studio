@@ -1,7 +1,7 @@
 <template>
   <!-- Variante A (docs/ui/layout.md → "Edit fields"): name, icon and labels, each on its own row;
        the area is in the card "Ort" below. -->
-  <form class="entity-identity" @submit.prevent="form.save()">
+  <form class="entity-identity" @submit.prevent="lock.run(form.save)">
     <FormSection :title="t('detail.identity')">
       <FormField
         v-slot="{ field }"
@@ -87,20 +87,14 @@
         />
       </FormField>
 
-      <div class="entity-identity__buttons">
-        <span class="entity-identity__hint">{{ t("detail.nameHint") }}</span>
-        <button class="btn" type="button" :disabled="isLocked || !isEdited" @click="reset">
-          {{ t("common.reset") }}
-        </button>
-        <button
-          class="btn btn--primary"
-          type="submit"
-          :disabled="isLocked || !isEdited"
-          :aria-busy="isSaving"
-        >
-          {{ t("common.save") }}
-        </button>
-      </div>
+      <EntityFormButtons
+        :is-ready="!isLocked && isEdited"
+        :is-saving="isSaving"
+        :lock="lock"
+        @reset="reset"
+      >
+        {{ t("detail.nameHint") }}
+      </EntityFormButtons>
     </FormSection>
   </form>
 </template>
@@ -115,10 +109,13 @@ import IconField from "@/components/iconpicker/IconField.vue";
 import LabelChip from "@/components/labels/LabelChip.vue";
 import LabelPicker from "@/components/labels/LabelPicker.vue";
 import { useLabelActions } from "@/composables/actions/useLabelActions";
+import { useEntitySaveLock } from "@/composables/entities/useEntitySaveLock";
 import { useEntityForm } from "@/composables/useEntityForm";
 import type { EntityChanges, EntityProperties } from "@/types/entity";
 import type { Area, Label } from "@/types/entry";
 import { toggleItem } from "@/utils/list";
+
+import EntityFormButtons from "./EntityFormButtons.vue";
 
 /**
  * Name, icon and labels of a plain entity; saved together with "Speichern". The area is in "Ort";
@@ -143,6 +140,8 @@ const form = useEntityForm({
 });
 const { name, icon, labelIds, labelCountInHa, isEdited, isSaving, mayOwnArea, reset } = form;
 const isLocked = computed(() => props.isBusy || isSaving.value);
+/** Until HA has answered about a state from before (docs/features/detail-cache.md). */
+const lock = useEntitySaveLock(() => props.properties.entityId);
 
 const areaName = (id: string | null): string =>
   props.areas.find((area) => area.areaId === id)?.name ?? t("detail.noArea");
@@ -245,20 +244,5 @@ watch(
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-}
-
-.entity-identity__buttons {
-  display: flex;
-  grid-column: 1 / -1;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.entity-identity__hint {
-  flex: 1;
-  color: var(--faint);
-  font-size: var(--font-size-12-5);
 }
 </style>
