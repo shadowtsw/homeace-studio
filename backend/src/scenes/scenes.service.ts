@@ -16,6 +16,7 @@ import { checkedSceneBase, checkedSceneEntities } from "./scene-entities";
 import { SCENE_REPOSITORY } from "./scenes.constants";
 import type { SceneDevice, SceneValue, SceneView } from "./scene.model";
 import type { SceneRepository } from "./repositories/scene.repository";
+import { valueOf } from "./trials/device-records";
 
 const DOMAIN_SEPARATOR = ".";
 /** Shown when HA's temperature unit cannot be read; HA's own default. */
@@ -35,28 +36,14 @@ export type SaveOptions = {
   user?: VersionUser;
 };
 
-export type PreviewOptions = {
-  sceneId: string;
-  entities: Record<string, SceneValue>;
-};
-
-export type RestoreOptions = {
-  sceneId: string;
-  deviceIds?: readonly string[];
-};
-
 /**
  * Scenes edited without switching anything: the values go straight into scenes.yaml through HA's
  * config API (HA's own editor "photographs" the devices instead, so it switches them).
- *
- * Preview and trying one device use `scene.apply`. Before that, the devices' states are kept here,
- * and restore() applies them again, so nothing extra (like a snapshot scene) shows up in HA.
+ * Showing a scene on the devices on purpose: trials/scene-trials.service.ts.
  */
 @Injectable()
 export class ScenesService {
   private readonly logger = new Logger(ScenesService.name);
-  /** Per scene: what its previewed devices did before, to bring it back. */
-  private readonly snapshots = new Map<string, Map<string, SceneValue>>();
 
   constructor(
     @Inject(SCENE_REPOSITORY) private readonly scenes: SceneRepository,
@@ -188,48 +175,6 @@ export class ScenesService {
   }
 
   /**
-   * Shows the given values on the devices now. The first time a device is touched, its state is
-   * kept, so restore() can bring it back; later calls (live edits) only apply.
-   *
-   * @throws BadRequestException `SCENE_TOO_MANY_DEVICES` or `SCENE_VALUES_INVALID`
-   *   (checkedSceneEntities); nothing is switched.
-   */
-  async preview(options: PreviewOptions): Promise<void> {
-    const { sceneId } = options;
-    const entities = checkedSceneEntities(options.entities);
-    const snapshot = this.snapshots.get(sceneId) ?? new Map<string, SceneValue>();
-    const missing = Object.keys(entities).filter((id) => !snapshot.has(id));
-
-    if (missing.length > 0) {
-      const states = await this.scenes.loadStates();
-      for (const state of states) {
-        if (missing.includes(state.entity_id)) snapshot.set(state.entity_id, valueOf(state));
-      }
-    }
-
-    this.snapshots.set(sceneId, snapshot);
-    await this.scenes.apply(entities);
-  }
-
-  /**
-   * Brings devices back to how they were before the preview: the given ones (trying one device),
-   * or all of the scene's.
-   */
-  async restore({ sceneId, deviceIds }: RestoreOptions): Promise<void> {
-    const snapshot = this.snapshots.get(sceneId);
-    if (!snapshot) return;
-
-    const ids = deviceIds?.length
-      ? deviceIds.filter((id) => snapshot.has(id))
-      : [...snapshot.keys()];
-    if (ids.length === 0) return;
-
-    await this.scenes.apply(Object.fromEntries(ids.map((id) => [id, snapshot.get(id) ?? {}])));
-    for (const id of ids) snapshot.delete(id);
-    if (snapshot.size === 0) this.snapshots.delete(sceneId);
-  }
-
-  /**
    * The scene's config from scenes.yaml, e.g. to copy it.
    *
    * @throws BadRequestException `SCENE_NOT_EDITABLE` for scenes outside scenes.yaml.
@@ -260,13 +205,6 @@ function entitiesOf(config: Record<string, unknown>): Record<string, SceneValue>
   return Object.fromEntries(
     Object.entries(raw).map(([id, value]) => [id, isRecord(value) ? value : { state: value }]),
   );
-}
-
-/**
- * A device's state as scene values: the state with all its attributes, as HA would photograph it.
- */
-function valueOf(state: HaState): SceneValue {
-  return { state: state.state, ...(state.attributes as Record<string, unknown>) };
 }
 
 function device({

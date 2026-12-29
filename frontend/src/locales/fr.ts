@@ -68,6 +68,8 @@ const fr: MessageSchema = {
         "Votre connexion a expiré. Cela arrive 7 jours après la connexion ou après un redémarrage de HomeAce. Veuillez vous reconnecter.",
       notKept: "Votre navigateur n'a pas conservé la connexion. Veuillez vous reconnecter.",
       loggedOut: "Vous êtes déconnecté.",
+      loggedOutScene:
+        "Vous êtes déconnecté. L'aperçu d'une scène n'a pas pu être annulé, car Home Assistant n'a pas répondu. Vérifiez les appareils dans Home Assistant.",
     },
     state: {
       loggedOut: "Déconnecté",

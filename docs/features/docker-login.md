@@ -83,12 +83,12 @@ Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the 
      work answers "hasUnsaved" with its user, all get 0.5 s
    → "Ungespeicherte Änderungen" when this tab (useUnsavedWork) or another one has such work;
      confirmed, neither Escape nor a click beside closes it: it would look like a way back
-   → after the confirmation "putBack" to the other tabs: whoever runs a scene trial answers
-     "puttingBack", restores, "putBackDone"; this tab restores its own; 3 s at most in all
-   → POST api/auth/logout → key out of memory and storage, "loggedOut" to the other tabs
-   → every tab: fresh page HOMEACE_URL?login=logged-out
-   The page closes in between (services/logoutOnLeave.ts, "pagehide"): the scene's restore, then
-     POST api/auth/logout, both `keepalive`, key gone, "loggedOut"; the page is hidden
+   → POST api/auth/logout: the backend first puts back the scene trials of this login, whichever tab
+     they run in, 3 s at most (backend/src/scenes/trials/), then ends the login → { areScenesBack }
+   → key out of memory and storage, "loggedOut" with areScenesBack to the other tabs
+   → every tab: fresh page HOMEACE_URL?login=logged-out, or logged-out-scene when a trial did not go back
+   The page closes in between (services/logoutOnLeave.ts, "pagehide"): POST api/auth/logout with
+     `keepalive`, key gone, "loggedOut"; the page is hidden
 ```
 
 - **The key lands in the browser's storage** (`homeace.sessionKey`, `services/sessionKey.ts`; owner
@@ -122,18 +122,29 @@ Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the 
   not count (`sentKey` in `authWatch.ts`), else a late 401 would log the fresh login out.
 - **A scene trial goes back before the login ends** (owner 27.12.2026; Session 269 F1). "Vorschau" and
   "Ausprobieren" switch real devices, and the page that switched them can no longer put them back once
-  its login is gone: the lamp stayed on. So a logout puts them back in every tab, after the
-  confirmation ("Abbrechen" leaves trials running) and without a question of its own, and only then
-  ends the login. When another user logged in, the old login is gone already; the tab then sends
-  one kind of request with the new key and no other: `restore` of the scene on trial, and of one just left
-  that is still on its way back. When it does not work, the tab keeps the trial and sends the same again
-  before the next logout. That is safe to do in Anna's name:
-  it carries no values, the backend only brings back what it kept itself, and it calls HA with
-  `HA_TOKEN` for everybody, so nothing in HA is noted under her name. **Never send anything else that
-  way.** Nobody waits longer than 3 s (`PUT_BACK_MS`): when HA or a tab does not answer, the login
-  ends all the same and the devices stay as tried. The same when HomeAce restarted since, because the
-  kept states were only in its memory. A logout takes about half a second longer by this (the other
-  tabs get that long to speak up).
+  its login is gone: the lamp stayed on. So **the backend does it itself** on a logout
+  (`SceneTrialsService.endLogin`): the session guard notes on each request whose login it came with
+  (`auth/request-login.ts`), a trial remembers it, and the logout ends all trials of that login. No tab
+  has to be open or awake for that. "Abbrechen" in the question before leaves trials running.
+  - Only this login's trials, plus those of an earlier login of the same user that is over by now ("Neu
+    anmelden" while a scene was shown). Another person in another browser keeps theirs, also under the
+    same HA user while that login lives.
+  - Nobody waits longer than 3 s (`END_LOGIN_MS`): when HA does not answer, the login ends all the same
+    and the devices stay as tried. Nothing is sent after that, also when HA is back: nobody would expect
+    the lamp to change some time later. Every tab then says so instead of "Du bist abgemeldet.", as a
+    warning and without the name of the scene (reason `loggedOutScene`, owner 27.12.2026), whichever tab
+    the trial ran in. Only a page that closed while logging out cannot know it; the other tabs then say
+    just "Du bist abgemeldet.", and the log has a line.
+  - A phone closes a tab without a word, so a trial may be long over. A device it sent to more than 10
+    minutes ago (`RECENT_MS`) that was changed since stays as it is.
+  - After a restart of HomeAce there is nothing to put back: the kept states and the logins were only in
+    its memory.
+- **Another user's login takes over a tab with a trial:** the old login may be gone already, so the tab
+  itself sends one kind of request with the new key and no other: `restore` of the scene on trial
+  (`services/sceneTrial.ts`, 3 s at most, `PUT_BACK_MS`). That is safe to do in Anna's name: it carries
+  no values, the backend only brings back what it kept itself, and it calls HA with `HA_TOKEN` for
+  everybody, so nothing in HA is noted under her name. **Never send anything else that way.** When it does
+  not work, the tab keeps the trial.
 - **Logging out loads a fresh page, in every tab** (owner 27.12.2026), so nothing of the user stays in
   memory (a shared computer). Unsaved work in any tab is asked about before, once, in the tab where
   "Abmelden" was clicked; "Abbrechen" keeps every tab logged in. When the work in another tab is another
@@ -142,16 +153,14 @@ Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the 
   logged out; any other failure keeps the pages and says so.
 - **Closing the tab right after "Abmelden" logs out too** (Session 271 G1). Logging out takes at least a
   second (the other tabs are asked, a scene trial goes back); a page closed in that time sent nothing and
-  the browser stayed logged in. Now it says so with one last `keepalive` request, after the scene's own.
+  the browser stayed logged in. Now it says so with one last `keepalive` request.
   It counts from the click on, but never against unsaved work: while the question stands open, or once this
   or another tab has named such work, closing the tab changes nothing and the login lives. Nobody hears
   whether the last request worked; the key is gone from this browser all the same. If the browser brings the
-  page back from its memory ("Zurück"), it is blank and loads the login page. A trial in **another** tab
-  does not go back when the tab closes within the first moments: that tab was not asked yet and has no
-  login any more.
+  page back from its memory ("Zurück"), it is blank and loads the login page.
 - **What counts as unsaved work** (`useUnsavedWork`): entries with the yellow dot, blueprint work, a
   changed theme draft, and an edited card under "Eigenschaften". Not a dialog with something typed in
-  it ("Neue Automation", an import), nor a scene trial.
+  it ("Neue Automation", an import), nor a scene trial. "In HA bearbeiten" in HA's app asks about the same.
 - **The question counts for the moment of the click** (known, Session 269 F4): work somebody begins in
   another tab while the dialog stands open is not asked about again and is lost with "Trotzdem
   abmelden".
@@ -298,7 +307,8 @@ towards HA (outside HA only)
 | Page: key half in memory and storage, header | `services/sessionKey.ts`, sent by `services/api.ts` |
 | Page: one-time code off the address | `utils/auth/loginCode.ts`, called by `router/index.ts` |
 | Page: what the tabs tell each other | `services/authTabs.ts`, the messages and how they are read `services/tabMessages.ts` |
-| Page: a scene trial goes back before the login ends | `services/sceneTrial.ts`, told how by `composables/scenes/useScenePreview.ts` (`putBack`) |
+| A logout puts scene trials back | `backend/src/scenes/trials/scene-trials.service.ts` (`endLogin`), called by `auth.controller.ts`; whose login a request came with: `backend/src/auth/request-login.ts` |
+| Page: a scene trial goes back when another user logs in | `services/sceneTrial.ts`, told how by `composables/scenes/useScenePreview.ts` (`putBack`) |
 | Page: what the guard said → top bar | `frontend/src/services/authWatch.ts`, `stores/authStore.ts`, `components/layout/AppTopBar.vue` |
 | Page: login page, reasons, address | `components/layout/LoginPage.vue`, `utils/auth/loginReason.ts`, `services/startReason.ts`, `utils/auth/pageAddress.ts` |
 | Page: window "Neu anmelden" | `services/relogin.ts`, `utils/auth/loginWindow.ts`, the button's action `composables/useRelogin.ts` |

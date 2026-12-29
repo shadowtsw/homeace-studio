@@ -80,7 +80,7 @@ import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { isPlainName } from "@/core/entries/plainName";
 import type { Area } from "@/types/entry";
 import { AREA_ICONS, DEFAULT_AREA_ICON, guessAreaIcon } from "@/utils/areas/areaIcons";
-import { mdiIconClass } from "@/utils/text";
+import { isSameTrimmed, mdiIconClass } from "@/utils/text";
 
 /** Name and icon of a new or existing area. */
 const props = defineProps<{
@@ -127,7 +127,7 @@ const isTaken = computed(() => {
 });
 /** A typed name HA would get with a control character; the old one stays as it is (not sent). */
 const hasOddCharacters = computed(
-  () => name.value.trim() !== props.area?.name && !isPlainName(name.value.trim()),
+  () => !isSameTrimmed(name.value, props.area?.name ?? "") && !isPlainName(name.value.trim()),
 );
 const problem = computed(() => {
   if (hasOddCharacters.value) return t("common.nameCharacters");

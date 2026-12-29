@@ -2,16 +2,24 @@
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { effectScope, ref } from "vue";
 import { createI18n } from "vue-i18n";
 
+import { useUnsavedForm } from "@/composables/forms/useUnsavedForm";
 import de from "@/locales/de";
 import { haWindow } from "@/services/iconPacksService";
+import { useBlueprintFillStore, type BlueprintFill } from "@/stores/blueprintFillStore";
 import { useDraftsStore } from "@/stores/draftsStore";
+import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { usePreferencesStore } from "@/stores/preferencesStore";
+import { useThemeEditorStore } from "@/stores/themeEditorStore";
+import type { EditorDraft } from "@/utils/themes/themeDraft";
 
 import EntryHaLink from "../EntryHaLink.vue";
 
 vi.mock("@/services/iconPacksService", () => ({ haWindow: vi.fn<() => Window | null>() }));
+// The theme editor sits in that window; opening it needs the app's router
+vi.mock("@/stores/settingsWindowStore", () => ({ useSettingsWindowStore: () => ({}) }));
 
 const EDIT_PAGE = "/config/automation/edit/17";
 const visited: string[] = [];
@@ -20,6 +28,8 @@ const visited: string[] = [];
 function inHa(app: Record<string, unknown> = {}) {
   const page = {
     CustomEvent,
+    document,
+    getComputedStyle: () => ({ getPropertyValue: () => "" }),
     navigator: {},
     matchMedia: () => ({ matches: false }),
     history: { pushState: (_: unknown, __: string, path: string) => visited.push(path) },
@@ -120,6 +130,47 @@ describe("EntryHaLink", () => {
     await wrapper.get("[role=dialog]").trigger("submit");
     expect(visited).toEqual([EDIT_PAGE]);
     expect(wrapper.find("[role=dialog]").exists()).toBe(false);
+  });
+
+  it.each<{ work: string; keep: () => void }>([
+    {
+      work: "a changed theme",
+      keep: () => {
+        useThemeEditorStore().draft = { name: "Mein Theme" } as EditorDraft;
+      },
+    },
+    { work: 'a card under "Eigenschaften"', keep: () => useUnsavedForm(ref(true)) },
+    {
+      work: "a group",
+      keep: () =>
+        useGroupDraftsStore().keepEdit({
+          entityId: "light.ground",
+          saved: { members: ["light.a", "light.b"], hideMembers: true },
+          value: { members: ["light.a"], hideMembers: true },
+          showAgain: [],
+        }),
+    },
+    {
+      work: "a blueprint being filled in",
+      keep: () => {
+        useBlueprintFillStore().fill = {
+          name: "Flur",
+          values: {},
+          recipe: { ingredients: [] },
+        } as unknown as BlueprintFill;
+      },
+    },
+  ])("asks in HA's app about $work too, as closing the page does", async ({ keep }) => {
+    inHa({ externalApp: {} });
+    const { wrapper, click } = setup({ path: EDIT_PAGE });
+    const page = effectScope();
+    page.run(keep);
+
+    await click();
+    page.stop();
+
+    expect(wrapper.find("[role=dialog]").text()).toContain(de.detail.ha.leaveText);
+    expect(visited).toEqual([]);
   });
 
   it("does not promise editing where HA can only show it", () => {

@@ -78,8 +78,8 @@ function sayFromOtherTab(message: unknown): void {
 function haveSceneTrial(): () => void {
   return provideSceneTrial({
     isRunning: () => true,
-    sceneId: () => "scene.abend",
-    putBack: (key) => restoreScene({ entityId: "scene.abend", key }),
+    putBack: (key) => restoreScene({ entityId: "scene.abend", trialId: "trial-abend", key }),
+    leavePage: () => undefined,
   });
 }
 
@@ -651,34 +651,44 @@ describe("authStore.logout", () => {
     stubFetch(answer(200, "OK"));
 
     expect(await heardByOtherTabs(() => auth.logout())).toEqual([
-      { type: "putBack", id: expect.any(String) },
-      { type: "loggedOut" },
+      { type: "loggedOut", areScenesBack: true },
     ]);
   });
 
-  it("puts a scene trial back while the login still counts, then ends it", async () => {
+  it("says in every tab when HA did not put the devices of a scene trial back", async () => {
     const auth = await working();
-    const takeBack = haveSceneTrial();
-    const fetch = stubFetch(answer(200, "OK"), answer(200, "OK"));
+    stubFetch(answer(200, "OK", { areScenesBack: false }));
 
-    await auth.logout();
-    takeBack();
-
-    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
-      "api/scenes/scene.abend/restore",
-      "api/auth/logout",
+    expect(await heardByOtherTabs(() => auth.logout())).toEqual([
+      { type: "loggedOut", areScenesBack: false },
     ]);
+
+    expect(pageAddress.replacePage).toHaveBeenCalledExactlyOnceWith(
+      "http://localhost:3000/?login=logged-out-scene",
+    );
   });
 
-  it("logs out all the same when the devices could not be put back", async () => {
+  it("says the same when the logout was clicked in another tab", async () => {
+    await working();
+
+    sayFromOtherTab({ type: "loggedOut", areScenesBack: false });
+
+    await vi.waitFor(() =>
+      expect(pageAddress.replacePage).toHaveBeenCalledExactlyOnceWith(
+        "http://localhost:3000/?login=logged-out-scene",
+      ),
+    );
+  });
+
+  it("sends nothing but the logout: the backend puts a scene trial back itself", async () => {
     const auth = await working();
-    const takeBack = haveSceneTrial();
-    stubFetch(answer(502, "HA_UNREACHABLE"), answer(200, "OK"));
+    const endTrial = haveSceneTrial();
+    const fetch = stubFetch(answer(200, "OK"));
 
     await auth.logout();
-    takeBack();
+    endTrial();
 
-    expect(pageAddress.replacePage).toHaveBeenCalledWith("http://localhost:3000/?login=logged-out");
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(["api/auth/logout"]);
   });
 
   it("another tab logged out: this one forgets the key and shows a fresh login page too", async () => {
@@ -740,14 +750,14 @@ describe("authStore.logout when the page closes before it is through (Session 27
       return Promise.resolve(closePage());
     });
 
-    expect(fetch).toHaveBeenCalledExactlyOnceWith("api/auth/logout", {
+    expect(fetch).toHaveBeenLastCalledWith("api/auth/logout", {
       method: "POST",
       keepalive: true,
       headers: { "x-homeace-session": KEY },
     });
     expect([currentSessionKey(), readStoredKey()]).toEqual([null, null]);
     expect(localStorage.getItem(WAS_LOGGED_IN)).toBeNull();
-    expect(heard).toContainEqual({ type: "loggedOut" });
+    expect(heard).toContainEqual({ type: "loggedOut", areScenesBack: true });
     // Closing asks nothing about unsaved work any more
     expect(auth.isLeaving).toBe(true);
   });
@@ -767,28 +777,10 @@ describe("authStore.logout when the page closes before it is through (Session 27
     );
   });
 
-  it("puts a scene trial back before that, while the login still counts", async () => {
-    const auth = await working();
-    const endTrial = haveSceneTrial();
-    const fetch = neverAnswers();
-    void auth.logout();
-
-    closePage();
-    endTrial();
-
-    const last = fetch.mock.calls.filter(([, init]) => init?.keepalive);
-    expect(last.map(([url]) => url)).toEqual(["api/scenes/scene.abend/restore", "api/auth/logout"]);
-    for (const [, init] of last) expect(init?.headers).toMatchObject({ "x-homeace-session": KEY });
-  });
-
   it("a logout that did not work leaves the page as it is, closing it later too", async () => {
     const auth = await working();
     const fetch = stubFetch(answer(503, "HA_UNREACHABLE"));
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const failed = auth.logout().catch((error: Error) => error.message);
-    await vi.advanceTimersByTimeAsync(5_000);
-    expect(await failed).toContain("HA_UNREACHABLE");
-    vi.useRealTimers();
+    await expect(auth.logout()).rejects.toThrow("HA_UNREACHABLE");
 
     closePage();
 
@@ -804,7 +796,7 @@ describe("authStore.logout when the page closes before it is through (Session 27
     let refuse!: (reason: Error) => void;
     fetch.mockReturnValue(new Promise((_, reject) => (refuse = reject)));
     const done = auth.logout();
-    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(fetch).toHaveBeenCalledTimes(1);
 
     closePage();
     storeKey(NEW_KEY);

@@ -8,6 +8,8 @@ import { LOGIN_PROBLEM } from "./auth.constants";
 import type { AuthService } from "./auth.service";
 import { OWN_ADDRESS_REFUSAL } from "./own-address-guard";
 import type { AuthSession } from "./session-store";
+import type { SceneTrialsService } from "../scenes/trials/scene-trials.service";
+import type { EndLoginOptions } from "../scenes/trials/trial-list";
 
 const CONFIG: AuthConfig = {
   clientId: "https://home.example.org/homeace/",
@@ -48,8 +50,10 @@ const OWN_PAGE = { origin: "https://home.example.org" };
 const LOGIN_COOKIE = loginCookieName("s");
 
 function setUp(auth: Partial<AuthService> = {}, config: AuthConfig | null = CONFIG) {
-  const controller = new AuthController(auth as AuthService, config);
-  return { controller, response: fakeResponse() };
+  const endLogin = jest.fn<Promise<boolean>, [EndLoginOptions]>().mockResolvedValue(true);
+  const trials = { endLogin } as unknown as SceneTrialsService;
+  const controller = new AuthController(auth as AuthService, config, trials);
+  return { controller, response: fakeResponse(), endLogin };
 }
 
 describe("AuthController", () => {
@@ -342,24 +346,37 @@ describe("AuthController", () => {
     expect(JSON.stringify(body)).not.toContain(SESSION.key);
   });
 
-  it("logs out with both halves and clears the cookie", async () => {
-    const logout = jest.fn().mockResolvedValue(true);
-    const { controller, response } = setUp({ logout });
+  it.each([true, false])(
+    "logs out with both halves, clears the cookie and says whether scenes went back: %s",
+    async (areScenesBack) => {
+      const logout = jest.fn().mockResolvedValue(true);
+      const { controller, response, endLogin } = setUp({
+        logout,
+        sessionByHalves: () => SESSION,
+        sessionByCookie: (id) => (id === "other" ? SESSION : null),
+      });
+      endLogin.mockResolvedValue(areScenesBack);
 
-    await controller.logout(
-      fakeRequest("homeace_session=sid", { "x-homeace-session": "skey" }),
-      response as unknown as Response,
-    );
+      const answer = await controller.logout(
+        fakeRequest("homeace_session=sid", { "x-homeace-session": "skey" }),
+        response as unknown as Response,
+      );
 
-    expect(logout).toHaveBeenCalledWith({ id: "sid", key: "skey" });
-    expect(response.clearCookie).toHaveBeenCalledWith("homeace_session", expect.anything());
-  });
+      expect(answer).toEqual({ areScenesBack });
+      expect(logout).toHaveBeenCalledWith({ id: "sid", key: "skey" });
+      expect(response.clearCookie).toHaveBeenCalledWith("homeace_session", expect.anything());
+      const { login, isAlive } = endLogin.mock.calls[0][0];
+      expect(login).toEqual({ sessionId: "sid", userId: "u1" });
+      expect([isAlive("other"), isAlive("sid")]).toEqual([true, false]);
+    },
+  );
 
   it("refuses a logout the service does not accept", async () => {
-    const { controller, response } = setUp({ logout: jest.fn().mockResolvedValue(false) });
+    const { controller, response, endLogin } = setUp({ sessionByHalves: () => null });
 
     await expect(controller.logout(fakeRequest(), response as unknown as Response)).rejects.toThrow(
       UnauthorizedException,
     );
+    expect(endLogin).not.toHaveBeenCalled();
   });
 });

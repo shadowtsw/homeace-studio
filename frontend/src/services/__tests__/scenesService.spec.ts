@@ -4,6 +4,8 @@ import { restoreScene, restoreSceneOnLeave } from "@/services/scenesService";
 import { forgetSessionKey, setSessionKey } from "@/services/sessionKey";
 
 const KEY = "k".repeat(43);
+const TRIAL = { entityId: "scene.evening", trialId: "k3x9-0a7bq2" };
+const BODY = JSON.stringify({ trialId: TRIAL.trialId });
 
 afterEach(() => {
   forgetSessionKey();
@@ -21,15 +23,16 @@ describe("restoreScene", () => {
       );
     vi.stubGlobal("fetch", fetch);
 
-    await restoreScene({ entityId: "scene.evening", key: otherKey });
-    await restoreScene({ entityId: "scene.evening" });
+    await restoreScene({ ...TRIAL, key: otherKey });
+    await restoreScene(TRIAL);
 
     const sentKeys = fetch.mock.calls.map(([, init]) =>
       new Headers(init?.headers).get("x-homeace-session"),
     );
     expect(sentKeys).toEqual([otherKey, KEY]);
     // No values go along: the backend only brings back what it kept itself
-    expect(fetch.mock.calls[0]?.[1]?.body).toBe("{}");
+    // It outlives the page: closed right after leaving the scene, the devices still go back
+    expect(fetch.mock.calls[0]?.[1]).toMatchObject({ body: BODY, keepalive: true });
   });
 });
 
@@ -40,7 +43,7 @@ describe("restoreSceneOnLeave", () => {
     vi.stubGlobal("navigator", { sendBeacon });
     vi.stubGlobal("fetch", fetch);
 
-    restoreSceneOnLeave("scene.evening");
+    restoreSceneOnLeave(TRIAL);
 
     expect(sendBeacon).toHaveBeenCalledWith("api/scenes/scene.evening/restore", expect.any(Blob));
     expect(fetch).not.toHaveBeenCalled();
@@ -53,12 +56,12 @@ describe("restoreSceneOnLeave", () => {
     vi.stubGlobal("navigator", { sendBeacon });
     vi.stubGlobal("fetch", fetch);
 
-    restoreSceneOnLeave("scene.evening");
+    restoreSceneOnLeave(TRIAL);
 
     expect(sendBeacon).not.toHaveBeenCalled();
     const [url, init] = fetch.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("api/scenes/scene.evening/restore");
-    expect(init).toMatchObject({ method: "POST", keepalive: true, body: "{}" });
+    expect(init).toMatchObject({ method: "POST", keepalive: true, body: BODY });
     expect((init.headers as Record<string, string>)["x-homeace-session"]).toBe(KEY);
   });
 });

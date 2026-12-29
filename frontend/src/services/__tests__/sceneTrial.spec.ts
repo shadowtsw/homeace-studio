@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  isSceneTrialRunning,
   provideSceneTrial,
   PUT_BACK_MS,
   putSceneTrialBack,
@@ -23,8 +22,8 @@ function openEditor({
   const spy = vi.fn<SceneTrial["putBack"]>(putBack);
   takeBack = provideSceneTrial({
     isRunning: () => isRunning,
-    sceneId: () => "scene.abend",
     putBack: spy,
+    leavePage: () => undefined,
   });
   return spy;
 }
@@ -65,15 +64,17 @@ describe("putSceneTrialBack", () => {
     await expect(putSceneTrialBack(KEY)).resolves.toBeUndefined();
   });
 
-  it("forgets the editor that closed, not one opened since", () => {
+  it("forgets the editor that closed, not one opened since", async () => {
     openEditor({ isRunning: true, putBack: () => Promise.resolve() });
     const closeFirst = takeBack;
-    openEditor({ isRunning: true, putBack: () => Promise.resolve() });
+    const second = openEditor({ isRunning: true, putBack: () => Promise.resolve() });
 
     closeFirst?.();
-    expect(isSceneTrialRunning()).toBe(true);
+    await putSceneTrialBack(KEY);
+    expect(second).toHaveBeenCalledTimes(1);
 
     takeBack?.();
-    expect(isSceneTrialRunning()).toBe(false);
+    await putSceneTrialBack(KEY);
+    expect(second).toHaveBeenCalledTimes(1);
   });
 });

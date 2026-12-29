@@ -124,6 +124,25 @@ describe("usePlaceForm", () => {
     expect(onSave).toHaveBeenCalledWith({ areaId: "hall" });
   });
 
+  it("moves an entry from „Haus / Terrasse“ to „Haus/Terrasse“, two folders of HA (Session 273 S2)", async () => {
+    const { form, values, onSave } = setup({ folder: "Haus / Terrasse", areaId: "kitchen" });
+
+    // Only a blank typed behind it is no other folder
+    form.folder.value = "Haus / Terrasse ";
+    expect(form.isEdited.value).toBe(false);
+    form.folder.value = "Haus/Terrasse";
+    // What HA changes elsewhere meanwhile does not take the pick away
+    values.value = { folder: "Haus / Terrasse", areaId: "hall" };
+    await nextTick();
+    expect(form.isEdited.value).toBe(true);
+    await form.save();
+    expect(onSave).toHaveBeenCalledExactlyOnceWith({ categoryPath: "Haus/Terrasse" });
+
+    values.value = { folder: "Haus/Terrasse", areaId: "hall" };
+    await nextTick();
+    expect(form.isEdited.value).toBe(false);
+  });
+
   it("an untouched „Haus / Terrasse“ follows HA to another folder", async () => {
     const { form, values } = setup({ folder: "Haus / Terrasse", areaId: "kitchen" });
 

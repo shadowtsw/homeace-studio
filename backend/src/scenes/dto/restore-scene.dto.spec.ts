@@ -21,6 +21,13 @@ describe("RestoreSceneDto", () => {
     expect(await refused({ entityIds: [`light.${"a".repeat(250)}`] })).toEqual(["entityIds"]);
   });
 
+  it("takes a page's name for the trial, nothing else", async () => {
+    expect(await refused({ trialId: "k3x9-0a7bq2" })).toEqual([]);
+    for (const trialId of ["short", "a".repeat(65), "scene:scene.evening", 12345678]) {
+      expect(await refused({ trialId })).toEqual(["trialId"]);
+    }
+  });
+
   it("refuses more devices than a scene may have", async () => {
     const ids = Array.from({ length: 201 }, (_, index) => `light.l${index}`);
     expect(await refused({ entityIds: ids })).toEqual(["entityIds"]);

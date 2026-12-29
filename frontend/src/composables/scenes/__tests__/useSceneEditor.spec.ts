@@ -130,6 +130,53 @@ describe("useSceneEditor: changed in HA meanwhile (0.17.0, Session 27)", () => {
     expect(useToastStore().toasts).toEqual([]);
   });
 
+  it("automatic saving: back at the scene later, it waits for a click like when one stays (Fund 128)", async () => {
+    vi.useFakeTimers();
+    useSettingsStore().isSceneAutoSave = true;
+    // The edit HomeAce did not save before, as the drafts keep it
+    useDraftsStore().keepScene({
+      entityId: ID,
+      saved: valuesWith("on"),
+      value: valuesWith("off"),
+      added: [],
+    });
+
+    // Somebody set another value in HA since the edit began
+    const editor = await openScene({ view: sceneWith("dim") });
+    expect([editor.hasRemoteChange.value, editor.autoSave.isAutoSave]).toEqual([true, false]);
+    expect(editor.isFooterShown.value).toBe(true);
+    // Neither the time nor another edit saves over it, and leaving does not either
+    await vi.advanceTimersByTimeAsync(5000);
+    editor.change({ id: "light.flur", value: { state: "off", brightness: 40 } });
+    await vi.advanceTimersByTimeAsync(5000);
+    editor.autoSave.flush();
+    await flushPromises();
+    expect(vi.mocked(saveScene)).not.toHaveBeenCalled();
+
+    // The click does, and from then on it saves by itself again
+    vi.mocked(saveScene).mockResolvedValueOnce(sceneWith("off"));
+    await editor.save();
+    expect(vi.mocked(saveScene)).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ base: valuesWith("dim") }),
+    );
+    expect(editor.autoSave.isAutoSave).toBe(true);
+  });
+
+  it("automatic saving: HA's change shows up while an edit waits for its second, nothing is sent", async () => {
+    vi.useFakeTimers();
+    useSettingsStore().isSceneAutoSave = true;
+    const editor = await openScene();
+    editor.change({ id: "light.flur", value: { state: "off" } });
+    await vi.advanceTimersByTimeAsync(500);
+
+    editor.show(sceneWith("dim"));
+    editor.autoSave.flush();
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(vi.mocked(saveScene)).not.toHaveBeenCalled();
+    expect(editor.entities()).toEqual(valuesWith("off"));
+  });
+
   it('"Alles rückgängig" with nothing left to note in the footer: the refusal\'s text says it', async () => {
     const editor = await openScene();
     useDraftsStore().noteAutoSave({ entityId: ID, before: valuesWith("off"), savedAt: "20:00" });

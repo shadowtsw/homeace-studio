@@ -63,6 +63,8 @@ const en: MessageSchema = {
         "Your login has expired. This happens 7 days after logging in or after HomeAce restarts. Please log in again.",
       notKept: "Your browser did not keep the login. Please log in again.",
       loggedOut: "You are logged out.",
+      loggedOutScene:
+        "You are logged out. The preview of a scene could not be put back because Home Assistant did not answer. Check the devices in Home Assistant.",
     },
     state: {
       loggedOut: "Logged out",

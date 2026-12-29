@@ -5,6 +5,7 @@ import { SORTING_STEP, useEntitySortingStore } from "@/stores/entitySortingStore
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityMoveResult, SortingContext } from "@/types/entitySorting";
 import { existingFolders } from "@/utils/entitySorting/home";
+import { randomId } from "@/utils/randomId";
 
 /** The browser sends this many moves per request, so the bar can show progress. */
 const BATCH_SIZE = 50;
@@ -29,11 +30,6 @@ type SortingRun = {
   apply: () => Promise<void>;
   undo: () => Promise<number>;
 };
-
-/** Not crypto.randomUUID: behind plain-http ingress it does not exist. */
-function newRunId(): string {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
 
 function batches<T>(items: T[]): T[][] {
   const result: T[][] = [];
@@ -77,7 +73,7 @@ export function useSortingRun(): SortingRun {
     const moves = sorting.moves;
     if (!moves.length) return;
 
-    const runId = newRunId();
+    const runId = randomId();
     const before = existingFolders(sorting.home?.context.folders ?? []);
     const results: EntityMoveResult[] = [];
     progress.value = { done: 0, total: moves.length };

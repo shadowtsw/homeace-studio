@@ -21,6 +21,8 @@ type SceneAutoSaveOptions = {
   /** What HA has saved, and whether the editor differs from it. */
   saved: Ref<SceneEntities>;
   isDirty: Readonly<Ref<boolean>>;
+  /** HA has other values than when the edits began: only a click may save over them (Fund 128). */
+  hasRemoteChange: Readonly<Ref<boolean>>;
   /** Shared with saving by hand, so two saves of a scene never run at once. */
   saving: SavingIds;
   isEditable: () => boolean;
@@ -45,7 +47,8 @@ type SceneAutoSaveOptions = {
  * before its first automatic save, also in HA.
  */
 export function useSceneAutoSave(options: SceneAutoSaveOptions) {
-  const { loadedId, saved, isDirty, saving, isEditable, isTooBig, entities } = options;
+  const { loadedId, saved, isDirty, hasRemoteChange, saving, isEditable, isTooBig, entities } =
+    options;
   const { send, showAnswer, nameOfScene, onUndone, refused } = options;
   const { locale } = useI18n();
   const drafts = useDraftsStore();
@@ -55,7 +58,9 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
 
   /** A failed automatic save falls back to the normal footer, so the edits are not left hanging. */
   const hasFailed = ref(false);
-  const isAutoSave = computed(() => settings.isSceneAutoSave && !hasFailed.value && !isTooBig());
+  const isAutoSave = computed(
+    () => settings.isSceneAutoSave && !hasFailed.value && !hasRemoteChange.value && !isTooBig(),
+  );
   /** "Alles rückgängig" of this scene: how it was before its first automatic save. */
   const undo = computed(() =>
     drafts.sceneUndo && drafts.sceneUndo.entityId === loadedId.value ? drafts.sceneUndo : null,
@@ -78,7 +83,8 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
     // Nothing to save, or a save still running: try again later
     cancel();
     const entityId = loadedId.value;
-    if (!entityId || !isDirty.value) return;
+    // Asked again: HA's change may have come since the edit
+    if (!entityId || !isDirty.value || !isAutoSave.value) return;
     if (saving.isSaving.value) {
       schedule();
       return;
@@ -114,7 +120,8 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
     const hasNewerEdits = isAutoSave.value && isDirty.value && loadedId.value === now;
     if (hasNewerEdits && isLeaving) void autoSave();
     else if (hasNewerEdits) schedule();
-    else if (isAutoSave.value && now && loadedId.value !== now) void saveKept(now);
+    // `isAutoSave` is about the scene shown now, not about the one left
+    else if (settings.isSceneAutoSave && now && loadedId.value !== now) void saveKept(now);
   }
 
   /**

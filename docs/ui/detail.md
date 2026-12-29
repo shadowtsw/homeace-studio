@@ -53,7 +53,8 @@ ansehen".
 - **Browser:** a new tab, so unsaved edits stay. **HA's app, or HA installed like an app** (`isHaApp`): a
   new tab would open outside, in a browser that is not logged in. There HA's page takes the place of
   HomeAce (`goToHaPage`: `history.pushState` and `location-changed` in HA's window, as HA's own links
-  do); with unsaved edits a dialog asks first. HA takes the frame away without `beforeunload`, so the
+  do); with any unsaved work (`useUnsavedWork`, also a theme, a group, a blueprint, a card under
+  "Eigenschaften") a dialog asks first. HA takes the frame away without `beforeunload`, so the
   browser's own question would not come.
 - **Room:** the words shrink before the tabs do, below 640 px only the icon is left (container query).
 - The dialog sits at the body: the tab bar is a container, and a fixed element inside would be held in it.
@@ -82,7 +83,7 @@ scene's states, which stay at 980 px (`entry-detail__body--work`):
    from every scope and the tree, "Aus dem Ordner nehmen" empties it) and area (with "+ Neuer Bereich …"),
    "Zurücksetzen"/"Speichern" like "Identität" (`composables/usePlaceForm.ts`: only what the user changed;
    an untouched field follows HA, e.g. a drag in the list; folder paths are compared cleaned on both sides, so a
-   category HA keeps as "Haus / Terrasse" is no change; "+ Neuer Bereich …" for both cards). Saving moves the entry (`move`, the same action
+   category HA keeps as "Haus / Terrasse" is no change, but picking "Haus/Terrasse" beside it is; "+ Neuer Bereich …" for both cards). Saving moves the entry (`move`, the same action
    as a drag) and sends the area (`PATCH /api/entries/:id`); dragging in the list and "Verschieben" from the
    context menu still move at once.
 4. `EntryVisibilityForm`: enabled, hidden, aliases. Saved right away. Disabling asks first
