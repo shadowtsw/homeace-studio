@@ -2,6 +2,7 @@ import { computed, ref, watch, type Ref } from "vue";
 
 import { useKeptScroll } from "@/composables/detailTabs/useKeptScroll";
 import { DETAIL_TAB, type DetailTab } from "@/constants/entries";
+import { valueHelperKindOf } from "@/core/helpers/helperValue";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
 import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useTracesStore } from "@/stores/tracesStore";
@@ -41,7 +42,9 @@ export function useDetailTabs({ entry, box }: UseDetailTabsOptions) {
       ];
     }
     if (isHelper.value) {
-      return [DETAIL_TAB.settings, DETAIL_TAB.properties, DETAIL_TAB.dependencies];
+      // Only helpers that hold a value: not on/off, button, schedule or group
+      const value = valueHelperKindOf(entry.value?.entityId ?? "") ? [DETAIL_TAB.value] : [];
+      return [DETAIL_TAB.settings, ...value, DETAIL_TAB.properties, DETAIL_TAB.dependencies];
     }
     if (entry.value?.kind === "scene") {
       return [

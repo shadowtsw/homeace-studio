@@ -11,6 +11,7 @@ detail ([Entity detail](#entity-detail)).
 | The open tabs above the details (0.18) | `components/layout/detailTabs/`, see [detail-tabs](../features/detail-tabs.md) |
 | Nothing open: an empty tab, or the empty details | `components/entries/detail/EntryDetailEmpty.vue` |
 | Column frame, which tab body shows, save footer slot | `components/entries/detail/EntryDetail.vue` |
+| The tab "Wert" of a helper ([helpers → Value](../features/helpers.md#value)) | `components/helpers/value/HelperValueView.vue` |
 | Settings tab of a helper: which settings page its kind gets | `components/entries/detail/EntrySettingsTab.vue` |
 | Every "← …" of the column: after a jump by link, from the check-up card, from a blueprint's "Benutzt von", back from a blueprint | `composables/studio/useDetailBack.ts`, the steps in `stores/detailTrailStore.ts`, kept per open tab in `stores/detailTabsStore.ts` |
 | Tab bar with the count on the dependencies tab | `components/entries/detail/EntryDetailTabs.vue` |
@@ -33,7 +34,7 @@ detail ([Entity detail](#entity-detail)).
 | Kind | Tabs (first one is the default) | Tab content |
 | --- | --- | --- |
 | automation, script | Ablauf · Eigenschaften · Verlauf · Versionen · Abhängigkeiten | `FlowView` ([flow-editor](../features/flow-editor.md)), properties, `RunHistoryView` ([run-history](../features/run-history.md)), `VersionsView` ([versions](../features/versions.md)), `DependencyView` ([dependencies](../features/dependencies.md)) |
-| helper | Einstellungen · Eigenschaften · Abhängigkeiten | `HelperSettingsView` ([helpers](../features/helpers.md)) |
+| helper | Einstellungen · Wert (number, text, selection, date/time, counter, timer) · Eigenschaften · Abhängigkeiten | `HelperSettingsView`, `HelperValueView` ([helpers](../features/helpers.md)) |
 | scene | Zustände · Eigenschaften · Versionen · Abhängigkeiten | `SceneEditorView` ([scenes](../features/scenes.md)), `VersionsView` ([versions](../features/versions.md)) |
 
 The tab the user picked last (`pickedTab`) stays when the next entry has it too, so clicking through the

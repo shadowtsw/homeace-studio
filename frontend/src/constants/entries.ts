@@ -72,6 +72,8 @@ export type NavMode = (typeof NAV_MODE)[keyof typeof NAV_MODE];
 export const DETAIL_TAB = {
   flow: "flow",
   settings: "settings",
+  /** What a helper holds right now, to see and set. */
+  value: "value",
   states: "states",
   properties: "properties",
   history: "history",

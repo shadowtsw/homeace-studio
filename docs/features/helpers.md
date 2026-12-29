@@ -94,6 +94,35 @@ HomeAce refuses what HA would drop without a word before it calls: `HELPER_VALUE
 A start value a number goes back to with every restart (`initial`) is in its state. For a text, a selection
 and a date HA names it nowhere in the state, so there `GET` cannot tell.
 
+### The tab "Wert"
+
+Second tab of a helper's detail, only for the six kinds (`useDetailTabs` asks `valueHelperKindOf`; an on/off,
+button, schedule or group helper does not get it).
+
+| What | Where |
+| --- | --- |
+| The tab: states (disabled, loading, error with "Erneut versuchen", unavailable), one card "Wert" | `components/helpers/value/HelperValueView.vue` |
+| "Jetzt", the password mask, the number's start value | `HelperValueNow.vue`, `composables/helpers/useHelperValueText.ts` |
+| Field and "Setzen" (number, text, date/time, counter) | `HelperValueTyped.vue`, `HelperValueField.vue` |
+| Selection, counter buttons, timer buttons | `HelperValueSelect.vue`, `HelperValueCounter.vue`, `HelperValueTimer.vue` |
+| Read, send, what was typed, toasts | `composables/helpers/useHelperValue.ts`, `stores/helperValueStore.ts`, `services/helperValuesService.ts` |
+| Same, empty or wrong before the click (core's `checkHelperValue`) | `utils/helpers/helperValueForm.ts`, `composables/helpers/useFormProblem.ts` |
+| A text's pattern, tried in the browser | `utils/helpers/textPattern.ts` |
+| "Darauf reagiert …": switched-on automations with the helper as trigger | `composables/helpers/useHelperValueReaction.ts` |
+
+**Rules**
+
+- "Jetzt" and an untouched field follow HA (the entry's `state` changes → read again); what was typed stays
+  until it is set. Switching the tab or the entry drops it, closing the browser tab asks first.
+- One command per helper at a time; the lock lives in the store, so it holds across tabs. After a failed
+  command HA is read again **before** the buttons are free, so "+" cannot count twice.
+- A text off its pattern is never sent: HA would write it into its log. The pattern is read as HA does
+  (from the start only). Where the browser cannot read it the same way (`\b`, `\A`, `(?i)` …) a hidden
+  text is not sent and says why, an open one is, and HA decides.
+- A password text shows eight dots unless the eye is clicked; no toast, message or log holds it. The list
+  row and "Eigenschaften" show the state as before.
+- No running countdown for a timer; "Fortsetzen" is `start` without a duration.
+
 ## Flows
 
 - **Create:** `buildHelperPayload` checks per type → `<type>/create` → wait for the entity (HA registers it

@@ -67,7 +67,7 @@
     "frontend/src/components/entitySorting/SortingRuleEditor.vue": 223,
     "frontend/src/components/entitySorting/SortingRulesStep.vue": 204,
     "frontend/src/components/entitySorting/suggestions/SortingSuggestionsStep.vue": 203,
-    "frontend/src/components/entries/detail/EntryDetail.vue": 220,
+    "frontend/src/components/entries/detail/EntryDetail.vue": 218,
     "frontend/src/components/entries/detail/EntryDetailHeader.vue": 212,
     "frontend/src/components/entries/list/EntryList.vue": 282,
     "frontend/src/components/entries/list/EntryListHead.vue": 205,
