@@ -39,6 +39,7 @@ import { computed, onMounted, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppIcon from "@/components/common/AppIcon.vue";
+import { packLeftOutText } from "@/composables/icons/packLeftOutText";
 import { useIconPacksStore } from "@/stores/iconPacksStore";
 import { MDI_PACK, parseHaIcon } from "@/utils/haIcon";
 
@@ -71,6 +72,8 @@ const note = computed((): string | null => {
   if (!parsed) return t("icons.malformed", { icon });
   if (parsed.pack === MDI_PACK)
     return packs.hasStandardIcon(parsed.name) ? null : t("icons.unknown", { icon });
+  const leftOut = packLeftOutText(icon);
+  if (leftOut) return leftOut;
   if (packs.isReady && !packs.packs.includes(parsed.pack))
     return t("icons.packMissing", { icon, pack: parsed.pack });
 

@@ -1690,6 +1690,11 @@ const fr: MessageSchema = {
     remove: "Retirer",
     removeHint: "Revenir à l'icône standard",
     apply: "Appliquer",
+    /** Only in HomeAce's own container, where packs never load. */
+    hintContainer:
+      "Dans son propre conteneur, HomeAce n'affiche pas les icônes des packs. Vous pouvez saisir le nom dans le champ, Home Assistant affichera l'icône.",
+    packLeftOut:
+      "« {icon} » vient du pack d'icônes « {pack} ». Dans son propre conteneur, HomeAce n'affiche pas les icônes des packs, Home Assistant si.",
     hintOutsideHa:
       "Les icônes des packs sont disponibles quand vous ouvrez HomeAce depuis la barre latérale de Home Assistant.",
     hintOpenDashboard:

@@ -324,6 +324,9 @@ Everything below hangs on one answer, `container` of `stores/surroundingsStore.t
 - **"In HA bearbeiten" / "In HA ansehen"** opens HA's page under `HA_PUBLIC_URL` in a new tab
   (`composables/useHaPageLink.ts`, `noopener`). HomeAce stays open, so nothing asks about unsaved work.
   The path is checked as everywhere (`isHaPage`), the address comes from the server only.
+- **No icon packs**: `/api/icon-packs/resources` is not even asked, no script of HA's page runs next to
+  the login. The icon search, the icon field and the fallback icon's tooltip say so
+  ([icons.md](icons.md#icon-packs)).
 
 ## Pitfalls
 

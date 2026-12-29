@@ -79,6 +79,7 @@ import { useCloseWhenFieldScrolls } from "@/composables/panels/useCloseWhenField
 import { useNoCoverPlacement } from "@/composables/panels/useNoCoverPlacement";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { useIconPacksStore } from "@/stores/iconPacksStore";
+import { useSurroundingsStore } from "@/stores/surroundingsStore";
 import { ICON_SEARCH_LIMIT, MDI_PACK, searchIcons } from "@/utils/haIcon";
 
 const props = defineProps<{
@@ -96,6 +97,7 @@ const emit = defineEmits<{
 
 const { t, locale } = useI18n();
 const packs = useIconPacksStore();
+const surroundings = useSurroundingsStore();
 const query = ref("");
 const pack = ref<string | null>(null);
 const selected = ref(props.value.trim());
@@ -124,8 +126,9 @@ const hits = computed(() =>
 );
 const shown = computed(() => hits.value.slice(0, ICON_SEARCH_LIMIT));
 
-/** Outside HA there are no packs; in HA, a pack resource that did not load says what helps. */
+/** Outside HA there are no packs, in HomeAce's own container for good; in HA, a pack resource that did not load says what helps. */
 const hint = computed(() => {
+  if (surroundings.container) return { text: t("icons.hintContainer"), isWarn: false };
   if (packs.isPackMissing) return { text: t("icons.hintOpenDashboard"), isWarn: true };
   if (!packs.isInHa && packs.packs.length === 0)
     return { text: t("icons.hintOutsideHa"), isWarn: false };

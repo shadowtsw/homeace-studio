@@ -1666,6 +1666,11 @@ const ru: MessageSchema = {
     remove: "Убрать",
     removeHint: "Вернуть стандартный значок",
     apply: "Применить",
+    /** Only in HomeAce's own container, where packs never load. */
+    hintContainer:
+      "В собственном контейнере HomeAce не показывает значки из пакетов. Можно ввести имя в поле, тогда Home Assistant покажет значок.",
+    packLeftOut:
+      "«{icon}» из пакета значков «{pack}». В собственном контейнере HomeAce не показывает значки из пакетов, а Home Assistant показывает.",
     hintOutsideHa:
       "Значки из пакетов доступны, если открыть HomeAce через боковую панель Home Assistant.",
     hintOpenDashboard:

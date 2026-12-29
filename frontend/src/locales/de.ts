@@ -1685,6 +1685,11 @@ export default {
     remove: "Entfernen",
     removeHint: "Zurück auf das Standard-Icon",
     apply: "Übernehmen",
+    /** Only in HomeAce's own container, where packs never load. */
+    hintContainer:
+      "Im eigenen Container zeigt HomeAce keine Icons aus Paketen. Du kannst den Namen ins Feld tippen, Home Assistant zeigt das Icon dann.",
+    packLeftOut:
+      "„{icon}“ kommt aus dem Icon-Paket „{pack}“. Im eigenen Container zeigt HomeAce keine Icons aus Paketen, Home Assistant schon.",
     hintOutsideHa:
       "Icons aus Paketen gibt es, wenn du HomeAce über die Seitenleiste von Home Assistant öffnest.",
     hintOpenDashboard:

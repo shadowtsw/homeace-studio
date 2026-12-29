@@ -1650,6 +1650,11 @@ const en: MessageSchema = {
     remove: "Remove",
     removeHint: "Back to the standard icon",
     apply: "Apply",
+    /** Only in HomeAce's own container, where packs never load. */
+    hintContainer:
+      "In its own container, HomeAce shows no icons from icon packs. You can type the name into the field, Home Assistant then shows the icon.",
+    packLeftOut:
+      "“{icon}” comes from the icon pack “{pack}”. In its own container, HomeAce shows no icons from icon packs, Home Assistant does.",
     hintOutsideHa:
       "Icons from icon packs are there when you open HomeAce from the Home Assistant sidebar.",
     hintOpenDashboard:

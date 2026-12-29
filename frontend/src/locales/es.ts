@@ -1670,6 +1670,11 @@ const es: MessageSchema = {
     remove: "Quitar",
     removeHint: "Volver al icono estándar",
     apply: "Aplicar",
+    /** Only in HomeAce's own container, where packs never load. */
+    hintContainer:
+      "En su propio contenedor, HomeAce no muestra iconos de paquetes. Puedes escribir el nombre en el campo y Home Assistant mostrará el icono.",
+    packLeftOut:
+      "“{icon}” viene del paquete de iconos “{pack}”. En su propio contenedor, HomeAce no muestra iconos de paquetes, Home Assistant sí.",
     hintOutsideHa:
       "Los iconos de paquetes están disponibles cuando abres HomeAce desde la barra lateral de Home Assistant.",
     hintOpenDashboard:

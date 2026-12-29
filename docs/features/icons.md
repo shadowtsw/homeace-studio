@@ -40,6 +40,9 @@ This is not an official HA API (🔴 row in [../ha-compatibility.md](../ha-compa
 4. **Outside HA** (own port, demo) the parent is another origin: no packs, and the search says that pack
    icons come with the sidebar. A saved pack icon then shows the fallback; the field's note says the pack
    is not loaded and that the icon stays saved.
+5. **HomeAce's own container** never loads a pack: the scripts belong to HA's page, and the login page's
+   rules (CSP) keep other people's scripts out. The search and the field's note say so, and a pack icon
+   shown anywhere says it on hover over its fallback (`composables/icons/packLeftOutText.ts`).
 
 `getIcon` and `getIconList` are someone else's code: every call is wrapped, a failing pack shows the
 fallback. Paths are cached per icon (`paths`), so 240 cells or a long list resolve each icon once.
