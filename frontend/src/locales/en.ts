@@ -2730,9 +2730,8 @@ const en: MessageSchema = {
       removeGone: "Remove",
       reset: "Back to default: {value}",
       save: "Save to HA",
-      saved: "Saved in HA.",
-      awake: "Saved, it runs again.",
-      savedOnVersion: "Saved, on version {number}.",
+      awake: "“{name}” saved, it runs again.",
+      savedOnVersion: "“{name}” saved, on version {number}.",
       backToList: "Back to the list",
     },
     import: {

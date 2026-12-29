@@ -19,10 +19,12 @@ import { useDraftsStore } from "@/stores/draftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useToastStore } from "@/stores/toastStore";
 import { useTracesStore } from "@/stores/tracesStore";
+import type { Entry } from "@/types/entry";
 import { isSameData } from "@/utils/drafts";
 
 type Options = {
-  entityId: () => string;
+  /** The open one; the toast names it, it may no longer be the one shown when HA answers. */
+  entry: () => Pick<Entry, "entityId" | "name">;
   /** What HA has stored, with the blueprint it comes from; null while it loads. */
   stored: Ref<BlueprintFlowValues | null>;
   /** The values the tiles show: the draft's, else HA's. */
@@ -36,7 +38,12 @@ type Options = {
   load: () => Promise<void>;
 };
 
-type SavedTextOptions = { saved: SavedValues; shown: BlueprintFlowValues; wasStill: boolean };
+type SavedTextOptions = {
+  name: string;
+  saved: SavedValues;
+  shown: BlueprintFlowValues;
+  wasStill: boolean;
+};
 
 /**
  * "In HA speichern" of the values of an automation or script made from a blueprint (A4). It sends the
@@ -46,7 +53,8 @@ type SavedTextOptions = { saved: SavedValues; shown: BlueprintFlowValues; wasSti
  * flows, helpers, groups and scenes (0.17.0, Session 27; here 0.17.3, Fund 65).
  */
 export function useValuesSave(options: Options) {
-  const { entityId, stored, values, recipe } = options;
+  const { entry, stored, values, recipe } = options;
+  const entityId = () => entry().entityId;
   const { t } = useI18n();
   const drafts = useDraftsStore();
   const versions = useBlueprintVersionsStore();
@@ -71,7 +79,7 @@ export function useValuesSave(options: Options) {
   async function save(): Promise<void> {
     const shown = stored.value;
     if (!options.canSave() || !shown) return;
-    const id = entityId();
+    const { entityId: id, name } = entry();
     const wasStill = options.isStill();
     const next = withoutEmptyValues({ values: values.value, inputs: recipe.value?.ingredients });
     // After the save line's note the user saves over HA's values on purpose
@@ -109,7 +117,7 @@ export function useValuesSave(options: Options) {
       // Another entry opened meanwhile keeps its own; one opened again loads what is saved
       if (id === entityId() && stored.value)
         stored.value = { ...stored.value, path: saved.path, values: next };
-      toasts.show({ text: savedText({ saved, shown, wasStill }) });
+      toasts.show({ text: savedText({ name, saved, shown, wasStill }) });
     } catch (error) {
       sending.failed();
       await refusal.tell({ ...refused, error });
@@ -129,13 +137,13 @@ export function useValuesSave(options: Options) {
 
   /**
    * A version saved in another tab meanwhile moved it onto a frozen copy, and the values waited and
-   * landed there: the toast names the version (Fund 81), else "In HA gespeichert." as before.
+   * landed there: the toast names the version (Fund 81), else it reads as after saving a flow.
    */
-  function savedText({ saved, shown, wasStill }: SavedTextOptions): string {
+  function savedText({ name, saved, shown, wasStill }: SavedTextOptions): string {
     if (saved.path !== shown.path && saved.version !== null) {
-      return t("blueprints.values.savedOnVersion", { number: saved.version });
+      return t("blueprints.values.savedOnVersion", { name, number: saved.version });
     }
-    return wasStill ? t("blueprints.values.awake") : t("blueprints.values.saved");
+    return t(wasStill ? "blueprints.values.awake" : "toast.flowSaved", { name });
   }
 
   return { isSaving, remoteNote, save };

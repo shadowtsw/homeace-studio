@@ -2800,9 +2800,8 @@ const fr: MessageSchema = {
       removeGone: "Supprimer",
       reset: "Revenir à la valeur par défaut : {value}",
       save: "Enregistrer dans HA",
-      saved: "Enregistré dans HA.",
-      awake: "Enregistré, elle repart.",
-      savedOnVersion: "Enregistré, sur la version {number}.",
+      awake: "« {name} » enregistré, elle repart.",
+      savedOnVersion: "« {name} » enregistré, sur la version {number}.",
       backToList: "Retour à la liste",
     },
     import: {

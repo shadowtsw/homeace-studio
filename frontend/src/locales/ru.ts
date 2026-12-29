@@ -2766,9 +2766,8 @@ const ru: MessageSchema = {
       removeGone: "Удалить",
       reset: "Вернуть значение по умолчанию: {value}",
       save: "Сохранить в HA",
-      saved: "Сохранено в HA.",
-      awake: "Сохранено, она снова работает.",
-      savedOnVersion: "Сохранено, в версии {number}.",
+      awake: "Сохранено: «{name}», она снова работает.",
+      savedOnVersion: "Сохранено: «{name}», в версии {number}.",
       backToList: "Назад к списку",
     },
     import: {

@@ -2784,9 +2784,8 @@ export default {
       removeGone: "Entfernen",
       reset: "Auf Vorgabe zurück: {value}",
       save: "In HA speichern",
-      saved: "In HA gespeichert.",
-      awake: "Gespeichert, sie läuft wieder.",
-      savedOnVersion: "Gespeichert, auf Version {number}.",
+      awake: "„{name}“ gespeichert, sie läuft wieder.",
+      savedOnVersion: "„{name}“ gespeichert, auf Version {number}.",
       backToList: "Zurück zur Liste",
     },
     import: {
