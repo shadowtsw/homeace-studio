@@ -62,6 +62,11 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
     page waits for nothing. A page from before the update sends none and works as one trial per scene.
   - At most `MAX_DEVICE_RECORDS`; the device untouched longest goes first and then stays as it is.
 - **Live edits during a preview** wait 250 ms (`PREVIEW_DELAY_MS`), so a dragged slider does not flood HA.
+  They count from the click on, also before HA has answered (`starting`), and no longer once the way back
+  began (`goingBack`): the waiting one is dropped, else it would switch the device after that (Session 273
+  S1, S4). "Zurück" of one device waits for its edits on their way, because the trial goes on.
+- **A preview HA answered with an error** may have switched some devices all the same. The page shows no
+  preview then, but keeps which devices were sent (`switched`) and puts them back on leaving (S5).
 - **Leaving restores:** changing the entry or the tab, closing the tab, another view of the entry
   ("Eigenschaften"), unmounting, and `pagehide` (via `navigator.sendBeacon`, because a normal request would
   be cancelled; in HomeAce's own container a `keepalive` fetch with the session header, see

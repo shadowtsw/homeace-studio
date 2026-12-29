@@ -13,6 +13,7 @@ import {
   restoreSceneOnLeave,
   type PreviewSceneOptions,
 } from "@/services/scenesService";
+import type { SceneEntities } from "@/stores/draftsStore";
 import { useToastStore } from "@/stores/toastStore";
 
 import { useScenePreview } from "../useScenePreview";
@@ -49,6 +50,7 @@ const toastTexts = (): string[] => useToastStore().toasts.map((toast) => toast.t
 /** The preview of "scene.abend" with one light. `goTo` opens another scene, as the editor does. */
 function openPreview() {
   let preview!: ReturnType<typeof useScenePreview>;
+  const values: SceneEntities = { [LIGHT]: { state: "on" } };
   const fail = vi.fn<(error: unknown) => void>();
   let shownScene = SCENE;
   const editor = mount(
@@ -56,7 +58,7 @@ function openPreview() {
       setup() {
         preview = useScenePreview({
           sceneId: () => shownScene,
-          entities: () => ({ [LIGHT]: { state: "on" } }),
+          entities: () => ({ ...values }),
           nameOf: () => "Flur",
           fail,
         });
@@ -71,7 +73,12 @@ function openPreview() {
     shownScene = next;
     preview.leave(left);
   };
-  return { preview, fail, goTo };
+  /** The user drags the brightness, as the editor tells it. */
+  const drag = (brightness: number): void => {
+    values[LIGHT] = { state: "on", brightness };
+    preview.showLive(LIGHT);
+  };
+  return { preview, fail, goTo, drag };
 }
 
 beforeEach(() => {
@@ -168,11 +175,98 @@ describe("useScenePreview.leave", () => {
   });
 });
 
+describe("useScenePreview: the slider and the way back (Session 273)", () => {
+  /** What HA was told, in order: the brightness of a preview, or "back". */
+  function heard(): unknown[] {
+    const calls = [
+      ...vi.mocked(previewScene).mock.calls.map(([{ entities }], index) => ({
+        order: vi.mocked(previewScene).mock.invocationCallOrder[index] ?? 0,
+        what: entities[LIGHT]?.brightness,
+      })),
+      ...vi.mocked(restoreScene).mock.invocationCallOrder.map((order) => ({ order, what: "back" })),
+    ];
+    return calls.sort((a, b) => a.order - b.order).map(({ what }) => what);
+  }
+
+  beforeEach(() => void vi.useFakeTimers());
+
+  it.each([
+    { button: "Vorschau", press: "togglePreview" as const },
+    { button: "Ausprobieren", press: "tryDevice" as const },
+  ])("dragged while $button is on its way: the device follows (S1)", async ({ press }) => {
+    const { preview, drag } = openPreview();
+    drag(10);
+    const request = later();
+    vi.mocked(previewScene).mockReturnValueOnce(request.answer);
+    void preview[press](LIGHT);
+
+    drag(200);
+    await vi.runAllTimersAsync();
+    request.arrive();
+    await vi.runAllTimersAsync();
+
+    expect(heard()).toEqual([10, 200]);
+  });
+
+  it.each([
+    { button: "Vorschau beenden", press: "togglePreview" as const },
+    { button: "Zurück", press: "tryDevice" as const },
+  ])("dragged, at once $button: nothing is sent after the way back (S4)", async ({ press }) => {
+    const { preview, drag } = openPreview();
+    drag(10);
+    await preview[press](LIGHT);
+    const back = later();
+    vi.mocked(restoreScene).mockReturnValueOnce(back.answer);
+
+    drag(100);
+    void preview[press](LIGHT);
+    await flushPromises();
+    drag(150);
+    await vi.runAllTimersAsync();
+    back.arrive();
+    await vi.runAllTimersAsync();
+
+    expect(heard()).toEqual([10, "back"]);
+  });
+
+  it("„Zurück“ of one device waits for its live edit on its way (S4)", async () => {
+    const { preview, drag } = openPreview();
+    drag(10);
+    await preview.tryDevice(LIGHT);
+    const edit = later();
+    vi.mocked(previewScene).mockReturnValueOnce(edit.answer);
+    drag(100);
+    await vi.runAllTimersAsync();
+
+    void preview.tryDevice(LIGHT);
+    await flushPromises();
+    expect(heard()).toEqual([10, 100]);
+    edit.arrive();
+    await flushPromises();
+
+    expect(heard()).toEqual([10, 100, "back"]);
+  });
+
+  it("a preview that failed goes back on leaving: some devices may have switched (S5)", async () => {
+    vi.mocked(previewScene).mockRejectedValueOnce(new Error("HA"));
+    const { preview, fail, goTo } = openPreview();
+    await preview.togglePreview();
+    expect(fail).toHaveBeenCalledTimes(1);
+    expect(preview.isPreviewing.value).toBe(false);
+
+    goTo(OTHER);
+    await flushPromises();
+
+    expect(restoreScene).toHaveBeenCalledExactlyOnceWith({ entityId: SCENE, trialId: trialOf() });
+    expect(toastTexts()).toEqual([de.scene.toast.restored]);
+  });
+});
+
 describe("useScenePreview: another entry before HA has answered (Session 271, G3)", () => {
   it.each([
     { button: "Vorschau", press: "togglePreview" as const },
     { button: "Ausprobieren", press: "tryDevice" as const },
-  ])("puts the left scene back at once, „$button“ lands later", async ({ press }) => {
+  ])("puts the left scene back at once, $button lands later", async ({ press }) => {
     const request = later();
     vi.mocked(previewScene).mockReturnValueOnce(request.answer);
     const { preview, fail, goTo } = openPreview();
