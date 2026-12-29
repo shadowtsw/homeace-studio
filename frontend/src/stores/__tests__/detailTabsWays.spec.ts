@@ -10,6 +10,7 @@ import type { TrailStep } from "@/utils/detailTabs/trail";
 import { useCheckupStore } from "../checkupStore";
 import { useDetailTabsStore } from "../detailTabsStore";
 import { useDetailTrailStore } from "../detailTrailStore";
+import { useSettingsStore } from "../settingsStore";
 import { useStudioStore } from "../studioStore";
 
 const A = "automation.a";
@@ -29,7 +30,7 @@ function setUp(...entityIds: string[]) {
   const studio = useStudioStore();
   const tabs = useDetailTabsStore();
   const trail = useDetailTrailStore();
-  tabs.isEnabled = true;
+  useSettingsStore().isTabsEnabled = true;
   const [first, ...others] = entityIds;
   if (first) studio.selectEntry(first);
   tabs.openMany(others);
@@ -165,20 +166,20 @@ describe("ways back to a card of the check-up", () => {
 
 describe("ways back when the tabs begin and end to rest", () => {
   it("a way back goes on both times", () => {
-    const { tabs, trail } = setUp(A);
+    const { trail } = setUp(A);
     trail.jump({ from: from(A), to: B });
 
-    tabs.isEnabled = false;
+    useSettingsStore().isTabsEnabled = false;
     expect(trail.backLabel).toBe(A);
     trail.jump({ from: from(B), to: C });
 
-    tabs.isEnabled = true;
+    useSettingsStore().isTabsEnabled = true;
     expect(trail.steps).toEqual([from(A), from(B)]);
   });
 
   it("resting, nothing is remembered but the tab a way back leads to, once", () => {
     const { tabs, trail } = setUp(A);
-    tabs.isEnabled = false;
+    useSettingsStore().isTabsEnabled = false;
     tabs.remember({ entityId: A, view: "history" });
     expect(tabs.takeMemory(A)?.view).toBeNull();
 

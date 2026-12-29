@@ -14,6 +14,7 @@ import { useDraftsStore } from "@/stores/draftsStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
@@ -75,9 +76,13 @@ const infoTexts = () =>
     .toasts.filter((toast) => toast.tone === "info")
     .map((toast) => toast.text);
 
-describe("useGoneEntries: the open entry leaves the list (Fund 11.12., 0.17.0)", () => {
+describe.each([
+  ["tabs on", true],
+  ["tabs off (0.18)", false],
+])("useGoneEntries: the open entry leaves the list (Fund 11.12., 0.17.0), %s", (_name, isOn) => {
   beforeEach(() => {
     setActivePinia(createPinia());
+    useSettingsStore().isTabsEnabled = isOn;
     vi.mocked(fetchEntries).mockReset();
     vi.mocked(deleteHelper).mockReset();
   });

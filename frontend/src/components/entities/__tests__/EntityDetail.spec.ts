@@ -11,6 +11,7 @@ import { fetchEntityProperties } from "@/services/entitiesService";
 import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { EntityOption } from "@/types/editor";
 import type { EntityProperties } from "@/types/entity";
@@ -145,7 +146,7 @@ describe("EntityDetail: the tab inside it, with several entities open", () => {
   it("each comes back on its own; a new one keeps the tab that is shown", async () => {
     const studio = useStudioStore();
     const tabs = useDetailTabsStore();
-    tabs.isEnabled = true;
+    useSettingsStore().isTabsEnabled = true;
     studio.selectEntry("light.kitchen");
     tabs.openMany(["light.hall"]);
     studio.selectEntry("light.kitchen");

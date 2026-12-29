@@ -69,6 +69,7 @@ export const AUTHOR_URL = "https://github.com/shadowtsw";
  */
 export const GOOD_TO_KNOW_TOPIC = {
   columns: "columns",
+  tabs: "tabs",
   saving: "saving",
   scenes: "scenes",
   folders: "folders",
@@ -89,6 +90,7 @@ export type GoodToKnowTopic = (typeof GOOD_TO_KNOW_TOPIC)[keyof typeof GOOD_TO_K
 
 export const GOOD_TO_KNOW_TOPICS: readonly { topic: GoodToKnowTopic; icon: string }[] = [
   { topic: GOOD_TO_KNOW_TOPIC.columns, icon: "mdi-view-column-outline" },
+  { topic: GOOD_TO_KNOW_TOPIC.tabs, icon: "mdi-tab" },
   { topic: GOOD_TO_KNOW_TOPIC.saving, icon: "mdi-cloud-upload-outline" },
   { topic: GOOD_TO_KNOW_TOPIC.scenes, icon: "mdi-lightbulb-off-outline" },
   { topic: GOOD_TO_KNOW_TOPIC.folders, icon: "mdi-folder-outline" },

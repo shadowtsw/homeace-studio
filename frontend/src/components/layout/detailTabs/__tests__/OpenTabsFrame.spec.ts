@@ -11,6 +11,7 @@ import de from "@/locales/de";
 import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useEntriesStore } from "@/stores/entriesStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { Entry } from "@/types/entry";
 
@@ -204,8 +205,8 @@ describe("OpenTabsFrame: where there is no row", () => {
   });
 
   it("switched off", async () => {
-    const { detailTabs } = await setUp(["automation.a"]);
-    detailTabs.isEnabled = false;
+    await setUp(["automation.a"]);
+    useSettingsStore().isTabsEnabled = false;
     await nextTick();
 
     expect(hasRow()).toBe(false);

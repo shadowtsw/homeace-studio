@@ -62,6 +62,15 @@
         :label="t('settings.detailsOnOpen')"
       />
     </SettingsRow>
+
+    <SettingsRow
+      :title="t('settings.openTabs')"
+      :hint="t('settings.openTabsHint', { max: MAX_OPEN_TABS })"
+      :preference="PREFERENCES.tabsEnabled"
+      more-topic="tabs"
+    >
+      <SwitchToggle v-model="settings.isTabsEnabled" :label="t('settings.openTabs')" />
+    </SettingsRow>
   </div>
 </template>
 
@@ -72,6 +81,7 @@ import { useI18n } from "vue-i18n";
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import SelectField from "@/components/common/SelectField.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
+import { MAX_OPEN_TABS } from "@/constants/detailTabs";
 import { PREFERENCES } from "@/constants/preferences";
 import { APP_LOCALES, LOCALE_NAMES } from "@/i18n";
 import { useLayoutStore } from "@/stores/layoutStore";

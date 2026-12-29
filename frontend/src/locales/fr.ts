@@ -124,6 +124,11 @@ const fr: MessageSchema = {
         footer: "Barre du bas : apparaît dès que vous modifiez quelque chose",
         sketch: "Croquis : Navigation à gauche, Liste au milieu, Détails à droite",
       },
+      tabs: {
+        title: "Onglets",
+        text: "Les détails gardent jusqu'à cinq entrées ouvertes à la fois. Un clic dans la liste ouvre l'entrée dans l'onglet actif, « + » en ajoute un nouveau. Vous pouvez aussi faire glisser des entrées depuis la liste, sur « + » ou sur un onglet. Une entrée a un seul onglet : si elle est déjà ouverte, le clic vous y mène.",
+        more: "Chaque onglet retient où vous étiez : la vue (« Déroulement », « Historique » …), la position de défilement et le chemin du retour. Après une heure sans utilisation, son contenu se recharge. Les modifications non enregistrées restent avec l'entrée, même si vous fermez son onglet ; seul le texte des cartes sous « Propriétés » est à enregistrer avant de changer. Dans le bilan et sous Blueprints, la rangée d'onglets est masquée jusqu'à ce que vous ouvriez une entrée. Si vous désactivez les onglets dans les réglages ou si la fenêtre devient trop étroite, ils sont conservés et reviennent. Chaque fenêtre du navigateur a ses propres onglets. Si vous rechargez la page, ceux que vous avez modifiés en dernier se rouvrent.",
+      },
       saving: {
         title: "Enregistrer",
         text: "Les modifications d'un flux, d'une scène ou des réglages d'une entrée n'arrivent dans Home Assistant que lorsque vous cliquez sur « Enregistrer dans HA ». Les entrées avec des modifications non enregistrées ont un point dans la liste. Les actions simples s'appliquent tout de suite, par exemple glisser vers un dossier ou une pièce, renommer dans la liste, activer ou désactiver et modifier une étiquette.",
@@ -151,8 +156,8 @@ const fr: MessageSchema = {
       },
       whereStored: {
         title: "Ce qui est enregistré où",
-        text: "Ce que vous réglez volontairement vous suit sur tous vos appareils : langue, thème et thèmes personnels, détails techniques, étiquettes dans la liste, « Masquer les désactivées », « Masquer les incompatibles », enregistrement automatique des scènes, exécutions conservées, détails à l'ouverture d'une entrée.",
-        more: "La luminosité reste sur cet appareil, car elle dépend de l'appareil, tout comme ce que HomeAce retient de lui-même : largeur des colonnes, détails repliés, dossiers ou pièces, filtres choisis. Si vous ouvrez HomeAce sans passer par Home Assistant, tout s'applique uniquement sur cet appareil. Les réglages des piles valent pour toute la maison : seuil, règles, types de pile et « Ne plus surveiller ». Ils sont conservés par HomeAce et inclus dans les sauvegardes de Home Assistant.",
+        text: "Ce que vous réglez volontairement vous suit sur tous vos appareils : langue, thème et thèmes personnels, détails techniques, étiquettes dans la liste, « Masquer les désactivées », « Masquer les incompatibles », enregistrement automatique des scènes, exécutions conservées, détails à l'ouverture d'une entrée, onglets activés ou non.",
+        more: "La luminosité reste sur cet appareil, car elle dépend de l'appareil, tout comme ce que HomeAce retient de lui-même : largeur des colonnes, détails repliés, onglets ouverts, dossiers ou pièces, filtres choisis. Si vous ouvrez HomeAce sans passer par Home Assistant, tout s'applique uniquement sur cet appareil. Les réglages des piles valent pour toute la maison : seuil, règles, types de pile et « Ne plus surveiller ». Ils sont conservés par HomeAce et inclus dans les sauvegardes de Home Assistant.",
       },
       filters: {
         title: "Combiner les filtres",
@@ -420,6 +425,9 @@ const fr: MessageSchema = {
       "Repliés, la bande à droite indique ce qui est ouvert. Sur un téléphone, les détails s'ouvrent toujours en pleine page.",
     detailsUnfold: "Déplier",
     detailsKeepFolded: "Laisser repliés",
+    openTabs: "Onglets",
+    openTabsHint:
+      "Gardez jusqu'à {max} entrées ouvertes à la fois et passez de l'une à l'autre. Il n'y a pas d'onglets sur les écrans étroits.",
     reset: "Réinitialiser",
     autoSaveScenes: "Enregistrer les scènes automatiquement",
     autoSaveScenesHint:

@@ -1,11 +1,12 @@
 import { useMediaQuery } from "@vueuse/core";
 import { defineStore } from "pinia";
-import { computed, ref, shallowRef, watch } from "vue";
+import { computed, shallowRef, watch } from "vue";
 
 import { useKeptTabs } from "@/composables/detailTabs/useKeptTabs";
 import { useTabMemory } from "@/composables/detailTabs/useTabMemory";
 import { useTabPlace } from "@/composables/detailTabs/useTabPlace";
 import { NO_OPEN_TABS_MEDIA_QUERY } from "@/constants/detailTabs";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import {
   activateTab,
@@ -45,13 +46,15 @@ import type { EntityIdMove } from "@/utils/drafts";
  */
 export const useDetailTabsStore = defineStore("detailTabs", () => {
   const studio = useStudioStore();
+  const settings = useSettingsStore();
   const { isEmptyInFront, isTabPlace, openPage, pageBehind, pickPage } = useTabPlace();
   const isPhone = useMediaQuery(NO_OPEN_TABS_MEDIA_QUERY);
 
-  /** Switched off, the detail shows the one open entry. */
-  const isEnabled = ref(true);
-  /** Whether the tabs count. While they rest, this store neither follows nor writes the selection. */
-  const isLive = computed(() => isEnabled.value && !isPhone.value);
+  /**
+   * Whether the tabs count: not when switched off in the settings, nor on phones. While they rest, this
+   * store neither follows nor writes the selection, and the detail shows the one open entry.
+   */
+  const isLive = computed(() => settings.isTabsEnabled && !isPhone.value);
 
   const kept = useKeptTabs();
   const list = shallowRef<TabList>(kept.start);
@@ -255,7 +258,6 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
   });
 
   return {
-    isEnabled,
     isLive,
     isTabPlace,
     isEmptyInFront,

@@ -9,6 +9,7 @@ import { NEW_GROUP_ID } from "@/constants/groupHelpers";
 
 import { useBlueprintFillStore } from "../blueprintFillStore";
 import { useDetailTabsStore } from "../detailTabsStore";
+import { useSettingsStore } from "../settingsStore";
 import { useStudioStore } from "../studioStore";
 
 const A = "automation.a";
@@ -45,7 +46,7 @@ afterEach(() => {
 function setUp(...entityIds: string[]) {
   const studio = useStudioStore();
   const tabs = useDetailTabsStore();
-  tabs.isEnabled = true;
+  useSettingsStore().isTabsEnabled = true;
   const [first, ...others] = entityIds;
   if (first) studio.selectEntry(first);
   tabs.openMany(others);
@@ -349,8 +350,8 @@ describe("detailTabsStore: pages without tabs (F4)", () => {
 
 describe("detailTabsStore: resting", () => {
   it("does nothing while it is switched off", async () => {
-    const { studio, tabs, ids } = setUp(A, B);
-    tabs.isEnabled = false;
+    const { studio, ids } = setUp(A, B);
+    useSettingsStore().isTabsEnabled = false;
 
     studio.selectEntry(C);
     studio.selectCategory(CATEGORY_FILTER.checkup);
@@ -368,7 +369,7 @@ describe("detailTabsStore: resting", () => {
 
   it("an entry gone while the tabs rest leaves empty details, its tab is closed all the same", () => {
     const { studio, tabs, ids } = setUp(A, B);
-    tabs.isEnabled = false;
+    useSettingsStore().isTabsEnabled = false;
 
     tabs.dropGone([B]);
 
@@ -378,11 +379,11 @@ describe("detailTabsStore: resting", () => {
   });
 
   it("switched on again it takes over what is open, like a click", () => {
-    const { studio, tabs, ids } = setUp(A, B);
-    tabs.isEnabled = false;
+    const { studio, ids } = setUp(A, B);
+    useSettingsStore().isTabsEnabled = false;
     studio.selectEntry(C);
 
-    tabs.isEnabled = true;
+    useSettingsStore().isTabsEnabled = true;
 
     expect(ids()).toEqual([A, C]);
   });

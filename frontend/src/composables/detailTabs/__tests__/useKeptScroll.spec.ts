@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { computed, defineComponent, h, useTemplateRef } from "vue";
 
 import { useDetailTabsStore } from "@/stores/detailTabsStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { useStudioStore } from "@/stores/studioStore";
 
 import { useKeptScroll } from "../useKeptScroll";
@@ -17,7 +18,7 @@ const BOX_HEIGHT = 100;
 function openDetail() {
   const studio = useStudioStore();
   const tabs = useDetailTabsStore();
-  tabs.isEnabled = true;
+  useSettingsStore().isTabsEnabled = true;
   studio.selectEntry(A);
   tabs.openMany([B]);
   studio.selectEntry(A);
@@ -152,8 +153,8 @@ describe("useKeptScroll", () => {
   });
 
   it("does nothing while the tabs rest", async () => {
-    const { box, tabs, go } = openDetail();
-    tabs.isEnabled = false;
+    const { box, go } = openDetail();
+    useSettingsStore().isTabsEnabled = false;
     box.scrollTop = 300;
     await go(B);
     box.scrollTop = 50;

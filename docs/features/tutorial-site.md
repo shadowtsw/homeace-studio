@@ -23,7 +23,8 @@ the app and not part of the add-on image.
 ## Rules
 
 - **Only what is in Stable.** Beta features stay out until the owner approves them (that is why
-  *Good to know* leaves out `sortingEntities`, see `LEFT_OUT` in `good-to-know.data.ts`). Phones are not
+  *Good to know* leaves out `sortingEntities`, see `LEFT_OUT` in `good-to-know.data.ts`). A new
+  topic needs no entry there: the site is built from the tag of a Stable release, so it shows with that release. Phones are not
   advertised; texts name results, never how something is built.
 - **English only**; button names exactly as in `frontend/src/locales/en.ts`, in italics (*Save to HA*).
   More languages only when users ask; a language is one entry in `locales` of the config and a folder.

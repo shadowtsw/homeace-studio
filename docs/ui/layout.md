@@ -81,7 +81,7 @@ Choosing a tree node always sets `isNavOpen = false`, and opening an entry alway
   work ("Neu anmelden", "Verwerfen und neu laden").
 - `WhatsNewMenu`: after an update, a gift with a dot next to the gear and a popover with the highlights.
   "Zeigen" leads to the feature (`utils/flash.ts` lets it light up): `show` in an item is `settings`
-  ("Über HomeAce"), `appearance` (the page "Aussehen"), `helpers`, `scenes` or `entities`. Only "OK" confirms.
+  ("Über HomeAce"), `general` and `appearance` (the pages "Allgemein" and "Aussehen"), `helpers`, `scenes` or `entities`. Only "OK" confirms.
   `constants/whatsNew.ts` holds the highlights per release in every language. `utils/whatsNew/whatsNew.ts` has the
   logic (unseen releases, test builds without a version show the newest). `stores/whatsNewStore` keeps
   the confirmed version (`PREFERENCES.seenVersion`, scope `user`). `utils/whatsNew/earlierVisit.ts` tells a fresh install from an

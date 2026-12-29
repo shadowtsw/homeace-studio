@@ -36,6 +36,8 @@ export const PREFERENCES = {
   scheduleEditScope: { storageKey: "homeace.scheduleEditScope", scope: PREFERENCE_SCOPE.user },
   /** Opening an entry leaves folded details folded ("Details beim Öffnen: eingeklappt lassen"). */
   keepDetailsFolded: { storageKey: "homeace.keepDetailsFolded", scope: PREFERENCE_SCOPE.user },
+  /** Several entries open at once in the detail column (0.18, on by default). */
+  tabsEnabled: { storageKey: "homeace.tabsEnabled", scope: PREFERENCE_SCOPE.user },
   /** How many runs new automations and scripts keep. */
   storedTraces: { storageKey: "homeace.storedTraces", scope: PREFERENCE_SCOPE.user },
   /** The version whose "What's new" highlights the user confirmed with "OK". */
