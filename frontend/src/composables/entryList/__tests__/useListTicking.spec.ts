@@ -39,38 +39,84 @@ function ticking() {
 
 beforeEach(() => setActivePinia(createPinia()));
 
+/** Unticks `clicked` and leaves a tick on C: with no tick at all the range start is forgotten. */
+function standingTick(
+  set: (options: { entityIds: string[]; isChecked: boolean }) => unknown,
+  clicked: string,
+): void {
+  set({ entityIds: ["x.c"], isChecked: true });
+  set({ entityIds: [clicked], isChecked: false });
+}
+
 /** Fund 135: a range starts at the row that was clicked, not at the one with its old entity ID. */
 describe("a shift-click range after an entity ID was handed on", () => {
   it("starts at the entry clicked last", () => {
     const { onCheck, openEntries } = ticking();
     onCheck("x.a", false);
+    standingTick(useStudioStore().setChecked, "x.a");
     openEntries.value = after as unknown as Entry[];
-    useStudioStore().clearChecked();
 
     onCheck("x.b", true);
 
-    expect([...useStudioStore().checkedIds]).toEqual(["x.new", "x.b"]);
+    expect([...useStudioStore().checkedIds]).toEqual(["x.c", "x.new", "x.b"]);
   });
 
   it("starts at the plain entity clicked last", () => {
     const { onEntityCheck, openEntities } = ticking();
     onEntityCheck("x.a", false);
+    standingTick(useStudioStore().setEntityChecked, "x.a");
     openEntities.value = after as unknown as EntityOption[];
-    useStudioStore().clearChecked();
 
     onEntityCheck("x.b", true);
 
-    expect([...useStudioStore().checkedEntityIds]).toEqual(["x.new", "x.b"]);
+    expect([...useStudioStore().checkedEntityIds]).toEqual(["x.c", "x.new", "x.b"]);
   });
 
   it("ticks only the clicked row when the first one is gone", () => {
     const { onCheck, openEntries } = ticking();
     onCheck("x.a", false);
+    standingTick(useStudioStore().setChecked, "x.a");
     openEntries.value = after.slice(1) as unknown as Entry[];
+
+    onCheck("x.d", true);
+
+    expect([...useStudioStore().checkedIds]).toEqual(["x.c", "x.d"]);
+  });
+});
+
+describe("the start of a shift-click range once no tick of its kind is left", () => {
+  const ticked = () => [...useStudioStore().checkedIds];
+  const tickedEntities = () => [...useStudioStore().checkedEntityIds];
+
+  it("is forgotten however the ticks went: cleared, unticked one by one, the other kind", () => {
+    const { onCheck, onEntityCheck } = ticking();
+
+    onCheck("x.a", false);
     useStudioStore().clearChecked();
+    onCheck("x.d", true);
+    expect(ticked()).toEqual(["x.d"]);
 
-    onCheck("x.c", true);
+    onCheck("x.d", false);
+    onCheck("x.b", true);
+    expect(ticked()).toEqual(["x.b"]);
 
-    expect([...useStudioStore().checkedIds]).toEqual(["x.c"]);
+    onEntityCheck("x.a", false);
+    onCheck("x.d", true);
+    expect(ticked()).toEqual(["x.d"]);
+    onEntityCheck("x.c", true);
+    expect(tickedEntities()).toEqual(["x.c"]);
+  });
+
+  it("is not brought back by ticks made another way", () => {
+    const { onCheck, checkAll, openEntries } = ticking();
+    onCheck("x.a", false);
+    useStudioStore().clearChecked();
+    openEntries.value = before.slice(0, 1) as unknown as Entry[];
+    checkAll();
+    openEntries.value = before as unknown as Entry[];
+
+    onCheck("x.d", true);
+
+    expect(ticked()).toEqual(["x.a", "x.d"]);
   });
 });

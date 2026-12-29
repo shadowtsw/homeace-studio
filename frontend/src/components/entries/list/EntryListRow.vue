@@ -14,6 +14,7 @@
     :data-entity-id="entry.entityId"
     :data-ctx="contextKey({ kind: CONTEXT_KIND.entry, id: entry.entityId })"
     @pointerdown="startPress"
+    @mousedown="isRenaming || keepTextUnmarked($event)"
     @dragstart.prevent
   >
     <input
@@ -30,7 +31,7 @@
       :is="isRenaming ? 'div' : 'button'"
       class="entry-list-row__open"
       :type="isRenaming ? undefined : 'button'"
-      @click="isRenaming || emit('select', entry.entityId)"
+      @click="isRenaming || open($event)"
     >
       <ThingFace
         kind="entry"
@@ -103,6 +104,7 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
 import { entrySubtitle } from "@/utils/entries/entrySubtitle";
+import { isTickClick, keepTextUnmarked } from "@/utils/entries/rowClick";
 
 import EntryListRowActions from "./EntryListRowActions.vue";
 import EntryListRowName from "./EntryListRowName.vue";
@@ -136,7 +138,7 @@ const session = useDragSession();
 const emit = defineEmits<{
   select: [entityId: string];
   act: [entry: Entry, action: EntryAction];
-  /** The checkbox was clicked; `withShift` ticks a range. */
+  /** Its box was clicked, or the row with Strg, ⌘ or Shift; `withShift` ticks a range. */
   check: [entityId: string, withShift: boolean];
   startRename: [];
   duplicate: [];
@@ -155,6 +157,12 @@ const checkBlocked = useBlockedReason(
 function check(event: MouseEvent): void {
   if (checkBlocked.isBlocked.value) event.preventDefault();
   checkBlocked.run(() => emit("check", props.entry.entityId, event.shiftKey));
+}
+
+/** A click on the row: opens the entry, with Strg, ⌘ or Shift ticks it instead. */
+function open(event: MouseEvent): void {
+  if (isTickClick(event)) check(event);
+  else emit("select", props.entry.entityId);
 }
 
 const isOff = computed(() => props.entry.isDisabled || props.entry.state === STATE_OFF);

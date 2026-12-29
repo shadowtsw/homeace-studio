@@ -1,4 +1,4 @@
-import { computed, type Ref } from "vue";
+import { computed, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useStudioStore } from "@/stores/studioStore";
@@ -42,9 +42,23 @@ export function useListTicking({ openEntries, openEntities }: UseListTickingOpti
   const visibleEntityIds = computed(() =>
     openEntities.value.filter((entity) => entity.isInRegistry).map((entity) => entity.entityId),
   );
-  /** Last clicked boxes; shift-click ticks everything from there. */
+  /**
+   * Last clicked boxes; shift-click ticks everything from there. Forgotten once no tick of their
+   * kind is left, however the ticks went: a range never starts at a row nobody sees as chosen.
+   */
   let checkAnchor: ThingRef | null = null;
   let entityCheckAnchor: ThingRef | null = null;
+  // Sync: a tick set right after the last one went must not bring the old start back
+  watch(
+    () => studio.checkedIds.size,
+    (size) => size === 0 && (checkAnchor = null),
+    { flush: "sync" },
+  );
+  watch(
+    () => studio.checkedEntityIds.size,
+    (size) => size === 0 && (entityCheckAnchor = null),
+    { flush: "sync" },
+  );
 
   function setChecked({ entityIds, isChecked }: CheckOptions): void {
     if (studio.setChecked({ entityIds, isChecked })) {
@@ -70,7 +84,8 @@ export function useListTicking({ openEntries, openEntities }: UseListTickingOpti
 
     // A range takes the state of the clicked row, so shift-click can also untick a range.
     setChecked({ entityIds: ids, isChecked });
-    checkAnchor = refIn(openEntries.value, entityId);
+    // Unticking the last one leaves no start either
+    checkAnchor = studio.checkedIds.size > 0 ? refIn(openEntries.value, entityId) : null;
   }
 
   function onEntityCheck(entityId: string, withShift: boolean): void {
@@ -84,7 +99,8 @@ export function useListTicking({ openEntries, openEntities }: UseListTickingOpti
       : [entityId];
 
     setEntityChecked({ entityIds: ids, isChecked });
-    entityCheckAnchor = refIn(openEntities.value, entityId);
+    entityCheckAnchor =
+      studio.checkedEntityIds.size > 0 ? refIn(openEntities.value, entityId) : null;
   }
 
   return {
