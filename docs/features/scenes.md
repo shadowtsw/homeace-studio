@@ -47,7 +47,8 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
   - When a trial **begins** with a device that still has a record (the tab crashed, another scene or tab
     shows it), the older "before" stays while the device is still at the value sent last, may still be on
     its way there (`REPORT_MS`, covers and locks `MOVE_MS`) or is unavailable. Anything else was set by
-    somebody and is the new "before". `showsSent` compares only what was sent, with room for rounding
+    somebody and is the new "before"; so is the tried value itself when HA says the device was switched
+    since (`last_changed`: off and on again). `showsSent` compares only what was sent, with room for rounding
     (20 % that became 21 %, a colour in another form, a fan's steps).
   - During a trial "before" never changes: what is moved by hand meanwhile goes back too, as always.
   - A device without a usable state (unavailable, unknown) has no "before" and is left as it is.

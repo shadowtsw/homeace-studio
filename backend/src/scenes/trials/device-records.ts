@@ -57,7 +57,8 @@ export class DeviceRecords {
 
   /**
    * A trial touches the device for the first time. Still at what the last trial sent, on its way or
-   * unavailable: it keeps the older "before". Anything else is how somebody wants it now.
+   * unavailable: it keeps the older "before". Anything else is how somebody wants it now, also the
+   * same value when the device was switched away and back since.
    * Without any state worth going back to nothing is kept, and the device stays as it will be.
    */
   begin(options: {
@@ -70,7 +71,7 @@ export class DeviceRecords {
     const current = state && !NO_STATE.has(state.state) ? valueOf(state) : null;
     const known = this.records.get(deviceId);
 
-    if (known && (!current || isStillFromTrial({ deviceId, record: known, current, now }))) {
+    if (known && (!current || isStillFromTrial({ deviceId, record: known, state, now }))) {
       known.trials.add(trialId);
       return;
     }
@@ -130,7 +131,7 @@ export class DeviceRecords {
     return deviceIds.filter((id) => now - (this.records.get(id)?.sentAt ?? now) > RECENT_MS);
   }
 
-  /** Which of the devices no longer show what was sent to them last. */
+  /** Which of the devices somebody changed after a trial sent to them last. */
   changedSince({
     deviceIds,
     states,
@@ -142,8 +143,14 @@ export class DeviceRecords {
 
     return deviceIds.filter((entityId) => {
       const state = stateOf.get(entityId);
-      const sent = this.records.get(entityId)?.sent;
-      return sent && state && !showsSent({ entityId, current: valueOf(state), sent });
+      const record = this.records.get(entityId);
+      if (!record || !state) return false;
+
+      const { sent } = record;
+      return (
+        wasSwitchedSince({ record, state }) ||
+        !showsSent({ entityId, current: valueOf(state), sent })
+      );
     });
   }
 
@@ -171,19 +178,29 @@ export class DeviceRecords {
 function isStillFromTrial({
   deviceId,
   record,
-  current,
+  state,
   now,
 }: {
   deviceId: string;
   record: DeviceRecord;
-  current: SceneValue;
+  state: HaState | undefined;
   now: number;
 }): boolean {
+  if (!state) return true;
   const age = now - record.sentAt;
-  const isOnItsWay = age <= REPORT_MS || (age <= MOVE_MS && MOVING.has(String(current.state)));
+  const isOnItsWay = age <= REPORT_MS || (age <= MOVE_MS && MOVING.has(state.state));
   if (isOnItsWay) return true;
+  if (record.lastTrial === null || wasSwitchedSince({ record, state })) return false;
 
-  return record.lastTrial !== null && showsSent({ entityId: deviceId, current, sent: record.sent });
+  return showsSent({ entityId: deviceId, current: valueOf(state), sent: record.sent });
+}
+
+/**
+ * Switched off and on again, it may show the tried value once more, but now somebody wants it so.
+ * HA's time and ours may differ a little, and a slow device arrives late: hence the room.
+ */
+function wasSwitchedSince({ record, state }: { record: DeviceRecord; state: HaState }): boolean {
+  return Date.parse(state.last_changed ?? "") - record.sentAt > MOVE_MS;
 }
 
 /** A device's state as scene values: with all its attributes, as HA would photograph it. */

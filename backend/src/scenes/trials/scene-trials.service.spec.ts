@@ -32,8 +32,14 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
 /** A small home whose devices answer as the test says: at once, rounded, late or not at all. */
 function setup(home: Home) {
   const states = new Map(Object.entries(home));
+  /** When the state changed last, as HA counts it: not for a new brightness alone. */
+  const changedAt = new Map<string, number>();
   const applied: Home[] = [];
   let now = 0;
+  const setState = (id: string, value: SceneValue): void => {
+    if (states.get(id)?.state !== value.state) changedAt.set(id, now);
+    states.set(id, value);
+  };
   const ha = {
     /** What a device makes of what it is told. */
     react: (_id: string, value: SceneValue): SceneValue => value,
@@ -45,7 +51,12 @@ function setup(home: Home) {
       Promise.resolve(
         [...states].map(
           ([entity_id, { state, ...attributes }]) =>
-            ({ entity_id, state, attributes }) as unknown as HaState,
+            ({
+              entity_id,
+              state,
+              attributes,
+              last_changed: new Date(changedAt.get(entity_id) ?? 0).toISOString(),
+            }) as unknown as HaState,
         ),
       ),
     apply: async (entities: Home) => {
@@ -53,7 +64,7 @@ function setup(home: Home) {
       await ha.beforeApply();
       for (const [id, value] of Object.entries(entities)) {
         if (states.get(id)?.state === "unavailable") continue;
-        states.set(id, ha.react(id, value));
+        setState(id, ha.react(id, value));
       }
     },
   } as unknown as SceneRepository;
@@ -65,7 +76,7 @@ function setup(home: Home) {
     applied,
     stateOf: (id: string) => states.get(id),
     /** Somebody else, or the device itself. */
-    change: (id: string, value: SceneValue) => states.set(id, value),
+    change: setState,
     pass: (ms: number) => (now += ms),
   };
 }
@@ -151,6 +162,20 @@ describe("SceneTrialsService", () => {
       await trials.restore(back(TWO));
 
       expect(stateOf(LAMP)).toEqual(dimmed(180));
+    });
+
+    it("counts it also when somebody switched it off and later on again", async () => {
+      const { trials, change, stateOf, pass } = setup({ [LAMP]: { state: "off" } });
+      await trials.preview(show(ONE, { [LAMP]: dimmed(100) }));
+      pass(MOVE_MS + 1);
+      change(LAMP, { state: "off" });
+      pass(1);
+      change(LAMP, dimmed(100));
+
+      await trials.preview(show(TWO, { [LAMP]: dimmed(100) }));
+      await trials.restore(back(TWO));
+
+      expect(stateOf(LAMP)).toEqual(dimmed(100));
     });
 
     it("never takes a value still on its way for the state before", async () => {
@@ -421,6 +446,19 @@ describe("SceneTrialsService", () => {
       expect(await trials.endLogin(annaLeaves)).toBe(true);
 
       expect([stateOf(LAMP), stateOf(DESK)]).toEqual([dimmed(10), dimmed(50)]);
+    });
+
+    it("leaves it alone also when it was off meanwhile and shows the tried value again", async () => {
+      const { trials, change, stateOf, pass } = setup({ [LAMP]: { state: "off" } });
+      await trials.preview({ ...show(ONE, { [LAMP]: dimmed(100) }), login: ANNA });
+      pass(RECENT_MS);
+      change(LAMP, { state: "off" });
+      pass(1);
+      change(LAMP, dimmed(100));
+
+      await expect(trials.endLogin({ login: ANNA, isAlive: () => false })).resolves.toBe(true);
+
+      expect(stateOf(LAMP)).toEqual(dimmed(100));
     });
 
     it("says when HA refuses, and forgets the trial: nobody puts it back later", async () => {
