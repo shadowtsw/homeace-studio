@@ -126,7 +126,7 @@ const es: MessageSchema = {
       contextMenu: {
         title: "Menú del clic derecho",
         text: "Un clic derecho en una entrada, una entidad, una carpeta o un área muestra lo que puedes hacer con ella. En el móvil, mantén pulsado o toca «⋮»; con el teclado, usa la tecla de menú o Mayús+F10.",
-        more: "En los campos de texto y sobre texto seleccionado se mantiene el menú del navegador. También lo abres con Mayús+clic derecho o con un segundo clic derecho. Si hay varias filas marcadas, el menú de una fila marcada vale para todas.",
+        more: "En los campos de texto y sobre texto seleccionado se mantiene el menú del navegador. También lo abres con Mayús+clic derecho o con un segundo clic derecho. Si hay varias filas marcadas, el menú de una fila marcada vale para todas. Marca varias filas con {key} + clic, y todo un rango con Mayús + clic.",
       },
       columns: {
         title: "Qué es qué",

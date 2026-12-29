@@ -270,6 +270,10 @@ In the release commit of a normal version, run `node scripts/sync-demo-addon.mjs
 CHANGELOG: the demo app gets the same version and changelog (it runs the same image), and the rights guard
 fails until it has them. (The folder arrives with Stable 0.16.2, see "Demo app" below.)
 
+The same commit brings `ROADMAP.md` up to date: every normal version has its place under "Released" (a minor
+version its own line, patches one shared line such as "0.17.1 – 0.17.3"), and what is released leaves "Ideas for
+later". Nothing is written there before its release.
+
 Push the version change only together with its CHANGELOG section. HA reads the versions from `main` and shows
 an update at once, so the images come first:
 

@@ -124,7 +124,7 @@ export default {
       contextMenu: {
         title: "Rechtsklick-Menü",
         text: "Ein Rechtsklick auf einen Eintrag, eine Entität, einen Ordner oder einen Bereich zeigt, was du damit tun kannst. Am Handy drückst du lange oder tippst auf „⋮“, mit der Tastatur nimmst du die Menütaste oder Umschalt+F10.",
-        more: "In Textfeldern und auf markiertem Text bleibt das Menü des Browsers. Du erreichst es auch mit Umschalt+Rechtsklick oder einem zweiten Rechtsklick. Sind mehrere Zeilen angehakt, gilt das Menü einer angehakten Zeile für alle.",
+        more: "In Textfeldern und auf markiertem Text bleibt das Menü des Browsers. Du erreichst es auch mit Umschalt+Rechtsklick oder einem zweiten Rechtsklick. Sind mehrere Zeilen angehakt, gilt das Menü einer angehakten Zeile für alle. Mehrere Zeilen hakst du mit {key} + Klick an, einen ganzen Bereich mit Umschalt + Klick.",
       },
       columns: {
         title: "Was ist was",
@@ -1908,7 +1908,7 @@ export default {
       "Noch keine Entitäten in diesem Ordner. Die übrigen warten unter „Ohne Kategorie“: zieh sie auf einen Ordner im Baum.",
     rename: "Umbenennen (Doppelklick oder F2)",
     check: "„{name}“ auswählen",
-    checkHint: "Auswählen, um mehrere auf einmal zu verschieben. Mit Shift einen ganzen Bereich.",
+    checkHint: "Auswählen, um mehrere auf einmal zu verschieben. Mit Umschalt einen ganzen Bereich.",
     waitForMove: "Wartet, bis das Verschieben fertig ist",
     movingInto: "Wird gerade nach „{path}“ verschoben. Gleich wieder frei.",
     movingOut: "Wird gerade aus dem Ordner genommen. Gleich wieder frei.",

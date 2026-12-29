@@ -56,6 +56,7 @@ function row(item: EntityOption) {
   });
 
   return {
+    wrapper,
     badges: () => wrapper.findAll(".entity-list-row__badge").map((badge) => badge.text()),
     isPale: () => wrapper.get(".entity-list-row").classes().includes("entity-list-row--misfit"),
   };
@@ -99,6 +100,47 @@ describe("EntityListRow: the sign „Mitglied“ while a group is open (0.16.3)"
 
     openGroup().show(token, { kind: "light", members: ["light.hall"], selfId: null });
     expect(row(entity("light.hall", true)).badges()).toEqual([de.entityRow.disabled]);
+  });
+});
+
+describe("EntityListRow: ticking by clicking the row", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it("opens without a key; Strg and ⌘ tick, Shift ticks a range, by mouse and by keyboard", async () => {
+    const { wrapper } = row(entity("light.hall"));
+    const line = wrapper.get(".entity-list-row");
+
+    for (const keys of [{}, { ctrlKey: true }, { metaKey: true }, { shiftKey: true }]) {
+      await line.trigger("click", keys);
+    }
+    await line.trigger("keydown.enter", { ctrlKey: true });
+
+    expect(wrapper.emitted("select")).toEqual([["light.hall"]]);
+    expect(wrapper.emitted("check")).toEqual([
+      ["light.hall", false],
+      ["light.hall", false],
+      ["light.hall", true],
+      ["light.hall", false],
+    ]);
+  });
+
+  it("a row that cannot be ticked says why and does not open", async () => {
+    const { wrapper } = row({ ...entity("light.hall"), isInRegistry: false });
+
+    await wrapper.get(".entity-list-row").trigger("click", { shiftKey: true });
+
+    expect(wrapper.get("[data-blocked-reason]").text()).toBe(de.entityRow.hintNoFolder);
+    expect(wrapper.emitted("check")).toBeUndefined();
+    expect(wrapper.emitted("select")).toBeUndefined();
+  });
+
+  it("the checkbox ticks once, not twice", async () => {
+    const { wrapper } = row(entity("light.hall"));
+
+    await wrapper.get(".entity-list-row__check").trigger("click", { ctrlKey: true });
+
+    expect(wrapper.emitted("check")).toEqual([["light.hall", false]]);
+    expect(wrapper.emitted("select")).toBeUndefined();
   });
 });
 

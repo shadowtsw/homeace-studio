@@ -14,6 +14,7 @@
     :data-entity-id="entry.entityId"
     :data-ctx="contextKey({ kind: CONTEXT_KIND.entry, id: entry.entityId })"
     @pointerdown="startPress"
+    @mousedown="isRenaming || keepTextUnmarked($event)"
     @dragstart.prevent
   >
     <input
@@ -30,7 +31,7 @@
       :is="isRenaming ? 'div' : 'button'"
       class="entry-list-row__open"
       :type="isRenaming ? undefined : 'button'"
-      @click="isRenaming || emit('select', entry.entityId)"
+      @click="isRenaming || clickRow($event)"
     >
       <ThingFace
         kind="entry"
@@ -97,12 +98,13 @@ import type { Entry } from "@/types/entry";
 import { DRAG_KIND, pressToDrag, useDragSession } from "@/composables/dragDrop/useDragSession";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
 import { useEntryMoving } from "@/composables/entryList/useMovingHint";
-import { useBlockedReason } from "@/composables/forms/useBlockedReason";
+import { useRowTicking } from "@/composables/entryList/useRowTicking";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
 import { entrySubtitle } from "@/utils/entries/entrySubtitle";
+import { keepTextUnmarked } from "@/utils/entries/rowClick";
 
 import EntryListRowActions from "./EntryListRowActions.vue";
 import EntryListRowName from "./EntryListRowName.vue";
@@ -136,7 +138,7 @@ const session = useDragSession();
 const emit = defineEmits<{
   select: [entityId: string];
   act: [entry: Entry, action: EntryAction];
-  /** The checkbox was clicked; `withShift` ticks a range. */
+  /** Its box was clicked, or the row with Strg, ⌘ or Shift; `withShift` ticks a range. */
   check: [entityId: string, withShift: boolean];
   startRename: [];
   duplicate: [];
@@ -147,15 +149,11 @@ const emit = defineEmits<{
 const { t } = useI18n();
 /** On its way (0.17.0, F3; areas 0.17.1): not dragged or ticked until it is there; the hint says why. */
 const { isMoving, movingHint } = useEntryMoving(() => props.entry);
-/** The tick box while it cannot tick: dimmed, a click says why in the row (Fund 19). */
-const checkBlocked = useBlockedReason(
-  () => movingHint.value ?? (props.entry.isInRegistry ? null : t("detail.notInRegistry")),
-);
-
-function check(event: MouseEvent): void {
-  if (checkBlocked.isBlocked.value) event.preventDefault();
-  checkBlocked.run(() => emit("check", props.entry.entityId, event.shiftKey));
-}
+const { checkBlocked, check, clickRow } = useRowTicking({
+  reason: () => movingHint.value ?? (props.entry.isInRegistry ? null : t("detail.notInRegistry")),
+  tick: (withShift) => emit("check", props.entry.entityId, withShift),
+  open: () => emit("select", props.entry.entityId),
+});
 
 const isOff = computed(() => props.entry.isDisabled || props.entry.state === STATE_OFF);
 /** Another active entity has its name: the ID in the second line tells them apart (0.17.3). */

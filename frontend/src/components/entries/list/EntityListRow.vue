@@ -22,10 +22,11 @@
     @pointerup="release"
     @pointercancel="release"
     @pointerleave="release"
+    @mousedown="keepTextUnmarked"
     @dragstart.prevent
-    @click="emit('select', entity.entityId)"
-    @keydown.enter.prevent="emit('select', entity.entityId)"
-    @keydown.space.prevent="emit('select', entity.entityId)"
+    @click="clickRow"
+    @keydown.enter.prevent="clickRow"
+    @keydown.space.prevent="clickRow"
   >
     <!-- Its own click: ticking never opens the details -->
     <input
@@ -89,11 +90,12 @@ import type { EntityOption } from "@/types/editor";
 import { DRAG_KIND, pressToDrag, useDragSession } from "@/composables/dragDrop/useDragSession";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
 import { useMovingHint } from "@/composables/entryList/useMovingHint";
-import { useBlockedReason } from "@/composables/forms/useBlockedReason";
+import { useRowTicking } from "@/composables/entryList/useRowTicking";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { useStudioStore } from "@/stores/studioStore";
 import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
+import { keepTextUnmarked } from "@/utils/entries/rowClick";
 
 import EntityListRowName from "./EntityListRowName.vue";
 
@@ -116,7 +118,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** A click (or tap): its details open. */
   select: [entityId: string];
-  /** Its box was clicked; with Shift, everything from the last clicked box to here. */
+  /** Its box, or the row with Strg, ⌘ or Shift; `withShift`: from the last ticked one to here. */
   check: [entityId: string, withShift: boolean];
 }>();
 
@@ -129,15 +131,13 @@ const openGroup = useOpenGroup();
 const movingHintOf = useMovingHint();
 /** On its way into a folder (0.17.0): faded with a spinner, not dragged or ticked, the hint says why. */
 const movingHint = computed(() => movingHintOf(props.entity.entityId));
-/** The tick box while it cannot tick: dimmed, a click says why in the row (Fund 19). */
-const checkBlocked = useBlockedReason(
-  () => movingHint.value ?? (props.entity.isInRegistry ? null : t("entityRow.hintNoFolder")),
-);
+const { checkBlocked, check, clickRow } = useRowTicking({
+  reason: () =>
+    movingHint.value ?? (props.entity.isInRegistry ? null : t("entityRow.hintNoFolder")),
+  tick: (withShift) => emit("check", props.entity.entityId, withShift),
+  open: () => emit("select", props.entity.entityId),
+});
 
-function check(event: MouseEvent): void {
-  if (checkBlocked.isBlocked.value) event.preventDefault();
-  checkBlocked.run(() => emit("check", props.entity.entityId, event.shiftKey));
-}
 /**
  * The closed hand while the mouse button is down. Not `:active`: Chromium keeps that state after a
  * drag that ends without a drop (or back on the row), so the closed hand would stay.

@@ -155,10 +155,19 @@ the list:
 - **Air between rows (0.17.3):** entry and entity rows have 2 px between them (`margin-top: 2px`, 1 px less padding above and below), so ticked rows do not touch; the total height of a row stays.
 
 - **Ticking:** the checkbox ticks one row, shift-click ticks a range from the last clicked row (taking the
-  clicked row's new state, so it can untick a range too). "Alle" ticks the visible rows. Only registry
+  clicked row's new state, so it can untick a range too). Once no tick of that kind is left (bar closed,
+  moved, deleted, unticked one by one, the other kind ticked), the start is forgotten: shift-click then
+  ticks only that row. "Alle" ticks the visible rows. Only registry
   entries can be ticked (`isInRegistry`); every row can be dragged (0.18). The bulk bar offers move, set area, "Label" and take
   out of the folder. "Label" opens the `LabelPicker` next to the bar; a tick acts at once on all ticked
   entries (see [labels](../features/labels.md)).
+- **Ticking by clicking the row (0.18):** like in a file explorer. Strg+click (Mac ⌘+click) ticks or
+  unticks, Shift+click ticks the range; neither opens the row, so the open entry and the tabs stay. A
+  plain click opens as before and leaves the ticks. Entry and entity rows, also with Enter/Space. It is a
+  second grip for the checkbox, the same way (`check` with `checkBlocked`, then `useListTicking`): a row
+  that cannot be ticked says why in its second line and does not open. The rule is `utils/entries/rowClick.ts`
+  (`isTickClick`; `keepTextUnmarked` keeps Shift+click from marking text). The row's buttons and the rename
+  field behave as without a key; a double click with a key does not rename.
 - **Ticking entities:** plain entities have a checkbox too (its click never opens the row's menu), with
   shift-click ranges and "Alle auswählen" over the shown rows. Their own bar (`EntityBulkBar`) offers
   "Verschieben nach …" (the folder dialog), "Bereich" (one area for all; entities named like their device
