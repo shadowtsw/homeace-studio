@@ -19,9 +19,9 @@ on:
     paths: ["homeace-studio/config.yaml"]
   workflow_dispatch:
 
+# What a job needs beyond reading stands at the job.
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: build-images
@@ -36,14 +36,14 @@ jobs:
       version: ${{ steps.plan.outputs.version }}
       revision: ${{ steps.plan.outputs.revision }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # On main, the plan checks that main contains the commit the images were built from.
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Decide from the version, the branch and the published images
         id: plan
         run: node scripts/release-plan.mjs --channel stable
@@ -58,6 +58,9 @@ jobs:
     needs: [plan, checks]
     if: needs.plan.outputs.action == 'build'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     strategy:
       matrix:
         include:
@@ -69,10 +72,10 @@ jobs:
       IMAGE: ghcr.io/${{ github.repository_owner }}/homeace-studio-${{ matrix.arch }}
       VERSION: ${{ needs.plan.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # A run started again: an architecture built from this very commit already is not built twice.
       - name: Is this image built from this commit already?
@@ -87,7 +90,7 @@ jobs:
             echo "done=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: steps.built.outputs.done != 'true'
         with:
           registry: ghcr.io
@@ -100,7 +103,7 @@ jobs:
         run: node scripts/build-addon.mjs
 
       # Only the version tag: "latest" follows on main, after the images are checked.
-      - uses: docker/build-push-action@v7
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         if: steps.built.outputs.done != 'true'
         with:
           context: dist-addon/homeace_studio
@@ -134,13 +137,13 @@ jobs:
       VERSION: ${{ needs.plan.outputs.version }}
       REVISION: ${{ needs.plan.outputs.revision }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The tags and the changelog of the built commit.
           fetch-depth: 0
 
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
