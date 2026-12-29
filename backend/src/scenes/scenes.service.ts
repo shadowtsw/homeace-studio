@@ -6,6 +6,9 @@ import { refuseIfChangedInHa } from "../common/api/save-guard";
 import { logError } from "../common/utils/log-text";
 import { isRecord } from "../common/utils/record";
 import type { HaState } from "../ha/ha.types";
+import { hidesRecordOf, isHiddenNow, type HidesRecord } from "../hidden-texts/hidden-text";
+import { openedSceneEntities, sealIn, shownSceneValue } from "../hidden-texts/scene-values";
+import { sealValue } from "../hidden-texts/sealed-value";
 import { MESSAGE_ID } from "../messages/message-ids";
 import { removeExtras } from "../entries/entry-extras";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
@@ -14,7 +17,7 @@ import type { VersionUser } from "../versions/versions.model";
 import { VersionsService } from "../versions/versions.service";
 import { checkedSceneBase, checkedSceneEntities } from "./scene-entities";
 import { SCENE_REPOSITORY } from "./scenes.constants";
-import type { SceneDevice, SceneValue, SceneView } from "./scene.model";
+import type { SceneDevice, SceneDeviceNow, SceneValue, SceneView } from "./scene.model";
 import type { SceneRepository } from "./repositories/scene.repository";
 import { valueOf } from "./trials/device-records";
 
@@ -81,7 +84,7 @@ export class ScenesService {
       this.scenes.loadStates(),
       this.temperatureUnit(),
     ]);
-    const stateOf = new Map(states.map((state) => [state.entity_id, state]));
+    const now = homeNow(states);
 
     if (config) {
       const entities = entitiesOf(config.config);
@@ -89,19 +92,19 @@ export class ScenesService {
         entityId,
         isEditable: true,
         devices: Object.entries(entities).map(([id, values]) =>
-          device({ entityId: id, values, stateOf }),
+          device({ entityId: id, values, now }),
         ),
         temperatureUnit,
       };
     }
 
     // Not in scenes.yaml (e.g. from a package): shown with its members, read-only.
-    const members = stateOf.get(entityId)?.attributes.entity_id;
+    const members = now.stateOf.get(entityId)?.attributes.entity_id;
     const ids = Array.isArray(members) ? members.filter((id) => typeof id === "string") : [];
     return {
       entityId,
       isEditable: false,
-      devices: ids.map((id) => device({ entityId: id, values: null, stateOf })),
+      devices: ids.map((id) => device({ entityId: id, values: null, now })),
       temperatureUnit,
     };
   }
@@ -121,10 +124,10 @@ export class ScenesService {
   /** One device as it would join a scene: its current state as the starting values. */
   async candidate(deviceId: string): Promise<SceneDevice> {
     const states = await this.scenes.loadStates();
-    const stateOf = new Map(states.map((state) => [state.entity_id, state]));
-    const state = stateOf.get(deviceId);
+    const now = homeNow(states);
+    const state = now.stateOf.get(deviceId);
 
-    return device({ entityId: deviceId, values: state ? valueOf(state) : null, stateOf });
+    return device({ entityId: deviceId, values: state ? valueOf(state) : null, now });
   }
 
   /**
@@ -136,22 +139,24 @@ export class ScenesService {
    * device; giving those `entity_only` too would move them out of their device there for good.
    *
    * @throws BadRequestException `SCENE_NOT_EDITABLE` for scenes outside scenes.yaml;
-   *   `SCENE_TOO_MANY_DEVICES` or `SCENE_VALUES_INVALID` (checkedSceneEntities), nothing written.
+   *   `SCENE_TOO_MANY_DEVICES` or `SCENE_VALUES_INVALID` (checkedSceneEntities),
+   *   `SCENE_HIDDEN_VALUE_LOST` (openedValues), nothing written.
    * @throws ConflictException `FLOW_CHANGED_IN_HA` when HA's devices and values are no longer
    *   `base`; nothing is written. Name and icon do not count: a save keeps HA's.
    */
   async save(options: SaveOptions): Promise<SceneView> {
     const { entityId, user } = options;
-    const entities = checkedSceneEntities(options.entities);
+    const sent = checkedSceneEntities(options.entities);
     // HA's scene as loaded: it may be bigger, saving it smaller stays possible
-    const base = options.base === undefined ? undefined : checkedSceneBase(options.base);
+    const loaded = options.base === undefined ? undefined : checkedSceneBase(options.base);
     const found = await this.findConfig(entityId);
     if (!found) throw notEditable(entityId);
+    const before = entitiesOf(found.config);
+    const { entities, base } = openedValues({ sent, loaded, before });
     // Someone else changed the scene since the editor loaded it (HA's editor, another tab)
-    refuseIfChangedInHa({ entityId, base, current: entitiesOf(found.config), sent: entities });
+    refuseIfChangedInHa({ entityId, base, current: before, sent: entities });
 
     const metadata = (found.config.metadata ?? {}) as Record<string, unknown>;
-    const before = entitiesOf(found.config);
     const nextMetadata = Object.fromEntries(
       Object.keys(entities).flatMap((id) => {
         const kept = metadata[id] ?? (id in before ? undefined : ENTITY_ONLY);
@@ -207,24 +212,68 @@ function entitiesOf(config: Record<string, unknown>): Record<string, SceneValue>
   );
 }
 
+/**
+ * What the browser sent, with the hidden values opened. HomeAce restarted since the scene loaded: its
+ * old seals open no more. A device still with the seal it was loaded with was not changed here, so
+ * what HA has for it counts and stays as it is.
+ *
+ * @throws BadRequestException `SCENE_HIDDEN_VALUE_LOST` for one that was changed here.
+ */
+function openedValues({
+  sent,
+  loaded,
+  before,
+}: {
+  sent: Record<string, SceneValue>;
+  loaded: Record<string, SceneValue> | undefined;
+  before: Record<string, SceneValue>;
+}): { entities: Record<string, SceneValue>; base: Record<string, SceneValue> | undefined } {
+  const isUnchanged = (id: string): boolean => sealIn(sent[id]) === sealIn(loaded?.[id]);
+  const entities = openedSceneEntities({
+    entities: sent,
+    instead: (id) => (isUnchanged(id) ? before[id] : undefined),
+  });
+  if (!loaded) return { entities, base: undefined };
+
+  // Gone from HA's scene meanwhile: an empty value differs from HA's scene, the save is refused
+  const base = openedSceneEntities({ entities: loaded, instead: (id) => before[id] ?? {} });
+  return { entities, base };
+}
+
+/** HA's states by entity, and which values stay hidden by them. */
+type HomeNow = { stateOf: Map<string, HaState>; hides: HidesRecord };
+
+function homeNow(states: HaState[]): HomeNow {
+  const stateOf = new Map(states.map((state) => [state.entity_id, state]));
+
+  return { stateOf, hides: hidesRecordOf(states) };
+}
+
+/** What a device does right now; a hidden state sealed, so it can still be taken into the scene. */
+function shownNow({ entity_id: entityId, state, attributes }: HaState): SceneDeviceNow {
+  if (!isHiddenNow({ entityId, now: { state, attributes } })) return { state, attributes };
+
+  return { state: "", attributes, hiddenState: sealValue({ entityId, value: state }) };
+}
+
 function device({
   entityId,
   values,
-  stateOf,
+  now,
 }: {
   entityId: string;
   values: SceneValue | null;
-  stateOf: Map<string, HaState>;
+  now: HomeNow;
 }): SceneDevice {
-  const state = stateOf.get(entityId);
+  const state = now.stateOf.get(entityId);
   const name = state?.attributes.friendly_name;
 
   return {
     entityId,
     name: typeof name === "string" && name ? name : entityId,
     domain: entityId.split(DOMAIN_SEPARATOR)[0] ?? "",
-    values,
-    current: state ? { state: state.state, attributes: state.attributes } : null,
+    values: values && shownSceneValue({ entityId, value: values, hides: now.hides }),
+    current: state ? shownNow(state) : null,
   };
 }
 

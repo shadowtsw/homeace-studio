@@ -7,6 +7,7 @@ import { HaEditorRepository } from "../editor/repositories/ha-editor.repository"
 import { HaCommandError } from "../ha/ha-command.error";
 import type { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
+import { HiddenTextsService } from "../hidden-texts/hidden-texts.service";
 import { TracesService } from "./traces.service";
 import type { VersionsService } from "src/versions/versions.service";
 
@@ -28,7 +29,13 @@ function setup(versions: VersionsService = noVersions) {
 
   const editor = new HaEditorRepository(ha, new DemoHaRestService(fake));
 
-  return new TracesService(ha, editor, new EditorService(editor, noVersions), versions);
+  return new TracesService(
+    ha,
+    editor,
+    new EditorService(editor, noVersions),
+    versions,
+    new HiddenTextsService(ha),
+  );
 }
 
 describe("TracesService", () => {
@@ -73,7 +80,8 @@ describe("TracesService", () => {
 
     expect(history.runs).toHaveLength(1);
     expect(history.runs[0]?.start.by).toBe("user");
-    expect(history.runs[0]?.steps[2]?.result).toEqual({ delay: 2, done: true });
+    // Only what the page reads: HA also says `done: true` here
+    expect(history.runs[0]?.steps[2]?.result).toEqual({ delay: 2 });
   });
 
   it("has no runs for other kinds or flows HA kept none of", async () => {
@@ -121,6 +129,7 @@ describe("TracesService", () => {
         editor,
         new EditorService(editor, noVersions),
         noVersions,
+        new HiddenTextsService(ha),
       );
       return { service, call };
     };
@@ -185,6 +194,7 @@ describe("TracesService", () => {
         editor,
         new EditorService(editor, noVersions),
         noVersions,
+        new HiddenTextsService(ha),
       );
       return { service, editor };
     }

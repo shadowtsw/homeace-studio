@@ -5,6 +5,7 @@ import { ConfigService } from "@nestjs/config";
 
 import { DEMO_ENV, DEMO_LIMITS, isDemoMode } from "../demo/demo.constants";
 import { HaModule } from "../ha/ha.module";
+import { HiddenTextsModule } from "../hidden-texts/hidden-texts.module";
 import { LiveModule } from "../live/live.module";
 import { DEFAULT_OVERLAY_FILE, OVERLAY_ENV } from "../overlay/overlay.constants";
 import { FileVersionsRepository } from "./repositories/file-versions.repository";
@@ -20,13 +21,15 @@ import {
   VERSIONS_REPOSITORY,
 } from "./versions.constants";
 import { VersionsController } from "./versions.controller";
+import { ShownVersionsService } from "./shown-versions.service";
 import { VersionsService } from "./versions.service";
 
 @Module({
-  imports: [HaModule, LiveModule],
+  imports: [HaModule, HiddenTextsModule, LiveModule],
   controllers: [VersionsController],
   providers: [
     VersionsService,
+    ShownVersionsService,
     VersionRestoreGuard,
     {
       // Next to the overlay file: in the add-on /config/versions (part of HA backups).

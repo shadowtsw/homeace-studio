@@ -37,6 +37,13 @@ export type Entry = {
   area: EntryArea | null;
   /** Current state; null when HA has no state, e.g. for a disabled entity. */
   state: string | null;
+  /** Set when the value of a password helper stays out of `state` (then ""); else left out. */
+  isStateHidden?: true;
+  /**
+   * Only with `isStateHidden`: when HA last changed the value (ISO time), so the tab "Value" sees that
+   * it has to read again.
+   */
+  stateChangedAt?: string;
   /**
    * Where HA's words for its states are (see `statePlacesOf`); left out when only its domain has some.
    */

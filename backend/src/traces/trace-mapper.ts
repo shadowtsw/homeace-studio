@@ -1,5 +1,7 @@
 import { isRecord } from "../common/utils/record";
 import type { FlowKind } from "../editor/editor.model";
+import { hidesRecordOf, type HidesRecord } from "../hidden-texts/hidden-text";
+import { shownError, shownStepResult, shownTriggerStates } from "./hidden-run-values";
 import { configAtRunOf, type FlowPart } from "./run-config";
 import {
   RUN_CONFIG,
@@ -61,16 +63,29 @@ function resultOf(trace: HaTrace): RunResult {
   return EXECUTION_RESULT[trace.script_execution ?? ""] ?? RUN_RESULT.unknown;
 }
 
-function startOf({ trace, steps }: { trace: HaTrace; steps: HaTraceStep[] }): RunStart {
+function startOf({
+  trace,
+  steps,
+  hides,
+}: {
+  trace: HaTrace;
+  steps: HaTraceStep[];
+  hides: HidesRecord;
+}): RunStart {
   const triggerStep = steps.find((step) => TRIGGER_PATH.test(step.path));
   const trigger = record(record(triggerStep?.changed_variables)?.trigger);
 
   if (triggerStep && trigger) {
+    const entityId = text(trigger.entity_id);
     return {
       triggerIndex: Number(TRIGGER_PATH.exec(triggerStep.path)?.[1]),
-      entityId: text(trigger.entity_id),
-      from: text(record(trigger.from_state)?.state),
-      to: text(record(trigger.to_state)?.state),
+      entityId,
+      ...shownTriggerStates({
+        entityId,
+        from: record(trigger.from_state),
+        to: record(trigger.to_state),
+        hides,
+      }),
       description: text(trigger.description) ?? trace.trigger ?? null,
       by: "trigger",
     };
@@ -103,8 +118,14 @@ export type TodaysFlow = { kind: FlowKind; part: FlowPart | null };
 /**
  * HA's trace in our shape: a result word, what started it, whether it ran today's flow, and the
  * steps in time order. Without `today` (or a config in the trace) `configAtRun` is `unknown`.
+ *
+ * `hides`: whose values stay hidden; left out, those of every text helper.
  */
-export function toRun(trace: HaTrace, today?: TodaysFlow): Run {
+export function toRun(
+  trace: HaTrace,
+  { today, hides = hidesRecordOf([]) }: { today?: TodaysFlow; hides?: HidesRecord } = {},
+): Run {
+  const { config } = trace;
   const steps = Object.values(trace.trace ?? {})
     .flat()
     .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
@@ -115,16 +136,16 @@ export function toRun(trace: HaTrace, today?: TodaysFlow): Run {
     finishedAt: trace.timestamp.finish,
     result: resultOf(trace),
     lastStep: trace.last_step,
-    error: trace.error ?? null,
-    start: startOf({ trace, steps }),
+    error: shownError({ error: trace.error, config, hides }),
+    start: startOf({ trace, steps, hides }),
     configAtRun: today
-      ? configAtRunOf({ kind: today.kind, ran: trace.config, current: today.part })
+      ? configAtRunOf({ kind: today.kind, ran: config, current: today.part })
       : RUN_CONFIG.unknown,
     steps: steps.map((step): RunStep => ({
       path: step.path,
       at: step.timestamp,
-      result: step.result ?? null,
-      error: step.error ?? null,
+      result: shownStepResult({ path: step.path, result: step.result, config, hides }),
+      error: shownError({ error: step.error, config, hides }),
     })),
   };
 }

@@ -29,11 +29,33 @@ export const RUN_CONFIG = {
 
 export type RunConfig = (typeof RUN_CONFIG)[keyof typeof RUN_CONFIG];
 
-/** One recorded step. `path` is HA's, e.g. "action/1/then/0"; `result` is HA's, untouched. */
+/**
+ * What HA noted at a step, the fields the page reads and no others (`shownStepResult`): HA's names
+ * and values. HA keeps more, e.g. the data of a service call and the states of a trigger.
+ */
+export type RunStepResult = {
+  /** A condition: whether it was met. */
+  result?: boolean;
+  /** "Wenn/Dann" and "Auswählen": the branch HA took. */
+  choice?: string | number;
+  /** A delay, in seconds. */
+  delay?: number;
+  /** "Warten bis": the trigger that came, by HA's count. */
+  wait?: Record<string, unknown>;
+  /** What a condition found, and what it wanted. */
+  state?: unknown;
+  wanted_state?: unknown;
+  wanted_state_above?: unknown;
+  wanted_state_below?: unknown;
+  /** The value of a password helper was compared: `state` is empty, nothing says what was wanted. */
+  isStateHidden?: true;
+};
+
+/** One recorded step. `path` is HA's, e.g. "action/1/then/0". */
 export type RunStep = {
   path: string;
   at: string;
-  result: Record<string, unknown> | null;
+  result: RunStepResult | null;
   error: string | null;
 };
 
@@ -44,6 +66,8 @@ export type RunStart = {
   entityId: string | null;
   from: string | null;
   to: string | null;
+  /** The value of a password helper started it: `from` and `to` are left out. */
+  isStateHidden?: true;
   /** HA's own English text, e.g. "state of binary_sensor.terrace_motion". */
   description: string | null;
   /** "user": someone pressed run; "flow": an automation or script started it. */

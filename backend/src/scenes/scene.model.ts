@@ -1,4 +1,7 @@
-/** What a scene sets for one device: HA's state plus attributes, as scenes.yaml keeps them. */
+/**
+ * What a scene sets for one device: HA's state plus attributes, as scenes.yaml keeps them. The
+ * browser gets a password helper's with `HIDDEN_STATE_FIELD` in the place of `state`.
+ */
 export type SceneValue = Record<string, unknown> & { state?: unknown };
 
 /** One device of a scene. */
@@ -10,7 +13,15 @@ export type SceneDevice = {
   /** What the scene sets; null for scenes HomeAce Studio cannot read (not in scenes.yaml). */
   values: SceneValue | null;
   /** What the device does right now, with its attributes (e.g. the colour modes a light has). */
-  current: { state: string; attributes: Record<string, unknown> } | null;
+  current: SceneDeviceNow | null;
+};
+
+export type SceneDeviceNow = {
+  /** Empty when it stays hidden. */
+  state: string;
+  attributes: Record<string, unknown>;
+  /** A password helper: its state sealed, to take it into the scene without seeing it. */
+  hiddenState?: string;
 };
 
 export type SceneView = {

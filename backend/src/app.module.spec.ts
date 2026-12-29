@@ -1,4 +1,4 @@
-import { Logger, type DynamicModule } from "@nestjs/common";
+import { Logger } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 
 import { McpHttpServer } from "./ai/mcp-http.server";
@@ -6,32 +6,7 @@ import { AppModule } from "./app.module";
 import { DEMO_ENV } from "./demo/demo.constants";
 import { FAKE_HA } from "./ha/ha.constants";
 
-/**
- * `@nestjs/config` is an ES module, which Jest cannot load here, and the app uses only these two
- * names of it. The stand-in reads the environment as it is and no .env file: a local one must never
- * choose a real Home Assistant for this test.
- */
-jest.mock("@nestjs/config", () => {
-  const { Global, Injectable, Module } =
-    jest.requireActual<typeof import("@nestjs/common")>("@nestjs/common");
-
-  @Injectable()
-  class ConfigService {
-    get(key: string): string | undefined {
-      return process.env[key];
-    }
-  }
-
-  @Global()
-  @Module({ providers: [ConfigService], exports: [ConfigService] })
-  class ConfigModule {
-    static forRoot(): DynamicModule {
-      return { module: ConfigModule };
-    }
-  }
-
-  return { ConfigModule, ConfigService };
-});
+jest.mock("@nestjs/config", () => jest.requireActual("./nest-config.stub"));
 
 /**
  * The only test that lets Nest build the whole app. What Nest cannot inject (a constructor parameter

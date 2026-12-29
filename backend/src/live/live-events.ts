@@ -2,6 +2,7 @@ import { HELPER_DOMAINS, KIND_BY_DOMAIN } from "../entries/entries.constants";
 import { isRecord } from "../common/utils/record";
 import type { HaEvent } from "../ha/ha.types";
 import { FLOW_KIND } from "../editor/editor.model";
+import { isHiddenNow, shownState } from "../hidden-texts/hidden-text";
 import { EVENT_PREFIX, eventTypeIn, eventValuesOf } from "../lookups/event-values";
 
 export const STATE_CHANGED_EVENT = "state_changed";
@@ -54,8 +55,9 @@ const RUN_ATTRIBUTES = ["current", "last_triggered"] as const;
  * Whether an HA event changes something the UI shows.
  *
  * State changes count only for automations, scripts, scenes and HA-managed helpers, and only when
- * the state itself changes (not just attributes like `last_triggered`). Sensors and config-entry
- * helpers such as template sensors change all the time and would cause constant reloads.
+ * the state itself changes (not just attributes like `last_triggered`) or stays hidden from now on.
+ * Sensors and config-entry helpers such as template sensors change all the time and would cause
+ * constant reloads.
  */
 export function isRelevantChange(event: HaEvent): boolean {
   if (event.event_type !== STATE_CHANGED_EVENT) return LIVE_EVENT_TYPES.includes(event.event_type);
@@ -66,11 +68,18 @@ export function isRelevantChange(event: HaEvent): boolean {
 
   if (!isShownDomain) return false;
 
-  const oldState = stateObjectOf(event.data.old_state)?.state;
-  const newState = stateObjectOf(event.data.new_state)?.state;
+  const oldState = stateObjectOf(event.data.old_state);
+  const newState = stateObjectOf(event.data.new_state);
 
   // Created or removed entities (one side missing) and real state changes both count.
-  return oldState !== newState;
+  if (oldState?.state !== newState?.state) return true;
+  // A text helper that became a password (or none any more): the lists must hide its value at once
+  return isHiddenIn(entityId, oldState) !== isHiddenIn(entityId, newState);
+}
+
+function isHiddenIn(entityId: string, now: StateObject | null): boolean {
+  if (typeof now?.state !== "string") return false;
+  return isHiddenNow({ entityId, now: { state: now.state, attributes: now.attributes } });
 }
 
 /**
@@ -143,6 +152,8 @@ const ATTRIBUTE_MAX_LENGTH = 100;
 export type LiveState = {
   entityId: string;
   state: string;
+  /** Set when the value of a password helper stays out of `state`; else left out. */
+  isStateHidden?: true;
   unit: string | null;
   deviceClass: string | null;
   /** Event entities: what happened last ("2_short_release"); left out for others. */
@@ -182,6 +193,7 @@ export function liveStateOf(event: HaEvent): LiveState | null {
   if (!entityId || !next || typeof next.state !== "string") return null;
 
   const attributes = next.attributes ?? {};
+  const shown = shownState({ entityId, now: { state: next.state, attributes } });
   // Like the entity list (finding 11): only event entities name their last event, never an empty one
   const isEvent = entityId.startsWith(EVENT_PREFIX);
   const eventType = isEvent ? shortText(attributes.event_type) || null : null;
@@ -194,7 +206,8 @@ export function liveStateOf(event: HaEvent): LiveState | null {
       : null;
   return {
     entityId,
-    state: next.state.slice(0, STATE_MAX_LENGTH),
+    ...shown,
+    state: shown.state.slice(0, STATE_MAX_LENGTH),
     unit: shortText(attributes.unit_of_measurement),
     deviceClass: shortText(attributes.device_class),
     ...(eventType !== null ? { eventType } : {}),

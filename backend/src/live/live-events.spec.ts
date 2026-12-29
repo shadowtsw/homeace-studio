@@ -46,6 +46,37 @@ describe("isRelevantChange", () => {
   });
 });
 
+describe("password helpers", () => {
+  const PIN = "input_text.pin";
+  const changed = (before: [string, string], after: [string, string]): HaEvent => ({
+    event_type: "state_changed",
+    data: {
+      entity_id: PIN,
+      old_state: { state: before[0], attributes: { mode: before[1] } },
+      new_state: { state: after[0], attributes: { mode: after[1] } },
+    },
+  });
+
+  it("sends that the value is hidden, never the value", () => {
+    const state = liveStateOf(changed(["0000", "password"], ["1234", "password"]));
+
+    expect(state).toEqual({
+      entityId: PIN,
+      state: "",
+      isStateHidden: true,
+      unit: null,
+      deviceClass: null,
+    });
+    expect(liveStateOf(changed(["a", "text"], ["b", "text"]))).toMatchObject({ state: "b" });
+  });
+
+  it("counts a change of the mode alone: the lists must hide the value at once", () => {
+    expect(isRelevantChange(changed(["1234", "text"], ["1234", "password"]))).toBe(true);
+    expect(isRelevantChange(changed(["1234", "password"], ["1234", "text"]))).toBe(true);
+    expect(isRelevantChange(changed(["1234", "password"], ["1234", "password"]))).toBe(false);
+  });
+});
+
 describe("changesGroupClasses", () => {
   type Side = { state: string; attributes?: Record<string, unknown> } | null;
   const changed = (entityId: string, before: Side, after: Side): HaEvent => ({

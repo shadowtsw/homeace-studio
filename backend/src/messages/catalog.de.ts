@@ -169,6 +169,8 @@ export const CATALOG_DE: Catalog = {
     "Eine Szene kann in HomeAce Studio höchstens {max} Geräte haben. Größere Szenen bearbeitest du in Home Assistant.",
   SCENE_VALUES_INVALID:
     "Die Szene enthält Geräte oder Werte, die Home Assistant nicht annehmen kann. Nichts wurde übernommen.",
+  SCENE_HIDDEN_VALUE_LOST:
+    "HomeAce Studio wurde neu gestartet und kennt den verdeckten Wert von {entityId} nicht mehr. Nichts wurde übernommen; lade die Seite neu und ändere die Szene noch einmal.",
   HELPER_DELETED: "Helfer gelöscht.",
   FLOW_UNSUPPORTED: "{entityId} hat keinen Ablauf. Nur Automationen und Skripte haben einen.",
   FLOW_SAVED: "Ablauf in Home Assistant gespeichert.",

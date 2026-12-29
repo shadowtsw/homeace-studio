@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 
 import type { LoginRef } from "../../auth/request-login";
 import { logError } from "../../common/utils/log-text";
+import { openedSceneEntities } from "../../hidden-texts/scene-values";
 import type { SceneRepository } from "../repositories/scene.repository";
 import { checkedSceneEntities } from "../scene-entities";
 import type { SceneValue } from "../scene.model";
@@ -50,10 +51,10 @@ export class SceneTrialsService {
    * is kept, so restore() can bring it back; later calls (live edits) only apply.
    *
    * @throws BadRequestException `SCENE_TOO_MANY_DEVICES` or `SCENE_VALUES_INVALID`
-   *   (checkedSceneEntities); nothing is switched.
+   *   (checkedSceneEntities), `SCENE_HIDDEN_VALUE_LOST` (openedSceneEntities); nothing is switched.
    */
   async preview(options: PreviewOptions): Promise<void> {
-    const entities = checkedSceneEntities(options.entities);
+    const entities = openedSceneEntities({ entities: checkedSceneEntities(options.entities) });
     const { login } = options;
     const trial = this.trials.of(options);
     if (!this.trials.isOpen({ trial, login })) return;

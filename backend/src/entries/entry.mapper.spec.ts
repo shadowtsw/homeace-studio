@@ -45,6 +45,35 @@ function snapshot(overrides: Partial<HaSnapshot>): HaSnapshot {
 }
 
 describe("mapToEntries", () => {
+  it("hides the value of a password helper and says when it changed last", () => {
+    const at = "2026-12-29T10:00:00Z";
+    const helper = (entityId: string, mode: string): HaState => ({
+      entity_id: entityId,
+      state: "1234",
+      attributes: { mode } as HaState["attributes"],
+      last_changed: at,
+    });
+    const states = [helper("input_text.pin", "password"), helper("input_text.note", "text")];
+    // One with a registry entry, one from YAML without
+    const registryEntries = [
+      registryEntry({ entity_id: "input_text.pin", platform: "input_text" }),
+    ];
+    const byId = new Map(
+      mapToEntries(snapshot({ registryEntries, states })).map((entry) => [entry.entityId, entry]),
+    );
+
+    expect(byId.get("input_text.pin")).toMatchObject({
+      state: "",
+      isStateHidden: true,
+      stateChangedAt: at,
+    });
+    expect(byId.get("input_text.note")).toMatchObject({ state: "1234" });
+    expect(byId.get("input_text.note")).not.toHaveProperty("isStateHidden");
+    expect(byId.get("input_text.note")).not.toHaveProperty("stateChangedAt");
+    const yamlOnly = mapToEntries(snapshot({ states: [helper("input_text.pin", "password")] }));
+    expect(JSON.stringify(yamlOnly)).not.toContain("1234");
+  });
+
   it("resolves the category path from the scope of the entry kind", () => {
     const entries = mapToEntries(
       snapshot({
