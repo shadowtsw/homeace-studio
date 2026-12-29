@@ -1908,7 +1908,7 @@ export default {
       "Noch keine Entitäten in diesem Ordner. Die übrigen warten unter „Ohne Kategorie“: zieh sie auf einen Ordner im Baum.",
     rename: "Umbenennen (Doppelklick oder F2)",
     check: "„{name}“ auswählen",
-    checkHint: "Auswählen, um mehrere auf einmal zu verschieben. Mit Shift einen ganzen Bereich.",
+    checkHint: "Auswählen, um mehrere auf einmal zu verschieben. Mit Umschalt einen ganzen Bereich.",
     waitForMove: "Wartet, bis das Verschieben fertig ist",
     movingInto: "Wird gerade nach „{path}“ verschoben. Gleich wieder frei.",
     movingOut: "Wird gerade aus dem Ordner genommen. Gleich wieder frei.",

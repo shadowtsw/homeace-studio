@@ -155,7 +155,9 @@ the list:
 - **Air between rows (0.17.3):** entry and entity rows have 2 px between them (`margin-top: 2px`, 1 px less padding above and below), so ticked rows do not touch; the total height of a row stays.
 
 - **Ticking:** the checkbox ticks one row, shift-click ticks a range from the last clicked row (taking the
-  clicked row's new state, so it can untick a range too). "Alle" ticks the visible rows. Only registry
+  clicked row's new state, so it can untick a range too). Once no tick of that kind is left (bar closed,
+  moved, deleted, unticked one by one, the other kind ticked), the start is forgotten: shift-click then
+  ticks only that row. "Alle" ticks the visible rows. Only registry
   entries can be ticked (`isInRegistry`); every row can be dragged (0.18). The bulk bar offers move, set area, "Label" and take
   out of the folder. "Label" opens the `LabelPicker` next to the bar; a tick acts at once on all ticked
   entries (see [labels](../features/labels.md)).
