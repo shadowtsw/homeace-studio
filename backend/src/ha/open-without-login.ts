@@ -1,3 +1,4 @@
+import { StartProblem } from "../common/start-problem";
 import type { RequestGuard } from "./request-guard";
 
 /**
@@ -52,11 +53,11 @@ export function openWithoutLogin({
  * The start's check of `openWithoutLogin`.
  *
  * @returns null when there is nothing to say, "confirmed" for a line in the log.
- * @throws Error with OPEN_WITHOUT_LOGIN_TEXT.refused when it would be open to the network.
+ * @throws StartProblem with OPEN_WITHOUT_LOGIN_TEXT.refused when it would be open to the network.
  */
 export function checkOpenWithoutLogin(options: OpenWithoutLoginOptions): "confirmed" | null {
   const answer = openWithoutLogin(options);
-  if (answer === "refused") throw new Error(OPEN_WITHOUT_LOGIN_TEXT.refused);
+  if (answer === "refused") throw new StartProblem(OPEN_WITHOUT_LOGIN_TEXT.refused);
 
   return answer;
 }

@@ -21,6 +21,7 @@ import { createSessionGuard } from "./auth/session-guard";
 import { refuseBodyOverShape } from "./blueprints/blueprint-body-shape";
 import { BLUEPRINT_BODY_LIMIT, BLUEPRINTS_ROUTE } from "./blueprints/blueprints.constants";
 import { VALIDATION_PIPE_OPTIONS } from "./common/pipes/validation-pipe.options";
+import { endStart } from "./common/start-problem";
 import { DEMO_DELAY_ENV, demoDelayMs } from "./demo/demo-delay";
 import { demoStartLog } from "./demo/demo-start-log";
 import { isEnvFlagOn } from "./common/utils/env-flag";
@@ -131,4 +132,4 @@ async function bootstrap(): Promise<void> {
   }
 }
 
-void bootstrap();
+bootstrap().catch(endStart);

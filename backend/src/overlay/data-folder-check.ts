@@ -1,6 +1,8 @@
 import { accessSync, constants, type Dirent, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
+import { StartProblem } from "../common/start-problem";
+
 /** The data folder of the image (OVERLAY_FILE in the Dockerfile). */
 const IMAGE_DATA_FOLDER = "/config";
 
@@ -75,10 +77,10 @@ export function dataFolderProblem({
   return problemIn(dirname(resolve(overlayFile)));
 }
 
-/** @throws Error with the way out when HomeAce could not save in its data folder. */
+/** @throws StartProblem with the way out when HomeAce could not save in its data folder. */
 export function checkDataFolder(options: DataFolderCheckOptions): void {
   const problem = dataFolderProblem(options);
-  if (problem !== null) throw new Error(problem);
+  if (problem !== null) throw new StartProblem(problem);
 }
 
 export type NotMountedOptions = {

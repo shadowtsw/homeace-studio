@@ -5,9 +5,11 @@ ingress in front, so nobody logs it in. With `HOMEACE_URL` set, the backend asks
 Home Assistant**: HA's own login page, HA's users, only admins. Planned as part of the Docker
 installation (internal pool #25, packages 1–7); this page covers what is built.
 
-**Status: backend (package 2), page (package 3) and the protection around it (package 4).** Texts and
-differences, image, compose template, guide and the lab with a real proxy follow (packages 5–7). The app inside HA, the demo and local development are not touched:
-there is no `HOMEACE_URL`, or the Supervisor token / demo turns it off; the page then gets a 404 from
+**Status: backend (package 2), page (package 3), the protection around it (package 4), texts and differences
+(package 5), image, compose template and guide (package 6).** The lab with a real proxy follows (package 7). The guide for
+people is [docker.md](../docker.md): whoever changes an address, a message at the start, the user or the folder in the
+image changes it there too (click case 196 runs its template and commands). The app inside HA, the demo and local
+development are not touched: there is no `HOMEACE_URL`, or the Supervisor token / demo turns it off; the page then gets a 404 from
 `GET /api/auth/session` and changes nothing.
 
 ## Chain
@@ -207,6 +209,9 @@ towards HA (outside HA only)
   answer 500, so the start stops and names the folder and `chown -R`. Subfolders count too: `versions/`
   can belong to somebody else while `/config` does not. Inside HA nothing of this runs: the Supervisor
   mounts its folder over `/config` and the app is root there.
+- **A start that ends** says why in one line marked `ERROR`, so `docker compose logs homeace | grep -E "ERROR|WARN"`
+  shows it (the guide names this command). Throw `StartProblem` (`backend/src/common/start-problem.ts`) for what the
+  person can put right; any other error keeps its stack trace.
 - **Ways out when a setting locks out.** A wrong `HOMEACE_URL` or a proxy that changes the Host header:
   the browser shows "does not answer under this address", the log names the name asked and the one
   set; fix `HOMEACE_URL` (or let the proxy pass the Host header on) and restart. A wrong token: the
