@@ -32,6 +32,8 @@ const props = defineProps<{
   /** The bulk bar (or row) the picker opens at. */
   field: HTMLElement;
   entityIds: string[];
+  /** See `LabelPickerRows`. */
+  isTicked: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -58,7 +60,7 @@ const bulkLabels = computed(() => {
 
 const labelLimit = useLabelLimit();
 const meant = useMeantIds();
-meant.open([...props.entityIds]);
+if (!props.isTicked) meant.open([...props.entityIds]);
 
 /** A label cannot go to all of them while one that lacks it has 50 already; taking away works. */
 function addBlockedBy(labelId: string | null): string | null {

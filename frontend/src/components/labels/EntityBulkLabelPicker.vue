@@ -36,6 +36,8 @@ const props = defineProps<{
   field: HTMLElement;
   /** The ticked entities, or the one of a context menu. */
   entityIds: string[];
+  /** See `LabelPickerRows`. */
+  isTicked: boolean;
   entityActions: ReturnType<typeof useEntityActions>;
 }>();
 
@@ -65,7 +67,7 @@ const bulkLabels = computed(() => {
 
 const labelLimit = useLabelLimit();
 const meant = useMeantIds();
-meant.open([...props.entityIds]);
+if (!props.isTicked) meant.open([...props.entityIds]);
 
 /** A label cannot go to all of them while one that lacks it has 50 already; taking away works. */
 function addBlockedBy(labelId: string | null): string | null {

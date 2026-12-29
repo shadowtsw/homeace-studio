@@ -65,7 +65,8 @@ ends a run of another flow. Every way that enables goes through one of two route
   picker or "Rückgängig" was made, never the list's at the click: the list may show the other entry by then. One entry:
   the `Entry` the dialog holds (`refOf`); ticked rows: `composables/actions/useMeantIds.ts`. What only stands for a row
   (a tick, a drag, the open context menu) needs no ID kept beside it: it follows its entry with every fresh list
-  (`composables/studio/useHeldRows.ts`, [list.md](../ui/list.md)), so there the list's ID at the click is the right one.
+  (`composables/studio/useHeldRows.ts`, [list.md](../ui/list.md)), so there the list's ID at the click is the right one;
+  the label picker of the ticked rows counts as that (`isTicked`, Fund 139), the one of a context menu's row does not.
   Of several rows only the ones handed on are left out, and the summary toast names the reason. The page had missed the
   rename then, so after a refusal (409) it reads both lists again (`services/otherEntryWatch.ts`, heard in
   `useLiveUpdates`); a request for several plain entities answers 200 and reads only the list of entities again. A new action sends

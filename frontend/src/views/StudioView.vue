@@ -85,15 +85,13 @@
     <div class="studio-view__scrim" @click="isNavOpen = false" />
 
     <BulkLabelPicker
-      v-if="labelTarget?.kind === 'entries' && labelIds(labelTarget).length > 0"
-      :field="labelTarget.field"
-      :entity-ids="labelIds(labelTarget)"
+      v-if="labelTarget?.kind === 'entries' && pickerFor(labelTarget).entityIds.length > 0"
+      v-bind="pickerFor(labelTarget)"
       @close="labelTarget = null"
     />
     <EntityBulkLabelPicker
-      v-if="labelTarget?.kind === 'entities' && labelIds(labelTarget).length > 0"
-      :field="labelTarget.field"
-      :entity-ids="labelIds(labelTarget)"
+      v-if="labelTarget?.kind === 'entities' && pickerFor(labelTarget).entityIds.length > 0"
+      v-bind="pickerFor(labelTarget)"
       :entity-actions="entityActions"
       @close="labelTarget = null"
     />
@@ -207,7 +205,7 @@ const checkup = useCheckupStore();
 watch(() => checkup.showRequests, openCard);
 /** The folder whose color dialog is open; null when closed. */
 const colorPath = ref<string | null>(null);
-const { labelTarget, toggleBarLabels, labelIds } = useBulkLabels();
+const { labelTarget, toggleBarLabels, pickerFor } = useBulkLabels();
 
 const navWidth = computed({
   get: () => layout.paneWidths.nav,
