@@ -83,6 +83,8 @@ export type EntityOption = {
   shortName: string;
   domain: string;
   state: string;
+  /** The value of a password helper stays hidden: `state` is "" then, and says nothing. */
+  isStateHidden?: true;
   unit: string | null;
   /** HA's device class ("motion", "door" …), or null. */
   deviceClass: string | null;

@@ -547,6 +547,8 @@ const fr: MessageSchema = {
     quoted: "« {text} »",
     /** A percentage the way this language writes it (as Home Assistant does): "25 %" or "25%". */
     percent: "{value} %",
+    /** In place of a password helper's value, wherever a state shows. */
+    valueHidden: "valeur masquée",
   },
   folder: {
     title: "Nouveau dossier",
@@ -700,6 +702,9 @@ const fr: MessageSchema = {
         isHome: "Est à la maison",
         isAway: "Est absent",
         isState: "Est « {state} » en ce moment",
+        isTypedState: "L’état est …",
+        isTypedStateSub:
+          "La valeur de cette entrée de type mot de passe reste masquée. Vous saisissez le texte vous-même.",
         isAbove: "Est au-dessus de …",
         isBelow: "Est en dessous de …",
         stateChanges: "L'état change",
@@ -4212,6 +4217,7 @@ const fr: MessageSchema = {
     },
     start: {
       entity: "{name} : « {state} »",
+      entityHidden: "{name} : valeur masquée",
       trigger: "Déclenchée : {text}",
       user: "Lancée à la main",
       flow: "Lancée par une automatisation ou un script",
@@ -4234,11 +4240,13 @@ const fr: MessageSchema = {
       passed: "Remplie",
       passedWas: "Remplie : était « {value} »",
       passedWith: "Remplie : était « {value} » (attendu : {wanted})",
+      passedHidden: "Remplie : valeur masquée",
       option: "Option {number} choisie",
       branchThen: "« Alors » choisi",
       branchElse: "« Sinon » choisi",
       failed: "Non remplie. Cette partie s'arrête ici.",
       failedWith: "Non remplie : était « {value} », attendu : {wanted}",
+      failedHidden: "Non remplie : valeur masquée",
       done: "Terminé",
       waited: "A attendu {duration}",
       error: "Arrêté",

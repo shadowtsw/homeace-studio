@@ -30,6 +30,10 @@ export type Entry = {
   labels: EntryLabel[];
   area: EntryArea | null;
   state: string | null;
+  /** The value of a password helper stays hidden: `state` is "" then, and says nothing. */
+  isStateHidden?: true;
+  /** Only with `isStateHidden`: when the value last changed, so what shows it reads it again. */
+  stateChangedAt?: string;
   /** Where HA's words for its states are (`StateWords`), unless only its domain has some. */
   statePlaces?: string[];
   isDisabled: boolean;

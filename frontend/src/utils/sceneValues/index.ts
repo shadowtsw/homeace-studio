@@ -6,6 +6,8 @@ export {
   COLOR_PRESETS,
   WHITE_PRESETS,
   domainOf,
+  hiddenStateIn,
+  valueOfNow,
   type ColorPreset,
   type LightCaps,
   type SceneControls,

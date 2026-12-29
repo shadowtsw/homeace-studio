@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { HIDDEN_STATE_FIELD } from "@/core/helpers/hiddenText";
 import {
   colorPresetOf,
   extrasOf,
@@ -9,6 +10,7 @@ import {
   presetKelvin,
   readControls,
   toneOf,
+  valueOfNow,
   whitePresetOf,
   writeControls,
 } from "@/utils/sceneValues";
@@ -212,6 +214,23 @@ describe("toneOf", () => {
     const blueOf = (css: string): number => Number(/(\d+)\)$/.exec(css)?.[1]);
 
     expect(blueOf(kelvinToCss(2700))).toBeLessThan(blueOf(kelvinToCss(6000)));
+  });
+});
+
+describe("valueOfNow", () => {
+  const attributes = { mode: "password", max: 20 };
+
+  it("is the state with its attributes, for a password helper the seal instead of a state", () => {
+    expect(valueOfNow({ state: "on", attributes: { brightness: 3 } })).toEqual({
+      state: "on",
+      brightness: 3,
+    });
+
+    const value = valueOfNow({ state: "", attributes, hiddenState: "c2VhbGVk" });
+    expect(value).toEqual({ ...attributes, [HIDDEN_STATE_FIELD]: "c2VhbGVk" });
+    expect(value).not.toHaveProperty("state");
+    // The seal is no further value the scene keeps
+    expect(extrasOf({ domain: "input_text", value }).map(([key]) => key)).toEqual(["mode", "max"]);
   });
 });
 

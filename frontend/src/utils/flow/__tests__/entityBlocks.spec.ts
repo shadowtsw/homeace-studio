@@ -149,6 +149,34 @@ describe("entity blocks", () => {
     expect(keys("input_select.modus", { options: ["Tag", "Nacht"] })).toEqual(["stateChanges"]);
   });
 
+  it("offers a password helper as a condition whose state is typed in, and says so", () => {
+    const pin = entity("input_text.pin", { state: "", isStateHidden: true });
+
+    expect(entityFit({ entity: pin, section: "condition", catalog })).toEqual({
+      choices: [
+        {
+          label: { key: "isTypedState" },
+          sub: { key: "isTypedStateSub" },
+          // Asks first: the second line says why no state is offered
+          isAsked: true,
+          // No state at all: the field asks for one. An empty one would compare with an empty text
+          item: { condition: "state", entity_id: "input_text.pin" },
+        },
+      ],
+    });
+    expect(labels(entityFit({ entity: pin, section: "trigger", catalog }))).toEqual([
+      { key: "changes" },
+    ]);
+  });
+
+  it("offers an open text helper with what it holds right now", () => {
+    const note = entity("input_text.note", { state: "Hallo" });
+
+    expect(labels(entityFit({ entity: note, section: "condition", catalog }))).toEqual([
+      { key: "isState", state: "Hallo" },
+    ]);
+  });
+
   it("adds nothing where one choice goes in at once, and nothing to conditions and actions", () => {
     expect(common("scene.abend")).toEqual([]);
     expect(common("button.klingel")).toEqual([]);

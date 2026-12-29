@@ -12,7 +12,8 @@ export type SceneDevice = {
   domain: string;
   /** null for scenes HomeAce Studio cannot read (not in scenes.yaml). */
   values: SceneValue | null;
-  current: { state: string; attributes: Record<string, unknown> } | null;
+  /** With `hiddenState` the value of a password helper stays hidden: `state` is "" then. */
+  current: { state: string; attributes: Record<string, unknown>; hiddenState?: string } | null;
 };
 
 export type SceneView = {

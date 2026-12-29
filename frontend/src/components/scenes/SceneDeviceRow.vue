@@ -11,7 +11,7 @@
         <small>
           {{
             t("scene.now", {
-              state: describe({ domain, value: device.current ? currentValue : null, unit }),
+              state: describe({ domain, value: currentValue, unit }),
             })
           }}
           <code v-if="isTechnicalDetailsVisible || isDoubleName">{{ device.entityId }}</code>
@@ -136,6 +136,7 @@ import {
   lightCaps,
   readControls,
   toneOf,
+  valueOfNow,
   writeControls,
   type SceneControls,
   type SceneValue,
@@ -182,10 +183,7 @@ const hasSingleTarget = computed(() =>
 const caps = computed(() => lightCaps(attributes.value));
 const tone = computed(() => toneOf({ controls: controls.value, caps: caps.value }));
 const extras = computed(() => extrasOf({ domain: domain.value, value: props.value }));
-const currentValue = computed(() => ({
-  state: props.device.current?.state,
-  ...attributes.value,
-}));
+const currentValue = computed(() => props.device.current && valueOfNow(props.device.current));
 const hvacModes = computed(() => {
   const modes = attributes.value.hvac_modes;
   return Array.isArray(modes) && modes.length ? modes.map(String) : DEFAULT_HVAC_MODES;

@@ -80,6 +80,19 @@ describe("EntryListRow: the state", () => {
   });
 });
 
+describe("EntryListRow: a password helper", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it("says that its value is hidden; a helper without any state says nothing", () => {
+    const helper = { kind: "helper", domain: "input_text" } as const;
+    const pin = setup("input_text.pin", { ...helper, state: "", isStateHidden: true });
+    const loading = setup("input_text.neu", { ...helper, state: null });
+
+    expect(pin.wrapper.get(".entry-list-row__state").text()).toBe("verdeckt");
+    expect(loading.wrapper.find(".entry-list-row__state").exists()).toBe(false);
+  });
+});
+
 describe("EntryListRow: duplicating", () => {
   beforeEach(() => setActivePinia(createPinia()));
 

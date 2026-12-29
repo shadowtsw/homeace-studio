@@ -539,6 +539,8 @@ export default {
     quoted: "„{text}“",
     /** A percentage the way this language writes it (as Home Assistant does): "25 %" or "25%". */
     percent: "{value} %",
+    /** In place of a password helper's value, wherever a state shows. */
+    valueHidden: "verdeckt",
   },
   folder: {
     title: "Neuer Ordner",
@@ -702,6 +704,9 @@ export default {
         isHome: "Ist zu Hause",
         isAway: "Ist unterwegs",
         isState: "Ist gerade „{state}“",
+        isTypedState: "Zustand ist …",
+        isTypedStateSub:
+          "Der Wert dieses Passwort-Helfers bleibt verdeckt. Den Text tippst du selbst ein.",
         isAbove: "Liegt über …",
         isBelow: "Liegt unter …",
         stateChanges: "Zustand ändert sich",
@@ -4205,6 +4210,7 @@ export default {
     },
     start: {
       entity: "{name}: „{state}“",
+      entityHidden: "{name}: Wert verdeckt",
       trigger: "Ausgelöst: {text}",
       user: "Von Hand gestartet",
       flow: "Von einer Automation oder einem Skript gestartet",
@@ -4227,11 +4233,13 @@ export default {
       passed: "Erfüllt",
       passedWas: "Erfüllt: war „{value}“",
       passedWith: "Erfüllt: war „{value}“ (verlangt: {wanted})",
+      passedHidden: "Erfüllt: Wert verdeckt",
       option: "Option {number} genommen",
       branchThen: "„Dann“ genommen",
       branchElse: "„Sonst“ genommen",
       failed: "Nicht erfüllt. Hier endet dieser Teil.",
       failedWith: "Nicht erfüllt: war „{value}“, verlangt: {wanted}",
+      failedHidden: "Nicht erfüllt: Wert verdeckt",
       done: "Ausgeführt",
       waited: "{duration} gewartet",
       error: "Abgebrochen",

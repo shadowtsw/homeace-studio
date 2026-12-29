@@ -540,6 +540,8 @@ const ru: MessageSchema = {
     quoted: "«{text}»",
     /** A percentage the way this language writes it (as Home Assistant does): "25 %" or "25%". */
     percent: "{value}%",
+    /** In place of a password helper's value, wherever a state shows. */
+    valueHidden: "значение скрыто",
   },
   folder: {
     title: "Новая папка",
@@ -693,6 +695,8 @@ const ru: MessageSchema = {
         isHome: "Дома",
         isAway: "Не дома",
         isState: "Сейчас «{state}»",
+        isTypedState: "Состояние …",
+        isTypedStateSub: "Значение этого элемента с паролем остаётся скрытым. Текст введите сами.",
         isAbove: "Выше …",
         isBelow: "Ниже …",
         stateChanges: "Состояние меняется",
@@ -4182,6 +4186,7 @@ const ru: MessageSchema = {
     },
     start: {
       entity: "{name}: «{state}»",
+      entityHidden: "{name}: значение скрыто",
       trigger: "Сработало: {text}",
       user: "Запущено вручную",
       flow: "Запущено автоматизацией или скриптом",
@@ -4204,11 +4209,13 @@ const ru: MessageSchema = {
       passed: "Выполнено",
       passedWas: "Выполнено: было «{value}»",
       passedWith: "Выполнено: было «{value}» (нужно: {wanted})",
+      passedHidden: "Выполнено: значение скрыто",
       option: "Выбран вариант {number}",
       branchThen: "Выбрано «То»",
       branchElse: "Выбрано «Иначе»",
       failed: "Не выполнено. Эта часть здесь заканчивается.",
       failedWith: "Не выполнено: было «{value}», нужно: {wanted}",
+      failedHidden: "Не выполнено: значение скрыто",
       done: "Выполнено",
       waited: "Ждали {duration}",
       error: "Прервано",
