@@ -1,8 +1,8 @@
 <template>
   <a
-    v-if="page && path && isHaPage(path) && !surroundings.isDemoAddon"
+    v-if="href && path && isHaPage(path) && !surroundings.isDemoAddon"
     class="btn btn--sm entry-ha-link"
-    :href="path"
+    :href="href"
     target="_blank"
     rel="noopener"
     :title="t(`detail.ha.${action}Title`)"
@@ -38,7 +38,8 @@ import { isHaPage, isShowPage } from "@/utils/haPage";
 
 /**
  * The way to HA's own editor, for everything HomeAce only shows. In a browser it opens a new tab; in
- * HA's app a new tab would open outside of it, so HA's page takes the place of HomeAce there.
+ * HA's app a new tab would open outside of it, so HA's page takes the place of HomeAce there. From
+ * HomeAce's own container it leads to HA's own address.
  */
 const props = defineProps<{
   /** HA's page of the entry; null where HA has none. */
@@ -50,7 +51,7 @@ const props = defineProps<{
 const { t } = useI18n();
 /** The demo app has invented entries; HA's editor would open nothing, or a real one of the same name. */
 const surroundings = useSurroundingsStore();
-const { page, isAsking, open, leave } = useHaPageLink(toRef(props, "path"));
+const { href, isAsking, open, leave } = useHaPageLink(toRef(props, "path"));
 
 const action = computed(() => (props.isViewOnly || isShowPage(props.path ?? "") ? "show" : "edit"));
 </script>

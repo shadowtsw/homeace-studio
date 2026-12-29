@@ -84,6 +84,34 @@ describe("EntryHaLink", () => {
     expect(setup({ path: EDIT_PAGE }).link().exists()).toBe(false);
   });
 
+  it.each(["http://nas:8123", "https://ha.example.org"])(
+    "opens HA under its own address %s from HomeAce's own container, without a question",
+    async (haUrl) => {
+      vi.mocked(haWindow).mockReturnValue(null);
+      useSurroundingsStore().set({ place: PLACE.container, container: { haUrl } });
+      keepUnsaved();
+      const { wrapper, link, click } = setup({ path: EDIT_PAGE });
+
+      expect(link().attributes()).toMatchObject({
+        href: `${haUrl}${EDIT_PAGE}`,
+        target: "_blank",
+        rel: "noopener",
+      });
+      // The browser follows the link into a new tab; HomeAce stays with the unsaved work
+      expect(await click()).toBe(true);
+      expect(wrapper.find("[role=dialog]").exists()).toBe(false);
+      expect(visited).toEqual([]);
+      expect(setup({ path: "https://evil.example/" }).link().exists()).toBe(false);
+    },
+  );
+
+  it.each([PLACE.demo, PLACE.local])("has no link outside HA in the place %s", (place) => {
+    vi.mocked(haWindow).mockReturnValue(null);
+    useSurroundingsStore().set({ place, container: null });
+
+    expect(setup({ path: EDIT_PAGE }).link().exists()).toBe(false);
+  });
+
   it("is left out in the demo app, whose entries are invented", () => {
     useSurroundingsStore().place = PLACE.demoApp;
 

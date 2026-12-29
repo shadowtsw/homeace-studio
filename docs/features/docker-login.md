@@ -321,6 +321,10 @@ towards HA (outside HA only)
 Everything below hangs on one answer, `container` of `stores/surroundingsStore.ts`
 ([architecture.md](../architecture.md#where-homeace-runs)). The app inside HA and both demos never see it.
 
+- **"In HA bearbeiten" / "In HA ansehen"** opens HA's page under `HA_PUBLIC_URL` in a new tab
+  (`composables/useHaPageLink.ts`, `noopener`). HomeAce stays open, so nothing asks about unsaved work.
+  The path is checked as everywhere (`isHaPage`), the address comes from the server only.
+
 ## Pitfalls
 
 - **Requests that cannot carry a header** do not get through in the container: `sendBeacon`,
