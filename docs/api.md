@@ -1414,12 +1414,14 @@ devices to "photograph" them.
 - `DELETE /api/scenes/:entityId` deletes a scene from scenes.yaml (`FLOW_DELETED`): its last config goes
   into the trash first ("Kürzlich gelöscht", 30 days, with its versions), its extras and an emptied
   folder go too. `400 SCENE_NOT_EDITABLE` outside scenes.yaml.
-- `POST /api/scenes/:entityId/preview` `{ entities }` shows values on the devices now (`scene.apply`,
-  `SCENE_PREVIEW_SHOWN`). The first time a device is touched, the backend keeps its state.
-- `POST /api/scenes/:entityId/restore` `{ entityIds? }` (at most 200, each at most 255 characters)
-  applies the kept states again (all, or only the
-  given devices, e.g. after trying one) and forgets them (`SCENE_RESTORED`). No snapshot scene is
-  created in HA, so nothing extra shows up there.
+- `POST /api/scenes/:entityId/preview` `{ entities, trialId? }` shows values on the devices now
+  (`scene.apply`, `SCENE_PREVIEW_SHOWN`). The first time the trial touches a device, the backend keeps its
+  state. `trialId` (8 to 64 letters, digits, `-`) is made by the page for each trial; without it all such
+  trials of the scene count as one. After the trial's way back it switches nothing and answers the same.
+- `POST /api/scenes/:entityId/restore` `{ entityIds?, trialId? }` (at most 200, each at most 255
+  characters) applies the kept states again and forgets them (`SCENE_RESTORED`): the given devices, e.g.
+  after trying one, or without any the whole trial, which ends it. A device another trial switched since
+  stays with that one. No snapshot scene is created in HA, so nothing extra shows up there.
 
 ## Batteries: /api/battery
 

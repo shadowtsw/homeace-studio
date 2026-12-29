@@ -13,8 +13,8 @@ afterwards.
 | Load, draft (kept in `draftsStore`), saved vs. edited, take over what HA saved | `frontend/src/composables/scenes/useSceneDraft.ts` |
 | Editing: take current state, add, remove, save, discard; wires preview, automatic saving and drop; switching scenes and leaving | `frontend/src/composables/scenes/useSceneEditor.ts` |
 | "+ Gerät hinzufügen": picker placed within the window, `SCENE_DOMAINS` | `frontend/src/components/scenes/SceneDevicePicker.vue` |
-| "Vorschau", "Ausprobieren", live edits, restore on leaving | `frontend/src/composables/scenes/useScenePreview.ts` |
-| Scenes on their way back (also when their editor is gone), restore on `pagehide` and before the login ends | `frontend/src/services/sceneTrial.ts` |
+| "Vorschau", "Ausprobieren", live edits, restore on leaving and closing the page | `frontend/src/composables/scenes/useScenePreview.ts` |
+| Reaches the open editor's trial on `pagehide` and before the login ends | `frontend/src/services/sceneTrial.ts` |
 | Automatic saving and "Alles rückgängig" | `frontend/src/composables/scenes/useSceneAutoSave.ts` |
 | Dropping a plain entity from the list onto the devices | `frontend/src/composables/scenes/useSceneEntityDrop.ts`, what fits: `sceneMisfit` in `utils/flow/entityBlocks.ts` |
 | Controls of one device (on/off, brightness, white tone, color, position, temperature, …); its entity ID after "Jetzt: …" with "Technische Details" or when another active entity has its full name (0.17.3, `isDoubleName`, asked by `SceneEditorView`) | `frontend/src/components/scenes/SceneDeviceRow.vue`; lights in `SceneLightControls.vue`, the ⋮ menu in `SceneRowMenu.vue`, shared row styles in `sceneRowLines.css`, texts in `composables/texts/useSceneTexts.ts` |
@@ -22,7 +22,8 @@ afterwards.
 | API calls, `sendBeacon` / `keepalive` restore | `frontend/src/services/scenesService.ts` |
 | Endpoints `/api/scenes` | `backend/src/scenes/scenes.controller.ts` |
 | "Neu" → "Szene": empty scene, folder, wait for HA's entity | `backend/src/scenes/scene-create.service.ts`; dialog `frontend/src/components/flow/NewFlowDialog.vue` (shared with automations and scripts) |
-| Read, save, preview, restore | `backend/src/scenes/scenes.service.ts` |
+| Read, save | `backend/src/scenes/scenes.service.ts` |
+| Preview, restore: how each device was before, one after the other per device, what counts as "still at what was sent" | `backend/src/scenes/trials/` (`scene-trials.service.ts`, `device-records.ts`, `device-queue.ts`, `same-scene-value.ts`) |
 | HA access (storage id, REST config, `scene.apply`) | `backend/src/scenes/repositories/ha-scene.repository.ts` |
 
 ## Flow
@@ -32,33 +33,45 @@ GET /api/scenes/:entityId
   scenes.yaml has it → isEditable, devices with `values` (what the scene sets) and `current` (live state)
   otherwise (package, …) → read-only, members from the state attribute `entity_id`
 edit → draft, kept per entry in draftsStore (nothing switches)
-Vorschau      → POST :id/preview { entities }   (backend keeps the devices' states first, then scene.apply)
-Ausprobieren  → POST :id/preview { one device }
-back / leave  → POST :id/restore { deviceIds? }  (applies the kept states, forgets them)
+Vorschau      → POST :id/preview { trialId, entities }  (backend keeps the devices' states first, then scene.apply)
+Ausprobieren  → POST :id/preview { trialId, one device }
+back / leave  → POST :id/restore { trialId, entityIds? } (applies the kept states, forgets them)
 In HA speichern → PUT :id { entities } → REST /api/config/scene/config/<id>
 automatic saving → the same PUT ~1 s after the last edit (AUTO_SAVE_DELAY_MS)
 Alles rückgängig → PUT :id { the state before the first automatic save }
 ```
 
-- **Snapshot in memory:** `ScenesService.snapshots` holds per scene what each previewed device did before.
-  Only the first touch of a device is kept, and later live edits only apply. No snapshot scene is created
-  in HA.
+- **How it was before, per device** (0.18.0, `backend/src/scenes/trials/`, in memory only). A record per
+  device, not per scene: its state before, the value sent last (also by a live edit) and the trials that
+  show it. No snapshot scene is created in HA.
+  - When a trial **begins** with a device that still has a record (the tab crashed, another scene or tab
+    shows it), the older "before" stays while the device is still at the value sent last, may still be on
+    its way there (`REPORT_MS`, covers and locks `MOVE_MS`) or is unavailable. Anything else was set by
+    somebody and is the new "before". `showsSent` compares only what was sent, with room for rounding
+    (20 % that became 21 %, a colour in another form, a fan's steps).
+  - During a trial "before" never changes: what is moved by hand meanwhile goes back too, as always.
+  - A device without a usable state (unavailable, unknown) has no "before" and is left as it is.
+  - **Two trials of one device:** it belongs to the one that sent last. The other one ending leaves it
+    alone, since it shows what the second one wants. When the last sender ends, the device goes back to how
+    it was before both, also if the first is still open: the backend cannot tell an open tab from a
+    crashed one, and that state is right either way.
+  - **One after the other per device** (`DeviceQueue`): a way back and a new preview never overlap; of
+    live edits that wait for a slow device only the newest is sent.
+  - A trial's way back also counts for its previews that arrive later: they switch nothing. That is what
+    `trialId` is for (`Visit` in `useScenePreview`): new for every stay and after every way back, so the
+    page waits for nothing. A page from before the update sends none and works as one trial per scene.
+  - At most `MAX_DEVICE_RECORDS`; the device untouched longest goes first and then stays as it is.
 - **Live edits during a preview** wait 250 ms (`PREVIEW_DELAY_MS`), so a dragged slider does not flood HA.
-- **Leaving restores:** changing the entry, unmounting the tab, and `pagehide` (via `navigator.sendBeacon`,
-  because a normal request would be cancelled; in HomeAce's own container a `keepalive` fetch with the
-  session header, see [docker-login.md](docker-login.md)). There, logging out or another user's login
-  restores too, in every tab, before the page goes (`putBack`, handed to `services/sceneTrial.ts`): it
-  drops waiting live edits, waits for a preview on its way, then restores. A trial is no unsaved work
-  and never asks.
+- **Leaving restores:** changing the entry or the tab, closing the tab, another view of the entry
+  ("Eigenschaften"), unmounting, and `pagehide` (via `navigator.sendBeacon`, because a normal request would
+  be cancelled; in HomeAce's own container a `keepalive` fetch with the session header, see
+  [docker-login.md](docker-login.md)). There, logging out or another user's login restores too, in every
+  tab, before the page goes. A trial is no unsaved work and never asks. A page the browser brings back from
+  its memory shows no preview any more.
 - **Another entry before HA has answered** (Session 271 G3): every stay in a scene is a `Visit` of its own.
-  Leaving waits for the previews still on their way (`underWay`), then puts the **left** scene back
-  (`bringSceneBack`), also after an error answer, because some devices may have switched. An answer for a
-  visit that is over changes neither `isPreviewing` nor `trying` of the scene shown now. A new preview waits
-  until every scene left before is back (`scenesAreBack`): else it would remember what the left scene
-  switched as "how it was before". The ways back live outside the editor, so logging out and closing the
-  page know them too.
-- **Closing the page while a preview is still on its way** (known): the backend handles both requests side by
-  side, and a way back that comes before the preview has kept anything finds nothing to do.
+  Leaving puts the **left** scene back at once, also when a preview is still on its way or gets an error
+  answer, because some devices may have switched; the backend keeps the order. An answer for a visit that is
+  over changes neither `isPreviewing` nor `trying` of the scene shown now.
 - **Saving** keeps name, icon and every other config key. Devices that left the scene lose their
   `metadata`, and new ones get `{ entity_only: true }` like HA does it.
 - `scenes.yaml` allows a plain state (`light.x: "on"`), and `entitiesOf` turns it into `{ state }`.

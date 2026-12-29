@@ -23,8 +23,8 @@ function openEditor({
   const spy = vi.fn<SceneTrial["putBack"]>(putBack);
   takeBack = provideSceneTrial({
     isRunning: () => isRunning,
-    sceneId: () => "scene.abend",
     putBack: spy,
+    leavePage: () => undefined,
   });
   return spy;
 }

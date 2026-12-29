@@ -10,6 +10,7 @@ import { SceneCreateService } from "./scene-create.service";
 import { SCENE_CLOCK, SCENE_REPOSITORY } from "./scenes.constants";
 import { ScenesController } from "./scenes.controller";
 import { ScenesService } from "./scenes.service";
+import { SceneTrialsService } from "./trials/scene-trials.service";
 
 /** The scene editor: create, edit without switching, preview and try on purpose. */
 @Module({
@@ -18,6 +19,7 @@ import { ScenesService } from "./scenes.service";
   providers: [
     ScenesService,
     SceneCreateService,
+    SceneTrialsService,
     { provide: SCENE_REPOSITORY, useClass: HaSceneRepository },
     { provide: ENTITY_LOOKUP_WAIT, useValue: wait },
     { provide: SCENE_CLOCK, useValue: () => Date.now() },

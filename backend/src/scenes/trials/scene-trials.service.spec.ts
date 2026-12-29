@@ -1,0 +1,376 @@
+import { BadRequestException, Logger } from "@nestjs/common";
+
+import type { HaState } from "../../ha/ha.types";
+import type { SceneRepository } from "../repositories/scene.repository";
+import type { SceneValue } from "../scene.model";
+import { MOVE_MS, REPORT_MS } from "./device-records";
+import { SceneTrialsService } from "./scene-trials.service";
+
+const EVENING = "scene.evening";
+const MOVIE = "scene.movie";
+const LAMP = "light.lamp";
+const DESK = "light.desk";
+const COVER = "cover.blind";
+/** Two pages, or two stays in a scene. */
+const ONE = "trial-one";
+const TWO = "trial-two";
+
+type Home = Record<string, SceneValue>;
+
+const dimmed = (brightness: number): SceneValue => ({ state: "on", brightness });
+
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => (resolve = done));
+
+  return { promise, resolve };
+}
+
+/** Lets everything run that waits for nothing but promises. */
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+/** A small home whose devices answer as the test says: at once, rounded, late or not at all. */
+function setup(home: Home) {
+  const states = new Map(Object.entries(home));
+  const applied: Home[] = [];
+  let now = 0;
+  const ha = {
+    /** What a device makes of what it is told. */
+    react: (_id: string, value: SceneValue): SceneValue => value,
+    /** Runs before HA switches anything. */
+    beforeApply: () => Promise.resolve(),
+  };
+  const repository = {
+    loadStates: () =>
+      Promise.resolve(
+        [...states].map(
+          ([entity_id, { state, ...attributes }]) =>
+            ({ entity_id, state, attributes }) as unknown as HaState,
+        ),
+      ),
+    apply: async (entities: Home) => {
+      applied.push(entities);
+      await ha.beforeApply();
+      for (const [id, value] of Object.entries(entities)) {
+        if (states.get(id)?.state === "unavailable") continue;
+        states.set(id, ha.react(id, value));
+      }
+    },
+  } as unknown as SceneRepository;
+  const trials = new SceneTrialsService(repository, () => now);
+
+  return {
+    trials,
+    ha,
+    applied,
+    stateOf: (id: string) => states.get(id),
+    /** Somebody else, or the device itself. */
+    change: (id: string, value: SceneValue) => states.set(id, value),
+    pass: (ms: number) => (now += ms),
+  };
+}
+
+const show = (trialId: string, entities: Home, sceneId = EVENING) => ({
+  sceneId,
+  trialId,
+  entities,
+});
+const back = (trialId: string, deviceIds?: string[], sceneId = EVENING) => ({
+  sceneId,
+  trialId,
+  deviceIds,
+});
+
+describe("SceneTrialsService", () => {
+  beforeAll(() => {
+    Logger.overrideLogger(false);
+  });
+
+  it("puts the devices back to how they were, also after live edits", async () => {
+    const { trials, stateOf } = setup({ [LAMP]: dimmed(10), [DESK]: { state: "off" } });
+
+    await trials.preview(show(ONE, { [LAMP]: dimmed(100), [DESK]: dimmed(100) }));
+    await trials.preview(show(ONE, { [LAMP]: dimmed(150) }));
+    expect(stateOf(LAMP)).toEqual(dimmed(150));
+    await trials.restore(back(ONE));
+
+    expect(stateOf(LAMP)).toEqual(dimmed(10));
+    expect(stateOf(DESK)).toEqual({ state: "off" });
+  });
+
+  it("puts back only the device that was tried", async () => {
+    const { trials, stateOf } = setup({ [LAMP]: dimmed(10), [DESK]: dimmed(20) });
+    await trials.preview(show(ONE, { [LAMP]: dimmed(100), [DESK]: dimmed(100) }));
+
+    await trials.restore(back(ONE, [LAMP]));
+
+    expect([stateOf(LAMP), stateOf(DESK)]).toEqual([dimmed(10), dimmed(100)]);
+  });
+
+  it("switches nothing when a value could not be HA's", async () => {
+    const { trials, applied } = setup({ [LAMP]: dimmed(10) });
+
+    await expect(
+      trials.preview(show(ONE, { [LAMP]: dimmed(1), "light.Bad": dimmed(1) })),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(applied).toEqual([]);
+  });
+
+  it("keeps working for a page from before the update, which names no trial", async () => {
+    const { trials, stateOf, pass } = setup({ [LAMP]: dimmed(10) });
+
+    for (const brightness of [100, 200]) {
+      await trials.preview({ sceneId: EVENING, entities: { [LAMP]: dimmed(brightness) } });
+      expect(stateOf(LAMP)).toEqual(dimmed(brightness));
+      await trials.restore({ sceneId: EVENING });
+      expect(stateOf(LAMP)).toEqual(dimmed(10));
+      pass(MOVE_MS + 1);
+    }
+  });
+
+  describe("a trial nobody ended (the tab crashed), then a new one", () => {
+    it("goes back to how the device was before the first, although the lamp rounds", async () => {
+      const { trials, ha, stateOf, pass } = setup({ [LAMP]: { state: "off" } });
+      ha.react = (_id, value) => (value.state === "on" ? dimmed(54) : value);
+      await trials.preview(show(ONE, { [LAMP]: dimmed(51) }));
+      pass(MOVE_MS + 1);
+
+      await trials.preview(show(TWO, { [LAMP]: dimmed(200) }));
+      await trials.restore(back(TWO));
+
+      expect(stateOf(LAMP)).toEqual({ state: "off" });
+    });
+
+    it("counts what somebody set meanwhile as the new state before", async () => {
+      const { trials, change, stateOf, pass } = setup({ [LAMP]: { state: "off" } });
+      await trials.preview(show(ONE, { [LAMP]: dimmed(51) }));
+      pass(MOVE_MS + 1);
+      change(LAMP, dimmed(180));
+
+      await trials.preview(show(TWO, { [LAMP]: dimmed(51) }));
+      await trials.restore(back(TWO));
+
+      expect(stateOf(LAMP)).toEqual(dimmed(180));
+    });
+
+    it("never takes a value still on its way for the state before", async () => {
+      const home = { [LAMP]: dimmed(10), [COVER]: { state: "closed", current_position: 0 } };
+      const { trials, change, stateOf, pass } = setup(home);
+      const open = { state: "open", current_position: 100 };
+      await trials.preview(show(ONE, { [LAMP]: dimmed(200), [COVER]: open }));
+      change(LAMP, dimmed(90));
+      change(COVER, { state: "opening", current_position: 40 });
+      pass(REPORT_MS);
+      await trials.preview(show(TWO, { [LAMP]: dimmed(200) }));
+      pass(REPORT_MS);
+      await trials.preview(show(TWO, { [COVER]: open }));
+
+      await trials.restore(back(TWO));
+
+      expect(stateOf(LAMP)).toEqual(home[LAMP]);
+      expect(stateOf(COVER)).toEqual(home[COVER]);
+    });
+
+    it("keeps the state before while the device is unavailable", async () => {
+      const { trials, change, stateOf, pass } = setup({ [LAMP]: dimmed(10) });
+      await trials.preview(show(ONE, { [LAMP]: dimmed(100) }));
+      pass(MOVE_MS + 1);
+      change(LAMP, { state: "unavailable" });
+      await trials.preview(show(TWO, { [LAMP]: dimmed(100) }));
+      change(LAMP, dimmed(100));
+
+      await trials.restore(back(TWO));
+
+      expect(stateOf(LAMP)).toEqual(dimmed(10));
+    });
+
+    it("compares with the last live edit, not with the first value", async () => {
+      const { trials, stateOf, pass } = setup({ [LAMP]: dimmed(10) });
+      await trials.preview(show(ONE, { [LAMP]: dimmed(100) }));
+      await trials.preview(show(ONE, { [LAMP]: dimmed(180) }));
+      pass(MOVE_MS + 1);
+
+      await trials.preview(show(TWO, { [LAMP]: dimmed(180) }));
+      await trials.restore(back(TWO));
+
+      expect(stateOf(LAMP)).toEqual(dimmed(10));
+    });
+  });
+
+  it("decides per device: one tried later is new, the first one's trial goes on", async () => {
+    const { trials, change, stateOf } = setup({ [LAMP]: dimmed(10), [DESK]: dimmed(20) });
+    await trials.preview(show(ONE, { [LAMP]: dimmed(100) }));
+    change(DESK, dimmed(60));
+
+    await trials.preview(show(ONE, { [DESK]: dimmed(100) }));
+    await trials.restore(back(ONE));
+
+    expect([stateOf(LAMP), stateOf(DESK)]).toEqual([dimmed(10), dimmed(60)]);
+  });
+
+  it("keeps no state for a device that has none, and leaves it alone afterwards", async () => {
+    const { trials, applied } = setup({ [LAMP]: { state: "unavailable" }, [DESK]: dimmed(20) });
+
+    await trials.preview(show(ONE, { [LAMP]: dimmed(100), [DESK]: dimmed(100) }));
+    await trials.restore(back(ONE));
+
+    expect(applied[1]).toEqual({ [DESK]: dimmed(20) });
+  });
+
+  describe("two trials of the same device", () => {
+    it.each([
+      ["the first ends first", [back(ONE), back(TWO, [], MOVIE)]],
+      ["the second ends first", [back(TWO, [], MOVIE), back(ONE)]],
+    ])("ends as before both: %s", async (_name, waysBack) => {
+      const { trials, stateOf, pass } = setup({ [LAMP]: dimmed(10) });
+      await trials.preview(show(ONE, { [LAMP]: dimmed(100) }));
+      pass(MOVE_MS + 1);
+      await trials.preview(show(TWO, { [LAMP]: dimmed(200) }, MOVIE));
+
+      for (const wayBack of waysBack) await trials.restore(wayBack);
+
+      expect(stateOf(LAMP)).toEqual(dimmed(10));
+    });
+
+    it("leaves the device to the one that switched it last", async () => {
+      const { trials, stateOf } = setup({ [LAMP]: dimmed(10), [DESK]: dimmed(20) });
+      await trials.preview(show(ONE, { [LAMP]: dimmed(100), [DESK]: dimmed(100) }));
+      await trials.preview(show(TWO, { [LAMP]: dimmed(200) }, MOVIE));
+
+      await trials.restore(back(ONE));
+
+      expect([stateOf(LAMP), stateOf(DESK)]).toEqual([dimmed(200), dimmed(20)]);
+    });
+
+    it("works for the same scene in two tabs, the first one edited again", async () => {
+      const { trials, stateOf } = setup({ [LAMP]: dimmed(10) });
+      await trials.preview(show(ONE, { [LAMP]: dimmed(100) }));
+      await trials.preview(show(TWO, { [LAMP]: dimmed(100) }));
+      await trials.preview(show(ONE, { [LAMP]: dimmed(150) }));
+
+      await trials.restore(back(TWO));
+      expect(stateOf(LAMP)).toEqual(dimmed(150));
+      await trials.restore(back(ONE));
+
+      expect(stateOf(LAMP)).toEqual(dimmed(10));
+    });
+
+    it("starts anew when the other one put the device back meanwhile", async () => {
+      const { trials, change, stateOf, pass } = setup({ [LAMP]: dimmed(10) });
+      await trials.preview(show(ONE, { [LAMP]: dimmed(100) }));
+      await trials.preview(show(TWO, { [LAMP]: dimmed(200) }));
+      await trials.restore(back(TWO));
+      pass(MOVE_MS + 1);
+      change(LAMP, dimmed(66));
+
+      await trials.preview(show(ONE, { [LAMP]: dimmed(100) }));
+      await trials.restore(back(ONE));
+
+      expect(stateOf(LAMP)).toEqual(dimmed(66));
+    });
+  });
+
+  describe("one after the other", () => {
+    it("lets a new trial wait until the way back of the one before is done", async () => {
+      const { trials, ha, stateOf } = setup({ [LAMP]: dimmed(10) });
+      await trials.preview(show(ONE, { [LAMP]: dimmed(100) }));
+      const gate = deferred();
+      ha.beforeApply = () => gate.promise;
+
+      const isBack = trials.restore(back(ONE));
+      const isShown = trials.preview(show(TWO, { [LAMP]: dimmed(200) }));
+      await settle();
+      gate.resolve();
+      await Promise.all([isBack, isShown]);
+      expect(stateOf(LAMP)).toEqual(dimmed(200));
+      await trials.restore(back(TWO));
+
+      expect(stateOf(LAMP)).toEqual(dimmed(10));
+    });
+
+    it("knows the state before while the lamp still goes back slowly", async () => {
+      const { trials, change, stateOf } = setup({ [LAMP]: dimmed(10) });
+      await trials.preview(show(ONE, { [LAMP]: dimmed(100) }));
+      await trials.restore(back(ONE));
+      // HA answered, the lamp still reports what was tried
+      change(LAMP, dimmed(100));
+
+      await trials.preview(show(TWO, { [LAMP]: dimmed(200) }));
+      await trials.restore(back(TWO));
+
+      expect(stateOf(LAMP)).toEqual(dimmed(10));
+    });
+
+    it("lets other devices not wait", async () => {
+      const { trials, ha, stateOf } = setup({ [LAMP]: dimmed(10), [DESK]: dimmed(20) });
+      const gate = deferred();
+      ha.beforeApply = () => gate.promise;
+      const slow = trials.preview(show(ONE, { [LAMP]: dimmed(100) }));
+      await settle();
+      ha.beforeApply = () => Promise.resolve();
+
+      await trials.preview(show(TWO, { [DESK]: dimmed(200) }, MOVIE));
+
+      expect(stateOf(DESK)).toEqual(dimmed(200));
+      gate.resolve();
+      await slow;
+    });
+
+    it("sends only the newest of the live edits that waited for a slow device", async () => {
+      const { trials, ha, applied } = setup({ [LAMP]: dimmed(10) });
+      const gate = deferred();
+      ha.beforeApply = () => gate.promise;
+
+      const sending = [100, 120, 140, 160].map((brightness, index) =>
+        settle().then(() => trials.preview(show(ONE, { [LAMP]: dimmed(brightness + index) }))),
+      );
+      await settle();
+      await settle();
+      gate.resolve();
+      await Promise.all(sending);
+
+      expect(applied.at(-1)).toEqual({ [LAMP]: dimmed(163) });
+      expect(applied.length).toBeLessThan(4);
+    });
+
+    it("switches nothing when a preview arrives after its own way back", async () => {
+      const { trials, applied, stateOf } = setup({ [LAMP]: dimmed(10) });
+
+      await trials.restore(back(ONE));
+      await trials.preview(show(ONE, { [LAMP]: dimmed(100) }));
+
+      expect(applied).toEqual([]);
+      expect(stateOf(LAMP)).toEqual(dimmed(10));
+    });
+  });
+
+  describe("Home Assistant does not answer", () => {
+    it("still puts back what a failed preview may have switched", async () => {
+      const { trials, ha, change, stateOf } = setup({ [LAMP]: dimmed(10) });
+      ha.beforeApply = () => {
+        change(LAMP, dimmed(100));
+        return Promise.reject(new Error("timeout"));
+      };
+      await expect(trials.preview(show(ONE, { [LAMP]: dimmed(100) }))).rejects.toThrow("timeout");
+      ha.beforeApply = () => Promise.resolve();
+
+      await trials.restore(back(ONE));
+
+      expect(stateOf(LAMP)).toEqual(dimmed(10));
+    });
+
+    it("keeps the state before when the way back fails, and goes on with the trial", async () => {
+      const { trials, ha, stateOf } = setup({ [LAMP]: dimmed(10) });
+      await trials.preview(show(ONE, { [LAMP]: dimmed(100) }));
+      ha.beforeApply = () => Promise.reject(new Error("timeout"));
+      await expect(trials.restore(back(ONE))).rejects.toThrow("timeout");
+      ha.beforeApply = () => Promise.resolve();
+
+      await trials.preview(show(ONE, { [LAMP]: dimmed(150) }));
+      expect(stateOf(LAMP)).toEqual(dimmed(150));
+      await trials.restore(back(ONE));
+
+      expect(stateOf(LAMP)).toEqual(dimmed(10));
+    });
+  });
+});

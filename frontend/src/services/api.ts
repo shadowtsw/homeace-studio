@@ -203,14 +203,19 @@ export type ApiSendOptions = {
   key?: string | null;
   /** More headers, e.g. whose save it is (services/registryIds.ts). */
   headers?: Record<string, string>;
+  /** Still arrives when the page closes right after. */
+  keepalive?: boolean;
 };
 
 /** Sends a JSON body with POST, PATCH or PUT. */
-export function apiSend<T>({ method, path, body, key, headers }: ApiSendOptions): Promise<T> {
+export function apiSend<T>(options: ApiSendOptions): Promise<T> {
+  const { method, path, body, key, headers, keepalive } = options;
+
   return apiFetch<T>({
     path,
     options: {
       method,
+      keepalive,
       headers: {
         ...headers,
         "Content-Type": "application/json",

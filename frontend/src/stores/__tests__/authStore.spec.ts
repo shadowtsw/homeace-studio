@@ -78,8 +78,8 @@ function sayFromOtherTab(message: unknown): void {
 function haveSceneTrial(): () => void {
   return provideSceneTrial({
     isRunning: () => true,
-    sceneId: () => "scene.abend",
-    putBack: (key) => restoreScene({ entityId: "scene.abend", key }),
+    putBack: (key) => restoreScene({ entityId: "scene.abend", trialId: "trial-abend", key }),
+    leavePage: () => undefined,
   });
 }
 
@@ -778,7 +778,9 @@ describe("authStore.logout when the page closes before it is through (Session 27
 
     const last = fetch.mock.calls.filter(([, init]) => init?.keepalive);
     expect(last.map(([url]) => url)).toEqual(["api/scenes/scene.abend/restore", "api/auth/logout"]);
-    for (const [, init] of last) expect(init?.headers).toMatchObject({ "x-homeace-session": KEY });
+    for (const [, init] of last) {
+      expect(new Headers(init?.headers).get("x-homeace-session")).toBe(KEY);
+    }
   });
 
   it("a logout that did not work leaves the page as it is, closing it later too", async () => {

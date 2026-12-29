@@ -160,63 +160,6 @@ describe("ScenesService", () => {
     expect((await service.get("scene.cozy_evening")).temperatureUnit).toBe("°F");
   });
 
-  it("previews on the devices and brings them back afterwards", async () => {
-    const { service, stateOf } = setup();
-
-    await service.preview({
-      sceneId: "scene.cozy_evening",
-      entities: {
-        "light.living_room": { state: "off" },
-        "light.living_room_floor_lamp": { state: "on", brightness: 64 },
-      },
-    });
-    expect(await stateOf("light.living_room")).toBe("off");
-    expect(await stateOf("light.living_room_floor_lamp")).toBe("on");
-
-    await service.restore({ sceneId: "scene.cozy_evening" });
-    expect(await stateOf("light.living_room")).toBe("on");
-    expect(await stateOf("light.living_room_floor_lamp")).toBe("off");
-  });
-
-  it("keeps the first state of a device through live edits during the preview", async () => {
-    const { service, stateOf } = setup();
-
-    await service.preview({
-      sceneId: "scene.cozy_evening",
-      entities: { "light.living_room": { state: "off" } },
-    });
-    await service.preview({
-      sceneId: "scene.cozy_evening",
-      entities: { "light.living_room": { state: "on" } },
-    });
-    await service.preview({
-      sceneId: "scene.cozy_evening",
-      entities: { "light.living_room": { state: "off" } },
-    });
-    await service.restore({ sceneId: "scene.cozy_evening" });
-
-    expect(await stateOf("light.living_room")).toBe("on");
-  });
-
-  it("brings back only the device that was tried", async () => {
-    const { service, stateOf } = setup();
-
-    await service.preview({
-      sceneId: "scene.cozy_evening",
-      entities: {
-        "light.living_room": { state: "off" },
-        "light.living_room_floor_lamp": { state: "on" },
-      },
-    });
-    await service.restore({
-      sceneId: "scene.cozy_evening",
-      deviceIds: ["light.living_room_floor_lamp"],
-    });
-
-    expect(await stateOf("light.living_room_floor_lamp")).toBe("off");
-    expect(await stateOf("light.living_room")).toBe("off");
-  });
-
   it("deletes a scene from scenes.yaml, with its extras", async () => {
     const { service, fake, overlayUpdates } = setup();
 
@@ -343,7 +286,7 @@ describe("ScenesService: saving never overwrites a scene changed in HA meanwhile
   });
 });
 
-describe("ScenesService: what a save or preview sends is checked first (BE-17)", () => {
+describe("ScenesService: what a save sends is checked first (BE-17)", () => {
   beforeAll(() => {
     Logger.overrideLogger(false);
   });
@@ -397,20 +340,5 @@ describe("ScenesService: what a save or preview sends is checked first (BE-17)",
     const view = await service.save({ entityId: SCENE, entities: smaller, base: loaded });
 
     expect(Object.keys(valuesOf(view))).toEqual(Object.keys(smaller));
-  });
-
-  it("switches nothing when the preview has a value HA could not take", async () => {
-    const { service, stateOf } = setup();
-    const before = await stateOf("light.living_room");
-
-    const previewing = service.preview({
-      sceneId: SCENE,
-      entities: { "light.living_room": { state: "off" }, "light.Bad": { state: "on" } },
-    });
-
-    await expect(previewing).rejects.toMatchObject({
-      response: { message: "SCENE_VALUES_INVALID" },
-    });
-    expect(await stateOf("light.living_room")).toBe(before);
   });
 });

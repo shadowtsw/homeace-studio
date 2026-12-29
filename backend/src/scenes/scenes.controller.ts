@@ -18,18 +18,20 @@ import { MESSAGE_ID } from "src/messages/message-ids";
 import type { HaUser } from "../preferences/ha-user";
 import { HaUserParam } from "../preferences/ha-user.decorator";
 import { CreateSceneDto } from "./dto/create-scene.dto";
+import { PreviewSceneDto } from "./dto/preview-scene.dto";
 import { RestoreSceneDto } from "./dto/restore-scene.dto";
 import { SaveSceneDto } from "./dto/save-scene.dto";
-import { SceneEntitiesDto } from "./dto/scene-entities.dto";
 import type { SceneDevice, SceneView } from "./scene.model";
 import { SceneCreateService } from "./scene-create.service";
 import { ScenesService } from "./scenes.service";
+import { SceneTrialsService } from "./trials/scene-trials.service";
 
 @Controller("scenes")
 export class ScenesController {
   constructor(
     private readonly scenes: ScenesService,
     private readonly sceneCreate: SceneCreateService,
+    private readonly trials: SceneTrialsService,
   ) {}
 
   /** A new, empty scene in scenes.yaml, sorted into a folder if one is given. */
@@ -67,9 +69,9 @@ export class ScenesController {
   @ResponseMessage(MESSAGE_ID.scenePreviewShown)
   async preview(
     @Param("entityId", EntityIdPipe) entityId: string,
-    @Body() dto: SceneEntitiesDto,
+    @Body() { entities, trialId }: PreviewSceneDto,
   ): Promise<null> {
-    await this.scenes.preview({ sceneId: entityId, entities: dto.entities });
+    await this.trials.preview({ sceneId: entityId, trialId, entities });
     return null;
   }
 
@@ -86,9 +88,9 @@ export class ScenesController {
   @ResponseMessage(MESSAGE_ID.sceneRestored)
   async restore(
     @Param("entityId", EntityIdPipe) entityId: string,
-    @Body() dto: RestoreSceneDto,
+    @Body() { entityIds: deviceIds, trialId }: RestoreSceneDto,
   ): Promise<null> {
-    await this.scenes.restore({ sceneId: entityId, deviceIds: dto.entityIds });
+    await this.trials.restore({ sceneId: entityId, trialId, deviceIds });
     return null;
   }
 }

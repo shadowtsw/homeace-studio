@@ -203,8 +203,8 @@ describe("askTabsToPutBack", () => {
     let isRunning = false;
     const takeBack = provideSceneTrial({
       isRunning: () => isRunning,
-      sceneId: () => "scene.abend",
       putBack,
+      leavePage: () => undefined,
     });
     const noMoreWork = provideUnsavedCheck(() => true);
     const other = openOtherTab();
