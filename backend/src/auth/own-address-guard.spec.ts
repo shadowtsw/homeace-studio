@@ -33,6 +33,13 @@ describe("ownAddressRefusal", () => {
     expect(check({ host })).toBe("host");
   });
 
+  it("answers under a name with an underscore, as Docker networks have them", () => {
+    const own = "http://home_ace:8099/";
+
+    expect(check({ ownUrl: own, host: "home_ace:8099" })).toBeNull();
+    expect(check({ ownUrl: own, host: "home-ace:8099" })).toBe("host");
+  });
+
   it("knows the default port: https://home.example/ is asked as home.example", () => {
     const own = "https://home.example/homeace/";
 

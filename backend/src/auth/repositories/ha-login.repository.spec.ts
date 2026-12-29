@@ -1,3 +1,7 @@
+import type { Logger } from "@nestjs/common";
+
+import { HaBanNotice } from "../../ha/ha-ban-notice";
+import { HaTokenGate } from "../../ha/ha-token-gate";
 import type { AuthConfig } from "../auth-config";
 import { HaLoginUnreachableError } from "./login.repository";
 import { HttpHaLoginRepository } from "./ha-login.repository";
@@ -9,6 +13,13 @@ const CONFIG: AuthConfig = {
   haUrl: "http://ha:8123",
   isSecure: false,
 };
+
+function repositoryWith({
+  tokenGate = new HaTokenGate(false),
+  banNotice = new HaBanNotice(CONFIG.haUrl, { warn: jest.fn() }),
+}: { tokenGate?: HaTokenGate; banNotice?: HaBanNotice } = {}): HttpHaLoginRepository {
+  return new HttpHaLoginRepository({ config: CONFIG, ownToken: "own-token", tokenGate, banNotice });
+}
 
 function answer(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status });
@@ -26,7 +37,7 @@ describe("HttpHaLoginRepository", () => {
 
   it("exchanges a code at HA_URL with HomeAce's client ID", async () => {
     fetchMock.mockResolvedValue(answer(200, { access_token: "a", refresh_token: "r" }));
-    const repository = new HttpHaLoginRepository(CONFIG);
+    const repository = repositoryWith();
 
     expect(await repository.exchangeCode("code1")).toEqual({ accessToken: "a", refreshToken: "r" });
     const [url, init] = fetchMock.mock.calls[0];
@@ -39,14 +50,14 @@ describe("HttpHaLoginRepository", () => {
 
   it("takes HA's refusal as an answer (null), not as unreachable", async () => {
     fetchMock.mockImplementation(() => Promise.resolve(answer(400, { error: "invalid_grant" })));
-    const repository = new HttpHaLoginRepository(CONFIG);
+    const repository = repositoryWith();
 
     expect(await repository.exchangeCode("used")).toBeNull();
     expect(await repository.refreshAccess("revoked")).toBeNull();
   });
 
   it("calls a server error or no answer 'unreachable', without the form in the message", async () => {
-    const repository = new HttpHaLoginRepository(CONFIG);
+    const repository = repositoryWith();
 
     fetchMock.mockResolvedValueOnce(answer(502, {}));
     await expect(repository.refreshAccess("secret-refresh")).rejects.toThrow(
@@ -69,9 +80,7 @@ describe("HttpHaLoginRepository", () => {
       answer(200, { access_token: "a".repeat(70_000), refresh_token: "r" }),
     );
 
-    await expect(new HttpHaLoginRepository(CONFIG).exchangeCode("c")).rejects.toThrow(
-      HaLoginUnreachableError,
-    );
+    await expect(repositoryWith().exchangeCode("c")).rejects.toThrow(HaLoginUnreachableError);
   });
 
   it("calls an answer cut off while reading 'unreachable' too (Session 260 F4)", async () => {
@@ -80,15 +89,54 @@ describe("HttpHaLoginRepository", () => {
     });
     fetchMock.mockResolvedValue(new Response(cutOff, { status: 200 }));
 
-    await expect(new HttpHaLoginRepository(CONFIG).refreshAccess("r")).rejects.toThrow(
-      HaLoginUnreachableError,
-    );
+    await expect(repositoryWith().refreshAccess("r")).rejects.toThrow(HaLoginUnreachableError);
+  });
+
+  it("takes HA's ban of this address for 'unreachable', and names it; a refused user stays a refusal", async () => {
+    const warn = jest.fn();
+    const repository = repositoryWith({ banNotice: new HaBanNotice(CONFIG.haUrl, { warn }) });
+
+    fetchMock.mockResolvedValueOnce(new Response("403: Forbidden", { status: 403 }));
+    await expect(repository.refreshAccess("r")).rejects.toThrow(HaLoginUnreachableError);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("ip_bans.yaml"));
+
+    fetchMock.mockResolvedValueOnce(answer(403, { error: "access_denied" }));
+    expect(await repository.refreshAccess("r")).toBeNull();
+  });
+
+  it("makes HA forget failed logins by logging in with HA_TOKEN", async () => {
+    const sockets: ConnectingSocket[] = [];
+    jest.spyOn(globalThis, "WebSocket", "get").mockReturnValue(recordInto(sockets));
+
+    const cleared = repositoryWith().clearFailedLogins();
+    sockets[0].receive({ type: "auth_required" });
+    sockets[0].receive({ type: "auth_ok" });
+    sockets[0].receive({ type: "result", success: true, result: { id: "u" } });
+
+    await expect(cleared).resolves.toBeUndefined();
+    expect(sockets[0].sent[0]).toEqual({ type: "auth", access_token: "own-token" });
+  });
+
+  it("leaves HA alone with an HA_TOKEN it refused", async () => {
+    const sockets: ConnectingSocket[] = [];
+    jest.spyOn(globalThis, "WebSocket", "get").mockReturnValue(recordInto(sockets));
+    const error = jest.fn();
+    const tokenGate = new HaTokenGate(true, { error } as unknown as Logger, () => 0);
+    const repository = repositoryWith({ tokenGate });
+
+    const cleared = repository.clearFailedLogins();
+    sockets[0].receive({ type: "auth_invalid" });
+
+    await expect(cleared).rejects.toThrow(HaLoginUnreachableError);
+    await expect(repository.clearFailedLogins()).rejects.toThrow(HaLoginUnreachableError);
+    expect(sockets).toHaveLength(1);
+    expect(error).toHaveBeenCalledTimes(1);
   });
 
   it("revokes at /auth/revoke", async () => {
     fetchMock.mockResolvedValue(answer(200, {}));
 
-    await new HttpHaLoginRepository(CONFIG).revoke("r1");
+    await repositoryWith().revoke("r1");
 
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("http://ha:8123/auth/revoke");
@@ -99,7 +147,7 @@ describe("HttpHaLoginRepository", () => {
     const sockets: ConnectingSocket[] = [];
     jest.spyOn(globalThis, "WebSocket", "get").mockReturnValue(recordInto(sockets));
 
-    const asked = new HttpHaLoginRepository(CONFIG).currentUser("a");
+    const asked = repositoryWith().currentUser("a");
     sockets[0].emit("error");
 
     await expect(asked).rejects.toThrow(HaLoginUnreachableError);
@@ -108,19 +156,29 @@ describe("HttpHaLoginRepository", () => {
 });
 
 /**
- * A WebSocket HA has not accepted yet. As in Node, `close()` then fails the connection, which
+ * A WebSocket HA has not accepted yet, unless a test lets HA speak. As in Node, `close()` then fails the connection, which
  * calls the "error" listeners again before it returns.
  */
 class ConnectingSocket {
   closeCalls = 0;
-  private readonly listeners = new Map<string, (() => void)[]>();
+  readonly sent: unknown[] = [];
+  private readonly listeners = new Map<string, ((event: { data: string }) => void)[]>();
 
-  addEventListener(type: string, listener: () => void): void {
+  addEventListener(type: string, listener: (event: { data: string }) => void): void {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
   }
 
-  emit(type: string): void {
-    this.listeners.get(type)?.forEach((listener) => listener());
+  emit(type: string, data = ""): void {
+    this.listeners.get(type)?.forEach((listener) => listener({ data }));
+  }
+
+  /** HA says something. */
+  receive(message: unknown): void {
+    this.emit("message", JSON.stringify(message));
+  }
+
+  send(text: string): void {
+    this.sent.push(JSON.parse(text));
   }
 
   close(): void {

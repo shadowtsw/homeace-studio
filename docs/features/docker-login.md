@@ -203,6 +203,7 @@ every request (login mode, in this order)
 towards HA (outside HA only)
    HaTokenGate: HA refused HA_TOKEN (WS auth_invalid or REST 401) → nothing goes to HA for 5 min,
      answers 503 HA_TOKEN_REFUSED, one log line with the way out (restart after fixing the token)
+   HaBanNotice: HA has banned this address → 503 as when HA is away, a log line with ip_bans.yaml
 ```
 
 - **The data folder** (`backend/src/overlay/data-folder-check.ts`, only in the container). The template runs
@@ -289,15 +290,27 @@ silence, save, logout, restarts of HomeAce and of the proxy all work; click case
   (`timer-wait.ts`): set back by weeks, the clock would else ask for a wait `setTimeout` cannot do,
   and Node would fire without a pause (Session 269 F5). Ending while somebody works shows "Abgemeldet · Neu anmelden" on top,
   the work stays. `lastUsedAt` only decides which of 50 sessions makes room.
-- **No code to HA without a valid state.** A refused code counts at HA as a failed login from
-  HomeAce's address; with HA's IP ban on, junk at the callback could otherwise lock HomeAce out. Login
-  starts are limited (20 per minute, 50 open). Only HomeAce's own page starts one: a POST whose
+- **A refused login code never gets HomeAce banned at HA** (Session 307, `auth/code-exchange.ts`). HA counts every
+  refused code and every refused refresh as a failed login of HomeAce's address; with `login_attempts_threshold` set
+  it bans the address for good, and forgets the count only at the next login that works. So no code goes to HA
+  without a valid state, codes go one at a time, and after a refused one HomeAce logs in once with `HA_TOKEN`
+  (`clearFailedLogins`), which clears the count; also after a session HA has ended. HA's count is
+  one per address, whoever sits behind it, so that login stays rare on purpose: HA may refuse 3 codes at once, then
+  one more every 10 minutes (`refused-codes.ts`), half as often as an open page logs in at HA for its recheck. Until
+  then new logins get "busy"; who is logged in works on.
+- **HA's ban of this address is not "no admin any more"** (`ha/ha-ban-notice.ts`). HA then answers everything with the
+  bare text `403: Forbidden`; a refused user gets JSON. The ban counts as "HA cannot be asked" (503, the session
+  stays), and the log names `ip_bans.yaml`, also when the WebSocket or REST meets it, e.g. at start.
+- **Login starts are limited** (20 per minute, 50 open). Only HomeAce's own page starts one: a POST whose
   `Origin` is HOMEACE_URL's (Session 263 G2), so another site's `<img>` or form cannot use the limit
   up and keep everybody at "busy". Browsers send `Origin` with every POST, over http too;
   `Sec-Fetch-Site` they send only to https and localhost, so it could not tell under `http://nas:8099`
   or a LAN IP. A start without `Origin` is refused (only a script lacks it; the log says so once, in
-  case a reverse proxy drops the header). A GET of `/api/auth/login` only goes home. From the home
-  network a script can still use the limit up (it can send any Origin); that is known and stays.
+  case a reverse proxy drops the header). A GET of `/api/auth/login` only goes home. A
+  script can still use the limits up for everybody (it can send any Origin), from wherever the address
+  opens: the home network, or behind a proxy the internet. That is known and stays; the guide advises to
+  let the name open only at home or over a VPN. A limit per sender would need a trusted proxy's
+  `X-Forwarded-For`.
 - **A new login ends the browser's earlier session** (the one its cookie still named), here and at
   HA, so "Neu anmelden" does not pile up logins in HA's profile. A cookie of no session here (another
   HomeAce on the same host) is ignored. This only works when HA and HomeAce are on the same site
@@ -306,7 +319,8 @@ silence, save, logout, restarts of HomeAce and of the proxy all work; click case
   stays home, and the earlier session lives on until its 7 days are over (Session 263 G5). Same site
   means the same scheme too (both http or both https).
 - **Refused attempts have a line in the log** (Session 307): the brake on login starts, a way back from HA that is
-  late, used up or made up (`AuthService.refuseReturn`), and a missing or wrong token at the AI port
+  late, used up or made up (`AuthService.refuseReturn`), a code HA refuses and the wait after several
+  (`code-exchange.ts`), and a missing or wrong token at the AI port
   (`mcp-http.server.ts`). Anybody can cause them in a loop, so each kind is named at most once an hour
   (`common/utils/rare-warning.ts`). A plain 401 without a login has no line on purpose: every page left open
   over a restart causes it.
@@ -328,6 +342,8 @@ silence, save, logout, restarts of HomeAce and of the proxy all work; click case
 | Constants: environment names, cookies, header, times, limits, problem codes | `backend/src/auth/auth.constants.ts` |
 | Addresses from the environment, strict check, "off inside HA and in the demo" | `backend/src/auth/auth-config.ts` |
 | State + browser key, limits | `backend/src/auth/login-states.ts` |
+| Codes to HA one at a time, few refused ones | `backend/src/auth/code-exchange.ts`, `refused-codes.ts` |
+| HA has banned this address | `backend/src/ha/ha-ban-notice.ts`, shared by the login, `ha-connection.service.ts` and `ha-rest.service.ts` |
 | Sessions, their end after 7 days, room | `backend/src/auth/session-store.ts`, the timer `session-expiry.ts` (how long it waits: `timer-wait.ts`) |
 | Login, recheck, logout | `backend/src/auth/auth.service.ts` |
 | Routes (404 without `HOMEACE_URL`) | `backend/src/auth/auth.controller.ts` |

@@ -18,9 +18,11 @@ export interface HaLoginRepository {
   currentUser(accessToken: string): Promise<HaLoginUser | null>;
   /** Ends the login at HA; it disappears from the user's profile. */
   revoke(refreshToken: string): Promise<void>;
+  /** Logs in once with HA_TOKEN: HA then forgets the failed logins it counted for this address. */
+  clearFailedLogins(): Promise<void>;
 }
 
-/** HA did not answer, answered with a server error or with something unreadable. */
+/** HA did not answer, answered with a server error or something unreadable, or bans this address. */
 export class HaLoginUnreachableError extends Error {
   constructor(what: string) {
     super(`Home Assistant could not be asked about the login: ${what}`);

@@ -69,7 +69,7 @@ const en: MessageSchema = {
         "Your Home Assistant account is not an admin. Only admins can use HomeAce Studio. In Home Assistant: Settings → People → Users → “Administrator”.",
       failed:
         "Home Assistant did not confirm the login. Check that Home Assistant is running and try again.",
-      busy: "A lot of logins were started just now. Wait a minute and then try again.",
+      busy: "There were too many login attempts just now. Wait a few minutes and then try again.",
       stale: "The login took too long or was started in another browser tab. Please try again.",
       refused:
         "HomeAce refused the login because the address does not match. Open HomeAce exactly under the address from HOMEACE_URL; http or https must match too. If a proxy stands in front, it must pass the Origin header on.",

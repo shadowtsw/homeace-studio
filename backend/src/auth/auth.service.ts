@@ -14,6 +14,7 @@ import {
   LOGIN_PROBLEM,
   type LoginProblem,
 } from "./auth.constants";
+import { CodeExchange } from "./code-exchange";
 import { LoginCodes } from "./login-codes";
 import { LoginStates } from "./login-states";
 import { HaLoginUnreachableError, type HaLoginRepository } from "./repositories/login.repository";
@@ -47,6 +48,7 @@ export class AuthService {
   private readonly returnWarning = new RareWarning(this.logger);
   private readonly states = new LoginStates();
   private readonly codes = new LoginCodes();
+  private readonly codeExchange: CodeExchange;
   private readonly sessions = new SessionStore((session) => this.dropped(session));
   private readonly ends = new SessionEnds();
   private readonly expiry: SessionExpiry;
@@ -59,6 +61,7 @@ export class AuthService {
     @Inject(AUTH_CLOCK) private readonly clock: AuthClock,
   ) {
     this.expiry = new SessionExpiry(this.sessions, clock);
+    this.codeExchange = new CodeExchange({ ha, clock, logger: this.logger });
   }
 
   /** Only with HOMEACE_URL; the app inside HA and the demo never log in here. */
@@ -66,9 +69,11 @@ export class AuthService {
     return this.config !== null;
   }
 
-  /** @returns Where to send the browser, or "busy" while too many logins are open. */
+  /** @returns Where to send the browser, or "busy" while too many logins are open or were refused. */
   startLogin(): StartedLogin | typeof LOGIN_PROBLEM.busy {
     const config = this.requireConfig();
+    if (this.codeExchange.isClosed()) return LOGIN_PROBLEM.busy;
+
     const now = this.clock.now();
     const start = this.states.create(now);
     if (!start) {
@@ -171,8 +176,8 @@ export class AuthService {
   }
 
   private async sessionFromCode(code: string): Promise<AuthSession | LoginProblem> {
-    const tokens = await this.ha.exchangeCode(code);
-    if (!tokens) return LOGIN_PROBLEM.failed;
+    const tokens = await this.codeExchange.exchange(code);
+    if (typeof tokens === "string") return tokens;
 
     const user = await this.ha.currentUser(tokens.accessToken);
     if (!user) return LOGIN_PROBLEM.failed;
@@ -292,8 +297,18 @@ export class AuthService {
     this.sessions.delete(session.id);
     this.ends.ended(session.id);
     await this.revokeQuietly(session.refreshToken);
+    if (user === null) await this.clearFailedLoginsQuietly();
 
     return false;
+  }
+
+  /** HA counted its refusal as a failed login: several sessions ending so must not add up to a ban. */
+  private async clearFailedLoginsQuietly(): Promise<void> {
+    try {
+      await this.ha.clearFailedLogins();
+    } catch (error) {
+      this.logger.warn(`Could not log in to clear failed logins: ${logError(error)}`);
+    }
   }
 
   /** A session the store let go (7 days over, full): its streams close, its login at HA ends too. */

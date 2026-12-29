@@ -6,8 +6,8 @@ import { headerText, OWN_FETCH_SITES, READING_METHODS } from "../ha/local-only";
 
 /** Refusals named in the log; more than these would only fill it. */
 const MAX_LOGGED_REFUSALS = 20;
-/** Letters, digits, dots, hyphens, a port and IPv6 brackets. */
-const HOST_CHARACTERS = /^[A-Za-z0-9.\-:[\]]+$/;
+/** Letters, digits, dots, hyphens, underscores (names in a Docker network), a port, IPv6 brackets. */
+const HOST_CHARACTERS = /^[A-Za-z0-9._\-:[\]]+$/;
 /** A header value in the log is cut here: it comes from outside. */
 const MAX_LOGGED_VALUE_LENGTH = 100;
 

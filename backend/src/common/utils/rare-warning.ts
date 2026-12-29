@@ -13,7 +13,10 @@ export class RareWarning {
 
   /** @param now - The time in milliseconds, from the caller's clock. */
   warn({ line, now }: { line: string; now: number }): void {
-    if (this.lastAt !== null && now - this.lastAt < RARE_WARNING_EVERY_MS) return;
+    // Only counted forward: a clock set back must not keep it quiet for weeks
+    const isRecent =
+      this.lastAt !== null && now >= this.lastAt && now - this.lastAt < RARE_WARNING_EVERY_MS;
+    if (isRecent) return;
 
     this.lastAt = now;
     this.logger.warn(`${line} (logged at most once an hour)`);
