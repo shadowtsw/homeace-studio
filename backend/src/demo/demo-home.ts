@@ -134,6 +134,8 @@ function target(domain: string): HaPlatformDescription["target"] {
 
 const NUMBER_PERCENT = { number: { min: 0, max: 100, unit_of_measurement: "%", mode: "slider" } };
 const TRANSITION = { number: { min: 0, max: 300, unit_of_measurement: "seconds" } };
+/** How HA describes the field of an option: one of the states the target can have. */
+const OPTION_OF_TARGET = { state: { hide_states: ["unavailable", "unknown"] } };
 
 const SERVICES: HaServices = {
   light: {
@@ -187,7 +189,20 @@ const SERVICES: HaServices = {
   input_select: {
     select_option: {
       target: target("input_select"),
-      fields: { option: { required: true, selector: { text: {} } } },
+      fields: { option: { required: true, selector: OPTION_OF_TARGET } },
+    },
+  },
+  select: {
+    select_option: {
+      target: target("select"),
+      fields: { option: { required: true, selector: OPTION_OF_TARGET } },
+    },
+  },
+  // HA calls the value of a number entity a text; its bounds says the entity itself (Fund 88)
+  number: {
+    set_value: {
+      target: target("number"),
+      fields: { value: { required: true, selector: { text: {} } } },
     },
   },
   // As HA describes it: its own bounds say nothing about the helper it goes to (Fund 88)
@@ -237,6 +252,10 @@ const SERVICE_TEXTS: Record<string, Record<string, string>> = {
     "notify.notify.message": "Message",
     "notify.notify.title": "Title",
     "counter.increment": "Increment",
+    "select.select_option": "Select",
+    "select.select_option.option": "Option",
+    "number.set_value": "Set value",
+    "number.set_value.value": "Value",
     "input_select.select_option": "Select",
     "input_select.select_option.option": "Option",
     "input_number.set_value": "Set value",
@@ -269,6 +288,10 @@ const SERVICE_TEXTS: Record<string, Record<string, string>> = {
     "notify.notify.message": "Nachricht",
     "notify.notify.title": "Titel",
     "counter.increment": "Erhöhen",
+    "select.select_option": "Auswählen",
+    "select.select_option.option": "Option",
+    "number.set_value": "Wert festlegen",
+    "number.set_value.value": "Wert",
     "input_select.select_option": "Auswählen",
     "input_select.select_option.option": "Option",
     "input_number.set_value": "Wert festlegen",
@@ -639,6 +662,32 @@ const DEVICES: DemoEntity[] = [
       device: "Alarm panel",
       areaId: "hallway",
     },
+  }),
+  // Entities an action sets (0.18): two selections with options of their own, one number with bounds
+  withAttributes({
+    entity: sensor({
+      entityId: "select.washing_machine_program",
+      name: "Washing machine program",
+      state: "Cotton",
+    }),
+    attributes: { options: ["Cotton", "Delicates", "Eco"] },
+  }),
+  withAttributes({
+    entity: sensor({
+      entityId: "select.dishwasher_program",
+      name: "Dishwasher program",
+      state: "Auto",
+    }),
+    attributes: { options: ["Auto", "Eco", "Quick"] },
+  }),
+  withAttributes({
+    entity: sensor({
+      entityId: "number.boiler_water_temperature",
+      name: "Boiler water temperature",
+      state: "55",
+      unit: "°C",
+    }),
+    attributes: { min: 40, max: 70, step: 1 },
   }),
 ];
 
