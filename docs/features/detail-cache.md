@@ -61,6 +61,7 @@ table above.
 - **Lock:** as long as HA has not answered about what is on the page, saving it is blocked with a reason (the app's way
   for a button that cannot act now, `useBlockedReason`). Flow footer; "Identität", "Ort", "Anzeige", "Sichtbarkeit" and
   aliases of an entity; "Zurückholen bestätigen" of a version. It mostly lasts under a tenth of a second.
+  A click meanwhile saves nothing, not later either; its reason stays readable for 2 s (`briefBlockOf`, Fund 145).
 - It hangs only on that answer, never on the state of a device.
 - **Not locked:** star and note (HomeAce's own data; `applyOwn` does not count as HA's answer), and the forms that load
   their settings themselves with a base (scene, helper, blueprint values: they are not remembered).

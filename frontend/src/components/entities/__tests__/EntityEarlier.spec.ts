@@ -6,6 +6,7 @@ import { ref } from "vue";
 import { createI18n } from "vue-i18n";
 
 import { EARLIER_NOTE_DELAY_MS } from "@/composables/detailCache/useReconciling";
+import { BRIEF_REASON_MS } from "@/composables/forms/useBlockedReason";
 import de from "@/locales/de";
 import { ApiError } from "@/services/api";
 import { useDetailCacheStore } from "@/stores/detailCacheStore";
@@ -124,7 +125,12 @@ describe("an entity opened again, HA's answer still out", () => {
     expect(save).not.toHaveBeenCalled();
     expect(reasons()).toEqual([REASON]);
 
+    // It was only just said: still to be read, though saving works by now (Fund 145)
     answer(propertiesOf(LAMP));
+    await flushPromises();
+    expect(reasons()).toEqual([REASON]);
+    expect(button.classes()).not.toContain("btn--dimmed");
+    vi.advanceTimersByTime(BRIEF_REASON_MS);
     await flushPromises();
     expect(reasons()).toEqual([]);
     await wrapper.get(".entity-identity").trigger("submit");

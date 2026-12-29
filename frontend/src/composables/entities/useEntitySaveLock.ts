@@ -7,4 +7,6 @@ import { DETAIL_KIND } from "@/constants/detailCache";
  * answered: these saves carry no "changed from what", so the last one would win over a newer name.
  */
 export const useEntitySaveLock = (entityId: () => string): ReturnType<typeof useBlockedReason> =>
-  useBlockedReason(useReconciling({ entityId, kinds: [DETAIL_KIND.properties] }).saveBlock);
+  useBlockedReason(useReconciling({ entityId, kinds: [DETAIL_KIND.properties] }).saveBlock, {
+    briefBlockOf: entityId,
+  });

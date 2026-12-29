@@ -33,5 +33,6 @@ const emit = defineEmits<{ restore: [] }>();
 const { t } = useI18n();
 const blocked = useBlockedReason(
   useReconciling({ entityId: () => props.entityId, kinds: [DETAIL_KIND.versions] }).saveBlock,
+  { briefBlockOf: () => props.entityId },
 );
 </script>

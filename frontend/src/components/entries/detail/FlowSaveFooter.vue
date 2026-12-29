@@ -3,6 +3,7 @@
     :is-saving="editorStore.isSaving"
     :note="note"
     :blocked-by="saveBlock"
+    :brief-block-of="entityId"
     @save="emit('save')"
     @discard="editorStore.discard()"
   />
