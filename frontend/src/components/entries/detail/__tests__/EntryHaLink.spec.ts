@@ -11,8 +11,9 @@ import { haWindow } from "@/services/iconPacksService";
 import { useBlueprintFillStore, type BlueprintFill } from "@/stores/blueprintFillStore";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
-import { usePreferencesStore } from "@/stores/preferencesStore";
+import { useSurroundingsStore } from "@/stores/surroundingsStore";
 import { useThemeEditorStore } from "@/stores/themeEditorStore";
+import { PLACE } from "@/types/surroundings";
 import type { EditorDraft } from "@/utils/themes/themeDraft";
 
 import EntryHaLink from "../EntryHaLink.vue";
@@ -84,7 +85,7 @@ describe("EntryHaLink", () => {
   });
 
   it("is left out in the demo app, whose entries are invented", () => {
-    usePreferencesStore().isDemoAddon = true;
+    useSurroundingsStore().place = PLACE.demoApp;
 
     expect(setup({ path: EDIT_PAGE }).link().exists()).toBe(false);
   });

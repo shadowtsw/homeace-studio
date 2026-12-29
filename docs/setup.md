@@ -394,8 +394,8 @@ file in the folder beyond its allow lists, and on a version below `MIN_DEMO_VERS
 image with the demo app's guard): HA would pull exactly the image the version names. The folder came with
 the Stable release commit of 0.16.2; a Preview before it carried the code only.
 
-What the demo app does differently (`DEMO_ADDON` in the backend, `demoAddon` from `GET /api/preferences`,
-`isDemoAddon` in `preferencesStore`):
+What the demo app does differently (`DEMO_ADDON` in the backend, `surroundings.place` = `demoApp`
+from `GET /api/preferences`, `isDemoAddon` in `surroundingsStore`):
 
 - Only HA's ingress gets in (`ha/request-guard.ts`), as in the real app; the invented home has upper limits
   (see Demo mode above).

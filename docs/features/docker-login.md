@@ -216,7 +216,7 @@ towards HA (outside HA only)
   flag the "local" guard applies (localhost and IP addresses only, changes only from the own page), but
   an IP from the home network would get in if the port were published as `8099:8099`; the start log
   says so, and every page shows a strip at the top: "Ohne Anmeldung gestartet: nur für Tests auf diesem
-  Rechner." (`noLoginUnsafe` from `GET /api/preferences`, only yes or no; `TopStrips.vue`, the row of the
+  Rechner." (`surroundings.noLoginUnsafe` from `GET /api/preferences`, only yes or no; `TopStrips.vue`, the row of the
   load error under the top bar, in the warning colour). For tests only, in no public text.
 
 ## Rules
@@ -299,7 +299,7 @@ towards HA (outside HA only)
 | CSP and other browser rules (e) | `backend/src/auth/security-headers.ts` |
 | Warning for http outside the home network (i) | `backend/src/auth/plain-http-warning.ts` |
 | No start open to the network without a login (a), `HOMEACE_NO_LOGIN_UNSAFE` | `backend/src/ha/open-without-login.ts`, worked out once in `backend/src/auth/request-guard.providers.ts` |
-| Strip "Ohne Anmeldung gestartet" | `frontend/src/components/layout/TopStrips.vue` in `views/StudioView.vue`, flag `stores/preferencesStore.ts` |
+| Strip "Ohne Anmeldung gestartet" | `frontend/src/components/layout/TopStrips.vue` in `views/StudioView.vue`, flag `stores/surroundingsStore.ts` |
 | Token from a file (g) | `backend/src/ha/ha-token-file.ts` |
 | Leave HA alone after a refused token | `backend/src/ha/ha-token-gate.ts`, shared by `ha-connection.service.ts` and `ha-rest.service.ts` (`ha.module.ts`) |
 | Behaviour against a real HA (12 checks) | internal tool `Werkzeuge/anmelde-probe` |
@@ -315,6 +315,11 @@ towards HA (outside HA only)
 | Page: another user logged in | `takeNewSession` in `stores/authStore.ts`, strip `components/layout/TopStrips.vue`, toast `App.vue` |
 | Page: live stream with the header | `composables/useLiveStream.ts`, `utils/live/sseParser.ts` |
 | Page: who is logged in, log out | `components/settings/SettingsLoginAccount.vue`, the way out `services/logout.ts` (the page closes meanwhile: `services/logoutOnLeave.ts`), `composables/studio/useUnsavedWork.ts`, handed to the other tabs by `useStudioWindowEvents.ts` |
+
+## What is different in the container
+
+Everything below hangs on one answer, `container` of `stores/surroundingsStore.ts`
+([architecture.md](../architecture.md#where-homeace-runs)). The app inside HA and both demos never see it.
 
 ## Pitfalls
 

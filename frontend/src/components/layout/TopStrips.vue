@@ -1,7 +1,7 @@
 <template>
   <div>
     <!-- Open without a login on HOMEACE_NO_LOGIN_UNSAFE (owner 26.12.2026): stays, no button -->
-    <p v-if="preferences.isNoLoginUnsafe" class="top-strip top-strip--warn" data-no-login-note>
+    <p v-if="surroundings.isNoLoginUnsafe" class="top-strip top-strip--warn" data-no-login-note>
       <span class="mdi mdi-shield-alert-outline" />
       {{ t("app.noLoginUnsafe") }}
     </p>
@@ -40,7 +40,7 @@ import { useI18n } from "vue-i18n";
 import { useRelogin } from "@/composables/useRelogin";
 import { useAuthStore } from "@/stores/authStore";
 import { useEntriesStore } from "@/stores/entriesStore";
-import { usePreferencesStore } from "@/stores/preferencesStore";
+import { useSurroundingsStore } from "@/stores/surroundingsStore";
 
 /**
  * The strips under the top bar, across the whole page: HomeAce runs without a login, another user is
@@ -51,7 +51,7 @@ const { t } = useI18n();
 const auth = useAuthStore();
 const relogin = useRelogin();
 const entriesStore = useEntriesStore();
-const preferences = usePreferencesStore();
+const surroundings = useSurroundingsStore();
 </script>
 
 <style scoped>

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
-import { usePreferencesStore } from "@/stores/preferencesStore";
+import { useSurroundingsStore } from "@/stores/surroundingsStore";
 
 import SettingsAboutTab from "../SettingsAboutTab.vue";
 import SettingsAiTab from "../SettingsAiTab.vue";
@@ -29,7 +29,7 @@ describe("settings in the demo app", () => {
   });
 
   it("says the AI access is not available in the demo app, without its panel", () => {
-    usePreferencesStore().isDemoAddon = true;
+    useSurroundingsStore().place = "demoApp";
     const tab = mountTab(SettingsAiTab);
 
     expect(tab.find(".mcp-panel").exists()).toBe(false);
@@ -39,7 +39,7 @@ describe("settings in the demo app", () => {
   it("names the demo home under „Über HomeAce“ in the demo app only", () => {
     expect(mountTab(SettingsAboutTab).text()).not.toContain("Demo-Zuhause");
 
-    usePreferencesStore().isDemoAddon = true;
+    useSurroundingsStore().place = "demoApp";
     expect(mountTab(SettingsAboutTab).text()).toContain("Demo-Zuhause");
   });
 });

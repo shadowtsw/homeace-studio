@@ -51,7 +51,7 @@
       </div>
       <p class="versions-view__foot">{{ t("versions.storageNote") }}</p>
       <!-- Only the demo app has a size limit; said here once, never as a warning while saving -->
-      <p v-if="preferences.isDemoAddon" class="versions-view__foot" data-versions-demo-storage>
+      <p v-if="surroundings.isDemoAddon" class="versions-view__foot" data-versions-demo-storage>
         {{ t("versions.demoStorage") }}
       </p>
     </template>
@@ -77,7 +77,7 @@ import { useVersionLines } from "@/composables/versions/useVersionLines";
 import { VERSION_LIMITS } from "@/constants/versions";
 import type { Version } from "@/services/versionsService";
 import { useMessagesStore } from "@/stores/messagesStore";
-import { usePreferencesStore } from "@/stores/preferencesStore";
+import { useSurroundingsStore } from "@/stores/surroundingsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useToastStore } from "@/stores/toastStore";
 import { useVersionsStore } from "@/stores/versionsStore";
@@ -96,7 +96,7 @@ const props = defineProps<{ entry: Entry }>();
 
 const { t } = useI18n();
 const messages = useMessagesStore();
-const preferences = usePreferencesStore();
+const surroundings = useSurroundingsStore();
 const versions = useVersionsStore();
 const settings = useSettingsStore();
 const toasts = useToastStore();

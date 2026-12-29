@@ -1,12 +1,12 @@
 import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 
-import { NO_LOGIN_UNSAFE } from "../auth/auth.constants";
 import { apiError } from "../common/api/api-response";
-import { DEMO_ADDON } from "../ha/ha.constants";
 import { MESSAGE_ID } from "../messages/message-ids";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { UserPreferences } from "../overlay/overlay.model";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
+import type { Surroundings } from "../surroundings/surroundings";
+import { SurroundingsService } from "../surroundings/surroundings.service";
 import type { HaUser } from "./ha-user";
 import {
   MAX_PREFERENCES_PER_USER,
@@ -20,16 +20,8 @@ export type PreferencesAnswer = {
   user: HaUser | null;
   /** Their kept settings; null when there is no user or nothing kept yet (first visit). */
   values: UserPreferences | null;
-  /**
-   * The demo app: an invented home inside HA without rights in HA. The UI then shows the "DEMO" mark
-   * and leaves out what has no part in it. False in the local demo and the real app.
-   */
-  demoAddon: boolean;
-  /**
-   * Started open without a login on HOMEACE_NO_LOGIN_UNSAFE (tests on this computer): the UI shows a
-   * strip at the top. Only yes or no, nothing about addresses or ports.
-   */
-  noLoginUnsafe: boolean;
+  /** Where HomeAce runs; along with the settings, since the UI asks for both once at start. */
+  surroundings: Surroundings;
 };
 
 export type SetOptions = {
@@ -48,17 +40,16 @@ export type ImportFirstOptions = {
 export class PreferencesService {
   constructor(
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
-    @Inject(DEMO_ADDON) private readonly isDemoAddon: boolean,
-    @Inject(NO_LOGIN_UNSAFE) private readonly isNoLoginUnsafe: boolean,
+    private readonly surroundings: SurroundingsService,
   ) {}
 
   async read(user: HaUser | null): Promise<PreferencesAnswer> {
-    const marks = { demoAddon: this.isDemoAddon, noLoginUnsafe: this.isNoLoginUnsafe };
-    if (!user) return { user: null, values: null, ...marks };
+    const surroundings = this.surroundings.read();
+    if (!user) return { user: null, values: null, surroundings };
 
     const overlay = await this.overlay.read();
 
-    return { user, values: overlay.userPreferences[user.id] ?? null, ...marks };
+    return { user, values: overlay.userPreferences[user.id] ?? null, surroundings };
   }
 
   /** Sets one setting of the user; the others stay. */

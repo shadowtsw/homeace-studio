@@ -9,6 +9,7 @@ import {
   type HaUser,
   type UserPreferences,
 } from "@/services/preferencesService";
+import { useSurroundingsStore } from "@/stores/surroundingsStore";
 import { isSameValue, preferenceName, valuesToHandOver } from "@/utils/preferenceSync";
 
 /** A change is sent shortly after the last one, so dragging a choice sends one request. */
@@ -24,13 +25,7 @@ type TrackedPreference = { preference: Preference; value: Ref<unknown> };
 export const usePreferencesStore = defineStore("preferences", () => {
   /** Undefined until the backend answered, null when it was not opened through HA. */
   const haUser = ref<HaUser | null | undefined>(undefined);
-  /**
-   * The demo app: the "DEMO" mark shows, and what has no part in trying it out is left out (AI
-   * access, "In HA öffnen"). False until the backend answered, and in the local demo.
-   */
-  const isDemoAddon = ref(false);
-  /** Started without a login on HOMEACE_NO_LOGIN_UNSAFE: the strip at the top (TopStrips). */
-  const isNoLoginUnsafe = ref(false);
+  const surroundings = useSurroundingsStore();
   const tracked = new Map<string, TrackedPreference>();
   /** What the backend has for the user; null until known. */
   let serverValues: UserPreferences | null = null;
@@ -91,8 +86,7 @@ export const usePreferencesStore = defineStore("preferences", () => {
   async function fetchUserValues(): Promise<UserPreferences | null> {
     const answer = await fetchPreferences();
     haUser.value = answer.user;
-    isDemoAddon.value = answer.demoAddon === true;
-    isNoLoginUnsafe.value = answer.noLoginUnsafe === true;
+    surroundings.set(answer.surroundings);
     if (!answer.user) return null;
 
     return answer.values ?? (await importPreferences(keptInBrowser()));
@@ -116,5 +110,5 @@ export const usePreferencesStore = defineStore("preferences", () => {
     for (const [name, value] of Object.entries(missing)) void save({ name, value });
   }
 
-  return { haUser, isDemoAddon, isNoLoginUnsafe, track, load };
+  return { haUser, track, load };
 });

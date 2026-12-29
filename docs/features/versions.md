@@ -70,7 +70,7 @@ every save and deletes for good), so HomeAce Studio keeps the versions itself. T
   The add-on has no size limit. Only the demo keeps all histories within
   `DEMO_LIMITS.versionsJsonLength` (`MemoryVersionsRepository.fitSize`): trash histories go first, then
   the oldest versions without a name, then named ones (the newest stays). The demo app says so once, as a fixed sentence
-  (`versions.demoStorage`, only with `preferences.isDemoAddon`): below the storage rule of the tab
+  (`versions.demoStorage`, only with `isDemoAddon` of `surroundingsStore`): below the storage rule of the tab
   "Versionen", in its guide and in "Gut zu wissen" → "Versionen und Papierkorb". No warning while
   saving, on purpose (owner 10.12.). The local demo (`HOMEACE_DEMO` without the demo app) does not show it.
 - **Renames:** entity IDs renamed in HomeAce Studio are logged (`EntityRename`, at most 500); bringing a

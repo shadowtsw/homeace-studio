@@ -1,6 +1,6 @@
 <template>
   <a
-    v-if="page && path && isHaPage(path) && !preferences.isDemoAddon"
+    v-if="page && path && isHaPage(path) && !surroundings.isDemoAddon"
     class="btn btn--sm entry-ha-link"
     :href="path"
     target="_blank"
@@ -33,7 +33,7 @@ import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import { useHaPageLink } from "@/composables/useHaPageLink";
-import { usePreferencesStore } from "@/stores/preferencesStore";
+import { useSurroundingsStore } from "@/stores/surroundingsStore";
 import { isHaPage, isShowPage } from "@/utils/haPage";
 
 /**
@@ -49,7 +49,7 @@ const props = defineProps<{
 
 const { t } = useI18n();
 /** The demo app has invented entries; HA's editor would open nothing, or a real one of the same name. */
-const preferences = usePreferencesStore();
+const surroundings = useSurroundingsStore();
 const { page, isAsking, open, leave } = useHaPageLink(toRef(props, "path"));
 
 const action = computed(() => (props.isViewOnly || isShowPage(props.path ?? "") ? "show" : "edit"));

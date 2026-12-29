@@ -8,7 +8,7 @@ import { createI18n } from "vue-i18n";
 import de from "@/locales/de";
 import { useAuthStore } from "@/stores/authStore";
 import { useEntriesStore } from "@/stores/entriesStore";
-import { usePreferencesStore } from "@/stores/preferencesStore";
+import { useSurroundingsStore } from "@/stores/surroundingsStore";
 
 import TopStrips from "../TopStrips.vue";
 
@@ -27,7 +27,7 @@ describe("TopStrips", () => {
 
   it("says it runs without a login, for as long as it does, without a button", async () => {
     const wrapper = setup();
-    usePreferencesStore().isNoLoginUnsafe = true;
+    useSurroundingsStore().isNoLoginUnsafe = true;
     await nextTick();
 
     const strip = wrapper.get("[data-no-login-note]");
@@ -64,7 +64,7 @@ describe("TopStrips", () => {
 
   it("keeps the load error with its retry button, also below the strip", async () => {
     const wrapper = setup();
-    usePreferencesStore().isNoLoginUnsafe = true;
+    useSurroundingsStore().isNoLoginUnsafe = true;
     useEntriesStore().hasLoadError = true;
     await nextTick();
 

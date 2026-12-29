@@ -1,6 +1,6 @@
 <template>
   <!-- The demo app has no AI access: no second port, nothing to connect to -->
-  <p v-if="preferences.isDemoAddon" class="settings-note">
+  <p v-if="surroundings.isDemoAddon" class="settings-note">
     <span class="mdi mdi-information-outline" />
     {{ t("settings.aiDemo") }}
   </p>
@@ -17,9 +17,9 @@
 import { useI18n } from "vue-i18n";
 
 import McpSettingsPanel from "@/components/ai/McpSettingsPanel.vue";
-import { usePreferencesStore } from "@/stores/preferencesStore";
+import { useSurroundingsStore } from "@/stores/surroundingsStore";
 
 /** The AI access belongs to the whole add-on, so it has no person or screen symbol. */
 const { t } = useI18n();
-const preferences = usePreferencesStore();
+const surroundings = useSurroundingsStore();
 </script>
