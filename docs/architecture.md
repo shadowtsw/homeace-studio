@@ -393,6 +393,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | live updates | [features/live-updates.md](features/live-updates.md) |
 | AI / MCP | [features/ai-mcp.md](features/ai-mcp.md) |
 | login in HomeAce's own container (Docker), sessions | [features/docker-login.md](features/docker-login.md) |
+| guide and compose template for people's own container | [docker.md](docker.md) |
 | the tool "Entitäten einsortieren" | [features/entity-sorting.md](features/entity-sorting.md) |
 | themes, brightness, colour tokens | [features/themes.md](features/themes.md) |
 | texts, languages, error messages | [features/i18n.md](features/i18n.md) |
