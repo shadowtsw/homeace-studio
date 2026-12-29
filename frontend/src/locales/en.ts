@@ -56,7 +56,7 @@ const en: MessageSchema = {
       failed:
         "Home Assistant did not confirm the login. Check that Home Assistant is running and try again.",
       busy: "A lot of logins were started just now. Wait a minute and then try again.",
-      stale: "The login took too long or was started in another tab. Please try again.",
+      stale: "The login took too long or was started in another browser tab. Please try again.",
       refused:
         "HomeAce refused the login because the address does not match. Open HomeAce exactly under the address from HOMEACE_URL; http or https must match too. If a proxy stands in front, it must pass the Origin header on.",
       expired:
@@ -82,9 +82,9 @@ const en: MessageSchema = {
     logout: "Log out",
     logoutText: "HomeAce logs you out. Anything you have not saved yet is lost.",
     logoutOtherTabText:
-      "HomeAce logs you out in all tabs. Another tab has changes you have not saved yet, they will be lost.",
+      "HomeAce logs you out in all browser tabs. Another browser tab has changes you have not saved yet, they will be lost.",
     logoutOtherUserText:
-      "HomeAce logs you out in all tabs. Another tab has changes by {name} that are not saved yet, they will be lost.",
+      "HomeAce logs you out in all browser tabs. Another browser tab has changes by {name} that are not saved yet, they will be lost.",
     logoutConfirm: "Log out anyway",
     logoutFailed: "Logging out did not work. Please try again.",
   },
@@ -113,7 +113,7 @@ const en: MessageSchema = {
         list: "List",
         details: "Details",
         gear: "Gear: settings and this window",
-        tabs: "Tabs: everything about the open entry",
+        tabs: "Views: everything about the open entry",
         footer: "Footer: appears as soon as you change something",
         sketch: "Sketch: Navigation on the left, List in the middle, Details on the right",
       },
@@ -125,7 +125,7 @@ const en: MessageSchema = {
       saving: {
         title: "Saving",
         text: "Changes to a flow, a scene or the settings of a helper reach Home Assistant only when you click “Save to HA”. Entries with unsaved changes have a dot in the list. Single actions apply at once, such as dragging into a folder or area, renaming in the list, switching on or off and editing a label.",
-        more: "Your changes stay when you switch tabs or entries. If you close the browser tab, HomeAce asks first. Also at once: moving and labels from the right-click menu or for ticked rows, hiding, aliases, creating and deleting. The cards under “Properties” have their own “Save”. With “Save scenes automatically” on, scenes save themselves.",
+        more: "Your changes stay when you switch views or entries. If you close the browser tab, HomeAce asks first. Also at once: moving and labels from the right-click menu or for ticked rows, hiding, aliases, creating and deleting. The cards under “Properties” have their own “Save”. With “Save scenes automatically” on, scenes save themselves.",
       },
       scenes: {
         title: "Editing scenes switches nothing",
@@ -405,7 +405,7 @@ const en: MessageSchema = {
     listLabelsHint: "Coloured labels under the name of each entry.",
     groupMisfits: "Hide entities that don't fit an open group",
     groupMisfitsHint:
-      "While a group is open, the “Entities” tab shows only what fits into it; the switch under the tabs brings the rest back for that group. The other tabs keep everything, with what doesn't fit faded.",
+      "While a group is open, the “Entities” tab shows only what fits into it; the switch under the list tabs brings the rest back for that group. The other list tabs keep everything, with what doesn't fit faded.",
     paneWidths: "Column widths",
     paneWidthsHint: "Drag the dividers. Double-click resets a column.",
     detailsOnOpen: "Details when opening an entry",
@@ -3950,7 +3950,7 @@ const en: MessageSchema = {
   },
   history: {
     loading: "Loading the runs …",
-    error: "The runs could not be loaded. Open the tab again in a moment.",
+    error: "The runs could not be loaded. Open this view again in a moment.",
     flowLoading: "Loading the flow …",
     empty: {
       automation:
@@ -4217,7 +4217,7 @@ const en: MessageSchema = {
     goneInHaMany: "{names} no longer exist in Home Assistant.",
     goneManyUnsaved: "Your unsaved changes to them were discarded.",
     goneTabs: "One tab is closed. | {n} tabs are closed.",
-    newIdInHa: '"{name}" has a new entity ID in Home Assistant: "{id}".',
+    newIdInHa: "“{name}” has a new entity ID in Home Assistant: “{id}”.",
     newIdsInHa: "{names} have new entity IDs in Home Assistant.",
     editsKept: "Your unsaved changes are still here.",
     action: {
@@ -4495,7 +4495,7 @@ const en: MessageSchema = {
   },
   versions: {
     loading: "Loading versions …",
-    loadFailed: "The versions could not be loaded. Open the tab again in a moment.",
+    loadFailed: "The versions could not be loaded. Open this view again in a moment.",
     count: "{unnamed} of {max} versions · named ones don't count ({named} of {maxNamed} named)",
     filterLabel: "Show versions",
     filter: {

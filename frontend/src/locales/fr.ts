@@ -61,7 +61,7 @@ const fr: MessageSchema = {
         "Home Assistant n'a pas confirmé la connexion. Vérifiez que Home Assistant fonctionne et réessayez.",
       busy: "Un très grand nombre de connexions viennent d'être lancées. Attendez une minute, puis réessayez.",
       stale:
-        "La connexion a pris trop de temps ou a été lancée dans un autre onglet. Veuillez réessayer.",
+        "La connexion a pris trop de temps ou a été lancée dans un autre onglet du navigateur. Veuillez réessayer.",
       refused:
         "HomeAce a refusé la connexion car l'adresse ne correspond pas. Ouvrez HomeAce exactement à l'adresse indiquée dans HOMEACE_URL, http ou https doit aussi correspondre. Si un proxy se trouve devant, il doit transmettre l'en-tête Origin.",
       expired:
@@ -88,9 +88,9 @@ const fr: MessageSchema = {
     logout: "Se déconnecter",
     logoutText: "HomeAce vous déconnecte. Ce que vous n'avez pas encore enregistré sera perdu.",
     logoutOtherTabText:
-      "HomeAce vous déconnecte dans tous les onglets. Un autre onglet contient des modifications pas encore enregistrées, elles seront perdues.",
+      "HomeAce vous déconnecte dans tous les onglets du navigateur. Un autre onglet du navigateur contient des modifications pas encore enregistrées, elles seront perdues.",
     logoutOtherUserText:
-      "HomeAce vous déconnecte dans tous les onglets. Un autre onglet contient des modifications de {name} pas encore enregistrées, elles seront perdues.",
+      "HomeAce vous déconnecte dans tous les onglets du navigateur. Un autre onglet du navigateur contient des modifications de {name} pas encore enregistrées, elles seront perdues.",
     logoutConfirm: "Se déconnecter quand même",
     logoutFailed: "La déconnexion n'a pas fonctionné. Veuillez réessayer.",
   },
@@ -120,19 +120,19 @@ const fr: MessageSchema = {
         list: "Liste",
         details: "Détails",
         gear: "Roue dentée : paramètres et cette fenêtre",
-        tabs: "Onglets : tout sur l'entrée ouverte",
+        tabs: "Vues : tout sur l'entrée ouverte",
         footer: "Barre du bas : apparaît dès que vous modifiez quelque chose",
         sketch: "Croquis : Navigation à gauche, Liste au milieu, Détails à droite",
       },
       tabs: {
         title: "Onglets",
-        text: "Les détails gardent jusqu'à cinq entrées ouvertes à la fois. Un clic dans la liste ouvre l'entrée dans l'onglet actif, « + » en ajoute un nouveau. Vous pouvez aussi faire glisser des entrées depuis la liste, sur « + » ou sur un onglet. Une entrée a un seul onglet : si elle est déjà ouverte, le clic vous y mène.",
+        text: "Les détails gardent jusqu'à cinq entrées ouvertes à la fois. Un clic dans la liste ouvre l'entrée dans l'onglet actif, « + » en ajoute un nouveau. Vous pouvez aussi faire glisser des entrées depuis la liste, sur « + » ou sur un onglet. Une entrée a au plus un onglet : si elle est déjà ouverte, le clic vous y mène.",
         more: "Chaque onglet retient où vous étiez : la vue (« Déroulement », « Historique » …), la position de défilement et le chemin du retour. Après une heure sans utilisation, son contenu se recharge. Les modifications non enregistrées restent avec l'entrée, même si vous fermez son onglet ; seul le texte des cartes sous « Propriétés » est à enregistrer avant de changer. Dans le bilan et sous Blueprints, la rangée d'onglets est masquée jusqu'à ce que vous ouvriez une entrée. Si vous désactivez les onglets dans les réglages ou si la fenêtre devient trop étroite, ils sont conservés et reviennent. Chaque fenêtre du navigateur a ses propres onglets. Si vous rechargez la page, ceux que vous avez modifiés en dernier se rouvrent.",
       },
       saving: {
         title: "Enregistrer",
         text: "Les modifications d'un flux, d'une scène ou des réglages d'une entrée n'arrivent dans Home Assistant que lorsque vous cliquez sur « Enregistrer dans HA ». Les entrées avec des modifications non enregistrées ont un point dans la liste. Les actions simples s'appliquent tout de suite, par exemple glisser vers un dossier ou une pièce, renommer dans la liste, activer ou désactiver et modifier une étiquette.",
-        more: "Vos modifications restent quand vous changez d'onglet ou d'entrée. Si vous fermez l'onglet du navigateur, HomeAce vous demande d'abord. Tout de suite aussi : déplacer et les étiquettes par le menu du clic droit ou pour les lignes cochées, masquer, les alias, créer et supprimer. Les cartes sous « Propriétés » ont leur propre « Enregistrer ». Avec « Enregistrer les scènes automatiquement », les scènes s'enregistrent d'elles-mêmes.",
+        more: "Vos modifications restent quand vous changez de vue ou d'entrée. Si vous fermez l'onglet du navigateur, HomeAce vous demande d'abord. Tout de suite aussi : déplacer et les étiquettes par le menu du clic droit ou pour les lignes cochées, masquer, les alias, créer et supprimer. Les cartes sous « Propriétés » ont leur propre « Enregistrer ». Avec « Enregistrer les scènes automatiquement », les scènes s'enregistrent d'elles-mêmes.",
       },
       scenes: {
         title: "Modifier une scène n'allume rien",
@@ -417,7 +417,7 @@ const fr: MessageSchema = {
     listLabelsHint: "Des étiquettes colorées sous le nom de chaque entrée.",
     groupMisfits: "Masquer les entités incompatibles avec un groupe ouvert",
     groupMisfitsHint:
-      "Quand un groupe est ouvert, l'onglet « Entités » ne montre que ce qui peut y entrer ; l'interrupteur sous les onglets réaffiche le reste pour ce groupe. Les autres onglets gardent tout, l'incompatible en estompé.",
+      "Quand un groupe est ouvert, l'onglet « Entités » ne montre que ce qui peut y entrer ; l'interrupteur sous les onglets de la liste réaffiche le reste pour ce groupe. Les autres onglets de la liste gardent tout, l'incompatible en estompé.",
     paneWidths: "Largeur des colonnes",
     paneWidthsHint: "Faites glisser les séparateurs. Un double-clic réinitialise une colonne.",
     detailsOnOpen: "Détails à l'ouverture d'une entrée",
@@ -4046,7 +4046,7 @@ const fr: MessageSchema = {
   },
   history: {
     loading: "Chargement des exécutions …",
-    error: "Les exécutions n'ont pas pu être chargées. Rouvrez l'onglet dans un instant.",
+    error: "Les exécutions n'ont pas pu être chargées. Rouvrez cette vue dans un instant.",
     flowLoading: "Chargement du déroulement …",
     empty: {
       automation:
@@ -4610,7 +4610,7 @@ const fr: MessageSchema = {
   },
   versions: {
     loading: "Chargement des versions …",
-    loadFailed: "Impossible de charger les versions. Rouvrez l’onglet dans un instant.",
+    loadFailed: "Impossible de charger les versions. Rouvrez cette vue dans un instant.",
     count:
       "{unnamed} versions sur {max} · celles nommées ne comptent pas ({named} sur {maxNamed} nommées)",
     filterLabel: "Afficher les versions",
