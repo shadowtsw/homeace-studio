@@ -29,6 +29,7 @@ function inHa(app: Record<string, unknown> = {}) {
   const page = {
     CustomEvent,
     document,
+    getComputedStyle: () => ({ getPropertyValue: () => "" }),
     navigator: {},
     matchMedia: () => ({ matches: false }),
     history: { pushState: (_: unknown, __: string, path: string) => visited.push(path) },
