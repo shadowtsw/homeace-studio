@@ -4,7 +4,11 @@ import { DEMO_ENDPOINT } from "../../demo/demo.constants";
 import type { HaEndpoint } from "../../ha/ha-endpoint";
 import { requestGuard } from "../../ha/request-guard";
 import { ADMIN_ONLY } from "./admin-only.constants";
+import { isAdminOnlyOn } from "./admin-only.option";
 import { ADMIN_ONLY_PROVIDERS } from "./admin-only.providers";
+
+jest.mock("./admin-only.option", () => ({ isAdminOnlyOn: jest.fn() }));
+const readSwitch = jest.mocked(isAdminOnlyOn);
 
 const NOTHING = {
   isAddon: false,
@@ -25,8 +29,16 @@ function isAdminOnly(start: Partial<typeof NOTHING>): boolean {
 }
 
 describe("ADMIN_ONLY", () => {
+  beforeEach(() => readSwitch.mockReset().mockReturnValue(true));
+
   it("is on for the app inside HA", () => {
     expect(isAdminOnly({ isAddon: true, hasSupervisorToken: true })).toBe(true);
+  });
+
+  it("is off for the app inside HA when its switch is off", () => {
+    readSwitch.mockReturnValue(false);
+
+    expect(isAdminOnly({ isAddon: true, hasSupervisorToken: true })).toBe(false);
   });
 
   it("changes nothing for the demo app", () => {
@@ -44,5 +56,16 @@ describe("ADMIN_ONLY", () => {
 
   it("changes nothing for HomeAce's own container", () => {
     expect(isAdminOnly({ hasLogin: true })).toBe(false);
+  });
+
+  it("looks for the app's options in the app inside HA only", () => {
+    isAdminOnly({ isDemo: true, isIngressOnly: true });
+    isAdminOnly({ isDemo: true });
+    isAdminOnly({});
+    isAdminOnly({ hasLogin: true });
+    expect(readSwitch).not.toHaveBeenCalled();
+
+    isAdminOnly({ isAddon: true });
+    expect(readSwitch).toHaveBeenCalledTimes(1);
   });
 });

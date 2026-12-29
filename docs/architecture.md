@@ -249,7 +249,9 @@ Pitfalls:
 ## Add-on
 
 ```text
-homeace-studio/config.yaml   slug homeace_studio, ingress on 8099, homeassistant_api, map addon_config:rw
+homeace-studio/config.yaml   slug homeace_studio, ingress on 8099, homeassistant_api, map addon_config:rw,
+                             option admin_only
+homeace-studio/translations/ name and description of the options in HA, one file per language
 homeace-studio/Dockerfile    stage 1 frontend (lint, test, build) · stage 2 backend (lint, test, build, prune)
                              · stage 3 node:22-alpine with backend dist + node_modules and frontend dist in /app/public
 scripts/build-addon.mjs      copies homeace-studio/ + frontend/ + backend/ (no node_modules, dist, .env) into one folder
@@ -264,7 +266,8 @@ scripts/build-addon.mjs      copies homeace-studio/ + frontend/ + backend/ (no n
 HomeAce Studio opens for Home Assistant administrators only. In HomeAce's own container the login
 checks it ([features/docker-login.md](features/docker-login.md)); inside HA the guard in
 `backend/src/auth/admin-only/` does, right behind `ha/ingress-only.ts` in `main.ts`. The demo app, the
-local demo and development have no such guard (`ADMIN_ONLY`, `admin-only.providers.ts`).
+local demo and development have no such guard (`ADMIN_ONLY`, `admin-only.providers.ts`). `panel_admin: true`
+in `config.yaml` also keeps the sidebar entry to administrators.
 
 ```text
 request ─► ingress-only.ts ─► admin-only.ts
@@ -288,6 +291,11 @@ request ─► ingress-only.ts ─► admin-only.ts
   (`auth/stream-tie.ts`, shared with the container's login).
 - **The app's log** names each refused user once, with the first characters of the ID only, and says
   once when HA does not answer and when it does again.
+- **The way back in** is the switch `admin_only` ("Nur für Administratoren", on by default) in the app's
+  configuration in HA, for the case that this check ever keeps an administrator out. The Supervisor
+  writes it to `/data/options.json`; HomeAce reads it once at start (`admin-only.option.ts`), so it works
+  after a restart of the app also while the page does not open. Only a written `false` turns the guard
+  off, and the start log says so; a missing or unreadable file means on.
 - The AI access (MCP) has its own port and its own token; this guard does not touch it.
 
 ## HA APIs we rely on
