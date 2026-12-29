@@ -111,7 +111,7 @@ describe("Settings → Über: logging out in HomeAce's own container", () => {
     await flushPromises();
 
     expect(tab.text()).toContain(
-      `In einem anderen Tab sind noch nicht gespeicherte Änderungen von ${work.names}, sie gehen dabei verloren.`,
+      `In einem anderen Browser-Tab sind noch nicht gespeicherte Änderungen von ${work.names}, sie gehen dabei verloren.`,
     );
     expect(tab.text()).not.toContain(de.login.logoutOtherTabText);
   });

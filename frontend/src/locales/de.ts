@@ -58,7 +58,7 @@ export default {
         "Home Assistant hat die Anmeldung nicht bestätigt. Prüfe, ob Home Assistant läuft, und versuche es noch einmal.",
       busy: "Gerade wurden sehr viele Anmeldungen begonnen. Warte eine Minute und versuche es dann noch einmal.",
       stale:
-        "Die Anmeldung hat zu lange gedauert oder wurde in einem anderen Tab begonnen. Bitte noch einmal.",
+        "Die Anmeldung hat zu lange gedauert oder wurde in einem anderen Browser-Tab begonnen. Bitte noch einmal.",
       refused:
         "HomeAce hat die Anmeldung abgelehnt, weil die Adresse nicht passt. Öffne HomeAce genau unter der Adresse aus HOMEACE_URL, auch http oder https muss stimmen. Steht ein Proxy davor, muss er den Origin-Header weitergeben.",
       expired:
@@ -85,9 +85,9 @@ export default {
     logout: "Abmelden",
     logoutText: "HomeAce meldet dich ab. Was du noch nicht gespeichert hast, geht dabei verloren.",
     logoutOtherTabText:
-      "HomeAce meldet dich in allen Tabs ab. In einem anderen Tab hast du noch nicht gespeicherte Änderungen, sie gehen dabei verloren.",
+      "HomeAce meldet dich in allen Browser-Tabs ab. In einem anderen Browser-Tab hast du noch nicht gespeicherte Änderungen, sie gehen dabei verloren.",
     logoutOtherUserText:
-      "HomeAce meldet dich in allen Tabs ab. In einem anderen Tab sind noch nicht gespeicherte Änderungen von {name}, sie gehen dabei verloren.",
+      "HomeAce meldet dich in allen Browser-Tabs ab. In einem anderen Browser-Tab sind noch nicht gespeicherte Änderungen von {name}, sie gehen dabei verloren.",
     logoutConfirm: "Trotzdem abmelden",
     logoutFailed: "Abmelden hat nicht geklappt. Versuche es noch einmal.",
   },
@@ -117,7 +117,7 @@ export default {
         list: "Liste",
         details: "Details",
         gear: "Zahnrad: Einstellungen und dieses Fenster",
-        tabs: "Tabs: alles zum geöffneten Eintrag",
+        tabs: "Reiter: alles zum geöffneten Eintrag",
         footer: "Fußleiste: erscheint, sobald du etwas änderst",
         sketch: "Skizze: Navigation links, Liste in der Mitte, Details rechts",
       },
@@ -129,7 +129,7 @@ export default {
       saving: {
         title: "Speichern",
         text: "Änderungen an einem Ablauf, einer Szene oder den Einstellungen eines Helfers gehen erst nach Home Assistant, wenn du „In HA speichern“ klickst. Einträge mit ungespeicherten Änderungen haben einen Punkt in der Liste. Einzelne Aktionen wirken sofort, etwa Ziehen in einen Ordner oder Bereich, Umbenennen in der Liste, Ein- und Ausschalten und das Bearbeiten eines Labels.",
-        more: "Deine Änderungen bleiben erhalten, wenn du den Tab oder den Eintrag wechselst. Schließt du den Browser-Tab, fragt HomeAce vorher nach. Ebenfalls sofort: Verschieben und Labels über das Rechtsklick-Menü oder für angehakte Zeilen, Ausblenden, Aliase, Anlegen und Löschen. Die Karten unter „Eigenschaften“ haben ihr eigenes „Speichern“. Mit „Szenen automatisch speichern“ speichern sich Szenen von selbst.",
+        more: "Deine Änderungen bleiben erhalten, wenn du den Reiter oder den Eintrag wechselst. Schließt du den Browser-Tab, fragt HomeAce vorher nach. Ebenfalls sofort: Verschieben und Labels über das Rechtsklick-Menü oder für angehakte Zeilen, Ausblenden, Aliase, Anlegen und Löschen. Die Karten unter „Eigenschaften“ haben ihr eigenes „Speichern“. Mit „Szenen automatisch speichern“ speichern sich Szenen von selbst.",
       },
       scenes: {
         title: "Szenen bearbeiten schaltet nichts",
@@ -4038,7 +4038,7 @@ export default {
   },
   history: {
     loading: "Durchläufe werden geladen …",
-    error: "Die Durchläufe ließen sich nicht laden. Öffne den Tab gleich noch einmal.",
+    error: "Die Durchläufe ließen sich nicht laden. Öffne den Reiter gleich noch einmal.",
     flowLoading: "Der Ablauf wird geladen …",
     empty: {
       automation:
@@ -4606,7 +4606,7 @@ export default {
   },
   versions: {
     loading: "Versionen werden geladen …",
-    loadFailed: "Die Versionen ließen sich nicht laden. Öffne den Tab gleich noch einmal.",
+    loadFailed: "Die Versionen ließen sich nicht laden. Öffne den Reiter gleich noch einmal.",
     count: "{unnamed} von {max} Versionen · gemerkte zählen nicht ({named} von {maxNamed} gemerkt)",
     filterLabel: "Versionen zeigen",
     filter: {

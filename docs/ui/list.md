@@ -2,7 +2,8 @@
 
 The middle column. It shows the entries of the selected [navigation](navigation.md) node, grouped by
 folder, with search, scope tabs, a "Neu" menu and bulk actions. A click opens the entry in the
-[detail](detail.md).
+[detail](detail.md). Since 0.18 that is the active one of the
+[open tabs](../features/detail-tabs.md), and a row can be dragged onto them.
 
 ## Where what lives
 

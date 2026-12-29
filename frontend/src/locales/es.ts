@@ -60,7 +60,8 @@ const es: MessageSchema = {
       failed:
         "Home Assistant no confirmó el inicio de sesión. Comprueba que Home Assistant esté funcionando e inténtalo de nuevo.",
       busy: "Se acaban de iniciar muchísimos inicios de sesión. Espera un minuto e inténtalo de nuevo.",
-      stale: "El inicio de sesión tardó demasiado o se empezó en otra pestaña. Inténtalo de nuevo.",
+      stale:
+        "El inicio de sesión tardó demasiado o se empezó en otra pestaña del navegador. Inténtalo de nuevo.",
       refused:
         "HomeAce rechazó el inicio de sesión porque la dirección no coincide. Abre HomeAce exactamente en la dirección de HOMEACE_URL; también debe coincidir http o https. Si hay un proxy delante, debe reenviar la cabecera Origin.",
       expired:
@@ -87,9 +88,9 @@ const es: MessageSchema = {
     logout: "Cerrar sesión",
     logoutText: "HomeAce cierra tu sesión. Lo que aún no hayas guardado se perderá.",
     logoutOtherTabText:
-      "HomeAce cierra tu sesión en todas las pestañas. En otra pestaña tienes cambios que aún no has guardado, se perderán.",
+      "HomeAce cierra tu sesión en todas las pestañas del navegador. En otra pestaña del navegador tienes cambios que aún no has guardado, se perderán.",
     logoutOtherUserText:
-      "HomeAce cierra tu sesión en todas las pestañas. En otra pestaña hay cambios de {name} que aún no se han guardado, se perderán.",
+      "HomeAce cierra tu sesión en todas las pestañas del navegador. En otra pestaña del navegador hay cambios de {name} que aún no se han guardado, se perderán.",
     logoutConfirm: "Cerrar sesión de todos modos",
     logoutFailed: "No se pudo cerrar la sesión. Inténtalo de nuevo.",
   },
@@ -118,7 +119,7 @@ const es: MessageSchema = {
         list: "Lista",
         details: "Detalles",
         gear: "Rueda dentada: ajustes y esta ventana",
-        tabs: "Pestañas: todo sobre la entrada abierta",
+        tabs: "Vistas: todo sobre la entrada abierta",
         footer: "Barra inferior: aparece en cuanto cambias algo",
         sketch: "Esquema: Navegación a la izquierda, Lista en el centro, Detalles a la derecha",
       },
@@ -130,7 +131,7 @@ const es: MessageSchema = {
       saving: {
         title: "Guardar",
         text: "Los cambios en un flujo, una escena o los ajustes de un ayudante llegan a Home Assistant solo cuando pulsas “Guardar en HA”. Las entradas con cambios sin guardar tienen un punto en la lista. Las acciones sueltas se aplican al momento, por ejemplo arrastrar a una carpeta o un área, renombrar en la lista, activar o desactivar y editar una etiqueta.",
-        more: "Tus cambios se mantienen al cambiar de pestaña o de entrada. Si cierras la pestaña del navegador, HomeAce pregunta antes. También al momento: mover y las etiquetas desde el menú del clic derecho o para las filas marcadas, ocultar, alias, crear y borrar. Las tarjetas de “Propiedades” tienen su propio “Guardar”. Con “Guardar escenas automáticamente”, las escenas se guardan solas.",
+        more: "Tus cambios se mantienen al cambiar de vista o de entrada. Si cierras la pestaña del navegador, HomeAce pregunta antes. También al momento: mover y las etiquetas desde el menú del clic derecho o para las filas marcadas, ocultar, alias, crear y borrar. Las tarjetas de “Propiedades” tienen su propio “Guardar”. Con “Guardar escenas automáticamente”, las escenas se guardan solas.",
       },
       scenes: {
         title: "Editar escenas no enciende nada",
@@ -413,7 +414,7 @@ const es: MessageSchema = {
     listLabelsHint: "Etiquetas de colores bajo el nombre de cada entrada.",
     groupMisfits: "Ocultar entidades que no encajan en un grupo abierto",
     groupMisfitsHint:
-      "Con un grupo abierto, la pestaña «Entidades» solo muestra lo que encaja en él; el interruptor bajo las pestañas vuelve a mostrar el resto para ese grupo. Las demás pestañas lo muestran todo, lo que no encaja atenuado.",
+      "Con un grupo abierto, la pestaña «Entidades» solo muestra lo que encaja en él; el interruptor bajo las pestañas de la lista vuelve a mostrar el resto para ese grupo. Las demás pestañas de la lista lo muestran todo, lo que no encaja atenuado.",
     paneWidths: "Ancho de columnas",
     paneWidthsHint: "Arrastra los separadores. Un doble clic restablece una columna.",
     detailsOnOpen: "Detalles al abrir una entrada",
@@ -3996,7 +3997,7 @@ const es: MessageSchema = {
   },
   history: {
     loading: "Cargando las ejecuciones …",
-    error: "No se pudieron cargar las ejecuciones. Vuelve a abrir la pestaña en un momento.",
+    error: "No se pudieron cargar las ejecuciones. Vuelve a abrir esta vista en un momento.",
     flowLoading: "Cargando el flujo …",
     empty: {
       automation:
@@ -4554,7 +4555,7 @@ const es: MessageSchema = {
   },
   versions: {
     loading: "Cargando versiones …",
-    loadFailed: "No se pudieron cargar las versiones. Vuelve a abrir la pestaña en un momento.",
+    loadFailed: "No se pudieron cargar las versiones. Vuelve a abrir esta vista en un momento.",
     count:
       "{unnamed} de {max} versiones · las que tienen nombre no cuentan ({named} de {maxNamed} con nombre)",
     filterLabel: "Mostrar versiones",
