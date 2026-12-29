@@ -4,6 +4,7 @@ import { apiError } from "src/common/api/api-response";
 import { requireWholeCharacters } from "src/common/utils/half-character";
 import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
+import { HaBanNotice } from "./ha-ban-notice";
 import { HaAnswerTooLargeError } from "./ha-answer-too-large.error";
 import type { HaEndpoint } from "./ha-endpoint";
 import { HaTimeoutError } from "./ha-timeout.error";
@@ -73,6 +74,7 @@ export class HaRestService {
   constructor(
     @Inject(HA_ENDPOINT) private readonly endpoint: HaEndpoint,
     private readonly tokenGate = new HaTokenGate(false),
+    private readonly banNotice = new HaBanNotice(null),
   ) {}
 
   /**
@@ -187,6 +189,9 @@ export class HaRestService {
     if (response.ok) return answer;
     if (HA_GONE_STATUSES.has(response.status)) {
       throw new HaUnreachableError(`Home Assistant is not up for ${what} (${response.status})`);
+    }
+    if (this.banNotice.isBanned({ status: response.status, text })) {
+      throw new HaUnreachableError(`Home Assistant has banned HomeAce's address (${what})`);
     }
 
     const message =

@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, type OnModuleDestroy } from "@nestjs/common
 
 import { requireWholeCharacters } from "src/common/utils/half-character";
 import { logError, stackFrames } from "src/common/utils/log-text";
+import { HaBanNotice } from "./ha-ban-notice";
 import { HaAnswerTooLargeError } from "./ha-answer-too-large.error";
 import { HaCommandError } from "./ha-command.error";
 import type {
@@ -76,6 +77,7 @@ export class HaConnectionService implements OnModuleDestroy {
   constructor(
     @Inject(HA_ENDPOINT) private readonly endpoint: HaEndpoint,
     private readonly tokenGate = new HaTokenGate(false),
+    private readonly banNotice = new HaBanNotice(null),
   ) {}
 
   /**
@@ -241,6 +243,7 @@ export class HaConnectionService implements OnModuleDestroy {
         reject(
           new HaUnreachableError(`Cannot reach Home Assistant at ${this.endpoint.websocketUrl}`),
         );
+        void this.banNotice.look();
       });
       socket.addEventListener("close", () => {
         // After a successful login this reject is a no-op; it only matters if HA hangs up during login.

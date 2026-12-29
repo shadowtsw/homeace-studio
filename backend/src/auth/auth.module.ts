@@ -1,6 +1,10 @@
 import { Logger, Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
+import { HaBanNotice } from "../ha/ha-ban-notice";
+import type { HaEndpoint } from "../ha/ha-endpoint";
+import { HaTokenGate } from "../ha/ha-token-gate";
+import { HA_ENDPOINT } from "../ha/ha.constants";
 import { HaModule } from "../ha/ha.module";
 import { ScenesModule } from "../scenes/scenes.module";
 import { AdminCheckService } from "./admin-only/admin-check.service";
@@ -26,6 +30,7 @@ const NO_LOGIN: HaLoginRepository = {
   refreshAccess: () => Promise.reject(new HaLoginUnreachableError("login is off")),
   currentUser: () => Promise.reject(new HaLoginUnreachableError("login is off")),
   revoke: () => Promise.resolve(),
+  clearFailedLogins: () => Promise.resolve(),
 };
 
 @Module({
@@ -49,9 +54,16 @@ const NO_LOGIN: HaLoginRepository = {
     },
     {
       provide: HA_LOGIN_REPOSITORY,
-      inject: [AUTH_CONFIG],
-      useFactory: (config: AuthConfig | null): HaLoginRepository =>
-        config ? new HttpHaLoginRepository(config) : NO_LOGIN,
+      inject: [AUTH_CONFIG, HA_ENDPOINT, HaTokenGate, HaBanNotice],
+      useFactory: (
+        config: AuthConfig | null,
+        { token }: HaEndpoint,
+        tokenGate: HaTokenGate,
+        banNotice: HaBanNotice,
+      ): HaLoginRepository =>
+        config
+          ? new HttpHaLoginRepository({ config, ownToken: token, tokenGate, banNotice })
+          : NO_LOGIN,
     },
     { provide: AUTH_CLOCK, useValue: { now: () => Date.now() } satisfies AuthClock },
     ...REQUEST_GUARD_PROVIDERS,

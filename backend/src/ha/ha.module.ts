@@ -6,6 +6,7 @@ import { DEMO_ENDPOINT, DEMO_ENV, INGRESS_ONLY_ENV, isDemoMode } from "../demo/d
 import { createDemoHome } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
+import { HaBanNotice } from "./ha-ban-notice";
 import { HaConnectionService } from "./ha-connection.service";
 import { HaRestService } from "./ha-rest.service";
 import { resolveHaEndpoint, type HaEndpoint } from "./ha-endpoint";
@@ -16,6 +17,7 @@ import {
   FAKE_HA,
   HA_ENDPOINT,
   HA_ENV,
+  LOCAL_REST_PATH,
   LISTEN_HOST,
   LISTEN_HOST_ENV,
 } from "./ha.constants";
@@ -84,22 +86,46 @@ import { isDemoAddon, isSupervisorTokenSet } from "./request-guard";
       useFactory: (endpoint: HaEndpoint): HaTokenGate => new HaTokenGate(!endpoint.isAddon),
     },
     {
+      // One for everything that asks HA, so its ban of this address is in the log once
+      provide: HaBanNotice,
+      inject: [HA_ENDPOINT, FAKE_HA],
+      useFactory: ({ isAddon, restUrl }: HaEndpoint, fake: FakeHa | null): HaBanNotice =>
+        new HaBanNotice(isAddon || fake ? null : restUrl.slice(0, -LOCAL_REST_PATH.length)),
+    },
+    {
       provide: HaConnectionService,
-      inject: [HA_ENDPOINT, FAKE_HA, HaTokenGate],
+      inject: [HA_ENDPOINT, FAKE_HA, HaTokenGate, HaBanNotice],
       useFactory: (
         endpoint: HaEndpoint,
         fake: FakeHa | null,
         gate: HaTokenGate,
+        banNotice: HaBanNotice,
       ): HaConnectionService =>
-        fake ? new DemoHaConnectionService(fake) : new HaConnectionService(endpoint, gate),
+        fake
+          ? new DemoHaConnectionService(fake)
+          : new HaConnectionService(endpoint, gate, banNotice),
     },
     {
       provide: HaRestService,
-      inject: [HA_ENDPOINT, FAKE_HA, HaTokenGate],
-      useFactory: (endpoint: HaEndpoint, fake: FakeHa | null, gate: HaTokenGate): HaRestService =>
-        fake ? new DemoHaRestService(fake) : new HaRestService(endpoint, gate),
+      inject: [HA_ENDPOINT, FAKE_HA, HaTokenGate, HaBanNotice],
+      useFactory: (
+        endpoint: HaEndpoint,
+        fake: FakeHa | null,
+        gate: HaTokenGate,
+        banNotice: HaBanNotice,
+      ): HaRestService =>
+        fake ? new DemoHaRestService(fake) : new HaRestService(endpoint, gate, banNotice),
     },
   ],
-  exports: [HaConnectionService, HaRestService, FAKE_HA, HA_ENDPOINT, LISTEN_HOST, DEMO_ADDON],
+  exports: [
+    HaConnectionService,
+    HaRestService,
+    HaTokenGate,
+    HaBanNotice,
+    FAKE_HA,
+    HA_ENDPOINT,
+    LISTEN_HOST,
+    DEMO_ADDON,
+  ],
 })
 export class HaModule {}

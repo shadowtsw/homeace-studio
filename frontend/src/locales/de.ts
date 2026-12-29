@@ -70,7 +70,7 @@ export default {
         "Dein Home-Assistant-Konto ist kein Admin. HomeAce Studio können nur Admins nutzen. In Home Assistant: Einstellungen → Personen → Benutzer → „Administrator“.",
       failed:
         "Home Assistant hat die Anmeldung nicht bestätigt. Prüfe, ob Home Assistant läuft, und versuche es noch einmal.",
-      busy: "Gerade wurden sehr viele Anmeldungen begonnen. Warte eine Minute und versuche es dann noch einmal.",
+      busy: "Gerade gab es zu viele Anmeldeversuche. Warte ein paar Minuten und versuche es dann noch einmal.",
       stale:
         "Die Anmeldung hat zu lange gedauert oder wurde in einem anderen Browser-Tab begonnen. Bitte noch einmal.",
       refused:

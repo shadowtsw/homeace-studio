@@ -30,6 +30,7 @@ function setUp() {
     refreshAccess: jest.fn<Promise<string | null>, [string]>().mockResolvedValue("access-x"),
     currentUser: jest.fn<Promise<HaLoginUser | null>, [string]>().mockResolvedValue(ADMIN),
     revoke: jest.fn<Promise<void>, [string]>().mockResolvedValue(undefined),
+    clearFailedLogins: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
   } satisfies HaLoginRepository;
   const service = new AuthService(CONFIG, ha, clock);
 

@@ -119,13 +119,12 @@ itself.
 
 ### 3. Behind a proxy with https
 
-> This way is written from the documentation of the proxies. It has not been tried out with HomeAce yet.
-
 The proxy answers the browser with https and passes everything on to HomeAce. Example with **Nginx Proxy
 Manager**, where Home Assistant is `https://ha.example.org` and HomeAce becomes `https://homeace.example.org`:
 
 1. Put both containers into one Docker network, so HomeAce needs no open port. Here it is called `proxy`, exists
-   already and Nginx Proxy Manager is in it. In HomeAce's `compose.yaml` remove `ports:` with its lines and add:
+   already and Nginx Proxy Manager is in it (`docker network ls` lists the names; if yours has another one, write
+   that one below, both times). In HomeAce's `compose.yaml` remove `ports:` with its lines and add:
 
    ```yaml
        networks:
@@ -148,19 +147,51 @@ Manager**, where Home Assistant is `https://ha.example.org` and HomeAce becomes 
 
 3. In Nginx Proxy Manager add a proxy host: domain `homeace.example.org`, scheme `http`, forward hostname
    `homeace`, port `8099`. Under **SSL** choose a certificate and switch on **Force SSL**. Leave **Cache Assets**
-   off.
+   off; **Websockets Support**, **Block Common Exploits** and **HTTP/2 Support** may be on or off.
 4. Run `docker compose up -d`.
 
 Home Assistant itself also has to trust your proxy, see
 [Remote access](https://www.home-assistant.io/docs/configuration/remote/) in its documentation.
 
-**Other proxies.** Two things matter:
+If you do not need HomeAce from outside, let `homeace.example.org` open only in your home network or over a VPN. Then
+nobody else even sees its login page.
+
+**Other proxies.** Caddy, Traefik and nginx work as well. Three things matter:
 
 - **Address:** HomeAce must hear the name the browser asked for (the `Host` header, with the port if it is not
   443) and the `Origin` header. Traefik and Caddy pass both on by themselves. In your own nginx configuration add
   `proxy_set_header Host $http_host;`.
 - **Buffering:** HomeAce keeps one answer open to show changes at once. Traefik and Caddy pass such answers on
   without waiting, and nginx does as long as `proxy_ignore_headers` does not name `X-Accel-Buffering`.
+- **Size:** your own nginx refuses everything over 1 MB, for example a very large blueprint. Add
+  `client_max_body_size 5m;`.
+
+**A folder instead of a name of its own**, for example `https://ha.example.org/homeace/`, works too. **A name of its own
+is the safer way: below Home Assistant's address, scripts in its pages, such as cards from the community, can use your
+login to HomeAce too.**
+
+The proxy has to take the folder off again, and `HOMEACE_URL` then is `https://ha.example.org/homeace/`. In a Caddyfile:
+
+```text
+ha.example.org {
+  redir /homeace /homeace/
+  handle_path /homeace/* {
+    reverse_proxy homeace:8099
+  }
+  reverse_proxy 192.168.1.10:8123
+}
+```
+
+In your own nginx configuration, next to Home Assistant's `location /` (the `/` at the end of `proxy_pass` takes the
+folder off):
+
+```text
+location /homeace/ {
+  proxy_pass http://homeace:8099/;
+  proxy_set_header Host $http_host;
+  client_max_body_size 5m;
+}
+```
 
 ### Not a way: the port open to the internet
 
@@ -324,10 +355,12 @@ docker compose logs homeace | grep -E "ERROR|WARN"
 | "it cannot save in /config (EROFS)" | The lines under `volumes:` are missing, or `:ro` stands behind the volume. |
 | "HOMEACE_URL must be a plain http(s) address", or the same with `HA_URL` | Write the address with `http://` or `https://` in front. |
 | "Cannot reach Home Assistant at …" | `HA_URL` is wrong, or Home Assistant is not running. `localhost` does not work here: use the address of the computer. HomeAce keeps trying by itself. |
+| "Home Assistant has banned HomeAce's address" | After several failed logins Home Assistant bans an address if `login_attempts_threshold` is set there, and never lifts that by itself. Open `ip_bans.yaml` in Home Assistant's configuration folder, delete the address named there for HomeAce (if Home Assistant runs on another computer, usually that of the computer with Docker) and restart Home Assistant. |
 | "Home Assistant rejected the token" | Create a new token, put it into `ha_token.txt` and run `docker compose restart`. |
 | In the browser: "HomeAce Studio does not answer under this address" | Open exactly the address from `HOMEACE_URL`, or change `HOMEACE_URL`. `localhost` and `127.0.0.1` are two addresses. Behind a proxy: it does not pass the `Host` header on. The log names both addresses. |
 | In the browser: the button leads to a page that does not open | Your browser does not reach Home Assistant under `HA_URL`. Set `HA_PUBLIC_URL` to the address that works there. |
 | "Your Home Assistant account is not an admin" | An administrator changes it in Home Assistant: **Settings → People → Users → Administrator**. |
+| "There were too many login attempts just now" | Many logins were started, or Home Assistant refused several. Wait ten minutes. Who is logged in can go on. If it keeps coming back, somebody is trying: see [Behind a proxy](#3-behind-a-proxy-with-https) on who can open the login page. |
 | Changes made in Home Assistant do not show up by themselves | A proxy holds the answers back, see [Buffering](#3-behind-a-proxy-with-https). |
 | A second HomeAce on the same computer shows the wrong address for the AI access | Give it a `MCP_PORT` of its own, see [AI access](#ai-access). |
 

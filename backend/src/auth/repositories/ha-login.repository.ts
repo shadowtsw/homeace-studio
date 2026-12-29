@@ -1,7 +1,9 @@
 import { HttpStatus } from "@nestjs/common";
 
 import { isRecord } from "../../common/utils/record";
+import type { HaBanNotice } from "../../ha/ha-ban-notice";
 import { readLimited } from "../../ha/ha-rest.service";
+import type { HaTokenGate } from "../../ha/ha-token-gate";
 import { HA_MESSAGE, LOCAL_WEBSOCKET_PATH } from "../../ha/ha.constants";
 import type { AuthConfig } from "../auth-config";
 import { AUTH_LIMITS, AUTH_TIMING } from "../auth.constants";
@@ -24,9 +26,28 @@ const FIRST_SERVER_ERROR_STATUS: number = HttpStatus.INTERNAL_SERVER_ERROR;
 
 type FormAnswer = { status: number; body: unknown };
 
-/** Talks to HA directly (HA_URL), with the user's own tokens; HA_TOKEN plays no part here. */
+export type HttpHaLoginOptions = {
+  config: AuthConfig;
+  /** HA_TOKEN, only to make HA forget failed logins. */
+  ownToken: string;
+  /** Shared with HaConnectionService: a refused HA_TOKEN is left alone a while. */
+  tokenGate: HaTokenGate;
+  banNotice: HaBanNotice;
+};
+
+/** Talks to HA directly (HA_URL), with the user's own tokens. */
 export class HttpHaLoginRepository implements HaLoginRepository {
-  constructor(private readonly config: AuthConfig) {}
+  private readonly config: AuthConfig;
+  private readonly ownToken: string;
+  private readonly tokenGate: HaTokenGate;
+  private readonly banNotice: HaBanNotice;
+
+  constructor({ config, ownToken, tokenGate, banNotice }: HttpHaLoginOptions) {
+    this.config = config;
+    this.ownToken = ownToken;
+    this.tokenGate = tokenGate;
+    this.banNotice = banNotice;
+  }
 
   async exchangeCode(code: string): Promise<HaTokens | null> {
     const answer = await this.postForm({
@@ -60,8 +81,7 @@ export class HttpHaLoginRepository implements HaLoginRepository {
   }
 
   async currentUser(accessToken: string): Promise<HaLoginUser | null> {
-    const websocketUrl = this.config.haUrl.replace(HTTP_SCHEME_START, "ws") + LOCAL_WEBSOCKET_PATH;
-    const result = await askOnce({ websocketUrl, accessToken });
+    const result = await this.askWebSocket(accessToken);
     if (result === null) return null;
 
     const id = textField({ body: result, name: "id" });
@@ -75,7 +95,26 @@ export class HttpHaLoginRepository implements HaLoginRepository {
     await this.postForm({ path: HA_AUTH_PATH.revoke, fields: { token: refreshToken } });
   }
 
-  /** A form POST to HA; network errors, time-outs and server errors become "unreachable". */
+  async clearFailedLogins(): Promise<void> {
+    if (this.tokenGate.waitMs() > 0) throw new HaLoginUnreachableError("HA_TOKEN was refused");
+
+    const result = await this.askWebSocket(this.ownToken);
+    if (result !== null) return;
+
+    this.tokenGate.refused("login with HA_TOKEN");
+    throw new HaLoginUnreachableError("HA_TOKEN was refused");
+  }
+
+  private askWebSocket(accessToken: string): Promise<unknown> {
+    const websocketUrl = this.config.haUrl.replace(HTTP_SCHEME_START, "ws") + LOCAL_WEBSOCKET_PATH;
+
+    return askOnce({ websocketUrl, accessToken });
+  }
+
+  /**
+   * A form POST to HA; network errors, time-outs, server errors and HA's ban of this address become
+   * "unreachable".
+   */
   private async postForm({
     path,
     fields,
@@ -106,6 +145,10 @@ export class HttpHaLoginRepository implements HaLoginRepository {
       // Too large (a proxy's error page) or cut off: like no answer, so the login ends as "failed"
       // on HomeAce's page instead of an error page (Session 260 F4)
       throw new HaLoginUnreachableError(`no readable answer to ${path}`);
+    }
+    // Says nothing about the user: a session must not end over it
+    if (this.banNotice.isBanned({ status: response.status, text })) {
+      throw new HaLoginUnreachableError("it has banned HomeAce's address");
     }
 
     return { status: response.status, body: parseJson(text) };

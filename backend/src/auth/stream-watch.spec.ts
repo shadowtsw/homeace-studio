@@ -188,6 +188,7 @@ describe("watchStream with the real AuthService (Session 263 G3)", () => {
       refreshAccess: jest.fn<Promise<string | null>, [string]>().mockResolvedValue("access-x"),
       currentUser: jest.fn<Promise<HaLoginUser | null>, [string]>().mockResolvedValue(ADMIN),
       revoke: jest.fn<Promise<void>, [string]>().mockResolvedValue(undefined),
+      clearFailedLogins: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
     } satisfies HaLoginRepository;
     const auth = new AuthService(CONFIG, ha, { now: () => Date.now() });
     const start = auth.startLogin();

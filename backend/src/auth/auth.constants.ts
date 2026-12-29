@@ -62,6 +62,8 @@ export const AUTH_TIMING = {
   sessionMs: 7 * DAY_MS,
   /** Admin and active are asked of HA again after this time (decision 01.12.: at most 5 min). */
   recheckMs: 5 * MINUTE_MS,
+  /** One more code may be refused after this time; an open page asks HA twice as often. */
+  refusedCodeMs: 10 * MINUTE_MS,
   /** Every call to HA during login and recheck. */
   haRequestMs: 10_000,
 } as const;
@@ -71,8 +73,10 @@ export const AUTH_LIMITS = {
   pendingStates: 50,
   /** Sessions at once; the one unused longest goes first. */
   sessions: 50,
-  /** Login starts per minute, from anybody: junk at the callback never reaches HA (IP ban). */
+  /** Login starts per minute, from anybody. */
   loginStartsPerMinute: 20,
+  /** Codes HA may refuse in a row before new logins wait (IP ban, `code-exchange.ts`). */
+  refusedCodes: 3,
   /** HA's answers are small; anything larger is not read. */
   haAnswerBytes: 64 * 1024,
 } as const;

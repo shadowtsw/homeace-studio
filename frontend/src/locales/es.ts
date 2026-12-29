@@ -73,7 +73,7 @@ const es: MessageSchema = {
         "Tu cuenta de Home Assistant no es de administrador. Solo los administradores pueden usar HomeAce Studio. En Home Assistant: Ajustes → Personas → Usuarios → “Administrador”.",
       failed:
         "Home Assistant no confirmó el inicio de sesión. Comprueba que Home Assistant esté funcionando e inténtalo de nuevo.",
-      busy: "Se acaban de iniciar muchísimos inicios de sesión. Espera un minuto e inténtalo de nuevo.",
+      busy: "Acaba de haber demasiados intentos de inicio de sesión. Espera unos minutos e inténtalo de nuevo.",
       stale:
         "El inicio de sesión tardó demasiado o se empezó en otra pestaña del navegador. Inténtalo de nuevo.",
       refused:

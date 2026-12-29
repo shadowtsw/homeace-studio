@@ -73,7 +73,7 @@ const fr: MessageSchema = {
         "Votre compte Home Assistant n'est pas administrateur. Seuls les administrateurs peuvent utiliser HomeAce Studio. Dans Home Assistant : Paramètres → Personnes → Utilisateurs → « Administrateur ».",
       failed:
         "Home Assistant n'a pas confirmé la connexion. Vérifiez que Home Assistant fonctionne et réessayez.",
-      busy: "Un très grand nombre de connexions viennent d'être lancées. Attendez une minute, puis réessayez.",
+      busy: "Il vient d'y avoir trop de tentatives de connexion. Attendez quelques minutes, puis réessayez.",
       stale:
         "La connexion a pris trop de temps ou a été lancée dans un autre onglet du navigateur. Veuillez réessayer.",
       refused:

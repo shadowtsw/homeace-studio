@@ -1,7 +1,7 @@
 import { Logger } from "@nestjs/common";
 
 import type { AuthConfig } from "./auth-config";
-import { AUTH_TIMING, LOGIN_PROBLEM } from "./auth.constants";
+import { AUTH_LIMITS, AUTH_TIMING, LOGIN_PROBLEM } from "./auth.constants";
 import { AuthService } from "./auth.service";
 import {
   HaLoginUnreachableError,
@@ -29,6 +29,7 @@ function setUp() {
     refreshAccess: jest.fn<Promise<string | null>, [string]>().mockResolvedValue("access-2"),
     currentUser: jest.fn<Promise<HaLoginUser | null>, [string]>().mockResolvedValue(ADMIN),
     revoke: jest.fn<Promise<void>, [string]>().mockResolvedValue(undefined),
+    clearFailedLogins: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
   } satisfies HaLoginRepository;
   const service = new AuthService(CONFIG, ha, clock);
 
@@ -49,12 +50,24 @@ function setUp() {
   return { clock, ha, service, startAndFinish };
 }
 
+let warn: jest.SpyInstance;
+
 beforeAll(() => {
   jest.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
-  jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+  warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
 });
+beforeEach(() => warn.mockClear());
 
 describe("AuthService login", () => {
+  it("names the brake in the log once, however many logins are started", () => {
+    const { service } = setUp();
+    const starts = Array.from({ length: 30 }, () => service.startLogin());
+
+    expect(starts.filter((start) => start === LOGIN_PROBLEM.busy)).toHaveLength(10);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("Refused to start a login"));
+  });
+
   it("sends the browser to HA's page with HomeAce's own client ID and callback", () => {
     const { service } = setUp();
     const start = service.startLogin();
@@ -88,6 +101,7 @@ describe("AuthService login", () => {
     });
 
     expect(result).toBe(LOGIN_PROBLEM.expired);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("Refused a way back"));
     expect(ha.exchangeCode).not.toHaveBeenCalled();
   });
 
@@ -123,6 +137,45 @@ describe("AuthService login", () => {
 
     ha.exchangeCode.mockRejectedValueOnce(new HaLoginUnreachableError("down"));
     expect(await finish()).toBe(LOGIN_PROBLEM.failed);
+  });
+});
+
+describe("AuthService: codes HA refuses", () => {
+  function setUpRefusing() {
+    const made = setUp();
+    made.ha.exchangeCode.mockResolvedValue(null);
+    const finish = async () => {
+      const start = made.service.startLogin();
+      if (start === LOGIN_PROBLEM.busy) return start;
+      const { state, browserKey } = start;
+      return made.service.finishLogin({ code: "c", state, browserKey, previousSessionId: null });
+    };
+    return { ...made, finish };
+  }
+
+  it("starts no further login after a few, says why, and lets one more through later", async () => {
+    const { clock, ha, service, finish } = setUpRefusing();
+    for (let count = 0; count < AUTH_LIMITS.refusedCodes; count += 1) {
+      expect(await finish()).toBe(LOGIN_PROBLEM.failed);
+    }
+
+    expect(service.startLogin()).toBe(LOGIN_PROBLEM.busy);
+    expect(ha.exchangeCode).toHaveBeenCalledTimes(AUTH_LIMITS.refusedCodes);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("refused a login code"));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("No new logins"));
+
+    clock.time += AUTH_TIMING.refusedCodeMs;
+    ha.exchangeCode.mockResolvedValue(TOKENS);
+    expect(await finish()).toMatchObject({ userId: ADMIN.id });
+  });
+
+  it("keeps who is logged in", async () => {
+    const { ha, service, startAndFinish, finish } = setUpRefusing();
+    ha.exchangeCode.mockResolvedValueOnce(TOKENS);
+    const session = await startAndFinish();
+    for (let count = 0; count < 10; count += 1) await finish();
+
+    expect(await service.findSession({ id: session.id, key: session.key })).toBe(session);
   });
 });
 
@@ -164,6 +217,8 @@ describe("AuthService sessions", () => {
     clock.time += AUTH_TIMING.recheckMs;
 
     expect(await service.findSession({ id: session.id, key: session.key })).toBeNull();
+    // HA counted its refusal as a failed login
+    expect(ha.clearFailedLogins).toHaveBeenCalledTimes(1);
   });
 
   it("lets nobody in while HA cannot be asked, but keeps the session for later", async () => {

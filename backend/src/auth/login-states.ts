@@ -18,8 +18,7 @@ export function createSecret(): string {
 /**
  * Login starts waiting for HA to send the browser back. Each `state` counts once, only within
  * {@link AUTH_TIMING.stateTtlMs} and only together with the cookie of the browser that started it.
- * Without a valid state no code is ever sent on to HA: junk at the callback cannot get HomeAce's
- * address banned there.
+ * Without a valid state no code is ever sent on to HA; what HA refuses then is `code-exchange.ts`'s.
  */
 export class LoginStates {
   private readonly pending = new Map<string, PendingLogin>();
