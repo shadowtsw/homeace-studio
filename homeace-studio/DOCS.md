@@ -27,6 +27,9 @@ HomeAce Studio needs Home Assistant 2025.8 or newer.
 
 HA downloads a ready-made image (amd64 or aarch64); nothing is built on your HA.
 
+HomeAce Studio opens for Home Assistant administrators only. If you can no longer get in yourself, turn
+off "Administrators only" in the app's configuration and restart the app.
+
 ## AI access (MCP)
 
 An AI client such as Claude Code can propose folder plans. It reads names, kinds, folders, areas
