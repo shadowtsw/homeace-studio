@@ -222,8 +222,9 @@ towards HA (outside HA only)
   set; fix `HOMEACE_URL` (or let the proxy pass the Host header on) and restart. A wrong token: the
   log and the page say so; check the token, then restart HomeAce.
 - **A refused token is not tried again** (`ha/ha-token-gate.ts`): HA counts each refusal and never forgets it by itself,
-  and it does not refuse a valid token for a while. HA loads its users before it answers anybody, also after a restart
-  or a restored backup (read in HA's code and measured on 2026-12-29 over three restarts, HA 2026.12.2). So it stops the
+  and waiting hardly ever helps: HA loads its users before it answers anybody, so a restart of HA refuses no valid token
+  (read in HA's code, and three restarts on 2026-12-29, HA 2026.12.2). The one known exception is a clock of HA that is
+  behind the day the token was made; it costs a restart of HomeAce, the safe side. So a refusal stops the
   WebSocket, REST, the recheck of the sessions and the login that clears the count. Until HA has taken the token once,
   REST requests go one after the other. Logging in still works, and the page then says what is wrong.
 - **The CSP** allows scripts and workers only from HomeAce itself (no inline script, no eval; vue-i18n

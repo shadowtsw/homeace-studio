@@ -21,8 +21,9 @@ export function tokenRefusedError(said: string | undefined): Error {
 
 /**
  * Closes for good once HA refused HA_TOKEN: HA counts every refused token against HomeAce's address,
- * never forgets that by itself and may ban the address. A refused token does not become right by
- * waiting: HA has loaded its users before it answers anybody, also while it starts.
+ * never forgets that by itself and may ban the address. Waiting hardly ever makes a refused token
+ * right: HA has loaded its users before it answers anybody, also while it starts. Only a clock of HA
+ * behind the day the token was made would; then HomeAce needs a restart, too.
  *
  * Shared by the WebSocket, the REST side and the login, so a refused token stops them all. Only
  * outside HA: inside HA the Supervisor's token is never wrong for long, and the app stays as it is.
