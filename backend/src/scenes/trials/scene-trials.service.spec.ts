@@ -11,6 +11,7 @@ const MOVIE = "scene.movie";
 const LAMP = "light.lamp";
 const DESK = "light.desk";
 const COVER = "cover.blind";
+const LOCK = "lock.door";
 /** Two pages, or two stays in a scene. */
 const ONE = "trial-one";
 const TWO = "trial-two";
@@ -249,6 +250,26 @@ describe("SceneTrialsService", () => {
     await trials.restore(back(ONE));
 
     expect(applied[1]).toEqual({ [DESK]: dimmed(20) });
+  });
+
+  it.each([
+    ["a day after", 24 * 60 * 60_000],
+    ["right after", REPORT_MS],
+  ])("never unlocks the door as it was before a trial that is over, %s it", async (_, later) => {
+    const locked = { state: "locked" };
+    const { trials, change, stateOf, pass } = setup({ [LOCK]: { state: "unlocked" } });
+    await trials.preview(show(ONE, { [LOCK]: locked }));
+    await trials.restore(back(ONE));
+    expect(stateOf(LOCK)).toEqual({ state: "unlocked" });
+    // Locked at the door, then out of reach: nobody can tell any more what is right
+    pass(later);
+    change(LOCK, { state: "unavailable" });
+
+    await trials.preview(show(TWO, { [LOCK]: locked }));
+    change(LOCK, locked);
+    await trials.restore(back(TWO));
+
+    expect(stateOf(LOCK)).toEqual(locked);
   });
 
   describe("two trials of the same device", () => {

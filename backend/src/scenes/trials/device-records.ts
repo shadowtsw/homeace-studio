@@ -63,10 +63,12 @@ export class DeviceRecords {
   }
 
   /**
-   * A trial touches the device for the first time. Still at what the last trial sent, on its way or
-   * unavailable: it keeps the older "before". Anything else is how somebody wants it now, also the
-   * same value when the device was switched away and back since, and always what a person set in HA.
-   * Without any state worth going back to nothing is kept, and the device stays as it will be.
+   * A trial touches the device for the first time. Still at what the last trial sent or on its way:
+   * it keeps the older "before". Anything else is how somebody wants it now, also the same value when
+   * the device was switched away and back since, and always what a person set in HA.
+   * Without any state worth going back to (unavailable) the older "before" counts only while a trial
+   * still holds the device. Once it is back somebody may have locked the door since, unseen: nothing
+   * is kept then, and the device stays as it will be.
    */
   begin(options: {
     deviceId: string;
@@ -78,13 +80,18 @@ export class DeviceRecords {
     const current = state && !NO_STATE.has(state.state) ? valueOf(state) : null;
     const known = this.records.get(deviceId);
 
-    if (known && (!current || this.isStillFromTrial({ deviceId, record: known, state, now }))) {
+    const isHeld = (known?.trials.size ?? 0) > 0;
+    const isStillFromTrial =
+      known && (current ? this.isStillFromTrial({ deviceId, record: known, state, now }) : isHeld);
+
+    if (isStillFromTrial) {
       known.trials.add(trialId);
       return;
     }
-    if (!current) return;
 
     this.records.delete(deviceId);
+    if (!current) return;
+
     this.records.set(deviceId, {
       before: current,
       sent: current,
