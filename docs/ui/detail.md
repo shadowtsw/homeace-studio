@@ -86,7 +86,8 @@ scene's states, which stay at 980 px (`entry-detail__body--work`):
    as a drag) and sends the area (`PATCH /api/entries/:id`); dragging in the list and "Verschieben" from the
    context menu still move at once.
 4. `EntryVisibilityForm`: enabled, hidden, aliases. Saved right away. Disabling asks first
-   (`askDisable`, the dialog lists who still uses the entry).
+   (`askDisable`, the dialog lists who still uses the entry). Aliases go to HA as a whole list, so a failed read
+   never empties the known ones, and none can be added until they are known (Fund 143).
 5. `NoteField`: own note (overlay).
 6. Status rows: state, enabled, hidden, plus entity ID and domain with technical details on.
 

@@ -85,8 +85,8 @@ async function loadAliases(): Promise<void> {
     const details = await fetchEntryDetails(entityId);
     if (props.entry.entityId === entityId) aliases.value = details.aliases;
   } catch (error) {
+    // What is known stays: they are saved as a whole list, an empty one would delete the rest in HA
     console.error("Loading the aliases failed", error);
-    if (props.entry.entityId === entityId) aliases.value = [];
   }
 }
 
