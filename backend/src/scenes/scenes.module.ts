@@ -24,7 +24,7 @@ import { SceneTrialsService } from "./trials/scene-trials.service";
     { provide: ENTITY_LOOKUP_WAIT, useValue: wait },
     { provide: SCENE_CLOCK, useValue: () => Date.now() },
   ],
-  // Duplicating a scene reads its config and creates the copy the same way.
-  exports: [ScenesService, SceneCreateService, SCENE_REPOSITORY],
+  // Duplicating a scene reads its config and creates the copy the same way; logging out ends its trials.
+  exports: [ScenesService, SceneCreateService, SceneTrialsService, SCENE_REPOSITORY],
 })
 export class ScenesModule {}
