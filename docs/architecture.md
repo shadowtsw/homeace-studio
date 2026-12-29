@@ -291,6 +291,15 @@ request ─► ingress-only.ts ─► admin-only.ts
   (`auth/stream-tie.ts`, shared with the container's login).
 - **The app's log** names each refused user once, with the first characters of the ID only, and says
   once when HA does not answer and when it does again.
+- **The page** (`AdminPage.vue` in the shell `EntryPage.vue`, which the container's login shares) takes
+  the studio's place: "HomeAce Studio ist nur für Administratoren von Home Assistant." or "Home
+  Assistant antwortet gerade nicht." Its texts are the frontend's own, the backend's catalog would be
+  refused. `stores/adminStore.ts` hears every answer (`services/adminWatch.ts`). At the start "waiting"
+  asks again every 3 seconds and goes on by itself; the other page stays until it is loaded again.
+  While somebody works, "waiting" leaves the studio and its unsaved work alone and the top bar says
+  "Wartet auf Home Assistant"; a right taken away brings the page.
+- **EventSource does not tell why a stream was refused**, so inside HA the page asks `auth/session`
+  itself after the stream ended (404 there means: let in).
 - **The way back in** is the switch `admin_only` ("Nur für Administratoren", on by default) in the app's
   configuration in HA, for the case that this check ever keeps an administrator out. The Supervisor
   writes it to `/data/options.json`; HomeAce reads it once at start (`admin-only.option.ts`), so it works

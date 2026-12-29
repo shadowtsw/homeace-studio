@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
+import { useAdminStore } from "@/stores/adminStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useToastStore } from "@/stores/toastStore";
 
@@ -61,6 +62,14 @@ describe("AppTopBar", () => {
     const { status } = setup({ isLive: false });
 
     expect(status().text()).toBe(de.login.state.loggedOut);
+    expect(status().find("button").exists()).toBe(false);
+  });
+
+  it("says the same inside HA while HA does not say who is an administrator", () => {
+    useAdminStore().isWaiting = true;
+    const { status } = setup({ isLive: false });
+
+    expect(status().text()).toBe(de.login.state.waiting);
     expect(status().find("button").exists()).toBe(false);
   });
 

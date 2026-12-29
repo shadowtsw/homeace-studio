@@ -1,3 +1,4 @@
+import { reportAdminAnswer } from "./adminWatch";
 import { AUTH_MESSAGE } from "./session";
 import { currentSessionKey } from "./sessionKey";
 
@@ -36,6 +37,7 @@ export function reportAnswer({
   messageId: string | null;
   sentKey: string | null;
 }): void {
+  reportAdminAnswer(messageId);
   if (sentKey !== currentSessionKey()) return;
 
   if (ok) watchers?.onAnswer();

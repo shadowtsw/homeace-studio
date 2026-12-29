@@ -5,7 +5,7 @@
       <span class="app-top-bar__name">HomeAce Studio</span>
       <DemoNote v-if="preferences.isDemoAddon" />
       <PreviewNote v-if="IS_PREVIEW" />
-      <span v-if="!isLoginPage" class="app-top-bar__tagline">{{ t("app.tagline") }}</span>
+      <span v-if="!isNameOnly" class="app-top-bar__tagline">{{ t("app.tagline") }}</span>
     </div>
 
     <!-- HomeAce's own container: the login ended or HA cannot confirm it (decision 15.12.2026) -->
@@ -29,7 +29,7 @@
       </button>
     </span>
     <span
-      v-else-if="!isLoginPage"
+      v-else-if="!isNameOnly"
       class="app-top-bar__status"
       :class="`app-top-bar__status--${status}`"
       :title="skippedNote"
@@ -40,10 +40,10 @@
     </span>
 
     <div class="app-top-bar__menus">
-      <WhatsNewMenu v-if="!isLoginPage" />
+      <WhatsNewMenu v-if="!isNameOnly" />
       <LanguageMenu />
       <button
-        v-if="!isLoginPage"
+        v-if="!isNameOnly"
         class="icon-btn"
         type="button"
         :aria-label="t('settings.open')"
@@ -61,6 +61,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useRelogin } from "@/composables/useRelogin";
+import { useAdminStore } from "@/stores/adminStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { usePreferencesStore } from "@/stores/preferencesStore";
@@ -82,23 +83,26 @@ const props = defineProps<{
   isLive: boolean;
   /** An event of HA was too large and skipped: not "Live" any more, the tooltip says why. */
   hasSkippedMessage?: boolean;
-  /** The container's login page: only the name and the language (decision 15.12.2026). */
-  isLoginPage?: boolean;
+  /** A page in the studio's place (EntryPage): only the name and the language (decision 15.12.2026). */
+  isNameOnly?: boolean;
 }>();
 
 const { t } = useI18n();
 const auth = useAuthStore();
+const admin = useAdminStore();
 const relogin = useRelogin();
 
 /**
  * Takes the place of the connection status while the container's login is not usable. With another
- * user logged in ("otherUser") the button stands in the strip below (TopStrips).
+ * user logged in ("otherUser") the button stands in the strip below (TopStrips). Inside HA it is
+ * "waiting" while HA does not say who is an administrator.
  */
-const authState = computed(() =>
-  !props.isLoginPage && auth.mode === "session" && auth.sessionState !== "ok"
-    ? auth.sessionState
-    : null,
-);
+const authState = computed(() => {
+  if (props.isNameOnly) return null;
+  if (admin.isWaiting) return "waiting";
+
+  return auth.mode === "session" && auth.sessionState !== "ok" ? auth.sessionState : null;
+});
 const settingsWindow = useSettingsWindowStore();
 const entriesStore = useEntriesStore();
 /** The demo app shows its mark next to the name (GET /api/preferences). */

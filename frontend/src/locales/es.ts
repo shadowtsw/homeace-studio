@@ -46,6 +46,17 @@ const es: MessageSchema = {
     skipped:
       "Un mensaje de Home Assistant era demasiado grande y se omitió. Puede que falte un cambio aquí. Si recargas la página, verás el estado actual.",
   },
+  /** Inside HA: the page in the studio's place (AdminPage). */
+  adminOnly: {
+    refused: {
+      title: "HomeAce Studio es solo para administradores de Home Assistant.",
+      text: "Pide a alguien con derechos de administrador que habilite tu cuenta.",
+    },
+    waiting: {
+      title: "Home Assistant no responde en este momento.",
+      text: "HomeAce lo intentará de nuevo en un momento.",
+    },
+  },
   /** HomeAce in its own container (docs/features/docker-login.md); never inside HA. */
   login: {
     title: "Iniciar sesión",

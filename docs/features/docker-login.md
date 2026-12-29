@@ -60,7 +60,7 @@ main.ts ── authStore.init() before the app mounts
      401 → mode "login": LoginPage; reason from the address, else code refused → "stale",
        AUTH_KEY_MISSING → "notKept", this browser was logged in → "expired"
      200 → mode "session": user name for Settings → Über
-App.vue ── LoginPage or the studio; preferences and the message catalog load only with a session
+App.vue ── LoginPage (in the shell EntryPage) or the studio; preferences and the message catalog load only with a session
 apiFetch ── header x-homeace-session on every request (only with a key), every answer to authWatch
 useLiveUpdates ── in the container useLiveStream (fetch + stream, the header goes along) instead of EventSource
 authWatch ── AUTH_REQUIRED → "Abgemeldet · Neu anmelden" · AUTH_HA_UNREACHABLE → "Wartet auf Home Assistant"

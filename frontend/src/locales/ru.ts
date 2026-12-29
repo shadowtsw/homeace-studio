@@ -45,6 +45,17 @@ const ru: MessageSchema = {
     skipped:
       "Сообщение из Home Assistant было слишком большим и пропущено. Возможно, здесь не хватает изменения. Перезагрузите страницу, чтобы увидеть актуальное состояние.",
   },
+  /** Inside HA: the page in the studio's place (AdminPage). */
+  adminOnly: {
+    refused: {
+      title: "HomeAce Studio доступен только администраторам Home Assistant.",
+      text: "Попросите кого-нибудь с правами администратора открыть доступ для вашей учётной записи.",
+    },
+    waiting: {
+      title: "Home Assistant сейчас не отвечает.",
+      text: "HomeAce скоро попробует ещё раз.",
+    },
+  },
   /** HomeAce in its own container (docs/features/docker-login.md); never inside HA. */
   login: {
     title: "Вход",
