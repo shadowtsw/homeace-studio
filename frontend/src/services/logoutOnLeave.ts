@@ -10,10 +10,9 @@ export type LogOutOnLeaveOptions = {
 };
 
 /**
- * Logging out takes a moment, because a scene trial goes back first. A page that closes in that time
- * (tab closed, reload, another address) cannot wait for it any more and logs out with one last
- * request, else the login would live on although the user clicked "Abmelden". A scene trial's own
- * last request went out before (`provideSceneTrial`), while the login still counted.
+ * Logging out takes a moment, because the other tabs are asked and a scene trial goes back first. A
+ * page that closes in that time (tab closed, reload, another address) cannot wait for it any more and
+ * logs out with one last request, else the login would live on although the user clicked "Abmelden".
  *
  * @returns Ends it: the logout is through, did not work, or the user decided otherwise.
  */

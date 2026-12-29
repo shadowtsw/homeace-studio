@@ -11,6 +11,7 @@ import { readCookie } from "./auth-cookies";
 import { AUTH_PATH, AUTH_ROUTE, SESSION_COOKIE, SESSION_KEY_HEADER } from "./auth.constants";
 import type { AuthService } from "./auth.service";
 import { HaLoginUnreachableError } from "./repositories/login.repository";
+import { noteLogin } from "./request-login";
 import type { AuthSession } from "./session-store";
 import { watchStream } from "./stream-watch";
 
@@ -80,6 +81,7 @@ async function checkSession({
 
     request.headers[INGRESS_USER_HEADER.id] = session.userId;
     request.headers[INGRESS_USER_HEADER.displayName] = session.userName;
+    noteLogin({ request, session });
     return session;
   } catch (error) {
     // No way in while HA cannot confirm the login (decision 01.12.: no backdoor when HA is away)

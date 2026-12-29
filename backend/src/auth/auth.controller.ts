@@ -18,6 +18,7 @@ import type { Request, Response } from "express";
 import { apiError, type ApiResponse } from "../common/api/api-response";
 import { headerText } from "../ha/local-only";
 import { MESSAGE_ID } from "../messages/message-ids";
+import { SceneTrialsService } from "../scenes/trials/scene-trials.service";
 import type { AuthConfig } from "./auth-config";
 import {
   clearCookie,
@@ -49,6 +50,8 @@ export type SessionView = { userId: string; userName: string };
 export type NewSessionView = SessionView & { key: string };
 /** Where the page sends the browser after a login start. */
 export type LoginStartView = { url: string };
+/** `false`: HA did not answer, so devices of a scene trial may still be switched. */
+export type LogoutView = { areScenesBack: boolean };
 
 const NO_STORE = "no-store";
 
@@ -75,6 +78,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig | null,
+    private readonly sceneTrials: SceneTrialsService,
   ) {}
 
   private readonly logger = new Logger(AuthController.name);
@@ -198,23 +202,31 @@ export class AuthController {
     return { userId: session.userId, userName: session.userName };
   }
 
-  /** Ends the session here and its login at HA; needs both halves like every change. */
+  /**
+   * Ends the session here and its login at HA; needs both halves like every change. Before that the
+   * backend itself puts back the scene trials of this login, whichever tab they run in: the page may
+   * be gone by now. The session counts until then, so no tab says "Anmeldung abgelaufen" meanwhile.
+   */
   @Post(AUTH_PATH.logout)
   @HttpCode(HttpStatus.OK)
   async logout(
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<null> {
+  ): Promise<LogoutView> {
     const config = this.requireConfig();
     const id = readCookie({ request, name: SESSION_COOKIE }) ?? "";
     const key = request.header(SESSION_KEY_HEADER) ?? "";
-    const isLoggedOut = await this.auth.logout({ id, key });
-    if (!isLoggedOut)
-      throw new UnauthorizedException(apiError({ message: MESSAGE_ID.authRequired }));
+    const session = this.auth.sessionByHalves({ id, key });
+    if (!session) throw new UnauthorizedException(apiError({ message: MESSAGE_ID.authRequired }));
 
+    const areScenesBack = await this.sceneTrials.endLogin({
+      login: { sessionId: session.id, userId: session.userId },
+      isAlive: (sessionId) => this.auth.sessionByCookie(sessionId) !== null,
+    });
+    await this.auth.logout({ id, key });
     clearCookie({ response, config, name: SESSION_COOKIE });
 
-    return null;
+    return { areScenesBack };
   }
 
   /** HomeAce's own address, with the reason when the login did not work, the code when it did. */

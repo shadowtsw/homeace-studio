@@ -14,7 +14,7 @@ afterwards.
 | Editing: take current state, add, remove, save, discard; wires preview, automatic saving and drop; switching scenes and leaving | `frontend/src/composables/scenes/useSceneEditor.ts` |
 | "+ Gerät hinzufügen": picker placed within the window, `SCENE_DOMAINS` | `frontend/src/components/scenes/SceneDevicePicker.vue` |
 | "Vorschau", "Ausprobieren", live edits, restore on leaving and closing the page | `frontend/src/composables/scenes/useScenePreview.ts` |
-| Reaches the open editor's trial on `pagehide` and before the login ends | `frontend/src/services/sceneTrial.ts` |
+| Reaches the open editor's trial on `pagehide` and when another user logs in | `frontend/src/services/sceneTrial.ts` |
 | Automatic saving and "Alles rückgängig" | `frontend/src/composables/scenes/useSceneAutoSave.ts` |
 | Dropping a plain entity from the list onto the devices | `frontend/src/composables/scenes/useSceneEntityDrop.ts`, what fits: `sceneMisfit` in `utils/flow/entityBlocks.ts` |
 | Controls of one device (on/off, brightness, white tone, color, position, temperature, …); its entity ID after "Jetzt: …" with "Technische Details" or when another active entity has its full name (0.17.3, `isDoubleName`, asked by `SceneEditorView`) | `frontend/src/components/scenes/SceneDeviceRow.vue`; lights in `SceneLightControls.vue`, the ⋮ menu in `SceneRowMenu.vue`, shared row styles in `sceneRowLines.css`, texts in `composables/texts/useSceneTexts.ts` |
@@ -23,7 +23,7 @@ afterwards.
 | Endpoints `/api/scenes` | `backend/src/scenes/scenes.controller.ts` |
 | "Neu" → "Szene": empty scene, folder, wait for HA's entity | `backend/src/scenes/scene-create.service.ts`; dialog `frontend/src/components/flow/NewFlowDialog.vue` (shared with automations and scripts) |
 | Read, save | `backend/src/scenes/scenes.service.ts` |
-| Preview, restore: how each device was before, one after the other per device, what counts as "still at what was sent" | `backend/src/scenes/trials/` (`scene-trials.service.ts`, `device-records.ts`, `device-queue.ts`, `same-scene-value.ts`) |
+| Preview, restore: how each device was before, one after the other per device, what counts as "still at what was sent" | `backend/src/scenes/trials/` (`scene-trials.service.ts`, `device-records.ts`, `device-queue.ts`, `same-scene-value.ts`; `trial-list.ts`: which login a trial belongs to) |
 | HA access (storage id, REST config, `scene.apply`) | `backend/src/scenes/repositories/ha-scene.repository.ts` |
 
 ## Flow
@@ -70,8 +70,8 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
 - **Leaving restores:** changing the entry or the tab, closing the tab, another view of the entry
   ("Eigenschaften"), unmounting, and `pagehide` (via `navigator.sendBeacon`, because a normal request would
   be cancelled; in HomeAce's own container a `keepalive` fetch with the session header, see
-  [docker-login.md](docker-login.md)). There, logging out or another user's login restores too, in every
-  tab, before the page goes. A trial is no unsaved work and never asks. A page the browser brings back from
+  [docker-login.md](docker-login.md)). There, another user's login restores too before the page goes, and
+  on a logout the backend does it for all tabs. A trial is no unsaved work and never asks. A page the browser brings back from
   its memory shows no preview any more.
 - **Another entry before HA has answered** (Session 271 G3): every stay in a scene is a `Visit` of its own.
   Leaving puts the **left** scene back at once, also when a preview is still on its way or gets an error

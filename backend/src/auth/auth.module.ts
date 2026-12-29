@@ -2,6 +2,7 @@ import { Logger, Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
 import { HaModule } from "../ha/ha.module";
+import { ScenesModule } from "../scenes/scenes.module";
 import { authConfigFromEnv, type AuthConfig } from "./auth-config";
 import { AuthController } from "./auth.controller";
 import {
@@ -25,7 +26,8 @@ const NO_LOGIN: HaLoginRepository = {
 };
 
 @Module({
-  imports: [HaModule],
+  // Logging out puts back what a scene trial of this login switched
+  imports: [HaModule, ScenesModule],
   controllers: [AuthController],
   providers: [
     {

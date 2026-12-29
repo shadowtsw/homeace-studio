@@ -15,6 +15,7 @@ import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { SavePlace } from "src/common/api/save-place.decorator";
 import { EntityIdPipe } from "src/common/pipes/entity-id.pipe";
 import { MESSAGE_ID } from "src/messages/message-ids";
+import { LoginParam, type LoginRef } from "../auth/request-login";
 import type { HaUser } from "../preferences/ha-user";
 import { HaUserParam } from "../preferences/ha-user.decorator";
 import { CreateSceneDto } from "./dto/create-scene.dto";
@@ -68,10 +69,11 @@ export class ScenesController {
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.scenePreviewShown)
   async preview(
+    @LoginParam() login: LoginRef | undefined,
     @Param("entityId", EntityIdPipe) entityId: string,
     @Body() { entities, trialId }: PreviewSceneDto,
   ): Promise<null> {
-    await this.trials.preview({ sceneId: entityId, trialId, entities });
+    await this.trials.preview({ sceneId: entityId, trialId, entities, login });
     return null;
   }
 

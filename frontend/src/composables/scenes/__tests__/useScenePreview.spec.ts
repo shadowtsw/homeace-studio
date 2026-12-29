@@ -6,7 +6,7 @@ import { defineComponent } from "vue";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
-import { isSceneTrialRunning, putSceneTrialBack } from "@/services/sceneTrial";
+import { putSceneTrialBack } from "@/services/sceneTrial";
 import {
   previewScene,
   restoreScene,
@@ -44,6 +44,13 @@ function later() {
 
 /** The trial of the given preview (the first without a number), as it was sent. */
 const trialOf = (index = 0): string => vi.mocked(previewScene).mock.calls[index]?.[0].trialId ?? "";
+
+/** The page closes: whether a trial still goes back with the last request. */
+function hasTrialOnLeaving(): boolean {
+  vi.mocked(restoreSceneOnLeave).mockClear();
+  window.dispatchEvent(new Event("pagehide"));
+  return vi.mocked(restoreSceneOnLeave).mock.calls.length > 0;
+}
 
 const toastTexts = (): string[] => useToastStore().toasts.map((toast) => toast.text);
 
@@ -97,7 +104,6 @@ describe("useScenePreview: the login ends while devices are shown (Session 270)"
   it("puts back what one tried device switched, with the given login, and says so", async () => {
     const { preview } = openPreview();
     await preview.tryDevice(LIGHT);
-    expect(isSceneTrialRunning()).toBe(true);
 
     await putSceneTrialBack(KEY);
 
@@ -107,7 +113,7 @@ describe("useScenePreview: the login ends while devices are shown (Session 270)"
       key: KEY,
     });
     expect(preview.trying.size).toBe(0);
-    expect(isSceneTrialRunning()).toBe(false);
+    expect(hasTrialOnLeaving()).toBe(false);
     expect(useToastStore().toasts.map((toast) => toast.text)).toContain(de.scene.toast.restored);
   });
 
@@ -115,13 +121,12 @@ describe("useScenePreview: the login ends while devices are shown (Session 270)"
     vi.mocked(previewScene).mockReturnValue(later().answer);
     const { preview } = openPreview();
     void preview.togglePreview();
-    expect(isSceneTrialRunning()).toBe(true);
 
     await putSceneTrialBack(KEY);
 
     expect(restoreScene).toHaveBeenCalledTimes(1);
     expect(preview.isPreviewing.value).toBe(false);
-    expect(isSceneTrialRunning()).toBe(false);
+    expect(hasTrialOnLeaving()).toBe(false);
   });
 
   it("drops a live edit that still waits", async () => {
@@ -146,7 +151,7 @@ describe("useScenePreview: the login ends while devices are shown (Session 270)"
 
     expect(fail).toHaveBeenCalledWith(error);
     expect(preview.isPreviewing.value).toBe(true);
-    expect(isSceneTrialRunning()).toBe(true);
+    expect(hasTrialOnLeaving()).toBe(true);
   });
 
   it("has nothing to put back once the editor is closed", async () => {
@@ -156,7 +161,7 @@ describe("useScenePreview: the login ends while devices are shown (Session 270)"
     close?.();
     await flushPromises();
 
-    expect(isSceneTrialRunning()).toBe(false);
+    expect(hasTrialOnLeaving()).toBe(false);
   });
 });
 
@@ -283,7 +288,7 @@ describe("useScenePreview: another entry before HA has answered (Session 271, G3
     expect([preview.isPreviewing.value, preview.trying.size]).toEqual([false, 0]);
     expect(toastTexts()).toEqual([de.scene.toast.restored]);
     expect(fail).not.toHaveBeenCalled();
-    expect(isSceneTrialRunning()).toBe(false);
+    expect(hasTrialOnLeaving()).toBe(false);
   });
 
   it("puts back also when HA answers with an error: some devices may have switched", async () => {

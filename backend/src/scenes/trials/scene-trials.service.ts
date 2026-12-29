@@ -1,37 +1,27 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 
+import type { LoginRef } from "../../auth/request-login";
+import { logError } from "../../common/utils/log-text";
 import type { SceneRepository } from "../repositories/scene.repository";
 import { checkedSceneEntities } from "../scene-entities";
 import type { SceneValue } from "../scene.model";
 import { SCENE_CLOCK, SCENE_REPOSITORY } from "../scenes.constants";
 import { DeviceQueue } from "./device-queue";
 import { DeviceRecords } from "./device-records";
+import { TrialList, type EndLoginOptions, type Trial, type TrialRef } from "./trial-list";
 
-/** Enough for every open tab; an older one only loses its protection against a late preview. */
-const MAX_TRIALS = 200;
+/** Longer nobody waits for HA when logging out. */
+export const END_LOGIN_MS = 3_000;
 
-type TrialRef = {
-  sceneId: string;
-  /**
-   * One trial of one page, named by the page. Missing from a page opened before the update: all
-   * such trials of the scene then count as one.
-   */
-  trialId?: string;
+export type PreviewOptions = TrialRef & {
+  entities: Record<string, SceneValue>;
+  /** Whose trial it is; missing inside HA and in the demo, where nobody logs out. */
+  login?: LoginRef;
 };
-
-export type PreviewOptions = TrialRef & { entities: Record<string, SceneValue> };
 
 export type RestoreOptions = TrialRef & {
   /** Only these devices (trying one device); omitted or empty ends the whole trial. */
   deviceIds?: readonly string[];
-};
-
-type Trial = {
-  id: string;
-  /** Devices with a preview on its way, and which one is the newest: older ones are skipped. */
-  claims: Map<string, number>;
-  /** Ended as a whole: a preview that arrives after its own way back switches nothing. */
-  hasEnded: boolean;
 };
 
 /**
@@ -47,7 +37,7 @@ export class SceneTrialsService {
   private readonly logger = new Logger(SceneTrialsService.name);
   private readonly records = new DeviceRecords();
   private readonly queue = new DeviceQueue();
-  private readonly trials = new Map<string, Trial>();
+  private readonly trials = new TrialList();
   private lastClaim = 0;
 
   constructor(
@@ -64,8 +54,10 @@ export class SceneTrialsService {
    */
   async preview(options: PreviewOptions): Promise<void> {
     const entities = checkedSceneEntities(options.entities);
-    const trial = this.trialOf(options);
-    if (trial.hasEnded) return;
+    const { login } = options;
+    const trial = this.trials.of(options);
+    if (!this.trials.isOpen({ trial, login })) return;
+    trial.login = login;
 
     const deviceIds = Object.keys(entities);
     const claim = ++this.lastClaim;
@@ -89,23 +81,116 @@ export class SceneTrialsService {
    * goes back to how it was before both.
    */
   async restore(options: RestoreOptions): Promise<void> {
-    const trial = this.trialOf(options);
-    const isWhole = !options.deviceIds?.length;
-    const deviceIds = isWhole
-      ? [...new Set([...trial.claims.keys(), ...this.records.heldBy(trial.id)])]
-      : (options.deviceIds ?? []);
+    const trial = this.trials.of(options);
+    const { deviceIds = [], trialId } = options;
+    if (deviceIds.length > 0) {
+      await this.putBack({ trial, deviceIds });
+      return;
+    }
 
-    // Previews still waiting in line lose their claim, so they switch nothing any more
-    for (const id of deviceIds) trial.claims.delete(id);
-    if (isWhole) trial.hasEnded = options.trialId !== undefined;
-
+    trial.hasEnded = trialId !== undefined;
     try {
-      await this.queue.run({ deviceIds, task: () => this.bringBack({ trial, deviceIds }) });
+      await this.putBack({ trial });
     } catch (error) {
       // Not back: the page still shows the trial and may go on with it
       trial.hasEnded = false;
       throw error;
     }
+  }
+
+  /**
+   * A login ended on purpose: its trials go back, in whichever tab they run ({@link TrialList.endOf}).
+   * Never throws, never takes longer than {@link END_LOGIN_MS}. What is not back by then stays as it
+   * is: nobody would expect the lamp to change some time later.
+   *
+   * @returns Whether everything went back.
+   */
+  async endLogin(options: EndLoginOptions): Promise<boolean> {
+    const own = this.trials.endOf(options);
+    if (own.length === 0) return true;
+
+    let isTimeOver = false;
+    const ways = own.map((trial) => this.putBackAtLogout({ trial, isTooLate: () => isTimeOver }));
+    let timer: NodeJS.Timeout | undefined;
+    const limit = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("no answer in time")), END_LOGIN_MS);
+    });
+
+    try {
+      // Each one gets its chance, also after another one failed
+      const outcomes = await Promise.race([Promise.allSettled(ways), limit]);
+      for (const outcome of outcomes) if (outcome.status === "rejected") throw outcome.reason;
+      return true;
+    } catch (error) {
+      this.logger.warn(`Logged out, a scene trial did not go back: ${logError(error)}`);
+      return false;
+    } finally {
+      isTimeOver = true;
+      clearTimeout(timer);
+      for (const { id: trialId } of own) {
+        this.records
+          .heldBy(trialId)
+          .forEach((id) => this.records.release({ deviceId: id, trialId }));
+      }
+    }
+  }
+
+  /**
+   * The trial may be long over: a phone closes a tab without a word. A device sent to some time ago
+   * and changed since is left as it is.
+   */
+  private async putBackAtLogout({
+    trial,
+    isTooLate,
+  }: {
+    trial: Trial;
+    isTooLate: () => boolean;
+  }): Promise<void> {
+    const deviceIds = this.claimBack({ trial });
+
+    await this.queue.run({
+      deviceIds,
+      task: async () => {
+        if (isTooLate()) return;
+        const old = this.records.sentLongAgo({ deviceIds, now: this.now() });
+        const states = old.length > 0 ? await this.scenes.loadStates() : [];
+        if (isTooLate()) return;
+        const changed = new Set(this.records.changedSince({ deviceIds: old, states }));
+        await this.bringBack({ trial, deviceIds: deviceIds.filter((id) => !changed.has(id)) });
+      },
+    });
+  }
+
+  private async putBack({
+    trial,
+    deviceIds,
+  }: {
+    trial: Trial;
+    deviceIds?: readonly string[];
+  }): Promise<void> {
+    const claimed = this.claimBack({ trial, deviceIds });
+
+    await this.queue.run({
+      deviceIds: claimed,
+      task: () => this.bringBack({ trial, deviceIds: claimed }),
+    });
+  }
+
+  /**
+   * Previews still waiting in line lose their claim, so they switch nothing any more.
+   *
+   * @returns The devices to put back; without any given, all the trial shows or is about to.
+   */
+  private claimBack({
+    trial,
+    deviceIds = [...new Set([...trial.claims.keys(), ...this.records.heldBy(trial.id)])],
+  }: {
+    trial: Trial;
+    deviceIds?: readonly string[];
+  }): readonly string[] {
+    for (const id of deviceIds) trial.claims.delete(id);
+
+    return deviceIds;
   }
 
   /** Keeps how the devices are that this trial has not touched yet. */
@@ -168,19 +253,5 @@ export class SceneTrialsService {
       else this.records.release({ deviceId, trialId: trial.id });
     }
     this.records.tidyUp(now);
-  }
-
-  private trialOf({ sceneId, trialId }: TrialRef): Trial {
-    const id = trialId ?? `scene:${sceneId}`;
-    const trial: Trial = this.trials.get(id) ?? { id, claims: new Map(), hasEnded: false };
-    // Set anew: the map keeps the order of the last use, for the limit
-    this.trials.delete(id);
-    this.trials.set(id, trial);
-    for (const oldest of this.trials.keys()) {
-      if (this.trials.size <= MAX_TRIALS) break;
-      this.trials.delete(oldest);
-    }
-
-    return trial;
   }
 }

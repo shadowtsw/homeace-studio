@@ -4,6 +4,7 @@ import type { Request, Response } from "express";
 import { readCookie } from "./auth-cookies";
 import type { AuthService } from "./auth.service";
 import { HaLoginUnreachableError } from "./repositories/login.repository";
+import { loginOf } from "./request-login";
 import { createSessionGuard } from "./session-guard";
 import type { AuthSession } from "./session-store";
 
@@ -85,6 +86,16 @@ describe("createSessionGuard", () => {
       expect(status).toHaveBeenCalledWith(401);
     },
   );
+
+  it("notes the login beside a request it lets through, for what must end with it", async () => {
+    const { send } = setUp();
+
+    expect(loginOf((await send("/api/scenes/x/preview", BOTH_HALVES, "POST")).request)).toEqual({
+      sessionId: "sessionid",
+      userId: "user-admin",
+    });
+    expect(loginOf((await send("/index.html", BOTH_HALVES)).request)).toBeUndefined();
+  });
 
   it("lets the login routes through in any spelling the router sends there", async () => {
     const { send } = setUp();

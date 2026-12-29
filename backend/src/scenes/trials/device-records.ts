@@ -6,6 +6,8 @@ import { showsSent } from "./same-scene-value";
 export const REPORT_MS = 10_000;
 /** So long a cover, a lock or an alarm may be on its way. */
 export const MOVE_MS = 120_000;
+/** After that a trial may be a forgotten one, and its device changed on purpose since. */
+export const RECENT_MS = 600_000;
 /** Ten full scenes at once; the device untouched longest goes first and then stays as it is. */
 export const MAX_DEVICE_RECORDS = 2_000;
 
@@ -122,6 +124,27 @@ export class DeviceRecords {
     record.lastTrial = null;
     record.sentAt = now;
     record.trials.clear();
+  }
+
+  sentLongAgo({ deviceIds, now }: { deviceIds: readonly string[]; now: number }): string[] {
+    return deviceIds.filter((id) => now - (this.records.get(id)?.sentAt ?? now) > RECENT_MS);
+  }
+
+  /** Which of the devices no longer show what was sent to them last. */
+  changedSince({
+    deviceIds,
+    states,
+  }: {
+    deviceIds: readonly string[];
+    states: readonly HaState[];
+  }): string[] {
+    const stateOf = new Map(states.map((state) => [state.entity_id, state]));
+
+    return deviceIds.filter((entityId) => {
+      const state = stateOf.get(entityId);
+      const sent = this.records.get(entityId)?.sent;
+      return sent && state && !showsSent({ entityId, current: valueOf(state), sent });
+    });
   }
 
   /** The trial no longer shows the device; without anybody left nothing is kept. */

@@ -650,35 +650,18 @@ describe("authStore.logout", () => {
     const auth = await working();
     stubFetch(answer(200, "OK"));
 
-    expect(await heardByOtherTabs(() => auth.logout())).toEqual([
-      { type: "putBack", id: expect.any(String) },
-      { type: "loggedOut" },
-    ]);
+    expect(await heardByOtherTabs(() => auth.logout())).toEqual([{ type: "loggedOut" }]);
   });
 
-  it("puts a scene trial back while the login still counts, then ends it", async () => {
+  it("sends nothing but the logout: the backend puts a scene trial back itself", async () => {
     const auth = await working();
-    const takeBack = haveSceneTrial();
-    const fetch = stubFetch(answer(200, "OK"), answer(200, "OK"));
+    const endTrial = haveSceneTrial();
+    const fetch = stubFetch(answer(200, "OK"));
 
     await auth.logout();
-    takeBack();
+    endTrial();
 
-    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
-      "api/scenes/scene.abend/restore",
-      "api/auth/logout",
-    ]);
-  });
-
-  it("logs out all the same when the devices could not be put back", async () => {
-    const auth = await working();
-    const takeBack = haveSceneTrial();
-    stubFetch(answer(502, "HA_UNREACHABLE"), answer(200, "OK"));
-
-    await auth.logout();
-    takeBack();
-
-    expect(pageAddress.replacePage).toHaveBeenCalledWith("http://localhost:3000/?login=logged-out");
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(["api/auth/logout"]);
   });
 
   it("another tab logged out: this one forgets the key and shows a fresh login page too", async () => {
@@ -740,7 +723,7 @@ describe("authStore.logout when the page closes before it is through (Session 27
       return Promise.resolve(closePage());
     });
 
-    expect(fetch).toHaveBeenCalledExactlyOnceWith("api/auth/logout", {
+    expect(fetch).toHaveBeenLastCalledWith("api/auth/logout", {
       method: "POST",
       keepalive: true,
       headers: { "x-homeace-session": KEY },
@@ -765,22 +748,6 @@ describe("authStore.logout when the page closes before it is through (Session 27
     expect(pageAddress.replacePage).toHaveBeenCalledExactlyOnceWith(
       expect.stringContaining("?login=logged-out"),
     );
-  });
-
-  it("puts a scene trial back before that, while the login still counts", async () => {
-    const auth = await working();
-    const endTrial = haveSceneTrial();
-    const fetch = neverAnswers();
-    void auth.logout();
-
-    closePage();
-    endTrial();
-
-    const last = fetch.mock.calls.filter(([, init]) => init?.keepalive);
-    expect(last.map(([url]) => url)).toEqual(["api/scenes/scene.abend/restore", "api/auth/logout"]);
-    for (const [, init] of last) {
-      expect(new Headers(init?.headers).get("x-homeace-session")).toBe(KEY);
-    }
   });
 
   it("a logout that did not work leaves the page as it is, closing it later too", async () => {

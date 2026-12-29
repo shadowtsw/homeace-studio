@@ -3,8 +3,8 @@ import { BadRequestException, Logger } from "@nestjs/common";
 import type { HaState } from "../../ha/ha.types";
 import type { SceneRepository } from "../repositories/scene.repository";
 import type { SceneValue } from "../scene.model";
-import { MOVE_MS, REPORT_MS } from "./device-records";
-import { SceneTrialsService } from "./scene-trials.service";
+import { MOVE_MS, RECENT_MS, REPORT_MS } from "./device-records";
+import { END_LOGIN_MS, SceneTrialsService } from "./scene-trials.service";
 
 const EVENING = "scene.evening";
 const MOVIE = "scene.movie";
@@ -341,6 +341,119 @@ describe("SceneTrialsService", () => {
 
       expect(applied).toEqual([]);
       expect(stateOf(LAMP)).toEqual(dimmed(10));
+    });
+  });
+
+  describe("the login ends (HomeAce in its own container)", () => {
+    const ANNA = { sessionId: "anna-1", userId: "anna" };
+    const TIM = { sessionId: "tim-1", userId: "tim" };
+    /** Anna logs out; Tim's session is the only one left. */
+    const annaLeaves = { login: ANNA, isAlive: (id: string) => id === TIM.sessionId };
+
+    afterEach(() => void jest.useRealTimers());
+
+    it("puts back every trial of that login, and nobody else's", async () => {
+      const { trials, stateOf } = setup({ [LAMP]: dimmed(10), [DESK]: dimmed(20) });
+      await trials.preview({ ...show(ONE, { [LAMP]: dimmed(100) }), login: ANNA });
+      await trials.preview({ ...show(TWO, { [DESK]: dimmed(200) }, MOVIE), login: TIM });
+
+      expect(await trials.endLogin(annaLeaves)).toBe(true);
+
+      expect([stateOf(LAMP), stateOf(DESK)]).toEqual([dimmed(10), dimmed(200)]);
+    });
+
+    it("leaves a device to the other person who switched it since", async () => {
+      const { trials, stateOf } = setup({ [LAMP]: dimmed(10) });
+      await trials.preview({ ...show(ONE, { [LAMP]: dimmed(100) }), login: ANNA });
+      await trials.preview({ ...show(TWO, { [LAMP]: dimmed(200) }, MOVIE), login: TIM });
+
+      expect(await trials.endLogin(annaLeaves)).toBe(true);
+      expect(stateOf(LAMP)).toEqual(dimmed(200));
+      await trials.restore(back(TWO, [], MOVIE));
+
+      expect(stateOf(LAMP)).toEqual(dimmed(10));
+    });
+
+    it("counts a trial from before „Neu anmelden“, when that session is over", async () => {
+      const { trials, stateOf } = setup({ [LAMP]: dimmed(10), [DESK]: dimmed(20) });
+      const phone = { ...ANNA, sessionId: "anna-phone" };
+      const before = { ...ANNA, sessionId: "anna-0" };
+      await trials.preview({ ...show(ONE, { [LAMP]: dimmed(100) }), login: before });
+      await trials.preview({ ...show(TWO, { [DESK]: dimmed(200) }, MOVIE), login: phone });
+
+      await trials.endLogin({ login: ANNA, isAlive: (id) => id === phone.sessionId });
+
+      expect([stateOf(LAMP), stateOf(DESK)]).toEqual([dimmed(10), dimmed(200)]);
+    });
+
+    it("switches nothing for a preview that comes after it", async () => {
+      const { trials, applied } = setup({ [LAMP]: dimmed(10) });
+
+      await trials.endLogin(annaLeaves);
+      await trials.preview({ ...show(ONE, { [LAMP]: dimmed(100) }), login: ANNA });
+
+      expect(applied).toEqual([]);
+    });
+
+    it("puts back what a preview still on its way switches", async () => {
+      const { trials, ha, stateOf } = setup({ [LAMP]: dimmed(10) });
+      const gate = deferred();
+      ha.beforeApply = () => gate.promise;
+      const showing = trials.preview({ ...show(ONE, { [LAMP]: dimmed(100) }), login: ANNA });
+      await settle();
+      ha.beforeApply = () => Promise.resolve();
+
+      const ending = trials.endLogin(annaLeaves);
+      gate.resolve();
+      await showing;
+
+      expect(await ending).toBe(true);
+      expect(stateOf(LAMP)).toEqual(dimmed(10));
+    });
+
+    it("leaves a device of a forgotten trial alone that somebody changed since", async () => {
+      const { trials, change, stateOf, pass } = setup({ [LAMP]: dimmed(10), [DESK]: dimmed(20) });
+      const both = { [LAMP]: dimmed(100), [DESK]: dimmed(100) };
+      await trials.preview({ ...show(ONE, both), login: ANNA });
+      pass(RECENT_MS + 1);
+      change(DESK, dimmed(50));
+
+      expect(await trials.endLogin(annaLeaves)).toBe(true);
+
+      expect([stateOf(LAMP), stateOf(DESK)]).toEqual([dimmed(10), dimmed(50)]);
+    });
+
+    it("says when HA refuses, and forgets the trial: nobody puts it back later", async () => {
+      const { trials, ha, applied } = setup({ [LAMP]: dimmed(10) });
+      await trials.preview({ ...show(ONE, { [LAMP]: dimmed(100) }), login: ANNA });
+      ha.beforeApply = () => Promise.reject(new Error("away"));
+
+      expect(await trials.endLogin(annaLeaves)).toBe(false);
+      ha.beforeApply = () => Promise.resolve();
+      await trials.restore(back(ONE));
+
+      expect(applied).toHaveLength(2);
+    });
+
+    it("waits no longer than the limit, and does not start later either", async () => {
+      jest.useFakeTimers({ doNotFake: ["setImmediate"] });
+      const { trials, ha, applied } = setup({ [LAMP]: dimmed(10) });
+      const gate = deferred();
+      ha.beforeApply = () => gate.promise;
+      void trials.preview({ ...show(ONE, { [LAMP]: dimmed(100) }), login: ANNA });
+      await settle();
+      const ended = jest.fn();
+
+      const ending = trials.endLogin(annaLeaves).then(ended);
+      await jest.advanceTimersByTimeAsync(END_LOGIN_MS - 1);
+      expect(ended).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(1);
+      await ending;
+      expect(ended).toHaveBeenCalledWith(false);
+
+      gate.resolve();
+      await settle();
+      expect(applied).toHaveLength(1);
     });
   });
 

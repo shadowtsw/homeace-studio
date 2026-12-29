@@ -1,20 +1,17 @@
 import { rememberLogin } from "@/utils/auth/rememberedLogin";
 
 import { API_BASE_URL, apiFetch, ApiError } from "./api";
-import { askTabsToPutBack, tellLoggedOut } from "./authTabs";
-import { putSceneTrialBack } from "./sceneTrial";
+import { tellLoggedOut } from "./authTabs";
 import { LOGOUT_PATH } from "./session";
 import { newestKey, removeStoredKey, SESSION_KEY_HEADER } from "./sessionKey";
 
 /**
  * Ends the login this browser has now, here and at HA. One that is gone already counts as ended.
- * What a scene trial switched goes back before, in every tab: afterwards none of them may any more.
+ * The backend puts back before what a scene trial switched, in whichever tab, so this page may close.
  *
  * @throws ApiError when it did not end: the page then stays as it is.
  */
 export async function endLogin(): Promise<void> {
-  await Promise.all([putSceneTrialBack(newestKey()), askTabsToPutBack()]);
-
   try {
     await apiFetch<null>({ path: LOGOUT_PATH, options: logoutRequest() });
   } catch (error) {

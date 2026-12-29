@@ -3,15 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   askTabsForUnsavedWork,
-  askTabsToPutBack,
   hasUnsavedWorkHere,
   listenToTabs,
   provideUnsavedCheck,
   stopListeningToTabs,
   TAB_ANSWER_MS,
 } from "@/services/authTabs";
-import { provideSceneTrial, PUT_BACK_MS } from "@/services/sceneTrial";
-import { forgetSessionKey, setSessionKey } from "@/services/sessionKey";
 import { readTabMessage } from "@/services/tabMessages";
 
 const KEY = "k".repeat(43);
@@ -62,9 +59,6 @@ describe("readTabMessage", () => {
       type: "askUnsaved",
       id: "q",
     });
-    for (const type of ["putBack", "puttingBack", "putBackDone"]) {
-      expect(readTabMessage({ type, id: "q", scene: "scene.x" })).toEqual({ type, id: "q" });
-    }
   });
 
   it("takes whose work it is as a fresh user, with a name of limited length", () => {
@@ -85,7 +79,7 @@ describe("readTabMessage", () => {
       key: null,
     });
     expect(readTabMessage({ type: "hasUnsaved", user: ANNA })).toBeNull();
-    expect(readTabMessage({ type: "putBack" })).toBeNull();
+    expect(readTabMessage({ type: "askUnsaved" })).toBeNull();
     expect(readTabMessage({ type: "hasUnsaved", id: "x".repeat(65), user: ANNA })).toBeNull();
     expect(readTabMessage({ type: "else", id: "q" })).toBeNull();
     expect(readTabMessage("loggedIn")).toBeNull();
@@ -146,86 +140,5 @@ describe("askTabsForUnsavedWork", () => {
 
     takeBack();
     expect(hasUnsavedWorkHere()).toBe(false);
-  });
-});
-
-describe("askTabsToPutBack", () => {
-  /**
-   * Asks a tab that says it puts back; resolves once that arrived here ("loggedOut" right behind it
-   * tells). Only the own waiting is faked, the channel itself runs.
-   */
-  async function askTabWithTrial() {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const onLoggedOut = vi.fn<() => void>();
-    listen(onLoggedOut);
-    const other = openOtherTab(({ id }) => ({ type: "puttingBack", id }));
-    open.push(other.channel);
-    const done = vi.fn<() => void>();
-
-    void askTabsToPutBack().then(done);
-    await until(() => expect(other.heard).toHaveLength(1));
-    other.channel.postMessage({ type: "loggedOut" });
-    await until(() => expect(onLoggedOut).toHaveBeenCalled());
-
-    const { id } = other.heard[0] as { id: string };
-    return { done, sayDone: () => other.channel.postMessage({ type: "putBackDone", id }) };
-  }
-
-  afterEach(() => vi.useRealTimers());
-
-  it("waits until the tab that puts back is done", async () => {
-    const { done, sayDone } = await askTabWithTrial();
-    await vi.advanceTimersByTimeAsync(PUT_BACK_MS - 1);
-    expect(done).not.toHaveBeenCalled();
-
-    sayDone();
-
-    await until(() => expect(done).toHaveBeenCalled());
-  });
-
-  it("goes on after the limit when that tab never gets done", async () => {
-    const { done } = await askTabWithTrial();
-
-    await vi.advanceTimersByTimeAsync(PUT_BACK_MS);
-
-    expect(done).toHaveBeenCalled();
-  });
-
-  it("goes on after a moment when no tab has a trial", async () => {
-    listen();
-    await expect(askTabsToPutBack()).resolves.toBeUndefined();
-  });
-
-  it("puts the trial here back with this browser's login when another tab asks", async () => {
-    listen();
-    setSessionKey(KEY);
-    const putBack = vi.fn<(key: string | null) => Promise<void>>(() => Promise.resolve());
-    let isRunning = false;
-    const takeBack = provideSceneTrial({
-      isRunning: () => isRunning,
-      putBack,
-      leavePage: () => undefined,
-    });
-    const noMoreWork = provideUnsavedCheck(() => true);
-    const other = openOtherTab();
-    open.push(other.channel);
-
-    // Without a trial this tab says nothing; the answer to the next question shows it was asked
-    other.channel.postMessage({ type: "putBack", id: "first" });
-    other.channel.postMessage({ type: "askUnsaved", id: "asked" });
-    await vi.waitFor(() => expect(other.heard).toHaveLength(1));
-    isRunning = true;
-    other.channel.postMessage({ type: "putBack", id: "second" });
-    await vi.waitFor(() => expect(other.heard).toHaveLength(3));
-    takeBack();
-    noMoreWork();
-    forgetSessionKey();
-
-    expect(other.heard).toEqual([
-      { type: "hasUnsaved", id: "asked", user: TIM },
-      { type: "puttingBack", id: "second" },
-      { type: "putBackDone", id: "second" },
-    ]);
-    expect(putBack).toHaveBeenCalledExactlyOnceWith(KEY);
   });
 });
