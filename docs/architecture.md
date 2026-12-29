@@ -286,7 +286,8 @@ request ─► ingress-only.ts ─► admin-only.ts
 - **HA does not answer** (restart, no answer in time, an answer in another form): an administrator of
   the last answer stays let in for 15 minutes, so a restart of HA does not take the page away from
   somebody at work. Nobody else gets in, and "no administrator" is never said from an old answer. HA is
-  asked again after 5 seconds at the earliest (`ADMIN_TIMING`).
+  asked again after 5 seconds at the earliest (`ADMIN_TIMING`). A request waits at most 5 seconds for
+  HA; the question stays open and a late answer still counts.
 - **The live stream** checks again when the next question is due and ends when the right is gone
   (`auth/stream-tie.ts`, shared with the container's login).
 - **The app's log** names each refused user once, with the first characters of the ID only, and says

@@ -135,6 +135,74 @@ describe("AdminCheckService", () => {
     await expect(admins.check("admin")).resolves.toBe("unknown");
   });
 
+  describe("while HA takes long to answer", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    /** HA has the question; `answer` gives its answer later. */
+    function setUpSlow() {
+      const setup = setUp();
+      let answer: (users: unknown) => void = () => undefined;
+      const askSlowly = () =>
+        setup.call.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+
+      return { ...setup, askSlowly, answer: (users: unknown) => answer(users) };
+    }
+
+    it("lets nobody new in and does not keep the request waiting", async () => {
+      const { admins, askSlowly, call } = setUpSlow();
+      askSlowly();
+      const first = admins.check("admin");
+      await jest.advanceTimersByTimeAsync(ADMIN_TIMING.answerWithinMs);
+
+      await expect(first).resolves.toBe("unknown");
+      // At once: no new wait and no second question while HA still has the first
+      await expect(admins.check("admin")).resolves.toBe("unknown");
+      expect(call).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0]).toEqual([expect.stringContaining("no answer in time")]);
+    });
+
+    it("keeps a known administrator, but nobody else", async () => {
+      const { admins, askSlowly, pass } = setUpSlow();
+      await admins.check("admin");
+      askSlowly();
+      pass(ADMIN_TIMING.rememberMs);
+      const verdicts = Promise.all([admins.check("admin"), admins.check("guest")]);
+      await jest.advanceTimersByTimeAsync(ADMIN_TIMING.answerWithinMs);
+
+      await expect(verdicts).resolves.toEqual(["admin", "unknown"]);
+    });
+
+    it("takes a late answer", async () => {
+      const { admins, askSlowly, answer, call } = setUpSlow();
+      askSlowly();
+      const first = admins.check("admin");
+      await jest.advanceTimersByTimeAsync(ADMIN_TIMING.answerWithinMs);
+      await first;
+      answer([OWNER, ADMIN, GUEST]);
+      await jest.advanceTimersByTimeAsync(0);
+
+      await expect(admins.check("admin")).resolves.toBe("admin");
+      await expect(admins.check("guest")).resolves.toBe("notAdmin");
+      expect(call).toHaveBeenCalledTimes(1);
+    });
+
+    it("asks again when the late answer is older than a minute", async () => {
+      const { admins, askSlowly, answer, call, pass } = setUpSlow();
+      askSlowly();
+      const first = admins.check("admin");
+      await jest.advanceTimersByTimeAsync(ADMIN_TIMING.answerWithinMs);
+      await first;
+      pass(ADMIN_TIMING.rememberMs);
+      answer([OWNER, GUEST]);
+      await jest.advanceTimersByTimeAsync(0);
+
+      await expect(admins.check("admin")).resolves.toBe("admin");
+      expect(call).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it("never says 'no administrator' from an old answer", async () => {
     const { admins, call, pass } = setUp();
     await expect(admins.check("guest")).resolves.toBe("notAdmin");

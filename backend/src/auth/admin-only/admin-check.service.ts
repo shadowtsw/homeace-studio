@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import { logError } from "../../common/utils/log-text";
 import { isHaAway } from "../../ha/ha-away";
 import { HaConnectionService } from "../../ha/ha-connection.service";
+import { HaTimeoutError } from "../../ha/ha-timeout.error";
 import { HA_COMMAND } from "../../ha/ha.constants";
 import {
   ADMIN_CLOCK,
@@ -37,6 +38,7 @@ class UnexpectedAnswerError extends Error {
 export class AdminCheckService {
   private readonly logger = new Logger(AdminCheckService.name);
   private known: Known | null = null;
+  /** Set while HA is being asked; settles with the answer, or earlier when HA takes too long. */
   private question: Promise<void> | null = null;
   private failedAt: number | null = null;
   /** The last logged trouble; the same one is not logged again until HA answered in between. */
@@ -74,9 +76,26 @@ export class AdminCheckService {
     return this.failedAt !== null && this.clock.now() - this.failedAt < ADMIN_TIMING.askAgainMs;
   }
 
-  /** Requests that come while HA is being asked wait for the same answer. */
+  /**
+   * Requests that come while HA is being asked wait for the same answer, all together no longer than
+   * `answerWithinMs`. The question itself stays open, so HA never gets a second one meanwhile, and a
+   * late answer still counts.
+   */
   private askOnce(): Promise<void> {
-    this.question ??= this.ask().finally(() => (this.question = null));
+    if (this.question) return this.question;
+
+    let timer: NodeJS.Timeout | undefined;
+    const tooLong = new Promise<void>((resolve) => {
+      timer = setTimeout(() => {
+        this.noteTrouble(new HaTimeoutError("the list of users"));
+        resolve();
+      }, ADMIN_TIMING.answerWithinMs);
+    });
+    const answered = this.ask().finally(() => {
+      clearTimeout(timer);
+      this.question = null;
+    });
+    this.question = Promise.race([answered, tooLong]);
 
     return this.question;
   }

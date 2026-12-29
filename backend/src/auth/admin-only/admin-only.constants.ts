@@ -10,6 +10,11 @@ export const ADMIN_TIMING = {
    * being away; short enough that a right taken away just before does not outlive a long outage.
    */
   rememberWhileAwayMs: 15 * MINUTE_MS,
+  /**
+   * A request waits this long for HA's answer. Below the 10 seconds the page gives its first question
+   * (SESSION_CHECK_MS in the frontend), so it can say that HA does not answer.
+   */
+  answerWithinMs: 5 * SECOND_MS,
   /** After no answer HA is asked again only after this time, so requests do not queue up on it. */
   askAgainMs: 5 * SECOND_MS,
 } as const;
