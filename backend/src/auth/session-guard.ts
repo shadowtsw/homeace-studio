@@ -6,6 +6,7 @@ import { logError } from "../common/utils/log-text";
 import { LIVE_STREAM_ROUTE } from "../live/live.constants";
 import { MESSAGE_ID, type MessageId } from "../messages/message-ids";
 import { INGRESS_USER_HEADER } from "../preferences/ha-user";
+import { HaTokenRejectedError } from "../ha/ha-token-gate";
 import { isApiPath, isOneOfRoutes } from "./api-path";
 import type { AuthConfig } from "./auth-config";
 import { readCookie, sessionCookieName } from "./auth-cookies";
@@ -50,8 +51,8 @@ export function createSessionGuard({
 
     void checkSession({ auth, request, cookieName }).then(
       (outcome) => {
-        if (typeof outcome === "number") {
-          refuse({ response, status: outcome });
+        if ("refusal" in outcome) {
+          refuse({ response, message: outcome.refusal });
           return;
         }
         if (isOneOfRoutes({ path, routes: STREAM_ROUTES })) {
@@ -61,14 +62,14 @@ export function createSessionGuard({
       },
       (error: unknown) => {
         logger.error(`Session check failed: ${logError(error)}`);
-        refuse({ response, status: HttpStatus.INTERNAL_SERVER_ERROR });
+        refuse({ response, message: MESSAGE_ID.internalError });
       },
     );
   };
 }
 
-/** The session, or the status of the refusal. */
-type CheckOutcome = AuthSession | HttpStatus.UNAUTHORIZED | HttpStatus.SERVICE_UNAVAILABLE;
+/** The session, or what the refusal says. */
+type CheckOutcome = AuthSession | { refusal: Refusal };
 
 async function checkSession({
   auth,
@@ -81,11 +82,11 @@ async function checkSession({
 }): Promise<CheckOutcome> {
   const id = readCookie({ request, name: cookieName });
   const key = request.header(SESSION_KEY_HEADER);
-  if (!id || !key) return HttpStatus.UNAUTHORIZED;
+  if (!id || !key) return { refusal: MESSAGE_ID.authRequired };
 
   try {
     const session = await auth.findSession({ id, key });
-    if (!session) return HttpStatus.UNAUTHORIZED;
+    if (!session) return { refusal: MESSAGE_ID.authRequired };
 
     request.headers[INGRESS_USER_HEADER.id] = session.userId;
     request.headers[INGRESS_USER_HEADER.displayName] = session.userName;
@@ -93,7 +94,9 @@ async function checkSession({
     return session;
   } catch (error) {
     // No way in while HA cannot confirm the login (decision 01.12.: no backdoor when HA is away)
-    if (error instanceof HaLoginUnreachableError) return HttpStatus.SERVICE_UNAVAILABLE;
+    if (error instanceof HaLoginUnreachableError) return { refusal: MESSAGE_ID.authHaUnreachable };
+    // HA refused HA_TOKEN: waiting does not help, so the page says what does
+    if (error instanceof HaTokenRejectedError) return { refusal: MESSAGE_ID.haTokenRefused };
     throw error;
   }
 }
@@ -102,13 +105,15 @@ function removeUserHeaders(request: Request): void {
   for (const name of USER_HEADERS) delete request.headers[name];
 }
 
-const MESSAGE_BY_STATUS: Record<number, MessageId> = {
-  [HttpStatus.UNAUTHORIZED]: MESSAGE_ID.authRequired,
-  [HttpStatus.SERVICE_UNAVAILABLE]: MESSAGE_ID.authHaUnreachable,
-  [HttpStatus.INTERNAL_SERVER_ERROR]: MESSAGE_ID.internalError,
-};
+const STATUS_BY_MESSAGE = {
+  [MESSAGE_ID.authRequired]: HttpStatus.UNAUTHORIZED,
+  [MESSAGE_ID.authHaUnreachable]: HttpStatus.SERVICE_UNAVAILABLE,
+  [MESSAGE_ID.haTokenRefused]: HttpStatus.SERVICE_UNAVAILABLE,
+  [MESSAGE_ID.internalError]: HttpStatus.INTERNAL_SERVER_ERROR,
+} as const satisfies Partial<Record<MessageId, HttpStatus>>;
+type Refusal = keyof typeof STATUS_BY_MESSAGE;
 
-function refuse({ response, status }: { response: Response; status: number }): void {
-  const answer: ApiResponse = { message: MESSAGE_BY_STATUS[status], error: true, data: null };
-  response.status(status).json(answer);
+function refuse({ response, message }: { response: Response; message: Refusal }): void {
+  const answer: ApiResponse = { message, error: true, data: null };
+  response.status(STATUS_BY_MESSAGE[message]).json(answer);
 }

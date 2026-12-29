@@ -62,6 +62,8 @@ export type HaPostOptions = {
   body: unknown;
 };
 
+type HaRequest = { method: string; path: string; body?: unknown };
+
 /**
  * HA's REST API, for the few things the WebSocket API cannot do, like saving an automation
  * into automations.yaml (`/api/config/automation/config/<id>`).
@@ -70,7 +72,7 @@ export type HaPostOptions = {
 export class HaRestService {
   private readonly logger = new Logger(HaRestService.name);
 
-  /** @param tokenGate - Shared with HaConnectionService; after a refused token HA is left alone a while. */
+  /** @param tokenGate - Shared with HaConnectionService; after a refused token HA is left alone. */
   constructor(
     @Inject(HA_ENDPOINT) private readonly endpoint: HaEndpoint,
     private readonly tokenGate = new HaTokenGate(false),
@@ -121,18 +123,13 @@ export class HaRestService {
    * @throws BadRequestException `VALIDATION_FAILED` before sending, when a text holds half a
    *   character pair (HA would refuse the whole body).
    */
-  private send({
-    method,
-    path,
-    body,
-  }: {
-    method: string;
-    path: string;
-    body?: unknown;
-  }): Promise<Response> {
+  private async send({ method, path, body }: HaRequest): Promise<Response> {
     requireWholeCharacters(body);
-    this.tokenGate.assertOpen();
 
+    return this.tokenGate.ask(() => this.fetchFromHa({ method, path, body }));
+  }
+
+  private fetchFromHa({ method, path, body }: HaRequest): Promise<Response> {
     return fetch(this.endpoint.restUrl + PATH_SEPARATOR + path, {
       method,
       headers: {
@@ -149,6 +146,7 @@ export class HaRestService {
             `HTTP 401 on ${method} ${pathOf(path)}: token wrong, or its user is no admin`,
           );
         }
+        if (response.ok) this.tokenGate.taken();
         return response;
       })
       .catch((error: unknown) => {

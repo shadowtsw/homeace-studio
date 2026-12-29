@@ -53,7 +53,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
       return;
     }
 
-    // HA refused HA_TOKEN a short while ago (ha-token-gate.ts, which logs it once): said as such
+    // HA refused HA_TOKEN (ha-token-gate.ts, which logs it once): said as such
     if (exception instanceof HaTokenRejectedError) {
       const answer: ApiResponse = { message: MESSAGE_ID.haTokenRefused, error: true, data: null };
       response.status(HttpStatus.SERVICE_UNAVAILABLE).json(answer);

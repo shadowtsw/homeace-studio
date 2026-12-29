@@ -116,7 +116,7 @@ Studio ist nur für Administratoren von Home Assistant."), and while HA does not
 `503 ADMIN_CHECK_WAITING` ("Home Assistant antwortet gerade nicht.").
 
 Outside HA, after HA refused `HA_TOKEN` (WebSocket `auth_invalid` or REST 401), every route that needs
-HA answers `503 HA_TOKEN_REFUSED` for 5 minutes without asking HA ("Home Assistant hat den
+HA answers `503 HA_TOKEN_REFUSED` until HomeAce restarts, without asking HA ("Home Assistant hat den
 Zugangsschlüssel von HomeAce (HA_TOKEN) abgelehnt. …", `ha/ha-token-gate.ts`), so HA does not ban
 HomeAce's address.
 
