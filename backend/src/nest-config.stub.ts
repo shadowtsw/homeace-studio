@@ -5,7 +5,7 @@ import { Global, Injectable, Module, type DynamicModule } from "@nestjs/common";
  * cannot load here, and the app uses only these two names of it. It reads the environment as it is
  * and no .env file: a local one must never choose a real Home Assistant for a test.
  *
- * @example jest.mock("@nestjs/config", () => jest.requireActual("./nest-config.stub"));
+ * @example jest.mock("@nestjs/config", () => jest.requireActual<object>("./nest-config.stub"));
  */
 @Injectable()
 export class ConfigService {

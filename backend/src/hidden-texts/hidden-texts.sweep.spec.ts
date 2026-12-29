@@ -15,7 +15,7 @@ import { FakeHa } from "../demo/fake-ha";
 import { FAKE_HA, HA_COMMAND, HA_REST_PATH } from "../ha/ha.constants";
 import { LIVE_STATES_MS } from "../live/live.service";
 
-jest.mock("@nestjs/config", () => jest.requireActual("../nest-config.stub"));
+jest.mock("@nestjs/config", () => jest.requireActual<object>("../nest-config.stub"));
 
 /**
  * No answer may hold the value of a password helper (Fund 163). The endpoints come from Nest's own

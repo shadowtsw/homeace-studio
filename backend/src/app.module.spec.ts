@@ -6,7 +6,7 @@ import { AppModule } from "./app.module";
 import { DEMO_ENV } from "./demo/demo.constants";
 import { FAKE_HA } from "./ha/ha.constants";
 
-jest.mock("@nestjs/config", () => jest.requireActual("./nest-config.stub"));
+jest.mock("@nestjs/config", () => jest.requireActual<object>("./nest-config.stub"));
 
 /**
  * The only test that lets Nest build the whole app. What Nest cannot inject (a constructor parameter
