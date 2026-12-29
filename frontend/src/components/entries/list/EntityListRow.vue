@@ -22,10 +22,11 @@
     @pointerup="release"
     @pointercancel="release"
     @pointerleave="release"
+    @mousedown="keepTextUnmarked"
     @dragstart.prevent
-    @click="emit('select', entity.entityId)"
-    @keydown.enter.prevent="emit('select', entity.entityId)"
-    @keydown.space.prevent="emit('select', entity.entityId)"
+    @click="open"
+    @keydown.enter.prevent="open"
+    @keydown.space.prevent="open"
   >
     <!-- Its own click: ticking never opens the details -->
     <input
@@ -94,6 +95,7 @@ import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { useStudioStore } from "@/stores/studioStore";
 import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
+import { isTickClick, keepTextUnmarked } from "@/utils/entries/rowClick";
 
 import EntityListRowName from "./EntityListRowName.vue";
 
@@ -116,7 +118,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** A click (or tap): its details open. */
   select: [entityId: string];
-  /** Its box was clicked; with Shift, everything from the last clicked box to here. */
+  /** Its box, or the row with Strg, ⌘ or Shift; `withShift`: from the last ticked one to here. */
   check: [entityId: string, withShift: boolean];
 }>();
 
@@ -134,9 +136,15 @@ const checkBlocked = useBlockedReason(
   () => movingHint.value ?? (props.entity.isInRegistry ? null : t("entityRow.hintNoFolder")),
 );
 
-function check(event: MouseEvent): void {
+function check(event: MouseEvent | KeyboardEvent): void {
   if (checkBlocked.isBlocked.value) event.preventDefault();
   checkBlocked.run(() => emit("check", props.entity.entityId, event.shiftKey));
+}
+
+/** A click on the row: its details open, with Strg, ⌘ or Shift it is ticked instead. */
+function open(event: MouseEvent | KeyboardEvent): void {
+  if (isTickClick(event)) check(event);
+  else emit("select", props.entity.entityId);
 }
 /**
  * The closed hand while the mouse button is down. Not `:active`: Chromium keeps that state after a

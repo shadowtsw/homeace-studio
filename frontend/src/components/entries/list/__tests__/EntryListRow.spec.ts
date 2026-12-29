@@ -110,6 +110,63 @@ describe("EntryListRow: duplicating", () => {
   });
 });
 
+describe("EntryListRow: ticking by clicking the row", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const open = ".entry-list-row__open";
+
+  it("opens without a key; Strg and ⌘ tick, Shift ticks a range, neither opens", async () => {
+    const { wrapper } = setup("automation.a");
+
+    for (const keys of [{}, { ctrlKey: true }, { metaKey: true }, { shiftKey: true }]) {
+      await wrapper.get(open).trigger("click", keys);
+    }
+
+    expect(wrapper.emitted("select")).toEqual([["automation.a"]]);
+    expect(wrapper.emitted("check")).toEqual([
+      ["automation.a", false],
+      ["automation.a", false],
+      ["automation.a", true],
+    ]);
+  });
+
+  it("a row that cannot be ticked says why and does not open", async () => {
+    const { wrapper } = setup("automation.a", { isInRegistry: false });
+
+    await wrapper.get(open).trigger("click", { ctrlKey: true });
+
+    expect(wrapper.get("[data-blocked-reason]").text()).toBe(de.detail.notInRegistry);
+    expect(wrapper.emitted("check")).toBeUndefined();
+    expect(wrapper.emitted("select")).toBeUndefined();
+  });
+
+  it("the row's buttons do their own job with a key held; a double click does not rename", async () => {
+    const { wrapper, copy } = setup("automation.a");
+
+    await copy().trigger("click", { ctrlKey: true });
+    await wrapper.get(".entry-list-row__name-text").trigger("dblclick", { ctrlKey: true });
+
+    expect(wrapper.emitted("duplicate")).toHaveLength(1);
+    expect(wrapper.emitted("startRename")).toBeUndefined();
+    expect(wrapper.emitted("check")).toBeUndefined();
+  });
+
+  it("Shift+press marks no text; a plain or Strg press is left to the browser", () => {
+    const { wrapper } = setup("automation.a");
+    const press = (keys: MouseEventInit): boolean => {
+      const event = new MouseEvent("mousedown", { bubbles: true, cancelable: true, ...keys });
+      wrapper.get(open).element.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    expect([press({ shiftKey: true }), press({ ctrlKey: true }), press({})]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
+});
+
 describe("EntryListRow: dragging", () => {
   beforeEach(() => setActivePinia(createPinia()));
 

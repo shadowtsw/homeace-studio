@@ -159,6 +159,13 @@ the list:
   entries can be ticked (`isInRegistry`); every row can be dragged (0.18). The bulk bar offers move, set area, "Label" and take
   out of the folder. "Label" opens the `LabelPicker` next to the bar; a tick acts at once on all ticked
   entries (see [labels](../features/labels.md)).
+- **Ticking by clicking the row (0.18):** like in a file explorer. Strg+click (Mac ⌘+click) ticks or
+  unticks, Shift+click ticks the range; neither opens the row, so the open entry and the tabs stay. A
+  plain click opens as before and leaves the ticks. Entry and entity rows, also with Enter/Space. It is a
+  second grip for the checkbox, the same way (`check` with `checkBlocked`, then `useListTicking`): a row
+  that cannot be ticked says why in its second line and does not open. The rule is `utils/entries/rowClick.ts`
+  (`isTickClick`; `keepTextUnmarked` keeps Shift+click from marking text). The row's buttons and the rename
+  field behave as without a key; a double click with a key does not rename.
 - **Ticking entities:** plain entities have a checkbox too (its click never opens the row's menu), with
   shift-click ranges and "Alle auswählen" over the shown rows. Their own bar (`EntityBulkBar`) offers
   "Verschieben nach …" (the folder dialog), "Bereich" (one area for all; entities named like their device

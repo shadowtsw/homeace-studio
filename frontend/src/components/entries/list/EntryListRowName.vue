@@ -9,7 +9,7 @@
   <span
     v-else
     class="entry-list-row__name-text"
-    @dblclick.stop="entry.isInRegistry && emit('startRename')"
+    @dblclick.stop="!isTickClick($event) && entry.isInRegistry && emit('startRename')"
     >{{ entry.name }}</span
   >
   <span v-if="entry.isFavorite" class="mdi mdi-star entry-list-row__star" />
@@ -42,6 +42,7 @@ import EntryNameInput from "@/components/entries/EntryNameInput.vue";
 import { useBatteryStore } from "@/stores/batteryStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import type { Entry } from "@/types/entry";
+import { isTickClick } from "@/utils/entries/rowClick";
 
 /** The name of an entry row and the marks after it (favorite, battery, blueprint, unsaved). */
 const props = defineProps<{
