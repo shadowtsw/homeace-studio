@@ -313,6 +313,16 @@ onMounted(async () => {
   width: 520px;
 }
 
+/* Taller on a phone, where the lines wrap more; what still does not fit scrolls above the buttons */
+.chip-editor--formula.chip-editor--sheet {
+  height: min(620px, 82vh);
+  max-height: min(620px, 82vh);
+}
+
+.chip-editor--sheet > .formula-editor {
+  overflow-y: auto;
+}
+
 /* The fixed side of such a window has room to spare: the buttons stay at its end */
 .chip-editor--formula > .chip-editor-end {
   margin-top: auto;

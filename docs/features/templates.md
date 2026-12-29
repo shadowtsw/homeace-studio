@@ -105,7 +105,8 @@ click      ── ChipEditorPopover → FormulaEditor (v-model = the text "Über
   where it stands as one (in quotes or after `states.`).
 - **Layout (owner 08.12.):** picker and "In Formel einfügen" on top, `CodeEditor` (Jinja2, 7 lines)
   below, then a blank line, "Ergebnis jetzt", a blank line, "Beobachtet". One fixed size
-  (520 × min(520 px, 82 vh)), the result box scrolls; "Übernehmen" stays at the bottom.
+  (520 × min(520 px, 82 vh), on a phone min(620 px, 82 vh)), the result box scrolls but keeps
+  room for its first line; "Übernehmen" stays at the bottom.
 
 - **The page stays still (0.17 find 6):** while the window or the picker of `EntityPickButton` is open,
   `usePageScrollLock` holds the page behind; the window and the picker carry `data-own-scroll`, so
