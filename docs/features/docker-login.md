@@ -85,8 +85,8 @@ Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the 
      confirmed, neither Escape nor a click beside closes it: it would look like a way back
    → POST api/auth/logout: the backend first puts back the scene trials of this login, whichever tab
      they run in, 3 s at most (backend/src/scenes/trials/), then ends the login → { areScenesBack }
-   → key out of memory and storage, "loggedOut" to the other tabs
-   → every tab: fresh page HOMEACE_URL?login=logged-out
+   → key out of memory and storage, "loggedOut" with areScenesBack to the other tabs
+   → every tab: fresh page HOMEACE_URL?login=logged-out, or logged-out-scene when a trial did not go back
    The page closes in between (services/logoutOnLeave.ts, "pagehide"): POST api/auth/logout with
      `keepalive`, key gone, "loggedOut"; the page is hidden
 ```
@@ -131,7 +131,10 @@ Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the 
     same HA user while that login lives.
   - Nobody waits longer than 3 s (`END_LOGIN_MS`): when HA does not answer, the login ends all the same
     and the devices stay as tried. Nothing is sent after that, also when HA is back: nobody would expect
-    the lamp to change some time later.
+    the lamp to change some time later. Every tab then says so instead of "Du bist abgemeldet.", as a
+    warning and without the name of the scene (reason `loggedOutScene`, owner 27.12.2026), whichever tab
+    the trial ran in. Only a page that closed while logging out cannot know it; the other tabs then say
+    just "Du bist abgemeldet.", and the log has a line.
   - A phone closes a tab without a word, so a trial may be long over. A device it sent to more than 10
     minutes ago (`RECENT_MS`) that was changed since stays as it is.
   - After a restart of HomeAce there is nothing to put back: the kept states and the logins were only in

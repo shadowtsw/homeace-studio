@@ -17,7 +17,7 @@ export const TAB_ANSWER_MS = 500;
 export type TabListeners = {
   /** Another tab or the login window logged in; its key when the storage does not hold it. */
   onLoggedIn: (key: string | null) => void;
-  onLoggedOut: () => void;
+  onLoggedOut: (areScenesBack: boolean) => void;
   /** Whose page this tab is, for what it says about its work. */
   user: () => SessionUser;
 };
@@ -50,7 +50,7 @@ function hear({ message, listeners }: { message: TabMessage; listeners: TabListe
       listeners.onLoggedIn(message.key);
       break;
     case TAB_MESSAGE.loggedOut:
-      listeners.onLoggedOut();
+      listeners.onLoggedOut(message.areScenesBack);
       break;
     case TAB_MESSAGE.askUnsaved:
       if (hasUnsavedWorkHere()) {
@@ -73,8 +73,8 @@ export function tellLoggedIn(key: string | null): void {
   send({ type: TAB_MESSAGE.loggedIn, key });
 }
 
-export function tellLoggedOut(): void {
-  send({ type: TAB_MESSAGE.loggedOut });
+export function tellLoggedOut(areScenesBack: boolean): void {
+  send({ type: TAB_MESSAGE.loggedOut, areScenesBack });
 }
 
 /**

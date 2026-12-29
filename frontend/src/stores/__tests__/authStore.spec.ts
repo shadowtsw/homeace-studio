@@ -650,7 +650,34 @@ describe("authStore.logout", () => {
     const auth = await working();
     stubFetch(answer(200, "OK"));
 
-    expect(await heardByOtherTabs(() => auth.logout())).toEqual([{ type: "loggedOut" }]);
+    expect(await heardByOtherTabs(() => auth.logout())).toEqual([
+      { type: "loggedOut", areScenesBack: true },
+    ]);
+  });
+
+  it("says in every tab when HA did not put the devices of a scene trial back", async () => {
+    const auth = await working();
+    stubFetch(answer(200, "OK", { areScenesBack: false }));
+
+    expect(await heardByOtherTabs(() => auth.logout())).toEqual([
+      { type: "loggedOut", areScenesBack: false },
+    ]);
+
+    expect(pageAddress.replacePage).toHaveBeenCalledExactlyOnceWith(
+      "http://localhost:3000/?login=logged-out-scene",
+    );
+  });
+
+  it("says the same when the logout was clicked in another tab", async () => {
+    await working();
+
+    sayFromOtherTab({ type: "loggedOut", areScenesBack: false });
+
+    await vi.waitFor(() =>
+      expect(pageAddress.replacePage).toHaveBeenCalledExactlyOnceWith(
+        "http://localhost:3000/?login=logged-out-scene",
+      ),
+    );
   });
 
   it("sends nothing but the logout: the backend puts a scene trial back itself", async () => {
@@ -730,7 +757,7 @@ describe("authStore.logout when the page closes before it is through (Session 27
     });
     expect([currentSessionKey(), readStoredKey()]).toEqual([null, null]);
     expect(localStorage.getItem(WAS_LOGGED_IN)).toBeNull();
-    expect(heard).toContainEqual({ type: "loggedOut" });
+    expect(heard).toContainEqual({ type: "loggedOut", areScenesBack: true });
     // Closing asks nothing about unsaved work any more
     expect(auth.isLeaving).toBe(true);
   });

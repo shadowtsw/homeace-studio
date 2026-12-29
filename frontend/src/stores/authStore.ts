@@ -18,6 +18,7 @@ import { reasonWithoutSession } from "@/services/startReason";
 import { takeLoginCode } from "@/utils/auth/loginCode";
 import {
   LOGGED_OUT_CODE,
+  loggedOutCode,
   readLoginReason,
   SWITCHED_CODE,
   type LoginReason,
@@ -173,8 +174,9 @@ export const useAuthStore = defineStore("auth", () => {
   /** Ends the session here and at HA, then shows the login page on a fresh page, in every tab. */
   async function logout(): Promise<void> {
     const stop = logoutWhenClosed(() => true);
+    let areScenesBack = true;
     try {
-      await endLogin();
+      areScenesBack = await endLogin();
     } catch (error) {
       // The page stays as it is (toast by caller)
       if (!isLeaving.value) throw error;
@@ -183,8 +185,8 @@ export const useAuthStore = defineStore("auth", () => {
     }
     // The page closed meanwhile and logged out that way, or another tab did
     if (isLeaving.value) return;
-    forgetLogin();
-    showFreshPage(LOGGED_OUT_CODE);
+    forgetLogin(areScenesBack);
+    showFreshPage(loggedOutCode(areScenesBack));
   }
 
   /**
@@ -224,8 +226,9 @@ export const useAuthStore = defineStore("auth", () => {
         else if (readStoredKey()) reloadPage();
       },
       // Asked about the unsaved work of every tab already (SettingsLoginAccount)
-      onLoggedOut: () => {
-        if (mode.value === "session" && !isLeaving.value) showFreshPage(LOGGED_OUT_CODE);
+      onLoggedOut: (areScenesBack) => {
+        if (mode.value !== "session" || isLeaving.value) return;
+        showFreshPage(loggedOutCode(areScenesBack));
       },
       user: () => ({ userId: userId.value, userName: userName.value }),
     });

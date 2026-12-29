@@ -18,12 +18,16 @@ export type LoginReason =
   /** The login lives, but the browser did not keep its key half (storage blocked or cleared). */
   | "notKept"
   /** Logged out on purpose. */
-  | "loggedOut";
+  | "loggedOut"
+  /** The same, but HA did not put back what a scene trial had switched. */
+  | "loggedOutScene";
 
 /** Search parameter on HomeAce's address (backend `LOGIN_PROBLEM_PARAM`). */
 export const LOGIN_REASON_PARAM = "login";
 /** The page's own code after logging out; the backend never sends it. */
 export const LOGGED_OUT_CODE = "logged-out";
+/** The same when devices of a scene trial may still be switched. */
+export const LOGGED_OUT_SCENE_CODE = "logged-out-scene";
 /** The page's own code for the login window when the start was refused. */
 export const REFUSED_CODE = "refused";
 /** No reason but the fresh page after another user logged in: "Angemeldet als Anna." */
@@ -38,6 +42,7 @@ const REASON_BY_CODE: Readonly<Record<string, LoginReason>> = {
   expired: "stale",
   [REFUSED_CODE]: "refused",
   [LOGGED_OUT_CODE]: "loggedOut",
+  [LOGGED_OUT_SCENE_CODE]: "loggedOutScene",
 };
 
 export const LOGIN_REASON_TONE: Readonly<Record<LoginReason, "warn" | "info">> = {
@@ -49,7 +54,13 @@ export const LOGIN_REASON_TONE: Readonly<Record<LoginReason, "warn" | "info">> =
   expired: "info",
   notKept: "info",
   loggedOut: "info",
+  loggedOutScene: "warn",
 };
+
+/** The code for the fresh page after a logout, the same in every tab. */
+export function loggedOutCode(areScenesBack: boolean): string {
+  return areScenesBack ? LOGGED_OUT_CODE : LOGGED_OUT_SCENE_CODE;
+}
 
 /** Anything not on the list is no reason (a hand-made address shows no text of its own). */
 export function readLoginReason(code: string | null): LoginReason | null {

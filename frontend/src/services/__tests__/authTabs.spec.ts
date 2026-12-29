@@ -46,7 +46,21 @@ afterEach(() => {
 
 describe("readTabMessage", () => {
   it("builds a fresh message with only the known fields", () => {
-    expect(readTabMessage({ type: "loggedOut", key: KEY })).toEqual({ type: "loggedOut" });
+    expect(readTabMessage({ type: "loggedOut", key: KEY })).toEqual({
+      type: "loggedOut",
+      areScenesBack: true,
+    });
+    // Only a plain "false" makes the tabs name the devices
+    for (const [said, areScenesBack] of [
+      [false, false],
+      [0, true],
+      ["false", true],
+    ]) {
+      expect(readTabMessage({ type: "loggedOut", areScenesBack: said })).toEqual({
+        type: "loggedOut",
+        areScenesBack,
+      });
+    }
     expect(readTabMessage({ type: "loggedIn", key: null })).toEqual({
       type: "loggedIn",
       key: null,

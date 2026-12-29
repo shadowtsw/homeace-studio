@@ -22,7 +22,8 @@ export function logOutOnLeave({ isDecided, onLeft, onBack }: LogOutOnLeaveOption
 
     stop();
     endLoginOnLeave();
-    forgetLogin();
+    // Nobody hears any more whether a scene trial went back
+    forgetLogin(true);
     // What the browser keeps in its memory is this state: with nothing to see
     document.documentElement.style.visibility = "hidden";
     window.addEventListener("pageshow", (event) => event.persisted && onBack(), { once: true });

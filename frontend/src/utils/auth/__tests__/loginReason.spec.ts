@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { LOGGED_OUT_CODE, LOGIN_REASON_TONE, readLoginReason, REFUSED_CODE } from "../loginReason";
+import { loggedOutCode, LOGIN_REASON_TONE, readLoginReason, REFUSED_CODE } from "../loginReason";
 
 describe("readLoginReason", () => {
   it("reads the backend's problem codes and the page's own", () => {
@@ -10,7 +10,8 @@ describe("readLoginReason", () => {
     expect(readLoginReason("busy")).toBe("busy");
     // The backend's "expired" is the login start that took too long, not the session
     expect(readLoginReason("expired")).toBe("stale");
-    expect(readLoginReason(LOGGED_OUT_CODE)).toBe("loggedOut");
+    expect(readLoginReason(loggedOutCode(true))).toBe("loggedOut");
+    expect(readLoginReason(loggedOutCode(false))).toBe("loggedOutScene");
   });
 
   it("shows nothing for anything else on the address", () => {
@@ -30,6 +31,7 @@ describe("readLoginReason", () => {
       expired: "info",
       notKept: "info",
       loggedOut: "info",
+      loggedOutScene: "warn",
     });
   });
 });
