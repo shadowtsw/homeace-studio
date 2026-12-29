@@ -27,6 +27,108 @@ als …" helpers are config-entry helpers HomeAce Studio can write too ([group h
 | Create, delete, settings, copy | `backend/src/helpers/helpers.service.ts` |
 | Settings checks and mapping (camelCase UI ↔ HA field names) | `backend/src/helpers/helper-payload/` (`settings.ts` reads and checks, `create-payload.ts` builds, `stored-helper.ts` edits and copies) |
 | HA calls (`<type>/create · list · update · delete`, registry) | `backend/src/helpers/repositories/ha-helpers.repository.ts` |
+| Value: kinds, commands, reading HA's state; the check of a new one | `core/helpers/helperValue.ts`, `core/helpers/helperValueCheck.ts` (backend and form run the same) |
+| Value: `GET/POST /api/helpers/:id/value`, the table of services, whether HA took it | `backend/src/helpers/values/` (`helper-value.service.ts`, `helper-value-call.ts`, `helper-value-taken.ts`) |
+| Value in the demo, like HA | `backend/src/demo/fake-ha/helper-values.ts` |
+
+## Value
+
+"Wert" (0.18) sets the value of six kinds: `input_number`, `input_text`, `input_select`,
+`input_datetime`, `counter`, `timer`. YAML helpers too: setting a value is no change to their settings.
+`input_boolean` keeps its switch and `input_button` its "Ausführen" ([entry-actions.md](entry-actions.md)).
+
+**Order of a `POST`:** kind from the entity ID → is the command one of this kind → read HA's state fresh →
+`checkHelperValue` → one service call → read the state again → compare. The first two steps refuse without
+asking HA.
+
+| Kind | Commands | HA's services | `value` |
+| --- | --- | --- | --- |
+| `input_number` | `set` | `set_value` | a number |
+| `input_text` | `set` | `set_value` | a text |
+| `input_select` | `set` | `select_option` | one of `options` |
+| `input_datetime` | `set` | `set_datetime` | `{ date?, time? }`, one part or both; a part left out keeps its value |
+| `counter` | `set`, `increment`, `decrement`, `reset` | `set_value`, the others by the same name | a whole number for `set`, nothing else |
+| `timer` | `start`, `pause`, `cancel`, `finish` | by the same name | `HH:MM:SS` for `start` (optional, for this once), nothing else |
+
+**Rules**
+
+- The table is fixed in `helper-value-call.ts`. A request names a command, never a service, a domain or a
+  field; the value that goes to HA is built anew by the check.
+- **Never in the log, never in an answer's text:** the value. A text helper may hold a password, and HA's own
+  refusals quote what was sent. So `HaCommandError` stops in `HelperValueService`; the log gets the entity
+  ID, the command and HA's error code.
+- **A text's pattern is not run in the backend:** it is a foreign regular expression, and one can hold up the
+  whole server. HA 2026.12.3 checks it and keeps the old text without a word, which reading again notices
+  (`HELPER_VALUE_NOT_TAKEN`); 2025.8.0 does not check it at all.
+- A helper is "not available" when HA has no state for it or the state lacks the attributes of its kind
+  (HA drops them then). "unknown" is a value not set yet: it can be set.
+- Whether HA took it, the state before and after says (`helper-value-taken.ts`). A state that moved to
+  something else counts as taken: an automation may react at once. If not: `HELPER_VALUE_NOT_TAKEN` for a text
+  with a pattern (its text asks about it), `HELPER_VALUE_REFUSED` for everything else.
+- One user's "+" twice in a row is two calls; HA counts, not HomeAce.
+
+**What HA does** (measured 2026-12-29 on 2026.12.3 and 2025.8.0, the same on both unless said; the check
+rests on it, `scripts/ha-check/checks-helper-values.mjs` watches it):
+
+| Call | HA |
+| --- | --- |
+| number between two steps (7 at step 5) | takes it, so HomeAce does too |
+| number outside the limits, foreign option, no real day or time | refuses with a text that quotes the value |
+| text too short or too long | keeps the old one, answers "ok", writes the value into HA's log |
+| text off its pattern | 2026.12.3: keeps the old one, answers "ok", writes the value into HA's log. It only looks from the start: `[a-z]+` takes "abc1", not "ABC" or an empty text. 2025.8.0: takes any text |
+| length of a text | counts characters, an emoji is one; a state holds 255 |
+| date | from year 1 to 9999; 2025.8.0 refuses 0001-01-01 for a helper without a time |
+| counter: value that is no multiple of the step | refuses, even the start value (start 1, step 2) |
+| counter: value below 0 without a minimum | 2026.12.3 takes it, 2025.8.0 refuses; `decrement` goes there on both |
+| counter: `increment` past the maximum | stops at the maximum; at the limit nothing happens, answer "ok" |
+| timer: `pause` when idle or paused, `cancel` and `finish` when idle | nothing happens, answer "ok" |
+| timer: `start` when paused | goes on with the rest; with a duration it starts anew with that one |
+| timer: `start` when active | starts anew, with the duration or the rest it last went on with |
+| timer: `cancel` / `finish`, active or paused | both end it; only `finish` fires `timer.finished`, which automations wait for (read in HA's source) |
+| timer: `start` with `00:00:00` | starts with its own duration; HomeAce refuses it |
+| disabled helper | no state; the call does nothing, answer "ok" |
+
+HomeAce refuses what HA would drop without a word before it calls: `HELPER_VALUE_INVALID` for what was typed,
+`HELPER_VALUE_NOT_NOW` for a counter at its limit or a timer in the wrong state.
+
+A start value a number goes back to with every restart (`initial`) is in its state. For a text, a selection
+and a date HA names it nowhere in the state, so there `GET` cannot tell.
+
+### The tab "Wert"
+
+Second tab of a helper's detail, only for the six kinds (`useDetailTabs` asks `valueHelperKindOf`; an on/off,
+button, schedule or group helper does not get it).
+
+| What | Where |
+| --- | --- |
+| The tab: states (disabled, loading, error with "Erneut versuchen", unavailable), one card "Wert" | `components/helpers/value/HelperValueView.vue` |
+| "Jetzt", the password mask, the number's start value | `HelperValueNow.vue`, `composables/helpers/useHelperValueText.ts` |
+| Field and "Setzen" (number, text, date/time, counter) | `HelperValueTyped.vue`, `HelperValueField.vue` |
+| Selection, counter buttons, timer buttons | `HelperValueSelect.vue`, `HelperValueCounter.vue`, `HelperValueTimer.vue` |
+| Read, send, what was typed, toasts | `composables/helpers/useHelperValue.ts`, `stores/helperValueStore.ts`, `services/helperValuesService.ts` |
+| Same, empty or wrong before the click (core's `checkHelperValue`) | `utils/helpers/helperValueForm.ts`, `composables/helpers/useFormProblem.ts` |
+| A text's pattern, tried in the browser | `utils/helpers/textPattern.ts` (reading it), `textPattern.worker.ts`, `textPatternGate.ts`, `composables/helpers/usePatternCheck.ts`; worker with a time limit: `utils/worker/askWorker.ts` (also the theme gate) |
+| "Darauf reagiert …": switched-on automations with the helper as trigger | `composables/helpers/useHelperValueReaction.ts` |
+
+**Rules**
+
+- "Jetzt" and an untouched field follow HA (the entry's `state` changes → read again); what was typed stays
+  until it is set. Switching the tab or the entry drops it, closing the browser tab asks first.
+- One command per helper at a time; the lock lives in the store, so it holds across tabs. After a failed
+  command HA is read again **before** the buttons are free, so "+" cannot count twice.
+- A text off its pattern is never sent: HA would write it into its log. The pattern is read as HA does
+  (from the start only). Where the browser cannot read it the same way (`\b`, `\A`, `(?i)` …) a hidden
+  text is not sent and says why, an open one is, and HA decides.
+- **The pattern runs in a Web Worker only, never in the page**, also not as a fallback: it is a foreign
+  regular expression and can run for minutes. No answer within 250 ms (`PATTERN_TIME_LIMIT_MS`) or no
+  worker: nothing is sent, open or hidden, and the field says to set the value in Home Assistant. While the
+  pattern is asked nothing is sent; button and field keep the look of the last answer (`data-checking` on
+  the button), so nothing flickers. Loading the worker's file is not counted in the limit.
+- A number field holding "-" or "1e" reads as `""`: the draft marks it (`isUnreadable`, from
+  `validity.badInput`), so it says "Please enter a number" instead of "enter a value".
+- A password text shows eight dots unless the eye is clicked; no toast, message or log holds it. The list
+  row and "Eigenschaften" show the state as before.
+- No running countdown for a timer; "Fortsetzen" is `start` without a duration.
 
 ## Flows
 

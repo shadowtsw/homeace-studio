@@ -1,12 +1,25 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Query } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Put,
+  Query,
+} from "@nestjs/common";
 
 import { HandedOn } from "src/common/api/handed-on.decorator";
 import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { SavePlace } from "src/common/api/save-place.decorator";
 import { EntityIdPipe } from "src/common/pipes/entity-id.pipe";
 import { MESSAGE_ID } from "src/messages/message-ids";
+import type { HelperValue } from "../core/helpers/helperValue";
 import { CreateHelperDto } from "./dto/create-helper.dto";
 import { CreateGroupDto, UpdateGroupDto } from "./dto/group.dto";
+import { HelperValueDto } from "./dto/helper-value.dto";
 import { CreateSwitchAsDto } from "./dto/switch-as.dto";
 import { CreateTemplateDto, templateSettingsFrom, UpdateTemplateDto } from "./dto/template.dto";
 import { UpdateHelperSettingsDto } from "./dto/update-helper-settings.dto";
@@ -16,6 +29,7 @@ import { HelpersService, type HelperSettingsView } from "./helpers.service";
 import { SwitchAsService } from "./switch-as/switch-as.service";
 import { TemplateHelpersService, type TemplateView } from "./templates/template-helpers.service";
 import type { TemplateWords } from "./templates/template-words";
+import { HelperValueService } from "./values/helper-value.service";
 
 @Controller("helpers")
 export class HelpersController {
@@ -24,6 +38,7 @@ export class HelpersController {
     private readonly groupHelpers: GroupHelpersService,
     private readonly switchAs: SwitchAsService,
     private readonly templateHelpers: TemplateHelpersService,
+    private readonly helperValues: HelperValueService,
   ) {}
 
   @Post()
@@ -106,6 +121,23 @@ export class HelpersController {
       settings: dto.settings,
       base: dto.base,
     });
+  }
+
+  /** "Wert": what one of the six kinds with a value has in HA right now. */
+  @Get(":entityId/value")
+  value(@Param("entityId", EntityIdPipe) entityId: string): Promise<HelperValue> {
+    return this.helperValues.read(entityId);
+  }
+
+  /** Sets the value, counts, or starts and stops a timer; answers what HA has afterwards. */
+  @Post(":entityId/value")
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage(MESSAGE_ID.helperValueSet)
+  setValue(
+    @Param("entityId", EntityIdPipe) entityId: string,
+    @Body() dto: HelperValueDto,
+  ): Promise<HelperValue> {
+    return this.helperValues.set({ entityId, command: dto.command, value: dto.value });
   }
 
   /** A group helper's settings, with the members HA does not have. */

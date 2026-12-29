@@ -92,6 +92,10 @@
           />
         </div>
 
+        <div v-else-if="activeTab === DETAIL_TAB.value" class="entry-detail__body">
+          <HelperValueView :entry="entry" />
+        </div>
+
         <div v-else-if="activeTab === DETAIL_TAB.dependencies" class="entry-detail__body">
           <DependencyView
             :entity-id="entry.entityId"
@@ -129,14 +133,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, toRef, useTemplateRef } from "vue";
+import { toRef, useTemplateRef } from "vue";
 
 import { DETAIL_TAB, ENTRY_ACTION, type EntryAction } from "@/constants/entries";
 import CheckupBanner from "@/components/checkup/CheckupBanner.vue";
 import DependencyView from "@/components/dependencies/DependencyView.vue";
+import HelperValueView from "@/components/helpers/value/HelperValueView.vue";
 import RunHistoryView from "@/components/history/RunHistoryView.vue";
 import SceneEditorView from "@/components/scenes/SceneEditorView.vue";
 import VersionsView from "@/components/versions/VersionsView.vue";
+import { useDetailNotes } from "@/composables/entries/useDetailNotes";
 import { useDetailTabs } from "@/composables/useDetailTabs";
 import type { CheckupFinding } from "@/services/checkupService";
 import { useEditorStore } from "@/stores/editorStore";
@@ -204,18 +210,10 @@ const { hasFlow, tabs, activeTab, selectTab, showRunOnFlow, dependencyCount } = 
   box: useTemplateRef("box"),
 });
 
-/** The flow comes from a package or other YAML, where HA cannot edit it either. */
-const isYamlElsewhere = computed(() => {
-  const { flow } = editorStore;
-  if (!flow || flow.entityId !== props.entry?.entityId) return false;
-
-  return !flow.isEditable && !flow.blueprint && !flow.hasUnsafeNumber;
+const { isYamlElsewhere, hasProblemFinding } = useDetailNotes({
+  entry: () => props.entry,
+  findings: () => props.findings,
 });
-
-/** Gone or unavailable things are already named in the check-up banner. */
-const hasProblemFinding = computed(() =>
-  props.findings.some((finding) => finding.kind === "gone" || finding.kind === "unavailable"),
-);
 </script>
 
 <style scoped>

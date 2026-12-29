@@ -32,7 +32,9 @@ Home Assistant:
   (`@IsPlainName`), the folder and area dialogs say it before the click; `plainNameOf` turns a name HA
   has into one that passes (a space for each run of control characters), for names HomeAce suggests.
 
-- `helpers/`: the kinds of "Schalter als …" and which of them can be inverted (`switchAs.ts`).
+- `helpers/`: the kinds of "Schalter als …" and which of them can be inverted (`switchAs.ts`);
+  the value of a helper (`helperValue.ts`: kinds, commands, reading HA's state) and the one check of a new
+  one (`helperValueCheck.ts`).
 
 - `scenes/`: the most devices HomeAce Studio saves in one scene (`limits.ts`): the backend refuses more,
   the editor says it before the click (0.18.0).

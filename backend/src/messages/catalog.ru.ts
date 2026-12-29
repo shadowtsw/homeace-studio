@@ -120,6 +120,15 @@ export const CATALOG_RU: Catalog = {
   HELPER_NOT_EDITABLE:
     "{entityId} пока нельзя настроить здесь. Вспомогательные элементы этого вида появятся позже; до тех пор — в Home Assistant.",
   HELPER_SETTINGS_SAVED: "Настройки сохранены в Home Assistant.",
+  HELPER_VALUE_SET: "Значение установлено.",
+  HELPER_VALUE_INVALID: "Вспомогательный элемент не принимает это значение. Ничего не изменено.",
+  HELPER_VALUE_NOT_NOW:
+    "Сейчас для этого вспомогательного элемента это невозможно. Ничего не изменено.",
+  HELPER_VALUE_NOT_TAKEN:
+    "Home Assistant не принял значение. Соответствует ли оно шаблону вспомогательного элемента?",
+  HELPER_VALUE_REFUSED: "Home Assistant этого не принял. Ничего не изменено.",
+  HELPER_VALUE_UNAVAILABLE:
+    "Сейчас в Home Assistant нет значения для {entityId}. Ничего не изменено.",
   GROUP_KIND_UNKNOWN: "Home Assistant не предлагает здесь такой тип группы: {kind}.",
   GROUP_MEMBER_KIND: "{member} не подходит для этого типа группы.",
   GROUP_MEMBER_MISSING: "{member} нет в Home Assistant.",

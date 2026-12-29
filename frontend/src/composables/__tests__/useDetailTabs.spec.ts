@@ -164,3 +164,33 @@ describe("useDetailTabs: while the tabs rest (0.17)", () => {
     expect(detail.activeTab.value).toBe(DETAIL_TAB.dependencies);
   });
 });
+
+describe('useDetailTabs: the tab "Wert"', () => {
+  const tabsOf = (entityId: string, kind: Entry["kind"] = "helper"): string[] => {
+    let tabs: string[] = [];
+    mount(
+      defineComponent({
+        setup() {
+          const entry = ref({ entityId, kind } as Entry);
+          tabs = useDetailTabs({ entry, box: ref(null) }).tabs.value;
+          return () => h("div");
+        },
+      }),
+    );
+    return tabs;
+  };
+
+  it.each(["input_number", "input_text", "input_select", "input_datetime", "counter", "timer"])(
+    "stands second for %s",
+    (domain) => {
+      expect(tabsOf(`${domain}.x`)[1]).toBe(DETAIL_TAB.value);
+    },
+  );
+
+  it.each(["input_boolean.x", "input_button.x", "schedule.x", "light.group", "binary_sensor.t"])(
+    "is not there for %s",
+    (entityId) => {
+      expect(tabsOf(entityId)).not.toContain(DETAIL_TAB.value);
+    },
+  );
+});

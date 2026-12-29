@@ -116,6 +116,14 @@ export const CATALOG_EN: Catalog = {
   HELPER_NOT_EDITABLE:
     "{entityId} cannot be set up here yet. Helpers of this kind come later; until then in Home Assistant.",
   HELPER_SETTINGS_SAVED: "Settings saved in Home Assistant.",
+  HELPER_VALUE_SET: "Value set.",
+  HELPER_VALUE_INVALID: "The helper does not take this value. Nothing was changed.",
+  HELPER_VALUE_NOT_NOW: "This does not work for the helper right now. Nothing was changed.",
+  HELPER_VALUE_NOT_TAKEN:
+    "Home Assistant did not take the value. Does it match the pattern of the helper?",
+  HELPER_VALUE_REFUSED: "Home Assistant did not accept this. Nothing was changed.",
+  HELPER_VALUE_UNAVAILABLE:
+    "Home Assistant has no value for {entityId} right now. Nothing was changed.",
   GROUP_KIND_UNKNOWN: "Home Assistant does not offer this kind of group here: {kind}.",
   GROUP_MEMBER_KIND: "{member} does not fit into this kind of group.",
   GROUP_MEMBER_MISSING: "{member} does not exist in Home Assistant.",

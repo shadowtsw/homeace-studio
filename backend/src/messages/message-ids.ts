@@ -135,6 +135,17 @@ export const MESSAGE_ID = {
   helperNotDeletable: "HELPER_NOT_DELETABLE",
   helperNotEditable: "HELPER_NOT_EDITABLE",
   helperSettingsSaved: "HELPER_SETTINGS_SAVED",
+  helperValueSet: "HELPER_VALUE_SET",
+  /** A value the helper cannot take (400, why in `problems`; core HELPER_VALUE_PROBLEM). */
+  helperValueInvalid: "HELPER_VALUE_INVALID",
+  /** Not in the state the helper has now: a counter at its limit, a timer that does not run (409). */
+  helperValueNotNow: "HELPER_VALUE_NOT_NOW",
+  /** A text helper with a pattern: HA answered "ok" and the old text still stands (409). */
+  helperValueNotTaken: "HELPER_VALUE_NOT_TAKEN",
+  /** Home Assistant refused the call, or did nothing for no reason HomeAce knows (409). */
+  helperValueRefused: "HELPER_VALUE_REFUSED",
+  /** Home Assistant has no value of it now: disabled, not available, starting (409). */
+  helperValueUnavailable: "HELPER_VALUE_UNAVAILABLE",
   groupKindUnknown: "GROUP_KIND_UNKNOWN",
   groupMemberKind: "GROUP_MEMBER_KIND",
   groupMemberMissing: "GROUP_MEMBER_MISSING",

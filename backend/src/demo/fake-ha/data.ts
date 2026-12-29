@@ -62,6 +62,8 @@ export type FakeHaData = {
   readonly stoodStill: Map<string, string>;
   /** Automations and scripts enabled since HA last loaded them: not set up yet (set-up.ts). */
   readonly notSetUp: Set<string>;
+  /** The duration each started timer is set up with; a start can name another for once. */
+  readonly timerDurations: Map<string, string>;
 };
 
 /** Empty registries on the demo home's areas and labels; `FakeHa` then adds the home's entities. */
@@ -98,6 +100,7 @@ export function createData(home: DemoHome): FakeHaData {
     deletedNames: new Map<string, string>(),
     stoodStill: new Map<string, string>(),
     notSetUp: new Set<string>(),
+    timerDurations: new Map<string, string>(),
   };
 }
 

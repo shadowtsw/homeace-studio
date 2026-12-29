@@ -4,6 +4,7 @@ import { HaCommandError } from "../../ha/ha-command.error";
 import type { HaEntityRegistryEntry } from "../../ha/ha.types";
 import { emit, setState, type FakeHaData } from "./data";
 import { addEntity, freeEntityId, removeEntity } from "./registry";
+import { newHelperState } from "./helper-values";
 import { requireRoom } from "./limits";
 import { applyScheduleState, checkedScheduleItem, SCHEDULE_TYPE } from "./schedules";
 import { DOMAIN_SEPARATOR, ERROR_CODE, slugify, text, type Payload } from "./shared";
@@ -149,7 +150,10 @@ export function helperCommand({
     entity: {
       entityId,
       name,
-      state: helperType === "input_boolean" ? "off" : "unknown",
+      ...newHelperState({
+        type: helperType,
+        stored: { ...HELPER_DEFAULTS[helperType], ...stored },
+      }),
       platform: helperType,
       uniqueId: entityId.split(DOMAIN_SEPARATOR)[1],
       icon: typeof payload.icon === "string" ? payload.icon : undefined,
