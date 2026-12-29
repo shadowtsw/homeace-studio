@@ -1,6 +1,7 @@
 import { computed, watch, type Ref } from "vue";
 
 import { useOwnAsks } from "@/composables/blueprints/useOwnAsks";
+import { useOptionMarks } from "@/composables/flow/useOptionMarks";
 import { useAttributeText } from "@/composables/texts/useAttributeText";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { useStateText } from "@/composables/texts/useStateText";
@@ -101,7 +102,7 @@ export function useRecipeFlow(
   // Who asks for which trigger ID in its places (Session 140): asked while a draft is edited
   const { asks } = useOwnAsks(() => draft?.(), { isLoading: Boolean(draft) });
 
-  const displayFlow = computed(() => {
+  const shownFlow = computed(() => {
     if (!recipe.value) return null;
     const shown = recipeDisplayFlow({
       recipe: recipe.value,
@@ -115,6 +116,8 @@ export function useRecipeFlow(
     const current = draft?.();
     return current ? withMissingFields(shown, current) : shown;
   });
+
+  const displayFlow = useOptionMarks(shownFlow);
 
   /**
    * An own blueprint: the fixed values it waits for, and the places whose own steps its automations

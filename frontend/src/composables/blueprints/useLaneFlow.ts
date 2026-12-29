@@ -2,6 +2,7 @@ import { computed } from "vue";
 
 import type { SlotSteps } from "@/composables/blueprints/recipeMarks";
 import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
+import { useOptionMarks } from "@/composables/flow/useOptionMarks";
 import { useFlowUndoStore } from "@/stores/flowUndoStore";
 import type { DisplayFlow, FlowChange } from "@/types/editor";
 import {
@@ -42,7 +43,7 @@ export function useLaneFlow({
     domainsOf: () => (listKey.value ? deviceDomainsIn(laneConfig(listKey.value, value.value)) : []),
   });
 
-  const displayFlow = computed<DisplayFlow | null>(() => {
+  const shownFlow = computed<DisplayFlow | null>(() => {
     if (!listKey.value) return null;
     const { entityNames, ...rest } = options.value;
     return toDisplayFlow({
@@ -56,6 +57,8 @@ export function useLaneFlow({
       },
     });
   });
+
+  const displayFlow = useOptionMarks(shownFlow);
 
   const blocks = computed(() =>
     displayFlow.value && listKey.value

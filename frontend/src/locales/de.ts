@@ -587,6 +587,8 @@ export default {
     confirmFlow: "Löschen",
   },
   flow: {
+    optionMissing:
+      "„{value}“ gibt es bei {name} nicht. Home Assistant bricht hier beim Ausführen ab.",
     /** A long entity list in a chip: the first five names, the rest folds. */
     listMore: "+ 1 weitere | + {count} weitere",
     listLess: "weniger",
@@ -941,6 +943,7 @@ export default {
       nothingFound: "Nichts gefunden",
       add: "Option",
       suggestions: "Vorschläge",
+      options: "Optionen",
       newValue: "Weiterer Wert",
       otherValue: "Anderer Wert",
       addValue: "Hinzufügen",

@@ -82,6 +82,9 @@ const MODE: ValueEditor = {
   isOwnOnly: true,
 };
 
+/** A whole area beside the device: what it takes is not all known. */
+const OPEN_MODE: ValueEditor = { ...MODE, stateOf: { entityIds: ["climate.bad"], isOpen: true } };
+
 const ATTRIBUTE: ValueEditor = {
   type: "values",
   attributeOf: { entityIds: ["climate.bad"], hidden: ["hvac_modes"] },
@@ -597,8 +600,31 @@ describe("ChipEditorPopover", () => {
         expect(isClosed()).toBe(true);
       });
 
+      it("offers the options only where every target lists them", () => {
+        const known = setup({ editor: MODE, value: "heat" });
+        expect(known.wrapper.find(".values-editor__new").exists()).toBe(false);
+        expect(known.wrapper.get(".chip-editor__subtitle").text()).toBe("flow.edit.options");
+        // Nothing to apply, and the chosen one is not taken away here
+        expect(known.wrapper.find(".btn--primary").exists()).toBe(false);
+        expect(known.wrapper.find(".values-editor__item .mdi-close").exists()).toBe(false);
+
+        const open = setup({ editor: OPEN_MODE, value: "heat" });
+        expect(open.wrapper.find(".values-editor__new").exists()).toBe(true);
+        expect(open.wrapper.get(".chip-editor__subtitle").text()).toBe("flow.edit.suggestions");
+      });
+
+      it("says which target lacks the value, and lets an option take its place", async () => {
+        const { wrapper, suggest, sent } = setup({ editor: MODE, value: "dry" });
+
+        expect(wrapper.get("[data-state-note]").text()).toContain("flow.optionMissing");
+        expect(wrapper.get("[data-state-note]").classes()).toContain("state-word-note--warning");
+        await suggest("Aus");
+        expect(sent()).toEqual(["off"]);
+      });
+
       it("takes a typed one with Enter, instead of the one before", async () => {
-        const { wrapper, typeValue, enterValue, sent } = setup({ editor: MODE, value: "heat" });
+        const options = { editor: OPEN_MODE, value: "heat" };
+        const { wrapper, typeValue, enterValue, sent } = setup(options);
 
         // Nothing is added to it
         expect(wrapper.find(".values-editor__new .btn").exists()).toBe(false);
@@ -611,12 +637,12 @@ describe("ChipEditorPopover", () => {
       });
 
       it("removes an optional one and keeps a required one", async () => {
-        const optional = setup({ editor: MODE, value: "heat" });
+        const optional = setup({ editor: OPEN_MODE, value: "heat" });
         await optional.removeValue("Heizbetrieb");
         await optional.apply();
         expect(optional.sent()).toEqual([undefined]);
 
-        const required = setup({ editor: MODE, value: "heat", isRemovable: false });
+        const required = setup({ editor: OPEN_MODE, value: "heat", isRemovable: false });
         await required.removeValue("Heizbetrieb");
         await required.apply();
         expect(required.sent()).toEqual([]);

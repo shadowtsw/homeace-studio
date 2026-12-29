@@ -17,8 +17,6 @@ const VALUE_FIELDS: Readonly<Record<string, string>> = {
 
 /** Marks the selector of such a field, beside HA's own options; its entities, null for a whole area. */
 const TARGET = "homeace_target";
-/** Targets nobody can name the entities of here. */
-const OPEN_TARGETS = ["area_id", "device_id", "floor_id", "label_id"] as const;
 
 type TargetNumberOptions = {
   /** The action, e.g. "number.set_value". */
@@ -40,11 +38,8 @@ export function withTargetNumber({
   const field = name ? entry?.fields[name] : undefined;
   if (!entry || !name || !field) return entry;
 
-  const places = [asRecord(raw.target), raw, values];
-  const isOpen = places.some((place) => OPEN_TARGETS.some((part) => part in place));
-  const of: StateSource | null = isOpen
-    ? null
-    : { entityIds: stateSourceOf({ raw, values, entry }).entityIds };
+  const { entityIds, isOpen } = stateSourceOf({ raw, values, entry });
+  const of: StateSource | null = isOpen ? null : { entityIds };
   const selector = { number: { mode: "box", [TARGET]: of } };
 
   return { ...entry, fields: { ...entry.fields, [name]: { ...field, selector } } };

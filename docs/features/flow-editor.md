@@ -37,6 +37,7 @@ saves the whole config back to HA. No YAML in the UI.
 | State suggestions for "to" / "state" fields | `utils/flow/stateSuggestions.ts` |
 | What a typed word means (state or attribute), and every state a thing can have | `composables/flow/useTypedMeaning.ts`, `utils/flow/knownStates.ts` |
 | The line under the field of a state window: a word that is no state, with "Ersetzen durch …" | `components/flow/StateWordNote.vue` in `ValuesEditor.vue`, `composables/flow/useStateWordNote.ts` |
+| A choice among the targets' options (no field), and the value a target does not have (0.18) | `utils/flow/knownOptions.ts`; window: `composables/flow/useKnownOptions.ts`, `ValuesEditor.vue`, `useStateWordNote.ts`; block: `utils/flow/markUnknownOptions.ts` (`composables/flow/useOptionMarks.ts`), frame in `FlowBlockChips.vue`, line in `FlowBlockHints.vue` |
 | Attributes by HA's name, and which to choose from | `composables/texts/useAttributeText.ts`, `composables/flow/useAttributeChoices.ts`, `utils/flow/hiddenAttributes.ts` |
 | Texts the converter needs | `composables/texts/useFlowTexts.ts` (`flow.titles`, `flow.labels`, `flow.choices` in the locales) |
 | Catalog, flow, drafts, save | `stores/editorStore.ts` with its two parts `composables/flow/useFlowDrafts.ts` (unsaved edits, `applyChange`, "Rückgängig", what is edited while saving) and `composables/flow/useFlowAnswers.ts` (which of HA's answers count), `services/editorService.ts`, `services/flowsService.ts` |
@@ -593,6 +594,19 @@ As a blueprint's setting it is a number without bounds: the entity is a setting 
   says it can be (`options`, `attributeValues`), else the usual states of its domain and the one it has now;
   in an action only the first, because anything else would fail there (`isOwnOnly`). Where HA takes exactly
   one (`isSingle`), a suggestion is taken at once and replaces the one before.
+- **Options of an action (0.18, Fund 120):** where one value of an action goes to targets that all list
+  what they take (`areOptionsKnown`: `select`, `input_select`, a climate's modes, any attribute with a
+  list), the window has no field for another value: the heading is "Optionen", a click takes the option
+  and closes, no "Übernehmen". Another value is still possible as a formula ("Helfer oder Formel"). With a
+  whole area, label or device among the targets (`StateSource.isOpen`), an ingredient, or an entity that
+  lists nothing (or is not loaded) the field stays. Several targets: all their options are offered.
+- **A value a target does not have** is said, never refused: the line in the window names the first such
+  target, the chip gets the warning's frame and the block a line under it. Only what HA itself checks
+  says "Home Assistant bricht hier beim Ausführen ab" (`CHECKED_ATTRIBUTES` and the state itself); of a
+  source, an effect or a fan speed each integration decides alone, so there the window keeps its usual
+  line and the block says nothing. Nothing while the entity list is not loaded, nothing about formulas
+  and ingredients. Shown in the flow of an automation or script, of a blueprint and of a place for own
+  steps.
   An ingredient of a blueprint has no entity to ask (`StateSource.places`): there the usual states of its
   kinds are offered, and the names of attributes HA has words for (0.17.0, Fund 43; see
   [blueprints.md](blueprints.md)).

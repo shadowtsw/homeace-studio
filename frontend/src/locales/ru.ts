@@ -586,6 +586,8 @@ const ru: MessageSchema = {
     confirmFlow: "Удалить",
   },
   flow: {
+    optionMissing:
+      "У «{name}» нет варианта «{value}». Home Assistant остановится здесь при выполнении.",
     /** A long entity list in a chip: the first five names, the rest folds. */
     listMore: "+ ещё {count} | + ещё {count} | + ещё {count}",
     listLess: "свернуть",
@@ -928,6 +930,7 @@ const ru: MessageSchema = {
       nothingFound: "Ничего не найдено",
       add: "Вариант",
       suggestions: "Подсказки",
+      options: "Варианты",
       newValue: "Ещё значение",
       otherValue: "Другое значение",
       addValue: "Добавить",

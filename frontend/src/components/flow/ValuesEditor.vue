@@ -1,8 +1,17 @@
 <template>
   <div class="values-editor">
     <div class="values-editor__items">
+      <!-- A choice among options: another one takes its place, so nothing is taken away here -->
+      <span
+        v-for="item in isOptionsOnly ? items : []"
+        :key="item.value"
+        class="values-editor__item values-editor__item--chosen"
+        :data-value="item.value"
+      >
+        {{ item.label }}
+      </span>
       <button
-        v-for="item in items"
+        v-for="item in isOptionsOnly ? [] : items"
         :key="item.value"
         type="button"
         class="values-editor__item"
@@ -14,7 +23,7 @@
       </button>
       <span v-if="items.length === 0" class="values-editor__none">{{ emptyText }}</span>
     </div>
-    <div class="values-editor__new">
+    <div v-if="!isOptionsOnly" class="values-editor__new">
       <input
         v-model="typed"
         class="field-input"
@@ -41,12 +50,16 @@
 import { computed, toRef, useId } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useKnownOptions } from "@/composables/flow/useKnownOptions";
 import { useStateWordNote } from "@/composables/flow/useStateWordNote";
 import type { ChoiceOption, ValuesEditorKind } from "@/types/editor";
 
 import StateWordNote from "./StateWordNote.vue";
 
-/** One or several values: the chosen ones to take away again, and a field for another one. */
+/**
+ * One or several values: the chosen ones to take away again, and a field for another one. Where the
+ * targets of an action list their options, those are the choice and there is no field.
+ */
 const props = defineProps<{
   items: ChoiceOption[];
   /** Shown while nothing is chosen: that there is nothing, or that any will do. */
@@ -66,6 +79,7 @@ const typed = defineModel<string>("typed", { required: true });
 
 const { t } = useI18n();
 const noteId = useId();
+const isOptionsOnly = useKnownOptions(toRef(props, "editor"));
 const { isChecked, note } = useStateWordNote({
   editor: toRef(props, "editor"),
   chosen: computed(() => props.items.map((item) => item.value)),
@@ -112,6 +126,10 @@ function replace({ from, to }: { from: string; to: string }): void {
   overflow-wrap: anywhere;
   text-align: left;
   cursor: pointer;
+}
+
+.values-editor__item--chosen {
+  cursor: default;
 }
 
 .values-editor__item .mdi {

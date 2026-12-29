@@ -231,6 +231,8 @@ export type BlockChip = {
   formula?: string[];
   /** The value is a formula (a template, 0.17 #7): how the chip reads it. */
   formulaLook?: FormulaLook;
+  /** A value its action's target does not have as an option: the word shown, and that target. */
+  optionGap?: { value: string; name: string };
   /**
    * The text names blocks by their sentences ("Ausgelöst durch", G2) or holds the data of an event:
    * a blueprint names its places in it, instead of making the whole chip one place.

@@ -3,6 +3,8 @@ import { computed, type ComputedRef, type Ref } from "vue";
 import type { ChipEdit, ValueEditor } from "@/types/editor";
 import { inputStepOf, inputTypeOf } from "@/utils/flow/inputField";
 
+import { useKnownOptions } from "./useKnownOptions";
+
 /** Menus without a config path ("Aktion hinzufügen") from this length get the wide two-column form. */
 const LONG_MENU = 8;
 const LINE_BREAK = /[\r\n]/;
@@ -44,8 +46,20 @@ export function useChipEditorLook({ edit, editor }: UseChipEditorLookOptions) {
 
     return canPickSeveral && current.isMultiple;
   });
+  const isOptionsOnly = useKnownOptions(editor);
+  /** One click takes the value: an entity, or an option of the targets. */
+  const takesAClick = computed(() => editor.value.type === "entity" || isOptionsOnly.value);
   const inputType = computed(() => inputTypeOf(editor.value));
   const inputStep = computed(() => inputStepOf(editor.value));
 
-  return { isWide, hasFormulaSide, isLongMenu, isMultiline, isMultiple, inputType, inputStep };
+  return {
+    isWide,
+    hasFormulaSide,
+    isLongMenu,
+    isMultiline,
+    isMultiple,
+    takesAClick,
+    inputType,
+    inputStep,
+  };
 }

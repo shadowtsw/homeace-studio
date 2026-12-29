@@ -186,7 +186,7 @@ export function useChipEditorValue({
 
   const canRemove = computed(() => edit.value.isRemovable && edit.value.value !== undefined);
   const needsApply = computed(
-    () => (listOptions.value === null && editor.value.type !== "entity") || isMultiple.value,
+    () => (listOptions.value === null && !look.takesAClick.value) || isMultiple.value,
   );
 
   function apply(value: unknown): void {

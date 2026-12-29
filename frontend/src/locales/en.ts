@@ -577,6 +577,7 @@ const en: MessageSchema = {
     confirmFlow: "Delete",
   },
   flow: {
+    optionMissing: "{name} has no option “{value}”. Home Assistant stops here when it runs.",
     /** A long entity list in a chip: the first five names, the rest folds. */
     listMore: "+ 1 more | + {count} more",
     listLess: "less",
@@ -913,6 +914,7 @@ const en: MessageSchema = {
       nothingFound: "Nothing found",
       add: "Option",
       suggestions: "Suggestions",
+      options: "Options",
       newValue: "Another value",
       otherValue: "Different value",
       addValue: "Add",
