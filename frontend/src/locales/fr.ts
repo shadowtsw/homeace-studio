@@ -127,7 +127,7 @@ const fr: MessageSchema = {
       contextMenu: {
         title: "Menu du clic droit",
         text: "Un clic droit sur une entrée, une entité, un dossier ou une pièce montre ce que vous pouvez en faire. Sur un téléphone, appuyez longuement ou touchez « ⋮ » ; au clavier, utilisez la touche menu ou Maj+F10.",
-        more: "Dans les champs de texte et sur un texte sélectionné, le menu du navigateur reste. Vous l'obtenez aussi avec Maj+clic droit ou un second clic droit. Si plusieurs lignes sont cochées, le menu d'une ligne cochée vaut pour toutes.",
+        more: "Dans les champs de texte et sur un texte sélectionné, le menu du navigateur reste. Vous l'obtenez aussi avec Maj+clic droit ou un second clic droit. Si plusieurs lignes sont cochées, le menu d'une ligne cochée vaut pour toutes. Cochez plusieurs lignes avec {key} + clic, toute une plage avec Maj + clic.",
       },
       columns: {
         title: "Où est quoi",

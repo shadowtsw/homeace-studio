@@ -120,7 +120,7 @@ const en: MessageSchema = {
       contextMenu: {
         title: "Right-click menu",
         text: "A right click on an entry, an entity, a folder or an area shows what you can do with it. On a phone, press and hold or tap “⋮”; with the keyboard, use the menu key or Shift+F10.",
-        more: "In text fields and on selected text the browser's menu stays. You also reach it with Shift+right click or a second right click. With several rows ticked, the menu of a ticked row applies to all of them.",
+        more: "In text fields and on selected text the browser's menu stays. You also reach it with Shift+right click or a second right click. With several rows ticked, the menu of a ticked row applies to all of them. Tick several rows with {key} + click, a whole range with Shift + click.",
       },
       columns: {
         title: "What's what",

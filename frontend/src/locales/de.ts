@@ -124,7 +124,7 @@ export default {
       contextMenu: {
         title: "Rechtsklick-Menü",
         text: "Ein Rechtsklick auf einen Eintrag, eine Entität, einen Ordner oder einen Bereich zeigt, was du damit tun kannst. Am Handy drückst du lange oder tippst auf „⋮“, mit der Tastatur nimmst du die Menütaste oder Umschalt+F10.",
-        more: "In Textfeldern und auf markiertem Text bleibt das Menü des Browsers. Du erreichst es auch mit Umschalt+Rechtsklick oder einem zweiten Rechtsklick. Sind mehrere Zeilen angehakt, gilt das Menü einer angehakten Zeile für alle.",
+        more: "In Textfeldern und auf markiertem Text bleibt das Menü des Browsers. Du erreichst es auch mit Umschalt+Rechtsklick oder einem zweiten Rechtsklick. Sind mehrere Zeilen angehakt, gilt das Menü einer angehakten Zeile für alle. Mehrere Zeilen hakst du mit {key} + Klick an, einen ganzen Bereich mit Umschalt + Klick.",
       },
       columns: {
         title: "Was ist was",
