@@ -220,7 +220,7 @@ decides what the workflow does:
 The checks (`.github/workflows/checks.yml`) are lint, tests and build of frontend and backend, the same once
 more without Wasm SIMD (a CPU without SSE4.1, like some HA machines), the Preview's config and both changelogs,
 the demo app's rights guard (`scripts/check-demo-config.mjs` with its tests),
-the tests of the release plan, and that `frontend/src/core/` and `backend/src/core/` are exact copies of
+the tests of the release plan and of the container image's tags, and that `frontend/src/core/` and `backend/src/core/` are exact copies of
 `core/` (`scripts/check-core-copies.mjs`, see [recipes.md](recipes.md#shared-code-in-core)), and the size guard
 (`scripts/check-file-sizes.mjs`, see below). They also run on
 every push to `main` and `next` and on every pull request, Dependabot's included (`.github/dependabot.yml`:
@@ -282,6 +282,27 @@ an update at once, so the images come first:
 
 The packages on ghcr.io must be public (GitHub → profile → Packages → package → Package settings → Change
 visibility).
+
+**Container image** (for HomeAce in its own container, [docker.md](docker.md)). When `main` publishes a version
+from 0.18.0 on, the job "Container image" of the same workflow puts its two app images under one name, so Docker
+picks the architecture by itself (`scripts/container-image.mjs` with its test). Nothing is built, it is the very
+image of the app.
+
+| | Name | Tags |
+| --- | --- | --- |
+| Stable | `ghcr.io/shadowtsw/homeace-studio` | `0.18.1`, `0.18`, `latest` |
+| Preview | `ghcr.io/shadowtsw/homeace-studio-preview` | `0.18.0-preview.1` only, never `latest` |
+
+- Where it comes from can be checked: the build provenance of both images comes along, and the job adds a signed
+  attestation of its own (`gh attestation verify oci://<name>:<version> --repo shadowtsw/homeace-studio`).
+- An older run started again writes its full version only, so `latest` and `0.18` never go back.
+- The job runs after the app is published. When it is red, the app is out all the same: repeat it with "Re-run
+  failed jobs". For Stable the tutorial site waits for a green run.
+- Each of the two names is a package of its own: make it public once, after its first run. GitHub does not take the
+  visibility over from the repository.
+- See what it would do without pushing: `node scripts/container-image.mjs --channel stable --version <x> --owner
+  shadowtsw --dry-run` (both app images of the version must be published). To try the push itself, use a registry on
+  this computer (`--registry localhost:<port>`).
 
 **Tutorial site.** Before every release, look at the workflow "Tutorial site checks"
 (`.github/workflows/site-checks.yml`) on the release commit. It only reports and never holds up a build, so a

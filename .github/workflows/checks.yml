@@ -118,6 +118,8 @@ jobs:
       # Which branch builds which image, that main never builds and that a published version is never built
       # again (scripts/release-plan.mjs, used by both image workflows).
       - run: node --test scripts/release-plan.test.mjs
+      # Which tags the image for people's own containers gets (scripts/container-image.mjs).
+      - run: node --test scripts/container-image.test.mjs
 
   core-copies:
     name: Core copies
