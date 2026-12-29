@@ -17,6 +17,12 @@ export const LISTEN_HOST = Symbol("LISTEN_HOST");
 /** Environment variable behind {@link LISTEN_HOST}; only counts against a real HA outside of it. */
 export const LISTEN_HOST_ENV = "HOST";
 
+/**
+ * The oldest HA HomeAce works with, the same as `homeassistant` in homeace-studio/config.yaml (a test
+ * compares them). HA keeps to that line for the app; the own container checks it itself.
+ */
+export const MIN_HA_VERSION = "2025.8.0";
+
 export const HA_ENV = {
   url: "HA_URL",
   token: "HA_TOKEN",

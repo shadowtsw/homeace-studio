@@ -35,6 +35,23 @@ describe("TopStrips", () => {
     expect(strip.find("button").exists()).toBe(false);
   });
 
+  it("says in HomeAce's own container that HA is too old, without a button", async () => {
+    const wrapper = setup();
+    const outdatedHa = { version: "2025.7.4", minVersion: "2025.8.0" };
+    const container = { haUrl: "http://nas:8123", dataFolder: "/config", outdatedHa };
+    useSurroundingsStore().set({ place: "app", container });
+    await nextTick();
+    expect(wrapper.text()).toBe("");
+
+    useSurroundingsStore().set({ place: "container", container });
+    await nextTick();
+    const strip = wrapper.get("[data-old-ha]");
+    expect(strip.text()).toBe(
+      "Home Assistant 2025.7.4 ist zu alt für HomeAce Studio, nötig ist mindestens 2025.8.0. Manches funktioniert deshalb nicht.",
+    );
+    expect(strip.find("button").exists()).toBe(false);
+  });
+
   it("names both users while the first one's unsaved work stands here, with two ways on", async () => {
     const auth = useAuthStore();
     auth.mode = "session";

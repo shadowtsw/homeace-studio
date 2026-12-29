@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 
 import type { AuthConfig } from "../auth/auth-config";
 import type { RequestGuard } from "../ha/request-guard";
+import type { HaVersionService } from "./ha-version.service";
 import { SurroundingsService } from "./surroundings.service";
 
 const LOGIN: AuthConfig = {
@@ -11,6 +12,8 @@ const LOGIN: AuthConfig = {
   haUrl: "http://homeassistant:8123",
   isSecure: false,
 };
+
+const TOO_OLD = { version: "2025.7.4", minVersion: "2025.8.0" };
 
 type Setup = { guard: RequestGuard; isDemoAddon?: boolean; isNoLoginUnsafe?: boolean };
 
@@ -23,6 +26,7 @@ function readAt({ guard, isDemoAddon = false, isNoLoginUnsafe = false }: Setup) 
     isNoLoginUnsafe,
     config,
     "/config/overlay.json",
+    { outdated: () => TOO_OLD } as unknown as HaVersionService,
   ).read();
 }
 
@@ -43,8 +47,11 @@ describe("SurroundingsService", () => {
     expect(JSON.stringify(answer)).not.toContain("homeassistant");
   });
 
-  it("names the folder the container's owner has to back up", () => {
-    expect(readAt({ guard: "login" }).container).toMatchObject({ dataFolder: resolve("/config") });
+  it("names the folder the container's owner has to back up, and a HA that is too old", () => {
+    expect(readAt({ guard: "login" }).container).toMatchObject({
+      dataFolder: resolve("/config"),
+      outdatedHa: TOO_OLD,
+    });
   });
 
   it("says yes or no when started open without a login (HOMEACE_NO_LOGIN_UNSAFE), nothing more", () => {

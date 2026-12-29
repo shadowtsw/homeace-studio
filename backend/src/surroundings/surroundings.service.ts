@@ -7,6 +7,7 @@ import { AUTH_CONFIG, NO_LOGIN_UNSAFE, REQUEST_GUARD } from "../auth/auth.consta
 import { DEMO_ADDON } from "../ha/ha.constants";
 import type { RequestGuard } from "../ha/request-guard";
 import { OVERLAY_FILE_PATH } from "../overlay/overlay.constants";
+import { HaVersionService } from "./ha-version.service";
 import { PLACE, placeOf, type ContainerFacts, type Surroundings } from "./surroundings";
 
 /** Says once, for the whole UI, where HomeAce runs and what is there (`GET /api/preferences`). */
@@ -18,6 +19,7 @@ export class SurroundingsService {
     @Inject(NO_LOGIN_UNSAFE) private readonly isNoLoginUnsafe: boolean,
     @Inject(AUTH_CONFIG) private readonly authConfig: AuthConfig | null,
     @Inject(OVERLAY_FILE_PATH) private readonly overlayFile: string,
+    private readonly haVersion: HaVersionService,
   ) {}
 
   read(): Surroundings {
@@ -37,6 +39,7 @@ export class SurroundingsService {
     return {
       haUrl: this.authConfig.haPublicUrl,
       dataFolder: dirname(resolve(this.overlayFile)),
+      outdatedHa: this.haVersion.outdated(),
     };
   }
 }

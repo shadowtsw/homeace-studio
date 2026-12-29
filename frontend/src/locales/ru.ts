@@ -11,6 +11,9 @@ const ru: MessageSchema = {
     demo: "Демо",
     demoAbout: "Что такое демо?",
     noLoginUnsafe: "Запущено без входа: только для тестов на этом компьютере.",
+    /** The strip at the top, only in HomeAce's own container. */
+    haTooOld:
+      "Home Assistant {version} слишком старый для HomeAce Studio, нужна версия не ниже {minVersion}. Поэтому кое-что не работает.",
   },
   /** The note behind the "DEMO" mark of the demo app. */
   demoNote: {

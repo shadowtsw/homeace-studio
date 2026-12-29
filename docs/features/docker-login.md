@@ -330,6 +330,13 @@ Everything below hangs on one answer, `container` of `stores/surroundingsStore.t
 - **Backups:** HA's backups do not cover the container. The storage line of the tab "Versionen" and "Gut
   zu wissen" (`whereStored`, `versions`; `composables/texts/useBackupTexts.ts`) name the folder to back
   up instead, `container.dataFolder`. A new text about HA's backups needs its container form too.
+- **HA too old:** HA does not install the app below `homeassistant` in `config.yaml`; nobody checks that
+  for a container. The backend does (`backend/src/surroundings/ha-version.service.ts`, `MIN_HA_VERSION`,
+  a test keeps both the same): at start and each time HA is back, one warning in the log, and the strip
+  "Home Assistant … ist zu alt für HomeAce Studio" (`TopStrips.vue`). It locks nothing. A page that is
+  already open learns it with the next load.
+- **Not there, on purpose:** no update check and no text pointing to HA's update button; new versions
+  are announced as for the app ("Was ist neu", the release notes on GitHub).
 
 ## Pitfalls
 

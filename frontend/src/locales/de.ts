@@ -8,6 +8,9 @@ export default {
     demoAbout: "Was ist die Demo?",
     /** The strip at the top while HomeAce runs on HOMEACE_NO_LOGIN_UNSAFE (tests only). */
     noLoginUnsafe: "Ohne Anmeldung gestartet: nur für Tests auf diesem Rechner.",
+    /** The strip at the top, only in HomeAce's own container. */
+    haTooOld:
+      "Home Assistant {version} ist zu alt für HomeAce Studio, nötig ist mindestens {minVersion}. Manches funktioniert deshalb nicht.",
   },
   /** The note behind the "DEMO" mark of the demo app. */
   demoNote: {

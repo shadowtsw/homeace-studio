@@ -17,12 +17,17 @@ export const PLACE = {
 } as const;
 export type Place = (typeof PLACE)[keyof typeof PLACE];
 
+/** HA is older than HomeAce needs, both as HA writes versions ("2025.7.4"). */
+export type OutdatedHa = { version: string; minVersion: string };
+
 /** What only the own container needs to know: there HA's page is not around HomeAce. */
 export type ContainerFacts = {
   /** HA as the browser opens it (HA_PUBLIC_URL, checked at start), without a trailing slash. */
   haUrl: string;
   /** The folder with everything HomeAce keeps itself; HA's backups do not know it. */
   dataFolder: string;
+  /** Null when HA is new enough or has not answered yet. */
+  outdatedHa: OutdatedHa | null;
 };
 
 /** The one answer to "where does HomeAce run, and what is there?" for the UI. */

@@ -1,4 +1,10 @@
-import { PLACE, type ContainerFacts, type Place, type Surroundings } from "@/types/surroundings";
+import {
+  PLACE,
+  type ContainerFacts,
+  type OutdatedHa,
+  type Place,
+  type Surroundings,
+} from "@/types/surroundings";
 
 const WEB_ADDRESS = /^https?:\/\//;
 
@@ -8,13 +14,21 @@ const asRecord = (value: unknown): Record<string, unknown> =>
 const isPlace = (value: unknown): value is Place =>
   Object.values(PLACE).some((place) => place === value);
 
+function readOutdatedHa(value: unknown): OutdatedHa | null {
+  const { version, minVersion } = asRecord(value);
+
+  return typeof version === "string" && typeof minVersion === "string"
+    ? { version, minVersion }
+    : null;
+}
+
 /** Links are built from the address, so anything but http and https is refused here once more. */
 function readContainer(value: unknown): ContainerFacts | null {
-  const { haUrl, dataFolder } = asRecord(value);
+  const { haUrl, dataFolder, outdatedHa } = asRecord(value);
   if (typeof haUrl !== "string" || !WEB_ADDRESS.test(haUrl)) return null;
   if (typeof dataFolder !== "string") return null;
 
-  return { haUrl, dataFolder };
+  return { haUrl, dataFolder, outdatedHa: readOutdatedHa(outdatedHa) };
 }
 
 /**
