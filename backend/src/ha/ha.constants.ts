@@ -52,6 +52,8 @@ export const HA_MESSAGE = {
 export const HA_COMMAND = {
   getStates: "get_states",
   getConfig: "get_config",
+  /** HA's users; only who is an active administrator is read (auth/admin-only/admin-ids.ts). */
+  authList: "config/auth/list",
   entityRegistryList: "config/entity_registry/list",
   entityRegistryUpdate: "config/entity_registry/update",
   categoryRegistryList: "config/category_registry/list",

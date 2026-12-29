@@ -3,6 +3,9 @@ import { ConfigService } from "@nestjs/config";
 
 import { HaModule } from "../ha/ha.module";
 import { ScenesModule } from "../scenes/scenes.module";
+import { AdminCheckService } from "./admin-only/admin-check.service";
+import { ADMIN_ONLY } from "./admin-only/admin-only.constants";
+import { ADMIN_ONLY_PROVIDERS } from "./admin-only/admin-only.providers";
 import { authConfigFromEnv, type AuthConfig } from "./auth-config";
 import { AuthController } from "./auth.controller";
 import {
@@ -52,8 +55,16 @@ const NO_LOGIN: HaLoginRepository = {
     },
     { provide: AUTH_CLOCK, useValue: { now: () => Date.now() } satisfies AuthClock },
     ...REQUEST_GUARD_PROVIDERS,
+    ...ADMIN_ONLY_PROVIDERS,
     AuthService,
   ],
-  exports: [AuthService, AUTH_CONFIG, REQUEST_GUARD, NO_LOGIN_UNSAFE],
+  exports: [
+    AuthService,
+    AUTH_CONFIG,
+    REQUEST_GUARD,
+    NO_LOGIN_UNSAFE,
+    ADMIN_ONLY,
+    AdminCheckService,
+  ],
 })
 export class AuthModule {}

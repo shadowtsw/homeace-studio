@@ -26,6 +26,8 @@ export const CATALOG_RU: Catalog = {
   AUTH_KEY_MISSING: "Браузер не сохранил вход. Войдите заново.",
   AUTH_HA_UNREACHABLE:
     "Home Assistant сейчас недоступен для подтверждения входа. Попробуйте ещё раз через минуту.",
+  ADMIN_ONLY: "HomeAce Studio доступен только администраторам Home Assistant.",
+  ADMIN_CHECK_WAITING: "Home Assistant сейчас не отвечает.",
   HA_TOKEN_REFUSED:
     "Home Assistant отклонил токен доступа HomeAce (HA_TOKEN). HomeAce повторит попытку через несколько минут. Проверьте токен и перезапустите HomeAce.",
 

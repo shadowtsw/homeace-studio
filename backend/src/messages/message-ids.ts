@@ -37,6 +37,10 @@ export const MESSAGE_ID = {
   authKeyMissing: "AUTH_KEY_MISSING",
   /** HomeAce in its own container: HA could not be asked to confirm the login (503). */
   authHaUnreachable: "AUTH_HA_UNREACHABLE",
+  /** The app inside HA opens for HA administrators only (403). */
+  adminOnly: "ADMIN_ONLY",
+  /** The same, but HA does not say right now who is one (503); the page asks again by itself. */
+  adminCheckWaiting: "ADMIN_CHECK_WAITING",
   /** Outside HA: HA refused HA_TOKEN a short while ago, HomeAce waits before asking again (503). */
   haTokenRefused: "HA_TOKEN_REFUSED",
 

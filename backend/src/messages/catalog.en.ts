@@ -25,6 +25,8 @@ export const CATALOG_EN: Catalog = {
   AUTH_KEY_MISSING: "Your browser did not keep the login. Please log in again.",
   AUTH_HA_UNREACHABLE:
     "Home Assistant cannot be reached to confirm your login. Try again in a moment.",
+  ADMIN_ONLY: "HomeAce Studio is for Home Assistant administrators only.",
+  ADMIN_CHECK_WAITING: "Home Assistant is not answering right now.",
   HA_TOKEN_REFUSED:
     "Home Assistant refused HomeAce's access token (HA_TOKEN). HomeAce asks again in a few minutes. Check the token and restart HomeAce.",
 

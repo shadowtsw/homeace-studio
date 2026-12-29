@@ -34,6 +34,7 @@ backend/src/
   messages/         message IDs + de/en/fr/es/ru catalogs, GET /api/messages         features/i18n.md
   auth/             login with HA in HomeAce's own container (HOMEACE_URL): routes, sessions,
                     guard in front of /api; off inside HA and in the demo     features/docker-login.md
+                    admin-only/: inside HA it opens for administrators only   see "Administrators only" below
   ha/               the only place that talks to HA: endpoint, WebSocket, REST, raw types;
                     HaModule swaps in demo/ when HOMEACE_DEMO=true
   overlay/          own extras in one JSON file (FileOverlayRepository)              see "Overlay" below
@@ -258,6 +259,37 @@ scripts/build-addon.mjs      copies homeace-studio/ + frontend/ + backend/ (no n
 `/api`. Behind ingress, HA strips the `/api/hassio_ingress/<token>` prefix, so the backend sees `/` and
 `/api/...`.
 
+### Administrators only
+
+HomeAce Studio opens for Home Assistant administrators only. In HomeAce's own container the login
+checks it ([features/docker-login.md](features/docker-login.md)); inside HA the guard in
+`backend/src/auth/admin-only/` does, right behind `ha/ingress-only.ts` in `main.ts`. The demo app, the
+local demo and development have no such guard (`ADMIN_ONLY`, `admin-only.providers.ts`).
+
+```text
+request ─► ingress-only.ts ─► admin-only.ts
+             not /api                        → through: the UI's files hold nothing of the home, and
+                                               the page needs them to say why it does not open
+             ingress-user-id.ts: exactly one X-Remote-User-Id, written the way the Supervisor writes it
+               else                          → 403 ADMIN_ONLY
+             admin-check.service.ts: HA's config/auth/list, read by admin-ids.ts
+               owner or group system-admin, and active  → through
+               anybody else                  → 403 ADMIN_ONLY
+               HA does not say               → 503 ADMIN_CHECK_WAITING
+```
+
+- **One answer for all users**, kept for a minute as the administrators' IDs only; requests that come
+  meanwhile wait for the same question. A right given or taken away counts within that minute.
+- **HA does not answer** (restart, no answer in time, an answer in another form): an administrator of
+  the last answer stays let in for 15 minutes, so a restart of HA does not take the page away from
+  somebody at work. Nobody else gets in, and "no administrator" is never said from an old answer. HA is
+  asked again after 5 seconds at the earliest (`ADMIN_TIMING`).
+- **The live stream** checks again when the next question is due and ends when the right is gone
+  (`auth/stream-tie.ts`, shared with the container's login).
+- **The app's log** names each refused user once, with the first characters of the ID only, and says
+  once when HA does not answer and when it does again.
+- The AI access (MCP) has its own port and its own token; this guard does not touch it.
+
 ## HA APIs we rely on
 
 Risk per area, quick checks and the check per HA release: [ha-compatibility.md](ha-compatibility.md).
@@ -266,6 +298,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | --- | --- |
 | Categories (per scope: automation, script, scene, helpers) | WS `config/category_registry/list · create · update · delete` |
 | Entity properties: name, icon, area, labels, category, aliases, hidden, disabled, entity ID | WS `config/entity_registry/list · get · get_entries · update` |
+| Who is an administrator (see "Administrators only" above) | WS `config/auth/list` |
 | Labels, areas | WS `config/label_registry/*`, `config/area_registry/*` |
 | Floors (names for flow targets) | WS `config/floor_registry/list` |
 | Tags (names for triggers) | WS `tag/list` |
