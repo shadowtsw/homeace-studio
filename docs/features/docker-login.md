@@ -201,8 +201,8 @@ every request (login mode, in this order)
    securityHeaders: CSP, no frame around HomeAce, nosniff, referrer same-origin (e)
    createSessionGuard: both halves (package 2)
 towards HA (outside HA only)
-   HaTokenGate: HA refused HA_TOKEN (WS auth_invalid or REST 401) → nothing goes to HA for 5 min,
-     answers 503 HA_TOKEN_REFUSED, one log line with the way out (restart after fixing the token)
+   HaTokenGate: HA refused HA_TOKEN (WS auth_invalid or REST 401) → HomeAce asks HA nothing more on its own
+     until it restarts, answers 503 HA_TOKEN_REFUSED, one log line with the way out (check the token, then restart)
    HaBanNotice: HA has banned this address → 503 as when HA is away, a log line with ip_bans.yaml
 ```
 
@@ -220,7 +220,12 @@ towards HA (outside HA only)
 - **Ways out when a setting locks out.** A wrong `HOMEACE_URL` or a proxy that changes the Host header:
   the browser shows "does not answer under this address", the log names the name asked and the one
   set; fix `HOMEACE_URL` (or let the proxy pass the Host header on) and restart. A wrong token: the
-  log says so once, HomeAce tries again after 5 minutes on its own, a restart tries at once.
+  log and the page say so; check the token, then restart HomeAce.
+- **A refused token is not tried again** (`ha/ha-token-gate.ts`): HA counts each refusal and never forgets it by itself,
+  and it does not refuse a valid token for a while. HA loads its users before it answers anybody, also after a restart
+  or a restored backup (read in HA's code and measured on 2026-12-29 over three restarts, HA 2026.12.2). So it stops the
+  WebSocket, REST, the recheck of the sessions and the login that clears the count. Until HA has taken the token once,
+  REST requests go one after the other. Logging in still works, and the page then says what is wrong.
 - **The CSP** allows scripts and workers only from HomeAce itself (no inline script, no eval; vue-i18n
   compiles without eval), inline styles (Vue `style` attributes, the code editor's style elements),
   and `connect-src https: http:` because a blueprint link is fetched by the browser itself, without
@@ -295,22 +300,18 @@ silence, save, logout, restarts of HomeAce and of the proxy all work; click case
   it bans the address for good, and forgets the count only at the next login that works. So no code goes to HA
   without a valid state, codes go one at a time, and after a refused one HomeAce logs in once with `HA_TOKEN`
   (`clearFailedLogins`), which clears the count; also after a session HA has ended. HA's count is
-  one per address, whoever sits behind it, so that login stays rare on purpose: HA may refuse 3 codes at once, then
-  one more every 10 minutes (`refused-codes.ts`), half as often as an open page logs in at HA for its recheck. Until
-  then new logins get "busy"; who is logged in works on.
+  one per address, whoever sits behind it, so that login stays rare on purpose: only a few codes may be refused in a
+  while (`refused-codes.ts`), then new logins get "busy"; who is logged in works on.
 - **HA's ban of this address is not "no admin any more"** (`ha/ha-ban-notice.ts`). HA then answers everything with the
   bare text `403: Forbidden`; a refused user gets JSON. The ban counts as "HA cannot be asked" (503, the session
   stays), and the log names `ip_bans.yaml`, also when the WebSocket or REST meets it, e.g. at start.
-- **Login starts are limited** (20 per minute, 50 open). Only HomeAce's own page starts one: a POST whose
+- **Login starts are limited** (`AUTH_LIMITS`). Only HomeAce's own page starts one: a POST whose
   `Origin` is HOMEACE_URL's (Session 263 G2), so another site's `<img>` or form cannot use the limit
   up and keep everybody at "busy". Browsers send `Origin` with every POST, over http too;
   `Sec-Fetch-Site` they send only to https and localhost, so it could not tell under `http://nas:8099`
   or a LAN IP. A start without `Origin` is refused (only a script lacks it; the log says so once, in
-  case a reverse proxy drops the header). A GET of `/api/auth/login` only goes home. A
-  script can still use the limits up for everybody (it can send any Origin), from wherever the address
-  opens: the home network, or behind a proxy the internet. That is known and stays; the guide advises to
-  let the name open only at home or over a VPN. A limit per sender would need a trusted proxy's
-  `X-Forwarded-For`.
+  case a reverse proxy drops the header). A GET of `/api/auth/login` only goes home. The
+  limits are shared by everybody who can open the address; the guide advises to open the name only at home or over a VPN.
 - **A new login ends the browser's earlier session** (the one its cookie still named), here and at
   HA, so "Neu anmelden" does not pile up logins in HA's profile. A cookie of no session here (another
   HomeAce on the same host) is ignored. This only works when HA and HomeAce are on the same site

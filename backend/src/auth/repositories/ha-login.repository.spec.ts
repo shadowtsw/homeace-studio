@@ -1,7 +1,7 @@
 import type { Logger } from "@nestjs/common";
 
 import { HaBanNotice } from "../../ha/ha-ban-notice";
-import { HaTokenGate } from "../../ha/ha-token-gate";
+import { HaTokenGate, HaTokenRejectedError } from "../../ha/ha-token-gate";
 import type { AuthConfig } from "../auth-config";
 import { HaLoginUnreachableError } from "./login.repository";
 import { HttpHaLoginRepository } from "./ha-login.repository";
@@ -121,7 +121,7 @@ describe("HttpHaLoginRepository", () => {
     const sockets: ConnectingSocket[] = [];
     jest.spyOn(globalThis, "WebSocket", "get").mockReturnValue(recordInto(sockets));
     const error = jest.fn();
-    const tokenGate = new HaTokenGate(true, { error } as unknown as Logger, () => 0);
+    const tokenGate = new HaTokenGate(true, { error } as unknown as Logger);
     const repository = repositoryWith({ tokenGate });
 
     const cleared = repository.clearFailedLogins();
@@ -131,6 +131,9 @@ describe("HttpHaLoginRepository", () => {
     await expect(repository.clearFailedLogins()).rejects.toThrow(HaLoginUnreachableError);
     expect(sockets).toHaveLength(1);
     expect(error).toHaveBeenCalledTimes(1);
+
+    await expect(repository.refreshAccess("r1")).rejects.toThrow(HaTokenRejectedError);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("revokes at /auth/revoke", async () => {

@@ -2,19 +2,10 @@ import { Logger } from "@nestjs/common";
 
 import { logText } from "../common/utils/log-text";
 
-/**
- * How long HomeAce leaves HA alone after HA refused HA_TOKEN. HA counts every refused token against
- * HomeAce's address and, with `ip_ban_enabled`, bans it; a reconnect every few seconds would get
- * there within minutes. Waiting does not hide anything: the log says why and how to try at once.
- */
-export const HA_TOKEN_RETRY_MS = 5 * 60_000;
-
-/** HA refused HA_TOKEN a short while ago; nothing is sent to HA until the wait is over. */
+/** HA refused HA_TOKEN; nothing more is sent to HA with it until HomeAce restarts. */
 export class HaTokenRejectedError extends Error {
-  constructor(readonly retryInMs: number) {
-    super(
-      `Home Assistant refused HA_TOKEN; HomeAce tries again in ${Math.ceil(retryInMs / 1000)} s`,
-    );
+  constructor() {
+    super("Home Assistant refused HA_TOKEN; HomeAce asks again only after a restart");
     this.name = "HaTokenRejectedError";
   }
 }
@@ -29,43 +20,71 @@ export function tokenRefusedError(said: string | undefined): Error {
 }
 
 /**
- * Shared by the WebSocket and the REST side, so a refused token stops both. Only outside HA: inside
- * HA the Supervisor's token is never wrong for long, and the app stays exactly as it is.
+ * Closes for good once HA refused HA_TOKEN: HA counts every refused token against HomeAce's address,
+ * never forgets that by itself and may ban the address. A refused token does not become right by
+ * waiting: HA has loaded its users before it answers anybody, also while it starts.
+ *
+ * Shared by the WebSocket, the REST side and the login, so a refused token stops them all. Only
+ * outside HA: inside HA the Supervisor's token is never wrong for long, and the app stays as it is.
  */
 export class HaTokenGate {
-  private closedUntil = 0;
+  private isRefused = false;
+  /** HA took the token on REST once; WebSocket and REST differ, REST also needs an admin. */
+  private isTaken = false;
+  /** The requests before this one, until HA took the token. */
+  private queue: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly isActive: boolean,
     private readonly logger = new Logger("HaToken"),
-    private readonly now: () => number = () => Date.now(),
   ) {}
 
-  /** Milliseconds until HA may be asked again; 0 when it may be asked now. */
-  waitMs(): number {
-    return Math.max(0, this.closedUntil - this.now());
+  get isClosed(): boolean {
+    return this.isRefused;
   }
 
-  /** @throws HaTokenRejectedError while the wait after a refused token is not over. */
+  /** @throws HaTokenRejectedError once HA has refused the token. */
   assertOpen(): void {
-    const waitMs = this.waitMs();
-    if (waitMs > 0) throw new HaTokenRejectedError(waitMs);
+    if (this.isRefused) throw new HaTokenRejectedError();
   }
 
   /**
-   * HA refused the token: closes the gate for HA_TOKEN_RETRY_MS and says so in the log.
+   * Runs a request with the token. Until HA took it once they go one after the other: several at
+   * the same time would each count as a failed login.
+   *
+   * @throws HaTokenRejectedError once HA has refused the token.
+   */
+  async ask<T>(request: () => Promise<T>): Promise<T> {
+    this.assertOpen();
+    if (!this.isActive || this.isTaken) return request();
+
+    const answer = this.queue.then(() => {
+      this.assertOpen();
+      return request();
+    });
+    this.queue = answer.catch(() => undefined);
+
+    return answer;
+  }
+
+  /** HA answered a request with the token. */
+  taken(): void {
+    this.isTaken = true;
+  }
+
+  /**
+   * HA refused the token: closes the gate and says so in the log, once.
    *
    * @param detail - What HA said or did; quoted in the log, it may come from HA's answer.
    */
   refused(detail: string): void {
-    if (!this.isActive) return;
+    if (!this.isActive || this.isRefused) return;
 
-    this.closedUntil = this.now() + HA_TOKEN_RETRY_MS;
+    this.isRefused = true;
     this.logger.error(
-      `Home Assistant refused HA_TOKEN (${logText(detail)}). HomeAce tries again in ` +
-        `${HA_TOKEN_RETRY_MS / 60_000} minutes, so HA does not ban its address. ` +
-        "Check the token (HA profile → Security → Long-lived access tokens) and restart HomeAce " +
-        "to try at once.",
+      `Home Assistant refused HA_TOKEN (${logText(detail)}). HomeAce asks Home Assistant nothing ` +
+        "more with it, so HA does not ban its address. Check the token (HA profile → Security → " +
+        "Long-lived access tokens), then restart HomeAce.",
     );
   }
 }

@@ -4,6 +4,7 @@ import type { Request, Response } from "express";
 import type { AuthConfig } from "./auth-config";
 import { readCookie, sessionCookieName } from "./auth-cookies";
 import type { AuthService } from "./auth.service";
+import { HaTokenRejectedError } from "../ha/ha-token-gate";
 import { HaLoginUnreachableError } from "./repositories/login.repository";
 import { loginOf } from "./request-login";
 import { createSessionGuard } from "./session-guard";
@@ -167,6 +168,15 @@ describe("createSessionGuard", () => {
     const { send } = setUp(() => Promise.resolve(null));
 
     expect((await send("/api/entries", BOTH_HALVES)).status).toHaveBeenCalledWith(401);
+  });
+
+  it("says that HA refused HA_TOKEN when a due recheck may not ask HA", async () => {
+    const { send } = setUp(() => Promise.reject(new HaTokenRejectedError()));
+    const { status, json, next } = await send("/api/entries", BOTH_HALVES);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(status).toHaveBeenCalledWith(503);
+    expect(json).toHaveBeenCalledWith({ message: "HA_TOKEN_REFUSED", error: true, data: null });
   });
 
   it("answers 503 while HA cannot confirm the login: no way in then", async () => {

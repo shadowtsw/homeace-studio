@@ -120,7 +120,7 @@ describe("HaRestService", () => {
     await expect(service.get("config/x")).rejects.toBeInstanceOf(HaRestError);
   });
 
-  it("after a 401 asks HA nothing more for a while (outside HA), so HA does not ban HomeAce", async () => {
+  it("after a 401 asks HA nothing more (outside HA), so HA does not ban HomeAce", async () => {
     const guarded = new HaRestService(
       ENDPOINT,
       new HaTokenGate(true, { error: jest.fn() } as never),
@@ -130,6 +130,32 @@ describe("HaRestService", () => {
     await expect(guarded.get("config/x")).rejects.toBeInstanceOf(HaRestError);
     await expect(guarded.get("config/y")).rejects.toBeInstanceOf(HaTokenRejectedError);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks one by one until HA took the token: many reads at once count as one refusal", async () => {
+    const guarded = new HaRestService(
+      ENDPOINT,
+      new HaTokenGate(true, { error: jest.fn() } as never),
+    );
+    fetchMock.mockImplementation(() => Promise.resolve(answer(401, { message: "Unauthorized" })));
+
+    const reads = await Promise.allSettled(["a", "b", "c", "d"].map((path) => guarded.get(path)));
+
+    expect(reads.every(({ status }) => status === "rejected")).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks at the same time once HA took the token", async () => {
+    const guarded = new HaRestService(ENDPOINT, new HaTokenGate(true));
+    fetchMock.mockImplementation(() => Promise.resolve(answer(200, {})));
+    await guarded.get("first");
+
+    fetchMock.mockImplementation(() => new Promise(() => undefined));
+    void guarded.get("a");
+    void guarded.get("b");
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it("without an active gate (the app inside HA) keeps asking after a 401, as before", async () => {

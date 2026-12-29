@@ -28,7 +28,7 @@ export const CATALOG_EN: Catalog = {
   ADMIN_ONLY: "HomeAce Studio is for Home Assistant administrators only.",
   ADMIN_CHECK_WAITING: "Home Assistant is not answering right now.",
   HA_TOKEN_REFUSED:
-    "Home Assistant refused HomeAce's access token (HA_TOKEN). HomeAce asks again in a few minutes. Check the token and restart HomeAce.",
+    "Home Assistant refused HomeAce's access token (HA_TOKEN). Check the token and restart HomeAce; until then HomeAce does not ask again.",
 
   INVALID_VALUE: "Invalid value.",
   IS_NOT_EMPTY: "Must not be empty.",

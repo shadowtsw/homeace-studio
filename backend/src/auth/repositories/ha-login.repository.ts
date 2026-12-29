@@ -30,7 +30,7 @@ export type HttpHaLoginOptions = {
   config: AuthConfig;
   /** HA_TOKEN, only to make HA forget failed logins. */
   ownToken: string;
-  /** Shared with HaConnectionService: a refused HA_TOKEN is left alone a while. */
+  /** Shared with HaConnectionService: after a refused HA_TOKEN HA is left alone. */
   tokenGate: HaTokenGate;
   banNotice: HaBanNotice;
 };
@@ -64,6 +64,9 @@ export class HttpHaLoginRepository implements HaLoginRepository {
   }
 
   async refreshAccess(refreshToken: string): Promise<string | null> {
+    // A refusal here would count too, and no login with HA_TOKEN could clear it
+    this.tokenGate.assertOpen();
+
     const answer = await this.postForm({
       path: HA_AUTH_PATH.token,
       fields: {
@@ -96,7 +99,7 @@ export class HttpHaLoginRepository implements HaLoginRepository {
   }
 
   async clearFailedLogins(): Promise<void> {
-    if (this.tokenGate.waitMs() > 0) throw new HaLoginUnreachableError("HA_TOKEN was refused");
+    if (this.tokenGate.isClosed) throw new HaLoginUnreachableError("HA_TOKEN was refused");
 
     const result = await this.askWebSocket(this.ownToken);
     if (result !== null) return;

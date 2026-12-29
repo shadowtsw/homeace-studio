@@ -73,7 +73,7 @@ export class HaConnectionService implements OnModuleDestroy {
   private isShuttingDown = false;
   private nextId = 1;
 
-  /** @param tokenGate - Shared with HaRestService; after a refused token HA is left alone a while. */
+  /** @param tokenGate - Shared with HaRestService; after a refused token HA is left alone. */
   constructor(
     @Inject(HA_ENDPOINT) private readonly endpoint: HaEndpoint,
     private readonly tokenGate = new HaTokenGate(false),
@@ -233,16 +233,15 @@ export class HaConnectionService implements OnModuleDestroy {
   /** Resolves once HA has accepted the token. */
   private openSocket(): Promise<void> {
     return new Promise((resolve, reject) => {
-      const socket = new WebSocket(this.endpoint.websocketUrl);
+      const { websocketUrl } = this.endpoint;
+      const socket = new WebSocket(websocketUrl);
       this.socket = socket;
 
       socket.addEventListener("message", (event) => {
         this.handleMessage({ raw: String(event.data), onLoggedIn: resolve, onLoginFailed: reject });
       });
       socket.addEventListener("error", () => {
-        reject(
-          new HaUnreachableError(`Cannot reach Home Assistant at ${this.endpoint.websocketUrl}`),
-        );
+        reject(new HaUnreachableError(`Cannot reach Home Assistant at ${websocketUrl}`));
         void this.banNotice.look();
       });
       socket.addEventListener("close", () => {
@@ -385,17 +384,15 @@ export class HaConnectionService implements OnModuleDestroy {
   private scheduleReconnect(): void {
     if (this.isShuttingDown || this.handlersByEventType.size === 0) return;
     this.isResubscribeDue = true;
-    if (this.reconnectTimer) return;
+    if (this.reconnectTimer || this.tokenGate.isClosed) return;
 
-    // After a refused token not before the wait is over (ha-token-gate.ts)
-    const delayMs = Math.max(HA_RECONNECT_DELAY_MS, this.tokenGate.waitMs());
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
       void this.ensureConnected().then(
         () => this.resubscribeAll(),
         () => this.scheduleReconnect(),
       );
-    }, delayMs);
+    }, HA_RECONNECT_DELAY_MS);
   }
 
   /**
