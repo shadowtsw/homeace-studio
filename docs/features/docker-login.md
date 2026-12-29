@@ -160,7 +160,7 @@ Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the 
   page back from its memory ("Zurück"), it is blank and loads the login page.
 - **What counts as unsaved work** (`useUnsavedWork`): entries with the yellow dot, blueprint work, a
   changed theme draft, and an edited card under "Eigenschaften". Not a dialog with something typed in
-  it ("Neue Automation", an import), nor a scene trial.
+  it ("Neue Automation", an import), nor a scene trial. "In HA bearbeiten" in HA's app asks about the same.
 - **The question counts for the moment of the click** (known, Session 269 F4): work somebody begins in
   another tab while the dialog stands open is not asked about again and is lost with "Trotzdem
   abmelden".

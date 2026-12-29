@@ -53,7 +53,8 @@ ansehen".
 - **Browser:** a new tab, so unsaved edits stay. **HA's app, or HA installed like an app** (`isHaApp`): a
   new tab would open outside, in a browser that is not logged in. There HA's page takes the place of
   HomeAce (`goToHaPage`: `history.pushState` and `location-changed` in HA's window, as HA's own links
-  do); with unsaved edits a dialog asks first. HA takes the frame away without `beforeunload`, so the
+  do); with any unsaved work (`useUnsavedWork`, also a theme, a group, a blueprint, a card under
+  "Eigenschaften") a dialog asks first. HA takes the frame away without `beforeunload`, so the
   browser's own question would not come.
 - **Room:** the words shrink before the tabs do, below 640 px only the icon is left (container query).
 - The dialog sits at the body: the tab bar is a container, and a fixed element inside would be held in it.
