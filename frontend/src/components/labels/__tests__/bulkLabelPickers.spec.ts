@@ -54,6 +54,20 @@ const sent = (): unknown => {
   return entries?.refs ?? entities?.entities;
 };
 
+it("ticked entities mean the ones of their own list, not the entry that just took over an entity ID", async () => {
+  setActivePinia(createPinia());
+  list({ a: "x.a" });
+  const picker = PICKERS.entities({ entityIds: ["x.a"], isTicked: true });
+  // The list of entries is read first; the one of the entities, with the tick, is still from before
+  useEntriesStore().entries = [{ registryId: "helper", entityId: "x.a", labels: [] }] as never;
+  toggleOnEntries.mockReset();
+  picker.findComponent(LabelPicker).vm.$emit("toggle", "wichtig");
+  await flushPromises();
+
+  // The backend refuses it: that entity ID is another one's by now
+  expect(sent()).toEqual([{ entityId: "x.a", registryId: "a" }]);
+});
+
 describe.each(["entries", "entities"] as const)("the open label picker of %s", (kind) => {
   beforeEach(() => {
     setActivePinia(createPinia());
