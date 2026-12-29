@@ -192,7 +192,7 @@ start (main.ts)
      with it: a warning in the log and a strip at the top of the page (REQUEST_GUARD, NO_LOGIN_UNSAFE)
    plainHttpWarning: HOMEACE_URL over http outside the home network → warning (i)
    readHaToken: HA_TOKEN or HA_TOKEN_FILE (a Docker secret), not both, the file holds only the token (g)
-   checkDataFolder: /config and everything in it can be written → else no start, with the way out
+   checkDataFolder: /config and what HomeAce keeps in it can be written → else no start, with the way out
    notMountedWarning: no volume on /config → warning, the data would go with the next update
 every request (login mode, in this order)
    createOwnAddressGuard: Host must be HOMEACE_URL's (d) · a change must come from its own page (c)
@@ -207,8 +207,10 @@ towards HA (outside HA only)
 - **The data folder** (`backend/src/overlay/data-folder-check.ts`, only in the container). The template runs
   HomeAce as user 1000 without root. A new volume takes the owner of the image's empty `/config`, which the
   Dockerfile gives to 1000:1000. Files brought over from the app belong to root; every save would then
-  answer 500, so the start stops and names the folder and `chown -R`. Subfolders count too: `versions/`
-  can belong to somebody else while `/config` does not. Inside HA nothing of this runs: the Supervisor
+  answer 500, so the start stops and names the folder and `chown -R`. What HomeAce makes there counts
+  (the overlay file, `versions/`, `blueprint-versions/`, `dryrun-check/` with everything in them: `versions/` can
+  belong to somebody else while `/config` does not); anything else, such as `lost+found` on a disk of its own, does
+  not. A new folder next to the overlay file goes into `OWN_FOLDERS` there. Inside HA nothing of this runs: the Supervisor
   mounts its folder over `/config` and the app is root there.
 - **A start that ends** says why in one line marked `ERROR`, so `docker compose logs homeace | grep -E "ERROR|WARN"`
   shows it (the guide names this command). Throw `StartProblem` (`backend/src/common/start-problem.ts`) for what the

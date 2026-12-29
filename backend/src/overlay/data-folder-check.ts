@@ -1,10 +1,17 @@
 import { accessSync, constants, type Dirent, readdirSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 
+import { OWN_HISTORY_FOLDER } from "../blueprints/repositories/own-history.repository";
 import { StartProblem } from "../common/start-problem";
+import { REPORT_FOLDER } from "../dryrun/dryrun-check.runner";
+import { VERSIONS_FOLDER } from "../versions/versions.constants";
+import { OVERLAY_TEMP_SUFFIX } from "./overlay.constants";
 
 /** The data folder of the image (OVERLAY_FILE in the Dockerfile). */
 const IMAGE_DATA_FOLDER = "/config";
+
+/** The folders HomeAce makes next to the overlay file. A new one belongs here too. */
+const OWN_FOLDERS = [VERSIONS_FOLDER, OWN_HISTORY_FOLDER, REPORT_FOLDER];
 
 /** An error of the file system as Node throws it: its code says what is wrong ("EACCES"). */
 function codeOf(error: unknown): string {
@@ -40,6 +47,7 @@ export type DataFolderCheckOptions = {
  *
  * Every file is replaced (temporary file, then rename), so the folders must be writable; the files
  * need only be readable. A folder that does not exist yet is made later and is no problem here.
+ * Next to its own things HomeAce leaves everything alone (`lost+found` on a disk of its own, say).
  */
 export function dataFolderProblem({
   overlayFile,
@@ -55,12 +63,18 @@ export function dataFolderProblem({
     }
   };
 
+  const dataFolder = dirname(resolve(overlayFile));
+  const overlayName = basename(overlayFile);
+  const ownNames = new Set([overlayName, overlayName + OVERLAY_TEMP_SUFFIX, ...OWN_FOLDERS]);
+
   const problemIn = (folder: string): string | null => {
     const code = refusedWith(folder, constants.R_OK | constants.W_OK | constants.X_OK);
     if (code === "ENOENT") return null;
     if (code !== null) return advice(folder, code);
 
     for (const entry of list(folder)) {
+      if (folder === dataFolder && !ownNames.has(entry.name)) continue;
+
       const path = join(folder, entry.name);
       if (entry.isDirectory()) {
         const problem = problemIn(path);
@@ -74,7 +88,7 @@ export function dataFolderProblem({
     return null;
   };
 
-  return problemIn(dirname(resolve(overlayFile)));
+  return problemIn(dataFolder);
 }
 
 /** @throws StartProblem with the way out when HomeAce could not save in its data folder. */

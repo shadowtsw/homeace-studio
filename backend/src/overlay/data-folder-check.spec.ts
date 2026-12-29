@@ -68,6 +68,29 @@ describe("dataFolderProblem", () => {
     expect(problem).toContain(join(FOLDER, "versions", "a.json"));
   });
 
+  it.each(["versions", "blueprint-versions", "dryrun-check"])(
+    "looks into %s: the folder, a folder and a file in it",
+    (own) => {
+      const names = [`${own}/`, `${own}/more/`, `${own}/a.json`];
+
+      for (const refused of [own, `${own}/more`, `${own}/a.json`]) {
+        const problem = dataFolderProblem(tree(names, { [refused]: "EACCES" }));
+        expect(problem).toContain(`${join(FOLDER, refused)} (EACCES)`);
+      }
+    },
+  );
+
+  it.each(["overlay.json", "overlay.json.tmp"])("looks at %s", (file) => {
+    expect(dataFolderProblem(tree([file], { [file]: "EACCES" }))).toContain(join(FOLDER, file));
+  });
+
+  it("leaves alone what is not HomeAce's own (a disk with lost+found, a file put there)", () => {
+    const names = ["lost+found/", "notes.txt", "overlay.json", "versions/"];
+    const refused = { "lost+found": "EACCES", "notes.txt": "EACCES" };
+
+    expect(dataFolderProblem(tree(names, refused))).toBeNull();
+  });
+
   it("says something else for a volume mounted read-only: a new owner would not help", () => {
     const problem = dataFolderProblem(tree([], { "": "EROFS" }));
 

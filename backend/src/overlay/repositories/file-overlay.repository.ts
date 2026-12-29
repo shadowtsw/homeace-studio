@@ -3,12 +3,11 @@ import { dirname } from "node:path";
 
 import { Inject, Injectable } from "@nestjs/common";
 
-import { OVERLAY_FILE_PATH } from "../overlay.constants";
+import { OVERLAY_FILE_PATH, OVERLAY_TEMP_SUFFIX } from "../overlay.constants";
 import { EMPTY_OVERLAY, type Overlay } from "../overlay.model";
 import type { OverlayRepository } from "./overlay.repository";
 
 const FILE_NOT_FOUND = "ENOENT";
-const TEMP_FILE_SUFFIX = ".tmp";
 const JSON_INDENT = 2;
 
 /** Keeps the overlay in one JSON file. No DB on purpose (see docs/decisions.md). */
@@ -52,7 +51,7 @@ export class FileOverlayRepository implements OverlayRepository {
 
   /** Writes to a temp file first and renames it, so a crash never leaves half a file. */
   private async write(overlay: Overlay): Promise<void> {
-    const tempPath = this.filePath + TEMP_FILE_SUFFIX;
+    const tempPath = this.filePath + OVERLAY_TEMP_SUFFIX;
 
     await mkdir(dirname(this.filePath), { recursive: true });
     await writeFile(tempPath, JSON.stringify(overlay, null, JSON_INDENT) + "\n", "utf8");
