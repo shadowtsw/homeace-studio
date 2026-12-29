@@ -59,7 +59,7 @@
       @pointerdown="(event: PointerEvent) => marks?.pressPlace?.(event, `fx:${fixedOf(chip)}`)"
     >
       <FlowBlockChip
-        :class="{ 'flow-block-chip--unfit': chip.optionGap }"
+        :class="{ 'flow-block-chip--unfit flow-block-chip--missing': chip.optionGap }"
         :kind="chip.kind"
         :text="chip.text"
         :items="chip.items"
@@ -76,7 +76,7 @@
     </span>
     <FlowBlockChip
       v-else
-      :class="{ 'flow-block-chip--unfit': chip.optionGap }"
+      :class="{ 'flow-block-chip--unfit flow-block-chip--missing': chip.optionGap }"
       :kind="chip.kind"
       :text="chip.text"
       :items="chip.items"
@@ -210,10 +210,5 @@ function toggleFormula(index: number): void {
 .flow-block__fixed.flow-place--marked {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-}
-
-/* A value its target has no option for: the frame of the warning; why, says the line below */
-:deep(.flow-block-chip.flow-block-chip--unfit) {
-  box-shadow: inset 0 0 0 1.5px var(--warn);
 }
 </style>
