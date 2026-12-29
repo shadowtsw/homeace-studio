@@ -28,7 +28,7 @@ cd homeace
 **2. Create a token in Home Assistant.** Log in as an administrator, open your profile (your name at the
 bottom left) → **Security** → **Long-lived access tokens** → **Create token**. Copy it right away and save
 it, and nothing else, in the file `ha_token.txt` in the new folder. Then make sure only HomeAce can read it
-(the container runs as user 1000):
+(the container runs as user 1000). On Windows with Docker Desktop skip these two lines:
 
 ```bash
 chmod 600 ha_token.txt
@@ -95,7 +95,8 @@ always its full version, for example `ghcr.io/shadowtsw/homeace-studio-preview:0
 
 ### 1. Only this computer
 
-This is the template as it stands. `127.0.0.1` in front of the port keeps everyone else out.
+This is the template as it stands. `127.0.0.1` in front of the port keeps everyone else out
+(Docker 28 or newer; with an older one a device in your network may still reach the login page).
 
 ### 2. Your home network
 
@@ -203,43 +204,58 @@ Automations, scripts, scenes and helpers are kept in Home Assistant and are part
 itself keeps is **not**: settings, favorites, notes, folder colors, versions and the trash. All of it is in the
 folder `/config` of the container, here the volume `homeace-config`.
 
-Save it to `homeace-config.tgz` in the current folder:
+Save it to `homeace-config.tgz` in the current folder. A backup with this name from before is replaced, so rename it
+first if you want to keep it:
 
 ```bash
-docker run --rm -v homeace-config:/config:ro -v "$PWD":/backup alpine sh -c "umask 077 && tar czf /backup/homeace-config.tgz -C /config ."
+docker run --rm -v homeace-config:/config:ro -v "$PWD":/backup alpine sh -c "umask 077 && ls /config/overlay.json && tar czf /backup/homeace-config.new -C /config . && mv /backup/homeace-config.new /backup/homeace-config.tgz"
 ```
 
-The file belongs to root, and only root can read it: with the AI access switched on, its token is in it.
+It is done when it shows `/config/overlay.json` and no error. If it finds nothing to save, it stops and leaves an
+older backup alone. The file belongs to root, and only root can read it: with the AI access switched on, its token
+is in it.
 
-Bring it back (this replaces what is there now):
+Bring it back, from the folder that holds `homeace-config.tgz`. This replaces **everything** HomeAce keeps now with
+what is in the backup:
 
 ```bash
 docker compose stop
-docker run --rm -v homeace-config:/config -v "$PWD":/backup:ro alpine sh -c "find /config -mindepth 1 -delete && tar xzf /backup/homeace-config.tgz -C /config"
+docker run --rm -v homeace-config:/config -v "$PWD":/backup:ro alpine sh -c "mkdir /new && tar xzf /backup/homeace-config.tgz -C /new && ls /new/overlay.json && find /config -mindepth 1 -delete && cp -a /new/. /config/"
 docker compose up -d
 ```
+
+The backup is unpacked and looked at first. If the file is missing or damaged, you see an error instead of
+`/new/overlay.json`, and everything stays as it was.
 
 ## Move from the app and back
 
 Your automations stay where they are, in Home Assistant. Only HomeAce's own folder moves. Personal settings
 belong to your Home Assistant user: they are there again as long as it is the same Home Assistant, or one restored
-from its backup.
+from its backup. The one you move to must be at least as new as the one you come from.
 
 **From the app into the container**
 
+This replaces what HomeAce in the container has kept so far. [Back it up](#back-up) first if you need it. The app keeps
+its own folder, nothing is deleted there.
+
 1. In Home Assistant open the app HomeAce Studio, press **Stop** and switch off **Start on boot**.
-2. Copy the app's folder to your computer, for example with the Samba app. It lies in `addon_configs`, and its
-   name ends in `_homeace_studio` (the Preview: `_homeace_studio_preview`). Put what is inside into a folder
-   `from-app` next to `compose.yaml`.
+2. Copy the app's folder to your computer, for example with the Samba app. It lies in `app_configs` (older
+   versions: `addon_configs`), and its name ends in `_homeace_studio` (the Preview: `_homeace_studio_preview`). Put
+   what is inside into a folder `from-app` next to `compose.yaml`, so that there is a file `from-app/overlay.json`.
 3. Fill the volume and start:
 
    ```bash
    docker compose create
-   docker run --rm -v homeace-config:/config -v "$PWD/from-app":/from:ro alpine sh -c "cp -a /from/. /config/ && chown -R 1000:1000 /config"
+   docker compose stop
+   docker run --rm -v homeace-config:/config -v "$PWD/from-app":/from:ro alpine sh -c "ls /from/overlay.json && cp -a /from /new && find /config -mindepth 1 -delete && cp -a /new/. /config/ && chown -R 1000:1000 /config"
    docker compose up -d
    ```
 
+   If you see an error instead of `/from/overlay.json`, the files are not where they should be, and nothing was replaced.
+
 **From the container into the app**
+
+This replaces what the app has kept so far.
 
 1. Install the app, start it once and stop it again.
 2. Stop the container and copy its folder out:
@@ -247,14 +263,15 @@ from its backup.
    ```bash
    docker compose stop
    mkdir to-app
-   docker run --rm -v homeace-config:/config:ro -v "$PWD/to-app":/to alpine cp -a /config/. /to/
+   docker run --rm -v homeace-config:/config:ro -v "$PWD/to-app":/to alpine sh -c "cp -a /config/. /to/ && ls /to/overlay.json"
    ```
 
-3. Replace what is in the app's folder in `addon_configs` with what is in `to-app`, and start the app.
+   Go on only when it shows `/to/overlay.json` and no error.
 
-When all is there, delete `from-app` or `to-app`.
+3. Open the app's folder in `app_configs` (older versions: `addon_configs`). Move what is in it to a safe place on your
+   computer, put in what is in `to-app`, and start the app.
 
-The app must be at least as new as the container, and the other way round.
+When HomeAce shows everything again, delete `from-app` or `to-app`.
 
 ## AI access
 
@@ -266,9 +283,10 @@ It has a port of its own: take the `#` away in front of `- "127.0.0.1:8098:8098"
 write `"8098:8098"`; every device in the network then reaches the port, and the token in HomeAce's settings is what
 keeps them out. Never open it to the internet.
 
-**Two HomeAce on one computer** (one for tests, for example) need everything twice: a folder of its own, another
-name for the volume, and other ports. The AI access needs its own number inside the container too, or HomeAce shows
-the address of the other one:
+**Two HomeAce on one computer** (one for tests, for example) need everything twice: a folder of its own **with
+another name**, another name for the volume, and other ports. For the second one, put the name of its volume in place
+of `homeace-config` in the commands under [Back up](#back-up) and [Move](#move-from-the-app-and-back) too. The AI
+access needs its own number inside the container as well, or HomeAce shows the address of the other one:
 
 ```yaml
     environment:
@@ -290,7 +308,8 @@ the address of the other one:
 
 ## When something does not work
 
-HomeAce says in its log what is wrong. This shows only the lines that matter:
+HomeAce says in its log what is wrong. This shows only the lines that matter (on Windows leave out
+the part from `|` on):
 
 ```bash
 docker compose logs homeace | grep -E "ERROR|WARN"
@@ -298,9 +317,9 @@ docker compose logs homeace | grep -E "ERROR|WARN"
 
 | What you see | What to do |
 | --- | --- |
-| `docker compose up`: "bind source path does not exist: …/ha_token.txt" | The file with the token is missing. It belongs next to `compose.yaml`. |
+| `docker compose up`: "bind source path does not exist: …/ha_token.txt" | The file with the token is missing. It belongs next to `compose.yaml`. Docker Desktop only warns and starts: see the row "cannot read". |
 | "HA_TOKEN_FILE: … must hold only the token, on one line" | The file is empty or holds more than the token. |
-| "HA_TOKEN_FILE: cannot read …" | HomeAce may not read the file: `sudo chown 1000:1000 ha_token.txt`. |
+| "HA_TOKEN_FILE: cannot read …" | HomeAce may not read the file: `sudo chown 1000:1000 ha_token.txt`. If `ha_token.txt` is a folder, Docker made it because the file was missing: delete it, create the file and run `docker compose up -d --force-recreate`. |
 | "it cannot save in /config (EACCES)" | The files there belong to somebody else. Run once: `docker run --rm -v homeace-config:/config alpine chown -R 1000:1000 /config` |
 | "it cannot save in /config (EROFS)" | The lines under `volumes:` are missing, or `:ro` stands behind the volume. |
 | "HOMEACE_URL must be a plain http(s) address", or the same with `HA_URL` | Write the address with `http://` or `https://` in front. |
