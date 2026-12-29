@@ -1864,6 +1864,6 @@ any letter case, as Express routes them); every other spelling of `/api` needs a
   the key. `401 AUTH_REQUIRED` without a session or with a wrong key; `401 AUTH_KEY_MISSING` when the
   cookie's session lives but no key came (the browser did not keep it). A session ends 7 days after the
   login, however much it is used.
-$1`{ areScenesBack }`; puts back what the scene trials of
+- `POST /api/auth/logout` (cookie and header) → `{ areScenesBack }`; puts back what the scene trials of
   this login switched (3 s at most; `false`: HA did not do it, those devices stay as they are), then ends
   the session and its login at HA and clears the cookie. `401 AUTH_REQUIRED` when the halves do not match.
