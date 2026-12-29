@@ -12,10 +12,10 @@ describe("checkOpenWithoutLogin", () => {
     ).toThrow(OPEN_WITHOUT_LOGIN_TEXT.refused);
   });
 
-  it("names both ways out in the refusal", () => {
+  it("names the login as the way out, never the switch for tests (owner 29.12.2026)", () => {
     expect(OPEN_WITHOUT_LOGIN_TEXT.refused).toContain("HOMEACE_URL");
-    expect(OPEN_WITHOUT_LOGIN_TEXT.refused).toContain("HOMEACE_NO_LOGIN_UNSAFE=true");
-    expect(OPEN_WITHOUT_LOGIN_TEXT.refused).toContain("127.0.0.1:8099:8099");
+    expect(OPEN_WITHOUT_LOGIN_TEXT.refused).toContain("HA_URL");
+    expect(OPEN_WITHOUT_LOGIN_TEXT.refused).not.toContain(NO_LOGIN_UNSAFE_ENV);
   });
 
   it("starts when the person confirms that only this computer reaches it, with a line in the log", () => {

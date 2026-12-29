@@ -187,7 +187,8 @@ Decided 01.12. (protections a–i) and 15.12. (warning for http). Every refusal 
 ```text
 start (main.ts)
    checkOpenWithoutLogin: no login and listening beyond this computer → no start (a)
-     way out: HOMEACE_URL, or HOMEACE_NO_LOGIN_UNSAFE=true with the port on 127.0.0.1 (compose "ha", lab)
+     way out in the log: HOMEACE_URL (with HA_URL). HOMEACE_NO_LOGIN_UNSAFE=true with the port on 127.0.0.1
+     (compose "ha", lab) starts it too, but only docs/setup.md says so, the log does not
      with it: a warning in the log and a strip at the top of the page (REQUEST_GUARD, NO_LOGIN_UNSAFE)
    plainHttpWarning: HOMEACE_URL over http outside the home network → warning (i)
    readHaToken: HA_TOKEN or HA_TOKEN_FILE (a Docker secret), not both, the file holds only the token (g)
