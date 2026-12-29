@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
+import { useAuthStore } from "@/stores/authStore";
 import { PLACE, type ContainerFacts, type Place } from "@/types/surroundings";
 import { readSurroundings } from "@/utils/surroundings";
 
@@ -10,7 +11,7 @@ import { readSurroundings } from "@/utils/surroundings";
  * (preferencesStore). Until then nothing is known, and the UI behaves as in the app.
  *
  * Whether there is a login to keep alive is another question, answered before anything loads:
- * `authStore`.
+ * `authStore`. So a container opened while HA is away is known as one before its facts are.
  */
 export const useSurroundingsStore = defineStore("surroundings", () => {
   const place = ref<Place | null>(null);
@@ -18,6 +19,11 @@ export const useSurroundingsStore = defineStore("surroundings", () => {
   const isNoLoginUnsafe = ref(false);
   /** Set only in the own container. */
   const container = ref<ContainerFacts | null>(null);
+
+  /** The container, before the answer came: what depends on its facts is better not said. */
+  const isContainerUnread = computed(
+    () => useAuthStore().mode === "session" && container.value === null,
+  );
 
   /**
    * The demo app: the "DEMO" mark shows, and what has no part in trying it out is left out (AI
@@ -33,5 +39,5 @@ export const useSurroundingsStore = defineStore("surroundings", () => {
     container.value = known.container;
   }
 
-  return { place, isNoLoginUnsafe, container, isDemoAddon, set };
+  return { place, isNoLoginUnsafe, container, isContainerUnread, isDemoAddon, set };
 });

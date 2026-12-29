@@ -48,6 +48,18 @@ watch(
   { immediate: true },
 );
 
+// Opened in the container while HA was away: the backend refused both questions. Asked again as soon
+// as HA confirms the login; the page learns then where it runs, without a reload.
+watch(
+  () => preferences.isUnanswered && auth.sessionState === "ok",
+  (isAskable) => {
+    if (!isAskable) return;
+
+    void preferences.loadAgain();
+    void messages.load(settings.locale);
+  },
+);
+
 // Long waits (decision 28.11.2026): say once that HA is slow; after the limit say there was no
 // answer and offer a reload, which shows the real state. Unsaved work still asks before leaving.
 watchRequests({

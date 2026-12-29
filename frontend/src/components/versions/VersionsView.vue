@@ -49,7 +49,7 @@
           {{ t("versions.emptyNamed") }}
         </p>
       </div>
-      <p class="versions-view__foot">{{ storageNote }}</p>
+      <p v-if="!surroundings.isContainerUnread" class="versions-view__foot">{{ storageNote }}</p>
       <!-- Only the demo app has a size limit; said here once, never as a warning while saving -->
       <p v-if="surroundings.isDemoAddon" class="versions-view__foot" data-versions-demo-storage>
         {{ t("versions.demoStorage") }}

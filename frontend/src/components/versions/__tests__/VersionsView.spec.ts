@@ -11,6 +11,7 @@ import {
   type Version,
   type VersionsView,
 } from "@/services/versionsService";
+import { useAuthStore } from "@/stores/authStore";
 import { useSurroundingsStore } from "@/stores/surroundingsStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
@@ -127,6 +128,15 @@ describe("VersionsView: where the versions are backed up", () => {
     expect(wrapper.get(".versions-view__foot").text()).toBe(
       "Liegt bei HomeAce und ist in deinen HA-Backups enthalten. Nach 20 Versionen fällt die älteste weg, gemerkte bleiben.",
     );
+  });
+
+  it("leaves the line out while the container has not said its folder yet", async () => {
+    const wrapper = await setup(plain);
+    expect(wrapper.find(".versions-view__foot").exists()).toBe(true);
+
+    useAuthStore().mode = "session";
+    await flushPromises();
+    expect(wrapper.find(".versions-view__foot").exists()).toBe(false);
   });
 });
 

@@ -343,6 +343,11 @@ Everything below hangs on one answer, `container` of `stores/surroundingsStore.t
   HomeAce cannot see from inside whether the port is published. The address in the snippet takes the
   container's port, hence "mit derselben Nummer". The note above says who it applies to without the word
   add-on (`SettingsAiTab.vue`, `McpSettingsPanel.vue`).
+- **Opened while HA is away:** `GET /api/preferences` is refused like everything (503), so the page
+  knows it is a container (`authStore.mode`) but not its facts (`surroundings.isContainerUnread`). Until
+  then the sentences about backups are left out and "In HA bearbeiten" is missing. Once the login is
+  "ok" again, `App.vue` asks once more (`preferencesStore.loadAgain`, also the backend's texts); settings
+  changed meanwhile stay and are saved for the user, the others come from the backend.
 - **Not there, on purpose:** no update check and no text pointing to HA's update button; new versions
   are announced as for the app ("Was ist neu", the release notes on GitHub).
 

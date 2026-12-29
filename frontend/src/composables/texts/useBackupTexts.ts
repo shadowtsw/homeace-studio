@@ -10,7 +10,8 @@ export type BackupTexts = { withoutHa: string; backup: string };
 /**
  * What a topic says about HA's backups, and about HomeAce opened without HA. In HomeAce's own
  * container HA's backups do not cover it, so the folder to back up is named; and as everybody logs
- * in there, the settings always follow the user.
+ * in there, the settings always follow the user. Before the container has said its folder, neither
+ * sentence is there: no word is better than a promise HA's backups do not keep.
  */
 export function useBackupTexts(topic: MaybeRefOrGetter<GoodToKnowTopic>): ComputedRef<BackupTexts> {
   const { t, te } = useI18n();
@@ -28,6 +29,8 @@ export function useBackupTexts(topic: MaybeRefOrGetter<GoodToKnowTopic>): Comput
         withoutHa: "",
         backup: t("settings.goodToKnow.ownBackup", { folder: container.dataFolder }),
       };
+
+    if (surroundings.isContainerUnread) return { withoutHa: "", backup: "" };
 
     return { withoutHa: sentence("withoutHa"), backup: sentence("backup") };
   });

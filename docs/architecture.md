@@ -277,6 +277,8 @@ its start (`backend/src/surroundings/`: who may reach HomeAce, `REQUEST_GUARD`, 
 | `local` | a real HA without a login (development, tests) | the strip "Ohne Anmeldung gestartet" |
 
 - **Nothing known yet behaves like the app** (before the answer, or when it failed): `place` is null.
+  A container opened while HA is away asks again by itself
+  ([docker-login.md](features/docker-login.md#what-is-different-in-the-container)).
 - **Two other questions stay where they are:** whether a login has to be kept alive (`authStore`,
   answered before anything loads), and whether HA's page is around HomeAce right now (`haWindow()`,
   needed for the theme, the icon packs and HA's app on phones).

@@ -6,6 +6,7 @@ import { createI18n } from "vue-i18n";
 
 import { GOOD_TO_KNOW_TOPIC } from "@/constants/settings";
 import de from "@/locales/de";
+import { useAuthStore } from "@/stores/authStore";
 import { useSurroundingsStore } from "@/stores/surroundingsStore";
 import type { Place } from "@/types/surroundings";
 
@@ -72,5 +73,15 @@ describe("SettingsTopicText: what HA's backups cover, by place", () => {
     expect(more("versions")).toBe(
       IN_HA.versions.replace(de.settings.goodToKnow.versions.backup, OWN_BACKUP),
     );
+  });
+
+  it("promises nothing about backups while the container has not said its folder yet", () => {
+    useAuthStore().mode = "session";
+
+    for (const topic of ["whereStored", "versions"] as const) {
+      expect(more(topic)).not.toContain("Backups");
+      expect(more(topic)).not.toContain("ohne Home Assistant davor");
+      expect(more(topic)).not.toMatch(/[{}]/);
+    }
   });
 });
