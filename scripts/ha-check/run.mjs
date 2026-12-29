@@ -22,6 +22,7 @@ import { BLUEPRINT_CHECKS } from "./checks-blueprints.mjs";
 import { FLOW_CHECKS } from "./checks-flows.mjs";
 import { ENTITY_CHECKS } from "./checks-entities.mjs";
 import { GROUP_CHECKS } from "./checks-groups.mjs";
+import { HELPER_VALUE_CHECKS } from "./checks-helper-values.mjs";
 import { SCHEDULE_CHECKS } from "./checks-schedules.mjs";
 import { SWITCH_AS_CHECKS } from "./checks-switch-as.mjs";
 import { TEMPLATE_CHECKS } from "./checks-templates.mjs";
@@ -105,6 +106,7 @@ async function main() {
     ...GROUP_CHECKS,
     ...SWITCH_AS_CHECKS,
     ...TEMPLATE_CHECKS,
+    ...HELPER_VALUE_CHECKS,
     ...SCHEDULE_CHECKS,
     ...BLUEPRINT_CHECKS,
     ...UNFINISHED_CHECKS,
