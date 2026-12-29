@@ -94,4 +94,46 @@ describe("HttpHaLoginRepository", () => {
     expect(url).toBe("http://ha:8123/auth/revoke");
     expect(new URLSearchParams(init?.body as URLSearchParams).get("token")).toBe("r1");
   });
+
+  it("ends once when HA goes away while the WebSocket still connects", async () => {
+    const sockets: ConnectingSocket[] = [];
+    jest.spyOn(globalThis, "WebSocket", "get").mockReturnValue(recordInto(sockets));
+
+    const asked = new HttpHaLoginRepository(CONFIG).currentUser("a");
+    sockets[0].emit("error");
+
+    await expect(asked).rejects.toThrow(HaLoginUnreachableError);
+    expect(sockets[0].closeCalls).toBe(1);
+  });
 });
+
+/**
+ * A WebSocket HA has not accepted yet. As in Node, `close()` then fails the connection, which
+ * calls the "error" listeners again before it returns.
+ */
+class ConnectingSocket {
+  closeCalls = 0;
+  private readonly listeners = new Map<string, (() => void)[]>();
+
+  addEventListener(type: string, listener: () => void): void {
+    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
+  }
+
+  emit(type: string): void {
+    this.listeners.get(type)?.forEach((listener) => listener());
+  }
+
+  close(): void {
+    this.closeCalls++;
+    this.emit("error");
+  }
+}
+
+function recordInto(sockets: ConnectingSocket[]): typeof WebSocket {
+  return class extends ConnectingSocket {
+    constructor() {
+      super();
+      sockets.push(this);
+    }
+  } as unknown as typeof WebSocket;
+}

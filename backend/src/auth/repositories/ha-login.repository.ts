@@ -144,7 +144,12 @@ function askOnce({
 }): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(websocketUrl);
+    let isFinished = false;
+    // Only once: `close()` on a socket that still connects calls the "error" listener again before
+    // it returns, without end, and the overflowing stack would end the app
     const finish = (settle: () => void): void => {
+      if (isFinished) return;
+      isFinished = true;
       clearTimeout(timer);
       settle();
       socket.close();
@@ -172,7 +177,7 @@ function askOnce({
         finish(() => resolve(message.success === true ? message.result : null));
       }
     });
-    // After an answer these come too late and change nothing (a promise settles once)
+    // After an answer these come too late and change nothing
     socket.addEventListener("error", () => {
       finish(() => reject(new HaLoginUnreachableError("WebSocket error")));
     });

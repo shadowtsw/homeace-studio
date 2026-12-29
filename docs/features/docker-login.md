@@ -360,4 +360,7 @@ Everything below hangs on one answer, `container` of `stores/surroundingsStore.t
   login page opens. A `redirect_uri` on another host than the client ID works only if the client ID's
   page names it (`<link rel="redirect_uri">`); HomeAce always uses the same host, so HA never fetches
   anything from it.
+- **`close()` inside a WebSocket's "error" listener** calls that listener again when the socket was
+  still connecting (Node does it before `close()` returns). Without a guard this never ends, and an
+  exception in a listener ends the whole app: `askOnce` in `ha-login.repository.ts` finishes only once.
 - Deleting the refresh token a WebSocket runs on makes HA close that socket without an answer.
