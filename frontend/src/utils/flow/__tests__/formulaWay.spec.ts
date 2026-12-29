@@ -182,6 +182,15 @@ describe("the switch „Fester Wert · Helfer oder Formel“ of a value in an ac
     expect(editsOf(shown(config).actions).filter(hasSwitch).map(nameOf)).toEqual(["count"]);
   });
 
+  it("keeps the field a number of rounds had, so one written as text stays a text", () => {
+    const fixedOf = (count: unknown) => {
+      const [block] = shown({ actions: [{ repeat: { count, sequence: [] } }] }).actions;
+      return editsOf(block ? [block] : []).find(hasSwitch)?.variants?.[0]?.editor.type;
+    };
+
+    expect([3, "5", "007", FORMULA].map(fixedOf)).toEqual(["number", "text", "text", "number"]);
+  });
+
   it("only shows a formula for all fields at once", () => {
     const [block] = shown({ actions: [{ action: "x.do", data: "{{ all }}" }] }).actions;
 

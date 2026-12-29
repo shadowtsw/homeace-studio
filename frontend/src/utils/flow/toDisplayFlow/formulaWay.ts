@@ -68,8 +68,13 @@ export function withFormulaWay({
  * for in its place (measured: `continue_on_timeout` and `error` refuse one).
  */
 export function withCountWay(chip: BlockChip, texts: FlowTexts): BlockChip {
-  if (chip.edit?.path.at(-1) !== "count") return chip;
+  const { edit } = chip;
+  if (edit?.path.at(-1) !== "count") return chip;
 
-  const fixed = classicFieldEditor({ field: "count", kind: "repeat", raw: {} });
-  return { ...chip, edit: withFormulaWay({ edit: chip.edit, fixed, texts }) };
+  // A count written as text ("5") keeps its text field: the number field would save it as a number
+  const isFormula = edit.editor.type === "template";
+  const fixed = isFormula
+    ? classicFieldEditor({ field: "count", kind: "repeat", raw: {} })
+    : edit.editor;
+  return { ...chip, edit: withFormulaWay({ edit, fixed, texts }) };
 }
