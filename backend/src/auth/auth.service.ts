@@ -2,11 +2,13 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 
 import { logError } from "../common/utils/log-text";
 import { shortId } from "../common/utils/short-id";
+import { RareWarning } from "../common/utils/rare-warning";
 import { isSameToken } from "../common/utils/same-token";
 import type { AuthConfig } from "./auth-config";
 import {
   AUTH_CLOCK,
   AUTH_CONFIG,
+  AUTH_LIMITS,
   AUTH_TIMING,
   HA_LOGIN_REPOSITORY,
   LOGIN_PROBLEM,
@@ -41,6 +43,8 @@ export type FindSessionOptions = { id: string; key: string };
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
+  private readonly brakeWarning = new RareWarning(this.logger);
+  private readonly returnWarning = new RareWarning(this.logger);
   private readonly states = new LoginStates();
   private readonly codes = new LoginCodes();
   private readonly sessions = new SessionStore((session) => this.dropped(session));
@@ -65,8 +69,17 @@ export class AuthService {
   /** @returns Where to send the browser, or "busy" while too many logins are open. */
   startLogin(): StartedLogin | typeof LOGIN_PROBLEM.busy {
     const config = this.requireConfig();
-    const start = this.states.create(this.clock.now());
-    if (!start) return LOGIN_PROBLEM.busy;
+    const now = this.clock.now();
+    const start = this.states.create(now);
+    if (!start) {
+      this.brakeWarning.warn({
+        line:
+          `Refused to start a login: more than ${AUTH_LIMITS.loginStartsPerMinute} in a minute or ` +
+          `${AUTH_LIMITS.pendingStates} open ones. Who is logged in works on`,
+        now,
+      });
+      return LOGIN_PROBLEM.busy;
+    }
 
     const query = new URLSearchParams({
       response_type: "code",
@@ -94,7 +107,7 @@ export class AuthService {
     previousSessionId,
   }: FinishLoginOptions): Promise<AuthSession | LoginProblem> {
     if (!this.states.consume({ state, browserKey, now: this.clock.now() })) {
-      return LOGIN_PROBLEM.expired;
+      return this.refuseReturn();
     }
 
     let result: AuthSession | LoginProblem;
@@ -110,6 +123,18 @@ export class AuthService {
     }
 
     return result;
+  }
+
+  /** A way back from HA that is too late, used up, made up or from another browser. */
+  refuseReturn(): LoginProblem {
+    this.returnWarning.warn({
+      line:
+        "Refused a way back from Home Assistant's login page: too late, used already, or not " +
+        "started in this browser",
+      now: this.clock.now(),
+    });
+
+    return LOGIN_PROBLEM.expired;
   }
 
   /** The one-time code the page exchanges for the key half of its new session. */

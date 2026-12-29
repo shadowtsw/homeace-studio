@@ -1,3 +1,4 @@
+import { Logger } from "@nestjs/common";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
@@ -72,12 +73,20 @@ describe("MCP endpoint", () => {
     expect(off.status).toBe(503);
 
     await context.access.setEnabled(true);
-    const wrong = await fetch(context.url, {
-      method: "POST",
-      headers: { Authorization: "Bearer hac_wrong" },
-      body: "{}",
-    });
-    expect(wrong.status).toBe(401);
+    const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    const askWrong = () =>
+      fetch(context.url, {
+        method: "POST",
+        headers: { Authorization: "Bearer hac_wrong" },
+        body: "{}",
+      });
+    expect((await askWrong()).status).toBe(401);
+    expect((await askWrong()).status).toBe(401);
+    // The log names it, once however often it happens, and never the token
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^AI access refused: .*127\.0\.0\.1/));
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining("hac_wrong"));
+    warn.mockRestore();
   });
 
   it("lists the tools and folders, takes a plan and reports its status", async () => {

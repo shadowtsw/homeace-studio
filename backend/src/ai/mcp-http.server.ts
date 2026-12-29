@@ -11,6 +11,7 @@ import {
 } from "@nestjs/common";
 
 import { logError } from "../common/utils/log-text";
+import { RareWarning } from "../common/utils/rare-warning";
 import { asRecord, isRecord } from "../common/utils/record";
 import { EntriesService } from "../entries/entries.service";
 import { LISTEN_HOST } from "../ha/ha.constants";
@@ -86,6 +87,7 @@ function clientNameOf(message: unknown): string | null {
 @Injectable()
 export class McpHttpServer implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(McpHttpServer.name);
+  private readonly tokenWarning = new RareWarning(this.logger);
   private server: Server | null = null;
 
   constructor(
@@ -158,6 +160,10 @@ export class McpHttpServer implements OnApplicationBootstrap, OnModuleDestroy {
       }
 
       if (authorization === "denied") {
+        this.tokenWarning.warn({
+          line: `AI access refused: missing or wrong token, from ${request.socket.remoteAddress}`,
+          now: Date.now(),
+        });
         response.setHeader("WWW-Authenticate", 'Bearer realm="HomeAce Studio"');
         return sendError({
           response,

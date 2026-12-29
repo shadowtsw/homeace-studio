@@ -143,7 +143,7 @@ export class AuthController {
             browserKey,
             previousSessionId: readCookie({ request, name: sessionCookieName(config) }),
           })
-        : LOGIN_PROBLEM.expired;
+        : this.auth.refuseReturn();
     if (typeof result === "string") {
       this.backHome({ response, config, problem: result });
       return;

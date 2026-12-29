@@ -49,12 +49,24 @@ function setUp() {
   return { clock, ha, service, startAndFinish };
 }
 
+let warn: jest.SpyInstance;
+
 beforeAll(() => {
   jest.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
-  jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+  warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
 });
+beforeEach(() => warn.mockClear());
 
 describe("AuthService login", () => {
+  it("names the brake in the log once, however many logins are started", () => {
+    const { service } = setUp();
+    const starts = Array.from({ length: 30 }, () => service.startLogin());
+
+    expect(starts.filter((start) => start === LOGIN_PROBLEM.busy)).toHaveLength(10);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("Refused to start a login"));
+  });
+
   it("sends the browser to HA's page with HomeAce's own client ID and callback", () => {
     const { service } = setUp();
     const start = service.startLogin();
@@ -88,6 +100,7 @@ describe("AuthService login", () => {
     });
 
     expect(result).toBe(LOGIN_PROBLEM.expired);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("Refused a way back"));
     expect(ha.exchangeCode).not.toHaveBeenCalled();
   });
 

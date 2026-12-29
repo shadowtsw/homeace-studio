@@ -228,7 +228,10 @@ describe("AuthController", () => {
 
   it("does not even ask the service with only another start's cookie", async () => {
     const finishLogin = jest.fn();
-    const { controller, response } = setUp({ finishLogin });
+    const { controller, response } = setUp({
+      finishLogin,
+      refuseReturn: () => LOGIN_PROBLEM.expired,
+    });
 
     await controller.callback(
       { code: "c", state: "s" },
@@ -242,7 +245,10 @@ describe("AuthController", () => {
 
   it("does not even ask the service without the login cookie", async () => {
     const finishLogin = jest.fn();
-    const { controller, response } = setUp({ finishLogin });
+    const { controller, response } = setUp({
+      finishLogin,
+      refuseReturn: () => LOGIN_PROBLEM.expired,
+    });
 
     await controller.callback(
       { code: "c", state: "s" },
