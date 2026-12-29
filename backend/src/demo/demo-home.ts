@@ -190,6 +190,18 @@ const SERVICES: HaServices = {
       fields: { option: { required: true, selector: { text: {} } } },
     },
   },
+  // As HA describes it: its own bounds say nothing about the helper it goes to (Fund 88)
+  input_number: {
+    set_value: {
+      target: target("input_number"),
+      fields: {
+        value: {
+          required: true,
+          selector: { number: { min: 0, max: 9223372036854776000, step: 0.001, mode: "box" } },
+        },
+      },
+    },
+  },
   input_text: {
     set_value: {
       target: target("input_text"),
@@ -227,6 +239,8 @@ const SERVICE_TEXTS: Record<string, Record<string, string>> = {
     "counter.increment": "Increment",
     "input_select.select_option": "Select",
     "input_select.select_option.option": "Option",
+    "input_number.set_value": "Set value",
+    "input_number.set_value.value": "Value",
     "input_text.set_value": "Set value",
     "input_text.set_value.value": "Value",
     "timer.start": "Start",
@@ -257,6 +271,8 @@ const SERVICE_TEXTS: Record<string, Record<string, string>> = {
     "counter.increment": "Erhöhen",
     "input_select.select_option": "Auswählen",
     "input_select.select_option.option": "Option",
+    "input_number.set_value": "Wert festlegen",
+    "input_number.set_value.value": "Wert",
     "input_text.set_value": "Wert festlegen",
     "input_text.set_value.value": "Wert",
     "timer.start": "Starten",
