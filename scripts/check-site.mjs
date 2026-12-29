@@ -1,14 +1,16 @@
-// The tutorial site's two checks (docs/features/tutorial-site.md):
+// The tutorial site's checks (docs/features/tutorial-site.md):
 //   1. every <Clip name="…"> on a page has a script in scripts/recordings/, and every script is used;
 //   2. every italic word on a page is a text of the app (frontend/src/locales/en.ts), so a renamed
-//      button shows up here and not on the public page.
-// With --clips <folder> (after filming, pages.yml): 3. every clip on a page has its <name>.mp4 and
+//      button shows up here and not on the public page;
+//   3. "Good to know" (site/good-to-know.data.ts) can be read from the app's texts, as the build does it.
+// With --clips <folder> (after filming, pages.yml): 4. every clip on a page has its <name>.mp4 and
 // still <name>.jpg there (site/.vitepress/theme/Clip.vue), so no page goes online with an empty player.
 // Run: node scripts/check-site.mjs [--clips <folder>]     Tests: node --test scripts/check-site.test.mjs
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { registerHooks } from "node:module";
 import { join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 /** Folders of site/ that hold no pages of their own. */
 const SKIPPED = new Set(["node_modules", ".vitepress", "public", "dist", "scripts"]);
@@ -86,6 +88,34 @@ export function checkClipFiles({ pages, hasFile }) {
     .map((fileName) => `clip file ${fileName} is missing or empty`);
 }
 
+/**
+ * Loads a data file of the site as the build does. Node reads TypeScript by itself, but only finds
+ * "./en" as "./en.ts" with this help; so the check needs no installed package.
+ */
+export async function loadSiteData(file) {
+  const hooks = registerHooks({
+    resolve(specifier, context, nextResolve) {
+      const isBare = /^\.{1,2}\//.test(specifier) && !/\.\w+$/.test(specifier);
+      return nextResolve(isBare ? `${specifier}.ts` : specifier, context);
+    },
+  });
+  try {
+    return (await import(pathToFileURL(file).href)).default.load();
+  } finally {
+    hooks.deregister();
+  }
+}
+
+/** "Good to know" needs every text whole: a new {placeholder} stops the build of the site. */
+export async function checkGoodToKnow(file) {
+  try {
+    const topics = await loadSiteData(file);
+    return topics.length > 0 ? [] : ["site/good-to-know.data.ts: no topics"];
+  } catch (error) {
+    return [`site/good-to-know.data.ts: ${error.message}`];
+  }
+}
+
 async function main() {
   const root = resolve(fileURLToPath(import.meta.url), "..", "..");
   const siteDir = join(root, "site");
@@ -99,6 +129,7 @@ async function main() {
     scriptClips: CLIPS.map((clip) => clip.name),
     appTexts: readFileSync(join(root, "frontend", "src", "locales", "en.ts"), "utf8"),
   });
+  problems.push(...(await checkGoodToKnow(join(siteDir, "good-to-know.data.ts"))));
   const clipsAt = process.argv.indexOf("--clips");
   const clipDir = clipsAt === -1 ? null : process.argv[clipsAt + 1];
   if (clipsAt !== -1 && !clipDir) throw new Error("--clips needs the folder of the filmed clips");

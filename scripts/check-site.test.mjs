@@ -2,9 +2,20 @@
 // Run: node --test scripts/check-site.test.mjs
 
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 
-import { checkClipFiles, checkSite, clipsOnPage, italicsOf } from "./check-site.mjs";
+import {
+  checkClipFiles,
+  checkGoodToKnow,
+  checkSite,
+  clipsOnPage,
+  italicsOf,
+  loadSiteData,
+} from "./check-site.mjs";
 
 describe("clipsOnPage", () => {
   it("finds every clip by its name, whatever comes before it", () => {
@@ -65,5 +76,33 @@ describe("checkClipFiles", () => {
       "clip file b-dark.mp4 is missing or empty",
     ]);
     assert.equal(checkClipFiles({ pages, hasFile: () => false }).length, 4);
+  });
+});
+
+describe("checkGoodToKnow", () => {
+  const file = fileURLToPath(new URL("../site/good-to-know.data.ts", import.meta.url));
+
+  it("reads every topic from the app's texts", async () => {
+    assert.deepEqual(await checkGoodToKnow(file), []);
+  });
+
+  it("describes the app inside Home Assistant, whose backups cover HomeAce", async () => {
+    const topics = await loadSiteData(file);
+    const text = (topic) => topics.find((entry) => entry.topic === topic).paragraphs.join(" ");
+    for (const topic of ["whereStored", "versions"]) {
+      assert.match(text(topic), /included in Home Assistant['’]s backups\.$/);
+      assert.doesNotMatch(text(topic), /container/i);
+    }
+  });
+
+  it("names a file the site could not be built from", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "homeace-site-"));
+    const broken = join(folder, "broken.data.ts");
+    writeFileSync(broken, 'export default { load(): string[] { throw new Error("no {gap}"); } };');
+    try {
+      assert.deepEqual(await checkGoodToKnow(broken), ["site/good-to-know.data.ts: no {gap}"]);
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
   });
 });
