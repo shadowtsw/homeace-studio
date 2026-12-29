@@ -46,7 +46,8 @@ backend/src/
   editor/           catalog, flows (read, save, create, delete)                      features/flow-editor.md
   scenes/           scene editor, preview, restore                                   features/scenes.md
   helpers/          storage, group and template helpers: create, settings, copy,    features/helpers.md
-                    delete; config-flow/ talks to HA's dialogs of config entries
+                    delete; config-flow/ talks to HA's dialogs of config entries;
+                    values/ reads and sets the value of six kinds
   areas/            areas CRUD, derived areas per entry                              features/areas.md
   checkup/          findings                                                         features/checkup.md
   battery/          battery devices, silent ones, rules, battery types               features/battery.md
@@ -357,6 +358,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | Device blocks: HA's words per integration, names of their devices and entities (registry ID → entity ID) | WS `frontend/get_translations` (category `device_automation`, `integration`), `config/device_registry/list`, `config/entity_registry/list` |
 | Attributes of a few entities, for choosing one in the flow editor | WS `subscribe_entities` (its first event only) |
 | Run, on / off, `scene.apply` | WS `call_service` |
+| Value of a helper: read, set, count, timer | WS `subscribe_entities` (its first event only), `call_service` (a fixed table of services) |
 | Run history | WS `trace/list`, `trace/get` |
 | "Ergebnis jetzt" of a formula (read only, HA's time limit, one per person) | WS `render_template` (first event, then unsubscribed) |
 | Dry run: HA answers what the engine cannot (read only) | WS `test_condition`, `render_template` |

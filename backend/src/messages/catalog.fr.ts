@@ -120,6 +120,15 @@ export const CATALOG_FR: Catalog = {
   HELPER_NOT_EDITABLE:
     "{entityId} ne peut pas encore être réglé ici. Les entrées de ce type viendront plus tard ; d'ici là, dans Home Assistant.",
   HELPER_SETTINGS_SAVED: "Réglages enregistrés dans Home Assistant.",
+  HELPER_VALUE_SET: "Valeur définie.",
+  HELPER_VALUE_INVALID: "L'entrée n'accepte pas cette valeur. Rien n'a été modifié.",
+  HELPER_VALUE_NOT_NOW:
+    "Ce n'est pas possible pour cette entrée en ce moment. Rien n'a été modifié.",
+  HELPER_VALUE_NOT_TAKEN:
+    "Home Assistant n'a pas pris la valeur en compte. Correspond-elle au motif de l'entrée ?",
+  HELPER_VALUE_REFUSED: "Home Assistant ne l'a pas accepté. Rien n'a été modifié.",
+  HELPER_VALUE_UNAVAILABLE:
+    "Home Assistant n'a pas de valeur pour {entityId} en ce moment. Rien n'a été modifié.",
   GROUP_KIND_UNKNOWN: "Home Assistant ne propose pas ce type de groupe ici : {kind}.",
   GROUP_MEMBER_KIND: "{member} ne convient pas à ce type de groupe.",
   GROUP_MEMBER_MISSING: "{member} n'existe pas dans Home Assistant.",

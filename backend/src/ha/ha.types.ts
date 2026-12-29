@@ -135,7 +135,7 @@ export type HaState = {
  * attributes (`a`).
  */
 export type HaEntitiesEvent = {
-  a?: Record<string, { s: string; a?: Record<string, unknown> }>;
+  a?: Record<string, { s: string; a?: Record<string, unknown>; lc?: number }>;
 };
 
 export type HaLabel = {

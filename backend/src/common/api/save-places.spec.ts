@@ -145,6 +145,8 @@ const WRITE_ROUTES: Record<string, "save" | "retry"> = {
   "PUT helpers/:entityId/settings": "save",
   "PUT helpers/:entityId/group": "save",
   "PUT helpers/:entityId/template": "save",
+  // "Setzen", "+", "Starten": one value at once, nothing is half saved
+  "POST helpers/:entityId/value": "retry",
   "DELETE helpers/:entityId": "retry",
   // Labels
   "POST labels": "save",

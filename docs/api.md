@@ -819,6 +819,41 @@ Creates a helper in HA and optionally sorts it into a folder.
   with HA's current settings as `base` overwrites on purpose. Without `base` the save overwrites. The same
   rule for groups, templates and scenes below (one message ID for all, see "Save guard" under flows).
 
+### Value: /api/helpers/:entityId/value
+
+Only `input_number`, `input_text`, `input_select`, `input_datetime`, `counter` and `timer` (0.18; what each
+command does and what HA takes: [features/helpers.md → Value](features/helpers.md#value)).
+
+- `GET` → what HA has right now, by `kind` (types in `core/helpers/helperValue.ts`):
+
+  | `kind` | Fields beside `isAvailable: true` |
+  | --- | --- |
+  | `input_number` | `now`, `min`, `max`, `step`, `unit`, `initial` |
+  | `input_text` | `now`, `min`, `max`, `pattern`, `isSecret` |
+  | `input_select` | `now`, `options` |
+  | `input_datetime` | `hasDate`, `hasTime`, `date` (`2026-12-29`), `time` (`07:30:00`) |
+  | `counter` | `now`, `initial` (where `reset` goes), `step`, `min`, `max` |
+  | `timer` | `now` (`idle`, `active`, `paused`), `duration` (`0:05:00`) |
+
+  `now: null` (or `date`, `time`) = HA knows no value yet; it can be set. `{ kind, isAvailable: false }` = HA has
+  none: disabled, not loaded.
+- `POST` `{ "command": "set", "value": 21.5 }` sets it (`HELPER_VALUE_SET`, 200) and answers like GET, read
+  again afterwards. `command`: `set`; counter also `increment`, `decrement`, `reset`; timer only `start`,
+  `pause`, `cancel`, `finish`. `value`: number, text, option, `{ date?, time? }`; for `start` optional
+  `"00:10:00"`; for the others none.
+- Nothing was set with any of these:
+  - `400 VALIDATION_FAILED`: a command there is not.
+  - `400 ENTRY_ACTION_UNSUPPORTED` (`params.entityId`, `params.action`): another kind of entity, or a command of
+    another kind. HA is not asked.
+  - `400 HELPER_VALUE_INVALID`: `problems: [{ code, path: "value", params: { limit } }]`. `code` (core
+    `HELPER_VALUE_PROBLEM`): `number`, `belowMin`, `aboveMax`, `offStep`, `text`, `tooShort`, `tooLong`, `option`,
+    `date`, `time`, `dateParts`, `duration`, `unexpected`; `limit` where there is one.
+  - `409 HELPER_VALUE_NOT_NOW`: the same shape with `atMin`, `atMax` (counter) or `timerState`.
+  - `409 HELPER_VALUE_NOT_TAKEN`: a text with a pattern, and HA answered "ok" and kept the old one.
+  - `409 HELPER_VALUE_REFUSED`: HA refused the call, or kept the old value for another reason.
+  - `409 HELPER_VALUE_UNAVAILABLE`; `404 ENTRY_NOT_FOUND`; `409 ENTRY_HANDED_ON_CHANGE` like every write.
+- No answer and no log line repeats the value.
+
 ## Group helpers: /api/helpers/groups
 
 Through HA's own dialogs, with the checks of [features/helpers.md](features/helpers.md#group-helpers).

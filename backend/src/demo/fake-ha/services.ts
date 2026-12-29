@@ -1,6 +1,7 @@
 import { HaCommandError } from "../../ha/ha-command.error";
 import type { HaContext, HaServiceAnswer } from "../../ha/ha.types";
 import { setState, type FakeHaData } from "./data";
+import { callHelperService, isHelperValueDomain } from "./helper-values";
 import { startDemoRun, stopDemoRuns } from "./runs";
 import { applyScene } from "./scenes";
 import { isSetUp, reloadFlows } from "./set-up";
@@ -69,6 +70,12 @@ export function callService({ ha, payload }: CallOptions): unknown {
   if (service === "trigger") {
     const runs = entityIds.map((entityId) => startDemoRun({ ha, entityId, call: answer.context }));
     return Promise.all(runs).then(() => answer);
+  }
+
+  if (isHelperValueDomain(payload.domain)) {
+    const data = (payload.service_data ?? {}) as Payload;
+    for (const entityId of entityIds) callHelperService({ ha, entityId, service, data });
+    return answer;
   }
 
   for (const entityId of entityIds) switchEntity({ ha, entityId, service, call: answer.context });

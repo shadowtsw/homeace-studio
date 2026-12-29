@@ -12,6 +12,7 @@ rows and the properties tab.
 | --- | --- | --- |
 | Run | automation, script, scene, `input_button` (`ACTION_DOMAINS.run`) | `POST /api/entries/:id/run` → `FlowRunsService` for automation and script, else `SERVICE_BY_ACTION` |
 | On / off switch | automation, `input_boolean` (both directions needed; `canToggle`) | `/turn-on`, `/turn-off` (script: off = stop) |
+| Value (0.18): set, count, start / pause / end a timer | `input_number`, `input_text`, `input_select`, `input_datetime`, `counter`, `timer` | `GET`, `POST /api/helpers/:id/value` ([helpers.md → Value](helpers.md#value)) |
 | Favorite, note | every entry (overlay) | `PATCH /api/entries/:id/extras` (`entry-extras.ts`) |
 | Name, icon, area, labels, aliases, hidden, disabled | registry entries | `PATCH /api/entries/:id` (only the changed fields) |
 | Entity ID | registry entries | `GET /api/entries/:id/references`, `POST /api/entries/:id/rename` |

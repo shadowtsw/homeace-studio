@@ -1414,6 +1414,7 @@ const HELPERS: DemoEntity[] = [
     category: "House/Terrace",
     areaId: "terrace",
     labels: ["lights"],
+    attributes: { duration: "0:05:00" },
   },
   {
     entityId: "input_select.washing_machine_status",
@@ -1433,6 +1434,17 @@ const HELPERS: DemoEntity[] = [
     uniqueId: "solar_surplus_days",
     category: "Energy/Solar",
     labels: ["energy"],
+    attributes: { initial: 0, step: 1 },
+  },
+  {
+    entityId: "input_datetime.wake_up_time",
+    name: "Wake-up time",
+    state: "06:30:00",
+    platform: "input_datetime",
+    uniqueId: "wake_up_time",
+    category: "Routine",
+    labels: ["comfort"],
+    attributes: { has_date: false, has_time: true },
   },
   {
     entityId: "input_button.reset_alarm",
