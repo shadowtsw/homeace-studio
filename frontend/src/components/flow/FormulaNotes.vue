@@ -42,6 +42,8 @@ const props = defineProps<{
   variables?: FormulaVariables;
   /** HA sends the result with an action. */
   isSent?: boolean;
+  /** HA takes nothing but a number there. */
+  isNumberOnly?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -76,7 +78,9 @@ const fixedThingText = computed(() => {
   return t("flow.formula.fixedThing", { names: quoted.join(", ") }, fixed.length);
 });
 
-const outageLines = computed(() => outageOf(props.formula).map(outageText));
+const outageLines = computed(() =>
+  outageOf(props.formula, { isNumberOnly: props.isNumberOnly }).map(outageText),
+);
 /** A blueprint's formula has its own lines beside those of an action, a trigger's two of them. */
 const isTwoKinds = computed(() =>
   Boolean(props.variables && (props.isSent || props.variables.isEarly)),

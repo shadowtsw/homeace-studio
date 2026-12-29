@@ -1,17 +1,16 @@
-import { ENTITY_ID_PATTERN_SOURCE } from "@/core/entityId";
+import { QUOTED_ID } from "./formulaPatterns";
 
 /**
  * What a formula of an action does while an entity it reads is out (measured on HA 2025.8.0 and
  * 2026.12.3): a number without a default ends the run at this step, one with a default counts with
- * it, a plain state sends the word "unavailable", and `is_state` is false.
+ * it, a plain state sends the word "unavailable" (a field that takes only a number refuses it, which
+ * ends the run as well), and `is_state` is false.
  */
 export type FormulaOutage =
   | { kind: "stops"; entityId: string }
   | { kind: "default"; value: string }
   | { kind: "word"; entityId: string }
   | { kind: "no"; entityId: string };
-
-const QUOTED_ID = `(['"])(${ENTITY_ID_PATTERN_SOURCE})\\1`;
 
 /** `states('sensor.x') | float`, `| int(0)`, `| float(default=0)`; the default, when it has one. */
 const NUMBER_READ = new RegExp(
@@ -34,17 +33,19 @@ const LOOKS_AFTER_OUTAGE = /\bhas_value\b|\bis_number\b|unavailable|unknown/;
  * What to tell under the formula, each thing once, in the order it stands. Only what the text says for
  * sure: a formula that asks for an outage itself, or a default that is computed, gets no line.
  *
+ * `isNumberOnly`: the field takes nothing but a number.
+ *
  * @example outageOf("{{ states('sensor.t') | float }}") // [{ kind: "stops", entityId: "sensor.t" }]
  * @example outageOf("{{ states('sensor.t') | int(0) }}") // [{ kind: "default", value: "0" }]
  */
-export function outageOf(text: string): FormulaOutage[] {
+export function outageOf(text: string, { isNumberOnly = false } = {}): FormulaOutage[] {
   if (LOOKS_AFTER_OUTAGE.test(text)) return [];
 
   const found = [
     ...[...text.matchAll(NUMBER_READ)].map((match) => ({ at: match.index, is: numberRead(match) })),
     ...[...text.matchAll(PRINTED_STATE)].map((match) => ({
       at: match.index,
-      is: { kind: "word" as const, entityId: match[2] ?? "" },
+      is: { kind: isNumberOnly ? ("stops" as const) : ("word" as const), entityId: match[2] ?? "" },
     })),
     ...[...text.matchAll(STATE_QUESTION)].map((match) => ({
       at: match.index,

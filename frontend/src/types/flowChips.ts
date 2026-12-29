@@ -161,6 +161,10 @@ export type ChipEdit = {
    * formula reads is out (0.18).
    */
   isSent?: boolean;
+  /** HA takes nothing but a number there: a state sent as it is ends the run while the entity is out. */
+  isNumberOnly?: boolean;
+  /** HA does not describe the field, so a number typed in place of its formula is meant as one. */
+  isUndescribed?: boolean;
   /** The variables a formula of a blueprint may read (the formula window). */
   variables?: FormulaVariables;
 };

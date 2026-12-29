@@ -1002,7 +1002,7 @@ const en: MessageSchema = {
         "{names} is fixed in the formula: every automation from this blueprint reads exactly this device. For a device per automation, use an ingredient. | {names} are fixed in the formula: every automation from this blueprint reads exactly these devices. For a device per automation, use ingredients.",
       /** What an action does while an entity its formula reads is out (0.18). */
       outage: {
-        stops: "If “{name}” is unavailable, the run stops at this step and the old value stays.",
+        stops: "If “{name}” is unavailable, the run stops at this step.",
         default: "If the sensor is unavailable, the formula uses {value}.",
         word: "If “{name}” is unavailable, the word “unavailable” is sent.",
         no: "If “{name}” is unavailable, this counts as no.",

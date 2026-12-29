@@ -19,6 +19,12 @@ describe("what a formula does while its entity is out (measured on HA 2025.8.0 a
     expect(outageOf(text)).toEqual(lines);
   });
 
+  it("ends the run where HA takes only a number, also for a state sent as it is", () => {
+    const text = "{{ states('sensor.t') }}{{ states('sensor.t') | float }}";
+
+    expect(outageOf(text, { isNumberOnly: true })).toEqual([{ kind: "stops", entityId: ID }]);
+  });
+
   it("names each thing once, in the order it stands", () => {
     const text =
       "{% if is_state('switch.a', 'on') %}{{ states('sensor.t') | float * (states('sensor.t') | float) }}{% endif %}";

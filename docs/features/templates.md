@@ -60,17 +60,20 @@ click      ── ChipEditorPopover → FormulaEditor (v-model = the text "Über
   "Fester Wert · Helfer oder Formel" on top (`ChipEdit.variants`, keys `fixed` and `formula`, the same
   switch as "Feste Zahl / Wert einer Entität"). Which side opens says the value; there and back changes
   nothing, each side keeps what is typed until the window closes, and an empty side leaves the old value
-  ("Übernehmen" just closes). The window has the formula window's size from the start, so switching never
-  resizes it. No switch: triggers and conditions, also inside an action's steps; durations, times and
-  dates (the unit of a formula is open), icons, lists, areas and entities; `continue_on_timeout` and
-  `error` (HA refuses a formula there, measured on 2025.8.0 and 2026.12.3).
+  ("Übernehmen" just closes). The cursor goes into the field of either side. In place of a formula, a plain
+  number typed where HA describes no field is saved as a number (`ChipEdit.isUndescribed`; "+49…" stays
+  a text). The window has the formula window's size from the start, so switching never resizes it. No
+  switch: triggers and conditions, also inside an action's steps; durations, times and dates (the unit of a
+  formula is open), icons, objects, lists, areas and entities; `continue_on_timeout` and `error` (HA
+  refuses a formula there, measured on 2025.8.0 and 2026.12.3).
 - **What an action does while an entity is out** (0.18, measured on both versions): under the formula of a
   value HA sends (`ChipEdit.isSent`) stands what `outageOf` knows for sure. `| float` / `| int` without a
-  default ends the run at this step and the old value stays; with a plain number as default it counts
-  with that; `states('…')` printed as it is sends the word "unavailable"; `is_state(…)` is no, for "off"
-  as well. A formula that looks after it itself (`has_value`, `is_number`, "unavailable", "unknown") or
-  computes its default gets no line. None at `repeat.count` either: an unavailable count ends the run, but
-  there is no "old value".
+  default ends the run at this step; with a plain number as default it counts with that; `states('…')`
+  printed as it is sends the word "unavailable", which ends the run as well where HA takes only a number
+  (`ChipEdit.isNumberOnly`; not for a script's field, a script gets the word); `is_state(…)` is no, for
+  "off" as well. A formula that looks after it itself (`has_value`, `is_number`, "unavailable",
+  "unknown") or computes its default gets no line. None at `repeat.count` yet, where an unavailable count
+  ends the run as well.
 - **A thing of this home in a blueprint's formula** (0.17.3, Fund 95, owner 21.12.): "In Formel
   einfügen" (or typing) puts a fixed entity ID into the formula; every automation from the blueprint then
   reads exactly that one, and where the blueprint is shared it does not exist. The window of a formula in

@@ -1975,11 +1975,11 @@ in (one with a formula comes back reading a variable).
   each place of the ingredient (and its bridges: a variable takes a formula, a trigger variable not).
   All take a helper's ID (numeric_state `above`/`below`, a time trigger's `at`) → the ID; all take a
   formula → `{{ states('…') | float }}`, `{{ is_state('…', 'on') }}` or `{{ states('…') }}`;
-  (without a default since 0.18, as "In Formel einfügen" writes it; `| float(0)` from before is still
-  shown as its helper and saved as it is, `helperIdOf`. While the helper is out, an action's step ends the
-  run instead of sending 0; behind a variable bridge the automation does not start at all then, measured
-  on 2025.8.0 and 2026.12.3. "Je nachdem" keeps `float(0)` in its conditions);
   mixed → only a fixed value, and the list says so. Only plain entity IDs are written into a formula.
+  The number has no default since 0.18, as "In Formel einfügen" writes it; `| float(0)` from before is
+  still shown as its helper and saved as it is (`helperIdOf`). While the helper is out, an action's step
+  ends the run instead of sending 0; behind a variable bridge the automation does not start at all then
+  (measured on 2025.8.0 and 2026.12.3). "Je nachdem" keeps `float(0)` in its conditions.
   All of these ran on HA 2026.12.1 (probe16): delay, action data, numeric_state `below`, time `at`,
   the variable bridge, text, and a text helper ID in a state condition's `state`.
   On/off is never an ID in place of the value. Durations get no helper until a probe shows the unit

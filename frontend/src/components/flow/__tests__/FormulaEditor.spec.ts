@@ -49,7 +49,12 @@ const entity = (entityId: string, name: string, state: string, unit: string | nu
 const lineOf = (wrapper: { get: (selector: string) => { text: () => string } }, name: string) =>
   wrapper.get(`[data-formula-${name}]`).text().replace(/\s+/g, " ");
 
-function setup(modelValue: string, variables?: FormulaVariables, isSent = false) {
+function setup(
+  modelValue: string,
+  variables?: FormulaVariables,
+  isSent = false,
+  isNumberOnly = false,
+) {
   const lookups = useLookupsStore();
   lookups.entities = [
     entity("sensor.buero", "Büro Temperatur", "21.8", "°C"),
@@ -57,7 +62,7 @@ function setup(modelValue: string, variables?: FormulaVariables, isSent = false)
     entity("person.tim", "Tim", "home"),
   ];
   const wrapper = mount(FormulaEditor, {
-    props: { modelValue, isTechnicalDetailsVisible: false, variables, isSent },
+    props: { modelValue, isTechnicalDetailsVisible: false, variables, isSent, isNumberOnly },
     global: {
       plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
       stubs: { CodeEditor: PlainEditor, EntityPickButton: PickStub },
@@ -235,7 +240,7 @@ describe("FormulaEditor: what an action does while an entity is out (0.18)", () 
 
   it("names the entity and what follows, before „Übernehmen“", () => {
     expect(linesOf("{{ states('sensor.buero') | float }}")).toEqual([
-      "Fällt „Büro Temperatur“ aus, bricht der Durchlauf an diesem Schritt ab, und der alte Wert bleibt.",
+      "Fällt „Büro Temperatur“ aus, bricht der Durchlauf an diesem Schritt ab.",
     ]);
     expect(linesOf("{{ states('sensor.buero') | float(0) }}")).toEqual([
       "Fällt der Sensor aus, rechnet die Formel mit 0.",
@@ -245,6 +250,14 @@ describe("FormulaEditor: what an action does while an entity is out (0.18)", () 
     ]);
     expect(linesOf("{{ is_state('binary_sensor.fenster', 'on') }}")).toEqual([
       "Fällt „Fenster Arbeitszimmer“ aus, zählt es hier als nein.",
+    ]);
+  });
+
+  it("says at a number field that HA stops there, not that the word is sent", () => {
+    const { wrapper } = setup("{{ states('sensor.buero') }}", undefined, true, true);
+
+    expect(wrapper.findAll("[data-formula-outage]").map((line) => line.text())).toEqual([
+      "Fällt „Büro Temperatur“ aus, bricht der Durchlauf an diesem Schritt ab.",
     ]);
   });
 

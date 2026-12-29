@@ -190,6 +190,32 @@ describe("the switch „Fester Wert · Helfer oder Formel“ in the value window
     expect(sent()).toEqual(["b"]);
   });
 
+  it("a number typed in place of a formula stays one where HA describes no field", async () => {
+    const typed = async (text: string, extra: Partial<ChipEdit>) => {
+      const { turnTo, field, apply, sent } = setup(TEXT, FORMULA, extra);
+      await turnTo("fixed");
+      await field().setValue(text);
+      await apply();
+      return sent();
+    };
+
+    expect(await typed("50", { isUndescribed: true })).toEqual([50]);
+    expect(await typed("+491701234567", { isUndescribed: true })).toEqual(["+491701234567"]);
+    expect(await typed("007", { isUndescribed: true })).toEqual(["007"]);
+    expect(await typed("50", {})).toEqual(["50"]);
+  });
+
+  it("puts the cursor into the field of the fixed value", async () => {
+    const { wrapper, turnTo, field } = setup(NUMBER, FORMULA);
+    document.body.append(wrapper.element);
+
+    await turnTo("fixed");
+    await flushPromises();
+
+    expect(document.activeElement).toBe(field().element);
+    wrapper.unmount();
+  });
+
   it("has the size of the formula window on both sides", async () => {
     const { wrapper, turnTo } = setup(NUMBER, 50);
     const look = () => {

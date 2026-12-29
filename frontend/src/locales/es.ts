@@ -1024,8 +1024,7 @@ const es: MessageSchema = {
         "{names} está fijo en la fórmula: cada automatización de este blueprint lee exactamente este dispositivo. Para un dispositivo por automatización, usa un ingrediente. | {names} están fijos en la fórmula: cada automatización de este blueprint lee exactamente estos dispositivos. Para un dispositivo por automatización, usa ingredientes.",
       /** What an action does while an entity its formula reads is out (0.18). */
       outage: {
-        stops:
-          "Si «{name}» no está disponible, la ejecución se detiene en este paso y se conserva el valor anterior.",
+        stops: "Si «{name}» no está disponible, la ejecución se detiene en este paso.",
         default: "Si el sensor no está disponible, la fórmula calcula con {value}.",
         word: "Si «{name}» no está disponible, se envía la palabra «unavailable».",
         no: "Si «{name}» no está disponible, aquí cuenta como no.",

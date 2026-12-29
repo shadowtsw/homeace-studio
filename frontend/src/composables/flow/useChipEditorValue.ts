@@ -13,7 +13,7 @@ import {
   selectedValues,
   startValueOf,
   timeValue,
-  typedValue,
+  typedInput,
 } from "@/utils/flow/editValue";
 import { stateSuggestions } from "@/utils/flow/stateSuggestions";
 import { hasPunctuation } from "@/utils/flow/sentence";
@@ -277,7 +277,7 @@ export function useChipEditorValue({
     if (current.type === "duration") return durationValue();
 
     const input = current.type === "template" ? formula.value : String(text.value);
-    return typedValue({ input, original: edit.value.value });
+    return typedInput({ input, edit: edit.value, editor: current });
   }
 
   /** The chosen values; what still stands in the field for another one counts as well. */

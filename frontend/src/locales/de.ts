@@ -1032,8 +1032,7 @@ export default {
         "{names} steht fest in der Formel: Jede Automation aus dieser Blueprint liest genau dieses Gerät. Für ein Gerät je Automation nimm eine Zutat. | {names} stehen fest in der Formel: Jede Automation aus dieser Blueprint liest genau diese Geräte. Für ein Gerät je Automation nimm Zutaten.",
       /** What an action does while an entity its formula reads is out (0.18). */
       outage: {
-        stops:
-          "Fällt „{name}“ aus, bricht der Durchlauf an diesem Schritt ab, und der alte Wert bleibt.",
+        stops: "Fällt „{name}“ aus, bricht der Durchlauf an diesem Schritt ab.",
         default: "Fällt der Sensor aus, rechnet die Formel mit {value}.",
         word: "Fällt „{name}“ aus, wird das Wort „unavailable“ gesendet.",
         no: "Fällt „{name}“ aus, zählt es hier als nein.",

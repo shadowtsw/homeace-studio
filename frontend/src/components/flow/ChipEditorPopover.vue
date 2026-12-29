@@ -111,6 +111,7 @@
         :is-technical-details-visible="isTechnicalDetailsVisible"
         :variables="edit.variables"
         :is-sent="edit.isSent"
+        :is-number-only="edit.isNumberOnly"
         is-autofocus
       />
 
@@ -159,6 +160,7 @@ import { useI18n } from "vue-i18n";
 
 import PopoverClose from "@/components/common/PopoverClose.vue";
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
+import { useChipEditorFocus } from "@/composables/flow/useChipEditorFocus";
 import { useChipEditorValue } from "@/composables/flow/useChipEditorValue";
 import { useChipEditorSize } from "@/composables/flow/useChipEditorSize";
 import { useAnchoredPlacement } from "@/composables/panels/useAnchoredPlacement";
@@ -276,6 +278,7 @@ const { place, positionStyle } = useAnchoredPlacement({
   anchor: toRef(props, "anchor"),
   isSheet: isNarrow,
 });
+const { focusField } = useChipEditorFocus({ popover, variantKey });
 
 onMounted(async () => {
   // The entity list, where this editor needs it
@@ -286,11 +289,7 @@ onMounted(async () => {
   // Next to the chip, then ready to type
   await nextTick();
   place();
-  // preventScroll: focusing must not shift the panes (their overflow is hidden, but still scrollable).
-  const fields = "[data-chip-input], .rows-editor input";
-  const input = popover.value?.querySelector<HTMLInputElement | HTMLTextAreaElement>(fields);
-  input?.focus({ preventScroll: true });
-  if (input instanceof HTMLInputElement) input.select();
+  focusField();
 });
 </script>
 

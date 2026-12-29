@@ -1029,8 +1029,7 @@ const fr: MessageSchema = {
         "{names} est fixé dans la formule : chaque automatisation de ce blueprint lit exactement cet appareil. Pour un appareil par automatisation, utilisez un ingrédient. | {names} sont fixés dans la formule : chaque automatisation de ce blueprint lit exactement ces appareils. Pour un appareil par automatisation, utilisez des ingrédients.",
       /** What an action does while an entity its formula reads is out (0.18). */
       outage: {
-        stops:
-          "Si « {name} » est indisponible, l'exécution s'arrête à cette étape et l'ancienne valeur reste.",
+        stops: "Si « {name} » est indisponible, l’exécution s’arrête à cette étape.",
         default: "Si le capteur est indisponible, la formule calcule avec {value}.",
         word: "Si « {name} » est indisponible, le mot « unavailable » est envoyé.",
         no: "Si « {name} » est indisponible, cela compte ici comme non.",

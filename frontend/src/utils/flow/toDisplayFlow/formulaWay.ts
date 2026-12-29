@@ -1,4 +1,4 @@
-import type { BlockChip, ChipEdit, EditVariant, ValueEditor } from "@/types/editor";
+import type { BlockChip, BlockSection, ChipEdit, EditVariant, ValueEditor } from "@/types/editor";
 
 import { classicFieldEditor } from "../valueEditors";
 import type { FlowTexts } from "./context";
@@ -11,9 +11,51 @@ export const VALUE_WAY = { fixed: "fixed", formula: "formula" } as const;
 
 /**
  * Selectors with a field of their own that no formula stands beside (yet): a value they cannot show
- * is edited as text, and that text field gets no switch either.
+ * is edited as text, and that text field gets no switch either. An object has no field at all: what
+ * is typed as its "Fester Wert" would be a text.
  */
-const OWN_FIELD_SELECTORS: ReadonlySet<string> = new Set(["icon", "duration", "time", "date"]);
+const OWN_FIELD_SELECTORS: ReadonlySet<string> = new Set([
+  "icon",
+  "duration",
+  "time",
+  "date",
+  "object",
+]);
+
+/** How a direct script call starts ("script.gute_nacht"); its rest is the script's key. */
+export const SCRIPT_CALL_PREFIX = "script.";
+
+/**
+ * What becomes of a formula's result: HA checks it for an action (a number field refuses a word), a
+ * script gets it as it is.
+ */
+export type FormulaTake = "checked" | "asItIs";
+
+/** How the fields of a block take a formula; undefined where they do not (triggers, conditions). */
+export function formulaTake({
+  section,
+  key,
+}: {
+  section: BlockSection;
+  key: string;
+}): FormulaTake | undefined {
+  if (section !== "action") return undefined;
+  return key.startsWith(SCRIPT_CALL_PREFIX) ? "asItIs" : "checked";
+}
+
+type SentEditOptions = Pick<FormulaWayOptions, "edit" | "fixed" | "selector"> & {
+  take: FormulaTake;
+};
+
+/** The edit of a value HA sends, with what the formula window has to know about its field. */
+export function sentEdit({ edit, fixed, selector, take }: SentEditOptions): ChipEdit {
+  return {
+    ...edit,
+    isSent: true,
+    ...(fixed?.type === "number" && take === "checked" && { isNumberOnly: true }),
+    ...(!selector && { isUndescribed: true }),
+  };
+}
 
 /** Whether a value given in this field may be a formula as well: one number, text, choice or yes/no. */
 function canSwitch(editor: ValueEditor): boolean {

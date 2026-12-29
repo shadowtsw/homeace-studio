@@ -51,6 +51,7 @@
       :inputs="inputs"
       :variables="variables"
       :is-sent="isSent"
+      :is-number-only="isNumberOnly"
     />
   </div>
 </template>
@@ -91,6 +92,8 @@ const props = defineProps<{
   variables?: FormulaVariables;
   /** HA sends the result with an action: what it does while an entity is out is told (0.18). */
   isSent?: boolean;
+  /** HA takes nothing but a number there. */
+  isNumberOnly?: boolean;
 }>();
 
 const emit = defineEmits<{ "update:modelValue": [text: string] }>();

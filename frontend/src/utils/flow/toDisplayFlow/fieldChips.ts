@@ -14,7 +14,7 @@ import { formatValue } from "../formatValue";
 import { isThresholdField, thresholdText } from "../threshold";
 import { editorForSelector, type BlockStates } from "../valueEditors";
 import type { Context, Raw } from "./context";
-import { withFormulaWay } from "./formulaWay";
+import { sentEdit, withFormulaWay, type FormulaTake } from "./formulaWay";
 import { statesText } from "./stateTexts";
 import { targetNumberEditor } from "./targetNumber";
 
@@ -86,9 +86,10 @@ function fieldEdit({ info, edit, states, context, takesFormula }: FieldEditOptio
   // A formula says nothing about the field beside it: that one is the field of a value not set yet
   const isFormula = edit.editor.type === "template";
   const fixed = isFormula ? fieldEditor({ info, value: undefined, states, context }) : edit.editor;
-  const sent: ChipEdit = { ...edit, isSent: true };
+  const selector = info?.selector;
+  const sent = sentEdit({ edit, fixed, selector, take: takesFormula });
 
-  return withFormulaWay({ edit: sent, fixed, selector: info?.selector, texts: context.texts });
+  return withFormulaWay({ edit: sent, fixed, selector, texts: context.texts });
 }
 
 type FieldTextOptions = FieldValue & { editor: ValueEditor | null; context: Context };
@@ -116,7 +117,7 @@ export type FieldChipsOptions = {
   states: BlockStates;
   context: Context;
   /** The fields of an action: HA takes a formula for each of them (0.18). */
-  takesFormula?: boolean;
+  takesFormula?: FormulaTake;
 };
 
 /** Set fields as "name: value"; fields still at their default are left out to keep it short. */

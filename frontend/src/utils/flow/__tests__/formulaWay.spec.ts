@@ -43,12 +43,13 @@ const FIELDS: Record<string, CatalogField> = {
   icon: field({ icon: {} }),
   room: field({ area: {} }),
   thing: field({ entity: {} }),
+  extra: field({ object: {} }),
 };
 const entry = { name: "Do", description: null, fields: FIELDS, target: null };
 const catalog = {
   triggers: { "x.do": entry },
   conditions: { "x.do": entry },
-  actions: { "x.do": entry },
+  actions: { "x.do": entry, "script.do": entry },
 } as unknown as EditorCatalog;
 
 type FlowConfig = Record<string, unknown>;
@@ -93,6 +94,7 @@ describe("the switch „Fester Wert · Helfer oder Formel“ of a value in an ac
     icon: "mdi:lamp",
     room: "bath",
     thing: "light.a",
+    extra: FORMULA,
   };
 
   it("stands at the set values of one number, text, choice, yes/no or state, and nowhere else", () => {
@@ -132,6 +134,22 @@ describe("the switch „Fester Wert · Helfer oder Formel“ of a value in an ac
     expect(byName.get("brightness")?.variants?.[0]?.editor).toMatchObject({ type: "number" });
     expect(byName.get("effect")?.variants?.[0]?.editor).toMatchObject({ type: "choice" });
     expect(byName.get("message")?.variants?.[0]?.editor).toMatchObject({ type: "text" });
+  });
+
+  it("knows where HA takes only a number, and which field it does not describe", () => {
+    const data = { brightness: FORMULA, message: FORMULA, other: FORMULA };
+    const flagsOf = (action: string) =>
+      editsOf(shown({ actions: [{ action, data }] }).actions)
+        .filter((edit) => nameOf(edit) in data)
+        .map((edit) => [nameOf(edit), edit.isNumberOnly ?? false, edit.isUndescribed ?? false]);
+
+    expect(flagsOf("x.do")).toEqual([
+      ["brightness", true, false],
+      ["message", false, false],
+      ["other", false, true],
+    ]);
+    // A script takes whatever it gets
+    expect(flagsOf("script.do")[0]).toEqual(["brightness", false, false]);
   });
 
   it("stays away from triggers and conditions, also inside an action", () => {
