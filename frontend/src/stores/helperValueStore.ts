@@ -7,6 +7,7 @@ import {
   setHelperValue,
   type SetHelperValueOptions,
 } from "@/services/helperValuesService";
+import { useEntriesStore } from "@/stores/entriesStore";
 
 /** What the tab "Wert" knows of one helper. */
 export type HelperValueState = { value: HelperValue | null; hasError: boolean };
@@ -17,6 +18,7 @@ export type HelperValueState = { value: HelperValue | null; hasError: boolean };
  * kept from one opening to the next.
  */
 export const useHelperValueStore = defineStore("helperValue", () => {
+  const entries = useEntriesStore();
   const states = ref<Record<string, HelperValueState>>({});
   /** By entity ID: the button that waits for HA. */
   const pending = ref<Record<string, string>>({});
@@ -64,6 +66,8 @@ export const useHelperValueStore = defineStore("helperValue", () => {
       applied[entityId] = ++asked;
       states.value[entityId] = { value, hasError: false };
       void load(entityId);
+      // The list row follows at once, as after a switch
+      void entries.refresh({ switched: [entityId] });
       return { value };
     } catch (error) {
       await load(entityId);

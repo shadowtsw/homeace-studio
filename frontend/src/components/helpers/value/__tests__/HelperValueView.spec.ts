@@ -83,6 +83,7 @@ beforeEach(() => {
   };
   api.fetch.mockReset().mockImplementation(async (entityId) => values[entityId]);
   api.set.mockReset();
+  vi.spyOn(useEntriesStore(), "refresh").mockResolvedValue();
 });
 
 describe("HelperValueView", () => {
@@ -112,6 +113,7 @@ describe("HelperValueView", () => {
       expect.objectContaining({ entityId: "input_number.a", command: "set", value: 33 }),
     );
     expect(toastTexts()).toEqual(["„Name input_number.a“ ist jetzt 33."]);
+    expect(useEntriesStore().refresh).toHaveBeenCalledWith({ switched: ["input_number.a"] });
   });
 
   it("sends nothing while the value is the same or wrong, and says why", async () => {
