@@ -121,7 +121,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | List rows in groups (not usable, own, imported, HA's), source host | `utils/blueprints/blueprintList.ts` |
 | Navigation node, list column, detail with tabs, "Benutzt von" | `CategoryTree.vue`, `components/blueprints/BlueprintList.vue`, `BlueprintDetail.vue`, `BlueprintUsers.vue` |
 | Recipe as one page: card (need / plug / settings) and the app's flow view | `components/blueprints/RecipeView.vue`, `RecipeCard.vue`, `RecipeTile.vue`, `IngredientWindow.vue` |
-| The flow with places: `!input` → marker → chips, formulas, slot blocks | `utils/blueprints/recipeFlow.ts` (markers in `inputMarks.ts`), `composables/blueprints/useRecipeFlow.ts`, `recipeMarks.ts`, `FlowBlock.vue` (places: `FlowBlockSlot.vue`, `FlowBlockChips.vue`) |
+| The flow with places: `!input` → marker → chips, formulas, slot blocks | `utils/blueprints/recipeFlow.ts` (there and back in `markedFlow.ts`, what is a target in `targetSpots.ts`, markers in `inputMarks.ts`), `composables/blueprints/useRecipeFlow.ts`, `recipeMarks.ts`, `FlowBlock.vue` (places: `FlowBlockSlot.vue`, `FlowBlockChips.vue`) |
 | Filling in (A3): form state, suggestions per area, the cards "Identität" (name, icon, labels) and "Ort" (folder, area) and the row "Gleich einschalten" (0.17-Fund 1, `FormSection`), create | `stores/blueprintFillStore.ts` (the fields change only through its actions `setName`, `setIcon`, `setCategoryPath`, `setIsOn`, `setArea`, `setValue`; typed YAML texts in `composables/blueprints/useYamlTexts.ts`, thing names in `useFillNames.ts`), `components/blueprints/BlueprintFill.vue` |
 | A tile's words for a thing ("ein Bewegungsmelder"; domain and device class → `blueprints.thing.*`; a field of several by their shared domain → `blueprints.things.*`, "Lampen", R36-9) | `utils/blueprints/ingredientText.ts` (`thingWordKey`, `thingListKey`) |
 | Navigation counts of what fits while a thing or a helper value is marked | `fitCountsFor`, `helperFitCountsFor` in `fillCandidates.ts`; a target with its areas and devices `thingFitCountsFor` in `targetCandidates.ts` (0.17.3, Fund 59); used by `StudioNav.vue` |
@@ -1719,7 +1719,13 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **A target is only whole for a target ingredient** (`unmarkedFlow(config, targetKeysOf(recipe))`):
   on the way back from the flow editor, `{ entity_id: marker }` becomes `target: !input …` only when
   the ingredient's selector is `target`; for an entity it stays `target: { entity_id: !input … }`, since
-  HA takes no target that is a plain text.
+  HA takes no target that is a plain text. A place that stood the other way round (`target: !input lamp`
+  with an entity, an entity of a target that is a target ingredient) carries it in its marker
+  (`homeace_input_whole.`, `homeace_input_entity.`), so it goes back word for word.
+- **`target` is a target only next to `action`, `trigger` or `condition`** (`targetSpots.ts`, Fund 162,
+  0.18): under `data`, `variables`, `event_data` and the like it is a field like any other (a phone, a
+  room) and goes through as it is. Before, every change of such a blueprint saved `data: { target:
+  { entity_id: !input … } }`, and the message no longer arrived.
 - **An edited flow keeps only used ingredients** (`dropUnused`): one that loses its last place goes,
   and the toast names it; a variable a template reads counts as used.
 - **A place for own steps is a step of its own** (0.17-Fund 15): written as a list item
