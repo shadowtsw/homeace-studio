@@ -21,7 +21,7 @@ describe("surroundingsStore", () => {
   beforeEach(() => setActivePinia(createPinia()));
 
   it("learns the place at start, along with the settings", async () => {
-    const container = { haUrl: "http://nas:8123" };
+    const container = { haUrl: "http://nas:8123", dataFolder: "/config" };
     const store = await startAt({ place: "container", noLoginUnsafe: false, container });
 
     expect(store.place).toBe("container");

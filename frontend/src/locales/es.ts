@@ -117,6 +117,9 @@ const es: MessageSchema = {
     haUserMissing: "No reconocido. HomeAce no se abrió desde la barra lateral de Home Assistant.",
     more: "Más información",
     goodToKnow: {
+      /** {backup} in HomeAce's own container, which HA's backups do not cover. */
+      ownBackup:
+        "Lo que HomeAce guarda por sí mismo está en la carpeta “{folder}” del contenedor. Las copias de seguridad de Home Assistant no la incluyen: haz tú la copia.",
       contextMenu: {
         title: "Menú del clic derecho",
         text: "Un clic derecho en una entrada, una entidad, una carpeta o un área muestra lo que puedes hacer con ella. En el móvil, mantén pulsado o toca «⋮»; con el teclado, usa la tecla de menú o Mayús+F10.",
@@ -169,7 +172,12 @@ const es: MessageSchema = {
       whereStored: {
         title: "Qué se guarda dónde",
         text: "Lo que ajustas a propósito te sigue a todos tus dispositivos: idioma, tema y temas propios, detalles técnicos, etiquetas en la lista, “Ocultar desactivadas”, “Ocultar lo que no encaja”, guardar escenas automáticamente, ejecuciones guardadas, detalles al abrir una entrada, pestañas activadas o no.",
-        more: "El brillo se queda en este dispositivo, porque depende de él, y también lo que HomeAce recuerda por sí solo: ancho de columnas, detalles plegados, pestañas abiertas, carpetas o áreas, filtros elegidos. Si abres HomeAce sin pasar por Home Assistant, todo se aplica solo en este dispositivo. Los ajustes de las baterías valen para toda la casa: umbral, reglas, tipos de batería y “No vigilar”. Los guarda HomeAce y están incluidos en las copias de seguridad de Home Assistant.",
+        more: "El brillo se queda en este dispositivo, porque depende de él, y también lo que HomeAce recuerda por sí solo: ancho de columnas, detalles plegados, pestañas abiertas, carpetas o áreas, filtros elegidos. {withoutHa} Los ajustes de las baterías valen para toda la casa: umbral, reglas, tipos de batería y “No vigilar”. {backup}",
+        /** {withoutHa} and {backup} above; other sentences in HomeAce's own container (useBackupTexts). */
+        withoutHa:
+          "Si abres HomeAce sin pasar por Home Assistant, todo se aplica solo en este dispositivo.",
+        backup:
+          "Los guarda HomeAce y están incluidos en las copias de seguridad de Home Assistant.",
       },
       filters: {
         title: "Combinar filtros",
@@ -201,7 +209,9 @@ const es: MessageSchema = {
       versions: {
         title: "Versiones y papelera",
         text: "Cada vez que guardas una automatización, un script o una escena se crea una versión. Si vuelves a guardar en 10 minutos, va a la misma versión. Los cambios hechos directamente en Home Assistant también aparecen, igual que todo lo que cambió mientras HomeAce estaba apagado.",
-        more: "Se quedan las últimas 20 versiones; después desaparece la más antigua. Con “Guardar” y un nombre conservas hasta 10 versiones para siempre. Recuperar guarda la versión en Home Assistant y antes conserva el estado actual. Las automatizaciones, scripts y escenas borrados se quedan 30 días con sus versiones en la Revisión, en “Borrados hace poco”. Todo lo guarda HomeAce y está incluido en las copias de seguridad de Home Assistant.",
+        more: "Se quedan las últimas 20 versiones; después desaparece la más antigua. Con “Guardar” y un nombre conservas hasta 10 versiones para siempre. Recuperar guarda la versión en Home Assistant y antes conserva el estado actual. Las automatizaciones, scripts y escenas borrados se quedan 30 días con sus versiones en la Revisión, en “Borrados hace poco”. {backup}",
+        backup:
+          "Todo lo guarda HomeAce y está incluido en las copias de seguridad de Home Assistant.",
       },
       themes: {
         title: "Compartir temas",
@@ -4590,6 +4600,8 @@ const es: MessageSchema = {
     emptyNamed: "Aún no hay nada con nombre. Abre una versión y elige «Guardar».",
     storageNote:
       "Lo guarda HomeAce y está incluido en tus copias de seguridad de HA. Pasadas 20 versiones se quita la más antigua; las que tienen nombre se quedan.",
+    storageNoteContainer:
+      "Lo guarda HomeAce en la carpeta “{folder}” del contenedor, no en tus copias de seguridad de HA: haz tú la copia. Pasadas 20 versiones se quita la más antigua; las que tienen nombre se quedan.",
     /** Only in the demo app: all histories together have a size limit there (no notice when saving). */
     demoStorage:
       "En la demo el espacio es limitado: cuando se llena, primero se elimina la papelera y después las versiones más antiguas.",

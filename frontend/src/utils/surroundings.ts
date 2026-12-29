@@ -10,10 +10,11 @@ const isPlace = (value: unknown): value is Place =>
 
 /** Links are built from the address, so anything but http and https is refused here once more. */
 function readContainer(value: unknown): ContainerFacts | null {
-  const { haUrl } = asRecord(value);
+  const { haUrl, dataFolder } = asRecord(value);
   if (typeof haUrl !== "string" || !WEB_ADDRESS.test(haUrl)) return null;
+  if (typeof dataFolder !== "string") return null;
 
-  return { haUrl };
+  return { haUrl, dataFolder };
 }
 
 /**

@@ -1,3 +1,5 @@
+import { resolve } from "node:path";
+
 import type { AuthConfig } from "../auth/auth-config";
 import type { RequestGuard } from "../ha/request-guard";
 import { SurroundingsService } from "./surroundings.service";
@@ -15,7 +17,13 @@ type Setup = { guard: RequestGuard; isDemoAddon?: boolean; isNoLoginUnsafe?: boo
 function readAt({ guard, isDemoAddon = false, isNoLoginUnsafe = false }: Setup) {
   const config = guard === "login" ? LOGIN : null;
 
-  return new SurroundingsService(guard, isDemoAddon, isNoLoginUnsafe, config).read();
+  return new SurroundingsService(
+    guard,
+    isDemoAddon,
+    isNoLoginUnsafe,
+    config,
+    "/config/overlay.json",
+  ).read();
 }
 
 describe("SurroundingsService", () => {
@@ -33,6 +41,10 @@ describe("SurroundingsService", () => {
 
     expect(answer).toMatchObject({ place: "container", container: { haUrl: "http://nas:8123" } });
     expect(JSON.stringify(answer)).not.toContain("homeassistant");
+  });
+
+  it("names the folder the container's owner has to back up", () => {
+    expect(readAt({ guard: "login" }).container).toMatchObject({ dataFolder: resolve("/config") });
   });
 
   it("says yes or no when started open without a login (HOMEACE_NO_LOGIN_UNSAFE), nothing more", () => {

@@ -115,6 +115,9 @@ export default {
       "Nicht erkannt. HomeAce wurde nicht über die Seitenleiste von Home Assistant geöffnet.",
     more: "Mehr dazu",
     goodToKnow: {
+      /** {backup} in HomeAce's own container, which HA's backups do not cover. */
+      ownBackup:
+        "Was HomeAce selbst speichert, liegt im Ordner „{folder}“ des Containers. Die Backups von Home Assistant enthalten ihn nicht: Sichere ihn selbst.",
       contextMenu: {
         title: "Rechtsklick-Menü",
         text: "Ein Rechtsklick auf einen Eintrag, eine Entität, einen Ordner oder einen Bereich zeigt, was du damit tun kannst. Am Handy drückst du lange oder tippst auf „⋮“, mit der Tastatur nimmst du die Menütaste oder Umschalt+F10.",
@@ -167,7 +170,10 @@ export default {
       whereStored: {
         title: "Was wo gespeichert wird",
         text: "Was du bewusst einstellst, folgt dir auf jedes Gerät: Sprache, Theme und eigene Themes, Technische Details, Labels in der Liste, „Deaktivierte ausblenden“, „Unpassende ausblenden“, Szenen automatisch speichern, Durchläufe merken, Details beim Öffnen eines Eintrags, Tabs an oder aus.",
-        more: "Auf diesem Gerät bleiben die Helligkeit, weil sie vom Gerät abhängt, und was HomeAce sich von selbst merkt: Spaltenbreiten, eingeklappte Details, offene Tabs, Ordner oder Bereiche, gewählte Filter. Öffnest du HomeAce ohne Home Assistant davor, gilt alles nur auf diesem Gerät. Für das ganze Haus gelten die Batterie-Einstellungen: Schwelle, Regeln, Batterietypen und „Nicht überwachen“. Sie liegen bei HomeAce und sind in den Backups von Home Assistant enthalten.",
+        more: "Auf diesem Gerät bleiben die Helligkeit, weil sie vom Gerät abhängt, und was HomeAce sich von selbst merkt: Spaltenbreiten, eingeklappte Details, offene Tabs, Ordner oder Bereiche, gewählte Filter. {withoutHa} Für das ganze Haus gelten die Batterie-Einstellungen: Schwelle, Regeln, Batterietypen und „Nicht überwachen“. {backup}",
+        /** {withoutHa} and {backup} above; other sentences in HomeAce's own container (useBackupTexts). */
+        withoutHa: "Öffnest du HomeAce ohne Home Assistant davor, gilt alles nur auf diesem Gerät.",
+        backup: "Sie liegen bei HomeAce und sind in den Backups von Home Assistant enthalten.",
       },
       filters: {
         title: "Filter kombinieren",
@@ -199,7 +205,8 @@ export default {
       versions: {
         title: "Versionen und Papierkorb",
         text: "Jedes Speichern einer Automation, eines Skripts oder einer Szene wird zu einer Version. Speicherst du innerhalb von 10 Minuten noch einmal, kommt es in dieselbe Version. Auch Änderungen direkt in Home Assistant landen hier, ebenso alles, was sich geändert hat, während HomeAce aus war.",
-        more: "Die letzten 20 Versionen bleiben, danach fällt die älteste weg. Mit „Merken“ und einem Namen hältst du bis zu 10 Versionen dauerhaft fest. Zurückholen speichert die Version in Home Assistant und sichert vorher den jetzigen Stand. Gelöschte Automationen, Skripte und Szenen liegen 30 Tage mit ihren Versionen in der Durchsicht unter „Kürzlich gelöscht“. Alles liegt bei HomeAce und ist in den Backups von Home Assistant enthalten.",
+        more: "Die letzten 20 Versionen bleiben, danach fällt die älteste weg. Mit „Merken“ und einem Namen hältst du bis zu 10 Versionen dauerhaft fest. Zurückholen speichert die Version in Home Assistant und sichert vorher den jetzigen Stand. Gelöschte Automationen, Skripte und Szenen liegen 30 Tage mit ihren Versionen in der Durchsicht unter „Kürzlich gelöscht“. {backup}",
+        backup: "Alles liegt bei HomeAce und ist in den Backups von Home Assistant enthalten.",
       },
       themes: {
         title: "Themes teilen",
@@ -4640,6 +4647,8 @@ export default {
     emptyNamed: "Noch nichts gemerkt. Öffne eine Version und wähle „Merken“.",
     storageNote:
       "Liegt bei HomeAce und ist in deinen HA-Backups enthalten. Nach 20 Versionen fällt die älteste weg, gemerkte bleiben.",
+    storageNoteContainer:
+      "Liegt bei HomeAce im Ordner „{folder}“ des Containers, nicht in deinen HA-Backups: Sichere ihn selbst. Nach 20 Versionen fällt die älteste weg, gemerkte bleiben.",
     /** Only in the demo app: all histories together have a size limit there (no notice when saving). */
     demoStorage:
       "In der Demo ist der Platz begrenzt: Wird er voll, fallen zuerst der Papierkorb und dann die ältesten Versionen weg.",

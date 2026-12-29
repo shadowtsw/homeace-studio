@@ -45,7 +45,8 @@ async function setup(view: VersionsView, place: Place = "app") {
   vi.mocked(fetchVersions).mockResolvedValue(view);
   const pinia = createPinia();
   setActivePinia(pinia);
-  useSurroundingsStore().place = place;
+  const container = { haUrl: "http://nas:8123", dataFolder: "/config" };
+  useSurroundingsStore().set({ place, container });
   const wrapper = mount(VersionsViewComponent, {
     props: { entry: ENTRY },
     global: {
@@ -106,6 +107,26 @@ describe("VersionsView: closing the open version", () => {
       text: de.errors.actionFailed,
       tone: "error",
     });
+  });
+});
+
+describe("VersionsView: where the versions are backed up", () => {
+  const plain = { ref, versions: [version("v1")], openVersionId: null };
+
+  it("names the folder to back up in HomeAce's own container", async () => {
+    const wrapper = await setup(plain, "container");
+
+    expect(wrapper.get(".versions-view__foot").text()).toBe(
+      "Liegt bei HomeAce im Ordner „/config“ des Containers, nicht in deinen HA-Backups: Sichere ihn selbst. Nach 20 Versionen fällt die älteste weg, gemerkte bleiben.",
+    );
+  });
+
+  it.each<Place>(["app", "demoApp", "demo"])("stays as it was in the place %s", async (place) => {
+    const wrapper = await setup(plain, place);
+
+    expect(wrapper.get(".versions-view__foot").text()).toBe(
+      "Liegt bei HomeAce und ist in deinen HA-Backups enthalten. Nach 20 Versionen fällt die älteste weg, gemerkte bleiben.",
+    );
   });
 });
 

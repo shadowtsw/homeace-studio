@@ -49,7 +49,7 @@
           {{ t("versions.emptyNamed") }}
         </p>
       </div>
-      <p class="versions-view__foot">{{ t("versions.storageNote") }}</p>
+      <p class="versions-view__foot">{{ storageNote }}</p>
       <!-- Only the demo app has a size limit; said here once, never as a warning while saving -->
       <p v-if="surroundings.isDemoAddon" class="versions-view__foot" data-versions-demo-storage>
         {{ t("versions.demoStorage") }}
@@ -104,6 +104,13 @@ const { whenOf, summaryOf } = useVersionLines({ entry: toRef(props, "entry") });
 // The time moves on twice a minute: enough for "noch N min".
 const now = ref(new Date());
 useIntervalFn(() => (now.value = new Date()), 30_000);
+
+/** HA's backups do not cover HomeAce's own container, so there the folder to back up is named. */
+const storageNote = computed(() =>
+  surroundings.container
+    ? t("versions.storageNoteContainer", { folder: surroundings.container.dataFolder })
+    : t("versions.storageNote"),
+);
 
 const filter = ref<(typeof FILTERS)[number]>("all");
 const filterOptions = computed<SegmentedOption<(typeof FILTERS)[number]>[]>(() =>

@@ -32,7 +32,8 @@ const plugins = () => [createI18n({ legacy: false, locale: "de", messages: { de 
 async function showAt(place: Place) {
   const isInHa = place === PLACE.app || place === PLACE.demoApp;
   vi.mocked(haWindow).mockReturnValue(isInHa ? window : null);
-  const container = place === PLACE.container ? { haUrl: "http://nas:8123" } : null;
+  const facts = { haUrl: "http://nas:8123", dataFolder: "/config" };
+  const container = place === PLACE.container ? facts : null;
   useSurroundingsStore().set({ place, container });
 
   const field = mount(IconField, {

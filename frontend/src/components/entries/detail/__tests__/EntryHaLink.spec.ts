@@ -88,7 +88,10 @@ describe("EntryHaLink", () => {
     "opens HA under its own address %s from HomeAce's own container, without a question",
     async (haUrl) => {
       vi.mocked(haWindow).mockReturnValue(null);
-      useSurroundingsStore().set({ place: PLACE.container, container: { haUrl } });
+      useSurroundingsStore().set({
+        place: PLACE.container,
+        container: { haUrl, dataFolder: "/config" },
+      });
       keepUnsaved();
       const { wrapper, link, click } = setup({ path: EDIT_PAGE });
 

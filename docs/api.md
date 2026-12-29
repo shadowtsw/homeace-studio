@@ -1351,7 +1351,8 @@ body, so nobody can write another user's settings. As an app, port 8099 only ans
   `place`: `app`, `demoApp` (demo mode with `HOMEACE_INGRESS_ONLY`, injection token `DEMO_ADDON` in
   `ha/ha.constants.ts`: the UI shows the "DEMO" mark and leaves out what has no part in it),
   `container`, `demo` or `local`. `container` is null everywhere but in HomeAce's own container; there
-  `haUrl` is HA as the browser opens it (`HA_PUBLIC_URL`). HA's address for the server and the token are
+  `haUrl` is HA as the browser opens it (`HA_PUBLIC_URL`) and `dataFolder` the folder with HomeAce's own
+  files (the one of `OVERLAY_FILE`). HA's address for the server and the token are
   never part of the answer.
   `noLoginUnsafe` is true only when HomeAce started open without a login on
   `HOMEACE_NO_LOGIN_UNSAFE` (injection token `NO_LOGIN_UNSAFE`, `auth/request-guard.providers.ts`):

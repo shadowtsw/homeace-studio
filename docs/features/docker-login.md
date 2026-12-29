@@ -327,6 +327,9 @@ Everything below hangs on one answer, `container` of `stores/surroundingsStore.t
 - **No icon packs**: `/api/icon-packs/resources` is not even asked, no script of HA's page runs next to
   the login. The icon search, the icon field and the fallback icon's tooltip say so
   ([icons.md](icons.md#icon-packs)).
+- **Backups:** HA's backups do not cover the container. The storage line of the tab "Versionen" and "Gut
+  zu wissen" (`whereStored`, `versions`; `composables/texts/useBackupTexts.ts`) name the folder to back
+  up instead, `container.dataFolder`. A new text about HA's backups needs its container form too.
 
 ## Pitfalls
 

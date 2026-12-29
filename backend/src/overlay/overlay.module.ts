@@ -31,6 +31,6 @@ import { FileOverlayRepository } from "./repositories/file-overlay.repository";
           : new FileOverlayRepository(filePath),
     },
   ],
-  exports: [OVERLAY_REPOSITORY],
+  exports: [OVERLAY_FILE_PATH, OVERLAY_REPOSITORY],
 })
 export class OverlayModule {}

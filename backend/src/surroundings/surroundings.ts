@@ -21,6 +21,8 @@ export type Place = (typeof PLACE)[keyof typeof PLACE];
 export type ContainerFacts = {
   /** HA as the browser opens it (HA_PUBLIC_URL, checked at start), without a trailing slash. */
   haUrl: string;
+  /** The folder with everything HomeAce keeps itself; HA's backups do not know it. */
+  dataFolder: string;
 };
 
 /** The one answer to "where does HomeAce run, and what is there?" for the UI. */
