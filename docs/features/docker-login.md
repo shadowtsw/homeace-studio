@@ -6,7 +6,8 @@ Home Assistant**: HA's own login page, HA's users, only admins. Planned as part 
 installation (internal pool #25, packages 1–7); this page covers what is built.
 
 **Status: backend (package 2), page (package 3), the protection around it (package 4), texts and differences
-(package 5), image, compose template and guide (package 6).** The lab with a real proxy follows (package 7). The guide for
+(package 5), image, compose template and guide (package 6), tried behind real proxies, attacked, and used in Firefox
+and WebKit (package 7).** The guide for
 people is [docker.md](../docker.md): whoever changes an address, a message at the start, the user or the folder in the
 image changes it there too (click case 196 runs its template and commands). The app inside HA, the demo and local
 development are not touched: there is no `HOMEACE_URL`, or the Supervisor token / demo turns it off; the page then gets a 404 from
@@ -235,6 +236,23 @@ towards HA (outside HA only)
   Rechner." (`surroundings.noLoginUnsafe` from `GET /api/preferences`, only yes or no; `TopStrips.vue`, the row of the
   load error under the top bar, in the warning colour). For tests only, in no public text.
 
+## Behind a proxy (package 7)
+
+Measured on 2026-12-29 (HA 2026.12.2) with the third way of the guide: Nginx Proxy Manager 2.17.1 (set up in its own
+page), Caddy 2.11.9, Traefik 3.8.3 and nginx 1.30.9. Login, reload, second tab, "Live" also after five minutes of
+silence, save, logout, restarts of HomeAce and of the proxy all work; click case 198 keeps Caddy.
+
+- **What a proxy has to do:** pass `Host` as the browser sent it, pass `Origin`, not hold `/api/events` back.
+  HomeAce reads no `X-Forwarded-*` header; https comes from `HOMEACE_URL` alone (`isSecure`: cookie `Secure`).
+- **nginx without `proxy_set_header Host $http_host`** sends the name of its upstream: 403 with one line of text in
+  the browser, and the log names both addresses (`own-address-guard.ts`).
+- **In a folder below HA's address** (`https://ha.example.org/homeace/`) it works when the proxy strips the folder: the
+  page uses relative addresses only (Vite `base: "./"`), the cookie has the folder as its path. HA's service worker
+  is in charge of the whole host and keeps HomeAce's page and assets, too. It asks the network first for pages, so
+  an update shows at once, and it keeps no answer of `/homeace/api/`. Never use an absolute path (`/api/…`) in the
+  page. The folder shares HA's origin, so a script in HA's pages (a custom card) can read the key half and use the
+  login; the guide says so and prefers a name of its own.
+
 ## Rules
 
 - **Two HomeAce on one host** (one for tests, one for real, other ports) stay logged in side by side: the
@@ -287,6 +305,11 @@ towards HA (outside HA only)
   site (`ha.example.org` → `nas.lan`) the way back is a foreign navigation, the strict session cookie
   stays home, and the earlier session lives on until its 7 days are over (Session 263 G5). Same site
   means the same scheme too (both http or both https).
+- **Refused attempts have a line in the log** (Session 307): the brake on login starts, a way back from HA that is
+  late, used up or made up (`AuthService.refuseReturn`), and a missing or wrong token at the AI port
+  (`mcp-http.server.ts`). Anybody can cause them in a loop, so each kind is named at most once an hour
+  (`common/utils/rare-warning.ts`). A plain 401 without a login has no line on purpose: every page left open
+  over a restart causes it.
 - **The way back is fixed**: always `HOMEACE_URL`, with `?login=<problem>` at most (`not-admin`,
   `expired`, `failed`, `busy`). No address from outside is followed.
 - **Addresses are checked at start** (`auth-config.ts`): `HOMEACE_URL`, `HA_URL`, `HA_PUBLIC_URL` only
@@ -315,6 +338,7 @@ towards HA (outside HA only)
 | Live stream tied to its session | `backend/src/auth/stream-watch.ts`, `session-ends.ts`; `stream-tie.ts` is shared with "administrators only" inside HA |
 | One-time codes for the key half | `backend/src/auth/login-codes.ts` |
 | Login start and code exchange only from the own page (POST with own Origin) | `backend/src/auth/own-page.ts` |
+| Lines about refused attempts, once an hour | `backend/src/common/utils/rare-warning.ts` |
 | Own host name and origin (c, d) | `backend/src/auth/own-address-guard.ts` |
 | CSP and other browser rules (e) | `backend/src/auth/security-headers.ts` |
 | Warning for http outside the home network (i) | `backend/src/auth/plain-http-warning.ts` |

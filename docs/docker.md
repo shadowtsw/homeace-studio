@@ -119,13 +119,12 @@ itself.
 
 ### 3. Behind a proxy with https
 
-> This way is written from the documentation of the proxies. It has not been tried out with HomeAce yet.
-
 The proxy answers the browser with https and passes everything on to HomeAce. Example with **Nginx Proxy
 Manager**, where Home Assistant is `https://ha.example.org` and HomeAce becomes `https://homeace.example.org`:
 
 1. Put both containers into one Docker network, so HomeAce needs no open port. Here it is called `proxy`, exists
-   already and Nginx Proxy Manager is in it. In HomeAce's `compose.yaml` remove `ports:` with its lines and add:
+   already and Nginx Proxy Manager is in it (`docker network ls` lists the names; if yours has another one, write
+   that one below, both times). In HomeAce's `compose.yaml` remove `ports:` with its lines and add:
 
    ```yaml
        networks:
@@ -148,19 +147,45 @@ Manager**, where Home Assistant is `https://ha.example.org` and HomeAce becomes 
 
 3. In Nginx Proxy Manager add a proxy host: domain `homeace.example.org`, scheme `http`, forward hostname
    `homeace`, port `8099`. Under **SSL** choose a certificate and switch on **Force SSL**. Leave **Cache Assets**
-   off.
+   off; **Websockets Support**, **Block Common Exploits** and **HTTP/2 Support** may be on or off.
 4. Run `docker compose up -d`.
 
 Home Assistant itself also has to trust your proxy, see
 [Remote access](https://www.home-assistant.io/docs/configuration/remote/) in its documentation.
 
-**Other proxies.** Two things matter:
+**Other proxies.** Caddy, Traefik and nginx work as well. Two things matter:
 
 - **Address:** HomeAce must hear the name the browser asked for (the `Host` header, with the port if it is not
   443) and the `Origin` header. Traefik and Caddy pass both on by themselves. In your own nginx configuration add
   `proxy_set_header Host $http_host;`.
 - **Buffering:** HomeAce keeps one answer open to show changes at once. Traefik and Caddy pass such answers on
   without waiting, and nginx does as long as `proxy_ignore_headers` does not name `X-Accel-Buffering`.
+
+**A folder instead of a name of its own**, for example `https://ha.example.org/homeace/`, works when the proxy takes
+the folder off again. `HOMEACE_URL` then is `https://ha.example.org/homeace/`. In a Caddyfile:
+
+```text
+ha.example.org {
+  redir /homeace /homeace/
+  handle_path /homeace/* {
+    reverse_proxy homeace:8099
+  }
+  reverse_proxy 192.168.1.10:8123
+}
+```
+
+In your own nginx configuration, next to Home Assistant's `location /` (the `/` at the end of `proxy_pass` takes the
+folder off):
+
+```text
+location /homeace/ {
+  proxy_pass http://homeace:8099/;
+  proxy_set_header Host $http_host;
+}
+```
+
+A name of its own is the safer way: below Home Assistant's address, scripts in its pages, such as cards from the
+community, can use your login to HomeAce too.
 
 ### Not a way: the port open to the internet
 
