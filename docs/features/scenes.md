@@ -103,6 +103,13 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
   both show `scene.readOnly`. Demo: `scene.living_room_relax` (platform `hue`).
 - A new color or white tone removes **all** old color attributes of a light (`sceneValues/controls.ts`).
   Otherwise HA would get conflicting `hs_color` / `color_temp_kelvin` / `rgb_color`.
+- **Password helpers** (0.18, [helpers.md](helpers.md#password-helpers)): the scene keeps the value, HA needs it.
+  The editor gets it sealed: `homeace_hidden_state` stands in the place of `state`, and the server opens it again
+  when saving, for the preview and "Ausprobieren" (`hidden-texts/scene-values.ts`). "Aktuellen Zustand übernehmen"
+  takes the sealed value of now (`current.hiddenState`, `valueOfNow`). The same value gives the same seal, so
+  "changed" and the versions' comparison still work. The keys live as long as HomeAce runs: after a restart a
+  device whose seal is unchanged keeps what HA has, one changed before is refused
+  (`SCENE_HIDDEN_VALUE_LOST`), and an open edit may say that the scene changed in HA.
 - Attributes without a control stay in the value unchanged and are listed as extras. "Aktuellen Zustand
   übernehmen" takes everything the device has right now.
 - Devices offered for adding: `light`, `switch`, `cover`, `climate`, `fan`, `media_player`

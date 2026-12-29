@@ -48,6 +48,7 @@ backend/src/
   helpers/          storage, group and template helpers: create, settings, copy,    features/helpers.md
                     delete; config-flow/ talks to HA's dialogs of config entries;
                     values/ reads and sets the value of six kinds
+  hidden-texts/     the one place that keeps the value of password helpers back     features/helpers.md
   areas/            areas CRUD, derived areas per entry                              features/areas.md
   checkup/          findings                                                         features/checkup.md
   battery/          battery devices, silent ones, rules, battery types               features/battery.md
