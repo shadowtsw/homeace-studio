@@ -30,6 +30,10 @@ export interface SceneRepository {
   /** The unit HA shows temperatures in ("°C" or "°F"), from its general settings. */
   loadTemperatureUnit(): Promise<string>;
 
-  /** Sets devices to the given states right now (`scene.apply`), without saving a scene. */
-  apply(entities: Record<string, SceneValue>): Promise<void>;
+  /**
+   * Sets devices to the given states right now (`scene.apply`), without saving a scene.
+   *
+   * @returns The context ID of the call, which the states it changes carry; null when HA names none.
+   */
+  apply(entities: Record<string, SceneValue>): Promise<string | null>;
 }

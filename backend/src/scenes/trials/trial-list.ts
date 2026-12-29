@@ -1,4 +1,5 @@
 import type { LoginRef } from "../../auth/request-login";
+import { dropOldest } from "./drop-oldest";
 
 /** Enough for every open tab; an older one only loses its protection against a late preview. */
 const MAX_TRIALS = 200;
@@ -66,16 +67,5 @@ export class TrialList {
     );
     for (const trial of own) trial.hasEnded = true;
     return own;
-  }
-}
-
-/** Maps and sets keep the order things came in. */
-function dropOldest(
-  kept: { size: number; keys: () => Iterable<string>; delete: (key: string) => boolean },
-  max: number,
-): void {
-  for (const oldest of kept.keys()) {
-    if (kept.size <= max) return;
-    kept.delete(oldest);
   }
 }

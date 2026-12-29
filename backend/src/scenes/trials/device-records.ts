@@ -1,5 +1,6 @@
 import type { HaState } from "../../ha/ha.types";
 import type { SceneValue } from "../scene.model";
+import { dropOldest } from "./drop-oldest";
 import { showsSent } from "./same-scene-value";
 
 /** So long a device may take to report what it was told (slow lamps, transitions). */
@@ -10,6 +11,8 @@ export const MOVE_MS = 120_000;
 export const RECENT_MS = 600_000;
 /** Ten full scenes at once; the device untouched longest goes first and then stays as it is. */
 export const MAX_DEVICE_RECORDS = 2_000;
+/** Live edits come up to four times a second. */
+const MAX_OWN_CALLS = 5_000;
 
 const NO_STATE = new Set(["unavailable", "unknown"]);
 const MOVING = new Set([
@@ -34,6 +37,8 @@ type DeviceRecord = {
   lastTrial: string | null;
   /** The trials that show it. */
   trials: Set<string>;
+  /** HA answered every call for it, so each one is known by its name ({@link DeviceRecords.answered}). */
+  isTraceable: boolean;
 };
 
 /**
@@ -42,6 +47,8 @@ type DeviceRecord = {
  */
 export class DeviceRecords {
   private readonly records = new Map<string, DeviceRecord>();
+  /** The context IDs of our own calls: a state with another user's call was set by a person. */
+  private readonly ownCalls = new Set<string>();
 
   get size(): number {
     return this.records.size;
@@ -58,7 +65,7 @@ export class DeviceRecords {
   /**
    * A trial touches the device for the first time. Still at what the last trial sent, on its way or
    * unavailable: it keeps the older "before". Anything else is how somebody wants it now, also the
-   * same value when the device was switched away and back since.
+   * same value when the device was switched away and back since, and always what a person set in HA.
    * Without any state worth going back to nothing is kept, and the device stays as it will be.
    */
   begin(options: {
@@ -71,7 +78,7 @@ export class DeviceRecords {
     const current = state && !NO_STATE.has(state.state) ? valueOf(state) : null;
     const known = this.records.get(deviceId);
 
-    if (known && (!current || isStillFromTrial({ deviceId, record: known, state, now }))) {
+    if (known && (!current || this.isStillFromTrial({ deviceId, record: known, state, now }))) {
       known.trials.add(trialId);
       return;
     }
@@ -84,6 +91,7 @@ export class DeviceRecords {
       sentAt: now,
       lastTrial: null,
       trials: new Set([...(known?.trials ?? []), trialId]),
+      isTraceable: true,
     });
   }
 
@@ -96,6 +104,20 @@ export class DeviceRecords {
     // Set anew: the map keeps the order of the last use, for the limit
     this.records.delete(deviceId);
     this.records.set(deviceId, { ...record, sent: value, sentAt: now, lastTrial: trialId });
+  }
+
+  /** HA answered a call for these devices with its context ID, or did not (null). */
+  answered({ deviceIds, contextId }: { deviceIds: readonly string[]; contextId: string | null }) {
+    if (contextId !== null) {
+      this.ownCalls.add(contextId);
+      dropOldest(this.ownCalls, MAX_OWN_CALLS);
+      return;
+    }
+
+    for (const id of deviceIds) {
+      const record = this.records.get(id);
+      if (record) record.isTraceable = false;
+    }
   }
 
   /** How the devices go back: only those this trial sent last; another one still shows the rest. */
@@ -148,6 +170,7 @@ export class DeviceRecords {
 
       const { sent } = record;
       return (
+        this.isByPerson({ record, state }) ||
         wasSwitchedSince({ record, state }) ||
         !showsSent({ entityId, current: valueOf(state), sent })
       );
@@ -173,26 +196,38 @@ export class DeviceRecords {
     for (const id of tooMany) this.records.delete(id);
     return tooMany;
   }
-}
 
-function isStillFromTrial({
-  deviceId,
-  record,
-  state,
-  now,
-}: {
-  deviceId: string;
-  record: DeviceRecord;
-  state: HaState | undefined;
-  now: number;
-}): boolean {
-  if (!state) return true;
-  const age = now - record.sentAt;
-  const isOnItsWay = age <= REPORT_MS || (age <= MOVE_MS && MOVING.has(state.state));
-  if (isOnItsWay) return true;
-  if (record.lastTrial === null || wasSwitchedSince({ record, state })) return false;
+  private isStillFromTrial({
+    deviceId,
+    record,
+    state,
+    now,
+  }: {
+    deviceId: string;
+    record: DeviceRecord;
+    state: HaState | undefined;
+    now: number;
+  }): boolean {
+    if (!state) return true;
+    if (this.isByPerson({ record, state })) return false;
+    const age = now - record.sentAt;
+    const isOnItsWay = age <= REPORT_MS || (age <= MOVE_MS && MOVING.has(state.state));
+    if (isOnItsWay) return true;
+    if (record.lastTrial === null || wasSwitchedSince({ record, state })) return false;
 
-  return showsSent({ entityId: deviceId, current: valueOf(state), sent: record.sent });
+    return showsSent({ entityId: deviceId, current: valueOf(state), sent: record.sent });
+  }
+
+  /**
+   * A person set it in HA (or somebody ran something from here): the state names a call with a user
+   * that is none of ours. A switch on the wall, an automation or a late report names no user.
+   */
+  private isByPerson({ record, state }: { record: DeviceRecord; state: HaState }): boolean {
+    const { context } = state;
+    if (!record.isTraceable || !context?.user_id) return false;
+
+    return !this.ownCalls.has(context.id);
+  }
 }
 
 /**

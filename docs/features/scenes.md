@@ -48,7 +48,10 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
     shows it), the older "before" stays while the device is still at the value sent last, may still be on
     its way there (`REPORT_MS`, covers and locks `MOVE_MS`) or is unavailable. Anything else was set by
     somebody and is the new "before"; so is the tried value itself when HA says the device was switched
-    since (`last_changed`: off and on again). `showsSent` compares only what was sent, with room for rounding
+    since (`last_changed`: off and on again). What a person set in HA always counts, also seconds after
+    the way back: the state's `context` names a call with a user that is none of ours (`ownCalls`; not
+    asked once HA left a call for the device unanswered, since its name is unknown then). A switch on the
+    wall or an automation names no user; within `REPORT_MS` that looks like a late report. `showsSent` compares only what was sent, with room for rounding
     (20 % that became 21 %, a colour in another form, a fan's steps).
   - During a trial "before" never changes: what is moved by hand meanwhile goes back too, as always.
   - A device without a usable state (unavailable, unknown) has no "before" and is left as it is.

@@ -234,7 +234,16 @@ export class SceneTrialsService {
       );
     }
 
-    await this.scenes.apply(Object.fromEntries(deviceIds.map((id) => [id, entities[id]])));
+    await this.apply(Object.fromEntries(deviceIds.map((id) => [id, entities[id]])));
+  }
+
+  private async apply(values: Record<string, SceneValue>): Promise<void> {
+    let contextId: string | null = null;
+    try {
+      contextId = await this.scenes.apply(values);
+    } finally {
+      this.records.answered({ deviceIds: Object.keys(values), contextId });
+    }
   }
 
   private async bringBack({
@@ -245,7 +254,7 @@ export class SceneTrialsService {
     deviceIds: readonly string[];
   }): Promise<void> {
     const values = this.records.waysBack({ deviceIds, trialId: trial.id });
-    if (Object.keys(values).length > 0) await this.scenes.apply(values);
+    if (Object.keys(values).length > 0) await this.apply(values);
 
     const now = this.now();
     for (const deviceId of deviceIds) {

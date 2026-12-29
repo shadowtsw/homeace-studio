@@ -4,7 +4,7 @@ import { HaCommandError } from "../../ha/ha-command.error";
 import { HaConnectionService } from "../../ha/ha-connection.service";
 import { HaRestService } from "../../ha/ha-rest.service";
 import { HA_COMMAND, HA_ERROR_CODE, HA_REST_PATH } from "../../ha/ha.constants";
-import type { HaEntityRegistryEntry, HaState } from "../../ha/ha.types";
+import type { HaEntityRegistryEntry, HaServiceAnswer, HaState } from "../../ha/ha.types";
 import type { SceneValue } from "../scene.model";
 import type { SceneRepository, SaveConfigOptions } from "./scene.repository";
 
@@ -85,8 +85,8 @@ export class HaSceneRepository implements SceneRepository {
     return config.unit_system?.temperature || DEFAULT_TEMPERATURE_UNIT;
   }
 
-  async apply(entities: Record<string, SceneValue>): Promise<void> {
-    await this.ha.call({
+  async apply(entities: Record<string, SceneValue>): Promise<string | null> {
+    const answer = await this.ha.call<HaServiceAnswer | null>({
       type: HA_COMMAND.callService,
       payload: {
         domain: SCENE_DOMAIN,
@@ -94,6 +94,8 @@ export class HaSceneRepository implements SceneRepository {
         service_data: { entities },
       },
     });
+
+    return answer?.context?.id ?? null;
   }
 
   private path(id: string): string {

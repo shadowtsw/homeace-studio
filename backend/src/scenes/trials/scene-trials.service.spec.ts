@@ -1,6 +1,6 @@
 import { BadRequestException, Logger } from "@nestjs/common";
 
-import type { HaState } from "../../ha/ha.types";
+import type { HaContext, HaState } from "../../ha/ha.types";
 import type { SceneRepository } from "../repositories/scene.repository";
 import type { SceneValue } from "../scene.model";
 import { MOVE_MS, RECENT_MS, REPORT_MS } from "./device-records";
@@ -34,12 +34,17 @@ function setup(home: Home) {
   const states = new Map(Object.entries(home));
   /** When the state changed last, as HA counts it: not for a new brightness alone. */
   const changedAt = new Map<string, number>();
+  /** What wrote the state: a call of ours, a person in HA, or (none) the device itself. */
+  const contexts = new Map<string, HaContext>();
   const applied: Home[] = [];
   let now = 0;
-  const setState = (id: string, value: SceneValue): void => {
+  const setState = (id: string, value: SceneValue, context?: HaContext): void => {
     if (states.get(id)?.state !== value.state) changedAt.set(id, now);
     states.set(id, value);
+    if (context) contexts.set(id, context);
+    else contexts.delete(id);
   };
+  const callOf = (id: string): HaContext => ({ id, parent_id: null, user_id: "somebody" });
   const ha = {
     /** What a device makes of what it is told. */
     react: (_id: string, value: SceneValue): SceneValue => value,
@@ -56,16 +61,18 @@ function setup(home: Home) {
               state,
               attributes,
               last_changed: new Date(changedAt.get(entity_id) ?? 0).toISOString(),
+              context: contexts.get(entity_id),
             }) as unknown as HaState,
         ),
       ),
     apply: async (entities: Home) => {
-      applied.push(entities);
+      const context = callOf(`call-${applied.push(entities)}`);
       await ha.beforeApply();
       for (const [id, value] of Object.entries(entities)) {
         if (states.get(id)?.state === "unavailable") continue;
-        setState(id, ha.react(id, value));
+        setState(id, ha.react(id, value), context);
       }
+      return context.id;
     },
   } as unknown as SceneRepository;
   const trials = new SceneTrialsService(repository, () => now);
@@ -76,7 +83,9 @@ function setup(home: Home) {
     applied,
     stateOf: (id: string) => states.get(id),
     /** Somebody else, or the device itself. */
-    change: setState,
+    change: (id: string, value: SceneValue) => setState(id, value),
+    /** A person in HA: the state names the call, with the user. */
+    byHand: (id: string, value: SceneValue) => setState(id, value, callOf("by-hand")),
     pass: (ms: number) => (now += ms),
   };
 }
@@ -324,6 +333,34 @@ describe("SceneTrialsService", () => {
       await trials.restore(back(TWO));
 
       expect(stateOf(LAMP)).toEqual(dimmed(10));
+    });
+
+    it("believes a person at once who moved the lamp right after the way back", async () => {
+      const { trials, byHand, stateOf } = setup({ [LAMP]: dimmed(200) });
+      await trials.preview(show(ONE, { [LAMP]: dimmed(50) }));
+      await trials.restore(back(ONE));
+      byHand(LAMP, dimmed(120));
+
+      await trials.preview(show(TWO, { [LAMP]: dimmed(50) }));
+      await trials.restore(back(TWO));
+
+      expect(stateOf(LAMP)).toEqual(dimmed(120));
+    });
+
+    it("takes no call of its own for a person, also one HA never answered", async () => {
+      const { trials, ha, byHand, stateOf } = setup({ [LAMP]: dimmed(200) });
+      ha.beforeApply = () => {
+        // HA carried it out, but its answer with the name of the call got lost
+        byHand(LAMP, dimmed(50));
+        return Promise.reject(new Error("timeout"));
+      };
+      await expect(trials.preview(show(ONE, { [LAMP]: dimmed(50) }))).rejects.toThrow("timeout");
+      ha.beforeApply = () => Promise.resolve();
+
+      await trials.preview(show(TWO, { [LAMP]: dimmed(80) }));
+      await trials.restore(back(TWO));
+
+      expect(stateOf(LAMP)).toEqual(dimmed(200));
     });
 
     it("lets other devices not wait", async () => {
