@@ -189,6 +189,8 @@ start (main.ts)
      with it: a warning in the log and a strip at the top of the page (REQUEST_GUARD, NO_LOGIN_UNSAFE)
    plainHttpWarning: HOMEACE_URL over http outside the home network → warning (i)
    readHaToken: HA_TOKEN or HA_TOKEN_FILE (a Docker secret), not both, the file holds only the token (g)
+   checkDataFolder: /config and everything in it can be written → else no start, with the way out
+   notMountedWarning: no volume on /config → warning, the data would go with the next update
 every request (login mode, in this order)
    createOwnAddressGuard: Host must be HOMEACE_URL's (d) · a change must come from its own page (c)
      → 403 text/plain, one log line per refused value (20 at most)
@@ -199,6 +201,12 @@ towards HA (outside HA only)
      answers 503 HA_TOKEN_REFUSED, one log line with the way out (restart after fixing the token)
 ```
 
+- **The data folder** (`backend/src/overlay/data-folder-check.ts`, only in the container). The template runs
+  HomeAce as user 1000 without root. A new volume takes the owner of the image's empty `/config`, which the
+  Dockerfile gives to 1000:1000. Files brought over from the app belong to root; every save would then
+  answer 500, so the start stops and names the folder and `chown -R`. Subfolders count too: `versions/`
+  can belong to somebody else while `/config` does not. Inside HA nothing of this runs: the Supervisor
+  mounts its folder over `/config` and the app is root there.
 - **Ways out when a setting locks out.** A wrong `HOMEACE_URL` or a proxy that changes the Host header:
   the browser shows "does not answer under this address", the log names the name asked and the one
   set; fix `HOMEACE_URL` (or let the proxy pass the Host header on) and restart. A wrong token: the
@@ -305,6 +313,7 @@ towards HA (outside HA only)
 | No start open to the network without a login (a), `HOMEACE_NO_LOGIN_UNSAFE` | `backend/src/ha/open-without-login.ts`, worked out once in `backend/src/auth/request-guard.providers.ts` |
 | Strip "Ohne Anmeldung gestartet" | `frontend/src/components/layout/TopStrips.vue` in `views/StudioView.vue`, flag `stores/surroundingsStore.ts` |
 | Token from a file (g) | `backend/src/ha/ha-token-file.ts` |
+| Data folder writable, volume mounted | `backend/src/overlay/data-folder-check.ts`, called by `main.ts`; the folder's owner: `homeace-studio/Dockerfile` |
 | Leave HA alone after a refused token | `backend/src/ha/ha-token-gate.ts`, shared by `ha-connection.service.ts` and `ha-rest.service.ts` (`ha.module.ts`) |
 | Behaviour against a real HA (12 checks) | internal tool `Werkzeuge/anmelde-probe` |
 | Page: session check, code exchange, login start | `frontend/src/services/session.ts` |

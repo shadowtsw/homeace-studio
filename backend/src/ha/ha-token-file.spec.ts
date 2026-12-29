@@ -42,6 +42,19 @@ describe("readHaToken", () => {
     );
   });
 
+  it("says the same for a file of another user: its size is known, its text is not", () => {
+    const file = {
+      ...fromFile(TOKEN),
+      readText: jest.fn(() => {
+        throw new Error("EACCES");
+      }),
+    };
+
+    expect(() => readHaToken({ token: undefined, tokenFile: "/mine", ...file })).toThrow(
+      "HA_TOKEN_FILE: cannot read /mine",
+    );
+  });
+
   it("refuses a file larger than a token before reading it", () => {
     const file = fromFile(TOKEN, HA_TOKEN_FILE_MAX_BYTES + 1);
 

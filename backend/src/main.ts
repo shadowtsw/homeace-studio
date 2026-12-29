@@ -3,6 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { json } from "express";
+import { dirname } from "node:path";
 import { getHeapStatistics } from "node:v8";
 
 import { API_BODY_LIMIT, API_PREFIX, APP_ENV, DEFAULT_PORT } from "./app.constants";
@@ -33,6 +34,8 @@ import {
   OPEN_WITHOUT_LOGIN_TEXT,
 } from "./ha/open-without-login";
 import { isSupervisorTokenSet, REQUEST_GUARD_LOG, type RequestGuard } from "./ha/request-guard";
+import { checkDataFolder, notMountedWarning } from "./overlay/data-folder-check";
+import { OVERLAY_FILE_PATH } from "./overlay/overlay.constants";
 
 async function bootstrap(): Promise<void> {
   // Body parsers come below, after the guard, with their limits set here and not left to Express:
@@ -61,6 +64,11 @@ async function bootstrap(): Promise<void> {
     app.use(createIngressOnly());
     if (app.get<boolean>(ADMIN_ONLY)) app.use(createAdminOnly(app.get(AdminCheckService)));
   } else if (guard === "login" && authConfig) {
+    // Only here: inside HA the Supervisor hands the folder over
+    const overlayFile = app.get<string>(OVERLAY_FILE_PATH);
+    checkDataFolder({ overlayFile });
+    const volumeWarning = notMountedWarning({ folder: dirname(overlayFile) });
+    if (volumeWarning) new Logger("Bootstrap").warn(volumeWarning);
     // Own address first (protections c, d), then the browser rules (e), then the session
     app.use(createOwnAddressGuard(authConfig.clientId));
     app.use(securityHeaders);

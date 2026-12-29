@@ -28,6 +28,8 @@ COPY backend/package.json backend/package-lock.json ./
 RUN npm ci
 COPY backend/ ./
 RUN npm run lint:check && npm test && npm run build && npm prune --omit=dev
+# The empty data folder of the runtime stage (below): made here, so that stage needs no RUN
+RUN mkdir /build/config
 
 # ---- 3. Runtime: one Node process serves UI and API ---------------------------------------
 FROM node:22-alpine
@@ -41,4 +43,8 @@ COPY --from=backend /build/backend/package.json ./
 COPY --from=backend /build/backend/node_modules ./node_modules
 COPY --from=backend /build/backend/dist ./dist
 COPY --from=frontend /build/frontend/dist ./public
+# HomeAce in its own container runs without root (user 1000, docs/docker.md). A new Docker volume takes
+# over the owner of this folder; without it the volume belongs to root and nothing can be saved. Inside HA
+# the Supervisor mounts the app's own folder over it and the app runs as root, as before.
+COPY --from=backend --chown=1000:1000 /build/config /config
 CMD ["node", "dist/main"]
