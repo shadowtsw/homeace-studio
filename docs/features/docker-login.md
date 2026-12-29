@@ -226,7 +226,7 @@ towards HA (outside HA only)
   (read in HA's code, and three restarts on 2026-12-29, HA 2026.12.2). The one known exception is a clock of HA that is
   behind the day the token was made; it costs a restart of HomeAce, the safe side. So a refusal stops the
   WebSocket, REST, the recheck of the sessions and the login that clears the count. Until HA has taken the token once,
-  REST requests go one after the other. Logging in still works, and the page then says what is wrong.
+  REST requests go one after the other. HomeAce's page still opens and says what is wrong.
 - **The CSP** allows scripts and workers only from HomeAce itself (no inline script, no eval; vue-i18n
   compiles without eval), inline styles (Vue `style` attributes, the code editor's style elements),
   and `connect-src https: http:` because a blueprint link is fetched by the browser itself, without
