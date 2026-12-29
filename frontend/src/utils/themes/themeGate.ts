@@ -13,6 +13,7 @@ import {
   type ThemeFileValue,
 } from "@/core/themes/themeFormat";
 import { isRecord } from "@/utils/record";
+import { askWorker, type AskableWorker } from "@/utils/worker/askWorker";
 
 /**
  * The gate for themes from outside (a file, pasted text): the check runs in a Web Worker of its
@@ -43,13 +44,7 @@ export const GATE_TIME_LIMIT_MS = 2000;
 /** How much of a value from the report is shown. */
 const MAX_PARAM_LENGTH = 40;
 
-/** The part of a Worker the gate uses, so tests can hand in their own. */
-export type GateWorker = {
-  onmessage: ((event: MessageEvent<unknown>) => void) | null;
-  onerror: ((event: ErrorEvent) => void) | null;
-  postMessage(message: unknown): void;
-  terminate(): void;
-};
+export type GateWorker = AskableWorker;
 
 function startWorker(): GateWorker {
   return new Worker(new URL("./themeCheck.worker.ts", import.meta.url), { type: "module" });
@@ -141,26 +136,13 @@ export function runThemeGate({
     return Promise.resolve(failure(GATE_ERROR.unavailable));
   }
 
-  return new Promise((resolve) => {
-    let isDone = false;
-    const timer = setTimeout(() => finish(failure(GATE_ERROR.tooSlow)), timeLimitMs);
+  return askWorker({ worker, message: text, timeLimitMs }).then((answer) => {
+    worker.terminate();
+    if (answer.state === "answered") return readGateAnswer(answer.data);
+    if (answer.state === "tooSlow") return failure(GATE_ERROR.tooSlow);
 
-    function finish(result: GateResult): void {
-      if (isDone) return;
-
-      isDone = true;
-      clearTimeout(timer);
-      worker.terminate();
-      resolve(result);
-    }
-
-    worker.onmessage = (event) => finish(readGateAnswer(event.data));
-    worker.onerror = (event) => {
-      event.preventDefault();
-      console.error("The theme gate broke", event);
-      finish(failure(GATE_ERROR.unavailable));
-    };
-    worker.postMessage(text);
+    console.error("The theme gate broke", answer.error);
+    return failure(GATE_ERROR.unavailable);
   });
 }
 

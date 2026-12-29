@@ -1548,7 +1548,7 @@ const fr: MessageSchema = {
       belowMin: "Au moins {limit}.",
       aboveMax: "Au plus {limit}.",
       offStep: "Seulement par pas de {limit}.",
-      text: "Le texte ne doit pas contenir de retour à la ligne.",
+      text: "Le texte ne doit pas contenir de retour à la ligne ni de caractère de contrôle.",
       tooShort: "Au moins {limit} caractères.",
       tooLong: "Au plus {limit} caractères.",
       option: "Cette option n'existe pas.",
@@ -1560,6 +1560,8 @@ const fr: MessageSchema = {
       atMax: "Maximum {limit} atteint",
       timerState: "Le minuteur ne peut pas le faire dans son état actuel.",
       pattern: "Ne correspond pas au modèle de l'assistant : {pattern}",
+      patternSlow:
+        "La vérification du modèle de cet assistant prend trop de temps. Définissez la valeur dans Home Assistant.",
       patternUnreadable:
         "Seul Home Assistant peut vérifier le modèle de cet assistant. Pour que votre texte masqué ne finisse pas dans son journal, HomeAce ne le définit pas.",
     },

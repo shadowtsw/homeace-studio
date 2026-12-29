@@ -1515,7 +1515,7 @@ const en: MessageSchema = {
       belowMin: "At least {limit}.",
       aboveMax: "At most {limit}.",
       offStep: "Only in steps of {limit}.",
-      text: "The text must not contain line breaks.",
+      text: "The text must not contain line breaks or control characters.",
       tooShort: "At least {limit} characters.",
       tooLong: "At most {limit} characters.",
       option: "There is no such option.",
@@ -1527,6 +1527,8 @@ const en: MessageSchema = {
       atMax: "Maximum {limit} reached",
       timerState: "The timer cannot do that in its current state.",
       pattern: "Does not match the helper's pattern: {pattern}",
+      patternSlow:
+        "This helper's pattern takes too long to check. Set the value in Home Assistant.",
       patternUnreadable:
         "Only Home Assistant can check this helper's pattern. So that your hidden text does not end up in its log, HomeAce does not set it.",
     },

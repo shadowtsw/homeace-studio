@@ -11,6 +11,8 @@ import { useEntriesStore } from "@/stores/entriesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
 
+import { PATTERN_TIME_LIMIT_MS } from "@/utils/helpers/textPatternGate";
+
 import HelperValueView from "../HelperValueView.vue";
 
 const api = vi.hoisted(() => ({
@@ -50,6 +52,32 @@ const counter: HelperValue = {
   min: 0,
   max: 3,
 };
+
+/** A pattern worker that is silent until it is given an answer. */
+function fakeWorker() {
+  let reply: boolean | undefined;
+  /** Started and not ended. */
+  const alive = new Set<object>();
+  class Fake {
+    onmessage: ((event: { data: unknown }) => void) | null = null;
+    onerror = null;
+    constructor() {
+      alive.add(this);
+      queueMicrotask(() => this.onmessage?.({ data: "ready" }));
+    }
+    postMessage(): void {
+      if (reply !== undefined) queueMicrotask(() => this.onmessage?.({ data: reply }));
+    }
+    terminate(): void {
+      alive.delete(this);
+    }
+  }
+  return {
+    Worker: Fake,
+    answer: (next: boolean) => (reply = next),
+    alive: () => alive.size,
+  };
+}
 
 const entry = (entityId: string, extra: Partial<Entry> = {}): Entry =>
   ({ entityId, name: `Name ${entityId}`, kind: "helper", state: "1", ...extra }) as Entry;
@@ -184,6 +212,52 @@ describe("HelperValueView", () => {
     expect(view.text()).not.toContain("geheim");
     expect(logged).not.toHaveBeenCalled();
     logged.mockRestore();
+  });
+
+  it("sends a text only after the worker took it, and nothing when it hangs", async () => {
+    const worker = fakeWorker();
+    vi.stubGlobal("Worker", worker.Worker);
+    values["input_text.p"] = { ...secret, now: "alt", pattern: "[a-z]+", isSecret: false };
+    const view = await open(entry("input_text.p"));
+    vi.useFakeTimers();
+
+    await field(view).setValue("neu");
+    // Not answered yet: a click or Enter sends nothing
+    await button(view, "set").trigger("click");
+    expect(api.set).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(PATTERN_TIME_LIMIT_MS);
+    expect(view.text()).toContain(de.helperValue.problems.patternSlow);
+    expect(button(view, "set").attributes("aria-disabled")).toBe("true");
+    // The hung worker is gone
+    expect(worker.alive()).toBe(0);
+
+    worker.answer(true);
+    api.set.mockResolvedValue({ ...values["input_text.p"], now: "neuer" });
+    await field(view).setValue("neuer");
+    await vi.advanceTimersByTimeAsync(0);
+    await button(view, "set").trigger("click");
+    expect(api.set).toHaveBeenCalledWith(expect.objectContaining({ value: "neuer" }));
+    view.unmount();
+    expect(worker.alive()).toBe(0);
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("sends nothing with a pattern when no worker can start, and says why", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    values["input_text.p"] = { ...secret, now: "alt", pattern: "[a-z]+", isSecret: false };
+    const view = await open(entry("input_text.p"));
+    await field(view).setValue("neu");
+    await flushPromises();
+    await button(view, "set").trigger("click");
+    expect(view.text()).toContain(de.helperValue.problems.patternSlow);
+    expect(api.set).not.toHaveBeenCalled();
+    vi.mocked(console.error).mockRestore();
+  });
+
+  it("gives a number field HA's limits", async () => {
+    const view = await open(entry("input_number.a"));
+    expect([field(view).element.min, field(view).element.max]).toEqual(["0", "100"]);
   });
 
   it("names the switched-on automations that react", async () => {

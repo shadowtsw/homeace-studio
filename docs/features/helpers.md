@@ -107,7 +107,7 @@ button, schedule or group helper does not get it).
 | Selection, counter buttons, timer buttons | `HelperValueSelect.vue`, `HelperValueCounter.vue`, `HelperValueTimer.vue` |
 | Read, send, what was typed, toasts | `composables/helpers/useHelperValue.ts`, `stores/helperValueStore.ts`, `services/helperValuesService.ts` |
 | Same, empty or wrong before the click (core's `checkHelperValue`) | `utils/helpers/helperValueForm.ts`, `composables/helpers/useFormProblem.ts` |
-| A text's pattern, tried in the browser | `utils/helpers/textPattern.ts` |
+| A text's pattern, tried in the browser | `utils/helpers/textPattern.ts` (reading it), `textPattern.worker.ts`, `textPatternGate.ts`, `composables/helpers/usePatternCheck.ts`; worker with a time limit: `utils/worker/askWorker.ts` (also the theme gate) |
 | "Darauf reagiert …": switched-on automations with the helper as trigger | `composables/helpers/useHelperValueReaction.ts` |
 
 **Rules**
@@ -119,6 +119,13 @@ button, schedule or group helper does not get it).
 - A text off its pattern is never sent: HA would write it into its log. The pattern is read as HA does
   (from the start only). Where the browser cannot read it the same way (`\b`, `\A`, `(?i)` …) a hidden
   text is not sent and says why, an open one is, and HA decides.
+- **The pattern runs in a Web Worker only, never in the page**, also not as a fallback: it is a foreign
+  regular expression and can run for minutes. No answer within 250 ms (`PATTERN_TIME_LIMIT_MS`) or no
+  worker: nothing is sent, open or hidden, and the field says to set the value in Home Assistant. While the
+  pattern is asked nothing is sent; button and field keep the look of the last answer (`data-checking` on
+  the button), so nothing flickers. Loading the worker's file is not counted in the limit.
+- A number field holding "-" or "1e" reads as `""`: the draft marks it (`isUnreadable`, from
+  `validity.badInput`), so it says "Please enter a number" instead of "enter a value".
 - A password text shows eight dots unless the eye is clicked; no toast, message or log holds it. The list
   row and "Eigenschaften" show the state as before.
 - No running countdown for a timer; "Fortsetzen" is `start` without a duration.

@@ -9,6 +9,7 @@
   <div class="helper-value-set">
     <button
       type="submit"
+      :data-checking="check.state === 'checking' || undefined"
       class="btn btn--primary"
       :class="{ 'btn--dimmed': blocked.isBlocked.value }"
       :aria-disabled="blocked.isBlocked.value || undefined"
@@ -26,7 +27,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, shallowRef, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 
 import MissingNote from "@/components/common/MissingNote.vue";
@@ -34,6 +35,7 @@ import { HELPER_VALUE_COMMAND } from "@/core/helpers/helperValue";
 import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import { useFormProblem } from "@/composables/helpers/useFormProblem";
 import type { SendHelperValue } from "@/composables/helpers/useHelperValue";
+import { usePatternCheck } from "@/composables/helpers/usePatternCheck";
 import {
   checkDraft,
   type HelperValueDraft,
@@ -60,17 +62,25 @@ const problemText = useFormProblem();
 
 const command = HELPER_VALUE_COMMAND.set;
 
-const check = computed(() => checkDraft({ current: props.current, draft: draft.value }));
+const check = usePatternCheck(() => checkDraft({ current: props.current, draft: draft.value }));
+/**
+ * The last check with a result: while the pattern is asked, button and field keep their look, so
+ * nothing flickers. Only `check` decides what is sent.
+ */
+const known = shallowRef(check.value);
+watchEffect(() => {
+  if (check.value.state !== "checking") known.value = check.value;
+});
 const reason = computed(() =>
   problemText({
-    check: check.value,
+    check: known.value,
     isCounter: props.current.kind === "counter",
     pattern: props.current.kind === "input_text" ? props.current.pattern : null,
   }),
 );
 /** What is wrong with the typed value stands at the field while typing. */
 const fieldProblem = computed(() =>
-  check.value.state === "problem" ? (reason.value ?? undefined) : undefined,
+  known.value.state === "problem" ? (reason.value ?? undefined) : undefined,
 );
 const blocked = useBlockedReason(reason);
 

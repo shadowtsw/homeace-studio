@@ -12,7 +12,9 @@ export function useFormProblem(): (options: {
   const { t, locale } = useI18n();
 
   return ({ check, isCounter = false, pattern = null }) => {
-    if (check.state === "ok") return null;
+    if (check.state === "ok" || check.state === "unchecked" || check.state === "checking") {
+      return null;
+    }
     if (check.state === "same") return t("helperValue.same");
     if (check.state === "empty") return t("helperValue.enterValue");
 

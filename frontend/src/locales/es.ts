@@ -1537,7 +1537,7 @@ const es: MessageSchema = {
       belowMin: "Como mínimo {limit}.",
       aboveMax: "Como máximo {limit}.",
       offStep: "Solo en pasos de {limit}.",
-      text: "El texto no puede contener saltos de línea.",
+      text: "El texto no puede contener saltos de línea ni caracteres de control.",
       tooShort: "Como mínimo {limit} caracteres.",
       tooLong: "Como máximo {limit} caracteres.",
       option: "Esa opción no existe.",
@@ -1549,6 +1549,8 @@ const es: MessageSchema = {
       atMax: "Máximo {limit} alcanzado",
       timerState: "El temporizador no puede hacer eso en su estado actual.",
       pattern: "No coincide con el patrón del ayudante: {pattern}",
+      patternSlow:
+        "Comprobar el patrón de este ayudante tarda demasiado. Establece el valor en Home Assistant.",
       patternUnreadable:
         "Solo Home Assistant puede comprobar el patrón de este ayudante. Para que tu texto oculto no acabe en su registro, HomeAce no lo establece.",
     },

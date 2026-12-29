@@ -84,22 +84,24 @@ describe("checkDraft", () => {
     expect(checkDraft({ current: { ...text, now: null }, draft: {} })).toEqual({ state: "empty" });
   });
 
-  it("holds a text back that does not match the pattern, open or hidden", () => {
+  it("leaves a text with a pattern unchecked: only the worker runs the pattern", () => {
     for (const isSecret of [false, true]) {
       const current = { ...text, pattern: "[0-9]+", isSecret };
       expect(checkDraft({ current, draft: { value: "abc" } })).toEqual({
-        state: "problem",
-        code: "pattern",
+        state: "unchecked",
+        value: "abc",
+        pattern: "[0-9]+",
+        text: "abc",
+        isSecret,
       });
     }
   });
 
-  it("lets HA decide about an unreadable pattern only for an open text", () => {
-    const current = { ...text, pattern: "(?i)abc" };
-    expect(checkDraft({ current, draft: { value: "abc" } })).toEqual({ state: "ok", value: "abc" });
-    expect(
-      checkDraft({ current: { ...current, isSecret: true }, draft: { value: "abc" } }),
-    ).toEqual({ state: "problem", code: "patternUnreadable" });
+  it("takes characters a number field cannot read for a wrong number, not for nothing", () => {
+    expect(checkDraft({ current: number, draft: { value: "", isUnreadable: true } })).toEqual({
+      state: "problem",
+      code: "number",
+    });
   });
 
   it("sends only the parts a date and time helper has", () => {

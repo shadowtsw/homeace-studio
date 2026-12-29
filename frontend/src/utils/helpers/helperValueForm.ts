@@ -15,23 +15,28 @@ import { HELPER_VALUE_COMMAND } from "@/core/helpers/helperValue";
 import { checkHelperValue, type HelperValueProblemCode } from "@/core/helpers/helperValueCheck";
 import { toMilliseconds } from "@/utils/flow/duration";
 
-import { matchesHaPattern } from "./textPattern";
-
 /** What the user typed; a field left out follows HA. */
 export type HelperValueDraft = {
   value?: string;
   date?: string;
   time?: string;
   duration?: string;
+  /** A number field holds characters the browser cannot read as a number ("-", "1e"). */
+  isUnreadable?: boolean;
 };
 
-export type FormProblemCode = HelperValueProblemCode | "pattern" | "patternUnreadable";
+export type FormProblemCode =
+  HelperValueProblemCode | "pattern" | "patternUnreadable" | "patternSlow";
 
 export type FormCheck =
   /** `value`: what goes to HA; undefined for a timer that starts with its own duration. */
   | { state: "ok"; value: unknown }
   | { state: "same" }
   | { state: "empty" }
+  /** The pattern has yet to say, which only `usePatternCheck` asks: never set from here. */
+  | { state: "unchecked"; value: string; pattern: string; text: string; isSecret: boolean }
+  /** The pattern is being asked. */
+  | { state: "checking" }
   | { state: "problem"; code: FormProblemCode; limit?: number };
 
 /** The values typed into a field. */
@@ -62,6 +67,7 @@ export function checkDraft({
 }): FormCheck {
   if (current.kind === "input_datetime") return checkDatetime(current, draft);
   if (current.kind === "input_text") return checkText(current, draft);
+  if (draft.isUnreadable) return { state: "problem", code: "number" };
 
   const typed = shownValue(current, draft).trim();
   if (typed === "") return { state: "empty" };
@@ -80,12 +86,8 @@ function checkText(current: TextHelperValue, draft: HelperValueDraft): FormCheck
   const checked = ask(current, text);
   if (checked.state !== "ok" || current.pattern === null) return checked;
 
-  const matches = matchesHaPattern({ pattern: current.pattern, text });
-  if (matches === false) return { state: "problem", code: "pattern" };
-  // Unreadable: HA decides for an open text; a hidden one must not reach HA's log
-  if (matches === null && current.isSecret) return { state: "problem", code: "patternUnreadable" };
-
-  return checked;
+  const { pattern, isSecret } = current;
+  return { state: "unchecked", value: text, pattern, text, isSecret };
 }
 
 function checkDatetime(current: DatetimeHelperValue, draft: HelperValueDraft): FormCheck {

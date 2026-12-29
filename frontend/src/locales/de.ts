@@ -1550,7 +1550,7 @@ export default {
       belowMin: "Mindestens {limit}.",
       aboveMax: "Höchstens {limit}.",
       offStep: "Nur in Schritten von {limit}.",
-      text: "Der Text darf keine Zeilenumbrüche enthalten.",
+      text: "Der Text darf keine Zeilenumbrüche oder Steuerzeichen enthalten.",
       tooShort: "Mindestens {limit} Zeichen.",
       tooLong: "Höchstens {limit} Zeichen.",
       option: "Diese Auswahl gibt es nicht.",
@@ -1562,6 +1562,8 @@ export default {
       atMax: "Höchstwert {limit} erreicht",
       timerState: "Das geht im jetzigen Zustand des Timers nicht.",
       pattern: "Passt nicht zum Muster des Helfers: {pattern}",
+      patternSlow:
+        "Das Muster dieses Helfers braucht zu lange zum Prüfen. Setze den Wert in Home Assistant.",
       patternUnreadable:
         "Das Muster dieses Helfers kann nur Home Assistant prüfen. Damit dein verdeckter Text nicht in dessen Protokoll landet, setzt HomeAce ihn nicht.",
     },

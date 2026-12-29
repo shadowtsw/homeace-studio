@@ -35,6 +35,8 @@
         :type="inputType"
         :inputmode="isText ? undefined : 'decimal'"
         :step="stepOf"
+        :min="numberLimits?.min ?? undefined"
+        :max="numberLimits?.max ?? undefined"
         :autocomplete="isSecret ? 'new-password' : 'off'"
         :value="shownValue(current, draft)"
         data-helper-input="value"
@@ -87,18 +89,24 @@ const inputType = computed(() => {
   if (!isText.value) return "number";
   return isSecret.value && !isRevealed.value ? "password" : "text";
 });
-const stepOf = computed(() =>
-  props.current.kind === "input_number" || props.current.kind === "counter"
-    ? (props.current.step ?? undefined)
-    : undefined,
+const numberLimits = computed(() =>
+  props.current.kind === "input_number" || props.current.kind === "counter" ? props.current : null,
 );
+const stepOf = computed(() => numberLimits.value?.step ?? undefined);
 const hint = computed(() => hintOf({ current: props.current, draft: draft.value }));
 const eyeLabel = computed(() =>
   isRevealed.value ? t("helperValue.hideText") : t("helperValue.showText"),
 );
 
 function type(key: keyof HelperValueDraft, event: Event): void {
-  draft.value = { ...draft.value, [key]: (event.target as HTMLInputElement).value };
+  const input = event.target as HTMLInputElement;
+  const next: HelperValueDraft = { ...draft.value, [key]: input.value };
+  // A number field hands out "" for "-": without this it would count as nothing typed
+  if (key === "value" && !isText.value) {
+    if (input.validity.badInput) next.isUnreadable = true;
+    else delete next.isUnreadable;
+  }
+  draft.value = next;
 }
 </script>
 
