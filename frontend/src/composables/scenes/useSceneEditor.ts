@@ -61,6 +61,7 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
       loadedId: scene.loadedId,
       saved: scene.saved,
       isDirty: scene.isDirty,
+      hasRemoteChange: scene.hasRemoteChange,
       saving: scene.saving,
       isEditable: () => scene.view.value?.isEditable === true,
       isTooBig: () => limit.isTooBig.value,
