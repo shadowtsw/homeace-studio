@@ -55,7 +55,7 @@ function choose(option: string): void {
   gap: 2px;
   padding: 4px;
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .helper-value-options__option {
@@ -66,7 +66,7 @@ function choose(option: string): void {
   min-height: 34px;
   padding: 6px 10px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: none;
   text-align: left;
   cursor: pointer;
