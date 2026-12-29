@@ -302,7 +302,7 @@ const { isRunning } = useRunningNote({
 
 // "In HA speichern": refused when HA's values changed since the edits started (Fund 65)
 const { isSaving, remoteNote, save } = useValuesSave({
-  entityId: () => props.entry.entityId,
+  entry: () => props.entry,
   stored,
   values,
   recipe,

@@ -117,6 +117,11 @@ const en: MessageSchema = {
         footer: "Footer: appears as soon as you change something",
         sketch: "Sketch: Navigation on the left, List in the middle, Details on the right",
       },
+      tabs: {
+        title: "Tabs",
+        text: "The Details keep up to five entries open at once. A click in the list opens the entry in the active tab, “+” adds a new one. You can also drag entries from the list, onto “+” or onto a tab. An entry has one tab at most: if it is open already, the click takes you there.",
+        more: "Each tab remembers where you were: the view (“Flow”, “History” …), how far you scrolled and the way back. After an hour without use its content loads again. Unsaved changes stay with the entry, even when you close its tab; only text in the cards under “Properties” needs saving before you switch. In the Check-up and under Blueprints the row of tabs is hidden until you open an entry. If you switch the tabs off in the settings, or the window gets too narrow, they are kept and come back. Each browser window has its own tabs. When you reload the page, the ones you changed last open again.",
+      },
       saving: {
         title: "Saving",
         text: "Changes to a flow, a scene or the settings of a helper reach Home Assistant only when you click “Save to HA”. Entries with unsaved changes have a dot in the list. Single actions apply at once, such as dragging into a folder or area, renaming in the list, switching on or off and editing a label.",
@@ -144,8 +149,8 @@ const en: MessageSchema = {
       },
       whereStored: {
         title: "What is stored where",
-        text: "What you set on purpose follows you to every device: language, theme and own themes, technical details, labels in the list, “Hide disabled”, “Hide what doesn't fit”, saving scenes automatically, keeping runs, details when opening an entry.",
-        more: "The brightness stays on this device, because it depends on the device, and so does what HomeAce remembers by itself: column widths, folded details, folders or areas, chosen filters. If you open HomeAce without Home Assistant in front of it, everything applies only on this device. The battery settings apply to the whole home: threshold, rules, battery types and “Don't watch”. They are kept by HomeAce and included in Home Assistant's backups.",
+        text: "What you set on purpose follows you to every device: language, theme and own themes, technical details, labels in the list, “Hide disabled”, “Hide what doesn't fit”, saving scenes automatically, keeping runs, details when opening an entry, tabs on or off.",
+        more: "The brightness stays on this device, because it depends on the device, and so does what HomeAce remembers by itself: column widths, folded details, open tabs, folders or areas, chosen filters. If you open HomeAce without Home Assistant in front of it, everything applies only on this device. The battery settings apply to the whole home: threshold, rules, battery types and “Don't watch”. They are kept by HomeAce and included in Home Assistant's backups.",
       },
       filters: {
         title: "Combining filters",
@@ -408,6 +413,9 @@ const en: MessageSchema = {
       "Folded, the strip on the right names what is open. On a phone the details always open as a full page.",
     detailsUnfold: "Unfold",
     detailsKeepFolded: "Keep folded",
+    openTabs: "Tabs",
+    openTabsHint:
+      "Keep up to {max} entries open at once and switch between them. There are no tabs on narrow screens.",
     reset: "Reset",
     autoSaveScenes: "Save scenes automatically",
     autoSaveScenesHint:
@@ -2730,9 +2738,8 @@ const en: MessageSchema = {
       removeGone: "Remove",
       reset: "Back to default: {value}",
       save: "Save to HA",
-      saved: "Saved in HA.",
-      awake: "Saved, it runs again.",
-      savedOnVersion: "Saved, on version {number}.",
+      awake: "“{name}” saved, it runs again.",
+      savedOnVersion: "“{name}” saved, on version {number}.",
       backToList: "Back to the list",
     },
     import: {
@@ -3321,6 +3328,9 @@ const en: MessageSchema = {
       tabsLeft: "Only {count} tab left | Only {count} tabs left",
       tabTakesOne: "A tab holds one entry. Drag several onto “+”.",
       areaEntity: "Only entries get an area here",
+      /** A row HA has no registry entry for, on a folder and on an area (0.18). */
+      yamlNoFolder: "From YAML without unique_id: cannot go into a folder",
+      yamlNoArea: "From YAML without unique_id: cannot get an area",
       sortLevel: "Only between folders on the same level",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "A device only goes into a tile",

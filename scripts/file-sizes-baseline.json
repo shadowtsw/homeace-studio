@@ -114,7 +114,7 @@
     "frontend/src/utils/flow/formatValue.ts": 318,
     "frontend/src/utils/flow/toDisplayFlow/classicChips.ts": 498,
     "frontend/src/utils/flow/valueEditors.ts": 613,
-    "frontend/src/views/StudioView.vue": 287,
+    "frontend/src/views/StudioView.vue": 285,
     "frontend/src/views/StudioView.vue#style": 152
   }
 }

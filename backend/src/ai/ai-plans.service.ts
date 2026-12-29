@@ -118,25 +118,31 @@ export class AiPlansService {
   /**
    * Runs the chosen operations that still fit: folder renames first, then moves. One failing
    * operation does not stop the others. Operations that were already true count as done, so the
-   * plan is "applied" when everything it asked for is true afterwards.
+   * plan is "applied" when everything it asked for is true afterwards. A chosen one that no longer
+   * fits (its entry was deleted or its entity ID handed on since the plan was shown) counts as failed.
    */
   async apply({ planId, operationIds }: ApplyOptions): Promise<ApplyResult> {
     const plan = await this.requireOpen(planId);
     const context = await this.loadContext();
+    const stateOf = (operation: AiPlan["operations"][number]) =>
+      operationState({ operation, context });
     const alreadyDone = plan.operations
-      .filter((operation) => operationState({ operation, context }) === AI_OPERATION_STATE.done)
+      .filter((operation) => stateOf(operation) === AI_OPERATION_STATE.done)
       .map((operation) => operation.id);
-    const chosen = plan.operations.filter(
-      (operation) =>
-        operationIds.includes(operation.id) &&
-        operationState({ operation, context }) === AI_OPERATION_STATE.ok,
+    const wanted = plan.operations.filter((operation) => operationIds.includes(operation.id));
+    const chosen = wanted.filter((operation) => stateOf(operation) === AI_OPERATION_STATE.ok);
+    const misfits = wanted.filter(
+      (operation) => stateOf(operation) !== AI_OPERATION_STATE.done && !chosen.includes(operation),
     );
     const ordered = [
       ...chosen.filter((operation) => operation.type === AI_OPERATION_TYPE.renameFolder),
       ...chosen.filter((operation) => operation.type === AI_OPERATION_TYPE.moveEntry),
     ];
     const appliedIds: string[] = [];
-    const failed: ApplyResult["failed"] = [];
+    const failed: ApplyResult["failed"] = misfits.map((operation) => ({
+      operationId: operation.id,
+      messageId: MESSAGE_ID.aiOperationFailed,
+    }));
 
     for (const operation of ordered) {
       try {

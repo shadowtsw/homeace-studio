@@ -69,7 +69,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const draft = ref("");
-const blocked = useBlockedReason(() => props.blockedBy);
+const blocked = useBlockedReason(() => props.blockedBy, { briefBlockOf: () => props.ownerId });
 
 watch(
   () => props.ownerId,

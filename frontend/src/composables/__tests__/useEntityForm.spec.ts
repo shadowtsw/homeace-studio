@@ -119,3 +119,39 @@ describe("useEntityForm", () => {
     expect(form.isEdited.value).toBe(false);
   });
 });
+
+describe("useEntityForm: HA has something newer in an edited field (Fund 144)", () => {
+  const setup = () => {
+    const source = ref(properties({ name: "Lampe", labelIds: ["a"] }));
+    const form = useEntityForm({ properties: source, onSave: () => Promise.resolve(null) });
+    return { source, form };
+  };
+
+  it("says so once the name typed over is another one by now, until it is reset", async () => {
+    const { source, form } = setup();
+    form.name.value = "Lampe 2";
+    expect(form.isOvertakenInHa.value).toBe(false);
+
+    source.value = properties({ name: "Stehlampe", labelIds: ["a"] });
+    await nextTick();
+    expect(form.name.value).toBe("Lampe 2");
+    expect(form.isOvertakenInHa.value).toBe(true);
+
+    form.reset();
+    expect(form.name.value).toBe("Stehlampe");
+    expect(form.isOvertakenInHa.value).toBe(false);
+  });
+
+  it("not for a field nobody edited, for what was typed anyway, or for labels (they are added)", async () => {
+    const { source, form } = setup();
+    form.name.value = "Lampe 2";
+    form.labelIds.value = ["a", "b"];
+
+    source.value = properties({ name: "Lampe", icon: "mdi:lamp", areaId: "bad", labelIds: ["c"] });
+    await nextTick();
+    expect(form.isOvertakenInHa.value).toBe(false);
+    source.value = properties({ name: "Lampe 2" });
+    await nextTick();
+    expect(form.isOvertakenInHa.value).toBe(false);
+  });
+});

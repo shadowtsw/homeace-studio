@@ -35,7 +35,7 @@ export function createRemembered<T extends object>({
     return openId === null ? null : cache.waitingFor(kind, openId);
   };
 
-  useLoadAgain({
+  const askAgain = useLoadAgain({
     isFailed: () => waiting()?.hasFailed === true,
     load: async () => {
       const openId = cache.openIdOf(kind);
@@ -65,6 +65,8 @@ export function createRemembered<T extends object>({
       cache.reconciled(kind, entityId);
       return wasWaiting ? "dropped" : "none";
     },
+    /** One more try, only if what is shown is from before and the last one failed. */
+    askAgain,
     /** What is shown is HA's by now, though no answer brought it (a save did). */
     reconciled: (entityId: string): void => cache.reconciled(kind, entityId),
   };

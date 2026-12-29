@@ -3,6 +3,7 @@ import { computed, ref, watch, type Ref } from "vue";
 import { useUnsavedForm } from "@/composables/forms/useUnsavedForm";
 import type { EntityChanges, EntityDisplayChanges, EntityProperties } from "@/types/entity";
 import { isSameThing } from "@/utils/entries/listChanges";
+import { isOvertaken } from "@/utils/entries/overtaken";
 
 /** Stands for HA's default (a select value cannot be null in every case). */
 export const DISPLAY_DEFAULT = "";
@@ -53,6 +54,19 @@ export function useEntityDisplayForm({
       precision.value !== base.value.precision,
   );
   useUnsavedForm(isEdited);
+  /** HA has something else by now in a field that was edited: "Speichern" overwrites it. */
+  const isOvertakenInHa = computed(() => {
+    if (isSaving.value) return false;
+    const { value: was } = base;
+    const now = valuesOf(properties.value);
+    // The unit comes with the state: none while HA starts or the entity is off, and nobody changed it
+    const hasUnits = was.unit !== null && now.unit !== null;
+    return (
+      isOvertaken({ typed: deviceClass.value, was: was.deviceClass, now: now.deviceClass }) ||
+      (hasUnits && isOvertaken({ typed: unit.value, was: was.unit, now: now.unit })) ||
+      isOvertaken({ typed: precision.value, was: was.precision, now: now.precision })
+    );
+  });
 
   watch(
     properties,
@@ -84,5 +98,15 @@ export function useEntityDisplayForm({
     }
   }
 
-  return { deviceClass, unit, precision, isUnitEdited, isEdited, isSaving, reset, save };
+  return {
+    deviceClass,
+    unit,
+    precision,
+    isUnitEdited,
+    isEdited,
+    isSaving,
+    isOvertakenInHa,
+    reset,
+    save,
+  };
 }

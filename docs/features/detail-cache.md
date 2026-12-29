@@ -28,8 +28,8 @@ The memory lives **only in the page**: never in `localStorage`, `sessionStorage`
    There are not fewer requests than without the memory, and not more.
 3. `remembered.keep(request, answer)`: the same data → the same object stays, and nothing is drawn again (an open menu,
    the focus and the scroll place stay). Other data → the new answer is shown.
-4. HA does not answer (`isPassing`): the state from before stays, the page says so, and `useLoadAgain` asks again. HA
-   says that the entry is gone: the state goes, the page behaves as without the memory.
+4. HA does not answer (`isPassing`): the state from before stays, the page says so, and `useLoadAgain` asks again: with
+   the next list, and once a minute (`loadIfFailed`, only what failed; Fund 146). HA says that the entry is gone: the state goes, the page behaves as without the memory.
 
 ## Old or fresh
 
@@ -61,6 +61,7 @@ table above.
 - **Lock:** as long as HA has not answered about what is on the page, saving it is blocked with a reason (the app's way
   for a button that cannot act now, `useBlockedReason`). Flow footer; "Identität", "Ort", "Anzeige", "Sichtbarkeit" and
   aliases of an entity; "Zurückholen bestätigen" of a version. It mostly lasts under a tenth of a second.
+  A click meanwhile saves nothing, not later either; its reason stays readable for 2 s (`briefBlockOf`, Fund 145).
 - It hangs only on that answer, never on the state of a device.
 - **Not locked:** star and note (HomeAce's own data; `applyOwn` does not count as HA's answer), and the forms that load
   their settings themselves with a base (scene, helper, blueprint values: they are not remembered).
@@ -71,6 +72,10 @@ table above.
 - Unsaved edits stay when HA's answer is different; the footer says so (`save.remoteChanged`), and the server checks
   `base` anyway. Never before the answer: edits and a state from before may differ by what HomeAce wrote itself
   meanwhile (a new entity ID).
+- The cards of an entity keep what is typed in them too, and say the same sentence beside their buttons once HA has
+  something else in an edited field (`isOvertakenInHa` of the three forms, `utils/entries/overtaken.ts`, Fund 144): after
+  the first answer as well as for a live change. Not for labels, ticks are applied to the ones of now. The sentence, the
+  reason of the lock and the card's hint share one place that is held open, so nothing moves.
 
 ## Limits
 

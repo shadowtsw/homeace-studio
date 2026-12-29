@@ -122,6 +122,11 @@ const es: MessageSchema = {
         footer: "Barra inferior: aparece en cuanto cambias algo",
         sketch: "Esquema: Navegación a la izquierda, Lista en el centro, Detalles a la derecha",
       },
+      tabs: {
+        title: "Pestañas",
+        text: "Los detalles mantienen hasta cinco entradas abiertas a la vez. Un clic en la lista abre la entrada en la pestaña activa, “+” añade una nueva. También puedes arrastrar entradas desde la lista, a “+” o a una pestaña. Cada entrada tiene como máximo una pestaña: si ya está abierta, el clic te lleva a ella.",
+        more: "Cada pestaña recuerda dónde estabas: la vista (“Flujo”, “Historial” …), hasta dónde te desplazaste y el camino de vuelta. Tras una hora sin uso, su contenido se vuelve a cargar. Los cambios sin guardar se quedan con la entrada, aunque cierres su pestaña; solo el texto de las tarjetas de “Propiedades” hay que guardarlo antes de cambiar. En la revisión y en Blueprints la fila de pestañas se oculta hasta que abres una entrada. Si desactivas las pestañas en los ajustes o la ventana se vuelve demasiado estrecha, se conservan y vuelven. Cada ventana del navegador tiene sus propias pestañas. Si recargas la página, se abren de nuevo las que cambiaste por última vez.",
+      },
       saving: {
         title: "Guardar",
         text: "Los cambios en un flujo, una escena o los ajustes de un ayudante llegan a Home Assistant solo cuando pulsas “Guardar en HA”. Las entradas con cambios sin guardar tienen un punto en la lista. Las acciones sueltas se aplican al momento, por ejemplo arrastrar a una carpeta o un área, renombrar en la lista, activar o desactivar y editar una etiqueta.",
@@ -149,8 +154,8 @@ const es: MessageSchema = {
       },
       whereStored: {
         title: "Qué se guarda dónde",
-        text: "Lo que ajustas a propósito te sigue a todos tus dispositivos: idioma, tema y temas propios, detalles técnicos, etiquetas en la lista, “Ocultar desactivadas”, “Ocultar lo que no encaja”, guardar escenas automáticamente, ejecuciones guardadas, detalles al abrir una entrada.",
-        more: "El brillo se queda en este dispositivo, porque depende de él, y también lo que HomeAce recuerda por sí solo: ancho de columnas, detalles plegados, carpetas o áreas, filtros elegidos. Si abres HomeAce sin pasar por Home Assistant, todo se aplica solo en este dispositivo. Los ajustes de las baterías valen para toda la casa: umbral, reglas, tipos de batería y “No vigilar”. Los guarda HomeAce y están incluidos en las copias de seguridad de Home Assistant.",
+        text: "Lo que ajustas a propósito te sigue a todos tus dispositivos: idioma, tema y temas propios, detalles técnicos, etiquetas en la lista, “Ocultar desactivadas”, “Ocultar lo que no encaja”, guardar escenas automáticamente, ejecuciones guardadas, detalles al abrir una entrada, pestañas activadas o no.",
+        more: "El brillo se queda en este dispositivo, porque depende de él, y también lo que HomeAce recuerda por sí solo: ancho de columnas, detalles plegados, pestañas abiertas, carpetas o áreas, filtros elegidos. Si abres HomeAce sin pasar por Home Assistant, todo se aplica solo en este dispositivo. Los ajustes de las baterías valen para toda la casa: umbral, reglas, tipos de batería y “No vigilar”. Los guarda HomeAce y están incluidos en las copias de seguridad de Home Assistant.",
       },
       filters: {
         title: "Combinar filtros",
@@ -416,6 +421,9 @@ const es: MessageSchema = {
       "Plegados, la franja de la derecha indica lo que está abierto. En el móvil los detalles siempre se abren a pantalla completa.",
     detailsUnfold: "Desplegar",
     detailsKeepFolded: "Dejar plegados",
+    openTabs: "Pestañas",
+    openTabsHint:
+      "Mantén hasta {max} entradas abiertas a la vez y cambia entre ellas. En pantallas estrechas no hay pestañas.",
     reset: "Restablecer",
     autoSaveScenes: "Guardar escenas automáticamente",
     autoSaveScenesHint:
@@ -2761,9 +2769,8 @@ const es: MessageSchema = {
       removeGone: "Quitar",
       reset: "Volver al valor predeterminado: {value}",
       save: "Guardar en HA",
-      saved: "Guardado en HA.",
-      awake: "Guardado, vuelve a funcionar.",
-      savedOnVersion: "Guardado, en la versión {number}.",
+      awake: "“{name}” guardado, vuelve a funcionar.",
+      savedOnVersion: "“{name}” guardado, en la versión {number}.",
       backToList: "Volver a la lista",
     },
     import: {
@@ -3356,6 +3363,9 @@ const es: MessageSchema = {
       tabsLeft: "Solo queda {count} pestaña libre | Solo quedan {count} pestañas libres",
       tabTakesOne: "En una pestaña cabe una entrada. Arrastra varias a “+”.",
       areaEntity: "Aquí solo las entradas reciben un área",
+      /** A row HA has no registry entry for, on a folder and on an area (0.18). */
+      yamlNoFolder: "Viene de YAML sin unique_id: no va a ninguna carpeta",
+      yamlNoArea: "Viene de YAML sin unique_id: no recibe un área",
       sortLevel: "Solo entre carpetas del mismo nivel",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "Un dispositivo solo cabe en una tarjeta",

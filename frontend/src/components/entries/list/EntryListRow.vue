@@ -177,9 +177,9 @@ const subtitle = computed(() =>
   }),
 );
 
-/** Pressed and moved: the row is dragged, with every ticked one if it is ticked itself. */
+/** Pressed and moved: the row is dragged, with every ticked one if ticked itself; also from YAML without `id`. */
 function startPress(event: PointerEvent): void {
-  if (!props.entry.isInRegistry || props.isRenaming || isMoving.value) return;
+  if (props.isRenaming || isMoving.value) return;
 
   pressToDrag(event, () => {
     const { entityId, kind, icon, name } = props.entry;

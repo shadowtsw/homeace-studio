@@ -86,7 +86,10 @@ scene's states, which stay at 980 px (`entry-detail__body--work`):
    as a drag) and sends the area (`PATCH /api/entries/:id`); dragging in the list and "Verschieben" from the
    context menu still move at once.
 4. `EntryVisibilityForm`: enabled, hidden, aliases. Saved right away. Disabling asks first
-   (`askDisable`, the dialog lists who still uses the entry).
+   (`askDisable`, the dialog lists who still uses the entry). Aliases go to HA as a whole list
+   (`stores/entryAliasesStore.ts`, Fund 143): a failed read never empties the known ones, only the answer to the last
+   question counts, and HA is asked again after every save, also a refused one. Until HA has answered after a save, after
+   a failed read, or when it takes longer than 0.4 s, adding and removing is locked with a reason; the minute asks again.
 5. `NoteField`: own note (overlay).
 6. Status rows: state, enabled, hidden, plus entity ID and domain with technical details on.
 
@@ -109,7 +112,8 @@ so the picked tab stays when clicking through), and no save footer: each part sa
   `EntityIdField`; `EntityPlaceForm` (the card "Ort": folder and area with "Wie das Gerät: …", saved
   together, as in the entry's); `EntityVisibilityForm` (enabled, hidden, aliases, saved at once; switching off asks
   first and lists who uses it; switching on is locked with the reason when the device or integration
-  disabled it); "Anzeige in Home Assistant" (`EntityDisplayForm` with `useEntityDisplayForm`: "Anzeigen als", unit, decimal places,
+  disabled it); a change in HA to a field being edited in one of the cards stands beside its buttons
+  (`EntityFormButtons`, `save.remoteChanged`, 0.18); "Anzeige in Home Assistant" (`EntityDisplayForm` with `useEntityDisplayForm`: "Anzeigen als", unit, decimal places,
   only what HA offers, with a preview while the unit stays and a warning naming the flows when it
   changes); for a `switch` below it "Als Leuchte, Abdeckung … anzeigen …" (`SwitchAsSection`,
   [features/helpers.md](../features/helpers.md#schalter-als--switch_as_x)); `NoteField`; status rows. Without a registry entry only a hint, the note and the status.

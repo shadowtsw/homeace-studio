@@ -381,11 +381,11 @@ describe("BlueprintValuesView: saved on another version meanwhile (0.17.3, Fund 
 
   it("the toast names the version the values landed on", async () => {
     const texts = await saveAnswered({ ...SAVED, path: "demo/hall_v1.yaml", version: 1 });
-    expect(texts).toEqual(["Gespeichert, auf Version 1."]);
+    expect(texts).toEqual(["„Flur“ gespeichert, auf Version 1."]);
   });
 
-  it("saved where it was: the toast stays as before", async () => {
+  it("saved where it was: the toast names the entry, as after saving a flow", async () => {
     const texts = await saveAnswered({ ...SAVED, version: 3 });
-    expect(texts).toEqual([de.blueprints.values.saved]);
+    expect(texts).toEqual(["„Flur“ in Home Assistant gespeichert"]);
   });
 });

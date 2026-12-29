@@ -48,7 +48,7 @@ ends a run of another flow. Every way that enables goes through one of two route
 | Frontend actions with toasts, confirmations, undo | `frontend/src/composables/actions/useEntryActions.ts` |
 | Dialogs (delete with users, disable with users, entity ID) | `frontend/src/components/entries/EntryDialogs.vue` (mounted by `layout/StudioDialogs.vue`), `components/entries/RenameEntityDialog.vue` |
 | Entity ID field with suggestion (`slugifyName` like HA) | `components/entries/detail/EntityIdField.vue`, `utils/entities/entityId.ts` |
-| Enabled / hidden / aliases (rows of `SettingsRow`, the same for plain entities in `EntityVisibilityForm.vue`) | `components/entries/detail/EntryVisibilityForm.vue`, `VisibilityAliases.vue` |
+| Enabled / hidden / aliases (rows of `SettingsRow`, the same for plain entities in `EntityVisibilityForm.vue`) | `components/entries/detail/EntryVisibilityForm.vue`, `VisibilityAliases.vue`, `stores/entryAliasesStore.ts` |
 | Inline name input (list row, title, folders, areas) | `components/common/InlineNameInput.vue`. Enter or blur saves, Esc cancels |
 | The name of an entry typed in its list row or the title | `components/entries/EntryNameInput.vue` (one field for both places) over `InlineNameInput`; `useEntryActions.renameInPlace`, `studio.renaming` (`draft`, `isSaving`), `studio.keepRename` |
 | Entries, update, extras, actions | `backend/src/entries/entries.service.ts`, `entries.controller.ts`, `entry-extras.ts` |
@@ -65,7 +65,8 @@ ends a run of another flow. Every way that enables goes through one of two route
   picker or "Rückgängig" was made, never the list's at the click: the list may show the other entry by then. One entry:
   the `Entry` the dialog holds (`refOf`); ticked rows: `composables/actions/useMeantIds.ts`. What only stands for a row
   (a tick, a drag, the open context menu) needs no ID kept beside it: it follows its entry with every fresh list
-  (`composables/studio/useHeldRows.ts`, [list.md](../ui/list.md)), so there the list's ID at the click is the right one.
+  (`composables/studio/useHeldRows.ts`, [list.md](../ui/list.md)), so there the list's ID at the click is the right one;
+  the label picker of the ticked rows counts as that (`isTicked`, Fund 139), the one of a context menu's row does not.
   Of several rows only the ones handed on are left out, and the summary toast names the reason. The page had missed the
   rename then, so after a refusal (409) it reads both lists again (`services/otherEntryWatch.ts`, heard in
   `useLiveUpdates`); a request for several plain entities answers 200 and reads only the list of entities again. A new action sends

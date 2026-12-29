@@ -82,10 +82,16 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
   }
 
   // HA was starting: its answer comes by itself as soon as there is one
-  useLoadAgain({
+  const tryAgain = useLoadAgain({
     isFailed: () => isPassing(loadError.value),
     load: () => load(reading.wanted(), { isQuiet: true }),
   });
+
+  /** The minute: only what failed is asked for once more, whether something from before is shown or not. */
+  function loadIfFailed(): void {
+    tryAgain();
+    remembered.askAgain();
+  }
 
   /** A save answered with the entity as HA now has it. */
   function apply(properties: EntityProperties): void {
@@ -148,6 +154,7 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
     goneId,
     isTaken,
     load,
+    loadIfFailed,
     refresh,
     apply,
     applyOwn,

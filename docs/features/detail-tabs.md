@@ -3,9 +3,8 @@
 Several entries stay open at once in the [detail column](../ui/detail.md), like tabs in a browser: the
 user switches between them and comes back to where they were.
 
-**State of the work (0.18):** the row is there and works with mouse and keyboard, entries can be dragged
-onto it, and the tabs outlive a reload. Still missing: the switch in the settings (`isEnabled` in `detailTabsStore`
-is always true).
+The user switches them off under "Allgemein" → "Tabs" (`settings.isTabsEnabled`, `PREFERENCES.tabsEnabled`, follows
+the user, on at first); the topic "Tabs" in "Gut zu wissen" says how they behave.
 
 Three things are called "tab". Keep them apart in names:
 
@@ -46,8 +45,8 @@ Three things are called "tab". Keep them apart in names:
 - **At most five.** `add` and `openMany` answer false instead of opening the sixth; `openMany` opens all
   or none.
 - **Closing** hands over to the right neighbour, at the end to the left one. The last tab stays, empty.
-- **Phones have no tabs** (`NO_OPEN_TABS_MEDIA_QUERY`). While the tabs rest (`isLive` false: switched off
-  or a phone) the list neither follows nor writes the selection. A list of one takes its place
+- **Phones have no tabs** (`NO_OPEN_TABS_MEDIA_QUERY`). While the tabs rest (`isLive` false: switched
+  off in the settings, or a phone) the list neither follows nor writes the selection. A list of one takes its place
   (`resting`): what is open, with the way back from it, as before there were tabs. Awake again, the list
   takes over what is open, like a click on it, and its way back.
 
@@ -93,7 +92,8 @@ entities too: everything the details can open.
 - Devices, areas, blueprints and blocks are refused with their usual words (`refusalKeyOf`), folders and tiles of an
   own blueprint are no business of the row.
 - An outline takes no width: no tab moves while something is dragged. A tab that closes during the drag takes nothing.
-- Rows that cannot be dragged at all stay so: entries HA does not have in its registry (YAML without an `id`).
+- Entries HA does not have in its registry (YAML without an `id`) are dragged like any other since 0.18: a tab takes
+  them, folders and areas say in grey why not ([list](../ui/list.md)).
 
 ## Pages without tabs
 

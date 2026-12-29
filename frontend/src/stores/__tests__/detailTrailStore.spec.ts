@@ -10,6 +10,7 @@ import { useDetailTabsStore } from "../detailTabsStore";
 import { useDetailTrailStore } from "../detailTrailStore";
 import { useEntriesStore } from "../entriesStore";
 import { useLookupsStore } from "../lookupsStore";
+import { useSettingsStore } from "../settingsStore";
 import { useStudioStore } from "../studioStore";
 
 beforeEach(() => {
@@ -20,7 +21,7 @@ beforeEach(() => {
 /** The studio with automation.a open and the open tabs switched off (with them: detailTabsWays.spec.ts). */
 function setUp() {
   const studio = useStudioStore();
-  useDetailTabsStore().isEnabled = false;
+  useSettingsStore().isTabsEnabled = false;
   const trail = useDetailTrailStore();
   studio.selectEntry("automation.a");
   const returnTab = (entityId: string) => useDetailTabsStore().takeMemory(entityId)?.view ?? null;

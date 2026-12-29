@@ -21,6 +21,7 @@ import { computed } from "vue";
 import type { useEntityActions } from "@/composables/actions/useEntityActions";
 import { useLabelActions } from "@/composables/actions/useLabelActions";
 import { useMeantIds } from "@/composables/actions/useMeantIds";
+import { useKnownEntries } from "@/composables/detailTabs/useKnownEntries";
 import { useLabelLimit } from "@/composables/labels/useLabelLimit";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { Label } from "@/types/entry";
@@ -36,6 +37,8 @@ const props = defineProps<{
   field: HTMLElement;
   /** The ticked entities, or the one of a context menu. */
   entityIds: string[];
+  /** See `LabelPickerRows`. */
+  isTicked: boolean;
   entityActions: ReturnType<typeof useEntityActions>;
 }>();
 
@@ -64,8 +67,8 @@ const bulkLabels = computed(() => {
 });
 
 const labelLimit = useLabelLimit();
-const meant = useMeantIds();
-meant.open([...props.entityIds]);
+const meant = useMeantIds(useKnownEntries().entityOf);
+if (!props.isTicked) meant.open([...props.entityIds]);
 
 /** A label cannot go to all of them while one that lacks it has 50 already; taking away works. */
 function addBlockedBy(labelId: string | null): string | null {

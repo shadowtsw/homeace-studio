@@ -4,6 +4,7 @@ import { useUnsavedForm } from "@/composables/forms/useUnsavedForm";
 import type { EntityChanges, EntityProperties } from "@/types/entity";
 import { isFormEdited, type EntryFormValues } from "@/utils/entries/entryForm";
 import { isSameThing } from "@/utils/entries/listChanges";
+import { isOvertaken } from "@/utils/entries/overtaken";
 import { canOwnArea, entityFormChanges, entityFormValuesOf } from "@/utils/entities/entityForm";
 
 type UseEntityFormOptions = {
@@ -56,6 +57,22 @@ export function useEntityForm({ properties, onSave }: UseEntityFormOptions) {
   /** With this name it may have an area of its own (see `canOwnArea`). */
   const mayOwnArea = computed(() => canOwnArea({ properties: properties.value, name: name.value }));
 
+  /**
+   * HA has another name or icon by now than the one that was edited: "Speichern" overwrites it. Not
+   * the labels, ticks are applied to the ones it has now. What a save brings back is none of it.
+   */
+  const isOvertakenInHa = computed(() => {
+    if (isSaving.value) return false;
+    const now = entityFormValuesOf(properties.value);
+    return (["name", "icon"] as const).some((field) =>
+      isOvertaken({
+        typed: formValues()[field].trim(),
+        was: base.value[field].trim(),
+        now: now[field].trim(),
+      }),
+    );
+  });
+
   // Another entity, or news from HA while the user is not editing: the form follows.
   watch(
     properties,
@@ -95,6 +112,7 @@ export function useEntityForm({ properties, onSave }: UseEntityFormOptions) {
     labelCountInHa,
     isEdited,
     isSaving,
+    isOvertakenInHa,
     mayOwnArea,
     reset,
     save,

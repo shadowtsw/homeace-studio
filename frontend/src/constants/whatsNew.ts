@@ -49,6 +49,29 @@ export const RELEASES_URL = "https://github.com/shadowtsw/homeace-studio/release
  */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    version: "0.18.0",
+    items: [
+      {
+        icon: "mdi-tab",
+        title: {
+          de: "Mehrere Einträge in Tabs",
+          en: "Several entries in tabs",
+          fr: "Plusieurs entrées dans des onglets",
+          es: "Varias entradas en pestañas",
+          ru: "Несколько записей во вкладках",
+        },
+        text: {
+          de: "Halte bis zu fünf Einträge gleichzeitig offen und wechsle mit einem Klick zwischen ihnen. „+“ öffnet einen neuen Tab, und du kannst Einträge aus der Liste hineinziehen. Nach dem Neuladen sind deine Tabs wieder da. Brauchst du sie nicht, schaltest du sie unter „Allgemein“ aus.",
+          en: "Keep up to five entries open at once and switch between them with a click. “+” opens a new tab, and you can drag entries in from the list. After a reload your tabs are back. If you do not need them, switch them off under “General”.",
+          fr: "Gardez jusqu'à cinq entrées ouvertes à la fois et passez de l'une à l'autre d'un clic. « + » ouvre un nouvel onglet, et vous pouvez y faire glisser des entrées depuis la liste. Après un rechargement, vos onglets sont de retour. Si vous n'en avez pas besoin, désactivez-les sous « Général ».",
+          es: "Mantén hasta cinco entradas abiertas a la vez y cambia entre ellas con un clic. “+” abre una pestaña nueva, y puedes arrastrar entradas desde la lista. Tras recargar, tus pestañas vuelven a estar ahí. Si no las necesitas, desactívalas en “General”.",
+          ru: "Держите открытыми до пяти записей сразу и переключайтесь между ними одним щелчком. «+» открывает новую вкладку, и записи можно перетаскивать туда из списка. После перезагрузки ваши вкладки снова на месте. Если они не нужны, выключите их в разделе «Общие».",
+        },
+        show: "general",
+      },
+    ],
+  },
+  {
     version: "0.17.3",
     items: [
       {

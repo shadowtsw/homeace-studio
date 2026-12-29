@@ -121,6 +121,11 @@ export default {
         footer: "Fußleiste: erscheint, sobald du etwas änderst",
         sketch: "Skizze: Navigation links, Liste in der Mitte, Details rechts",
       },
+      tabs: {
+        title: "Tabs",
+        text: "In den Details hältst du bis zu fünf Einträge gleichzeitig offen. Ein Klick in der Liste öffnet den Eintrag im gewählten Tab, „+“ macht einen neuen auf. Du kannst Einträge auch aus der Liste ziehen: auf „+“ oder auf einen Tab. Jeder Eintrag hat höchstens einen Tab. Ist er schon offen, kommst du mit dem Klick dorthin.",
+        more: "Jeder Tab merkt sich, wo du warst: die Ansicht („Ablauf“, „Verlauf“ …), wie weit du gescrollt hast und den Weg zurück. Nach einer Stunde ohne Nutzung lädt sein Inhalt neu. Ungespeicherte Änderungen bleiben beim Eintrag, auch wenn du den Tab schließt; nur Text in den Karten unter „Eigenschaften“ speicherst du vor dem Wechsel. In der Durchsicht und bei den Blueprints ist die Tab-Zeile weg, bis du einen Eintrag öffnest. Schaltest du die Tabs in den Einstellungen aus oder wird das Fenster zu schmal, bleiben sie gemerkt und kommen wieder. Jedes Browserfenster hat eigene Tabs. Lädst du die Seite neu, öffnen sich die, die du zuletzt geändert hast.",
+      },
       saving: {
         title: "Speichern",
         text: "Änderungen an einem Ablauf, einer Szene oder den Einstellungen eines Helfers gehen erst nach Home Assistant, wenn du „In HA speichern“ klickst. Einträge mit ungespeicherten Änderungen haben einen Punkt in der Liste. Einzelne Aktionen wirken sofort, etwa Ziehen in einen Ordner oder Bereich, Umbenennen in der Liste, Ein- und Ausschalten und das Bearbeiten eines Labels.",
@@ -148,8 +153,8 @@ export default {
       },
       whereStored: {
         title: "Was wo gespeichert wird",
-        text: "Was du bewusst einstellst, folgt dir auf jedes Gerät: Sprache, Theme und eigene Themes, Technische Details, Labels in der Liste, „Deaktivierte ausblenden“, „Unpassende ausblenden“, Szenen automatisch speichern, Durchläufe merken, Details beim Öffnen eines Eintrags.",
-        more: "Auf diesem Gerät bleiben die Helligkeit, weil sie vom Gerät abhängt, und was HomeAce sich von selbst merkt: Spaltenbreiten, eingeklappte Details, Ordner oder Bereiche, gewählte Filter. Öffnest du HomeAce ohne Home Assistant davor, gilt alles nur auf diesem Gerät. Für das ganze Haus gelten die Batterie-Einstellungen: Schwelle, Regeln, Batterietypen und „Nicht überwachen“. Sie liegen bei HomeAce und sind in den Backups von Home Assistant enthalten.",
+        text: "Was du bewusst einstellst, folgt dir auf jedes Gerät: Sprache, Theme und eigene Themes, Technische Details, Labels in der Liste, „Deaktivierte ausblenden“, „Unpassende ausblenden“, Szenen automatisch speichern, Durchläufe merken, Details beim Öffnen eines Eintrags, Tabs an oder aus.",
+        more: "Auf diesem Gerät bleiben die Helligkeit, weil sie vom Gerät abhängt, und was HomeAce sich von selbst merkt: Spaltenbreiten, eingeklappte Details, offene Tabs, Ordner oder Bereiche, gewählte Filter. Öffnest du HomeAce ohne Home Assistant davor, gilt alles nur auf diesem Gerät. Für das ganze Haus gelten die Batterie-Einstellungen: Schwelle, Regeln, Batterietypen und „Nicht überwachen“. Sie liegen bei HomeAce und sind in den Backups von Home Assistant enthalten.",
       },
       filters: {
         title: "Filter kombinieren",
@@ -415,6 +420,9 @@ export default {
       "Eingeklappt nennt der Streifen rechts, was offen ist. Am Handy öffnen sich die Details immer als ganze Seite.",
     detailsUnfold: "Aufklappen",
     detailsKeepFolded: "Eingeklappt lassen",
+    openTabs: "Tabs",
+    openTabsHint:
+      "Halte bis zu {max} Einträge gleichzeitig offen und wechsle zwischen ihnen. Auf schmalen Bildschirmen gibt es keine Tabs.",
     reset: "Zurücksetzen",
     autoSaveScenes: "Szenen automatisch speichern",
     autoSaveScenesHint:
@@ -2784,9 +2792,8 @@ export default {
       removeGone: "Entfernen",
       reset: "Auf Vorgabe zurück: {value}",
       save: "In HA speichern",
-      saved: "In HA gespeichert.",
-      awake: "Gespeichert, sie läuft wieder.",
-      savedOnVersion: "Gespeichert, auf Version {number}.",
+      awake: "„{name}“ gespeichert, sie läuft wieder.",
+      savedOnVersion: "„{name}“ gespeichert, auf Version {number}.",
       backToList: "Zurück zur Liste",
     },
     import: {
@@ -3383,6 +3390,9 @@ export default {
       tabsLeft: "Nur noch {count} Tab frei | Nur noch {count} Tabs frei",
       tabTakesOne: "Auf einen Tab passt ein Eintrag. Mehrere auf „+“ ziehen.",
       areaEntity: "Einen Bereich bekommen hier nur Einträge",
+      /** A row HA has no registry entry for, on a folder and on an area (0.18). */
+      yamlNoFolder: "Aus YAML ohne unique_id: kommt in keinen Ordner",
+      yamlNoArea: "Aus YAML ohne unique_id: bekommt keinen Bereich",
       sortLevel: "Nur zwischen Ordnern derselben Ebene",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "Ein Gerät passt nur in eine Kachel",

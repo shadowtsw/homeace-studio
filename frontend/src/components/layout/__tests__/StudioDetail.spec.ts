@@ -9,6 +9,7 @@ import { CATEGORY_FILTER } from "@/constants/entries";
 import de from "@/locales/de";
 import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useDetailTrailStore } from "@/stores/detailTrailStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { EntityOption } from "@/types/editor";
 import type { Entry } from "@/types/entry";
@@ -112,7 +113,7 @@ describe("StudioDetail: several open tabs, the check-up shown", () => {
   it("only the tab opened from the card has the way back to it", async () => {
     const { wrapper, studio } = setUp();
     const tabs = useDetailTabsStore();
-    tabs.isEnabled = true;
+    useSettingsStore().isTabsEnabled = true;
     studio.selectEntry(GROUP);
     tabs.add();
     studio.selectCategory(CATEGORY_FILTER.checkup);

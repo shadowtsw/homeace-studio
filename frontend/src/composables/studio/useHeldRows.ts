@@ -38,6 +38,9 @@ export function useHeldRows() {
   const { active, cancel } = useDragSession();
   const { dragged } = usePlainEntityDrag();
 
+  const tickedOf = (kind: RowKind): ReadonlySet<string> =>
+    kind === CONTEXT_KIND.entry ? studio.checkedIds : studio.checkedEntityIds;
+
   function followDrag(kind: RowKind, changes: Changes): void {
     const option = dragged.value;
     const moved =
@@ -57,15 +60,19 @@ export function useHeldRows() {
     triggerRef(active);
   }
 
-  function followMenu(kind: RowKind, changes: Changes): void {
+  /** `before`: the ticked rows as they were when the menu was drawn. */
+  function followMenu(kind: RowKind, changes: Changes, before: ReadonlySet<string>): void {
     const menu = contextMenu.current;
     const row = menu && parseContextKey(menu.key);
     if (!menu || row?.kind !== kind) return;
 
-    const ticked = kind === CONTEXT_KIND.entry ? studio.checkedIds : studio.checkedEntityIds;
     const [id] = followedIds(new Set([row.id]), changes);
     // A menu of one row knows nothing of the others; one of the ticked rows acts on all of them
-    if (id === row.id && !ticked.has(id)) return;
+    const isOfSeveral = before.has(row.id) && before.size > 1;
+    const ticked = tickedOf(kind);
+    if (id === row.id && !(isOfSeveral && ticked !== before)) return;
+    // One left of several: its menu has other lines in the same places, a click would hit another one
+    if (isOfSeveral && ticked.size === 1) return contextMenu.close();
     const key = id ? contextKey({ kind, id }) : null;
     const model = key ? menu.resolve?.(key) : null;
     if (!key || !model) return contextMenu.close();
@@ -86,10 +93,11 @@ export function useHeldRows() {
   /** Call with the fresh list in place, before anything else reads it. */
   function follow(kind: RowKind, changes: Changes): void {
     if (changes.renamed.length + changes.gone.length === 0) return;
+    const before = tickedOf(kind);
     if (kind === CONTEXT_KIND.entry) studio.followChecked(changes);
     else studio.followCheckedEntities(changes);
     followDrag(kind, changes);
-    followMenu(kind, changes);
+    followMenu(kind, changes, before);
   }
 
   return { follow };

@@ -22,6 +22,7 @@ describe("PREFERENCES", () => {
       "scheduleEditScope",
       "seenVersion",
       "storedTraces",
+      "tabsEnabled",
       "technicalDetails",
       "theme",
     ]);

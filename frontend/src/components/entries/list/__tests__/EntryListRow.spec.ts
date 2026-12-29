@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
+import { useDragSession } from "@/composables/dragDrop/useDragSession";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -106,6 +107,30 @@ describe("EntryListRow: duplicating", () => {
     await wrapper.vm.$nextTick();
     expect(copy().attributes("aria-busy")).toBe("false");
     expect(copy().attributes("disabled")).toBeUndefined();
+  });
+});
+
+describe("EntryListRow: dragging", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  /** Pressed and moved far enough; the drag that runs then, ended again. */
+  async function draggedFrom({ wrapper }: ReturnType<typeof setup>) {
+    const move = (type: string, clientX: number) =>
+      new MouseEvent(type, { clientX, clientY: 0, button: 0, buttons: 1, bubbles: true });
+    const session = useDragSession();
+    const row = wrapper.get(".entry-list-row").element;
+    row.dispatchEvent(Object.assign(move("pointerdown", 0), { pointerType: "mouse" }));
+    document.dispatchEvent(Object.assign(move("pointermove", 40), { pointerType: "mouse" }));
+    const id = session.active.value?.id ?? null;
+    session.cancel();
+    return id;
+  }
+
+  it("a row from YAML without an `id` can be dragged as well: tabs and flows take it (0.18)", async () => {
+    expect(await draggedFrom(setup("automation.a"))).toBe("automation.a");
+    expect(await draggedFrom(setup("automation.yaml", { isInRegistry: false }))).toBe(
+      "automation.yaml",
+    );
   });
 });
 

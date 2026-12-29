@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import { createI18n } from "vue-i18n";
 
+import SelectField from "@/components/common/SelectField.vue";
 import { EARLIER_NOTE_DELAY_MS } from "@/composables/detailCache/useReconciling";
+import { BRIEF_REASON_MS } from "@/composables/forms/useBlockedReason";
 import de from "@/locales/de";
 import { ApiError } from "@/services/api";
 import { useDetailCacheStore } from "@/stores/detailCacheStore";
@@ -14,6 +16,7 @@ import type { EntityOption } from "@/types/editor";
 import type { EntityProperties } from "@/types/entity";
 
 import EntityDetail from "../EntityDetail.vue";
+import EntityDisplayForm from "../EntityDisplayForm.vue";
 
 // Nothing of an entity goes to HA from a state of before (docs/features/detail-cache.md)
 const ask = vi.hoisted(() => vi.fn<(entityId: string) => Promise<EntityProperties>>());
@@ -124,7 +127,12 @@ describe("an entity opened again, HA's answer still out", () => {
     expect(save).not.toHaveBeenCalled();
     expect(reasons()).toEqual([REASON]);
 
+    // It was only just said: still to be read, though saving works by now (Fund 145)
     answer(propertiesOf(LAMP));
+    await flushPromises();
+    expect(reasons()).toEqual([REASON]);
+    expect(button.classes()).not.toContain("btn--dimmed");
+    vi.advanceTimersByTime(BRIEF_REASON_MS);
     await flushPromises();
     expect(reasons()).toEqual([]);
     await wrapper.get(".entity-identity").trigger("submit");
@@ -136,6 +144,43 @@ describe("an entity opened again, HA's answer still out", () => {
     await flushPromises();
 
     expect(nameField().element.value).toBe("Aus HA");
+  });
+
+  it("typed before HA answered with another name: the card says so before it is saved over (Fund 144)", async () => {
+    const news = () => wrapper.findAll("[data-overtaken]").map((sentence) => sentence.text());
+    await nameField().setValue("Lampe 2");
+    expect(news()).toEqual([]);
+
+    answer(propertiesOf(LAMP, { name: "Stehlampe" }));
+    await flushPromises();
+    expect(nameField().element.value).toBe("Lampe 2");
+    // Only the card with the edited field
+    expect(news()).toEqual([de.save.remoteChanged]);
+    expect(wrapper.get(".entity-identity").text()).toContain(de.save.remoteChanged);
+
+    await wrapper.get(".entity-identity button[type=button].btn:not(.btn--small)").trigger("click");
+    expect(nameField().element.value).toBe("Stehlampe");
+    expect(news()).toEqual([]);
+  });
+
+  it("the same for how HA shows it", async () => {
+    const shown = wrapper.findComponent(EntityDisplayForm);
+    shown.findComponent(SelectField).vm.$emit("update:modelValue", "outlet");
+    await flushPromises();
+    const { display } = propertiesOf(LAMP);
+    answer(
+      propertiesOf(LAMP, {
+        display: {
+          ...display,
+          deviceClass: "switch",
+          isDeviceClassChanged: true,
+          deviceClassChoices: ["outlet", "switch"],
+        },
+      }),
+    );
+    await flushPromises();
+
+    expect(shown.find("[data-overtaken]").text()).toBe(de.save.remoteChanged);
   });
 
   it.each([

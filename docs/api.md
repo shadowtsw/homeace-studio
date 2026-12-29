@@ -1129,7 +1129,8 @@ entity ID: `registryId` is HA's own ID from when the plan came in), `done`
 (already true) or `conflict` (rename target exists; entry cannot have a category).
 `apply` `{ operationIds }` runs the chosen operations that are still `ok` (renames first, through
 `POST /api/categories/rename` logic; moves like `POST /api/entries/:id/move`) →
-`{ appliedCount, failed: [{ operationId, messageId }] }`, `AI_PLAN_APPLIED`. The plan becomes `applied`
+`{ appliedCount, failed: [{ operationId, messageId }] }`, `AI_PLAN_APPLIED`. A chosen operation that no longer
+fits (`gone`, `conflict`) stands under `failed` too (0.18), one already true does not. The plan becomes `applied`
 when every operation is true afterwards, else `partial`. `reject` → `AI_PLAN_REJECTED`.
 `404 AI_PLAN_NOT_FOUND`, `409 AI_PLAN_CLOSED` for decided plans.
 

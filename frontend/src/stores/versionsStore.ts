@@ -68,10 +68,16 @@ export const useVersionsStore = defineStore("versions", () => {
     await reading.load(entityId);
   }
 
-  useLoadAgain({
+  const tryAgain = useLoadAgain({
     isFailed: () => isWorthAgain.value,
     load: () => load(reading.wanted(), { isQuiet: true }),
   });
+
+  /** The minute: only what failed is asked for once more, whether something from before is shown or not. */
+  function loadIfFailed(): void {
+    tryAgain();
+    remembered.askAgain();
+  }
 
   /** After a save in HomeAce Studio: reload, and let the footer tell which version it joined. */
   async function noteSaved(entityId: string): Promise<void> {
@@ -124,6 +130,7 @@ export const useVersionsStore = defineStore("versions", () => {
     hasError,
     lastSavedEntityId,
     load,
+    loadIfFailed,
     noteSaved,
     name,
     closeOpen,

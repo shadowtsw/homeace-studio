@@ -68,6 +68,8 @@ const props = defineProps<{
    * tooltip; a click says it next to the button and saves nothing.
    */
   blockedBy?: string | null;
+  /** The entry the block belongs to, for one that may end within a blink (`useBlockedReason`). */
+  briefBlockOf?: string;
   /**
    * A required field is empty (useRequiredFields): the button looks dimmed but still emits
    * "save", whose handler calls check() to mark the fields.
@@ -93,7 +95,9 @@ const emit = defineEmits<{ save: []; discard: []; undoAll: [] }>();
 const { t } = useI18n();
 
 /** A click while blocked shows the reason until the problem is gone (the shared piece, Fund 19). */
-const blocked = useBlockedReason(() => props.blockedBy);
+const blocked = useBlockedReason(() => props.blockedBy, {
+  briefBlockOf: () => props.briefBlockOf,
+});
 
 function clickSave(): void {
   // Required fields first: the handler marks them and puts the cursor into the first one.

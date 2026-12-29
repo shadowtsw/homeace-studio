@@ -69,11 +69,21 @@ export const useSettingsStore = defineStore("settings", () => {
     defaultValue: false,
   });
 
+  /**
+   * On by default (owner, 21.12.): a click takes the place of the active tab, so nothing changes until
+   * the user opens a second one. Off, the detail shows one entry at a time (detailTabsStore).
+   */
+  const isTabsEnabled = usePreference({
+    preference: PREFERENCES.tabsEnabled,
+    defaultValue: true,
+  });
+
   return {
     isTechnicalDetailsVisible,
     isKeepingDetailsFolded,
     isListLabelsVisible,
     isHidingGroupMisfits,
+    isTabsEnabled,
     locale,
     isSceneAutoSave,
     scheduleEditScope,

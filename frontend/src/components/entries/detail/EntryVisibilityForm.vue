@@ -40,9 +40,10 @@
     <SettingsRow :title="t('visibility.aliases')" :hint="t('visibility.aliasesHint')">
       <template #below>
         <VisibilityAliases
-          :aliases="aliases"
+          :aliases="aliasesStore.aliases"
           :is-busy="isBusy"
           :owner-id="entry.entityId"
+          :blocked-by="aliasBlock"
           @save="saveAliases"
         />
       </template>
@@ -51,12 +52,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, onBeforeUnmount, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import SettingsRow from "@/components/settings/SettingsRow.vue";
-import { fetchEntryDetails } from "@/services/entriesService";
+import { useEntryAliasesStore } from "@/stores/entryAliasesStore";
 import type { Entry, EntryChanges } from "@/types/entry";
 
 import VisibilityAliases from "./VisibilityAliases.vue";
@@ -75,33 +76,19 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
-/** null while loading; HA sends aliases only for one entry at a time. */
-const aliases = ref<string[] | null>(null);
+const aliasesStore = useEntryAliasesStore();
+// Another entry, or the same one after any change in HA: read the aliases as HA has them now
+watch(() => props.entry, aliasesStore.open, { immediate: true });
+onBeforeUnmount(() => aliasesStore.close(props.entry.entityId));
 
-async function loadAliases(): Promise<void> {
-  const entityId = props.entry.entityId;
-
-  try {
-    const details = await fetchEntryDetails(entityId);
-    if (props.entry.entityId === entityId) aliases.value = details.aliases;
-  } catch (error) {
-    console.error("Loading the aliases failed", error);
-    if (props.entry.entityId === entityId) aliases.value = [];
-  }
-}
-
-// Another entry, or the same one after saving: read the aliases as HA has them now.
-watch(
-  () => props.entry,
-  (next, previous) => {
-    if (next.entityId !== previous?.entityId) aliases.value = null;
-    void loadAliases();
-  },
-  { immediate: true },
-);
+/** They go to HA as a whole list: not while HA may have another one than the page shows. */
+const aliasBlock = computed((): string | null => {
+  if (aliasesStore.block === null) return null;
+  return t(aliasesStore.block === "away" ? "save.earlier.blockedAway" : "save.earlier.blocked");
+});
 
 function saveAliases(next: string[]): void {
-  aliases.value = next;
+  aliasesStore.showSaved(next);
   emit("save", { aliases: next });
 }
 </script>

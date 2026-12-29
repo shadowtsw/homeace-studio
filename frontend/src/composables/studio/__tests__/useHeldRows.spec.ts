@@ -188,4 +188,33 @@ describe.each(["entry", "entity"] as const)("the open menu of an %s", (kind) => 
     expect(store.current?.key).toBe(`${kind}:x.c`);
     expect(store.current).not.toBe(shown);
   });
+
+  // Fund 141: a menu that changes under the pointer lets a click hit another action
+  it("of ticked rows stays as it is when none of them changed", async () => {
+    await list(kind, START);
+    const studio = useStudioStore();
+    const check = kind === "entry" ? studio.setChecked : studio.setEntityChecked;
+    check({ entityIds: ["x.b", "x.c"], isChecked: true });
+    const { store } = openMenu(kind, "x.c");
+    const shown = store.current;
+
+    await list(kind, { b: "x.b", c: "x.c" });
+
+    expect(store.current).toBe(shown);
+  });
+
+  it.each([
+    ["the other", "x.c"],
+    ["its own", "x.a"],
+  ])("of ticked rows closes when only one is left, %s gone", async (_, menuOf) => {
+    await list(kind, START);
+    const studio = useStudioStore();
+    const check = kind === "entry" ? studio.setChecked : studio.setEntityChecked;
+    check({ entityIds: ["x.a", "x.c"], isChecked: true });
+    const { store } = openMenu(kind, menuOf);
+
+    await list(kind, { b: "x.b", c: "x.c" });
+
+    expect(store.current).toBeNull();
+  });
 });

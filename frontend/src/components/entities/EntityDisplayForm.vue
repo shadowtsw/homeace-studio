@@ -65,10 +65,10 @@
         :is-ready="!isLocked && isEdited"
         :is-saving="isSaving"
         :lock="lock"
+        :is-overtaken="isOvertakenInHa"
+        :hint="t('entity.display.onlyHa')"
         @reset="reset"
-      >
-        {{ t("entity.display.onlyHa") }}
-      </EntityFormButtons>
+      />
     </FormSection>
   </form>
 </template>
@@ -110,7 +110,17 @@ const form = useEntityDisplayForm({
   saveClass: (changes) => props.saveClass(changes),
   saveDisplay: (changes) => props.saveDisplay(changes),
 });
-const { deviceClass, unit, precision, isUnitEdited, isEdited, isSaving, reset, save } = form;
+const {
+  deviceClass,
+  unit,
+  precision,
+  isUnitEdited,
+  isEdited,
+  isSaving,
+  isOvertakenInHa,
+  reset,
+  save,
+} = form;
 const isLocked = computed(() => props.isBusy || isSaving.value);
 /** Until HA has answered about a state from before (docs/features/detail-cache.md). */
 const lock = useEntitySaveLock(() => props.properties.entityId);

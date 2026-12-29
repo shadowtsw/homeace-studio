@@ -18,12 +18,12 @@ function setup() {
     await state.gate;
     isFailed.value = !works;
   });
-  effectScope().run(() => useLoadAgain({ isFailed: () => isFailed.value, load }));
+  const once = effectScope().run(() => useLoadAgain({ isFailed: () => isFailed.value, load }))!;
   const freshList = async (): Promise<void> => {
     entriesStore.entries = [{ entityId: "automation.a" } as Entry];
     await flushPromises();
   };
-  return { isFailed, state, load, freshList };
+  return { isFailed, state, load, freshList, once };
 }
 
 describe("useLoadAgain: a detail that failed while HA was starting (finding 130)", () => {
@@ -60,6 +60,26 @@ describe("useLoadAgain: a detail that failed while HA was starting (finding 130)
     await flushPromises();
 
     expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it("asked to, it tries once more without a fresh list, and only what failed (Fund 146)", async () => {
+    const { isFailed, state, load, once } = setup();
+    once();
+    await flushPromises();
+    expect(load).not.toHaveBeenCalled();
+
+    isFailed.value = true;
+    await flushPromises();
+    once();
+    await flushPromises();
+    expect(load).toHaveBeenCalledTimes(2);
+
+    state.works = true;
+    once();
+    await flushPromises();
+    once();
+    await flushPromises();
+    expect(load).toHaveBeenCalledTimes(3);
   });
 
   it("the list that came while a try was on its way counts: it may be the last one", async () => {

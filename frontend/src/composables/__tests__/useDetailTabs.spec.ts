@@ -8,6 +8,7 @@ import { DETAIL_TAB } from "@/constants/entries";
 import type { Run, RunHistory } from "@/services/tracesService";
 import { useDetailTabsStore } from "@/stores/detailTabsStore";
 import { useDetailTrailStore } from "@/stores/detailTrailStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useTracesStore } from "@/stores/tracesStore";
 import type { Entry } from "@/types/entry";
@@ -40,7 +41,7 @@ function openDetail({ isEnabled = true } = {}) {
   const studio = useStudioStore();
   const tabs = useDetailTabsStore();
   const trail = useDetailTrailStore();
-  tabs.isEnabled = isEnabled;
+  useSettingsStore().isTabsEnabled = isEnabled;
   studio.selectEntry(A);
   if (isEnabled) tabs.openMany([B]);
   studio.selectEntry(A);

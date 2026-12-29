@@ -138,6 +138,43 @@ describe("MCP endpoint", () => {
     await client.close();
   });
 
+  it("counts a chosen step that no longer fits as failed, one already true not (Fund 140)", async () => {
+    const { token } = await context.access.setEnabled(true);
+    const client = await context.connect(token ?? "");
+    const propose = async (operations: object[]): Promise<string> => {
+      const answer = await context.call(client, "propose_folder_plan", {
+        title: "Rooms",
+        reasoning: "Order.",
+        operations,
+      });
+      return (JSON.parse(answer.content[0].text) as { planId: string }).planId;
+    };
+    const move = { type: "moveEntry", entityId: "automation.old_light_switch_test", to: "Archive" };
+    const shown = await propose([
+      { type: "renameFolder", from: "Security", to: "Safety" },
+      { type: "moveEntry", entityId: "automation.terrace_light_on_motion", to: "Garden" },
+      move,
+    ]);
+    // Meanwhile the folder has another name, and one entry is where the plan wants it
+    const between = await propose([
+      { type: "renameFolder", from: "Security", to: "House/Security" },
+      move,
+    ]);
+    await context.plans.apply({ planId: between, operationIds: ["op1", "op2"] });
+
+    const result = await context.plans.apply({
+      planId: shown,
+      operationIds: ["op1", "op2", "op3"],
+    });
+
+    expect(result).toEqual({
+      appliedCount: 1,
+      failed: [{ operationId: "op1", messageId: "AI_OPERATION_FAILED" }],
+    });
+    expect((await context.plans.find(shown))?.status).toBe(AI_PLAN_STATUS.partial);
+    await client.close();
+  });
+
   it("explains every problem of a broken plan to the AI and saves nothing", async () => {
     const { token } = await context.access.setEnabled(true);
     const client = await context.connect(token ?? "");
