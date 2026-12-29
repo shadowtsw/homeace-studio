@@ -37,17 +37,23 @@ export function readHaToken({
   if (given && path) throw new Error("Set HA_TOKEN or HA_TOKEN_FILE, not both");
   if (!path) return given || undefined;
 
+  const unreadable = `HA_TOKEN_FILE: cannot read ${path}. Does it exist, and may the user the container runs as read it?`;
   let size: number;
   try {
     size = fileSize(path);
   } catch {
-    throw new Error(`HA_TOKEN_FILE: cannot read ${path}`);
+    throw new Error(unreadable);
   }
   if (size > HA_TOKEN_FILE_MAX_BYTES) {
     throw new Error(`HA_TOKEN_FILE: ${path} is larger than a token (${size} bytes)`);
   }
 
-  const text = readText(path).trim();
+  let text: string;
+  try {
+    text = readText(path).trim();
+  } catch {
+    throw new Error(unreadable);
+  }
   if (!TOKEN_CHARACTERS.test(text)) {
     throw new Error(`HA_TOKEN_FILE: ${path} must hold only the token, on one line`);
   }

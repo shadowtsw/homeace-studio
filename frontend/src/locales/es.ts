@@ -83,7 +83,7 @@ const es: MessageSchema = {
       notKept: "Tu navegador no conservó la sesión. Vuelve a iniciar sesión.",
       loggedOut: "Has cerrado la sesión.",
       loggedOutScene:
-        "Has cerrado la sesión. La vista previa de una escena no se pudo deshacer porque Home Assistant no respondió. Comprueba los dispositivos en Home Assistant.",
+        "Has cerrado la sesión. La vista previa de una escena no se pudo deshacer del todo. Comprueba los dispositivos en Home Assistant.",
     },
     state: {
       loggedOut: "Sesión cerrada",

@@ -1,10 +1,12 @@
+import { StartProblem } from "../common/start-problem";
 import type { RequestGuard } from "./request-guard";
 
 /**
  * `HOMEACE_NO_LOGIN_UNSAFE=true`: whoever runs the image without a login says that only this
  * computer reaches its port (compose profile `ha`, the lab). Inside a container HomeAce has to
  * listen on every address and cannot see how Docker publishes the port, so it has to be told. The
- * name says what it costs; it is for tests only and stands in no public text (owner 26.12.2026).
+ * name says what it costs; it is for tests only and stands in no public text (owner 26.12.2026), nor
+ * in the refusal below (owner 29.12.2026): whoever reads that is looking for a quick way out.
  */
 export const NO_LOGIN_UNSAFE_ENV = "HOMEACE_NO_LOGIN_UNSAFE";
 
@@ -15,8 +17,7 @@ export const OPEN_WITHOUT_LOGIN_TEXT = {
   refused:
     "HomeAce Studio does not start: it would answer every computer on the network without a login. " +
     "For HomeAce in its own container set HOMEACE_URL to the address you open it under (with " +
-    "HA_URL). To test against your HA on this computer only, set HOMEACE_NO_LOGIN_UNSAFE=true and " +
-    "publish the port as 127.0.0.1:8099:8099.",
+    "HA_URL).",
   confirmed:
     "HOMEACE_NO_LOGIN_UNSAFE is on: there is no login, so publish the port to this computer only " +
     "(127.0.0.1:8099:8099)",
@@ -52,11 +53,11 @@ export function openWithoutLogin({
  * The start's check of `openWithoutLogin`.
  *
  * @returns null when there is nothing to say, "confirmed" for a line in the log.
- * @throws Error with OPEN_WITHOUT_LOGIN_TEXT.refused when it would be open to the network.
+ * @throws StartProblem with OPEN_WITHOUT_LOGIN_TEXT.refused when it would be open to the network.
  */
 export function checkOpenWithoutLogin(options: OpenWithoutLoginOptions): "confirmed" | null {
   const answer = openWithoutLogin(options);
-  if (answer === "refused") throw new Error(OPEN_WITHOUT_LOGIN_TEXT.refused);
+  if (answer === "refused") throw new StartProblem(OPEN_WITHOUT_LOGIN_TEXT.refused);
 
   return answer;
 }

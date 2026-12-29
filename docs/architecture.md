@@ -254,7 +254,9 @@ homeace-studio/config.yaml   slug homeace_studio, ingress on 8099, homeassistant
                              option admin_only
 homeace-studio/translations/ name and description of the options in HA, one file per language
 homeace-studio/Dockerfile    stage 1 frontend (lint, test, build) · stage 2 backend (lint, test, build, prune)
-                             · stage 3 node:22-alpine with backend dist + node_modules and frontend dist in /app/public
+                             · stage 3 node:22-alpine with backend dist + node_modules and frontend dist in /app/public,
+                             an empty /config for user 1000 (own container; in HA the Supervisor mounts over it);
+                             no RUN there, so the other architecture needs no emulation
 scripts/build-addon.mjs      copies homeace-studio/ + frontend/ + backend/ (no node_modules, dist, .env) into one folder
 ```
 
@@ -391,6 +393,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | live updates | [features/live-updates.md](features/live-updates.md) |
 | AI / MCP | [features/ai-mcp.md](features/ai-mcp.md) |
 | login in HomeAce's own container (Docker), sessions | [features/docker-login.md](features/docker-login.md) |
+| guide and compose template for people's own container | [docker.md](docker.md) |
 | the tool "Entitäten einsortieren" | [features/entity-sorting.md](features/entity-sorting.md) |
 | themes, brightness, colour tokens | [features/themes.md](features/themes.md) |
 | texts, languages, error messages | [features/i18n.md](features/i18n.md) |

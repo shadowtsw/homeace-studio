@@ -5,9 +5,11 @@ ingress in front, so nobody logs it in. With `HOMEACE_URL` set, the backend asks
 Home Assistant**: HA's own login page, HA's users, only admins. Planned as part of the Docker
 installation (internal pool #25, packages 1–7); this page covers what is built.
 
-**Status: backend (package 2), page (package 3) and the protection around it (package 4).** Texts and
-differences, image, compose template, guide and the lab with a real proxy follow (packages 5–7). The app inside HA, the demo and local development are not touched:
-there is no `HOMEACE_URL`, or the Supervisor token / demo turns it off; the page then gets a 404 from
+**Status: backend (package 2), page (package 3), the protection around it (package 4), texts and differences
+(package 5), image, compose template and guide (package 6).** The lab with a real proxy follows (package 7). The guide for
+people is [docker.md](../docker.md): whoever changes an address, a message at the start, the user or the folder in the
+image changes it there too (click case 196 runs its template and commands). The app inside HA, the demo and local
+development are not touched: there is no `HOMEACE_URL`, or the Supervisor token / demo turns it off; the page then gets a 404 from
 `GET /api/auth/session` and changes nothing.
 
 ## Chain
@@ -132,7 +134,7 @@ Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the 
   - Nobody waits longer than 3 s (`END_LOGIN_MS`): when HA does not answer, the login ends all the same
     and the devices stay as tried. Nothing is sent after that, also when HA is back: nobody would expect
     the lamp to change some time later. Every tab then says so instead of "Du bist abgemeldet.", as a
-    warning and without the name of the scene (reason `loggedOutScene`, owner 27.12.2026), whichever tab
+    warning, without the name of the scene and without a reason (`loggedOutScene`, owner 27. and 29.12.2026), whichever tab
     the trial ran in. Only a page that closed while logging out cannot know it; the other tabs then say
     just "Du bist abgemeldet.", and the log has a line.
   - A phone closes a tab without a word, so a trial may be long over. A device it sent to more than 10
@@ -185,10 +187,13 @@ Decided 01.12. (protections a–i) and 15.12. (warning for http). Every refusal 
 ```text
 start (main.ts)
    checkOpenWithoutLogin: no login and listening beyond this computer → no start (a)
-     way out: HOMEACE_URL, or HOMEACE_NO_LOGIN_UNSAFE=true with the port on 127.0.0.1 (compose "ha", lab)
+     way out in the log: HOMEACE_URL (with HA_URL). HOMEACE_NO_LOGIN_UNSAFE=true with the port on 127.0.0.1
+     (compose "ha", lab) starts it too, but only docs/setup.md says so, the log does not
      with it: a warning in the log and a strip at the top of the page (REQUEST_GUARD, NO_LOGIN_UNSAFE)
    plainHttpWarning: HOMEACE_URL over http outside the home network → warning (i)
    readHaToken: HA_TOKEN or HA_TOKEN_FILE (a Docker secret), not both, the file holds only the token (g)
+   checkDataFolder: /config and what HomeAce keeps in it can be written → else no start, with the way out
+   notMountedWarning: no volume on /config → warning, the data would go with the next update
 every request (login mode, in this order)
    createOwnAddressGuard: Host must be HOMEACE_URL's (d) · a change must come from its own page (c)
      → 403 text/plain, one log line per refused value (20 at most)
@@ -199,6 +204,17 @@ towards HA (outside HA only)
      answers 503 HA_TOKEN_REFUSED, one log line with the way out (restart after fixing the token)
 ```
 
+- **The data folder** (`backend/src/overlay/data-folder-check.ts`, only in the container). The template runs
+  HomeAce as user 1000 without root. A new volume takes the owner of the image's empty `/config`, which the
+  Dockerfile gives to 1000:1000. Files brought over from the app belong to root; every save would then
+  answer 500, so the start stops and names the folder and `chown -R`. What HomeAce makes there counts
+  (the overlay file, `versions/`, `blueprint-versions/`, `dryrun-check/` with everything in them: `versions/` can
+  belong to somebody else while `/config` does not); anything else, such as `lost+found` on a disk of its own, does
+  not. A new folder next to the overlay file goes into `OWN_FOLDERS` there. Inside HA nothing of this runs: the Supervisor
+  mounts its folder over `/config` and the app is root there.
+- **A start that ends** says why in one line marked `ERROR`, so `docker compose logs homeace | grep -E "ERROR|WARN"`
+  shows it (the guide names this command). Throw `StartProblem` (`backend/src/common/start-problem.ts`) for what the
+  person can put right; any other error keeps its stack trace.
 - **Ways out when a setting locks out.** A wrong `HOMEACE_URL` or a proxy that changes the Host header:
   the browser shows "does not answer under this address", the log names the name asked and the one
   set; fix `HOMEACE_URL` (or let the proxy pass the Host header on) and restart. A wrong token: the
@@ -305,6 +321,7 @@ towards HA (outside HA only)
 | No start open to the network without a login (a), `HOMEACE_NO_LOGIN_UNSAFE` | `backend/src/ha/open-without-login.ts`, worked out once in `backend/src/auth/request-guard.providers.ts` |
 | Strip "Ohne Anmeldung gestartet" | `frontend/src/components/layout/TopStrips.vue` in `views/StudioView.vue`, flag `stores/surroundingsStore.ts` |
 | Token from a file (g) | `backend/src/ha/ha-token-file.ts` |
+| Data folder writable, volume mounted | `backend/src/overlay/data-folder-check.ts`, called by `main.ts`; the folder's owner: `homeace-studio/Dockerfile` |
 | Leave HA alone after a refused token | `backend/src/ha/ha-token-gate.ts`, shared by `ha-connection.service.ts` and `ha-rest.service.ts` (`ha.module.ts`) |
 | Behaviour against a real HA (12 checks) | internal tool `Werkzeuge/anmelde-probe` |
 | Page: session check, code exchange, login start | `frontend/src/services/session.ts` |

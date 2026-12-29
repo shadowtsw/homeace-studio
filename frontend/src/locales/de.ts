@@ -80,7 +80,7 @@ export default {
       notKept: "Dein Browser hat die Anmeldung nicht behalten. Bitte melde dich neu an.",
       loggedOut: "Du bist abgemeldet.",
       loggedOutScene:
-        "Du bist abgemeldet. Die Vorschau einer Szene ließ sich nicht zurücksetzen, weil Home Assistant nicht geantwortet hat. Prüfe die Geräte in Home Assistant.",
+        "Du bist abgemeldet. Die Vorschau einer Szene ließ sich nicht ganz zurücksetzen. Prüfe die Geräte in Home Assistant.",
     },
     state: {
       loggedOut: "Abgemeldet",
