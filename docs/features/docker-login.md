@@ -132,7 +132,7 @@ Abmelden (Settings → Über) ── askTabsForUnsavedWork: "askUnsaved" to the 
   - Nobody waits longer than 3 s (`END_LOGIN_MS`): when HA does not answer, the login ends all the same
     and the devices stay as tried. Nothing is sent after that, also when HA is back: nobody would expect
     the lamp to change some time later. Every tab then says so instead of "Du bist abgemeldet.", as a
-    warning and without the name of the scene (reason `loggedOutScene`, owner 27.12.2026), whichever tab
+    warning, without the name of the scene and without a reason (`loggedOutScene`, owner 27. and 29.12.2026), whichever tab
     the trial ran in. Only a page that closed while logging out cannot know it; the other tabs then say
     just "Du bist abgemeldet.", and the log has a line.
   - A phone closes a tab without a word, so a trial may be long over. A device it sent to more than 10

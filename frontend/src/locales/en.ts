@@ -78,7 +78,7 @@ const en: MessageSchema = {
       notKept: "Your browser did not keep the login. Please log in again.",
       loggedOut: "You are logged out.",
       loggedOutScene:
-        "You are logged out. The preview of a scene could not be put back because Home Assistant did not answer. Check the devices in Home Assistant.",
+        "You are logged out. The preview of a scene could not be put back completely. Check the devices in Home Assistant.",
     },
     state: {
       loggedOut: "Logged out",
