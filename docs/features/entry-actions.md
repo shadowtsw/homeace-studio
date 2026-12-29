@@ -48,7 +48,7 @@ ends a run of another flow. Every way that enables goes through one of two route
 | Frontend actions with toasts, confirmations, undo | `frontend/src/composables/actions/useEntryActions.ts` |
 | Dialogs (delete with users, disable with users, entity ID) | `frontend/src/components/entries/EntryDialogs.vue` (mounted by `layout/StudioDialogs.vue`), `components/entries/RenameEntityDialog.vue` |
 | Entity ID field with suggestion (`slugifyName` like HA) | `components/entries/detail/EntityIdField.vue`, `utils/entities/entityId.ts` |
-| Enabled / hidden / aliases (rows of `SettingsRow`, the same for plain entities in `EntityVisibilityForm.vue`) | `components/entries/detail/EntryVisibilityForm.vue`, `VisibilityAliases.vue` |
+| Enabled / hidden / aliases (rows of `SettingsRow`, the same for plain entities in `EntityVisibilityForm.vue`) | `components/entries/detail/EntryVisibilityForm.vue`, `VisibilityAliases.vue`, `stores/entryAliasesStore.ts` |
 | Inline name input (list row, title, folders, areas) | `components/common/InlineNameInput.vue`. Enter or blur saves, Esc cancels |
 | The name of an entry typed in its list row or the title | `components/entries/EntryNameInput.vue` (one field for both places) over `InlineNameInput`; `useEntryActions.renameInPlace`, `studio.renaming` (`draft`, `isSaving`), `studio.keepRename` |
 | Entries, update, extras, actions | `backend/src/entries/entries.service.ts`, `entries.controller.ts`, `entry-extras.ts` |

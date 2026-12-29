@@ -13,6 +13,7 @@ import { useEditorStore } from "@/stores/editorStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useEntityExtrasStore } from "@/stores/entityExtrasStore";
 import { useEntriesStore } from "@/stores/entriesStore";
+import { useEntryAliasesStore } from "@/stores/entryAliasesStore";
 import { useEntryAreasStore } from "@/stores/entryAreasStore";
 import { useFoldersStore } from "@/stores/foldersStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -47,6 +48,7 @@ export function useStudioLoading(): void {
   const blueprints = useBlueprintsStore();
   const entityDetail = useEntityDetailStore();
   const versions = useVersionsStore();
+  const entryAliases = useEntryAliasesStore();
   useListRetry();
   useDetailCacheCare();
   useDetailReturn();
@@ -109,6 +111,7 @@ export function useStudioLoading(): void {
     // HA tells their changes; only a failed request would leave them locked in a quiet home (Fund 146)
     entityDetail.loadIfFailed();
     versions.loadIfFailed();
+    entryAliases.loadIfFailed();
   }
   const visibility = useDocumentVisibility();
   const timer = useIntervalFn(loadUnheard, UNHEARD_REFRESH_MS, {

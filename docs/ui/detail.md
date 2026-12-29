@@ -86,8 +86,10 @@ scene's states, which stay at 980 px (`entry-detail__body--work`):
    as a drag) and sends the area (`PATCH /api/entries/:id`); dragging in the list and "Verschieben" from the
    context menu still move at once.
 4. `EntryVisibilityForm`: enabled, hidden, aliases. Saved right away. Disabling asks first
-   (`askDisable`, the dialog lists who still uses the entry). Aliases go to HA as a whole list, so a failed read
-   never empties the known ones, and none can be added until they are known (Fund 143).
+   (`askDisable`, the dialog lists who still uses the entry). Aliases go to HA as a whole list
+   (`stores/entryAliasesStore.ts`, Fund 143): a failed read never empties the known ones, only the answer to the last
+   question counts, and HA is asked again after every save, also a refused one. Until HA has answered after a save, after
+   a failed read, or when it takes longer than 0.4 s, adding and removing is locked with a reason; the minute asks again.
 5. `NoteField`: own note (overlay).
 6. Status rows: state, enabled, hidden, plus entity ID and domain with technical details on.
 

@@ -13,6 +13,7 @@ import { useDetailCacheStore } from "@/stores/detailCacheStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
+import { useEntryAliasesStore } from "@/stores/entryAliasesStore";
 import { useTracesStore } from "@/stores/tracesStore";
 import { useVersionsStore } from "@/stores/versionsStore";
 
@@ -59,6 +60,7 @@ function answerFor(path: string): unknown {
     return { ref: { entityId: OPEN, kind: "script", key: "open" }, versions: [], word };
   if (path.startsWith("entities/") && path.endsWith("/properties"))
     return { entityId: LAMP, registryId: "r-lamp", name: word };
+  if (path.endsWith("/details")) return { aliases: [word] };
   if (path === "folders") return { saved: [], colors: {} };
   if (path.startsWith("entities/extras")) return { favorites: [], notes: {} };
   return [];
@@ -439,6 +441,25 @@ describe("what the page loads again", () => {
 
       home.failing = /^snapshot/;
       expect(await pass(MINUTE_MS)).toEqual(UNHEARD);
+    });
+
+    it("aliases that could not be read are asked for again, else never", async () => {
+      const aliases = useEntryAliasesStore();
+      const details = `entries/${OPEN}/details`;
+      home.failing = /details$/;
+      aliases.open({ entityId: OPEN });
+      await flushPromises();
+      expect([aliases.aliases, aliases.block]).toEqual([null, "away"]);
+      home.failing = null;
+      expect(await pass(MINUTE_MS)).toContain(details);
+      expect([aliases.aliases, aliases.block]).toEqual([["first"], null]);
+      expect(await pass(MINUTE_MS)).not.toContain(details);
+
+      home.failing = /details$/;
+      aliases.open({ entityId: OPEN });
+      await flushPromises();
+      aliases.close(OPEN);
+      expect(await pass(MINUTE_MS)).not.toContain(details);
     });
 
     // One request that ran out of time brings no news from HA, so nothing else would ask (Fund 146)
