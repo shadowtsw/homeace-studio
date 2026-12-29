@@ -91,10 +91,10 @@
         :is-ready="!isLocked && isEdited"
         :is-saving="isSaving"
         :lock="lock"
+        :is-overtaken="form.isOvertakenInHa.value"
+        :hint="t('detail.nameHint')"
         @reset="reset"
-      >
-        {{ t("detail.nameHint") }}
-      </EntityFormButtons>
+      />
     </FormSection>
   </form>
 </template>

@@ -134,3 +134,54 @@ describe("usePlaceForm", () => {
     expect(form.isEdited.value).toBe(false);
   });
 });
+
+describe("usePlaceForm: HA has something newer in a picked field (Fund 144)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  it("says so for a folder or an area given elsewhere meanwhile, also after another pick", async () => {
+    const { values, form } = setup();
+    form.areaId.value = "pool";
+    await nextTick();
+    values.value = { folder: "Haus", areaId: "bath" };
+    await nextTick();
+    expect(form.isOvertakenInHa.value).toBe(true);
+
+    form.areaId.value = "garage";
+    await nextTick();
+    expect(form.isOvertakenInHa.value).toBe(true);
+
+    form.reset();
+    expect(form.areaId.value).toBe("bath");
+    expect(form.isOvertakenInHa.value).toBe(false);
+  });
+
+  it("not for a field nobody picked, nor for the own save coming back", async () => {
+    const { values, form } = setup();
+    form.areaId.value = "pool";
+    await nextTick();
+    values.value = { folder: "Garten", areaId: "kitchen" };
+    await nextTick();
+    expect(form.isOvertakenInHa.value).toBe(false);
+
+    await form.save();
+    values.value = { folder: "Garten", areaId: "pool" };
+    await nextTick();
+    expect(form.isOvertakenInHa.value).toBe(false);
+  });
+
+  it("no more once the pick is what HA has: the next one is made knowing it", async () => {
+    const { values, form } = setup();
+    form.areaId.value = "pool";
+    await nextTick();
+    values.value = { folder: "Haus", areaId: "bath" };
+    await nextTick();
+    form.areaId.value = "bath";
+    await nextTick();
+    form.areaId.value = "pool";
+    await nextTick();
+
+    expect(form.isOvertakenInHa.value).toBe(false);
+  });
+});

@@ -44,6 +44,7 @@
         :is-ready="!isLocked && isEdited"
         :is-saving="isSaving"
         :lock="lock"
+        :is-overtaken="isOvertakenInHa"
         @reset="reset"
       />
     </FormSection>
@@ -103,7 +104,7 @@ const form = usePlaceForm({
     if (area !== undefined) await props.saveChanges({ areaId: area });
   },
 });
-const { folder, areaId, isEdited, isSaving, reset } = form;
+const { folder, areaId, isEdited, isSaving, isOvertakenInHa, reset } = form;
 const isLocked = computed(() => props.isBusy || isSaving.value);
 /** Until HA has answered about a state from before (docs/features/detail-cache.md). */
 const lock = useEntitySaveLock(() => props.properties.entityId);

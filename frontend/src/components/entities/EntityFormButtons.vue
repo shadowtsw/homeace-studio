@@ -1,7 +1,26 @@
 <template>
   <div class="entity-form-buttons">
-    <span v-if="$slots.default" class="entity-form-buttons__hint"><slot /></span>
-    <MissingNote :labels="[]" :reason="lock.shown.value" data-blocked-reason />
+    <!-- One place for the hint and for what comes instead of it. The longest sentences hold it open
+         (unseen, no text of the page), so nothing moves when one of them comes or goes -->
+    <div class="entity-form-buttons__say">
+      <span
+        v-for="text in reserved"
+        :key="text"
+        class="entity-form-buttons__room"
+        :data-room="text"
+      />
+      <MissingNote
+        v-if="lock.shown.value"
+        :labels="[]"
+        :reason="lock.shown.value"
+        data-blocked-reason
+      />
+      <p v-else-if="isOvertaken" class="entity-form-buttons__news" role="status" data-overtaken>
+        <span class="mdi mdi-alert-circle-outline" />
+        {{ t("save.remoteChanged") }}
+      </p>
+      <span v-else-if="hint" class="entity-form-buttons__hint">{{ hint }}</span>
+    </div>
     <button class="btn" type="button" :disabled="!isReady" @click="emit('reset')">
       {{ t("common.reset") }}
     </button>
@@ -20,23 +39,33 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import MissingNote from "@/components/common/MissingNote.vue";
 import type { useBlockedReason } from "@/composables/forms/useBlockedReason";
 
-/** "Zurücksetzen" and "Speichern" of an entity's cards; the slot is the hint in front of them. */
-defineProps<{
+/** "Zurücksetzen" and "Speichern" of an entity's cards, and what there is to say in front of them. */
+const props = defineProps<{
   /** Something is edited, and nothing is being saved. */
   isReady: boolean;
   isSaving: boolean;
   /** From `useEntitySaveLock`; the form's submit goes through its `run`. */
   lock: ReturnType<typeof useBlockedReason>;
+  /** HA has something newer in an edited field: "Speichern" overwrites it (Fund 144). */
+  isOvertaken: boolean;
+  /** What stands there otherwise. */
+  hint?: string;
 }>();
 
 const emit = defineEmits<{ reset: [] }>();
 
 const { t } = useI18n();
+const reserved = computed(() => [
+  ...(props.hint ? [props.hint] : []),
+  t("save.remoteChanged"),
+  t("save.earlier.blockedAway"),
+]);
 </script>
 
 <style scoped>
@@ -49,9 +78,39 @@ const { t } = useI18n();
   gap: 8px;
 }
 
-.entity-form-buttons__hint {
-  flex: 1;
-  color: var(--faint);
+/* Beside the buttons where a sentence has room, else in a row above them */
+.entity-form-buttons__say {
+  display: grid;
+  flex: 1 1 260px;
+  align-items: center;
   font-size: var(--font-size-12-5);
+}
+
+.entity-form-buttons__say > * {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.entity-form-buttons__room {
+  visibility: hidden;
+  /* The icon in front of the sentence and its gap */
+  padding-left: 20px;
+  font-weight: 600;
+}
+
+.entity-form-buttons__room::before {
+  content: attr(data-room);
+}
+
+.entity-form-buttons__hint {
+  color: var(--faint);
+}
+
+.entity-form-buttons__news {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--warn);
+  font-weight: 600;
 }
 </style>

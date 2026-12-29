@@ -110,7 +110,8 @@ so the picked tab stays when clicking through), and no save footer: each part sa
   `EntityIdField`; `EntityPlaceForm` (the card "Ort": folder and area with "Wie das Gerät: …", saved
   together, as in the entry's); `EntityVisibilityForm` (enabled, hidden, aliases, saved at once; switching off asks
   first and lists who uses it; switching on is locked with the reason when the device or integration
-  disabled it); "Anzeige in Home Assistant" (`EntityDisplayForm` with `useEntityDisplayForm`: "Anzeigen als", unit, decimal places,
+  disabled it); a change in HA to a field being edited in one of the cards stands beside its buttons
+  (`EntityFormButtons`, `save.remoteChanged`, 0.18); "Anzeige in Home Assistant" (`EntityDisplayForm` with `useEntityDisplayForm`: "Anzeigen als", unit, decimal places,
   only what HA offers, with a preview while the unit stays and a warning naming the flows when it
   changes); for a `switch` below it "Als Leuchte, Abdeckung … anzeigen …" (`SwitchAsSection`,
   [features/helpers.md](../features/helpers.md#schalter-als--switch_as_x)); `NoteField`; status rows. Without a registry entry only a hint, the note and the status.
