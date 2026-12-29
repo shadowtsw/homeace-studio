@@ -89,12 +89,19 @@ function run(command, args, options = {}) {
   return result.stdout ?? "";
 }
 
+/** The version in a config.yaml. Without one "latest" would silently stay where it is, so that is an error. */
+export function versionIn(config) {
+  const version = VERSION_LINE.exec(config)?.[1];
+  if (!version) throw new Error('config.yaml on main has no line version: "…"');
+  return version;
+}
+
 /** The version origin/main shows now for this channel. */
 function newestOnMain(channel) {
   // Never with --depth: run in a full clone that would cut its history off
   run("git", ["fetch", "--quiet", "origin", "main"]);
   const config = run("git", ["show", `FETCH_HEAD:${NAMES[channel]}/config.yaml`]);
-  return VERSION_LINE.exec(config)?.[1] ?? "";
+  return versionIn(config);
 }
 
 function option(name, fallback) {

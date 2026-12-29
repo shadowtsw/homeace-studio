@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { containerTags, createArgs, digestOf } from "./container-image.mjs";
+import { containerTags, createArgs, digestOf, versionIn } from "./container-image.mjs";
 
 describe("containerTags", () => {
   it("gives a Stable version its number, its line and latest", () => {
@@ -41,6 +41,18 @@ describe("containerTags", () => {
     const preview = "0.18.0-preview.1";
     assert.throws(() => containerTags({ channel: "stable", version: preview, newest: preview }));
     assert.throws(() => containerTags({ channel: "preview", version: "0.18.0", newest: "0.18.0" }));
+  });
+});
+
+describe("versionIn", () => {
+  it("reads the version line of a config.yaml", () => {
+    assert.equal(versionIn('name: HomeAce Studio\nversion: "0.18.1"\nslug: x\n'), "0.18.1");
+  });
+
+  it("stops when it cannot read it, so latest never stays behind without a word", () => {
+    for (const config of ["", "version: 0.18.1\n", 'version: ""\n', 'min_version: "0.18.1"\n']) {
+      assert.throws(() => versionIn(config), /no line version/);
+    }
   });
 });
 
