@@ -4,7 +4,7 @@ import { HaCommandError } from "./ha-command.error";
 import { HaConnectionService } from "./ha-connection.service";
 import type { HaEndpoint } from "./ha-endpoint";
 import { HaTimeoutError } from "./ha-timeout.error";
-import { HA_TOKEN_RETRY_MS, HaTokenGate, HaTokenRejectedError } from "./ha-token-gate";
+import { HaTokenGate, HaTokenRejectedError } from "./ha-token-gate";
 import { HaUnreachableError } from "./ha-unreachable.error";
 import { HA_REQUEST_TIMEOUT_MS } from "./ha.constants";
 
@@ -445,19 +445,16 @@ describe("HaConnectionService", () => {
       expect(FakeSocket.instances).toHaveLength(1);
     });
 
-    it("reconnects only after the wait, not every few seconds", async () => {
+    it("never reconnects on its own, also hours later", async () => {
       jest.useFakeTimers({ doNotFake: ["setImmediate"] });
       service.subscribe({ eventType: "state_changed", handler: jest.fn() });
       refuse(FakeSocket.instances[0]);
       await flushPromises();
 
-      jest.advanceTimersByTime(HA_TOKEN_RETRY_MS - 1_000);
+      jest.advanceTimersByTime(24 * 60 * 60_000);
       await flushPromises();
       expect(FakeSocket.instances).toHaveLength(1);
-
-      jest.advanceTimersByTime(1_000);
-      await flushPromises();
-      expect(FakeSocket.instances).toHaveLength(2);
+      expect(jest.getTimerCount()).toBe(0);
     });
   });
 

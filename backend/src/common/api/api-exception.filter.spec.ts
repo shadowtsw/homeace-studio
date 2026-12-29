@@ -159,7 +159,7 @@ describe("ApiExceptionFilter", () => {
   it("answers a token HA refused with 503 HA_TOKEN_REFUSED, logged once by the gate, not here", () => {
     const logError = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
 
-    const { status, body } = captureResponse(new HaTokenRejectedError(60_000));
+    const { status, body } = captureResponse(new HaTokenRejectedError());
 
     expect(status).toBe(503);
     expect(body).toEqual({ message: MESSAGE_ID.haTokenRefused, error: true, data: null });
