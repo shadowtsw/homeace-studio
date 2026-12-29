@@ -4,7 +4,7 @@ import { logError } from "../common/utils/log-text";
 import { shortId } from "../common/utils/short-id";
 import { RareWarning } from "../common/utils/rare-warning";
 import { isSameToken } from "../common/utils/same-token";
-import type { AuthConfig } from "./auth-config";
+import { authorizeUrl, type AuthConfig } from "./auth-config";
 import {
   AUTH_CLOCK,
   AUTH_CONFIG,
@@ -20,6 +20,7 @@ import { LoginStates } from "./login-states";
 import { HaLoginUnreachableError, type HaLoginRepository } from "./repositories/login.repository";
 import { SessionEnds, type SessionEndHandler } from "./session-ends";
 import { SessionExpiry } from "./session-expiry";
+import { SessionRecheck } from "./session-recheck";
 import { SessionStore, type AuthSession } from "./session-store";
 
 /** The time, injected so tests never depend on the wall clock. */
@@ -52,8 +53,7 @@ export class AuthService {
   private readonly sessions = new SessionStore((session) => this.dropped(session));
   private readonly ends = new SessionEnds();
   private readonly expiry: SessionExpiry;
-  /** Running rechecks by session ID: parallel requests wait for the same one. */
-  private readonly rechecks = new Map<string, Promise<boolean>>();
+  private readonly recheck: SessionRecheck;
 
   constructor(
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig | null,
@@ -62,6 +62,7 @@ export class AuthService {
   ) {
     this.expiry = new SessionExpiry(this.sessions, clock);
     this.codeExchange = new CodeExchange({ ha, clock, logger: this.logger });
+    this.recheck = new SessionRecheck({ ha, logger: this.logger, end: (it) => this.end(it) });
   }
 
   /** Only with HOMEACE_URL; the app inside HA and the demo never log in here. */
@@ -86,18 +87,8 @@ export class AuthService {
       return LOGIN_PROBLEM.busy;
     }
 
-    const query = new URLSearchParams({
-      response_type: "code",
-      client_id: config.clientId,
-      redirect_uri: config.redirectUri,
-      state: start.state,
-    });
-
-    return {
-      authorizeUrl: `${config.haPublicUrl}/auth/authorize?${query.toString()}`,
-      state: start.state,
-      browserKey: start.browserKey,
-    };
+    const { state, browserKey } = start;
+    return { authorizeUrl: authorizeUrl({ config, state }), state, browserKey };
   }
 
   /**
@@ -170,9 +161,8 @@ export class AuthService {
     const session = this.sessions.delete(previousId);
     if (!session) return;
 
-    this.ends.ended(session.id);
     this.logger.log(`Replaced an earlier session of user ${shortId(session.userId)}`);
-    await this.revokeQuietly(session.refreshToken);
+    await this.end(session);
   }
 
   private async sessionFromCode(code: string): Promise<AuthSession | LoginProblem> {
@@ -205,7 +195,8 @@ export class AuthService {
    * with it every few minutes too.
    *
    * @returns The session, or null (no session, wrong key, its time is over, no admin any more).
-   * @throws HaLoginUnreachableError when a due recheck cannot ask HA: nobody gets in then.
+   * @throws HaLoginUnreachableError or HaTokenRejectedError when a due recheck cannot ask HA:
+   *   nobody gets in then.
    */
   async findSession({ id, key }: FindSessionOptions): Promise<AuthSession | null> {
     const session = this.sessionByHalves({ id, key });
@@ -213,7 +204,7 @@ export class AuthService {
 
     const now = this.clock.now();
     if (now - session.checkedAt >= AUTH_TIMING.recheckMs) {
-      const isStillAdmin = await this.recheckOnce(session);
+      const isStillAdmin = await this.recheck.isStillAdmin(session);
       // Logged out or replaced while HA was being asked (Session 260 F5)
       if (!isStillAdmin || this.sessionByCookie(id) !== session) return null;
       session.checkedAt = now;
@@ -268,47 +259,17 @@ export class AuthService {
     const session = this.sessionByHalves(halves);
     if (!session) return false;
 
-    this.sessions.delete(session.id);
-    this.ends.ended(session.id);
     this.logger.log(`Logged out: user ${shortId(session.userId)}`);
-    await this.revokeQuietly(session.refreshToken);
+    await this.end(session);
 
     return true;
   }
 
-  private recheckOnce(session: AuthSession): Promise<boolean> {
-    let running = this.rechecks.get(session.id);
-    if (!running) {
-      running = this.recheck(session).finally(() => this.rechecks.delete(session.id));
-      this.rechecks.set(session.id, running);
-    }
-
-    return running;
-  }
-
-  /** Asks HA whether the user is still active and an admin; ends the session when not. */
-  private async recheck(session: AuthSession): Promise<boolean> {
-    const accessToken = await this.ha.refreshAccess(session.refreshToken);
-    const user = accessToken ? await this.ha.currentUser(accessToken) : null;
-    const isStillAdmin = user !== null && user.isAdmin && user.id === session.userId;
-    if (isStillAdmin) return true;
-
-    this.logger.warn(`Session ended: user ${shortId(session.userId)} is no active admin any more`);
+  /** Ends a session here and its login at HA. */
+  private async end(session: AuthSession): Promise<void> {
     this.sessions.delete(session.id);
     this.ends.ended(session.id);
     await this.revokeQuietly(session.refreshToken);
-    if (user === null) await this.clearFailedLoginsQuietly();
-
-    return false;
-  }
-
-  /** HA counted its refusal as a failed login: several sessions ending so must not add up to a ban. */
-  private async clearFailedLoginsQuietly(): Promise<void> {
-    try {
-      await this.ha.clearFailedLogins();
-    } catch (error) {
-      this.logger.warn(`Could not log in to clear failed logins: ${logError(error)}`);
-    }
   }
 
   /** A session the store let go (7 days over, full): its streams close, its login at HA ends too. */

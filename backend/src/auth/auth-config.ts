@@ -104,3 +104,15 @@ export function authConfigFromEnv(
     haUrl: readEnv(HA_ENV.url),
   });
 }
+
+/** HA's own login page for the browser, which brings it back to HomeAce with this state. */
+export function authorizeUrl({ config, state }: { config: AuthConfig; state: string }): string {
+  const query = new URLSearchParams({
+    response_type: "code",
+    client_id: config.clientId,
+    redirect_uri: config.redirectUri,
+    state,
+  });
+
+  return `${config.haPublicUrl}/auth/authorize?${query.toString()}`;
+}
