@@ -71,6 +71,16 @@ export function createArgs({ channel, version, tags, owner, registry, source, ex
   ];
 }
 
+/**
+ * The digest of the new entry in what `imagetools create --metadata-file` wrote: unlike `buildx build` it puts it
+ * into a descriptor.
+ */
+export function digestOf(metadata) {
+  const digest = metadata["containerimage.descriptor"]?.digest ?? "";
+  if (!DIGEST.test(digest)) throw new Error("docker wrote no digest for the container image");
+  return digest;
+}
+
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, { cwd: PROJECT_ROOT, encoding: "utf8", ...options });
   if (result.status !== 0) {
@@ -133,8 +143,7 @@ function main() {
   try {
     const file = join(folder, "result.json");
     run("docker", createArgs({ ...common, extra: ["--metadata-file", file] }), { stdio: "inherit" });
-    const digest = JSON.parse(readFileSync(file, "utf8"))["containerimage.digest"] ?? "";
-    if (!DIGEST.test(digest)) throw new Error(`no digest for ${image}:${version}`);
+    const digest = digestOf(JSON.parse(readFileSync(file, "utf8")));
     console.log(`${image}: ${tags.join(", ")} → ${digest}`);
     setOutput({ image, digest });
   } finally {

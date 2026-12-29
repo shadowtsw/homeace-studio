@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { containerTags, createArgs } from "./container-image.mjs";
+import { containerTags, createArgs, digestOf } from "./container-image.mjs";
 
 describe("containerTags", () => {
   it("gives a Stable version its number, its line and latest", () => {
@@ -72,5 +72,19 @@ describe("createArgs", () => {
     const images = list.filter((part) => part.startsWith("ghcr.io/"));
     assert.ok(images.length === 3);
     assert.ok(images.every((image) => image.startsWith("ghcr.io/someone/homeace-studio-preview")));
+  });
+});
+
+describe("digestOf", () => {
+  const digest = `sha256:${"a".repeat(64)}`;
+
+  it("reads the descriptor imagetools writes", () => {
+    const metadata = { "containerimage.descriptor": { digest, size: 856 }, "image.name": "ghcr.io/o/n" };
+    assert.equal(digestOf(metadata), digest);
+  });
+
+  it("stops when there is none, so nothing is attested by mistake", () => {
+    assert.throws(() => digestOf({}), /no digest/);
+    assert.throws(() => digestOf({ "containerimage.descriptor": { digest: "latest" } }), /no digest/);
   });
 });
