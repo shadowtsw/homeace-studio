@@ -6,6 +6,8 @@ import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
 import { fetchMcp, renewMcpToken, type McpOverview } from "@/services/aiService";
+import { useSurroundingsStore } from "@/stores/surroundingsStore";
+import type { Place } from "@/types/surroundings";
 
 import McpSettingsPanel from "../McpSettingsPanel.vue";
 
@@ -75,5 +77,46 @@ describe("McpSettingsPanel: a token HomeAce did not make (BE-12 floor)", () => {
     await flushPromises();
 
     expect(panel.find(".missing-note").exists()).toBe(false);
+  });
+});
+
+describe("McpSettingsPanel: how to open the port, by place", () => {
+  const container = { haUrl: "http://nas:8123", dataFolder: "/config", outdatedHa: null };
+  beforeEach(() => setActivePinia(createPinia()));
+
+  async function stepAt(place: Place, isAddon: boolean) {
+    useSurroundingsStore().set({ place, container });
+    fetchMock.mockResolvedValue({ ...OVERVIEW, isAddon });
+
+    return (await mountPanel()).get(".mcp__step");
+  }
+
+  it("names Docker in HomeAce's own container, and never says the port is open already", async () => {
+    const step = await stepAt("container", false);
+
+    expect(step.get("b").text()).toBe("Port in Docker freigeben");
+    expect(step.get("small").text()).toBe(
+      "HomeAce wartet im Container auf Port 8098. Gib ihn in Docker mit derselben Nummer frei (8098:8098), sonst erreicht ihn die KI nicht.",
+    );
+    expect(step.classes()).not.toContain("mcp__step--done");
+  });
+
+  it.each<{ place: Place; isAddon: boolean; text: string }>([
+    {
+      place: "app",
+      isAddon: true,
+      text: "Port 8098 ist freigegeben. Erreichbar in deinem Heimnetz, außer du leitest ihn selbst weiter.",
+    },
+    {
+      place: "demo",
+      isAddon: false,
+      text: "Läuft außerhalb von Home Assistant: direkt erreichbar auf Port 8098.",
+    },
+  ])("stays as it was in the place $place", async ({ place, isAddon, text }) => {
+    const step = await stepAt(place, isAddon);
+
+    expect(step.get("b").text()).toBe("Port in Home Assistant freigeben");
+    expect(step.get("small").text()).toBe(text);
+    expect(step.classes()).toContain("mcp__step--done");
   });
 });

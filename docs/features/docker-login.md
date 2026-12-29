@@ -339,6 +339,10 @@ Everything below hangs on one answer, `container` of `stores/surroundingsStore.t
   a test keeps both the same): at start and each time HA is back, one warning in the log, and the strip
   "Home Assistant … ist zu alt für HomeAce Studio" (`TopStrips.vue`). It locks nothing. A page that is
   already open learns it with the next load.
+- **AI access:** the first step is about Docker ("Port in Docker freigeben") and carries no tick, as
+  HomeAce cannot see from inside whether the port is published. The address in the snippet takes the
+  container's port, hence "mit derselben Nummer". The note above says who it applies to without the word
+  add-on (`SettingsAiTab.vue`, `McpSettingsPanel.vue`).
 - **Not there, on purpose:** no update check and no text pointing to HA's update button; new versions
   are announced as for the app ("Was ist neu", the release notes on GitHub).
 

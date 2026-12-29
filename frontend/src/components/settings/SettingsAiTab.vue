@@ -7,7 +7,7 @@
   <template v-else>
     <p class="settings-note">
       <span class="mdi mdi-home-outline" />
-      {{ t("settings.aiNote") }}
+      {{ surroundings.container ? t("settings.aiNoteContainer") : t("settings.aiNote") }}
     </p>
     <McpSettingsPanel />
   </template>

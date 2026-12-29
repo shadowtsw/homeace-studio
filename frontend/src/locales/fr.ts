@@ -471,6 +471,7 @@ const fr: MessageSchema = {
     sortEntitiesHint:
       "Propose des dossiers pour les entités qui n’en ont pas, regroupées par appareil. Vous vérifiez groupe par groupe, et chaque confirmation améliore les propositions.",
     unsortedCount: "{count} sans dossier",
+    aiNoteContainer: "S'applique à tous ceux qui utilisent ce HomeAce.",
     aiNote:
       "S'applique à tout le module complémentaire, donc à tous les utilisateurs de ce Home Assistant.",
     version: "Version {version}",
@@ -3333,6 +3334,10 @@ const fr: MessageSchema = {
     intro:
       "Cela permet à une IA comme Claude de lire vos dossiers et éléments et de proposer un plan de dossiers. Elle ne peut rien modifier : chaque plan arrive ici pour vérification, et seul votre clic modifie Home Assistant.",
     loading: "Chargement …",
+    /** Only in HomeAce's own container. */
+    stepPortContainer: "Publier le port dans Docker",
+    portContainer:
+      "HomeAce écoute sur le port {port} dans le conteneur. Publiez-le dans Docker avec le même numéro ({port}:{port}), sinon l'IA ne peut pas l'atteindre.",
     stepPort: "Ouvrir le port dans Home Assistant",
     portOpen:
       "Le port {port} est ouvert. Accessible dans votre réseau local, sauf si vous le redirigez vous-même.",

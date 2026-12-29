@@ -458,6 +458,7 @@ const en: MessageSchema = {
     sortEntitiesHint:
       "Proposes folders for entities without one, bundled by device. You review them group by group, and every confirmation makes the proposals better.",
     unsortedCount: "{count} without folder",
+    aiNoteContainer: "Applies to everyone who uses this HomeAce.",
     aiNote: "Applies to the whole add-on, so to every user of this Home Assistant.",
     version: "Version {version}",
     whatsNewHint: "What changed with the last update.",
@@ -3257,6 +3258,10 @@ const en: MessageSchema = {
     intro:
       "This lets an AI like Claude read your folders and entries and propose a folder plan. It cannot change anything: every plan lands here for review, and only your click changes Home Assistant.",
     loading: "Loading …",
+    /** Only in HomeAce's own container. */
+    stepPortContainer: "Publish the port in Docker",
+    portContainer:
+      "HomeAce listens on port {port} in the container. Publish it in Docker with the same number ({port}:{port}), otherwise the AI cannot reach it.",
     stepPort: "Open the port in Home Assistant",
     portOpen: "Port {port} is open. Reachable in your home network unless you forward it yourself.",
     portClosed:

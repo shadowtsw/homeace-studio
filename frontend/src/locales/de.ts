@@ -464,6 +464,7 @@ export default {
     sortEntitiesHint:
       "Schlägt für Entitäten ohne Ordner passende Ordner vor, gebündelt nach Gerät. Du prüfst gruppenweise, und mit jeder Bestätigung werden die Vorschläge besser.",
     unsortedCount: "{count} ohne Ordner",
+    aiNoteContainer: "Gilt für alle, die dieses HomeAce benutzen.",
     aiNote: "Gilt für das ganze Add-on, also für alle Benutzer dieses Home Assistant.",
     version: "Version {version}",
     whatsNewHint: "Was sich mit dem letzten Update geändert hat.",
@@ -3316,6 +3317,10 @@ export default {
     intro:
       "Damit kann eine KI wie Claude deine Ordner und Einträge lesen und dir einen Ordner-Plan vorschlagen. Ändern kann sie nichts: Jeder Plan landet hier zur Prüfung, und erst dein Klick stellt Home Assistant um.",
     loading: "Wird geladen …",
+    /** Only in HomeAce's own container. */
+    stepPortContainer: "Port in Docker freigeben",
+    portContainer:
+      "HomeAce wartet im Container auf Port {port}. Gib ihn in Docker mit derselben Nummer frei ({port}:{port}), sonst erreicht ihn die KI nicht.",
     stepPort: "Port in Home Assistant freigeben",
     portOpen:
       "Port {port} ist freigegeben. Erreichbar in deinem Heimnetz, außer du leitest ihn selbst weiter.",
