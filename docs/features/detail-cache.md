@@ -28,8 +28,8 @@ The memory lives **only in the page**: never in `localStorage`, `sessionStorage`
    There are not fewer requests than without the memory, and not more.
 3. `remembered.keep(request, answer)`: the same data → the same object stays, and nothing is drawn again (an open menu,
    the focus and the scroll place stay). Other data → the new answer is shown.
-4. HA does not answer (`isPassing`): the state from before stays, the page says so, and `useLoadAgain` asks again. HA
-   says that the entry is gone: the state goes, the page behaves as without the memory.
+4. HA does not answer (`isPassing`): the state from before stays, the page says so, and `useLoadAgain` asks again: with
+   the next list, and once a minute (`loadIfFailed`, only what failed; Fund 146). HA says that the entry is gone: the state goes, the page behaves as without the memory.
 
 ## Old or fresh
 

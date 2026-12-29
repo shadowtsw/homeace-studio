@@ -10,12 +10,14 @@ import { useCheckupStore } from "@/stores/checkupStore";
 import { useCleanupStore } from "@/stores/cleanupStore";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
 import { useEditorStore } from "@/stores/editorStore";
+import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useEntityExtrasStore } from "@/stores/entityExtrasStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useEntryAreasStore } from "@/stores/entryAreasStore";
 import { useFoldersStore } from "@/stores/foldersStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useTracesStore } from "@/stores/tracesStore";
+import { useVersionsStore } from "@/stores/versionsStore";
 
 import { useDetailCacheCare } from "./useDetailCacheCare";
 import { useDetailReturn } from "./useDetailReturn";
@@ -43,6 +45,8 @@ export function useStudioLoading(): void {
   const battery = useBatteryStore();
   const entityExtras = useEntityExtrasStore();
   const blueprints = useBlueprintsStore();
+  const entityDetail = useEntityDetailStore();
+  const versions = useVersionsStore();
   useListRetry();
   useDetailCacheCare();
   useDetailReturn();
@@ -102,6 +106,9 @@ export function useStudioLoading(): void {
     void editor.refreshFlow();
     ai.loadPlansIfOwed();
     blueprints.loadIfOwed();
+    // HA tells their changes; only a failed request would leave them locked in a quiet home (Fund 146)
+    entityDetail.loadIfFailed();
+    versions.loadIfFailed();
   }
   const visibility = useDocumentVisibility();
   const timer = useIntervalFn(loadUnheard, UNHEARD_REFRESH_MS, {

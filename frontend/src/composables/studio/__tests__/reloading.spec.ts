@@ -9,9 +9,12 @@ import { ENTRY_ACTION } from "@/constants/entries";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
+import { useDetailCacheStore } from "@/stores/detailCacheStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useEntriesStore } from "@/stores/entriesStore";
+import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useTracesStore } from "@/stores/tracesStore";
+import { useVersionsStore } from "@/stores/versionsStore";
 
 import { useStudioLoading } from "../useStudioLoading";
 
@@ -27,6 +30,7 @@ vi.mock("@vueuse/core", async (importOriginal) => ({
 
 const OPEN = "script.open";
 const HELPER = "input_boolean.guest";
+const LAMP = "light.lamp";
 const MINUTE_MS = 60_000;
 
 /** HomeAce's answers; `word` stands in everything that comes from HA. */
@@ -51,6 +55,10 @@ function answerFor(path: string): unknown {
   if (path === "blueprints") return [{ domain: "script", path: word, users: [] }];
   if (path.startsWith("traces/"))
     return { entityId: OPEN, runs: [], todaysConfig: { alias: word } };
+  if (/^versions\/[a-z]+\./.test(path))
+    return { ref: { entityId: OPEN, kind: "script", key: "open" }, versions: [], word };
+  if (path.startsWith("entities/") && path.endsWith("/properties"))
+    return { entityId: LAMP, registryId: "r-lamp", name: word };
   if (path === "folders") return { saved: [], colors: {} };
   if (path.startsWith("entities/extras")) return { favorites: [], notes: {} };
   return [];
@@ -432,6 +440,38 @@ describe("what the page loads again", () => {
       home.failing = /^snapshot/;
       expect(await pass(MINUTE_MS)).toEqual(UNHEARD);
     });
+
+    // One request that ran out of time brings no news from HA, so nothing else would ask (Fund 146)
+    it.each([
+      ["an entity", () => useEntityDetailStore(), LAMP, "light.other", /\/properties$/],
+      ["versions", () => useVersionsStore(), OPEN, "script.other", /^versions\/script/],
+    ])(
+      "%s that failed once: the minute asks again, else never",
+      async (_, store, id, other, path) => {
+        const isAsked = (): boolean => asked.some((one) => path.test(one));
+        const isLocked = (): boolean =>
+          useDetailCacheStore().waitingOf(id)?.hasFailed ?? store().hasError;
+        await store().load(id);
+        await pass(MINUTE_MS);
+        expect(isAsked()).toBe(false);
+
+        // Opened again, shown from before, and just this answer does not come
+        await store().load(other);
+        home.failing = path;
+        await store().load(id);
+        await flushPromises();
+        expect(isLocked()).toBe(true);
+        await pass(MINUTE_MS);
+        expect(isAsked()).toBe(true);
+        expect(isLocked()).toBe(true);
+
+        home.failing = null;
+        await pass(MINUTE_MS);
+        expect(isLocked()).toBe(false);
+        await pass(MINUTE_MS);
+        expect(isAsked()).toBe(false);
+      },
+    );
 
     it("not while the page is hidden, and all of it on the way back", async () => {
       visibility.value = "hidden";
