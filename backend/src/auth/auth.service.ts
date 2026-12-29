@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 
-import { logError, logText } from "../common/utils/log-text";
+import { logError } from "../common/utils/log-text";
+import { shortId } from "../common/utils/short-id";
 import { isSameToken } from "../common/utils/same-token";
 import type { AuthConfig } from "./auth-config";
 import {
@@ -32,9 +33,6 @@ export type FinishLoginOptions = {
 };
 
 export type FindSessionOptions = { id: string; key: string };
-
-/** How many characters of a user ID the log shows: enough to tell users apart, not the whole ID. */
-const LOGGED_ID_LENGTH = 8;
 
 /**
  * Login with Home Assistant for HomeAce in its own container: HA's login page, HA's user, only
@@ -293,8 +291,4 @@ export class AuthService {
 
     return this.config;
   }
-}
-
-function shortId(userId: string): string {
-  return logText(`${userId.slice(0, LOGGED_ID_LENGTH)}…`);
 }

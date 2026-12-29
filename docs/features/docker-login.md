@@ -292,7 +292,7 @@ towards HA (outside HA only)
 | HA's side: `/auth/token`, `/auth/revoke`, WS `auth/current_user` | `backend/src/auth/repositories/ha-login.repository.ts`, interface `login.repository.ts` |
 | Guard in front of `/api` | `backend/src/auth/session-guard.ts`, installed in `main.ts` for `requestGuard() === "login"` |
 | How guards read the path | `backend/src/auth/api-path.ts` |
-| Live stream tied to its session | `backend/src/auth/stream-watch.ts`, `session-ends.ts` |
+| Live stream tied to its session | `backend/src/auth/stream-watch.ts`, `session-ends.ts`; `stream-tie.ts` is shared with "administrators only" inside HA |
 | One-time codes for the key half | `backend/src/auth/login-codes.ts` |
 | Login start and code exchange only from the own page (POST with own Origin) | `backend/src/auth/own-page.ts` |
 | Own host name and origin (c, d) | `backend/src/auth/own-address-guard.ts` |
