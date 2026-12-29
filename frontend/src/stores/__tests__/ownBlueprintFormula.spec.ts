@@ -5,6 +5,7 @@ import { inputRef } from "@/core/blueprints/import/tree";
 import { blueprintTree, type Recipe } from "@/core/blueprints/recipe/recipe";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import type { ConfigPath } from "@/types/editor";
+import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { plainCopy } from "@/utils/plainCopy";
 
 const FORMULA: ConfigPath = ["conditions", 0, "value_template"];
@@ -89,5 +90,77 @@ describe("a formula of an own blueprint changed (0.17-Fund 72)", () => {
     expect(draft.recipe.flow.conditions).toEqual([
       { condition: "template", value_template: "{{ true }}" },
     ]);
+  });
+});
+
+/** A fixed value of an action switched to a formula and back (0.18). */
+describe("a fixed value given as a formula and back", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const LEVEL: ConfigPath = ["actions", 0, "data", "brightness_pct"];
+  const PATH = LEVEL.join(".");
+  const HELPER = "{{ states('input_number.level') | float }}";
+  const place = { path: PATH, title: "Helligkeit" } as FixedPlace;
+
+  const withLevel = (): Recipe => {
+    const base = recipe();
+    base.ingredients.push({
+      key: "level",
+      name: "Wie hell",
+      description: "Beim Heimkommen",
+      selector: { kind: "number", options: { min: 1, max: 100 } },
+      field: "number",
+      role: "optional",
+      default: 40,
+      section: null,
+    });
+    base.flow.actions = [{ action: "light.turn_on", data: { brightness_pct: inputRef("level") } }];
+    return base;
+  };
+  const opened = (base: Recipe) => {
+    const own = useOwnBlueprintStore();
+    const draft = own.draftFor({ domain: "automation", path: "homeace/alarm.yaml" }, base);
+    const set = (value: unknown) => own.changeFlow(draft, { type: "set", path: LEVEL, value });
+    const valueNow = () =>
+      (draft.recipe.flow.actions as { data: Record<string, unknown> }[])[0]?.data.brightness_pct;
+    return { own, draft, set, valueNow };
+  };
+
+  it("„Optional“ afterwards brings back the ingredient with its name, kind and the new default", () => {
+    const { own, draft, set, valueNow } = opened(withLevel());
+
+    own.setMode(draft, { key: "level" }, "fixed");
+    expect(valueNow()).toBe(40);
+    set(HELPER);
+    expect(valueNow()).toBe(HELPER);
+    set(55);
+    own.setMode(
+      draft,
+      { fixed: { ...place, selector: { kind: "text", options: {} } } },
+      "optional",
+    );
+
+    expect(valueNow()).toEqual(inputRef("level"));
+    expect(draft.recipe.ingredients.at(-1)).toMatchObject({
+      key: "level",
+      name: "Wie hell",
+      description: "Beim Heimkommen",
+      selector: { kind: "number", options: { min: 1, max: 100 } },
+      default: 55,
+    });
+  });
+
+  it("a formula fills the place of a required value that was left empty", () => {
+    const base = withLevel();
+    base.ingredients = base.ingredients.map((item) =>
+      item.key === "level" ? { ...item, role: "required", default: undefined } : item,
+    );
+    const { own, draft, set } = opened(base);
+
+    own.setMode(draft, { key: "level" }, "fixed");
+    expect(draft.missing).toEqual([PATH]);
+    set(HELPER);
+
+    expect(draft.missing).toEqual([]);
   });
 });

@@ -49,7 +49,15 @@ export type ValueEditor =
       deviceClasses?: Record<string, string>;
     }
   | { type: "area"; isMultiple: boolean }
-  | { type: "number"; min?: number; max?: number; step?: number; unit?: string }
+  | {
+      type: "number";
+      min?: number;
+      max?: number;
+      step?: number;
+      unit?: string;
+      /** The entities the number goes to: they say what they take, looked up in the window (Fund 88). */
+      limitsOf?: StateSource;
+    }
   | { type: "boolean" }
   | {
       type: "choice";
@@ -98,7 +106,7 @@ export type ValuesEditorKind = Extract<ValueEditor, { type: "values" }>;
 
 /**
  * One way to give a value, where HA has several: a number or the value of an entity, a time or a
- * helper's, a state or everything but that state.
+ * helper's, a state or everything but that state, a fixed value or a formula (actions).
  */
 export type EditVariant = {
   key: string;
@@ -148,6 +156,11 @@ export type ChipEdit = {
   triggerId?: TriggerIdRole;
   /** A line about what is typed or picked right now; "" for none. Its room is kept while open. */
   liveNote?: (values: readonly string[]) => string;
+  /**
+   * HA sends the value with an action: the formula window says what happens when an entity the
+   * formula reads is out (0.18).
+   */
+  isSent?: boolean;
   /** The variables a formula of a blueprint may read (the formula window). */
   variables?: FormulaVariables;
 };

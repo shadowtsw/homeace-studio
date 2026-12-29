@@ -572,6 +572,15 @@ two simple patterns in words or shows the formula, red for an entity HA does not
 read-only. So does a list where the editor is one text field (`canShow`): it would look empty, and
 typing would replace the whole list.
 
+**The value of a number entity** (0.18, Fund 88): HA calls `value` of `number.set_value` a text and gives
+`input_number.set_value` bounds no helper has. `withTargetNumber` (`toDisplayFlow/targetNumber.ts`) makes
+both a number whose editor names its target (`limitsOf`); min, max, step and unit come from
+`EntityOption.limits` in the open window (`useNumberLimits`): the tightest of several targets, step and
+unit only when all have the same, none for an area, device, floor, label or an unknown entity. A number
+outside is said in a grey line under the field, never refused. A number written as text ("21.5") opens as
+one, stays as it is untouched, and is written as a number once changed; another text keeps the text field.
+As a blueprint's setting it is a number without bounds: the entity is a setting of its own there.
+
 **Hand-made blocks** can do what HA's own editor can, read from its source (frontend 20261028.6 and
 20261125.1) and from the schemas in HA's core:
 
@@ -603,7 +612,8 @@ typing would replace the whole list.
   `WORDED_DOMAINS` when HA has words for all.
 - **Several rows** (`rows`: times, event types) are typed one below the other; helpers among the times
   show by name. A text with line breaks keeps the large field.
-- **Ways to give a value** (`ChipEdit.variants`): a number or the value of an entity (limits), a clock or
+- **Ways to give a value** (`ChipEdit.variants`; in actions a fixed value or a formula, see
+  [templates.md](templates.md#rules)): a number or the value of an entity (limits), a clock or
   a helper or timestamp sensor (times), "ist" or "ist nicht". The last are two fields in HA (`to` and
   `not_to`), and HA takes only one: `useFlowPopover.apply` sets the new one and removes the old one,
   unless the new place is around the old (a time replaces `at: { entity_id, offset }`). Nothing given in

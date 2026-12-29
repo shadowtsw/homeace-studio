@@ -20,6 +20,7 @@ import { addableFields, defaultChips, fieldChips, missingFields } from "./fieldC
 import { ACTION_PARTS, withWholeParts } from "./keptParts";
 import { OPTIONS_KEY, type FieldPlace } from "./optionsPlace";
 import { stateSourceOf } from "./stateTexts";
+import { withTargetNumber } from "./targetNumber";
 import { canHaveSeveralTargets, entityChip, missingTarget, targetChips } from "./targetChips";
 
 /** Classic kinds that cannot do without an entity; a missing one shows as a chip asking for it. */
@@ -134,15 +135,17 @@ export function genericBlock({
     of: stateSourceOf({ raw, values, entry }),
     isOwnOnly: section === "action",
   };
-  const fields = { values, valuesPath, entry, states };
+  const described = withTargetNumber({ key, raw, values, entry });
+  const common = { states, context, takesFormula: section === "action" };
+  const fields = { values, valuesPath, entry: described, ...common };
 
   block.chips = [
     ...targetChips({ raw, path, entry, context }),
     ...missingTarget({ raw, values, path, entry, context }),
-    ...fieldChips({ ...fields, context }),
+    ...fieldChips(fields),
     ...missingFields(fields),
   ];
-  block.defaults = defaultChips({ ...fields, context, hasSeveralTargets });
+  block.defaults = defaultChips({ ...fields, hasSeveralTargets });
   block.addable = addableFields(fields);
 
   // A formula for the whole target or all fields is only shown, so no click replaces it

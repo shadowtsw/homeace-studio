@@ -49,7 +49,7 @@ const entity = (entityId: string, name: string, state: string, unit: string | nu
 const lineOf = (wrapper: { get: (selector: string) => { text: () => string } }, name: string) =>
   wrapper.get(`[data-formula-${name}]`).text().replace(/\s+/g, " ");
 
-function setup(modelValue: string, variables?: FormulaVariables) {
+function setup(modelValue: string, variables?: FormulaVariables, isSent = false) {
   const lookups = useLookupsStore();
   lookups.entities = [
     entity("sensor.buero", "Büro Temperatur", "21.8", "°C"),
@@ -57,7 +57,7 @@ function setup(modelValue: string, variables?: FormulaVariables) {
     entity("person.tim", "Tim", "home"),
   ];
   const wrapper = mount(FormulaEditor, {
-    props: { modelValue, isTechnicalDetailsVisible: false, variables },
+    props: { modelValue, isTechnicalDetailsVisible: false, variables, isSent },
     global: {
       plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
       stubs: { CodeEditor: PlainEditor, EntityPickButton: PickStub },
@@ -207,7 +207,7 @@ describe("FormulaEditor: a thing of this home in a blueprint's formula (0.17.3, 
     expect(notes.find("[data-formula-fixed-only]").exists()).toBe(true);
     expect(notes.find("[data-formula-fixed-thing]").exists()).toBe(true);
     // A trigger's room holds both sentences (Session 140: both in full at 1600 px)
-    expect(notes.classes()).toContain("formula-editor__notes--early");
+    expect(notes.classes()).toContain("formula-notes--tall");
 
     await wrapper.setProps({ modelValue: "{{ is_state('sun.sun', 'above_horizon') }}" });
     expect(line(wrapper).exists()).toBe(true);
@@ -218,5 +218,45 @@ describe("FormulaEditor: a thing of this home in a blueprint's formula (0.17.3, 
     const { wrapper } = setup("{{ states('sensor.buero') }}");
 
     expect(line(wrapper).exists()).toBe(false);
+  });
+});
+
+describe("FormulaEditor: what an action does while an entity is out (0.18)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(renderTemplate).mockResolvedValue({ result: 1, entities: [], watchesAll: false });
+  });
+  afterEach(() => vi.mocked(renderTemplate).mockReset());
+
+  const linesOf = (text: string, isSent = true, variables?: FormulaVariables) =>
+    setup(text, variables, isSent)
+      .wrapper.findAll("[data-formula-outage]")
+      .map((line) => line.text());
+
+  it("names the entity and what follows, before „Übernehmen“", () => {
+    expect(linesOf("{{ states('sensor.buero') | float }}")).toEqual([
+      "Fällt „Büro Temperatur“ aus, bricht der Durchlauf an diesem Schritt ab, und der alte Wert bleibt.",
+    ]);
+    expect(linesOf("{{ states('sensor.buero') | float(0) }}")).toEqual([
+      "Fällt der Sensor aus, rechnet die Formel mit 0.",
+    ]);
+    expect(linesOf("{{ states('sensor.buero') }}")).toEqual([
+      "Fällt „Büro Temperatur“ aus, wird das Wort „unavailable“ gesendet.",
+    ]);
+    expect(linesOf("{{ is_state('binary_sensor.fenster', 'on') }}")).toEqual([
+      "Fällt „Fenster Arbeitszimmer“ aus, zählt es hier als nein.",
+    ]);
+  });
+
+  it("says nothing in a condition or a helper, where no action is sent", () => {
+    expect(linesOf("{{ states('sensor.buero') | float }}", false)).toEqual([]);
+  });
+
+  it("keeps the room for its lines from the start, more in a blueprint", () => {
+    const notes = (variables?: FormulaVariables) =>
+      setup("", variables, true).wrapper.get("[data-formula-notes]").classes();
+
+    expect(notes()).not.toContain("formula-notes--tall");
+    expect(notes({ names: new Map(), isEarly: false })).toContain("formula-notes--tall");
   });
 });

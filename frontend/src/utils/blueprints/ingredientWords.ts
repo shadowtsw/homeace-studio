@@ -126,6 +126,9 @@ function resolvedEditor({
   editor: ValueEditor;
   resolve: Resolve;
 }): ValueEditor {
+  if (editor.type === "number" && editor.limitsOf) {
+    return { ...editor, limitsOf: resolve(editor.limitsOf) };
+  }
   if (editor.type !== "values") return editor;
   const { stateOf, attributeOf } = editor;
 

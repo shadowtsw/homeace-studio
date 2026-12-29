@@ -14,7 +14,9 @@ import { formatValue } from "../formatValue";
 import { isThresholdField, thresholdText } from "../threshold";
 import { editorForSelector, type BlockStates } from "../valueEditors";
 import type { Context, Raw } from "./context";
+import { withFormulaWay } from "./formulaWay";
 import { statesText } from "./stateTexts";
+import { targetNumberEditor } from "./targetNumber";
 
 /** Required without a default: HA cannot run the block until the user sets it. */
 const needsValue = (info: CatalogField): boolean => info.required && info.default === undefined;
@@ -41,7 +43,8 @@ type EditorOptions = FieldValue & { states: BlockStates };
 function editorOf({ info, value, states }: EditorOptions): ValueEditor | null {
   if (isThresholdField(info)) return null;
 
-  return editorForSelector({ selector: info?.selector ?? null, value, states });
+  const selector = info?.selector ?? null;
+  return targetNumberEditor({ selector, value }) ?? editorForSelector({ selector, value, states });
 }
 
 /** The chip says so, and the block says where the field is set. */
@@ -71,6 +74,23 @@ function fieldEditor({
   return { ...editor, options };
 }
 
+type FieldEditOptions = Pick<FieldChipsOptions, "states" | "context" | "takesFormula"> & {
+  info: CatalogField | undefined;
+  edit: ChipEdit;
+};
+
+/** What clicking a field edits; in an action with the switch to a formula (0.18). */
+function fieldEdit({ info, edit, states, context, takesFormula }: FieldEditOptions): ChipEdit {
+  if (!takesFormula) return edit;
+
+  // A formula says nothing about the field beside it: that one is the field of a value not set yet
+  const isFormula = edit.editor.type === "template";
+  const fixed = isFormula ? fieldEditor({ info, value: undefined, states, context }) : edit.editor;
+  const sent: ChipEdit = { ...edit, isSent: true };
+
+  return withFormulaWay({ edit: sent, fixed, selector: info?.selector, texts: context.texts });
+}
+
 type FieldTextOptions = FieldValue & { editor: ValueEditor | null; context: Context };
 
 function fieldText({ info, value, editor, context }: FieldTextOptions): string {
@@ -95,6 +115,8 @@ export type FieldChipsOptions = {
   /** What the fields that take a state are about. */
   states: BlockStates;
   context: Context;
+  /** The fields of an action: HA takes a formula for each of them (0.18). */
+  takesFormula?: boolean;
 };
 
 /** Set fields as "name: value"; fields still at their default are left out to keep it short. */
@@ -104,7 +126,10 @@ export function fieldChips({
   entry,
   states,
   context,
+  takesFormula,
 }: FieldChipsOptions): BlockChip[] {
+  const common = { states, context, takesFormula };
+
   return Object.entries(values).flatMap(([field, value]): BlockChip[] => {
     const info = entry?.fields[field];
 
@@ -113,19 +138,14 @@ export function fieldChips({
     const label = info?.name ?? field;
     const isEmpty = value === null || value === "";
     const isAsked = isEmpty && context.missingPaths.has([...valuesPath, field].join("."));
-    if (isAsked) return askingChip({ info, states, context, title: label, valuesPath, field });
+    if (isAsked) return askingChip({ ...common, info, title: label, valuesPath, field });
 
     const editor = fieldEditor({ info, value, states, context });
     const text = fieldText({ info, value, editor, context });
-    const edit: ChipEdit | undefined = editor
-      ? {
-          path: [...valuesPath, field],
-          title: label,
-          editor,
-          value,
-          isRemovable: info?.required !== true,
-        }
-      : undefined;
+    const path = [...valuesPath, field];
+    const isRemovable = info?.required !== true;
+    const own = editor && { path, title: label, editor, value, isRemovable };
+    const edit = own ? fieldEdit({ ...common, info, edit: own }) : undefined;
 
     return [{ kind: "value", label, text, edit, ...lockOf(info) }];
   });
@@ -139,27 +159,26 @@ function askingChip({
   info,
   states,
   context,
+  takesFormula,
   title,
   valuesPath,
   field,
-}: Omit<EditorOptions, "value"> & {
-  context: Context;
+}: Omit<FieldEditOptions, "edit"> & {
   title: string;
   valuesPath: ConfigPath;
   field: string;
 }): BlockChip[] {
   const editor = fieldEditor({ info, value: undefined, states, context });
   // Still the `null` that stands there: the place has its tile under "Fest eingestellt"
-  const edit: ChipEdit | undefined = editor
-    ? {
-        path: [...valuesPath, field],
-        title,
-        editor,
-        value: null,
-        isRemovable: false,
-        isAsked: true,
-      }
-    : undefined;
+  const own = editor && {
+    path: [...valuesPath, field],
+    title,
+    editor,
+    value: null,
+    isRemovable: false,
+    isAsked: true,
+  };
+  const edit = own ? fieldEdit({ info, edit: own, states, context, takesFormula }) : undefined;
 
   return [{ kind: "value", text: title, isMissing: true, edit, ...lockOf(info) }];
 }
@@ -180,6 +199,7 @@ export function defaultChips({
   entry,
   states,
   context,
+  takesFormula,
   hasSeveralTargets,
 }: DefaultChipsOptions): BlockChip[] {
   return Object.entries(entry?.fields ?? {}).flatMap(([field, info]): BlockChip[] => {
@@ -207,11 +227,11 @@ export function defaultChips({
       isRemovable: !info.required,
     };
 
-    return [{ kind: "value", label, text, edit }];
+    const shown = fieldEdit({ info, edit, states, context, takesFormula });
+
+    return [{ kind: "value", label, text, edit: shown }];
   });
 }
-
-export type MissingFieldsOptions = Omit<FieldChipsOptions, "context">;
 
 /** Required catalog fields without a default that are not set yet. */
 export function missingFields({
@@ -219,7 +239,9 @@ export function missingFields({
   valuesPath,
   entry,
   states,
-}: MissingFieldsOptions): BlockChip[] {
+  context,
+  takesFormula,
+}: FieldChipsOptions): BlockChip[] {
   if (!entry) return [];
 
   return Object.entries(entry.fields).flatMap(([field, info]): BlockChip[] => {
@@ -234,18 +256,13 @@ export function missingFields({
     }
     if (!editor) return [];
 
-    return [
-      {
-        kind: "value",
-        text: title,
-        isMissing: true,
-        edit: { path: [...valuesPath, field], title, editor, value: undefined, isRemovable: false },
-      },
-    ];
+    const path = [...valuesPath, field];
+    const own: ChipEdit = { path, title, editor, value: undefined, isRemovable: false };
+    const edit = fieldEdit({ info, edit: own, states, context, takesFormula });
+
+    return [{ kind: "value", text: title, isMissing: true, edit }];
   });
 }
-
-export type AddableFieldsOptions = Omit<FieldChipsOptions, "context">;
 
 /** Optional catalog fields the block does not set yet; required ones are asked for or at default. */
 export function addableFields({
@@ -253,7 +270,9 @@ export function addableFields({
   valuesPath,
   entry,
   states,
-}: AddableFieldsOptions): ChipEdit[] {
+  context,
+  takesFormula,
+}: FieldChipsOptions): ChipEdit[] {
   if (!entry) return [];
 
   return Object.entries(entry.fields).flatMap(([field, info]): ChipEdit[] => {
@@ -263,14 +282,10 @@ export function addableFields({
 
     if (!editor) return [];
 
-    return [
-      {
-        path: [...valuesPath, field],
-        title: info.name ?? field,
-        editor,
-        value: undefined,
-        isRemovable: true,
-      },
-    ];
+    const path = [...valuesPath, field];
+    const title = info.name ?? field;
+    const edit: ChipEdit = { path, title, editor, value: undefined, isRemovable: true };
+
+    return [fieldEdit({ info, edit, states, context, takesFormula })];
   });
 }

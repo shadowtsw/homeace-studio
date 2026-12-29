@@ -9,7 +9,7 @@
         'chip-editor--values': !isWide && (editor.type === 'values' || isTriggerIds),
         'chip-editor--noted': Boolean(note || edit.liveNote),
         'chip-editor--rows': !isWide && editor.type === 'rows',
-        'chip-editor--formula': !isWide && editor.type === 'template',
+        'chip-editor--formula': !isWide && hasFormulaSide,
         'chip-editor--menu': isLongMenu,
         'chip-editor--over-dialog': isOverDialog,
       }"
@@ -106,38 +106,23 @@
 
       <FormulaEditor
         v-else-if="editor.type === 'template'"
-        v-model="text"
+        v-model="formula"
         class="chip-editor__fill"
         :is-technical-details-visible="isTechnicalDetailsVisible"
         :variables="edit.variables"
+        :is-sent="edit.isSent"
         is-autofocus
       />
 
-      <textarea
-        v-else-if="isMultiline"
-        ref="firstInput"
+      <ChipEditorInput
+        v-else
         v-model="text"
-        class="field-input chip-editor__area"
-        rows="4"
-        spellcheck="false"
+        :editor="editor"
+        :type="inputType"
+        :step="inputStep"
+        :is-multiline="isMultiline"
+        @enter="applyInput"
       />
-
-      <div v-else class="chip-editor__row">
-        <input
-          ref="firstInput"
-          v-model="text"
-          class="field-input"
-          :type="inputType"
-          :step="inputStep"
-          :min="editor.type === 'number' ? editor.min : undefined"
-          :max="editor.type === 'number' ? editor.max : undefined"
-          autocomplete="off"
-          @keydown.enter="applyInput"
-        />
-        <span v-if="editor.type === 'number' && editor.unit" class="chip-editor__unit">
-          {{ shownUnit(editor.unit, unitWords) }}
-        </span>
-      </div>
 
       <ChipEditorSuggestions
         v-if="editor.type === 'values'"
@@ -175,15 +160,14 @@ import { useI18n } from "vue-i18n";
 import PopoverClose from "@/components/common/PopoverClose.vue";
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useChipEditorValue } from "@/composables/flow/useChipEditorValue";
-import { useTimeUnitWords } from "@/composables/texts/useTimeUnitWords";
 import { useChipEditorSize } from "@/composables/flow/useChipEditorSize";
 import { useAnchoredPlacement } from "@/composables/panels/useAnchoredPlacement";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { ChipEdit, ConfigPath } from "@/types/editor";
-import { shownUnit } from "@/utils/timeUnit";
 
 import ChipEditorButtons from "./ChipEditorButtons.vue";
+import ChipEditorInput from "./ChipEditorInput.vue";
 import ChipEditorSuggestions from "./ChipEditorSuggestions.vue";
 import ChoiceList from "./ChoiceList.vue";
 import { SEARCH_FROM } from "./choiceSearch";
@@ -218,11 +202,9 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const unitWords = useTimeUnitWords();
 const lookups = useLookupsStore();
 
 const popover = ref<HTMLElement | null>(null);
-const firstInput = ref<HTMLInputElement | HTMLTextAreaElement | null>(null);
 /** On phones the editor is a sheet at the bottom instead of a popover. */
 const isNarrow = useMediaQuery("(max-width: 560px)");
 
@@ -232,11 +214,13 @@ const {
   variantKey,
   variants,
   isWide,
+  hasFormulaSide,
   isLongMenu,
   isMultiline,
   isMultiple,
   selected,
   text,
+  formula,
   duration,
   durationParts,
   direction,
@@ -281,7 +265,12 @@ usePageScrollLock();
 
 // A click on the chip itself reopens the editor (FlowView handles it), so it is not "outside".
 onClickOutside(popover, () => emit("close"), { ignore: [toRef(props, "anchor")] });
-const sizeStyle = useChipEditorSize(props, editor, { isNarrow, isWide, isTriggerIds });
+const sizeStyle = useChipEditorSize(props, editor, {
+  isNarrow,
+  isWide,
+  hasFormulaSide,
+  isTriggerIds,
+});
 const { place, positionStyle } = useAnchoredPlacement({
   panel: popover,
   anchor: toRef(props, "anchor"),
@@ -298,8 +287,8 @@ onMounted(async () => {
   await nextTick();
   place();
   // preventScroll: focusing must not shift the panes (their overflow is hidden, but still scrollable).
-  const row = popover.value?.querySelector<HTMLInputElement>(".rows-editor input");
-  const input = firstInput.value ?? row;
+  const fields = "[data-chip-input], .rows-editor input";
+  const input = popover.value?.querySelector<HTMLInputElement | HTMLTextAreaElement>(fields);
   input?.focus({ preventScroll: true });
   if (input instanceof HTMLInputElement) input.select();
 });
@@ -322,6 +311,11 @@ onMounted(async () => {
 
 .chip-editor--formula:not(.chip-editor--sheet) {
   width: 520px;
+}
+
+/* The fixed side of such a window has room to spare: the buttons stay at its end */
+.chip-editor--formula > .chip-editor-end {
+  margin-top: auto;
 }
 
 /*
@@ -402,29 +396,10 @@ onMounted(async () => {
   gap: 8px;
 }
 
-.chip-editor__row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.chip-editor__unit {
-  color: var(--muted);
-  font-weight: 600;
-}
-
 .chip-editor__variants {
   justify-self: start;
   align-self: flex-start;
   max-width: 100%;
-}
-
-.chip-editor__area {
-  height: auto;
-  min-height: 90px;
-  padding: 8px 10px;
-  resize: vertical;
-  line-height: 1.45;
 }
 
 .chip-editor > * {

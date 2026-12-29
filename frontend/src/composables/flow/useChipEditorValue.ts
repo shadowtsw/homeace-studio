@@ -15,12 +15,12 @@ import {
   timeValue,
   typedValue,
 } from "@/utils/flow/editValue";
-import { inputStepOf, inputTypeOf } from "@/utils/flow/inputField";
 import { stateSuggestions } from "@/utils/flow/stateSuggestions";
 import { hasPunctuation } from "@/utils/flow/sentence";
 import { togglePick } from "@/utils/flow/entityMatch";
 
 import { useAttributeChoices } from "./useAttributeChoices";
+import { useChipEditorLook } from "./useChipEditorLook";
 import { useDurationInput } from "./useDurationInput";
 import { useRowsInput } from "./useRowsInput";
 import { useTypedMeaning } from "./useTypedMeaning";
@@ -28,9 +28,6 @@ import { useValuesInput } from "./useValuesInput";
 
 /** Editors whose value is chosen from something; the others have a field to type into. */
 const PICKING: ValueEditor["type"][] = ["entity", "area", "choice", "boolean", "values"];
-/** Menus without a config path ("Aktion hinzufügen") from this length get the wide two-column form. */
-const LONG_MENU = 8;
-const LINE_BREAK = /[\r\n]/;
 
 type UseChipEditorValueOptions = {
   edit: Ref<ChipEdit>;
@@ -58,7 +55,7 @@ export function useChipEditorValue({
   const stateWords = useStateWords();
   const typedMeaning = useTypedMeaning();
 
-  // The way the value is given, where there are several: a number, or an entity's
+  // The way the value is given, where there are several: a number, an entity's, or a formula
   const variantKey = ref(edit.value.variant ?? "");
   const variants = computed((): SegmentedOption<string>[] =>
     (edit.value.variants ?? []).map(({ key, label }) => ({ value: key, label })),
@@ -70,32 +67,8 @@ export function useChipEditorValue({
 
   // What the editor looks like
   const editor = computed(() => variant.value?.editor ?? edit.value.editor);
-  /** The entity picker needs the room, so a popover that may show it has it from the start. */
-  const isWide = computed(() =>
-    [editor.value, ...(edit.value.variants ?? []).map((item) => item.editor)].some(
-      ({ type }) => type === "entity",
-    ),
-  );
-  const isLongMenu = computed(
-    () =>
-      edit.value.path.length === 0 &&
-      editor.value.type === "choice" &&
-      editor.value.options.length > LONG_MENU,
-  );
-  // A one-line field drops the line breaks of its text, whatever HA's selector says
-  const isMultiline = computed(() => {
-    const { value } = edit.value;
-    const hasLineBreak = typeof value === "string" && LINE_BREAK.test(value);
-
-    return editor.value.type === "text" && (editor.value.isMultiline || hasLineBreak);
-  });
-  const isMultiple = computed(() => {
-    const current = editor.value;
-    const canPickSeveral =
-      current.type === "entity" || current.type === "area" || current.type === "choice";
-
-    return canPickSeveral && current.isMultiple;
-  });
+  const look = useChipEditorLook({ edit, editor });
+  const { isMultiple } = look;
   const isSingle = computed(() => editor.value.type === "values" && editor.value.isSingle === true);
 
   // The value being edited, or what HA takes without one, in the form each input needs
@@ -106,7 +79,11 @@ export function useChipEditorValue({
   const isValues = edit.value.editor.type === "values";
   const selected = ref<string[]>(isValues ? picked.filter((value) => value !== "") : picked);
   const isTyped = !isPicking && startValue !== undefined && typeof startValue !== "object";
-  const text = ref(isTyped ? String(startValue) : "");
+  const typedAtStart = isTyped ? String(startValue) : "";
+  // A formula and a fixed value each keep their own text, so switching over never mixes them (0.18)
+  const isFormulaAtStart = edit.value.editor.type === "template";
+  const text = ref<string | number>(isFormulaAtStart ? "" : typedAtStart);
+  const formula = ref(isFormulaAtStart ? typedAtStart : "");
   const { isAny, typed, toggleValue, toggleAny, addValue, addTyped } = useValuesInput({
     selected,
     startValue,
@@ -196,9 +173,6 @@ export function useChipEditorValue({
 
   const isOn = (value: string): boolean => selected.value.includes(value);
 
-  const inputType = computed(() => inputTypeOf(editor.value));
-  const inputStep = computed(() => inputStepOf(editor.value));
-
   const rowsAtStart = [...rows.value];
   /** Why HA would refuse what is typed; shown instead of applying it. What was there before may stay. */
   const problem = computed((): string | null => {
@@ -223,7 +197,8 @@ export function useChipEditorValue({
   function inputState(): string {
     // A number field turns its text into a number; the order of a list says nothing
     const picked = [...selected.value].sort();
-    const inputs = [picked, String(text.value), durationState(), rows.value, isAny.value];
+    const texts = [String(text.value), formula.value];
+    const inputs = [picked, texts, durationState(), rows.value, isAny.value];
 
     return JSON.stringify([variantKey.value, typed.value.trim(), ...inputs]);
   }
@@ -298,10 +273,11 @@ export function useChipEditorValue({
       return listValue({ selected: selected.value, original: edit.value.value });
     }
     if (current.type === "number") return numberValue(text.value);
-    if (current.type === "time") return timeValue(text.value);
+    if (current.type === "time") return timeValue(String(text.value));
     if (current.type === "duration") return durationValue();
 
-    return typedValue({ input: String(text.value), original: edit.value.value });
+    const input = current.type === "template" ? formula.value : String(text.value);
+    return typedValue({ input, original: edit.value.value });
   }
 
   /** The chosen values; what still stands in the field for another one counts as well. */
@@ -318,12 +294,10 @@ export function useChipEditorValue({
     problem,
     variantKey,
     variants,
-    isWide,
-    isLongMenu,
-    isMultiline,
-    isMultiple,
+    ...look,
     selected,
     text,
+    formula,
     duration,
     durationParts,
     direction,
@@ -343,8 +317,6 @@ export function useChipEditorValue({
     setRow,
     addRow,
     removeRow,
-    inputType,
-    inputStep,
     canRemove,
     needsApply,
     pick,
