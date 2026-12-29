@@ -45,6 +45,17 @@ describe("AreaDialog: „vergeben“ hint", () => {
     expect(wrapper.text()).toContain(takenText("Küche"));
   });
 
+  it("lets the icon of an area change whose name has a tab and a blank at the end in HA", async () => {
+    const odd = { ...kitchen, name: `Gar${String.fromCharCode(9)}ten ` };
+    const wrapper = mountDialog({ area: odd, areas: [odd] });
+
+    expect(wrapper.text()).not.toContain(de.common.nameCharacters);
+    await wrapper.find("[role=radio]:not(.area-dialog__icon--on)").trigger("click");
+    await wrapper.find("form").trigger("submit");
+
+    expect(wrapper.emitted("confirm")).toHaveLength(1);
+  });
+
   it("says before the click that a tab cannot go into a typed name", async () => {
     const wrapper = mountDialog({ area: null, areas: [kitchen] });
 

@@ -28,7 +28,8 @@ type UsePlaceFormOptions = {
  * instead of moving at once. Like the identity form, "changed" means what the user picked: a
  * field they did not touch follows HA (a drag in the list, a move elsewhere), and so does one HA
  * changed while it still holds what was saved. What they picked otherwise stays. Folder paths are
- * compared cleaned on both sides: a category HA keeps as "Haus / Terrasse" is no change by itself.
+ * compared cleaned on both sides: a category HA keeps as "Haus / Terrasse" is no change by itself
+ * ({@link isOtherFolder}).
  */
 export function usePlaceForm({ of, values, onSave }: UsePlaceFormOptions) {
   const folder = ref("");
@@ -52,21 +53,17 @@ export function usePlaceForm({ of, values, onSave }: UsePlaceFormOptions) {
     const now = values.value;
     const was = base.value;
     const typed = cleanFolderPath(folder.value);
-    if (
-      typed === cleanFolderPath(was.folder) ||
-      (now.folder !== was.folder && typed === sent.folder)
-    ) {
+    const isPicked = isOtherFolder({ typed: folder.value, was: was.folder });
+    const hasMoved = cleanFolderPath(now.folder) !== cleanFolderPath(was.folder);
+    if (!isPicked || (now.folder !== was.folder && typed === sent.folder)) {
       folder.value = now.folder;
-    }
+    } else if (hasMoved && cleanFolderPath(now.folder) !== typed) overtaken.value.folder = true;
     if (
       areaId.value === was.areaId ||
       (now.areaId !== was.areaId && areaId.value === sent.areaId)
     ) {
       areaId.value = now.areaId;
     }
-    const folders = { was: cleanFolderPath(was.folder), now: cleanFolderPath(now.folder) };
-    if (isOvertaken({ typed: cleanFolderPath(folder.value), ...folders }))
-      overtaken.value.folder = true;
     if (isOvertaken({ typed: areaId.value, was: was.areaId, now: now.areaId }))
       overtaken.value.areaId = true;
     if (now.folder !== was.folder) delete sent.folder;
@@ -93,7 +90,7 @@ export function usePlaceForm({ of, values, onSave }: UsePlaceFormOptions) {
   const changes = computed((): PlaceChanges => {
     const result: PlaceChanges = {};
     const typed = cleanFolderPath(folder.value);
-    if (typed !== cleanFolderPath(base.value.folder))
+    if (isOtherFolder({ typed: folder.value, was: base.value.folder }))
       result.categoryPath = typed === "" ? null : typed;
     if (areaId.value !== base.value.areaId) result.areaId = areaId.value;
     return result;
@@ -125,4 +122,16 @@ export function usePlaceForm({ of, values, onSave }: UsePlaceFormOptions) {
   }
 
   return { folder, areaId, isEdited, isSaving, isOvertakenInHa, reset, save };
+}
+
+/**
+ * Whether the field names another folder than the entry's. HA may have "Haus / Terrasse" and
+ * "Haus/Terrasse" side by side: the second one, written exactly like that, is another folder, while
+ * only blanks or a "/" typed at the end are none.
+ */
+function isOtherFolder({ typed, was }: { typed: string; was: string }): boolean {
+  const path = cleanFolderPath(typed);
+  if (path !== cleanFolderPath(was)) return true;
+
+  return typed === path && was !== path;
 }
