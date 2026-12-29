@@ -2,6 +2,7 @@ import { Logger } from "@nestjs/common";
 
 import { HaCommandError } from "../../ha/ha-command.error";
 import type { HaConnectionService } from "../../ha/ha-connection.service";
+import { HA_REQUEST_TIMEOUT_MS } from "../../ha/ha.constants";
 import { HaTimeoutError } from "../../ha/ha-timeout.error";
 import { HaUnreachableError } from "../../ha/ha-unreachable.error";
 import { AdminCheckService } from "./admin-check.service";
@@ -242,6 +243,53 @@ describe("AdminCheckService", () => {
     expect(lines).not.toMatch(/"owner|"admin"/);
     // HA is only away: nobody has to turn anything off
     expect(lines).not.toContain("admin_only");
+  });
+
+  it("logs one line while HA hangs, however often it is asked", async () => {
+    jest.useFakeTimers();
+    try {
+      const { admins, call, pass } = setUp(
+        () =>
+          new Promise((_resolve, reject) =>
+            setTimeout(
+              () => reject(new HaTimeoutError('the command "config/auth/list"')),
+              HA_REQUEST_TIMEOUT_MS,
+            ),
+          ),
+      );
+      for (let question = 0; question < 3; question++) {
+        const verdict = admins.check("admin");
+        await jest.advanceTimersByTimeAsync(HA_REQUEST_TIMEOUT_MS);
+        await verdict;
+        pass(ADMIN_TIMING.askAgainMs);
+      }
+
+      expect(call).toHaveBeenCalledTimes(3);
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("logs troubles that take turns once each, and again only after HA answered", async () => {
+    const { admins, call, pass } = setUp();
+    const refused = new HaCommandError("unauthorized", "No");
+    const askWith = async (...troubles: Error[]) => {
+      for (const trouble of troubles) {
+        call.mockRejectedValueOnce(trouble);
+        await admins.check("admin");
+        pass(ADMIN_TIMING.askAgainMs);
+      }
+    };
+
+    await askWith(AWAY, refused, AWAY, refused);
+    expect(warn).toHaveBeenCalledTimes(2);
+
+    await admins.check("admin");
+    pass(ADMIN_TIMING.rememberMs);
+    await askWith(AWAY);
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledTimes(3);
   });
 
   it("names the switch in the log when HA answers something else", async () => {

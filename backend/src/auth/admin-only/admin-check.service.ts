@@ -26,6 +26,8 @@ class UnexpectedAnswerError extends Error {
   }
 }
 
+const noAnswerInTime = () => new HaTimeoutError("the list of users");
+
 /**
  * Whether a HA user is an administrator, asked of HA itself (`config/auth/list`).
  *
@@ -41,8 +43,8 @@ export class AdminCheckService {
   /** Set while HA is being asked; settles with the answer, or earlier when HA takes too long. */
   private question: Promise<void> | null = null;
   private failedAt: number | null = null;
-  /** The last logged trouble; the same one is not logged again until HA answered in between. */
-  private loggedTrouble: string | null = null;
+  /** Troubles logged since HA last answered well: none of them is logged again until it does. */
+  private readonly loggedTroubles = new Set<string>();
 
   constructor(
     private readonly ha: HaConnectionService,
@@ -87,7 +89,7 @@ export class AdminCheckService {
     let timer: NodeJS.Timeout | undefined;
     const tooLong = new Promise<void>((resolve) => {
       timer = setTimeout(() => {
-        this.noteTrouble(new HaTimeoutError("the list of users"));
+        this.noteTrouble(noAnswerInTime());
         resolve();
       }, ADMIN_TIMING.answerWithinMs);
     });
@@ -112,7 +114,8 @@ export class AdminCheckService {
       this.noteAnswer(answer.unreadableCount);
     } catch (error) {
       this.failedAt = this.clock.now();
-      this.noteTrouble(error);
+      // The same trouble as the shorter wait of the requests, so the same line in the log
+      this.noteTrouble(error instanceof HaTimeoutError ? noAnswerInTime() : error);
     }
   }
 
@@ -121,8 +124,8 @@ export class AdminCheckService {
       this.warnOnce(`HomeAce could not read ${unreadableCount} of the users Home Assistant listed`);
       return;
     }
-    if (this.loggedTrouble === null) return;
-    this.loggedTrouble = null;
+    if (this.loggedTroubles.size === 0) return;
+    this.loggedTroubles.clear();
     this.logger.log("Home Assistant answers again who is an administrator");
   }
 
@@ -134,8 +137,8 @@ export class AdminCheckService {
   }
 
   private warnOnce(text: string): void {
-    if (this.loggedTrouble === text) return;
-    this.loggedTrouble = text;
+    if (this.loggedTroubles.has(text)) return;
+    this.loggedTroubles.add(text);
     this.logger.warn(text);
   }
 }
