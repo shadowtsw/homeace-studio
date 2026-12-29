@@ -172,6 +172,27 @@ describe("a plain entity", () => {
     expect(form.precision.value).toBe(precision);
   });
 
+  it("display: a unit that is only missing with the state is no change made in HA", async () => {
+    const withUnit = (unit: string | null) =>
+      properties({ display: { ...properties().display, unit } });
+    const source = ref(withUnit("°C"));
+    const form = useEntityDisplayForm({
+      properties: source,
+      saveClass: noSave,
+      saveDisplay: noSave,
+    });
+    form.unit.value = "°F";
+    const said: boolean[] = [];
+    for (const unit of [null, "°C", "K"]) {
+      source.value = withUnit(unit);
+      await nextTick();
+      said.push(form.isOvertakenInHa.value);
+    }
+
+    expect(form.unit.value).toBe("°F");
+    expect(said).toEqual([false, false, true]);
+  });
+
   it.each([
     ["keeps the picked folder", { entityId: "light.new" }, "Bad"],
     ["drops it for another one with its entity ID", { registryId: "two" }, ""],

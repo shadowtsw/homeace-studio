@@ -59,9 +59,11 @@ export function useEntityDisplayForm({
     if (isSaving.value) return false;
     const { value: was } = base;
     const now = valuesOf(properties.value);
+    // The unit comes with the state: none while HA starts or the entity is off, and nobody changed it
+    const hasUnits = was.unit !== null && now.unit !== null;
     return (
       isOvertaken({ typed: deviceClass.value, was: was.deviceClass, now: now.deviceClass }) ||
-      isOvertaken({ typed: unit.value, was: was.unit, now: now.unit }) ||
+      (hasUnits && isOvertaken({ typed: unit.value, was: was.unit, now: now.unit })) ||
       isOvertaken({ typed: precision.value, was: was.precision, now: now.precision })
     );
   });
