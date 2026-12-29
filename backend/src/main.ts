@@ -7,6 +7,9 @@ import { getHeapStatistics } from "node:v8";
 
 import { API_BODY_LIMIT, API_PREFIX, APP_ENV, DEFAULT_PORT } from "./app.constants";
 import { AppModule } from "./app.module";
+import { createAdminOnly } from "./auth/admin-only/admin-only";
+import { AdminCheckService } from "./auth/admin-only/admin-check.service";
+import { ADMIN_ONLY } from "./auth/admin-only/admin-only.constants";
 import type { AuthConfig } from "./auth/auth-config";
 import { AUTH_CONFIG, NO_LOGIN_UNSAFE, REQUEST_GUARD } from "./auth/auth.constants";
 import { AuthService } from "./auth/auth.service";
@@ -56,6 +59,7 @@ async function bootstrap(): Promise<void> {
 
   if (guard === "ingress") {
     app.use(createIngressOnly());
+    if (app.get<boolean>(ADMIN_ONLY)) app.use(createAdminOnly(app.get(AdminCheckService)));
   } else if (guard === "login" && authConfig) {
     // Own address first (protections c, d), then the browser rules (e), then the session
     app.use(createOwnAddressGuard(authConfig.clientId));

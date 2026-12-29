@@ -3,6 +3,7 @@
  * the login. Inside HA (ingress), in the demo and locally there is no login: GET /api/auth/session
  * answers 404 there, no key is kept, and no request changes.
  */
+import { reportAdminAnswer } from "./adminWatch";
 import {
   isSessionKey,
   readStoredKey,
@@ -97,7 +98,11 @@ export async function checkSession(key: string | null): Promise<SessionCheck> {
     const body = await readJson(response);
     return { kind: "loggedOut", isKeyMissing: messageOf(body) === AUTH_MESSAGE.keyMissing };
   }
-  if (!response.ok) return { kind: "app" };
+  if (!response.ok) {
+    // Inside HA: "not here" lets the page in, a refusal brings its own page (stores/adminStore.ts)
+    reportAdminAnswer(messageOf(await readJson(response)));
+    return { kind: "app" };
+  }
 
   const user = readSessionUser(await readJson(response));
   return user ? { kind: "loggedIn", ...user } : { kind: "loggedOut", isKeyMissing: false };
@@ -198,6 +203,7 @@ function dataOf(body: unknown): Record<string, unknown> | null {
   return typeof data === "object" && data !== null ? (data as Record<string, unknown>) : null;
 }
 
-function messageOf(body: unknown): unknown {
-  return typeof body === "object" && body !== null ? (body as { message?: unknown }).message : null;
+function messageOf(body: unknown): string | null {
+  const message = (body as { message?: unknown } | null)?.message;
+  return typeof message === "string" ? message : null;
 }

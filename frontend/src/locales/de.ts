@@ -43,6 +43,17 @@ export default {
     skipped:
       "Eine Meldung aus Home Assistant war zu groß und wurde übersprungen. Vielleicht fehlt hier eine Änderung. Lädst du die Seite neu, siehst du den aktuellen Stand.",
   },
+  /** Inside HA: the page in the studio's place (AdminPage). */
+  adminOnly: {
+    refused: {
+      title: "HomeAce Studio ist nur für Administratoren von Home Assistant.",
+      text: "Bitte jemanden mit Administrator-Rechten, dein Konto freizuschalten.",
+    },
+    waiting: {
+      title: "Home Assistant antwortet gerade nicht.",
+      text: "HomeAce versucht es gleich noch einmal.",
+    },
+  },
   /** HomeAce in its own container (docs/features/docker-login.md); never inside HA. */
   login: {
     title: "Anmelden",

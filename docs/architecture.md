@@ -34,6 +34,7 @@ backend/src/
   messages/         message IDs + de/en/fr/es/ru catalogs, GET /api/messages         features/i18n.md
   auth/             login with HA in HomeAce's own container (HOMEACE_URL): routes, sessions,
                     guard in front of /api; off inside HA and in the demo     features/docker-login.md
+                    admin-only/: inside HA it opens for administrators only   see "Administrators only" below
   ha/               the only place that talks to HA: endpoint, WebSocket, REST, raw types;
                     HaModule swaps in demo/ when HOMEACE_DEMO=true
   overlay/          own extras in one JSON file (FileOverlayRepository)              see "Overlay" below
@@ -248,7 +249,9 @@ Pitfalls:
 ## Add-on
 
 ```text
-homeace-studio/config.yaml   slug homeace_studio, ingress on 8099, homeassistant_api, map addon_config:rw
+homeace-studio/config.yaml   slug homeace_studio, ingress on 8099, homeassistant_api, map addon_config:rw,
+                             option admin_only
+homeace-studio/translations/ name and description of the options in HA, one file per language
 homeace-studio/Dockerfile    stage 1 frontend (lint, test, build) · stage 2 backend (lint, test, build, prune)
                              · stage 3 node:22-alpine with backend dist + node_modules and frontend dist in /app/public
 scripts/build-addon.mjs      copies homeace-studio/ + frontend/ + backend/ (no node_modules, dist, .env) into one folder
@@ -258,6 +261,53 @@ scripts/build-addon.mjs      copies homeace-studio/ + frontend/ + backend/ (no n
 `/api`. Behind ingress, HA strips the `/api/hassio_ingress/<token>` prefix, so the backend sees `/` and
 `/api/...`.
 
+### Administrators only
+
+HomeAce Studio opens for Home Assistant administrators only. In HomeAce's own container the login
+checks it ([features/docker-login.md](features/docker-login.md)); inside HA the guard in
+`backend/src/auth/admin-only/` does, right behind `ha/ingress-only.ts` in `main.ts`. The demo app, the
+local demo and development have no such guard (`ADMIN_ONLY`, `admin-only.providers.ts`). `panel_admin: true`
+in `config.yaml` also keeps the sidebar entry to administrators.
+
+```text
+request ─► ingress-only.ts ─► admin-only.ts
+             not /api                        → through: the UI's files hold nothing of the home, and
+                                               the page needs them to say why it does not open
+             ingress-user-id.ts: exactly one X-Remote-User-Id, written the way the Supervisor writes it
+               else                          → 403 ADMIN_ONLY
+             admin-check.service.ts: HA's config/auth/list, read by admin-ids.ts
+               owner or group system-admin, and active  → through
+               anybody else                  → 403 ADMIN_ONLY
+               HA does not say               → 503 ADMIN_CHECK_WAITING
+```
+
+- **One answer for all users**, kept for a minute as the administrators' IDs only; requests that come
+  meanwhile wait for the same question. A right given or taken away counts within that minute.
+- **HA does not answer** (restart, no answer in time, an answer in another form): an administrator of
+  the last answer stays let in for 15 minutes, so a restart of HA does not take the page away from
+  somebody at work. Nobody else gets in, and "no administrator" is never said from an old answer. HA is
+  asked again after 5 seconds at the earliest (`ADMIN_TIMING`). A request waits at most 5 seconds for
+  HA; the question stays open and a late answer still counts.
+- **The live stream** checks again when the next question is due and ends when the right is gone
+  (`auth/stream-tie.ts`, shared with the container's login).
+- **The app's log** names each refused user once, with the first characters of the ID only, and says
+  once when HA does not answer and when it does again.
+- **The page** (`AdminPage.vue` in the shell `EntryPage.vue`, which the container's login shares) takes
+  the studio's place: "HomeAce Studio ist nur für Administratoren von Home Assistant." or "Home
+  Assistant antwortet gerade nicht." Its texts are the frontend's own, the backend's catalog would be
+  refused. `stores/adminStore.ts` hears every answer (`services/adminWatch.ts`). At the start "waiting"
+  asks again every 3 seconds and goes on by itself; the other page stays until it is loaded again.
+  While somebody works, "waiting" leaves the studio and its unsaved work alone and the top bar says
+  "Wartet auf Home Assistant"; a right taken away brings the page.
+- **EventSource does not tell why a stream was refused**, so inside HA the page asks `auth/session`
+  itself after the stream ended (404 there means: let in).
+- **The way back in** is the switch `admin_only` ("Nur für Administratoren", on by default) in the app's
+  configuration in HA, for the case that this check ever keeps an administrator out. The Supervisor
+  writes it to `/data/options.json`; HomeAce reads it once at start (`admin-only.option.ts`), so it works
+  after a restart of the app also while the page does not open. Only a written `false` turns the guard
+  off, and the start log says so; a missing or unreadable file means on.
+- The AI access (MCP) has its own port and its own token; this guard does not touch it.
+
 ## HA APIs we rely on
 
 Risk per area, quick checks and the check per HA release: [ha-compatibility.md](ha-compatibility.md).
@@ -266,6 +316,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | --- | --- |
 | Categories (per scope: automation, script, scene, helpers) | WS `config/category_registry/list · create · update · delete` |
 | Entity properties: name, icon, area, labels, category, aliases, hidden, disabled, entity ID | WS `config/entity_registry/list · get · get_entries · update` |
+| Who is an administrator (see "Administrators only" above) | WS `config/auth/list` |
 | Labels, areas | WS `config/label_registry/*`, `config/area_registry/*` |
 | Floors (names for flow targets) | WS `config/floor_registry/list` |
 | Tags (names for triggers) | WS `tag/list` |

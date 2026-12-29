@@ -110,6 +110,11 @@ under another host name than `HOMEACE_URL`'s, or a change (not GET/HEAD/OPTIONS)
 gets `403` with a plain text, not the envelope (`auth/own-address-guard.ts`). Inside HA (ingress) none
 of these is ever sent.
 
+Inside HA every route needs a Home Assistant administrator
+([architecture.md](architecture.md#administrators-only)): anybody else gets `403 ADMIN_ONLY` ("HomeAce
+Studio ist nur für Administratoren von Home Assistant."), and while HA does not say who is one
+`503 ADMIN_CHECK_WAITING` ("Home Assistant antwortet gerade nicht.").
+
 Outside HA, after HA refused `HA_TOKEN` (WebSocket `auth_invalid` or REST 401), every route that needs
 HA answers `503 HA_TOKEN_REFUSED` for 5 minutes without asking HA ("Home Assistant hat den
 Zugangsschlüssel von HomeAce (HA_TOKEN) abgelehnt. …", `ha/ha-token-gate.ts`), so HA does not ban

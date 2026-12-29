@@ -3,6 +3,7 @@ import { computed, onScopeDispose, readonly, ref, watch, type ComputedRef, type 
 
 import { watchOtherEntry } from "@/services/otherEntryWatch";
 import { useAiStore } from "@/stores/aiStore";
+import { useAdminStore } from "@/stores/adminStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useDetailCacheStore } from "@/stores/detailCacheStore";
@@ -52,6 +53,7 @@ export function useLiveUpdates(): {
   const eventValues = useEventValuesStore();
   const detailCache = useDetailCacheStore();
   const auth = useAuthStore();
+  const admin = useAdminStore();
   // In HomeAce's own container the stream must carry the session key, which EventSource cannot
   const { data, status } = auth.isContainer
     ? useLiveStream({
@@ -198,6 +200,17 @@ export function useLiveUpdates(): {
     if (isOpen && wasLive) take(null);
     wasLive ||= isOpen;
   });
+  // Inside HA the browser does not tell why the stream is refused (no administrator any more, HA does
+  // not answer): the page asks itself
+  watch(status, (current) => {
+    if (current === "CLOSED" && !auth.isContainer) admin.askAgain();
+  });
+  watch(
+    () => admin.isWaiting,
+    (isWaiting) => {
+      if (!isWaiting) catchUp();
+    },
+  );
 
   return {
     isLive,

@@ -1,0 +1,7 @@
+configuration:
+  admin_only:
+    name: Administrateurs uniquement
+    description: >-
+      HomeAce Studio s'ouvre uniquement pour les administrateurs de Home Assistant. Ne
+      désactivez cette option que si vous n'arrivez plus à y entrer vous-même. Redémarrez
+      ensuite l'app.

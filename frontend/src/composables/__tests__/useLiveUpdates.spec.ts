@@ -6,6 +6,7 @@ import { effectScope, nextTick, ref, type EffectScope } from "vue";
 import { fetchEntities } from "@/services/editorService";
 import { reportOtherEntry } from "@/services/otherEntryWatch";
 import { useAiStore } from "@/stores/aiStore";
+import { useAdminStore } from "@/stores/adminStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useBlueprintFillStore, type FillSession } from "@/stores/blueprintFillStore";
 import { useDetailCacheStore } from "@/stores/detailCacheStore";
@@ -82,6 +83,29 @@ describe("useLiveUpdates", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(refreshFlow).toHaveBeenCalledTimes(1);
     expect(live.hasSkippedMessage.value).toBe(false);
+  });
+
+  it("asks the backend itself when the stream ends inside HA: the browser does not say why", async () => {
+    const askAgain = vi.spyOn(useAdminStore(), "askAgain").mockReturnValue();
+    setup();
+    expect(askAgain).not.toHaveBeenCalled();
+
+    status.value = "CLOSED";
+    await nextTick();
+
+    expect(askAgain).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the current state once when HA says again who is an administrator", async () => {
+    const admin = useAdminStore();
+    const { refresh } = setup();
+    admin.isWaiting = true;
+    await nextTick();
+    expect(refresh).not.toHaveBeenCalled();
+
+    admin.isWaiting = false;
+    await nextTick();
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   describe("what the details remember", () => {

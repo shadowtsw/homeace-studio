@@ -23,6 +23,9 @@ HomeAce Studio Preview needs Home Assistant 2025.8 or newer, on amd64 or aarch64
    `https://github.com/shadowtsw/homeace-studio` (if it is not there yet).
 2. Open "HomeAce Studio Preview", install, start, and turn on "Show in sidebar".
 
+HomeAce Studio opens for Home Assistant administrators only. If you can no longer get in yourself, turn
+off "Administrators only" in the app's configuration and restart the app.
+
 Everything else works as in the normal app; its documentation covers the details.
 
 ## Feedback

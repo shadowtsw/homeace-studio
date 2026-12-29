@@ -26,6 +26,8 @@ export const CATALOG_FR: Catalog = {
   AUTH_KEY_MISSING: "Votre navigateur n'a pas conservé la connexion. Veuillez vous reconnecter.",
   AUTH_HA_UNREACHABLE:
     "Home Assistant est injoignable pour confirmer votre connexion. Réessayez dans un instant.",
+  ADMIN_ONLY: "HomeAce Studio est réservé aux administrateurs de Home Assistant.",
+  ADMIN_CHECK_WAITING: "Home Assistant ne répond pas pour le moment.",
   HA_TOKEN_REFUSED:
     "Home Assistant a refusé le jeton d'accès de HomeAce (HA_TOKEN). HomeAce redemande dans quelques minutes. Vérifiez le jeton et redémarrez HomeAce.",
 

@@ -26,6 +26,8 @@ export const CATALOG_DE: Catalog = {
   AUTH_KEY_MISSING: "Dein Browser hat die Anmeldung nicht behalten. Bitte melde dich neu an.",
   AUTH_HA_UNREACHABLE:
     "Home Assistant ist gerade nicht erreichbar, um deine Anmeldung zu bestätigen. Versuche es gleich noch einmal.",
+  ADMIN_ONLY: "HomeAce Studio ist nur für Administratoren von Home Assistant.",
+  ADMIN_CHECK_WAITING: "Home Assistant antwortet gerade nicht.",
   HA_TOKEN_REFUSED:
     "Home Assistant hat den Zugangsschlüssel von HomeAce (HA_TOKEN) abgelehnt. HomeAce fragt erst in ein paar Minuten wieder. Prüfe den Schlüssel und starte HomeAce neu.",
 

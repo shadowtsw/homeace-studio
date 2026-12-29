@@ -15,6 +15,7 @@ import { i18n } from "./i18n";
 import App from "./App.vue";
 import { PREFERENCES } from "./constants/preferences";
 import router from "./router";
+import { useAdminStore } from "./stores/adminStore";
 import { useAuthStore } from "./stores/authStore";
 import "./styles/tokens.css";
 import "./styles/base.css";
@@ -35,7 +36,9 @@ app.use(i18n);
 app.use(router);
 
 // HomeAce in its own container shows its login page first (docs/features/docker-login.md); inside
-// HA this is one quick "not here" from the backend before the app appears.
+// HA this is one quick "not here" from the backend before the app appears, or the reason why it does
+// not open (administrators only).
+useAdminStore(pinia).init();
 void useAuthStore(pinia)
   .init()
   .finally(() => app.mount("#app"));

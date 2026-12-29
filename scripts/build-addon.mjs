@@ -14,7 +14,7 @@
 //                                                          (Probelauf Paket 3; never for releases)
 //
 // The Preview channel (homeace-studio-preview/) holds only what differs from the normal app: config.yaml,
-// DOCS.md, CHANGELOG.md and the icons. Everything else, the Dockerfile included, comes from
+// DOCS.md, CHANGELOG.md, the icons and its own copy of translations/ (HA reads it from the store folder). Everything else, the Dockerfile included, comes from
 // homeace-studio/, so both channels build the same app from the same sources. The demo app
 // (homeace-studio-demo/) works the same way; its config.yaml has no rights in HA (check-demo-config.mjs).
 
@@ -80,6 +80,11 @@ cpSync(ADDON_SOURCE, target, { recursive: true });
 // The Preview's and the demo's own files replace the normal app's ones of the same name.
 if (channel !== CHANNELS.stable) {
   cpSync(join(PROJECT_ROOT, channel.folder), target, { recursive: true });
+}
+
+// The demo app has no options in HA, so no names for them either.
+if (channel === CHANNELS.demo) {
+  rmSync(join(target, "translations"), { recursive: true, force: true });
 }
 
 for (const part of SOURCE_PARTS) {
