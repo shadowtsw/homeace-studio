@@ -25,7 +25,7 @@ HA's login page (password, 2FA: all HA's) ──302──► GET /api/auth/callb
      (code never sent to HA)
    HttpHaLoginRepository.exchangeCode (HA_URL/auth/token) ─► currentUser (WS auth/current_user)
    no admin → revoke at HA, HOMEACE_URL?login=not-admin
-   SessionStore.create: new id (cookie homeace_session, HttpOnly, strict) + key
+   SessionStore.create: new id (cookie homeace_session_<hash of HOMEACE_URL>, HttpOnly, strict) + key
    LoginCodes.create: one-time code (random, 60 s, only with this session's cookie)
      ─► 302 HOMEACE_URL#login-code=<code>   (behind the "#": no server or proxy log sees it)
    the session this browser's cookie still named ends (here and at HA)
@@ -221,6 +221,10 @@ towards HA (outside HA only)
 
 ## Rules
 
+- **Two HomeAce on one host** (one for tests, one for real, other ports) stay logged in side by side: the
+  session cookie's name ends with a hash of `HOMEACE_URL` (`sessionCookieName` in `auth-cookies.ts`, D17),
+  so neither overwrites the other's. It covers port, http next to https and a folder below the host. The
+  name protects nothing, the two halves do. A changed `HOMEACE_URL` means logging in again.
 - **Two halves.** Browsers do not keep cookies apart by port: another service on the same host gets
   HomeAce's cookie sent along and could plant one. The key half lives only in HomeAce's own page and
   storage, so both are needed for every API request, logout included.

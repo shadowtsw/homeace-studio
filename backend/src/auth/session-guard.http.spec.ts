@@ -11,13 +11,19 @@ import { request as httpRequest, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { finalize, interval, map, type Observable } from "rxjs";
 
+import type { AuthConfig } from "./auth-config";
+import { sessionCookieName } from "./auth-cookies";
 import type { AuthService } from "./auth.service";
 import type { SessionEndHandler } from "./session-ends";
 import { createSessionGuard } from "./session-guard";
 import type { AuthSession } from "./session-store";
 
 const SESSION = { id: "sid", key: "skey", userId: "u1", userName: "Anna" } as AuthSession;
-const BOTH_HALVES = { cookie: "homeace_session=sid", "x-homeace-session": "skey" };
+const CONFIG = { clientId: "http://nas:8099/" } as AuthConfig;
+const BOTH_HALVES = {
+  cookie: `${sessionCookieName(CONFIG)}=sid`,
+  "x-homeace-session": "skey",
+};
 const HOME_DATA = "home data";
 
 @Controller("entries")
@@ -93,7 +99,7 @@ describe("session guard in front of Express' routing", () => {
         return () => undefined;
       },
     } as unknown as AuthService;
-    app.use(createSessionGuard(auth));
+    app.use(createSessionGuard({ auth, config: CONFIG }));
     app.setGlobalPrefix("api");
     await app.listen(0, "127.0.0.1");
     port = ((app.getHttpServer() as Server).address() as AddressInfo).port;

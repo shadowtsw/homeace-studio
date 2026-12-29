@@ -24,6 +24,7 @@ import {
   clearCookie,
   loginCookieName,
   readCookie,
+  sessionCookieName,
   setLoginCookie,
   setSessionCookie,
 } from "./auth-cookies";
@@ -34,7 +35,6 @@ import {
   LOGIN_CODE_PARAM,
   LOGIN_PROBLEM,
   LOGIN_PROBLEM_PARAM,
-  SESSION_COOKIE,
   SESSION_KEY_HEADER,
   type LoginProblem,
 } from "./auth.constants";
@@ -141,7 +141,7 @@ export class AuthController {
             code,
             state,
             browserKey,
-            previousSessionId: readCookie({ request, name: SESSION_COOKIE }),
+            previousSessionId: readCookie({ request, name: sessionCookieName(config) }),
           })
         : LOGIN_PROBLEM.expired;
     if (typeof result === "string") {
@@ -168,7 +168,7 @@ export class AuthController {
     const config = this.requireConfig();
     if (!this.isOwnPage({ request, response, config })) return;
 
-    const id = readCookie({ request, name: SESSION_COOKIE }) ?? "";
+    const id = readCookie({ request, name: sessionCookieName(config) }) ?? "";
     const session = this.auth.redeemLoginCode({ id, code });
     if (!session) throw new UnauthorizedException(apiError({ message: MESSAGE_ID.authRequired }));
 
@@ -188,9 +188,9 @@ export class AuthController {
    */
   @Get(AUTH_PATH.session)
   session(@Req() request: Request, @Res({ passthrough: true }) response: Response): SessionView {
-    this.requireConfig();
+    const config = this.requireConfig();
     response.setHeader("Cache-Control", NO_STORE);
-    const id = readCookie({ request, name: SESSION_COOKIE }) ?? "";
+    const id = readCookie({ request, name: sessionCookieName(config) }) ?? "";
     const key = request.header(SESSION_KEY_HEADER) ?? "";
     const session = this.auth.sessionByHalves({ id, key });
     if (!session) {
@@ -214,7 +214,7 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<LogoutView> {
     const config = this.requireConfig();
-    const id = readCookie({ request, name: SESSION_COOKIE }) ?? "";
+    const id = readCookie({ request, name: sessionCookieName(config) }) ?? "";
     const key = request.header(SESSION_KEY_HEADER) ?? "";
     const session = this.auth.sessionByHalves({ id, key });
     if (!session) throw new UnauthorizedException(apiError({ message: MESSAGE_ID.authRequired }));
@@ -224,7 +224,7 @@ export class AuthController {
       isAlive: (sessionId) => this.auth.sessionByCookie(sessionId) !== null,
     });
     await this.auth.logout({ id, key });
-    clearCookie({ response, config, name: SESSION_COOKIE });
+    clearCookie({ response, config, name: sessionCookieName(config) });
 
     return { areScenesBack };
   }

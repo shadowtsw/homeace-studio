@@ -36,8 +36,10 @@ export const CALLBACK_PATH = "api/auth/callback";
  * The session in two halves, because browsers do not keep cookies apart by port: another service on
  * the same host receives, could send or overwrite a cookie, but cannot read the key HomeAce's own
  * page holds. The page gets the key once, for the one-time code on its address (`login-codes.ts`).
+ * For the same reason the cookie's name ends with a mark of HOMEACE_URL (`sessionCookieName`): two
+ * HomeAce on one host, e.g. one for tests, would log each other out in turn (D17).
  */
-export const SESSION_COOKIE = "homeace_session";
+export const SESSION_COOKIE_PREFIX = "homeace_session_";
 export const SESSION_KEY_HEADER = "x-homeace-session";
 /**
  * Ties a login start to the browser that started it (no login planted by another page). One cookie

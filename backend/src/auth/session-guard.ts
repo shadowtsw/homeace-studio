@@ -7,8 +7,9 @@ import { LIVE_STREAM_ROUTE } from "../live/live.constants";
 import { MESSAGE_ID, type MessageId } from "../messages/message-ids";
 import { INGRESS_USER_HEADER } from "../preferences/ha-user";
 import { isApiPath, isOneOfRoutes } from "./api-path";
-import { readCookie } from "./auth-cookies";
-import { AUTH_PATH, AUTH_ROUTE, SESSION_COOKIE, SESSION_KEY_HEADER } from "./auth.constants";
+import type { AuthConfig } from "./auth-config";
+import { readCookie, sessionCookieName } from "./auth-cookies";
+import { AUTH_PATH, AUTH_ROUTE, SESSION_KEY_HEADER } from "./auth.constants";
 import type { AuthService } from "./auth.service";
 import { HaLoginUnreachableError } from "./repositories/login.repository";
 import { noteLogin } from "./request-login";
@@ -20,6 +21,8 @@ const OPEN_ROUTES = Object.values(AUTH_PATH).map((path) => `${AUTH_ROUTE}/${path
 const STREAM_ROUTES = [LIVE_STREAM_ROUTE];
 const USER_HEADERS = Object.values(INGRESS_USER_HEADER);
 
+export type SessionGuardOptions = { auth: AuthService; config: AuthConfig; logger?: Logger };
+
 /**
  * Middleware for HomeAce in its own container (HOMEACE_URL): every API request needs both halves of
  * a session. The UI's files stay open (they hold nothing of the home), the login routes too.
@@ -30,10 +33,13 @@ const USER_HEADERS = Object.values(INGRESS_USER_HEADER);
  * The path is read the way Express routes (api-path.ts): "/API/entries" needs a session too
  * (Session 260 F1). An open live stream stays tied to its session (stream-watch.ts, F2).
  */
-export function createSessionGuard(
-  auth: AuthService,
+export function createSessionGuard({
+  auth,
+  config,
   logger = new Logger("SessionGuard"),
-): (request: Request, response: Response, next: NextFunction) => void {
+}: SessionGuardOptions): (request: Request, response: Response, next: NextFunction) => void {
+  const cookieName = sessionCookieName(config);
+
   return (request, response, next) => {
     removeUserHeaders(request);
     const { path } = request;
@@ -42,7 +48,7 @@ export function createSessionGuard(
       return;
     }
 
-    void checkSession({ auth, request }).then(
+    void checkSession({ auth, request, cookieName }).then(
       (outcome) => {
         if (typeof outcome === "number") {
           refuse({ response, status: outcome });
@@ -67,11 +73,13 @@ type CheckOutcome = AuthSession | HttpStatus.UNAUTHORIZED | HttpStatus.SERVICE_U
 async function checkSession({
   auth,
   request,
+  cookieName,
 }: {
   auth: AuthService;
   request: Request;
+  cookieName: string;
 }): Promise<CheckOutcome> {
-  const id = readCookie({ request, name: SESSION_COOKIE });
+  const id = readCookie({ request, name: cookieName });
   const key = request.header(SESSION_KEY_HEADER);
   if (!id || !key) return HttpStatus.UNAUTHORIZED;
 

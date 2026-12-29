@@ -64,7 +64,7 @@ async function bootstrap(): Promise<void> {
     // Own address first (protections c, d), then the browser rules (e), then the session
     app.use(createOwnAddressGuard(authConfig.clientId));
     app.use(securityHeaders);
-    app.use(createSessionGuard(app.get(AuthService)));
+    app.use(createSessionGuard({ auth: app.get(AuthService), config: authConfig }));
     const httpWarning = plainHttpWarning(authConfig.clientId);
     if (httpWarning) new Logger("Bootstrap").warn(httpWarning);
   } else if (guard === "local") {

@@ -1,12 +1,16 @@
 import type { Logger } from "@nestjs/common";
 import type { Request, Response } from "express";
 
-import { readCookie } from "./auth-cookies";
+import type { AuthConfig } from "./auth-config";
+import { readCookie, sessionCookieName } from "./auth-cookies";
 import type { AuthService } from "./auth.service";
 import { HaLoginUnreachableError } from "./repositories/login.repository";
 import { loginOf } from "./request-login";
 import { createSessionGuard } from "./session-guard";
 import type { AuthSession } from "./session-store";
+
+const CONFIG = { clientId: "http://nas:8099/" } as AuthConfig;
+const SESSION_COOKIE = sessionCookieName(CONFIG);
 
 const SESSION: AuthSession = {
   id: "sessionid",
@@ -29,7 +33,11 @@ function setUp(findSession: AuthService["findSession"] = () => Promise.resolve(S
     recheckDueInMs,
     watchEnd,
   } as unknown as AuthService;
-  const guard = createSessionGuard(auth, { error: jest.fn() } as unknown as Logger);
+  const guard = createSessionGuard({
+    auth,
+    config: CONFIG,
+    logger: { error: jest.fn() } as unknown as Logger,
+  });
 
   const send = async (path: string, headers: Record<string, string> = {}, method = "GET") => {
     const request = {
@@ -57,7 +65,7 @@ function setUp(findSession: AuthService["findSession"] = () => Promise.resolve(S
   return { auth, watchEnd, findSession: findSessionMock, send };
 }
 
-const BOTH_HALVES = { cookie: "homeace_session=sessionid", "x-homeace-session": "sessionkey" };
+const BOTH_HALVES = { cookie: `${SESSION_COOKIE}=sessionid`, "x-homeace-session": "sessionkey" };
 
 describe("createSessionGuard", () => {
   it("lets the UI's files and the login routes through without a session", async () => {
@@ -122,7 +130,7 @@ describe("createSessionGuard", () => {
 
   it("refuses the API without both halves", async () => {
     const { send } = setUp();
-    const cookieOnly = await send("/api/entries", { cookie: "homeace_session=sessionid" });
+    const cookieOnly = await send("/api/entries", { cookie: `${SESSION_COOKIE}=sessionid` });
     const headerOnly = await send("/api/entries", { "x-homeace-session": "sessionkey" });
 
     expect(cookieOnly.status).toHaveBeenCalledWith(401);
@@ -168,6 +176,22 @@ describe("createSessionGuard", () => {
     expect(next).not.toHaveBeenCalled();
     expect(status).toHaveBeenCalledWith(503);
     expect(json).toHaveBeenCalledWith({ message: "AUTH_HA_UNREACHABLE", error: true, data: null });
+  });
+});
+
+describe("two HomeAce on one host", () => {
+  it("never takes the other one's cookie for its own, and is not disturbed by it", async () => {
+    const other = `${sessionCookieName({ clientId: "http://nas:8199/" })}=otherid`;
+    const { send, findSession } = setUp();
+
+    expect(
+      (await send("/api/entries", { ...BOTH_HALVES, cookie: other })).status,
+    ).toHaveBeenCalledWith(401);
+    expect(findSession).not.toHaveBeenCalled();
+
+    const both = `${other}; ${BOTH_HALVES.cookie}`;
+    expect((await send("/api/entries", { ...BOTH_HALVES, cookie: both })).next).toHaveBeenCalled();
+    expect(findSession).toHaveBeenCalledWith({ id: "sessionid", key: "sessionkey" });
   });
 });
 

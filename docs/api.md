@@ -102,7 +102,7 @@ since HA would refuse the body, and on the WebSocket drop the whole connection
 (`common/utils/half-character.ts`; the demo's stand-ins check the same).
 
 In HomeAce's own container (`HOMEACE_URL` set, [features/docker-login.md](features/docker-login.md))
-every route except `/api/auth/*` needs a session (cookie `homeace_session` and header
+every route except `/api/auth/*` needs a session (cookie `homeace_session_<mark of HOMEACE_URL>` and header
 `x-homeace-session`): without one the answer is `401 AUTH_REQUIRED` ("Bitte melde dich mit Home
 Assistant an."), and while a due recheck cannot reach HA `503 AUTH_HA_UNREACHABLE` ("Home Assistant
 ist gerade nicht erreichbar, um deine Anmeldung zu bestätigen. …"). Before any of that, a request
@@ -1862,7 +1862,7 @@ any letter case, as Express routes them); every other spelling of `/api` needs a
 - `GET /api/auth/login` (a link, a bookmark, another page's image) → `302` to `HOMEACE_URL`, nothing
   started.
 - `GET /api/auth/callback?code&state` (HA sends the browser here) → `302` to
-  `HOMEACE_URL#login-code=<one-time code>` with the cookie `homeace_session` (HttpOnly, SameSite
+  `HOMEACE_URL#login-code=<one-time code>` with the cookie `homeace_session_…` (HttpOnly, SameSite
   strict, 7 days), or to `HOMEACE_URL?login=<problem>`:
   `expired` (no or unknown state, other browser), `not-admin`, `failed` (HA refused the code or could
   not be reached, or its answer was unreadable). Never another address. Reads and clears only the
