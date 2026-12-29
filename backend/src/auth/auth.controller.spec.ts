@@ -2,7 +2,7 @@ import { Logger, NotFoundException, UnauthorizedException } from "@nestjs/common
 import type { Request, Response } from "express";
 
 import type { AuthConfig } from "./auth-config";
-import { loginCookieName } from "./auth-cookies";
+import { sessionCookieName, loginCookieName } from "./auth-cookies";
 import { AuthController } from "./auth.controller";
 import { LOGIN_PROBLEM } from "./auth.constants";
 import type { AuthService } from "./auth.service";
@@ -18,6 +18,7 @@ const CONFIG: AuthConfig = {
   haUrl: "http://ha:8123",
   isSecure: true,
 };
+const SESSION_COOKIE = sessionCookieName(CONFIG);
 const SESSION = { id: "sid", key: "skey", userId: "u1", userName: "Anna" } as AuthSession;
 
 type FakeResponse = Record<
@@ -171,7 +172,7 @@ describe("AuthController", () => {
       previousSessionId: null,
     });
     expect(response.cookie).toHaveBeenCalledWith(
-      "homeace_session",
+      SESSION_COOKIE,
       "sid",
       expect.objectContaining({ httpOnly: true, secure: true, sameSite: "strict" }),
     );
@@ -218,7 +219,7 @@ describe("AuthController", () => {
 
     await controller.callback(
       { code: "c", state: "s" },
-      fakeRequest(`homeace_session=old; ${LOGIN_COOKIE}=bk`),
+      fakeRequest(`${SESSION_COOKIE}=old; ${LOGIN_COOKIE}=bk`),
       response as unknown as Response,
     );
 
@@ -259,7 +260,7 @@ describe("AuthController", () => {
 
     controller.redeemCode(
       { code: "once" },
-      fakeRequest("homeace_session=sid", OWN_PAGE),
+      fakeRequest(`${SESSION_COOKIE}=sid`, OWN_PAGE),
       response as unknown as Response,
     );
 
@@ -298,7 +299,7 @@ describe("AuthController", () => {
 
     controller.redeemCode(
       { code: "once" },
-      fakeRequest("homeace_session=sid", headers),
+      fakeRequest(`${SESSION_COOKIE}=sid`, headers),
       response as unknown as Response,
     );
 
@@ -313,7 +314,7 @@ describe("AuthController", () => {
     const { controller, response } = setUp({ sessionByHalves });
 
     const view = controller.session(
-      fakeRequest("homeace_session=sid", { "x-homeace-session": "skey" }),
+      fakeRequest(`${SESSION_COOKIE}=sid`, { "x-homeace-session": "skey" }),
       response as unknown as Response,
     );
 
@@ -324,9 +325,15 @@ describe("AuthController", () => {
 
   it.each([
     ["no cookie", "", {}, null, "AUTH_REQUIRED"],
-    ["a dead cookie", "homeace_session=old", {}, null, "AUTH_REQUIRED"],
-    ["a wrong key", "homeace_session=sid", { "x-homeace-session": "x" }, SESSION, "AUTH_REQUIRED"],
-    ["a living cookie alone", "homeace_session=sid", {}, SESSION, "AUTH_KEY_MISSING"],
+    ["a dead cookie", `${SESSION_COOKIE}=old`, {}, null, "AUTH_REQUIRED"],
+    [
+      "a wrong key",
+      `${SESSION_COOKIE}=sid`,
+      { "x-homeace-session": "x" },
+      SESSION,
+      "AUTH_REQUIRED",
+    ],
+    ["a living cookie alone", `${SESSION_COOKIE}=sid`, {}, SESSION, "AUTH_KEY_MISSING"],
   ])("refuses the session for %s, without any key", (_name, cookie, headers, living, message) => {
     const { controller, response } = setUp({
       sessionByHalves: () => null,
@@ -358,13 +365,13 @@ describe("AuthController", () => {
       endLogin.mockResolvedValue(areScenesBack);
 
       const answer = await controller.logout(
-        fakeRequest("homeace_session=sid", { "x-homeace-session": "skey" }),
+        fakeRequest(`${SESSION_COOKIE}=sid`, { "x-homeace-session": "skey" }),
         response as unknown as Response,
       );
 
       expect(answer).toEqual({ areScenesBack });
       expect(logout).toHaveBeenCalledWith({ id: "sid", key: "skey" });
-      expect(response.clearCookie).toHaveBeenCalledWith("homeace_session", expect.anything());
+      expect(response.clearCookie).toHaveBeenCalledWith(SESSION_COOKIE, expect.anything());
       const { login, isAlive } = endLogin.mock.calls[0][0];
       expect(login).toEqual({ sessionId: "sid", userId: "u1" });
       expect([isAlive("other"), isAlive("sid")]).toEqual([true, false]);

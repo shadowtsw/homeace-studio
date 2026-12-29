@@ -12,6 +12,9 @@ const fr: MessageSchema = {
     demo: "Démo",
     demoAbout: "Qu’est-ce que la démo ?",
     noLoginUnsafe: "Démarré sans connexion : uniquement pour des tests sur cet ordinateur.",
+    /** The strip at the top, only in HomeAce's own container. */
+    haTooOld:
+      "Home Assistant {version} est trop ancien pour HomeAce Studio, il faut au moins la version {minVersion}. Certaines choses ne fonctionnent donc pas.",
   },
   /** The note behind the "DEMO" mark of the demo app. */
   demoNote: {
@@ -118,6 +121,9 @@ const fr: MessageSchema = {
       "Non reconnu. HomeAce n'a pas été ouvert depuis la barre latérale de Home Assistant.",
     more: "En savoir plus",
     goodToKnow: {
+      /** {backup} in HomeAce's own container, which HA's backups do not cover. */
+      ownBackup:
+        "Ce que HomeAce enregistre lui-même se trouve dans le dossier « {folder} » du conteneur. Les sauvegardes de Home Assistant ne l'incluent pas : sauvegardez-le vous-même.",
       contextMenu: {
         title: "Menu du clic droit",
         text: "Un clic droit sur une entrée, une entité, un dossier ou une pièce montre ce que vous pouvez en faire. Sur un téléphone, appuyez longuement ou touchez « ⋮ » ; au clavier, utilisez la touche menu ou Maj+F10.",
@@ -170,7 +176,11 @@ const fr: MessageSchema = {
       whereStored: {
         title: "Ce qui est enregistré où",
         text: "Ce que vous réglez volontairement vous suit sur tous vos appareils : langue, thème et thèmes personnels, détails techniques, étiquettes dans la liste, « Masquer les désactivées », « Masquer les incompatibles », enregistrement automatique des scènes, exécutions conservées, détails à l'ouverture d'une entrée, onglets activés ou non.",
-        more: "La luminosité reste sur cet appareil, car elle dépend de l'appareil, tout comme ce que HomeAce retient de lui-même : largeur des colonnes, détails repliés, onglets ouverts, dossiers ou pièces, filtres choisis. Si vous ouvrez HomeAce sans passer par Home Assistant, tout s'applique uniquement sur cet appareil. Les réglages des piles valent pour toute la maison : seuil, règles, types de pile et « Ne plus surveiller ». Ils sont conservés par HomeAce et inclus dans les sauvegardes de Home Assistant.",
+        more: "La luminosité reste sur cet appareil, car elle dépend de l'appareil, tout comme ce que HomeAce retient de lui-même : largeur des colonnes, détails repliés, onglets ouverts, dossiers ou pièces, filtres choisis. {withoutHa} Les réglages des piles valent pour toute la maison : seuil, règles, types de pile et « Ne plus surveiller ». {backup}",
+        /** {withoutHa} and {backup} above; other sentences in HomeAce's own container (useBackupTexts). */
+        withoutHa:
+          "Si vous ouvrez HomeAce sans passer par Home Assistant, tout s'applique uniquement sur cet appareil.",
+        backup: "Ils sont conservés par HomeAce et inclus dans les sauvegardes de Home Assistant.",
       },
       filters: {
         title: "Combiner les filtres",
@@ -202,7 +212,8 @@ const fr: MessageSchema = {
       versions: {
         title: "Versions et corbeille",
         text: "Chaque enregistrement d’une automatisation, d’un script ou d’une scène devient une version. Si vous enregistrez à nouveau dans les 10 minutes, cela va dans la même version. Les modifications faites directement dans Home Assistant apparaissent aussi, tout comme ce qui a changé pendant que HomeAce était arrêté.",
-        more: "Les 20 dernières versions restent ; ensuite la plus ancienne disparaît. Avec « Garder » et un nom, vous conservez jusqu’à 10 versions pour de bon. Restaurer enregistre la version dans Home Assistant et garde d’abord l’état actuel. Les automatisations, scripts et scènes supprimés restent 30 jours avec leurs versions dans le Bilan, sous « Supprimés récemment ». Tout est stocké par HomeAce et inclus dans les sauvegardes de Home Assistant.",
+        more: "Les 20 dernières versions restent ; ensuite la plus ancienne disparaît. Avec « Garder » et un nom, vous conservez jusqu’à 10 versions pour de bon. Restaurer enregistre la version dans Home Assistant et garde d’abord l’état actuel. Les automatisations, scripts et scènes supprimés restent 30 jours avec leurs versions dans le Bilan, sous « Supprimés récemment ». {backup}",
+        backup: "Tout est stocké par HomeAce et inclus dans les sauvegardes de Home Assistant.",
       },
       themes: {
         title: "Partager des thèmes",
@@ -460,6 +471,7 @@ const fr: MessageSchema = {
     sortEntitiesHint:
       "Propose des dossiers pour les entités qui n’en ont pas, regroupées par appareil. Vous vérifiez groupe par groupe, et chaque confirmation améliore les propositions.",
     unsortedCount: "{count} sans dossier",
+    aiNoteContainer: "S'applique à tous ceux qui utilisent ce HomeAce.",
     aiNote:
       "S'applique à tout le module complémentaire, donc à tous les utilisateurs de ce Home Assistant.",
     version: "Version {version}",
@@ -1690,6 +1702,11 @@ const fr: MessageSchema = {
     remove: "Retirer",
     removeHint: "Revenir à l'icône standard",
     apply: "Appliquer",
+    /** Only in HomeAce's own container, where packs never load. */
+    hintContainer:
+      "Dans son propre conteneur, HomeAce n'affiche pas les icônes des packs. Vous pouvez saisir le nom dans le champ, Home Assistant affichera l'icône.",
+    packLeftOut:
+      "« {icon} » vient du pack d'icônes « {pack} ». Dans son propre conteneur, HomeAce n'affiche pas les icônes des packs, Home Assistant si.",
     hintOutsideHa:
       "Les icônes des packs sont disponibles quand vous ouvrez HomeAce depuis la barre latérale de Home Assistant.",
     hintOpenDashboard:
@@ -3317,6 +3334,10 @@ const fr: MessageSchema = {
     intro:
       "Cela permet à une IA comme Claude de lire vos dossiers et éléments et de proposer un plan de dossiers. Elle ne peut rien modifier : chaque plan arrive ici pour vérification, et seul votre clic modifie Home Assistant.",
     loading: "Chargement …",
+    /** Only in HomeAce's own container. */
+    stepPortContainer: "Publier le port dans Docker",
+    portContainer:
+      "HomeAce écoute sur le port {port} dans le conteneur. Publiez-le dans Docker avec le même numéro ({port}:{port}), sinon l'IA ne peut pas l'atteindre.",
     stepPort: "Ouvrir le port dans Home Assistant",
     portOpen:
       "Le port {port} est ouvert. Accessible dans votre réseau local, sauf si vous le redirigez vous-même.",
@@ -4640,6 +4661,8 @@ const fr: MessageSchema = {
     emptyNamed: "Rien de nommé pour l’instant. Ouvrez une version et choisissez « Garder ».",
     storageNote:
       "Conservé par HomeAce et inclus dans vos sauvegardes HA. Au-delà de 20 versions, la plus ancienne disparaît ; les versions nommées restent.",
+    storageNoteContainer:
+      "Conservé par HomeAce dans le dossier « {folder} » du conteneur, pas dans vos sauvegardes HA : sauvegardez-le vous-même. Au-delà de 20 versions, la plus ancienne disparaît ; les versions nommées restent.",
     /** Only in the demo app: all histories together have a size limit there (no notice when saving). */
     demoStorage:
       "Dans la démo, la place est limitée : quand elle est pleine, la corbeille disparaît d’abord, puis les versions les plus anciennes.",

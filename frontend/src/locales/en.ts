@@ -8,6 +8,9 @@ const en: MessageSchema = {
     demo: "Demo",
     demoAbout: "What is the demo?",
     noLoginUnsafe: "Started without a login: for tests on this computer only.",
+    /** The strip at the top, only in HomeAce's own container. */
+    haTooOld:
+      "Home Assistant {version} is too old for HomeAce Studio, which needs at least {minVersion}. Some things therefore do not work.",
   },
   /** The note behind the "DEMO" mark of the demo app. */
   demoNote: {
@@ -111,6 +114,9 @@ const en: MessageSchema = {
     haUserMissing: "Not recognized. HomeAce was not opened from Home Assistant's sidebar.",
     more: "Learn more",
     goodToKnow: {
+      /** {backup} in HomeAce's own container, which HA's backups do not cover. */
+      ownBackup:
+        "What HomeAce stores itself is in the folder “{folder}” of the container. Home Assistant's backups do not include it: back it up yourself.",
       contextMenu: {
         title: "Right-click menu",
         text: "A right click on an entry, an entity, a folder or an area shows what you can do with it. On a phone, press and hold or tap “⋮”; with the keyboard, use the menu key or Shift+F10.",
@@ -163,7 +169,11 @@ const en: MessageSchema = {
       whereStored: {
         title: "What is stored where",
         text: "What you set on purpose follows you to every device: language, theme and own themes, technical details, labels in the list, “Hide disabled”, “Hide what doesn't fit”, saving scenes automatically, keeping runs, details when opening an entry, tabs on or off.",
-        more: "The brightness stays on this device, because it depends on the device, and so does what HomeAce remembers by itself: column widths, folded details, open tabs, folders or areas, chosen filters. If you open HomeAce without Home Assistant in front of it, everything applies only on this device. The battery settings apply to the whole home: threshold, rules, battery types and “Don't watch”. They are kept by HomeAce and included in Home Assistant's backups.",
+        more: "The brightness stays on this device, because it depends on the device, and so does what HomeAce remembers by itself: column widths, folded details, open tabs, folders or areas, chosen filters. {withoutHa} The battery settings apply to the whole home: threshold, rules, battery types and “Don't watch”. {backup}",
+        /** {withoutHa} and {backup} above; other sentences in HomeAce's own container (useBackupTexts). */
+        withoutHa:
+          "If you open HomeAce without Home Assistant in front of it, everything applies only on this device.",
+        backup: "They are kept by HomeAce and included in Home Assistant's backups.",
       },
       filters: {
         title: "Combining filters",
@@ -195,7 +205,8 @@ const en: MessageSchema = {
       versions: {
         title: "Versions and the trash",
         text: "Every save of an automation, script or scene becomes a version. Save again within 10 minutes and it goes into the same version. Changes made directly in Home Assistant show up here too, as does everything that changed while HomeAce was off.",
-        more: "The last 20 versions stay; after that the oldest drops out. With “Keep” and a name you hold on to up to 10 versions for good. Bringing one back saves it to Home Assistant and keeps the current state first. Deleted automations, scripts and scenes stay in the Check-up under “Recently deleted” for 30 days, with their versions. Everything is stored by HomeAce and included in Home Assistant’s backups.",
+        more: "The last 20 versions stay; after that the oldest drops out. With “Keep” and a name you hold on to up to 10 versions for good. Bringing one back saves it to Home Assistant and keeps the current state first. Deleted automations, scripts and scenes stay in the Check-up under “Recently deleted” for 30 days, with their versions. {backup}",
+        backup: "Everything is stored by HomeAce and included in Home Assistant’s backups.",
       },
       themes: {
         title: "Sharing themes",
@@ -447,6 +458,7 @@ const en: MessageSchema = {
     sortEntitiesHint:
       "Proposes folders for entities without one, bundled by device. You review them group by group, and every confirmation makes the proposals better.",
     unsortedCount: "{count} without folder",
+    aiNoteContainer: "Applies to everyone who uses this HomeAce.",
     aiNote: "Applies to the whole add-on, so to every user of this Home Assistant.",
     version: "Version {version}",
     whatsNewHint: "What changed with the last update.",
@@ -1650,6 +1662,11 @@ const en: MessageSchema = {
     remove: "Remove",
     removeHint: "Back to the standard icon",
     apply: "Apply",
+    /** Only in HomeAce's own container, where packs never load. */
+    hintContainer:
+      "In its own container, HomeAce shows no icons from icon packs. You can type the name into the field, Home Assistant then shows the icon.",
+    packLeftOut:
+      "“{icon}” comes from the icon pack “{pack}”. In its own container, HomeAce shows no icons from icon packs, Home Assistant does.",
     hintOutsideHa:
       "Icons from icon packs are there when you open HomeAce from the Home Assistant sidebar.",
     hintOpenDashboard:
@@ -3241,6 +3258,10 @@ const en: MessageSchema = {
     intro:
       "This lets an AI like Claude read your folders and entries and propose a folder plan. It cannot change anything: every plan lands here for review, and only your click changes Home Assistant.",
     loading: "Loading …",
+    /** Only in HomeAce's own container. */
+    stepPortContainer: "Publish the port in Docker",
+    portContainer:
+      "HomeAce listens on port {port} in the container. Publish it in Docker with the same number ({port}:{port}), otherwise the AI cannot reach it.",
     stepPort: "Open the port in Home Assistant",
     portOpen: "Port {port} is open. Reachable in your home network unless you forward it yourself.",
     portClosed:
@@ -4524,6 +4545,8 @@ const en: MessageSchema = {
     emptyNamed: "Nothing named yet. Open a version and choose “Keep”.",
     storageNote:
       "Kept by HomeAce and part of your HA backups. After 20 versions the oldest drops out; named ones stay.",
+    storageNoteContainer:
+      "Kept by HomeAce in the folder “{folder}” of the container, not in your HA backups: back it up yourself. After 20 versions the oldest drops out; named ones stay.",
     /** Only in the demo app: all histories together have a size limit there (no notice when saving). */
     demoStorage:
       "In the demo, space is limited: when it is full, the trash goes first, then the oldest versions.",

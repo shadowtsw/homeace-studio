@@ -8,10 +8,10 @@
       {{ t(`settings.goodToKnow.${topic}.together`) }}
     </p>
     <p v-if="te(`settings.goodToKnow.${topic}.more`)">
-      {{ t(`settings.goodToKnow.${topic}.more`, { key: modifierKey }) }}
+      {{ t(`settings.goodToKnow.${topic}.more`, { key: modifierKey, ...backupTexts }) }}
     </p>
     <p
-      v-if="topic === GOOD_TO_KNOW_TOPIC.versions && preferences.isDemoAddon"
+      v-if="topic === GOOD_TO_KNOW_TOPIC.versions && surroundings.isDemoAddon"
       data-versions-demo-storage
     >
       {{ t("versions.demoStorage") }}
@@ -60,23 +60,26 @@
 import { useI18n } from "vue-i18n";
 
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
+import { useBackupTexts } from "@/composables/texts/useBackupTexts";
 import { useModifierKey } from "@/composables/useModifierKey";
 import { PREFERENCES } from "@/constants/preferences";
 import { GOOD_TO_KNOW_TOPIC, type GoodToKnowTopic } from "@/constants/settings";
-import { usePreferencesStore } from "@/stores/preferencesStore";
+import { useSurroundingsStore } from "@/stores/surroundingsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 
 import SettingsColumnsSketch from "./SettingsColumnsSketch.vue";
 import SettingsRow from "./SettingsRow.vue";
 
 /** The text of one "Gut zu wissen" topic: next to the topics on wide screens, a page on phones. */
-defineProps<{ topic: GoodToKnowTopic }>();
+const props = defineProps<{ topic: GoodToKnowTopic }>();
 
 const { t, te } = useI18n();
 const settings = useSettingsStore();
-const preferences = usePreferencesStore();
+const surroundings = useSurroundingsStore();
 /** Used by the topic about combining filters. */
 const modifierKey = useModifierKey();
+/** Used by the topics about what HomeAce keeps. */
+const backupTexts = useBackupTexts(() => props.topic);
 
 /** The folder looks the topic about numbers explains, drawn as the navigation draws them. */
 const FOLDER_EXAMPLES = [

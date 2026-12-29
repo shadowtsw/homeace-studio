@@ -60,4 +60,36 @@ describe("App: which page stands there", () => {
     expect(app.find("login-page-stub").exists()).toBe(true);
     expect(loadPreferences).not.toHaveBeenCalled();
   });
+
+  it("asks again in the container once HA confirms the login again", async () => {
+    const auth = useAuthStore();
+    auth.mode = "session";
+    auth.sessionState = "waiting";
+    const preferences = usePreferencesStore();
+    const loadAgain = vi.spyOn(preferences, "loadAgain").mockResolvedValue();
+    const { loadMessages } = setUp();
+    preferences.isUnanswered = true;
+    await nextTick();
+    expect(loadAgain).not.toHaveBeenCalled();
+
+    auth.sessionState = "ok";
+    await nextTick();
+    expect(loadAgain).toHaveBeenCalledTimes(1);
+    // The backend's texts were refused for the same reason
+    expect(loadMessages).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not ask again when the first answer came, whatever the login does", async () => {
+    const auth = useAuthStore();
+    auth.mode = "session";
+    const loadAgain = vi.spyOn(usePreferencesStore(), "loadAgain").mockResolvedValue();
+    const { loadMessages } = setUp();
+    auth.sessionState = "waiting";
+    await nextTick();
+    auth.sessionState = "ok";
+    await nextTick();
+
+    expect(loadAgain).not.toHaveBeenCalled();
+    expect(loadMessages).toHaveBeenCalledTimes(1);
+  });
 });

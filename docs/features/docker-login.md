@@ -25,7 +25,7 @@ HA's login page (password, 2FA: all HA's) ──302──► GET /api/auth/callb
      (code never sent to HA)
    HttpHaLoginRepository.exchangeCode (HA_URL/auth/token) ─► currentUser (WS auth/current_user)
    no admin → revoke at HA, HOMEACE_URL?login=not-admin
-   SessionStore.create: new id (cookie homeace_session, HttpOnly, strict) + key
+   SessionStore.create: new id (cookie homeace_session_<hash of HOMEACE_URL>, HttpOnly, strict) + key
    LoginCodes.create: one-time code (random, 60 s, only with this session's cookie)
      ─► 302 HOMEACE_URL#login-code=<code>   (behind the "#": no server or proxy log sees it)
    the session this browser's cookie still named ends (here and at HA)
@@ -216,11 +216,15 @@ towards HA (outside HA only)
   flag the "local" guard applies (localhost and IP addresses only, changes only from the own page), but
   an IP from the home network would get in if the port were published as `8099:8099`; the start log
   says so, and every page shows a strip at the top: "Ohne Anmeldung gestartet: nur für Tests auf diesem
-  Rechner." (`noLoginUnsafe` from `GET /api/preferences`, only yes or no; `TopStrips.vue`, the row of the
+  Rechner." (`surroundings.noLoginUnsafe` from `GET /api/preferences`, only yes or no; `TopStrips.vue`, the row of the
   load error under the top bar, in the warning colour). For tests only, in no public text.
 
 ## Rules
 
+- **Two HomeAce on one host** (one for tests, one for real, other ports) stay logged in side by side: the
+  session cookie's name ends with a hash of `HOMEACE_URL` (`sessionCookieName` in `auth-cookies.ts`, D17),
+  so neither overwrites the other's. It covers port, http next to https and a folder below the host. The
+  name protects nothing, the two halves do. A changed `HOMEACE_URL` means logging in again.
 - **Two halves.** Browsers do not keep cookies apart by port: another service on the same host gets
   HomeAce's cookie sent along and could plant one. The key half lives only in HomeAce's own page and
   storage, so both are needed for every API request, logout included.
@@ -299,7 +303,7 @@ towards HA (outside HA only)
 | CSP and other browser rules (e) | `backend/src/auth/security-headers.ts` |
 | Warning for http outside the home network (i) | `backend/src/auth/plain-http-warning.ts` |
 | No start open to the network without a login (a), `HOMEACE_NO_LOGIN_UNSAFE` | `backend/src/ha/open-without-login.ts`, worked out once in `backend/src/auth/request-guard.providers.ts` |
-| Strip "Ohne Anmeldung gestartet" | `frontend/src/components/layout/TopStrips.vue` in `views/StudioView.vue`, flag `stores/preferencesStore.ts` |
+| Strip "Ohne Anmeldung gestartet" | `frontend/src/components/layout/TopStrips.vue` in `views/StudioView.vue`, flag `stores/surroundingsStore.ts` |
 | Token from a file (g) | `backend/src/ha/ha-token-file.ts` |
 | Leave HA alone after a refused token | `backend/src/ha/ha-token-gate.ts`, shared by `ha-connection.service.ts` and `ha-rest.service.ts` (`ha.module.ts`) |
 | Behaviour against a real HA (12 checks) | internal tool `Werkzeuge/anmelde-probe` |
@@ -316,6 +320,37 @@ towards HA (outside HA only)
 | Page: live stream with the header | `composables/useLiveStream.ts`, `utils/live/sseParser.ts` |
 | Page: who is logged in, log out | `components/settings/SettingsLoginAccount.vue`, the way out `services/logout.ts` (the page closes meanwhile: `services/logoutOnLeave.ts`), `composables/studio/useUnsavedWork.ts`, handed to the other tabs by `useStudioWindowEvents.ts` |
 
+## What is different in the container
+
+Everything below hangs on one answer, `container` of `stores/surroundingsStore.ts`
+([architecture.md](../architecture.md#where-homeace-runs)). The app inside HA and both demos never see it.
+
+- **"In HA bearbeiten" / "In HA ansehen"** opens HA's page under `HA_PUBLIC_URL` in a new tab
+  (`composables/useHaPageLink.ts`, `noopener`). HomeAce stays open, so nothing asks about unsaved work.
+  The path is checked as everywhere (`isHaPage`), the address comes from the server only.
+- **No icon packs**: `/api/icon-packs/resources` is not even asked, no script of HA's page runs next to
+  the login. The icon search, the icon field and the fallback icon's tooltip say so
+  ([icons.md](icons.md#icon-packs)).
+- **Backups:** HA's backups do not cover the container. The storage line of the tab "Versionen" and "Gut
+  zu wissen" (`whereStored`, `versions`; `composables/texts/useBackupTexts.ts`) name the folder to back
+  up instead, `container.dataFolder`. A new text about HA's backups needs its container form too.
+- **HA too old:** HA does not install the app below `homeassistant` in `config.yaml`; nobody checks that
+  for a container. The backend does (`backend/src/surroundings/ha-version.service.ts`, `MIN_HA_VERSION`,
+  a test keeps both the same): at start and each time HA is back, one warning in the log, and the strip
+  "Home Assistant … ist zu alt für HomeAce Studio" (`TopStrips.vue`). It locks nothing. A page that is
+  already open learns it with the next load.
+- **AI access:** the first step is about Docker ("Port in Docker freigeben") and carries no tick, as
+  HomeAce cannot see from inside whether the port is published. The address in the snippet takes the
+  container's port, hence "mit derselben Nummer". The note above says who it applies to without the word
+  add-on (`SettingsAiTab.vue`, `McpSettingsPanel.vue`).
+- **Opened while HA is away:** `GET /api/preferences` is refused like everything (503), so the page
+  knows it is a container (`authStore.mode`) but not its facts (`surroundings.isContainerUnread`). Until
+  then the sentences about backups are left out and "In HA bearbeiten" is missing. Once the login is
+  "ok" again, `App.vue` asks once more (`preferencesStore.loadAgain`, also the backend's texts); settings
+  changed meanwhile stay and are saved for the user, the others come from the backend.
+- **Not there, on purpose:** no update check and no text pointing to HA's update button; new versions
+  are announced as for the app ("Was ist neu", the release notes on GitHub).
+
 ## Pitfalls
 
 - **Requests that cannot carry a header** do not get through in the container: `sendBeacon`,
@@ -325,4 +360,7 @@ towards HA (outside HA only)
   login page opens. A `redirect_uri` on another host than the client ID works only if the client ID's
   page names it (`<link rel="redirect_uri">`); HomeAce always uses the same host, so HA never fetches
   anything from it.
+- **`close()` inside a WebSocket's "error" listener** calls that listener again when the socket was
+  still connecting (Node does it before `close()` returns). Without a guard this never ends, and an
+  exception in a listener ends the whole app: `askOnce` in `ha-login.repository.ts` finishes only once.
 - Deleting the refresh token a WebSocket runs on makes HA close that socket without an answer.

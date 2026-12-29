@@ -8,12 +8,13 @@
   >
     <path :d="packIcon.path" />
   </svg>
-  <span v-else class="mdi" :class="mdiClass" aria-hidden="true" />
+  <span v-else class="mdi" :class="mdiClass" :title="leftOut ?? undefined" aria-hidden="true" />
 </template>
 
 <script setup lang="ts">
 import { computed, watchEffect } from "vue";
 
+import { packLeftOutText } from "@/composables/icons/packLeftOutText";
 import { useIconPacksStore } from "@/stores/iconPacksStore";
 import { MDI_PACK, parseHaIcon } from "@/utils/haIcon";
 
@@ -29,6 +30,8 @@ const props = defineProps<{
 
 const packs = useIconPacksStore();
 const parsed = computed(() => parseHaIcon(props.icon));
+/** In HomeAce's own container a pack icon says on hover why it is not there. */
+const leftOut = computed(() => packLeftOutText(props.icon));
 
 const mdiClass = computed(() => {
   const name = parsed.value?.pack === MDI_PACK ? parsed.value.name : null;

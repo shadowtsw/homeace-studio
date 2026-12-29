@@ -44,7 +44,7 @@ beforeEach(() => {
 
 describe("'Deaktivierte ausblenden' moves from the device to the user", () => {
   it("the first visit through HA hands over what this browser stored", async () => {
-    vi.mocked(fetchPreferences).mockResolvedValue({ user: USER, values: null, demoAddon: false });
+    vi.mocked(fetchPreferences).mockResolvedValue({ user: USER, values: null, surroundings: null });
     const hidden = openWith({ storedInBrowser: true });
 
     await usePreferencesStore().load();
@@ -54,7 +54,7 @@ describe("'Deaktivierte ausblenden' moves from the device to the user", () => {
   });
 
   it("a device that never touched the switch hands over its stored default (owner decision, Fund 2)", async () => {
-    vi.mocked(fetchPreferences).mockResolvedValue({ user: USER, values: null, demoAddon: false });
+    vi.mocked(fetchPreferences).mockResolvedValue({ user: USER, values: null, surroundings: null });
     openWith({ storedInBrowser: null });
 
     await usePreferencesStore().load();
@@ -66,7 +66,7 @@ describe("'Deaktivierte ausblenden' moves from the device to the user", () => {
     vi.mocked(fetchPreferences).mockResolvedValue({
       user: USER,
       values: { [NAME]: false },
-      demoAddon: false,
+      surroundings: null,
     });
     const hidden = openWith({ storedInBrowser: true });
 
@@ -80,7 +80,7 @@ describe("'Deaktivierte ausblenden' moves from the device to the user", () => {
     vi.mocked(fetchPreferences).mockResolvedValue({
       user: USER,
       values: { locale: "de" },
-      demoAddon: false,
+      surroundings: null,
     });
     const hidden = openWith({ storedInBrowser: true });
 
@@ -91,7 +91,7 @@ describe("'Deaktivierte ausblenden' moves from the device to the user", () => {
   });
 
   it("without a HA user everything stays in the browser", async () => {
-    vi.mocked(fetchPreferences).mockResolvedValue({ user: null, values: null, demoAddon: false });
+    vi.mocked(fetchPreferences).mockResolvedValue({ user: null, values: null, surroundings: null });
     const hidden = openWith({ storedInBrowser: true });
 
     await usePreferencesStore().load();

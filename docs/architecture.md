@@ -57,6 +57,7 @@ backend/src/
   duplicate/        copies of flows and helpers                                      features/entry-actions.md
   entities/         settings of one entity (name, icon, area, device area, labels, …)  api.md
   lookups/          GET /api/areas, /api/labels, /api/entities, /api/devices; home facts
+  surroundings/     where HomeAce runs and what is there, one answer for the UI      see "Where HomeAce runs" below
   preferences/      kept preferences per HA user (ha-user.ts reads the ingress headers; the decorator
                     `@HaUserParam()` gives a controller the user)
   live/             HA events → SSE GET /api/events                                  features/live-updates.md
@@ -260,6 +261,28 @@ scripts/build-addon.mjs      copies homeace-studio/ + frontend/ + backend/ (no n
 `main.ts` serves `STATIC_DIR` with Express static when the variable is set, and the API stays under
 `/api`. Behind ingress, HA strips the `/api/hassio_ingress/<token>` prefix, so the backend sees `/` and
 `/api/...`.
+
+### Where HomeAce runs
+
+The UI asks one place where it runs, never several signs: `stores/surroundingsStore.ts`, filled once at
+start from `surroundings` in `GET /api/preferences` ([api.md](api.md)). The backend works it out from
+its start (`backend/src/surroundings/`: who may reach HomeAce, `REQUEST_GUARD`, and `DEMO_ADDON`).
+
+| Place | What it is | What differs in the UI |
+| --- | --- | --- |
+| `app` | the app inside HA | nothing, this is the normal case |
+| `demoApp` | the demo app inside HA | [setup.md](setup.md), "What the demo app does differently" (`isDemoAddon`) |
+| `container` | its own container with a login | [docker-login.md](features/docker-login.md#what-is-different-in-the-container), facts in `container` |
+| `demo` | the demo outside HA (local demo, screenshots) | nothing |
+| `local` | a real HA without a login (development, tests) | the strip "Ohne Anmeldung gestartet" |
+
+- **Nothing known yet behaves like the app** (before the answer, or when it failed): `place` is null.
+  A container opened while HA is away asks again by itself
+  ([docker-login.md](features/docker-login.md#what-is-different-in-the-container)).
+- **Two other questions stay where they are:** whether a login has to be kept alive (`authStore`,
+  answered before anything loads), and whether HA's page is around HomeAce right now (`haWindow()`,
+  needed for the theme, the icon packs and HA's app on phones).
+- A new difference gets a fact in `Surroundings` only once something in the UI needs it.
 
 ### Administrators only
 

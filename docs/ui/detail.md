@@ -47,7 +47,9 @@ page for helpers). The address is `entry.haPage` ([api.md](../api.md)); `isHaPag
 HA's own pages. Where HA can only show the entry, too (YAML without an id, packages), it reads "In HA
 ansehen".
 
-- It shows only inside HA (`haWindow`): with its own port or in the demo, HA's pages are not there. The
+- It shows inside HA (`haWindow`) and in HomeAce's own container, there with HA's own address in front
+  and always in a new tab ([docker-login.md](../features/docker-login.md#what-is-different-in-the-container)).
+  In the local demo and in development HA's pages are not there. The
   demo app leaves it out too: its entries are invented ([setup.md](../setup.md#demo-app)). The way there
   lives in `composables/useHaPageLink.ts`, shared with "Echte App ansehen" of the demo app.
 - **Browser:** a new tab, so unsaved edits stay. **HA's app, or HA installed like an app** (`isHaApp`): a

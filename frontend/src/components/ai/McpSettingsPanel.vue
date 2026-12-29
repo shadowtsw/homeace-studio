@@ -5,9 +5,13 @@
 
     <template v-else>
       <ol class="mcp__steps">
-        <li class="mcp__step" :class="{ 'mcp__step--done': isPortOpen }">
-          <b>{{ t("ai.stepPort") }}</b>
-          <small v-if="!mcp.isAddon">{{ t("ai.portLocal", { port: mcp.hostPort }) }}</small>
+        <li class="mcp__step" :class="{ 'mcp__step--done': isPortOpen && !surroundings.container }">
+          <b>{{ surroundings.container ? t("ai.stepPortContainer") : t("ai.stepPort") }}</b>
+          <!-- Whether Docker publishes the port is not to be seen from inside: no tick, but what to do -->
+          <small v-if="surroundings.container">
+            {{ t("ai.portContainer", { port: mcp.containerPort }) }}
+          </small>
+          <small v-else-if="!mcp.isAddon">{{ t("ai.portLocal", { port: mcp.hostPort }) }}</small>
           <small v-else-if="isPortOpen">{{ t("ai.portOpen", { port: mcp.hostPort }) }}</small>
           <small v-else>{{ t("ai.portClosed") }}</small>
         </li>
@@ -100,6 +104,7 @@ import MissingNote from "@/components/common/MissingNote.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { useMcpActions } from "@/composables/actions/useMcpActions";
 import { useAiStore } from "@/stores/aiStore";
+import { useSurroundingsStore } from "@/stores/surroundingsStore";
 import { MCP_CLIENT, maskToken, mcpSnippet, mcpUrl, type McpClient } from "@/utils/aiPlan";
 
 import McpAccessRules from "./McpAccessRules.vue";
@@ -113,6 +118,7 @@ const TOKEN_PLACEHOLDER = "<TOKEN>";
 
 const { t, locale } = useI18n();
 const ai = useAiStore();
+const surroundings = useSurroundingsStore();
 const { mcp } = storeToRefs(ai);
 
 // Fresh on every open: the port or the last connection may have changed meanwhile.

@@ -38,7 +38,7 @@
     <SettingsLoginAccount v-if="auth.mode === 'session' && auth.sessionState !== 'otherUser'" />
     <!-- The demo app works on an invented home, not on the HA of the user it sees -->
     <SettingsRow
-      v-if="preferences.isDemoAddon"
+      v-if="surroundings.isDemoAddon"
       :title="t('settings.demoHome')"
       :hint="t('settings.demoHomeHint')"
     />
@@ -65,7 +65,7 @@ import { useI18n } from "vue-i18n";
 import { AUTHOR_URL, ISSUES_URL, TUTORIAL_URL } from "@/constants/settings";
 import { RELEASES_URL } from "@/constants/whatsNew";
 import { useAuthStore } from "@/stores/authStore";
-import { usePreferencesStore } from "@/stores/preferencesStore";
+import { useSurroundingsStore } from "@/stores/surroundingsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useSettingsWindowStore } from "@/stores/settingsWindowStore";
 import { useWhatsNewStore } from "@/stores/whatsNewStore";
@@ -88,7 +88,7 @@ const { t } = useI18n();
 const whatsNew = useWhatsNewStore();
 const settings = useSettingsStore();
 const settingsWindow = useSettingsWindowStore();
-const preferences = usePreferencesStore();
+const surroundings = useSurroundingsStore();
 const auth = useAuthStore();
 
 const haUserText = computed(() => {

@@ -102,7 +102,7 @@ since HA would refuse the body, and on the WebSocket drop the whole connection
 (`common/utils/half-character.ts`; the demo's stand-ins check the same).
 
 In HomeAce's own container (`HOMEACE_URL` set, [features/docker-login.md](features/docker-login.md))
-every route except `/api/auth/*` needs a session (cookie `homeace_session` and header
+every route except `/api/auth/*` needs a session (cookie `homeace_session_<mark of HOMEACE_URL>` and header
 `x-homeace-session`): without one the answer is `401 AUTH_REQUIRED` ("Bitte melde dich mit Home
 Assistant an."), and while a due recheck cannot reach HA `503 AUTH_HA_UNREACHABLE` ("Home Assistant
 ist gerade nicht erreichbar, um deine Anmeldung zu bestätigen. …"). Before any of that, a request
@@ -1345,10 +1345,16 @@ The user always comes from the headers HA's Supervisor adds to every ingress req
 body, so nobody can write another user's settings. As an app, port 8099 only answers ingress
 (`backend/src/ha/ingress-only.ts`), so nobody else can set them; locally and in the demo there is no user.
 
-- `GET` → `{ user: { id, name } | null, values, demoAddon, noLoginUnsafe }`. `values` is `null` without a user or on
-  the user's first visit (nothing kept yet). `demoAddon` is true only in the demo app (demo mode with
-  `HOMEACE_INGRESS_ONLY`, injection token `DEMO_ADDON` in `ha/ha.constants.ts`): the UI then shows
-  the "DEMO" mark and leaves out what has no part in it. False in the local demo and the real app.
+- `GET` → `{ user: { id, name } | null, values, surroundings }`. `values` is `null` without a user or on
+  the user's first visit (nothing kept yet). `surroundings` = `{ place, noLoginUnsafe, container }` says
+  where HomeAce runs (`backend/src/surroundings/`, [architecture.md](architecture.md#where-homeace-runs)).
+  `place`: `app`, `demoApp` (demo mode with `HOMEACE_INGRESS_ONLY`, injection token `DEMO_ADDON` in
+  `ha/ha.constants.ts`: the UI shows the "DEMO" mark and leaves out what has no part in it),
+  `container`, `demo` or `local`. `container` is null everywhere but in HomeAce's own container; there
+  `haUrl` is HA as the browser opens it (`HA_PUBLIC_URL`) and `dataFolder` the folder with HomeAce's own
+  files (the one of `OVERLAY_FILE`), `outdatedHa` = `{ version, minVersion }` when HA is older than HomeAce
+  needs, else null. HA's address for the server and the token are
+  never part of the answer.
   `noLoginUnsafe` is true only when HomeAce started open without a login on
   `HOMEACE_NO_LOGIN_UNSAFE` (injection token `NO_LOGIN_UNSAFE`, `auth/request-guard.providers.ts`):
   the UI shows a strip at the top. Only yes or no, nothing about addresses or ports.
@@ -1856,7 +1862,7 @@ any letter case, as Express routes them); every other spelling of `/api` needs a
 - `GET /api/auth/login` (a link, a bookmark, another page's image) → `302` to `HOMEACE_URL`, nothing
   started.
 - `GET /api/auth/callback?code&state` (HA sends the browser here) → `302` to
-  `HOMEACE_URL#login-code=<one-time code>` with the cookie `homeace_session` (HttpOnly, SameSite
+  `HOMEACE_URL#login-code=<one-time code>` with the cookie `homeace_session_…` (HttpOnly, SameSite
   strict, 7 days), or to `HOMEACE_URL?login=<problem>`:
   `expired` (no or unknown state, other browser), `not-admin`, `failed` (HA refused the code or could
   not be reached, or its answer was unreadable). Never another address. Reads and clears only the

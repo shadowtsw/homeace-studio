@@ -7,15 +7,15 @@ import { createI18n } from "vue-i18n";
 import SettingsTopicText from "@/components/settings/SettingsTopicText.vue";
 import { GOOD_TO_KNOW_TOPIC } from "@/constants/settings";
 import de from "@/locales/de";
-import { usePreferencesStore } from "@/stores/preferencesStore";
+import { useSurroundingsStore } from "@/stores/surroundingsStore";
 
 import VersionsGuide from "../VersionsGuide.vue";
 
 const i18n = () => createI18n({ legacy: false, locale: "de", messages: { de } });
 
-/** Mounts with the demo app's mark on or off (`demoAddon` from the backend). */
+/** Mounts with the demo app's mark on or off (the place the backend names). */
 function setup(component: typeof VersionsGuide | typeof SettingsTopicText, isDemoAddon: boolean) {
-  usePreferencesStore().isDemoAddon = isDemoAddon;
+  useSurroundingsStore().place = isDemoAddon ? "demoApp" : "app";
   return mount(component, {
     props: { topic: GOOD_TO_KNOW_TOPIC.versions },
     global: { plugins: [i18n()] },

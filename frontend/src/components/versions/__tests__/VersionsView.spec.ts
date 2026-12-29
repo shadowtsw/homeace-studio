@@ -11,9 +11,11 @@ import {
   type Version,
   type VersionsView,
 } from "@/services/versionsService";
-import { usePreferencesStore } from "@/stores/preferencesStore";
+import { useAuthStore } from "@/stores/authStore";
+import { useSurroundingsStore } from "@/stores/surroundingsStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
+import type { Place } from "@/types/surroundings";
 
 import VersionsViewComponent from "../VersionsView.vue";
 
@@ -40,11 +42,12 @@ function version(id: string, extra: Partial<Version> = {}): Version {
   };
 }
 
-async function setup(view: VersionsView, { isDemoAddon = false } = {}) {
+async function setup(view: VersionsView, place: Place = "app") {
   vi.mocked(fetchVersions).mockResolvedValue(view);
   const pinia = createPinia();
   setActivePinia(pinia);
-  usePreferencesStore().isDemoAddon = isDemoAddon;
+  const container = { haUrl: "http://nas:8123", dataFolder: "/config" };
+  useSurroundingsStore().set({ place, container });
   const wrapper = mount(VersionsViewComponent, {
     props: { entry: ENTRY },
     global: {
@@ -108,11 +111,40 @@ describe("VersionsView: closing the open version", () => {
   });
 });
 
+describe("VersionsView: where the versions are backed up", () => {
+  const plain = { ref, versions: [version("v1")], openVersionId: null };
+
+  it("names the folder to back up in HomeAce's own container", async () => {
+    const wrapper = await setup(plain, "container");
+
+    expect(wrapper.get(".versions-view__foot").text()).toBe(
+      "Liegt bei HomeAce im Ordner „/config“ des Containers, nicht in deinen HA-Backups: Sichere ihn selbst. Nach 20 Versionen fällt die älteste weg, gemerkte bleiben.",
+    );
+  });
+
+  it.each<Place>(["app", "demoApp", "demo"])("stays as it was in the place %s", async (place) => {
+    const wrapper = await setup(plain, place);
+
+    expect(wrapper.get(".versions-view__foot").text()).toBe(
+      "Liegt bei HomeAce und ist in deinen HA-Backups enthalten. Nach 20 Versionen fällt die älteste weg, gemerkte bleiben.",
+    );
+  });
+
+  it("leaves the line out while the container has not said its folder yet", async () => {
+    const wrapper = await setup(plain);
+    expect(wrapper.find(".versions-view__foot").exists()).toBe(true);
+
+    useAuthStore().mode = "session";
+    await flushPromises();
+    expect(wrapper.find(".versions-view__foot").exists()).toBe(false);
+  });
+});
+
 describe("VersionsView: the size limit of the demo app", () => {
   const plain = { ref, versions: [version("v1"), version("v2")], openVersionId: null };
 
   it("says it below the storage rule only in the demo app", async () => {
-    const demo = await setup(plain, { isDemoAddon: true });
+    const demo = await setup(plain, "demoApp");
     expect(demo.find("[data-versions-demo-storage]").text()).toBe(de.versions.demoStorage);
 
     const addon = await setup(plain);

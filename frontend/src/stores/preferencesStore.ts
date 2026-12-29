@@ -9,6 +9,8 @@ import {
   type HaUser,
   type UserPreferences,
 } from "@/services/preferencesService";
+import { useAuthStore } from "@/stores/authStore";
+import { useSurroundingsStore } from "@/stores/surroundingsStore";
 import { isSameValue, preferenceName, valuesToHandOver } from "@/utils/preferenceSync";
 
 /** A change is sent shortly after the last one, so dragging a choice sends one request. */
@@ -25,15 +27,18 @@ export const usePreferencesStore = defineStore("preferences", () => {
   /** Undefined until the backend answered, null when it was not opened through HA. */
   const haUser = ref<HaUser | null | undefined>(undefined);
   /**
-   * The demo app: the "DEMO" mark shows, and what has no part in trying it out is left out (AI
-   * access, "In HA öffnen"). False until the backend answered, and in the local demo.
+   * Only in HomeAce's own container: it was opened while HA could not confirm the login, so the
+   * backend refused the question too. App.vue has it asked again (`loadAgain`).
    */
-  const isDemoAddon = ref(false);
-  /** Started without a login on HOMEACE_NO_LOGIN_UNSAFE: the strip at the top (TopStrips). */
-  const isNoLoginUnsafe = ref(false);
+  const isUnanswered = ref(false);
+  const surroundings = useSurroundingsStore();
+  const auth = useAuthStore();
   const tracked = new Map<string, TrackedPreference>();
   /** What the backend has for the user; null until known. */
   let serverValues: UserPreferences | null = null;
+  /** Changed here before the backend answered: a late answer must not put these back. */
+  const changedMeanwhile = new Set<string>();
+  let isLoadingAgain = false;
   const saveTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   /** Called by usePreference for every preference; only scope "user" is synced. */
@@ -43,7 +48,14 @@ export const usePreferencesStore = defineStore("preferences", () => {
     const name = preferenceName(preference);
     tracked.set(name, { preference, value });
     applyServerValue(name);
-    watch(value, (next) => scheduleSave({ name, value: next }), { deep: true });
+    watch(
+      value,
+      (next) => {
+        if (!serverValues) changedMeanwhile.add(name);
+        scheduleSave({ name, value: next });
+      },
+      { deep: true },
+    );
   }
 
   function applyServerValue(name: string): void {
@@ -91,30 +103,48 @@ export const usePreferencesStore = defineStore("preferences", () => {
   async function fetchUserValues(): Promise<UserPreferences | null> {
     const answer = await fetchPreferences();
     haUser.value = answer.user;
-    isDemoAddon.value = answer.demoAddon === true;
-    isNoLoginUnsafe.value = answer.noLoginUnsafe === true;
+    surroundings.set(answer.surroundings);
     if (!answer.user) return null;
 
     return answer.values ?? (await importPreferences(keptInBrowser()));
   }
 
+  /** The container knows who is logged in even while HA is away; elsewhere nobody is known then. */
+  function userWithoutAnswer(): HaUser | null {
+    return auth.mode === "session" ? { id: auth.userId, name: auth.userName } : null;
+  }
+
   /** Once at start. On failure everything simply stays in this browser. */
   async function load(): Promise<void> {
+    const kept = isUnanswered.value ? changedMeanwhile : new Set<string>();
+
     // Who is there, and what the backend keeps for them
     try {
       serverValues = await fetchUserValues();
     } catch (error) {
       console.error("Loading the settings per user failed", error);
-      haUser.value = null;
+      haUser.value = userWithoutAnswer();
+      isUnanswered.value = auth.mode === "session";
       return;
     }
+    isUnanswered.value = false;
     if (!serverValues) return;
 
-    // The backend's values win; settings it does not know yet get this browser's value
-    for (const name of tracked.keys()) applyServerValue(name);
-    const missing = keptInBrowser(new Set(Object.keys(serverValues)));
-    for (const [name, value] of Object.entries(missing)) void save({ name, value });
+    // The backend's values win; settings it does not know yet get this browser's value, and so do
+    // those changed while a late answer was missing
+    const known = new Set(Object.keys(serverValues).filter((name) => !kept.has(name)));
+    for (const name of known) applyServerValue(name);
+    for (const [name, value] of Object.entries(keptInBrowser(known))) void save({ name, value });
   }
 
-  return { haUser, isDemoAddon, isNoLoginUnsafe, track, load };
+  /** The late answer, once HA confirms the login again; one question at a time. */
+  async function loadAgain(): Promise<void> {
+    if (!isUnanswered.value || isLoadingAgain) return;
+
+    isLoadingAgain = true;
+    await load();
+    isLoadingAgain = false;
+  }
+
+  return { haUser, isUnanswered, track, load, loadAgain };
 });

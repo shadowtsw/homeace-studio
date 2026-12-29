@@ -13,7 +13,7 @@
         <span class="mdi" :class="line.icon" />
         <span>{{ t(`versions.guide.${line.key}`, LIMITS) }}</span>
       </li>
-      <li v-if="preferences.isDemoAddon" data-versions-demo-storage>
+      <li v-if="surroundings.isDemoAddon" data-versions-demo-storage>
         <span class="mdi mdi-database-outline" />
         <span>{{ t("versions.demoStorage") }}</span>
       </li>
@@ -37,7 +37,7 @@ import { usePreference } from "@/composables/usePreference";
 import { PREFERENCES } from "@/constants/preferences";
 import { GOOD_TO_KNOW_TOPIC } from "@/constants/settings";
 import { VERSION_LIMITS } from "@/constants/versions";
-import { usePreferencesStore } from "@/stores/preferencesStore";
+import { useSurroundingsStore } from "@/stores/surroundingsStore";
 import { useSettingsWindowStore } from "@/stores/settingsWindowStore";
 
 /** Five lines, each about one behaviour; never how it is built. The demo app adds its size limit. */
@@ -56,7 +56,7 @@ const LIMITS = { max: VERSION_LIMITS.unnamed, maxNamed: VERSION_LIMITS.named };
  */
 const { t } = useI18n();
 const settingsWindow = useSettingsWindowStore();
-const preferences = usePreferencesStore();
+const surroundings = useSurroundingsStore();
 const isRead = usePreference({ preference: PREFERENCES.versionsGuideRead, defaultValue: false });
 
 /** Opens the settings window right at the topic. */

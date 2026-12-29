@@ -3,14 +3,18 @@ import { createHash } from "node:crypto";
 import type { CookieOptions, Request, Response } from "express";
 
 import type { AuthConfig } from "./auth-config";
-import { AUTH_TIMING, LOGIN_COOKIE_PREFIX, SESSION_COOKIE } from "./auth.constants";
+import { AUTH_TIMING, LOGIN_COOKIE_PREFIX, SESSION_COOKIE_PREFIX } from "./auth.constants";
 
 /** Our cookies are base64url: anything else in their place is not ours. */
 const COOKIE_VALUE = /^[A-Za-z0-9_-]{1,128}$/;
 const COOKIE_SEPARATOR = ";";
 const NAME_VALUE_SEPARATOR = "=";
-/** Characters of the state's hash in a login cookie's name: 96 bits, no two starts share one. */
-const LOGIN_COOKIE_ID_LENGTH = 16;
+/** Characters of the hash in a cookie's name: 96 bits, no two starts or addresses share one. */
+const COOKIE_ID_LENGTH = 16;
+
+/** A short mark of a text for a cookie's name; it carries nothing of the text itself. */
+const cookieId = (text: string): string =>
+  createHash("sha256").update(text).digest("base64url").slice(0, COOKIE_ID_LENGTH);
 
 /**
  * One cookie from the request, without a cookie parser. Only a well-formed value counts; a repeated
@@ -35,6 +39,17 @@ function baseOptions(config: AuthConfig): CookieOptions {
 }
 
 /**
+ * The name of the session's cookie, from HomeAce's whole address: another port, http next to https or
+ * a folder below the same host each have their own, so two HomeAce on one host stay logged in side
+ * by side. The name is no protection; the key half is.
+ *
+ * @example sessionCookieName({ clientId: "http://nas:8099/", … }) // "homeace_session_" and 16 characters
+ */
+export function sessionCookieName({ clientId }: Pick<AuthConfig, "clientId">): string {
+  return `${SESSION_COOKIE_PREFIX}${cookieId(clientId)}`;
+}
+
+/**
  * The cookie half of the session. SameSite strict: no other site's page sends it along; HomeAce's
  * own page asks with it right after loading.
  */
@@ -47,7 +62,7 @@ export function setSessionCookie({
   config: AuthConfig;
   sessionId: string;
 }): void {
-  response.cookie(SESSION_COOKIE, sessionId, {
+  response.cookie(sessionCookieName(config), sessionId, {
     ...baseOptions(config),
     sameSite: "strict",
     maxAge: AUTH_TIMING.sessionMs,
@@ -61,9 +76,7 @@ export function setSessionCookie({
  * @example loginCookieName("Q2xp…") // "homeace_login_3fZk…" (16 characters after the prefix)
  */
 export function loginCookieName(state: string): string {
-  const id = createHash("sha256").update(state).digest("base64url");
-
-  return `${LOGIN_COOKIE_PREFIX}${id.slice(0, LOGIN_COOKIE_ID_LENGTH)}`;
+  return `${LOGIN_COOKIE_PREFIX}${cookieId(state)}`;
 }
 
 /**

@@ -49,9 +49,9 @@
           {{ t("versions.emptyNamed") }}
         </p>
       </div>
-      <p class="versions-view__foot">{{ t("versions.storageNote") }}</p>
+      <p v-if="!surroundings.isContainerUnread" class="versions-view__foot">{{ storageNote }}</p>
       <!-- Only the demo app has a size limit; said here once, never as a warning while saving -->
-      <p v-if="preferences.isDemoAddon" class="versions-view__foot" data-versions-demo-storage>
+      <p v-if="surroundings.isDemoAddon" class="versions-view__foot" data-versions-demo-storage>
         {{ t("versions.demoStorage") }}
       </p>
     </template>
@@ -77,7 +77,7 @@ import { useVersionLines } from "@/composables/versions/useVersionLines";
 import { VERSION_LIMITS } from "@/constants/versions";
 import type { Version } from "@/services/versionsService";
 import { useMessagesStore } from "@/stores/messagesStore";
-import { usePreferencesStore } from "@/stores/preferencesStore";
+import { useSurroundingsStore } from "@/stores/surroundingsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useToastStore } from "@/stores/toastStore";
 import { useVersionsStore } from "@/stores/versionsStore";
@@ -96,7 +96,7 @@ const props = defineProps<{ entry: Entry }>();
 
 const { t } = useI18n();
 const messages = useMessagesStore();
-const preferences = usePreferencesStore();
+const surroundings = useSurroundingsStore();
 const versions = useVersionsStore();
 const settings = useSettingsStore();
 const toasts = useToastStore();
@@ -104,6 +104,13 @@ const { whenOf, summaryOf } = useVersionLines({ entry: toRef(props, "entry") });
 // The time moves on twice a minute: enough for "noch N min".
 const now = ref(new Date());
 useIntervalFn(() => (now.value = new Date()), 30_000);
+
+/** HA's backups do not cover HomeAce's own container, so there the folder to back up is named. */
+const storageNote = computed(() =>
+  surroundings.container
+    ? t("versions.storageNoteContainer", { folder: surroundings.container.dataFolder })
+    : t("versions.storageNote"),
+);
 
 const filter = ref<(typeof FILTERS)[number]>("all");
 const filterOptions = computed<SegmentedOption<(typeof FILTERS)[number]>[]>(() =>

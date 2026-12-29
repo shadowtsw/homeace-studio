@@ -3,7 +3,7 @@
     <div class="app-top-bar__brand">
       <span class="app-top-bar__mark"><span class="mdi mdi-file-tree-outline" /></span>
       <span class="app-top-bar__name">HomeAce Studio</span>
-      <DemoNote v-if="preferences.isDemoAddon" />
+      <DemoNote v-if="surroundings.isDemoAddon" />
       <PreviewNote v-if="IS_PREVIEW" />
       <span v-if="!isNameOnly" class="app-top-bar__tagline">{{ t("app.tagline") }}</span>
     </div>
@@ -64,7 +64,7 @@ import { useRelogin } from "@/composables/useRelogin";
 import { useAdminStore } from "@/stores/adminStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useEntriesStore } from "@/stores/entriesStore";
-import { usePreferencesStore } from "@/stores/preferencesStore";
+import { useSurroundingsStore } from "@/stores/surroundingsStore";
 import { useSettingsWindowStore } from "@/stores/settingsWindowStore";
 import { isPreviewVersion } from "@/utils/releaseChannel";
 
@@ -106,7 +106,7 @@ const authState = computed(() => {
 const settingsWindow = useSettingsWindowStore();
 const entriesStore = useEntriesStore();
 /** The demo app shows its mark next to the name (GET /api/preferences). */
-const preferences = usePreferencesStore();
+const surroundings = useSurroundingsStore();
 
 /** How the connection to HA stands, as loading the entries shows it. */
 const status = computed((): ConnectionStatus => {
