@@ -3355,6 +3355,9 @@ const es: MessageSchema = {
       tabsLeft: "Solo queda {count} pestaña libre | Solo quedan {count} pestañas libres",
       tabTakesOne: "En una pestaña cabe una entrada. Arrastra varias a “+”.",
       areaEntity: "Aquí solo las entradas reciben un área",
+      /** A row HA has no registry entry for, on a folder and on an area (0.18). */
+      yamlNoFolder: "Viene de YAML sin unique_id: no va a ninguna carpeta",
+      yamlNoArea: "Viene de YAML sin unique_id: no recibe un área",
       sortLevel: "Solo entre carpetas del mismo nivel",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "Un dispositivo solo cabe en una tarjeta",

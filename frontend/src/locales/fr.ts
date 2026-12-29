@@ -3399,6 +3399,9 @@ const fr: MessageSchema = {
       tabsLeft: "Plus que {count} onglet libre | Plus que {count} onglets libres",
       tabTakesOne: "Un onglet contient une seule entrée. Glissez-en plusieurs sur « + ».",
       areaEntity: "Ici, seules les entrées reçoivent une pièce",
+      /** A row HA has no registry entry for, on a folder and on an area (0.18). */
+      yamlNoFolder: "Vient de YAML sans unique_id : ne va dans aucun dossier",
+      yamlNoArea: "Vient de YAML sans unique_id : ne reçoit aucune pièce",
       sortLevel: "Seulement entre dossiers du même niveau",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "Un appareil ne va que dans une tuile",

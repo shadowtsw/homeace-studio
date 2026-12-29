@@ -131,7 +131,9 @@ the list:
   (`MoveEntriesDialog` with a title of its own), area, labels, favorite, hide, enable/disable, entity ID.
   Entry rows have the same menu with their own actions. Dragging into flows and scenes: [../features/flow-editor.md](../features/flow-editor.md),
   [../features/scenes.md](../features/scenes.md).
-- Entities without a registry entry (YAML without `unique_id`) cannot have a folder; they say so.
+- Entities and entries without a registry entry (YAML without `unique_id`) cannot have a folder or an own
+  area; they say so, also as the grey refusal of a folder or an area while they are dragged. Tabs, flows,
+  scenes, groups and fill tiles take them as they take any row.
 
 ## Groups
 
@@ -153,7 +155,7 @@ the list:
 
 - **Ticking:** the checkbox ticks one row, shift-click ticks a range from the last clicked row (taking the
   clicked row's new state, so it can untick a range too). "Alle" ticks the visible rows. Only registry
-  entries can be ticked or dragged (`isInRegistry`). The bulk bar offers move, set area, "Label" and take
+  entries can be ticked (`isInRegistry`); every row can be dragged (0.18). The bulk bar offers move, set area, "Label" and take
   out of the folder. "Label" opens the `LabelPicker` next to the bar; a tick acts at once on all ticked
   entries (see [labels](../features/labels.md)).
 - **Ticking entities:** plain entities have a checkbox too (its click never opens the row's menu), with

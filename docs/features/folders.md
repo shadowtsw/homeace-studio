@@ -90,4 +90,5 @@ asks for every line, shows a preview (`/preview`) and applies the confirmed chan
 - A rename or move touches HA. Always go through `CategoriesService`. Never write the entity registry's
   `categories` directly from another module.
 - Entries without a registry entry (YAML without `unique_id`) can't have a category, and the UI hides the
-  move field for them.
+  move field for them. Dragged onto a folder or an area they are refused in grey with the reason
+  (`drag.why.yamlNoFolder` and `yamlNoArea` in `useEntryDropTarget`, 0.18), plain entities the same way.

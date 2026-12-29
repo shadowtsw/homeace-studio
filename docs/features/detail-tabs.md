@@ -93,7 +93,8 @@ entities too: everything the details can open.
 - Devices, areas, blueprints and blocks are refused with their usual words (`refusalKeyOf`), folders and tiles of an
   own blueprint are no business of the row.
 - An outline takes no width: no tab moves while something is dragged. A tab that closes during the drag takes nothing.
-- Rows that cannot be dragged at all stay so: entries HA does not have in its registry (YAML without an `id`).
+- Entries HA does not have in its registry (YAML without an `id`) are dragged like any other since 0.18: a tab takes
+  them, folders and areas say in grey why not ([list](../ui/list.md)).
 
 ## Pages without tabs
 

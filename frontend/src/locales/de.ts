@@ -3382,6 +3382,9 @@ export default {
       tabsLeft: "Nur noch {count} Tab frei | Nur noch {count} Tabs frei",
       tabTakesOne: "Auf einen Tab passt ein Eintrag. Mehrere auf „+“ ziehen.",
       areaEntity: "Einen Bereich bekommen hier nur Einträge",
+      /** A row HA has no registry entry for, on a folder and on an area (0.18). */
+      yamlNoFolder: "Aus YAML ohne unique_id: kommt in keinen Ordner",
+      yamlNoArea: "Aus YAML ohne unique_id: bekommt keinen Bereich",
       sortLevel: "Nur zwischen Ordnern derselben Ebene",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "Ein Gerät passt nur in eine Kachel",

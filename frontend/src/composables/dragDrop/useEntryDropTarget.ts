@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMoveProgressStore } from "@/stores/moveProgressStore";
+import type { Entry } from "@/types/entry";
 
 import {
   DRAG_KIND,
@@ -80,13 +81,16 @@ export function useEntryDropTarget({
 
   const no = (status: DropStatus | null): Answer => ({ ready: DROP_READY.no, status });
 
-  /** Where a dragged row lies now; undefined when the list does not know it. */
-  function pathOf(drag: Drag, id: string): string | null | undefined {
+  /** What the lists have of a dragged row; undefined when they do not know it. */
+  function listed(
+    drag: Drag,
+    id: string,
+  ): Pick<Entry, "categoryPath" | "isInRegistry"> | undefined {
     if (drag.kind === DRAG_KIND.entry) {
-      return entriesStore.entries.find((entry) => entry.entityId === id)?.categoryPath;
+      return entriesStore.entries.find((entry) => entry.entityId === id);
     }
     const known = [...lookups.entities, ...lookups.disabledEntities];
-    return known.find((entity) => entity.entityId === id)?.categoryPath;
+    return known.find((entity) => entity.entityId === id);
   }
 
   function answer(drag: Drag): Answer {
@@ -113,7 +117,7 @@ export function useEntryDropTarget({
     }
     // One move at a time: its rows are locked, and two runs could create the same folder
     if (moves.isBusy) return no({ text: t("drag.why.moving"), isOk: false });
-    if (folder && drag.ids.every((id) => pathOf(drag, id) === folder.path())) {
+    if (folder && drag.ids.every((id) => listed(drag, id)?.categoryPath === folder.path())) {
       const count = drag.ids.length;
       return no({
         text: t("drag.why.alreadyIn", { name: folder.name(), count }, count),
@@ -127,6 +131,10 @@ export function useEntryDropTarget({
           ? t("drag.why.noOwnArea", { count }, count)
           : t("drag.why.alreadyIn", { name: area.name(), count }, count);
       return no({ text: refusal, isOk: false });
+    }
+    // From YAML without an ID of its own: HA has no place to keep a folder or an area for it (0.18)
+    if (drag.ids.every((id) => listed(drag, id)?.isInRegistry === false)) {
+      return no({ text: t(area ? "drag.why.yamlNoArea" : "drag.why.yamlNoFolder"), isOk: false });
     }
     return { ready: DROP_READY.ok, status: { text: text(drag.ids.length), isOk: true } };
   }

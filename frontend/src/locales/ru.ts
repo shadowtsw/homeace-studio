@@ -3367,6 +3367,9 @@ const ru: MessageSchema = {
         "Осталась {count} свободная вкладка | Остались {count} свободные вкладки | Осталось {count} свободных вкладок",
       tabTakesOne: "В одной вкладке помещается одна запись. Несколько перетащите на «+».",
       areaEntity: "Пространство здесь получают только записи",
+      /** A row HA has no registry entry for, on a folder and on an area (0.18). */
+      yamlNoFolder: "Из YAML без unique_id: папка невозможна",
+      yamlNoArea: "Из YAML без unique_id: пространство невозможно",
       sortLevel: "Только между папками одного уровня",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "Устройство подходит только в плитку",

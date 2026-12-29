@@ -7,7 +7,9 @@ import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
 import { useEntriesStore } from "@/stores/entriesStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMoveProgressStore } from "@/stores/moveProgressStore";
+import type { EntityOption } from "@/types/editor";
 import type { Entry } from "@/types/entry";
 
 import { useEntryDropTarget, type UseEntryDropTargetOptions } from "../useEntryDropTarget";
@@ -33,6 +35,7 @@ function setUp(options: Partial<UseEntryDropTargetOptions> = {}) {
   useEntriesStore().entries = [
     { entityId: "automation.a", name: "A", categoryPath: "Haus" },
     { entityId: "automation.b", name: "B", categoryPath: null },
+    { entityId: "automation.yaml", name: "C", categoryPath: null, isInRegistry: false },
   ] as unknown as Entry[];
 
   return target.zone;
@@ -98,6 +101,39 @@ describe("useEntryDropTarget: ready from the start of a drag (0.17.0)", () => {
 
     expect(zone.ready(dragged)).toBe(DROP_READY.none);
     expect(zone.over(dragged, {} as never)).toBeNull();
+  });
+});
+
+/** YAML without an `id`: HA has no registry entry, so nowhere to keep a folder or an area. */
+describe("useEntryDropTarget: a row HA has no registry entry for (0.18)", () => {
+  const keller = { id: () => "keller", name: () => "Keller", ownAreaOf: () => null };
+  const none = { ...keller, id: () => null, name: () => "Ohne Bereich" };
+  const outside = { path: () => null, name: () => "Ohne Kategorie" };
+
+  it.each<[string, Partial<UseEntryDropTargetOptions>, string]>([
+    ["a folder", { folder: haus }, de.drag.why.yamlNoFolder],
+    ["an area", { area: keller }, de.drag.why.yamlNoArea],
+    ['"Ohne Kategorie", where it is', { folder: outside }, "Liegt schon in „Ohne Kategorie“"],
+    ['"Ohne Bereich"', { area: none }, "Hat keinen eigenen Bereich"],
+  ])("%s refuses it in grey and says why", (_name, options, text) => {
+    const zone = setUp(options);
+    const dragged = drag(DRAG_KIND.entry, ["automation.yaml"]);
+
+    expect(zone.ready(dragged)).toBe(DROP_READY.no);
+    expect(zone.over(dragged, {} as never)).toEqual({ text, isOk: false });
+  });
+
+  it("a plain entity gets the same answer from a folder", () => {
+    const onPlainEntityDropped = vi.fn<(id: string) => void>();
+    const zone = setUp({ folder: haus, onPlainEntityDropped });
+    useLookupsStore().entities = [
+      { entityId: "light.yaml", categoryPath: null, isInRegistry: false } as EntityOption,
+    ];
+
+    expect(zone.over(drag(DRAG_KIND.entity, ["light.yaml"]), {} as never)).toEqual({
+      text: de.drag.why.yamlNoFolder,
+      isOk: false,
+    });
   });
 });
 

@@ -3320,6 +3320,9 @@ const en: MessageSchema = {
       tabsLeft: "Only {count} tab left | Only {count} tabs left",
       tabTakesOne: "A tab holds one entry. Drag several onto “+”.",
       areaEntity: "Only entries get an area here",
+      /** A row HA has no registry entry for, on a folder and on an area (0.18). */
+      yamlNoFolder: "From YAML without unique_id: cannot go into a folder",
+      yamlNoArea: "From YAML without unique_id: cannot get an area",
       sortLevel: "Only between folders on the same level",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "A device only goes into a tile",
