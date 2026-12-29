@@ -30,6 +30,11 @@ export type HelperUse = { domains: readonly string[]; as: HelperAs };
  * in, nothing that could close the quotes.
  */
 const HELPER_FORMULA = new RegExp(`^\\{\\{ (?:states|is_state)\\('(${ENTITY_ID_PATTERN_SOURCE})'`);
+/**
+ * How the number of a helper was written before 0.18, with 0 for a helper that gives no number. Such a
+ * value stays as it is stored; new ones name no value of their own (owner, Fund 95).
+ */
+const NUMBER_WITH_ZERO = / \| float\(0\) \}\}$/;
 const ONLY_FIXED: ValueModes = { fixed: true, helperEntity: false, formula: false };
 const FORMULA: ValueModes = { fixed: true, helperEntity: false, formula: true };
 
@@ -78,7 +83,7 @@ export function helperUseOf({
  * The value that reads the helper; null for an ID that is not a plain entity ID of a fitting kind.
  *
  * @example helperValue({ field: "number", entityId: "input_number.x", as: "formula" })
- *   // "{{ states('input_number.x') | float(0) }}"
+ *   // "{{ states('input_number.x') | float }}"
  */
 export function helperValue({
   field,
@@ -92,12 +97,12 @@ export function helperValue({
   const domain = ENTITY_ID.test(entityId) ? entityId.split(".")[0] : undefined;
   if (!domain || !(HELPER_DOMAINS[field] ?? []).includes(domain)) return null;
   if (as === HELPER_AS.entity) return entityId;
-  if (field === FIELD_KIND.number) return `{{ states('${entityId}') | float(0) }}`;
+  if (field === FIELD_KIND.number) return `{{ states('${entityId}') | float }}`;
   if (field === FIELD_KIND.boolean) return `{{ is_state('${entityId}', 'on') }}`;
   return `{{ states('${entityId}') }}`;
 }
 
-/** The helper a value reads, when it is one `helperValue` writes; else null. */
+/** The helper a value reads, when it is one `helperValue` writes or wrote; else null. */
 export function helperIdOf({ field, value }: { field: FieldKind; value: unknown }): string | null {
   if (typeof value !== "string") return null;
   const entityId =
@@ -105,8 +110,10 @@ export function helperIdOf({ field, value }: { field: FieldKind; value: unknown 
       ? value
       : (HELPER_FORMULA.exec(value)?.[1] ?? null);
   if (!entityId) return null;
+  const written =
+    field === FIELD_KIND.number ? value.replace(NUMBER_WITH_ZERO, " | float }}") : value;
   const isOurs = [HELPER_AS.entity, HELPER_AS.formula].some(
-    (as) => helperValue({ field, entityId, as }) === value,
+    (as) => helperValue({ field, entityId, as }) === written,
   );
   return isOurs ? entityId : null;
 }
