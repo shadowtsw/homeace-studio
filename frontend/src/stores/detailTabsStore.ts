@@ -20,6 +20,7 @@ import {
   moveEntries,
   openEntry,
   openFrom,
+  openDropped,
   openInNewTabs,
   showInTab,
   tabWith,
@@ -186,9 +187,9 @@ export const useDetailTabsStore = defineStore("detailTabs", () => {
     apply(showInTab(list.value, target));
   }
 
-  /** Entries dropped beside the tabs, each in a new one. False without room for all of them. */
+  /** Entries dropped beside the tabs (`openDropped`). False without room for all of them. */
   function openMany(entityIds: readonly string[]): boolean {
-    const next = openInNewTabs(list.value, entityIds);
+    const next = openDropped(list.value, entityIds);
     const isOpen = entityIds.every((id) => next.tabs.some((tab) => tab.entityId === id));
     if (isOpen && entityIds.length > 0) apply(next);
     return isOpen;
