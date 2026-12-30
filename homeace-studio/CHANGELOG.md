@@ -12,6 +12,7 @@
 - New: "Formula …" works while you fill in a blueprint.
 - New: the formula window also offers the attributes of an entity.
 - New: Ctrl, Cmd or Shift with a click ticks several rows.
+- New: a "Wait until" step shows what Home Assistant 2027.1 runs under "Completed" and "Timed out", and you can edit it.
 - An entry you opened before shows at once and is then checked with Home Assistant.
 - When Home Assistant gives an entry a new entity ID, its tab and your unsaved changes stay with it.
 - Where a selection has fixed options, you pick from them, and a missing option is named.
@@ -19,6 +20,8 @@
 - A blueprint tile takes nothing of another kind, and the search says what it is looking for.
 - A text helper in password mode shows "value hidden" instead of its text.
 - The flow shows the event data and context of an event trigger.
+- When you pick an entity whose name does not say its device, the device shows beside its area.
+- "Take a look" also names locks, alarms and gates that a blueprint switches through a device action.
 - A scene holds at most 200 devices, and HomeAce says so before the click.
 - Fixed: a new "Play media" step asks for "Media content ID" and "Media content type", so it runs.
 - Fixed: a selection in a blueprint that takes several options keeps all of them.
@@ -36,6 +39,9 @@
 - Fixed: group and template helpers in the list, unreachable devices and failed runs show up without another change.
 - Fixed: "Edit in HA" asks about all unsaved work first.
 - Fixed: filled buttons stay readable under the pointer.
+- Fixed: a dialog no longer closes on Escape while its action is still running.
+- Fixed: the empty space beside a message no longer swallows clicks.
+- Fixed: long lists while you fill in a blueprint say how many more there are.
 
 ## 0.17.3
 
