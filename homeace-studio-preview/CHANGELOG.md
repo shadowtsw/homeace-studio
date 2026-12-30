@@ -47,6 +47,9 @@ What is new since 0.17.3.
 - Fixed: a dialog no longer closes on Escape while its action is still running.
 - Fixed: the empty space beside a message no longer swallows clicks.
 - Fixed: long lists while you fill in a blueprint say how many more there are.
+- While you fill in a blueprint, the navigation is dimmed when it has nothing to narrow, and says why.
+- The options of a selection in a blueprint are headed "Selection", not with a folder name.
+- A text field of a blueprint also takes a sensor or another helper where a formula can go.
 
 ## 0.17.3-preview.1
 
