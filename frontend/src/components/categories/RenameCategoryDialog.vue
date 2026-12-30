@@ -1,7 +1,12 @@
 <template>
   <!-- The app's dialog frame (Escape, scrolling inside, buttons always in view); the problem line
        is kept so the dialog never grows when it appears (docs/ui/layout.md → "Dialog size") -->
-  <DialogFrame :title="t('rename.title')" @close="emit('cancel')" @submit="submit">
+  <DialogFrame
+    :is-busy="isBusy"
+    :title="t('rename.title')"
+    @close="emit('cancel')"
+    @submit="submit"
+  >
     <p class="rename-dialog__hint">{{ t("rename.hint") }}</p>
 
     <FormSection is-flat>

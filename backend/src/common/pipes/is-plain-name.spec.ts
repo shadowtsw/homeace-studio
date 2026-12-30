@@ -116,6 +116,18 @@ describe("IsPlainName: one rule for every name HomeAce writes into HA", () => {
       message: "ENTRY_NAME_CHARACTERS",
     });
     expect(await answer(CreateFolderDto, { path: "Haus/Terrasse" })).toBeNull();
+
+    // Something goes into a folder HA has with a tab: the words name the folder
+    const folderWords = { message: "ENTRY_FOLDER_CHARACTERS", params: { name: "Flur oben" } };
+    for (const body of [
+      { categoryPath: `Flur${TAB}oben` },
+      { categoryPath: `Flur${TAB}oben/Bad` },
+    ]) {
+      expect(await answer(MoveEntryDto, body)).toMatchObject(folderWords);
+    }
+    expect(await answer(CreateFolderDto, { path: `Flur${TAB}oben/Bad` })).toMatchObject(
+      folderWords,
+    );
   });
 
   it("lets aliases through the request: the service checks only new ones against HA", async () => {

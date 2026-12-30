@@ -42,8 +42,9 @@ const ru: MessageSchema = {
   },
   connection: {
     loading: "Загрузка из Home Assistant …",
-    connected: "Подключено · записей: {count}",
-    live: "Live · записей: {count}",
+    connected:
+      "Подключено · {count} запись | Подключено · {count} записи | Подключено · {count} записей",
+    live: "Live · {count} запись | Live · {count} записи | Live · {count} записей",
     failed: "Нет подключения",
     skipped:
       "Сообщение из Home Assistant было слишком большим и пропущено. Возможно, здесь не хватает изменения. Перезагрузите страницу, чтобы увидеть актуальное состояние.",

@@ -1,5 +1,11 @@
 <template>
-  <DialogFrame :title="t('helper.title')" is-fixed-height @close="emit('cancel')" @submit="submit">
+  <DialogFrame
+    :is-busy="isBusy"
+    :title="t('helper.title')"
+    is-fixed-height
+    @close="emit('cancel')"
+    @submit="submit"
+  >
     <NewHelperTypes
       :part="part"
       :type="type"
@@ -117,13 +123,12 @@ import MissingNote from "@/components/common/MissingNote.vue";
 import GroupFields from "@/components/helpers/groups/GroupFields.vue";
 import GroupKindField from "@/components/helpers/groups/GroupKindField.vue";
 import NewTemplatePart from "@/components/helpers/templates/NewTemplatePart.vue";
-import { useTemplateWords } from "@/composables/templates/useTemplateWords";
+import { useTemplateKindOptions } from "@/composables/templates/useTemplateKindOptions";
 import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import { useNewHelperRequired } from "@/composables/helpers/useNewHelperRequired";
 import type { GroupKind } from "@/constants/groupHelpers";
 import { DEFAULT_HELPER_SETTINGS, type HelperSettings, type HelperType } from "@/constants/helpers";
 import {
-  EDITABLE_TEMPLATE_KINDS,
   emptyTemplateSettings,
   type EditableTemplateKind,
   type TemplateSettings,
@@ -183,14 +188,7 @@ const template = ref<{ kind: EditableTemplateKind; settings: TemplateSettings }>
   kind: "sensor",
   settings: emptyTemplateSettings("sensor"),
 });
-// HA's words load when the dialog opens, so the kinds are named in them by the time they show
-const templateWords = useTemplateWords();
-const templateKinds = computed(() =>
-  EDITABLE_TEMPLATE_KINDS.map((kind) => ({
-    value: kind,
-    label: templateWords.words.value?.kinds[kind] ?? t(`templateHelper.kinds.${kind}`),
-  })),
-);
+const templateKinds = useTemplateKindOptions();
 
 const { required, helperRequired, groupRequired, templateRequired, missingSettings } =
   useNewHelperRequired({

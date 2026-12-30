@@ -1,5 +1,6 @@
 <template>
   <DialogFrame
+    :is-busy="isBusy"
     :title="t('blueprints.versions.target.title', { number })"
     is-fixed-height
     data-version-target
@@ -186,7 +187,6 @@ const shown = computed<ShownRow[]>(() => {
   return (props.rows ?? [])
     .map((row): ShownRow => {
       const entry = byId.get(row.entityId);
-      const kind: EntryKind = row.entityId.startsWith("script.") ? "script" : "automation";
       const parts = [entry?.categoryPath ?? t("blueprints.users.noFolder")];
       if (mode === "move") {
         parts.push(t("blueprints.versions.target.now", { number: row.from }));
@@ -196,7 +196,7 @@ const shown = computed<ShownRow[]>(() => {
       return {
         ...row,
         name: entry?.name ?? row.entityId,
-        kind: entry?.kind ?? kind,
+        kind: entry?.kind ?? (row.entityId.startsWith("script.") ? "script" : "automation"),
         sub: parts.join(" · "),
         texts: row.hints.map((hint) => hintText(hint, { mode, number, from: row.from })),
       };

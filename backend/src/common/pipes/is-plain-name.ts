@@ -1,10 +1,10 @@
 import { BadRequestException } from "@nestjs/common";
 import { ValidateBy } from "class-validator";
 
-import { isPlainName } from "../../core/entries/plainName";
+import { isPlainName, plainNameOf } from "../../core/entries/plainName";
 import { apiError } from "../api/api-response";
 import { MESSAGE_ID } from "../../messages/message-ids";
-import { withOwnMessage } from "./validation-errors";
+import { withOwnMessage, type OwnMessage } from "./validation-errors";
 
 /**
  * A name that is written into a file or the registry of HA (an entry's name, a new automation,
@@ -13,8 +13,17 @@ import { withOwnMessage } from "./validation-errors";
  * Null and missing stay allowed (`@IsOptional`, `@ValidateIf`).
  *
  * @param each - Every name of a list.
+ * @param folder - A folder path: "target" is a folder that is there already (something goes into
+ *   it), "parent" one whose last part is the new name. A character in a folder that is there names
+ *   that folder (`400 ENTRY_FOLDER_CHARACTERS`).
  */
-export function IsPlainName({ each = false }: { each?: boolean } = {}): PropertyDecorator {
+export function IsPlainName({
+  each = false,
+  folder,
+}: { each?: boolean; folder?: "target" | "parent" } = {}): PropertyDecorator {
+  const own: OwnMessage = { message: MESSAGE_ID.entryNameCharacters };
+  if (folder) own.of = (value) => folderMessage({ value, folder }) ?? own;
+
   return ValidateBy(
     {
       name: "isPlainName",
@@ -23,8 +32,26 @@ export function IsPlainName({ each = false }: { each?: boolean } = {}): Property
         defaultMessage: () => "$property has a control character or half a character pair",
       },
     },
-    { ...withOwnMessage({ message: MESSAGE_ID.entryNameCharacters }), each },
+    { ...withOwnMessage(own), each },
   );
+}
+
+/** The words naming the folder that has the character; undefined when the new name has it. */
+function folderMessage({
+  value,
+  folder,
+}: {
+  value: unknown;
+  folder: "target" | "parent";
+}): OwnMessage | undefined {
+  if (typeof value !== "string") return undefined;
+
+  const parts = value.split("/");
+  const there = folder === "parent" ? parts.slice(0, -1) : parts;
+  const bad = there.find((part) => !isPlainName(part));
+  if (bad === undefined) return undefined;
+
+  return { message: MESSAGE_ID.entryFolderCharacters, params: { name: plainNameOf(bad).trim() } };
 }
 
 /**

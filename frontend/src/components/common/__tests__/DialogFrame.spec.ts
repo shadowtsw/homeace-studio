@@ -25,6 +25,24 @@ function pressEscape({ isUsedInside }: { isUsedInside: boolean }): boolean {
   return isClosed;
 }
 
+// Fund 124: a way out while the action runs looks like taking it back
+describe("DialogFrame: while the action runs", () => {
+  it("stays open on Escape and on a click beside", async () => {
+    const wrapper = mount(DialogFrame, {
+      props: { title: "Neu", isBusy: true },
+      attachTo: document.body,
+    });
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await wrapper.get(".dialog-frame").trigger("click");
+
+    expect(wrapper.emitted("close")).toBeUndefined();
+    await wrapper.setProps({ isBusy: false });
+    await wrapper.get(".dialog-frame").trigger("click");
+    expect(wrapper.emitted("close")).toHaveLength(1);
+    wrapper.unmount();
+  });
+});
+
 describe("DialogFrame: Escape", () => {
   it("closes the dialog", () => {
     expect(pressEscape({ isUsedInside: false })).toBe(true);

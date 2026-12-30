@@ -7,12 +7,14 @@ import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
 import { moveEntitiesToFolder, type EntityMoveStatus } from "@/services/editorService";
+import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useMoveProgressStore } from "@/stores/moveProgressStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { EntityOption } from "@/types/editor";
+import type { Entry } from "@/types/entry";
 
 import { ENTITY_MOVE_PACKET, useEntityBulkMove } from "../useEntityBulkMove";
 
@@ -313,5 +315,21 @@ describe("moveProgressStore", () => {
     expect(moves.isMoving("a")).toBe(false);
     expect(moves.isMoving("c")).toBe(true);
     expect(moves.isBusy).toBe(true);
+  });
+});
+
+describe("useEntityBulkMove: who the dialog means", () => {
+  it("takes HA's own ID from the entity list, not from an older entry list", async () => {
+    const { bulk } = setUp([{ ...entity({ id: "sensor.s0" }), registryId: "new" }]);
+    // Read earlier, when another one still had this entity ID
+    useEntriesStore().entries = [{ entityId: "sensor.s0", registryId: "old" } as unknown as Entry];
+    moveMock.mockImplementation(answer("moved"));
+
+    bulk.start(["sensor.s0"]);
+    await bulk.move({ entityIds: ["sensor.s0"], categoryPath: "Klima" });
+
+    expect(moveMock.mock.calls[0]?.[0].entities).toEqual([
+      { entityId: "sensor.s0", registryId: "new" },
+    ]);
   });
 });

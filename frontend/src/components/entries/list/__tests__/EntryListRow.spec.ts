@@ -128,6 +128,22 @@ describe("EntryListRow: ticking by clicking the row", () => {
 
   const open = ".entry-list-row__open";
 
+  // Fund 155: a held Enter would click the button again and again (jsdom makes no click of a key,
+  // so the test reads whether the browser is told not to)
+  it("takes a held Strg+Enter as one click", () => {
+    const { wrapper } = setup("automation.a");
+    const press = (init: KeyboardEventInit): boolean =>
+      wrapper
+        .get(open)
+        .element.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", cancelable: true, ...init }),
+        );
+
+    expect(press({ ctrlKey: true })).toBe(true);
+    expect(press({ ctrlKey: true, repeat: true })).toBe(false);
+    expect(press({ repeat: true })).toBe(true);
+  });
+
   it("opens without a key; Strg and ⌘ tick, Shift ticks a range, neither opens", async () => {
     const { wrapper } = setup("automation.a");
 

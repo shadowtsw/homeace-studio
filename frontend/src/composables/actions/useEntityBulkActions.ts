@@ -1,4 +1,5 @@
 import { useMeantIds } from "@/composables/actions/useMeantIds";
+import { useKnownEntries } from "@/composables/detailTabs/useKnownEntries";
 import { bulkToast } from "@/composables/actions/enabledToast";
 import { updateEntities } from "@/services/entitiesService";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
@@ -21,8 +22,9 @@ export function useEntityBulkActions({ run }: { run: Run }) {
   const toasts = useToastStore();
 
   /** Ticked entities in "Bereich" or "Weitere …"; null while that dialog is closed. */
-  const area = useMeantIds();
-  const more = useMeantIds();
+  const { entityOf } = useKnownEntries();
+  const area = useMeantIds(entityOf);
+  const more = useMeantIds(entityOf);
 
   /**
    * In requests of at most 200. One that HA refuses never stops the rest; the toast says how many

@@ -72,7 +72,7 @@ export class CreateGroupDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(CATEGORY_PATH_MAX_LENGTH)
-  @IsPlainName()
+  @IsPlainName({ folder: "target" })
   categoryPath?: string | null;
 
   @IsObject()

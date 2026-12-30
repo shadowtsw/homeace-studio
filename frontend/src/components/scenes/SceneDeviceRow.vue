@@ -236,6 +236,8 @@ function change(next: Partial<SceneControls>): void {
 .scene-row__name {
   flex: 1;
   min-width: 140px;
+  /* A long entity ID breaks instead of running under the buttons (Fund 184, phones) */
+  overflow-wrap: anywhere;
 }
 
 .scene-row__name b {

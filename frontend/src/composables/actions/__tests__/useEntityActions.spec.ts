@@ -9,6 +9,7 @@ import de from "@/locales/de";
 import { updateEntity } from "@/services/entitiesService";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import { useToastStore } from "@/stores/toastStore";
 import type { EntityProperties } from "@/types/entity";
 
 import { useEntityActions } from "../useEntityActions";
@@ -75,5 +76,23 @@ describe("useEntityActions: what reads the list again (review R5)", () => {
     await actions.save({ entityId: "light.kitchen", changes: { isHidden: true } });
 
     expect(loadEntities).toHaveBeenCalledWith(true);
+  });
+});
+
+describe("useEntityActions: the toast of a card names what was saved (Fund 153)", () => {
+  it("names the entity as HA shows it after saving", async () => {
+    const { actions } = setUp();
+    vi.mocked(updateEntity).mockResolvedValueOnce({
+      properties: { entityId: "light.kitchen", displayName: "Küche Decke" } as EntityProperties,
+      reloadDelay: null,
+      requiresRestart: false,
+      flowSetUp: null,
+    });
+
+    await actions.save({ entityId: "light.kitchen", changes: { areaId: "flur" } });
+
+    expect(useToastStore().toasts.map((toast) => toast.text)).toEqual([
+      "Einstellungen von „Küche Decke“ gespeichert",
+    ]);
   });
 });

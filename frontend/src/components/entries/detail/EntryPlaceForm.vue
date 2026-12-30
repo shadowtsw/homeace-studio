@@ -13,19 +13,13 @@
         />
       </FormField>
 
-      <div class="entry-place__buttons">
-        <button class="btn" type="button" :disabled="isLocked || !isEdited" @click="reset">
-          {{ t("common.reset") }}
-        </button>
-        <button
-          class="btn btn--primary"
-          type="submit"
-          :disabled="isLocked || !isEdited"
-          :aria-busy="isLocked"
-        >
-          {{ t("common.save") }}
-        </button>
-      </div>
+      <EntityFormButtons
+        class="entry-place__buttons"
+        :is-ready="!isLocked && isEdited"
+        :is-saving="isLocked"
+        :is-overtaken="!isLocked && isOvertakenInHa"
+        @reset="reset"
+      />
     </FormSection>
   </form>
 </template>
@@ -37,6 +31,7 @@ import { useI18n } from "vue-i18n";
 import FormField from "@/components/common/FormField.vue";
 import FormSection from "@/components/common/FormSection.vue";
 import SelectField from "@/components/common/SelectField.vue";
+import EntityFormButtons from "@/components/entities/EntityFormButtons.vue";
 import { NEW_AREA, usePlaceForm } from "@/composables/usePlaceForm";
 import type { Area, Entry, EntryChanges } from "@/types/entry";
 
@@ -70,7 +65,7 @@ const form = usePlaceForm({
     if (area !== undefined) emit("save", { areaId: area });
   },
 });
-const { folder, areaId, isEdited, isSaving, reset } = form;
+const { folder, areaId, isEdited, isSaving, isOvertakenInHa, reset } = form;
 /**
  * Also the spinner on "Speichern": the entry saves through its parent (isBusy), so the form's own
  * isSaving is over at once. The entity card awaits its save and shows isSaving there.
@@ -83,14 +78,3 @@ const areaOptions = computed(() => [
   { value: NEW_AREA, label: t("areas.newAreaOption") },
 ]);
 </script>
-
-<style scoped>
-.entry-place__buttons {
-  display: flex;
-  grid-column: 1 / -1;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-</style>

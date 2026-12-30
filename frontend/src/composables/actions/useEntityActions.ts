@@ -117,11 +117,19 @@ export function useEntityActions() {
     return saved;
   }
 
+  /** Names what was saved (Fund 153). */
+  const savedToast = (properties: EntityProperties): string =>
+    properties.displayName
+      ? t("helperSettings.saved", { name: properties.displayName })
+      : t("entity.toast.saved");
+
   function savedText({
     changes,
+    properties,
     reloadDelay,
     requiresRestart,
   }: {
+    properties: EntityProperties;
     changes: EntityChanges;
     reloadDelay: number | null;
     requiresRestart: boolean;
@@ -132,7 +140,7 @@ export function useEntityActions() {
       return t("entity.toast.enabled");
     }
     if (changes.isDisabled === true) return t("entity.toast.disabled");
-    return t("entity.toast.saved");
+    return savedToast(properties);
   }
 
   /** Unit and decimal places. @returns The entity as HA has it then; null when it did not work. */
@@ -147,7 +155,7 @@ export function useEntityActions() {
     await run(async () => {
       saved = await updateEntityDisplay({ ...shown(entityId), changes });
       detail.apply(saved);
-      toasts.show({ text: t("entity.toast.saved") });
+      toasts.show({ text: savedToast(saved) });
     });
     return saved;
   }

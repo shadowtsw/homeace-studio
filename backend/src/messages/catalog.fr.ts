@@ -56,6 +56,8 @@ export const CATALOG_FR: Catalog = {
     "Dans Home Assistant, une pièce propre exige un nom propre. Donnez un nom à l'élément, ou définissez la pièce sur l'appareil dans Home Assistant. Tout le reste est enregistré.",
   ENTRY_NAME_CHARACTERS:
     "Le nom contient un caractère de contrôle, comme une tabulation, ou un demi-caractère. Supprimez-le et enregistrez à nouveau.",
+  ENTRY_FOLDER_CHARACTERS:
+    "Le dossier « {name} » contient un caractère de contrôle, comme une tabulation. Renommez-le d’abord.",
   ENTRY_UPDATE_REFUSED: "Home Assistant ne l'a pas accepté : {reason}",
   ENTITY_NOT_FOUND: "Home Assistant n'a pas d'entité {entityId}.",
   ENTITY_ID_MALFORMED:

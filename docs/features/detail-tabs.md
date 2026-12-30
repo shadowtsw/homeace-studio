@@ -78,11 +78,13 @@ entities too: everything the details can open.
 
 | Dropped on | One | Several ticked |
 | --- | --- | --- |
-| "+" or the free space of the row | a new tab, shown at once | a new tab for each that is not open yet, the last one shown; all or none |
+| "+" or the free space of the row | a new tab, shown at once | a new tab for each that is not open yet, empty tabs used first, the last one shown; all or none |
 | a tab | takes the place of what it shows, and the tab is shown | refused: one entry fits into a tab |
 | the window of an empty tab | opens in this tab | refused the same way |
 
 - **Open already** means a jump to its tab from every place, with five open too.
+- **An empty tab and several rows:** it does not count as taken, the first of them goes into it (five on a
+  fresh row give five tabs). One row alone gets a tab of its own, the empty one stays.
 - **Refused** with five open (the words of "+") and with fewer free tabs than new entries ("Nur noch 2 Tabs frei").
 - Replacing asks nothing: unsaved edits stay with their entry. Text typed under "Eigenschaften" and not saved is
   no draft and goes away, both as with a click in the list.

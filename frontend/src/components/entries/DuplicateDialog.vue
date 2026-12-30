@@ -1,5 +1,6 @@
 <template>
   <DialogFrame
+    :is-busy="isBusy"
     :title="t('duplicate.title', { name })"
     @close="emit('cancel')"
     @submit="emit('choose', true)"

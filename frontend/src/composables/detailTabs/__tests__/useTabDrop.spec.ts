@@ -50,6 +50,30 @@ beforeEach(() => {
   useLookupsStore().disabledEntities = [{ entityId: DISABLED, name: "Dach" } as EntityOption];
 });
 
+describe("useTabDrop: an empty tab and several rows (0.18, 325 Fund 5)", () => {
+  it("five on a fresh row with its one empty tab give five tabs, and the sign says five", () => {
+    const ids = [1, 2, 3, 4, 5].map((n) => `automation.a${n}`);
+    useEntriesStore().entries = ids.map(entry);
+    const zone = setUp(NEW_TAB);
+    const dragged = drag(...ids);
+
+    expect(zone.over(dragged, {} as never)).toEqual({
+      text: "Loslassen: 5 neue Tabs öffnen",
+      isOk: true,
+    });
+    zone.drop(dragged, {} as never);
+    expect(openIds()).toEqual(ids);
+    expect(useDetailTabsStore().active.entityId).toBe(ids[4]);
+  });
+
+  it("one row alone still gets a tab of its own", () => {
+    const zone = setUp(NEW_TAB);
+
+    zone.drop(drag(A), {} as never);
+    expect(openIds()).toEqual([null, A]);
+  });
+});
+
 describe("useTabDrop: an entry deleted in HA while it is dragged (0.18, 278 Fund 3)", () => {
   it.each(["tab", NEW_TAB] as const)("alone on the place „%s“: refused, opens nothing", (place) => {
     const zone = setUp(place);
@@ -74,7 +98,7 @@ describe("useTabDrop: an entry deleted in HA while it is dragged (0.18, 278 Fund
       isOk: true,
     });
     zone.drop(dragged, {} as never);
-    expect(openIds()).toEqual([null, A, B]);
+    expect(openIds()).toEqual([A, B]);
   });
 
   it("the grabbed one of two on a tab: the one that is left opens there", () => {

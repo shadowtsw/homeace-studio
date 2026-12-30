@@ -169,6 +169,27 @@ export function openInNewTabs(list: TabList, entityIds: readonly string[]): TabL
   return activateTab(next, tabWith(next, last)?.key ?? next.activeKey);
 }
 
+/**
+ * Entries dropped beside the tabs. One gets a new tab; for several, empty tabs do not count as
+ * taken and are used by the first of them. All or none, like `openInNewTabs`.
+ */
+export function openDropped(list: TabList, entityIds: readonly string[]): TabList {
+  const last = entityIds[entityIds.length - 1];
+  if (entityIds.length < 2 || last === undefined) return openInNewTabs(list, entityIds);
+
+  const added = [...new Set(entityIds)].filter((entityId) => !tabWith(list, entityId));
+  const empty = list.tabs.filter((tab) => tab.entityId === null);
+  if (list.tabs.length - empty.length + added.length > MAX_OPEN_TABS) return list;
+
+  let next = list;
+  for (const { key } of empty) {
+    const entityId = added.shift();
+    if (entityId !== undefined) next = setContent(next, { key, content: freshContent(entityId) });
+  }
+  next = openInNewTabs(next, added);
+  return activateTab(next, tabWith(next, last)?.key ?? next.activeKey);
+}
+
 /** Closes a tab. The last one becomes empty instead: the column is never without a tab. */
 export function closeTab(list: TabList, key: number): TabList {
   return withoutTabs(list, (tab) => tab.key === key);

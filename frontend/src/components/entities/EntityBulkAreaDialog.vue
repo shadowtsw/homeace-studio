@@ -1,5 +1,6 @@
 <template>
   <DialogFrame
+    :is-busy="isBusy"
     :title="t('entity.bulkArea.title', { count: entities.length }, entities.length)"
     is-fixed-height
     @close="emit('cancel')"

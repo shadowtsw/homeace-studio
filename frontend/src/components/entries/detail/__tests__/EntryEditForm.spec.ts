@@ -9,6 +9,8 @@ import type { AlignItem, AlignResult, NameInFileState } from "@/services/entries
 import type { Entry } from "@/types/entry";
 
 import EntryEditForm from "../EntryEditForm.vue";
+import EntryPlaceForm from "../EntryPlaceForm.vue";
+import PlaceFolderField from "../PlaceFolderField.vue";
 
 const api = vi.hoisted(() => ({
   read: vi.fn<(entityId: string) => Promise<NameInFileState>>(),
@@ -278,5 +280,24 @@ describe("EntryEditForm: the line belongs to the entry shown (0.17.3, Session 15
       "Nicht angeglichen: Die Version davor ließ sich nicht sichern.",
     ]);
     expect(wrapper.find("[data-name-align]").exists()).toBe(true);
+  });
+});
+
+describe("EntryEditForm: changed in Home Assistant meanwhile (Fund 153)", () => {
+  it("says so in the cards „Identität“ and „Ort“", async () => {
+    const identity = await mountWith(state({ status: "same" }));
+    await identity.get("[data-entry-name]").setValue("Mein Name");
+    await identity.setProps({ entry: { ...entry, name: "Aus Home Assistant" } });
+
+    const place = mount(EntryPlaceForm, {
+      props: { entry, allPaths: [], areas: [], isBusy: false },
+      global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+    });
+    await place.findComponent(PlaceFolderField).vm.$emit("update:modelValue", "Haus");
+    await place.setProps({ entry: { ...entry, categoryPath: "Garten" } });
+
+    for (const card of [identity, place]) {
+      expect(card.get("[data-overtaken]").text()).toContain(de.save.remoteChanged);
+    }
   });
 });

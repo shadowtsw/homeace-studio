@@ -79,6 +79,8 @@ const toastStore = useToastStore();
   width: max-content;
   max-width: calc(100vw - 32px);
   transform: translateX(-50%);
+  /* Only the messages take clicks, not the see-through room beside and between them (Fund 125) */
+  pointer-events: none;
 }
 
 .toast-host__toast {
@@ -92,6 +94,7 @@ const toastStore = useToastStore();
   box-shadow: var(--shadow);
   font-size: var(--font-size-13-5);
   animation: toast-in 0.22s ease-out;
+  pointer-events: auto;
 }
 
 .toast-host__toast--success .mdi:first-child {

@@ -127,10 +127,11 @@ const statusText = computed(() => {
   const entryCount = entriesStore.entries.length;
 
   if (status.value === "connected" && props.isLive && !props.hasSkippedMessage) {
-    return t("connection.live", { count: entryCount });
+    return t("connection.live", { count: entryCount }, entryCount);
   }
 
-  if (status.value === "connected") return t("connection.connected", { count: entryCount });
+  if (status.value === "connected")
+    return t("connection.connected", { count: entryCount }, entryCount);
   if (status.value === "failed") return t("connection.failed");
 
   return t("connection.loading");

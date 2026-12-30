@@ -1,5 +1,6 @@
 <template>
   <DialogFrame
+    :is-busy="isBusy"
     :title="t('switchAs.dialog.title', { name: target.name })"
     is-fixed-height
     @close="emit('cancel')"

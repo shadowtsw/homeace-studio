@@ -206,3 +206,26 @@ describe("useEntryForm: what the form takes over after saving", () => {
     expect([form.name.value, form.icon.value]).toEqual(["Desk lamp", "mdi:desk-lamp"]);
   });
 });
+
+describe("useEntryForm: changed in HA meanwhile (Fund 153)", () => {
+  it("says so for a typed name HA has another one for, and no longer once typed back", async () => {
+    const { form, update } = await formOn();
+    form.name.value = "Mine";
+    await update({ name: "Theirs" });
+
+    expect(form.isOvertakenInHa.value).toBe(true);
+    form.name.value = "Theirs";
+    await nextTick();
+    expect(form.isOvertakenInHa.value).toBe(false);
+  });
+
+  it("stays quiet for a field the user left alone, and for the own save coming back", async () => {
+    const { form, update } = await formOn();
+    form.icon.value = "mdi:lamp";
+    await update({ name: "Theirs" });
+    form.save();
+    await update({ icon: "mdi:lamp" });
+
+    expect(form.isOvertakenInHa.value).toBe(false);
+  });
+});

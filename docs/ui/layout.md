@@ -344,6 +344,9 @@ works the same way everywhere in HomeAce, so what users learn in one place carri
   `ChipEditorPopover`, scene `SceneDevicePicker`, `WhatsNewMenu`) get the X `PopoverClose` at its right;
   pickers that change something get "Fertig" or "Abbrechen" instead (labels, icons). Small dropdowns
   ("Neu", "DE ▾", the filter menu) close again with their own button.
+  **A dialog whose action runs cannot be left** (Fund 124): where "Abbrechen" is greyed, Escape and a
+  click beside do nothing too. `DialogFrame` gets it with `isBusy`; a new dialog with a waiting state
+  passes it (`components/__tests__/busyDialogs.spec.ts`).
   **A dialog's backdrop closes it only when the press began on the backdrop too** (0.17.0, Fund 34: marking text in a
   field and letting go beside the dialog closed it and lost the work): `useBackdropClose` on the backdrop of every dialog
   and window (`DialogFrame`, `VersionDialogFrame`, `SettingsWindow`, `EntitySortingWindow`, the sheet of the sorting

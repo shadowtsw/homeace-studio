@@ -53,7 +53,9 @@ export function useTabDrop(target: () => TabDropTarget): TabDrop {
 
   function besideTabs(ids: readonly string[]): DropStatus {
     const count = ids.filter((id) => !isOpen(id)).length;
-    const room = MAX_OPEN_TABS - detailTabs.tabs.length;
+    // Several rows also use the empty tabs (`openDropped`)
+    const empty = detailTabs.tabs.filter((tab) => tab.entityId === null).length;
+    const room = MAX_OPEN_TABS - detailTabs.tabs.length + (ids.length > 1 ? empty : 0);
 
     if (count === 0) return yes(t("drag.tabShow"));
     if (room === 0) return no(t("openTabs.full", { max: MAX_OPEN_TABS }));

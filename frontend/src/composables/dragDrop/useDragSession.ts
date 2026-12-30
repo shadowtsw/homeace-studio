@@ -1,6 +1,7 @@
 import { computed, shallowRef, type Directive } from "vue";
 
 import type { DragKind } from "./dragKinds";
+import { swallowClick, swallowClickOnRelease } from "./swallowClick";
 
 /**
  * Dragging in the app (owner 05.12.2026, Variante B): our own pointer drag, not the browser's
@@ -264,19 +265,6 @@ function reducedMotion(): boolean {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
-/**
- * After a drag the button comes up over some row: that must not be a click on it, nor a click
- * "outside" for a menu the drop just opened (those listen on the window too, hence "immediate").
- */
-function swallowClick(): void {
-  const stop = (event: Event): void => {
-    event.stopImmediatePropagation();
-    event.preventDefault();
-  };
-  window.addEventListener("click", stop, { capture: true, once: true });
-  window.setTimeout(() => window.removeEventListener("click", stop, { capture: true }), 0);
-}
-
 /** The primary button in `PointerEvent.buttons`. */
 const PRIMARY_BUTTON = 1;
 
@@ -322,6 +310,7 @@ function onKey(event: KeyboardEvent): void {
   // A dialog behind must not close on this Escape
   event.preventDefault();
   event.stopPropagation();
+  if (active.value) swallowClickOnRelease();
   cancel();
 }
 
@@ -345,6 +334,7 @@ function onPressAgain(): void {
 function onMenu(event: Event): void {
   if (!active.value) return;
   event.preventDefault();
+  swallowClickOnRelease();
   cancel();
 }
 

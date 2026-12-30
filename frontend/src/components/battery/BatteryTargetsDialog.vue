@@ -1,5 +1,6 @@
 <template>
   <DialogFrame
+    :is-busy="isBusy"
     :title="t('battery.notify.changeTargetsTitle')"
     @close="emit('close')"
     @submit="save"

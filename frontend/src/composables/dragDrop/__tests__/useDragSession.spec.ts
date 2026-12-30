@@ -217,6 +217,10 @@ describe("useDragSession", () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(session.active.value).toBeNull();
     expect(outer.drop).not.toHaveBeenCalled();
+    // Fund 155: the button is still held and comes up over the same row
+    window.dispatchEvent(pointer("pointerup", 30, 0));
+    byId("leaf").dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: true }));
+    expect(clicked).not.toHaveBeenCalled();
     app.unmount();
 
     // A real drop swallows the click that follows on the element under the pointer
