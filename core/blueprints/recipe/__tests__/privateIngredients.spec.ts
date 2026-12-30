@@ -91,14 +91,22 @@ describe("what an ingredient brings along when it is shared (0.18, Fund 178)", (
     ]);
   });
 
-  it.each(["Пароль WiFi", "Код сигнализации", "Ключ", "ПИН двери", "Токен", "AlarmPIN", "TürPIN"])(
-    "knows an ingredient named %s for a secret by its name, the key says nothing",
-    (name) => {
-      expect(found(recipeOf([text("input", "4711", { name })]))).toEqual([
-        [PRIVATE_KIND.secret, "4711", PRIVATE_IN.default, true],
-      ]);
-    },
-  );
+  it.each([
+    "Пароль WiFi",
+    "WiFi key",
+    "PIN2",
+    "Ключей",
+    "Код сигнализации",
+    "Ключ",
+    "ПИН двери",
+    "Токен",
+    "AlarmPIN",
+    "TürPIN",
+  ])("knows an ingredient named %s for a secret by its name, the key says nothing", (name) => {
+    expect(found(recipeOf([text("input", "4711", { name })]))).toEqual([
+      [PRIVATE_KIND.secret, "4711", PRIVATE_IN.default, true],
+    ]);
+  });
 
   it.each([
     "accessToken",
@@ -125,6 +133,17 @@ describe("what an ingredient brings along when it is shared (0.18, Fund 178)", (
     ]);
     expect(found(recipeOf([word], [call("Basic {{ w }}")]))).toEqual([SECRET]);
   });
+
+  it.each(["X-Auth-Token", "x-access-token", "X-Api-Key", "Proxy-Authorization", "authorization"])(
+    "names a default filled into a longer text under %s",
+    (key) => {
+      const word = text("word", "hunter2", { bridges: [{ variable: "w" }] });
+      const headers = { [key]: "Bearer {{ w }}, x" };
+      expect(found(recipeOf([word], [{ action: "rest_command.open", data: { headers } }]))).toEqual(
+        [SECRET],
+      );
+    },
+  );
 
   it.each([
     "Helligkeit",

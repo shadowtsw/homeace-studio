@@ -19,22 +19,23 @@ const ACCENTS = /\p{M}+/gu;
 const NO_LETTER = /[^\p{L}\d]+/gu;
 
 /**
- * Words on their own, singular and plural, as `wordsOf` writes them: no accents, "_" between them.
+ * Words on their own, singular and plural, as `wordsOf` writes them: no accents, "_" between them
+ * ("ключей" loses its "й" too).
  * Not "tokens": "max_tokens: 150" is the length of an AI's answer.
  */
 const WORDS = [
   "token|passwords?|passwd|pass|pwd|passphrases?|psk|t?otp|jwt|secrets?|bearer|auth|authorization",
-  "credentials?|apikeys?|(api|access|auth|private|encryption|security|network|wifi|wlan)_?keys?",
+  "credentials?|apikeys?|(api|access|auth|private|encryption|security|network|wi_?fi|wlan)_?keys?",
   "geheim(nis|nisse|wort|zahl|zahlen)|zugangsdaten|passwoerter|kennwoerter",
   "mots?_de_passe|mdp|cles?|jetons?|identifiants?|secrets?|secre_?tes?",
   "contrasen_?as?|claves?|co_?digos?|secretos?|credenciales",
-  "парол[а-я]*|ключ(и|а|ей|ом)?|токен|секрет[а-я]*",
+  "парол[а-я]*|ключ(и|а|еи|ом)?|токен|секрет[а-я]*",
 ].join("|");
 /** Words that end a longer one too: "Alarmcode", "WLAN-Schlüssel", "Digicode". */
 const ENDINGS = "codes?|passwort|kennwort|schluessel|код(ы|а)?";
 const SECRET = new RegExp(`(^|_)(${WORDS}|[a-zа-я]*(${ENDINGS}))\\d*($|_)`);
 /** Only with digits a secret: a map has pins too ("map_first_pin: Zone.Home"), a board pin 12. */
-const PIN = /(^|_)(pin|пин)($|_)/;
+const PIN = /(^|_)(pin|пин)[0-9]*($|_)/;
 
 /**
  * @returns What a value under this name has to look like to be a secret; null when the name says

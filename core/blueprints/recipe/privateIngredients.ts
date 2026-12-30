@@ -1,6 +1,6 @@
 import { isInputRef, isRecord, isTemplate, join, own, walk } from "../import/tree";
 import { FIELD_KIND, INPUT_TAG } from "../import/blueprintFormat";
-import { PRIVATE_IN, type PrivateWhere } from "./privateBit";
+import { PRIVATE_IN, PRIVATE_KIND, type PrivateWhere } from "./privateBit";
 import type { Finding } from "./privateText";
 import { findingsInTree, isActionPlace } from "./privateValues";
 import type { Ingredient, Recipe } from "./recipe";
@@ -66,7 +66,11 @@ function findAtPlaces({
       tree: place.value,
       base: place.path,
       add: (found) => {
-        if (String(value).includes(found.value)) add(found, "");
+        const text = String(value);
+        if (text.includes(found.value)) add(found, "");
+        // "Bearer {{ token }}" under a key of a secret is one as a whole: the value is what matters
+        else if (found.kind === PRIVATE_KIND.secret && text !== "" && found.value.includes(text))
+          add({ ...found, value: text }, "");
       },
     });
   }
