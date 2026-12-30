@@ -417,7 +417,7 @@ describe("HomeSnapshotService: flows disabled in HA", () => {
 
     expect(snapshot.disabledFailed).toEqual(["automation.off"]);
     expect(snapshot.disabledUnread).toEqual(["automation.pack"]);
-    expect(unreadFlowsOf(snapshot)).toEqual([
+    expect(unreadFlowsOf({ snapshot, failedHelpers: [] })).toEqual([
       { entityId: "automation.pack", name: "automation.pack" },
       { entityId: "automation.off", name: "automation.off", isFailed: true },
     ]);

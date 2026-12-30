@@ -446,6 +446,7 @@ helpers, `/config/helpers`, set by `entry.mapper.ts` for entries with `isTemplat
 | HA's dialogs for any config-entry integration (create, options, close, delete, entries) | `backend/src/helpers/config-flow/ha-config-flows.ts` (groups use it too) |
 | Reading HA's form, sections included | `backend/src/helpers/config-flow/flow-form.ts` |
 | Read, create, change, copy, delete; the checks and the lock | `backend/src/helpers/templates/template-helpers.service.ts` |
+| Which entities the formulas of all template helpers name: each read once and kept (0.18.0) | `backend/src/helpers/templates/template-formulas.service.ts`, [dependencies.md](dependencies.md#template-helpers) |
 | Settings from HA's form, checks, the body for HA (fixed list of fields) | `backend/src/helpers/templates/template-form.ts` |
 | Kinds; which ones are changed here | `core/sensors/templateCheck.ts` (the ones changed here, shared), `backend/src/helpers/templates/template-kinds.ts` (all of HA's kinds, the integration) |
 | HA's words for the form (`frontend/get_translations`, config + entity_component) | `backend/src/helpers/templates/template-words.ts`, `ha-template-helpers.repository.ts` |

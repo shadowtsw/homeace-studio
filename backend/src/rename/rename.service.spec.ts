@@ -407,6 +407,38 @@ describe("RenameService", () => {
     ]);
   });
 
+  // 0.18, Fund 201: HA does not follow a new ID in a formula, and nobody said so
+  it("names the template helpers whose formula has the ID, to be adjusted by hand", async () => {
+    const entryId = "01DEMOTEMPLATEBRIGHT000000";
+    const { service } = setup(noVersions, [
+      {
+        entityId: "binary_sensor.terrace_dark",
+        name: "Terrace dark",
+        state: "off",
+        platform: "template",
+        uniqueId: entryId,
+        configEntryId: entryId,
+        templateOptions: { state: "{{ states('input_number.terrace_brightness') | float < 20 }}" },
+      },
+    ]);
+    const byHand = {
+      entityId: "binary_sensor.terrace_dark",
+      name: "Terrace dark",
+      kind: "template",
+      count: 1,
+      isEditable: false,
+    };
+
+    expect(await service.references("input_number.terrace_brightness")).toContainEqual(byHand);
+
+    const result = await service.rename({
+      entityId: "input_number.terrace_brightness",
+      newEntityId: "input_number.patio_brightness",
+      withReferences: true,
+    });
+    expect(result.skipped).toEqual([{ ...byHand, reason: "manual" }]);
+  });
+
   it("writes the new ID into group helpers, and leaves those it cannot save to the user", async () => {
     const members = ["input_number.terrace_brightness", "sensor.power"];
     const group = { state: "7", platform: "group", attributes: { entity_id: members } };

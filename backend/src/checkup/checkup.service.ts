@@ -4,9 +4,14 @@ import { OwnVersionMarksService, type VersionMark } from "../blueprints/own/own-
 import { BlueprintsService } from "../blueprints/blueprints.service";
 import { BlueprintStandStillService } from "../blueprints/stand-still.service";
 import type { BlueprintDomain } from "../core/blueprints/import/blueprintFormat";
+import { templateHelperIndex } from "../dependencies/dependency-analysis";
 import { FLOW_KIND } from "../editor/editor.model";
 import { groupHelpersOf, groupsWithoutMembers } from "../groups/group-members";
 import { GroupsService } from "../groups/groups.service";
+import {
+  TemplateFormulasService,
+  type TemplateFormulas,
+} from "../helpers/templates/template-formulas.service";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import { HomeSnapshotService, type HomeSnapshot } from "../snapshot/home-snapshot.service";
@@ -35,8 +40,9 @@ function isWatcherFinding(finding: CheckupFinding, watcher: string | undefined):
 export type CheckupOverview = {
   findings: CheckupFinding[];
   /**
-   * Automations and scripts disabled in HA that HomeAce could not read (`unreadFlowsOf`): a helper
-   * the card calls unused may be used by one of them, so the card names them (0.17.3).
+   * Automations and scripts disabled in HA, and template helpers, that HomeAce could not read
+   * (`unreadFlowsOf`): a helper the card calls unused may be used by one of them, so the card names
+   * them (0.17.3).
    */
   unread: UnreadFlow[];
   ignoredCount: number;
@@ -75,10 +81,13 @@ export async function olderVersionsOf(
   return older;
 }
 
+/** What the check-up found, and the template helpers it had to go without. */
+type Analysis = { findings: CheckupFinding[]; failedHelpers: string[] };
+
 /** The check-up: what in the home needs a look, read live from HA. */
 @Injectable()
 export class CheckupService {
-  private analyzed: { snapshot: HomeSnapshot; findings: Promise<CheckupFinding[]> } | null = null;
+  private analyzed: { snapshot: HomeSnapshot; analysis: Promise<Analysis> } | null = null;
 
   constructor(
     private readonly snapshots: HomeSnapshotService,
@@ -88,20 +97,21 @@ export class CheckupService {
     private readonly marks: OwnVersionMarksService,
     private readonly blueprints: BlueprintsService,
     private readonly namesInFiles: NamesInFilesService,
+    private readonly formulas: TemplateFormulasService,
   ) {}
 
   async overview(): Promise<CheckupOverview> {
     const overlay = await this.overlay.read();
     const ignored = new Set(overlay.checkupIgnored);
     const snapshot = await this.snapshots.get();
-    const all = await this.findingsOf(snapshot);
+    const { findings: all, failedHelpers } = await this.analysisOf(snapshot);
     const watcher = normalizeNotifyRecord(overlay.batteryNotify)?.entityId;
 
     return {
       findings: all.filter(
         (finding) => !ignored.has(finding.key) && !isWatcherFinding(finding, watcher),
       ),
-      unread: unreadFlowsOf(snapshot),
+      unread: unreadFlowsOf({ snapshot, failedHelpers }),
       ignoredCount: ignored.size,
       checkedAt: new Date(snapshot.at).toISOString(),
     };
@@ -119,15 +129,29 @@ export class CheckupService {
   }
 
   /** The same snapshot gives the same findings; analyzed once. */
-  private findingsOf(snapshot: HomeSnapshot): Promise<CheckupFinding[]> {
-    if (this.analyzed?.snapshot === snapshot) return this.analyzed.findings;
+  private analysisOf(snapshot: HomeSnapshot): Promise<Analysis> {
+    if (this.analyzed?.snapshot === snapshot) return this.analyzed.analysis;
 
-    const findings = this.analyze(snapshot);
-    this.analyzed = { snapshot, findings };
-    return findings;
+    const analysis = this.analyze(snapshot);
+    this.analyzed = { snapshot, analysis };
+    return analysis;
   }
 
-  private async analyze(snapshot: HomeSnapshot): Promise<CheckupFinding[]> {
+  private async analyze(snapshot: HomeSnapshot): Promise<Analysis> {
+    const formulas = await this.formulas.of(snapshot.registry);
+    const findings = await this.findingsIn({ snapshot, formulas });
+
+    return { findings, failedHelpers: formulas.failed };
+  }
+
+  private async findingsIn({
+    snapshot,
+    formulas,
+  }: {
+    snapshot: HomeSnapshot;
+    formulas: TemplateFormulas;
+  }): Promise<CheckupFinding[]> {
+    const ofTemplates = templateHelperIndex({ ...snapshot, formulas: formulas.stored });
     // The check-up still works when HA's blueprints cannot be read
     const standStill = await this.standStill.find().catch(() => []);
     const marks = await this.marks.marks().catch(() => null);
@@ -143,6 +167,7 @@ export class CheckupService {
       configs: snapshot.configs,
       disabledConfigs: snapshot.disabledConfigs,
       groupMembers: new Set(groupHelpersOf(snapshot).flatMap((helper) => helper.memberIds)),
+      templateUses: new Set([...ofTemplates.values()].flatMap((refs) => [...refs.keys()])),
       lastRuns: snapshot.lastRuns,
       createdAt: createdTimes(snapshot.registry),
       now: new Date(snapshot.at),

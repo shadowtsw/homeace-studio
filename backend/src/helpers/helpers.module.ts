@@ -15,6 +15,7 @@ import { HaSwitchAsRepository } from "./switch-as/ha-switch-as.repository";
 import { SWITCH_AS_REPOSITORY } from "./switch-as/switch-as.repository";
 import { SwitchAsService } from "./switch-as/switch-as.service";
 import { HaTemplateHelpersRepository } from "./templates/ha-template-helpers.repository";
+import { TemplateFormulasService } from "./templates/template-formulas.service";
 import { TEMPLATE_HELPERS_REPOSITORY } from "./templates/template-helpers.repository";
 import { TemplateHelpersService } from "./templates/template-helpers.service";
 import { HaHelperValuesRepository } from "./values/ha-helper-values.repository";
@@ -32,11 +33,18 @@ import { HELPER_VALUES_REPOSITORY } from "./values/helper-values.repository";
     { provide: GROUPS_REPOSITORY, useClass: HaGroupsRepository },
     { provide: SWITCH_AS_REPOSITORY, useClass: HaSwitchAsRepository },
     TemplateHelpersService,
+    TemplateFormulasService,
     { provide: TEMPLATE_HELPERS_REPOSITORY, useClass: HaTemplateHelpersRepository },
     HelperValueService,
     { provide: HELPER_VALUES_REPOSITORY, useClass: HaHelperValuesRepository },
     { provide: ENTITY_LOOKUP_WAIT, useValue: wait },
   ],
-  exports: [HelpersService, GroupHelpersService, TemplateHelpersService, HELPER_REPOSITORY],
+  exports: [
+    HelpersService,
+    GroupHelpersService,
+    TemplateHelpersService,
+    TemplateFormulasService,
+    HELPER_REPOSITORY,
+  ],
 })
 export class HelpersModule {}

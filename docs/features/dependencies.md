@@ -29,7 +29,7 @@ index feeds the derived [areas](areas.md), the rename references and the disable
   not hand out their config, so the snapshot reads them from their files into `disabledConfigs`, apart
   from `configs` (`snapshot/home-snapshot.service.ts`, `editor/disabled-stored.ts`; one from a blueprint
   filled in by HA). This tab, the disable and delete dialogs and the entity ID references count them
-  (`DependenciesService.indexWithGroupHelpers`, `withDisabled`). **Who reads the snapshot decides on
+  (`DependenciesService.indexWithHelpers`, `withDisabled`). **Who reads the snapshot decides on
   purpose:** the area view, the sorting tool, the battery list, the label usage and the blueprint
   stand-still check read `configs` only and so go without disabled flows on a real HA, as before.
   The check-up reads `disabledConfigs` for its card "Unbenutzter Helfer" only (0.17.3, Session 154):
@@ -78,6 +78,7 @@ index feeds the derived [areas](areas.md), the rename references and the disable
 | --- | --- |
 | Index, `GET /api/dependencies/:entityId` | `backend/src/dependencies/dependency-analysis.ts`, `dependencies.service.ts`, `dependencies.controller.ts` |
 | Tab: uses by role with device names and live state, "+2 weitere", used by; the entity ID in the second line of a use with "Technische Details" or when another active entity has its full name (0.17.3, `isDoubleName` from `lookupsStore.doubleNameIds`) | `frontend/src/components/dependencies/DependencyView.vue`, `DependencyUseRow.vue`, `DependencyUserRow.vue` (also in the delete dialog) |
+| The formulas of the template helpers, read once and kept | `backend/src/helpers/templates/template-formulas.service.ts` |
 | "Nicht gelesen: …" under every list of users | `frontend/src/components/dependencies/UnreadFlowsHint.vue`; `backend/src/snapshot/unread-flows.ts` |
 | Store (loads with the open entry, refreshes after live changes) | `frontend/src/stores/dependenciesStore.ts`, `services/dependenciesService.ts` |
 
@@ -110,3 +111,25 @@ about the one entity (WS `search/related`, from HA 2026.11 on it names such grou
 found. Where it counts: renaming (named as a place to adjust by hand), this tab, deleting, and "used nowhere"
 in the check-up. The area view, the battery list and "Entitäten einsortieren" go without group helpers: there a
 group would sort entries into areas and folders by its members, or add devices to the battery notification.
+
+## Template helpers
+
+A template helper (a config entry of the integration `template`, all 20 kinds) uses every entity one of its
+stored formulas names, the availability and the actions of a switch or cover included (0.18.0, Fund 201;
+before, HomeAce said "Wird nirgends benutzt" about a number helper that only such a formula read).
+
+- **Roles:** `value` for what a formula reads; in its actions the roles of a flow (`action`, `condition`,
+  `call`). `templateHelperIndex` in `dependency-analysis.ts`; a text counts as a formula with `{{` or `{%`,
+  and only IDs of entities that exist count.
+- **Reading:** HA hands the formulas out only in the options dialog of each helper, one dialog per helper.
+  `TemplateFormulasService.of(registry)` reads each helper once and keeps it until its config entry has
+  another `modified_at` (asked every time with `config_entries/get`, one call), 4 dialogs at a time, and
+  closes every dialog. It only reads. It is **not** part of the snapshot, so the snapshot does not wait for it.
+- **Not read:** after 5 s the answer goes out without the rest, which is read on and kept for the next time.
+  A helper that is late, or whose dialog HA refuses, is in `unread` with `isFailed: true`: "Nicht gelesen: …"
+  below every list of users, and below "Wird nirgends benutzt" on the helper.
+- **Where it counts:** this tab (both directions), deleting, disabling, "used nowhere" in the check-up, and
+  "Entity-ID ändern", which names it as a place to adjust by hand ("Template: bitte selbst anpassen").
+  The area view, the battery list and "Entitäten einsortieren" go without, for the reason of the group helpers.
+- **Not seen:** templates in YAML files (HA hands them out nowhere; the texts say so beside the dashboards),
+  and an ID a formula puts together itself (`states('input_number.' ~ name)`).

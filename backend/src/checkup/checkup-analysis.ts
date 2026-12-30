@@ -92,6 +92,8 @@ export type CheckupInput = {
   disabledConfigs?: ReadonlyMap<string, unknown>;
   /** Everything that is in a group helper; those in scenes and `group.…` are found in the states. */
   groupMembers: ReadonlySet<string>;
+  /** Everything a template helper's formulas or actions name (0.18, Fund 201). */
+  templateUses: ReadonlySet<string>;
   /** Newest kept run per automation or script. */
   lastRuns: ReadonlyMap<string, ShownError & { startedAt: string; result: string }>;
   /** When each entity was created (ms since 1970), from the registry; new ones get some grace. */
@@ -174,7 +176,8 @@ export function analyzeCheckup(input: CheckupInput): CheckupFinding[] {
   const allConfigText = [...input.configs.values(), ...disabled, ...members]
     .map((config) => JSON.stringify(config))
     .join("\n");
-  const isUsed = (id: string): boolean => allConfigText.includes(id) || input.groupMembers.has(id);
+  const isUsed = (id: string): boolean =>
+    allConfigText.includes(id) || input.groupMembers.has(id) || input.templateUses.has(id);
   const standStill = new Map((input.standStill ?? []).map((item) => [item.entityId, item]));
 
   for (const entry of input.entries) {

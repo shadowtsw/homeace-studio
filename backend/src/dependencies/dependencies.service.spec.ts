@@ -15,6 +15,9 @@ import { FlowRunsService } from "../entries/runs/flow-runs.service";
 import { HaFlowRunRepository } from "../entries/runs/ha-flow-run.repository";
 import { GroupsService } from "../groups/groups.service";
 import { HA_COMMAND } from "../ha/ha.constants";
+import { HaTemplateHelpersRepository } from "../helpers/templates/ha-template-helpers.repository";
+import { TemplateFormulasService } from "../helpers/templates/template-formulas.service";
+import { PV_LIMIT, PV_NOTICE } from "../helpers/templates/template-user.stub";
 import { LiveService } from "../live/live.service";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import { DependenciesService } from "./dependencies.service";
@@ -54,9 +57,12 @@ function setupWith(extra: DemoEntity[] = []) {
     nameInFileStub(),
     new DisabledFlowFiles(editor, ha),
   );
+  const formulas = new TemplateFormulasService(
+    new HaTemplateHelpersRepository(ha, new DemoHaRestService(fake)),
+  );
 
   return {
-    service: new DependenciesService(snapshots, new GroupsService(ha)),
+    service: new DependenciesService(snapshots, new GroupsService(ha), formulas),
     snapshots,
     ha,
     editor,
@@ -200,6 +206,56 @@ describe("DependenciesService", () => {
     expect((await service.forEntity("input_number.terrace_brightness")).unread).toEqual(unread);
     expect((await service.forEntity(pack.entityId)).unread).toEqual([]);
     expect((await setup().forEntity("input_number.terrace_brightness")).unread).toEqual([]);
+  });
+
+  // 0.18, Fund 201: the owner's helper said "Wird nirgends benutzt", with "Löschen" beside it
+  describe("with a template helper", () => {
+    it("names it among the users of what its formula reads", async () => {
+      const { service } = setupWith([PV_LIMIT, PV_NOTICE]);
+      const { usedBy, unread } = await service.forEntity(PV_LIMIT.entityId);
+
+      expect(usedBy).toEqual([
+        { entityId: PV_NOTICE.entityId, name: PV_NOTICE.name, roles: ["value"] },
+      ]);
+      expect(unread).toEqual([]);
+    });
+
+    it("lists what it uses itself, its actions with what they do", async () => {
+      const { service } = setupWith([PV_LIMIT, PV_NOTICE]);
+      const usesOf = async (entityId: string) =>
+        (await service.forEntity(entityId)).uses.map((use) => [use.entityId, use.roles]);
+
+      expect(await usesOf(PV_NOTICE.entityId)).toEqual([
+        ["sensor.solar_power", ["value"]],
+        [PV_LIMIT.entityId, ["value"]],
+      ]);
+      expect(await usesOf("switch.wallbox_charging")).toEqual([
+        ["switch.wallbox", ["action", "value"]],
+      ]);
+    });
+
+    it("says it could not read one HA does not hand out, and drops nothing in silence", async () => {
+      const setup = setupWith([PV_LIMIT, PV_NOTICE]);
+      jest
+        .spyOn(DemoHaRestService.prototype, "post")
+        .mockImplementation(() => Promise.reject(new Error("HA is busy")));
+
+      const { usedBy, unread } = await setup.service.forEntity(PV_LIMIT.entityId);
+      jest.restoreAllMocks();
+
+      expect(usedBy).toEqual([]);
+      expect(unread).toContainEqual({
+        entityId: PV_NOTICE.entityId,
+        name: PV_NOTICE.name,
+        isFailed: true,
+      });
+    });
+
+    it("keeps it out of the index of the area view and the sorting tool", async () => {
+      const { service, snapshots } = setupWith([PV_LIMIT, PV_NOTICE]);
+
+      expect(service.indexOf(await snapshots.get()).has(PV_NOTICE.entityId)).toBe(false);
+    });
   });
 
   it("knows which scripts call another one", async () => {

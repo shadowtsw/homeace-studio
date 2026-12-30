@@ -1,5 +1,10 @@
 import type { HaEntityRegistryEntry, HaState } from "../ha/ha.types";
-import { buildDependencyIndex, collectRoleRefs, type DependencyRole } from "./dependency-analysis";
+import {
+  buildDependencyIndex,
+  collectRoleRefs,
+  templateHelperIndex,
+  type DependencyRole,
+} from "./dependency-analysis";
 
 const known = (...ids: string[]) => {
   const set = new Set(ids);
@@ -139,5 +144,51 @@ describe("buildDependencyIndex", () => {
       "light.b": ["member"],
     });
     expect([...index.get("group.lights")!.keys()]).toEqual(["light.a"]);
+  });
+});
+
+// 0.18, Fund 201: "Wird nirgends benutzt" for a number helper a template helper compares with
+describe("templateHelperIndex", () => {
+  const state = (entityId: string) =>
+    ({ entity_id: entityId, state: "1", attributes: {} }) as unknown as HaState;
+
+  it("tells what formulas read from what actions switch and start", () => {
+    const index = templateHelperIndex({
+      states: ["input_number.limit", "input_select.mode", "switch.wallbox"].map(state),
+      registry: [],
+      formulas: new Map([
+        [
+          "switch.wallbox_template",
+          [
+            "{{ is_state('switch.wallbox', 'on') }}",
+            "{% if states('input_number.limit') | float > 1 %}{{ true }}{% endif %}",
+            "{% if is_state('input_select.mode', 'eco') %}on{% endif %}",
+            [
+              { action: "switch.turn_on", target: { entity_id: "switch.wallbox" } },
+              { action: "script.turn_on", target: { entity_id: "script.notify" } },
+            ],
+          ],
+        ],
+      ]),
+    });
+
+    expect(
+      roles(index.get("switch.wallbox_template") ?? new Map<string, Set<DependencyRole>>()),
+    ).toEqual({
+      "switch.wallbox": ["action", "value"],
+      "input_number.limit": ["value"],
+      "input_select.mode": ["value"],
+      "script.notify": ["call"],
+    });
+  });
+
+  it("does not list a helper that reads itself as its own user", () => {
+    const index = templateHelperIndex({
+      states: [state("sensor.counter")],
+      registry: [],
+      formulas: new Map([["sensor.counter", ["{{ states('sensor.counter') | int + 1 }}"]]]),
+    });
+
+    expect(index.get("sensor.counter")?.size).toBe(0);
   });
 });

@@ -12,7 +12,7 @@ import { emit, setState, type FakeHaData } from "./data";
 import { requireRoom } from "./limits";
 import { addEntity, freeEntityId } from "./registry";
 import { domainOf, HTTP_BAD_REQUEST, HTTP_NOT_FOUND, slugify, text, type Payload } from "./shared";
-import { renderDemoTemplate } from "./templates";
+import { attributesOf, stateOf, UNKNOWN, type TemplateEntry } from "./template-state";
 
 /** The integration behind template helpers. */
 export const TEMPLATE_DOMAIN = "template";
@@ -45,16 +45,6 @@ const ULID_LENGTH = 26;
 const FLOW_ID_PREFIX = "01DEMOTFLOW";
 const ENTRY_ID_PREFIX = "01DEMOTEMPLATE";
 const SECTION = "additional_options";
-const ON = "on";
-const OFF = "off";
-const UNKNOWN = "unknown";
-const UNAVAILABLE = "unavailable";
-/** What HA's binary sensor takes as on (`template` → `result_as_boolean`). */
-const TRUE_TEXTS = new Set(["true", "yes", "on", "enable"]);
-
-/** A template helper's config entry: its kind and what HA stores as its options. */
-export type TemplateEntry = { kind: string; options: Payload };
-
 const notFound = (): HaRestError => new HaRestError(HTTP_NOT_FOUND, "Not Found");
 const malformed = (message: string): HaRestError =>
   new HaRestError(HTTP_BAD_REQUEST, `User input malformed: ${message}`);
@@ -251,38 +241,11 @@ function optionsFrom({
   return options;
 }
 
-/** The state of a template helper from its template, worked out by the demo's small reader. */
-function stateOf({ ha, entry }: { ha: FakeHaData; entry: TemplateEntry }): string {
-  const template = text(
-    entry.kind === "switch" ? entry.options.value_template : entry.options.state,
-  );
-  if (!template) return entry.kind === "button" ? UNKNOWN : OFF;
-
-  const rendered = renderDemoTemplate({ template, states: ha.states });
-  if ("error" in rendered) return UNAVAILABLE;
-
-  const result = rendered.result;
-  // The reader gives texts, numbers, true/false or null; anything else is no state
-  const shown =
-    typeof result === "string" || typeof result === "number" || typeof result === "boolean"
-      ? String(result)
-      : null;
-  if (entry.kind === "sensor") return shown ?? UNKNOWN;
-  if (typeof result === "number") return result > 0 ? ON : OFF;
-
-  return TRUE_TEXTS.has((shown ?? "").toLowerCase()) ? ON : OFF;
-}
+/** Seconds since 1970 like HA's `modified_at`, always later than the last one. */
+const changedAfter = (last = 0): number => Math.max(Date.now() / 1000, last + 0.001);
 
 function entityOf({ ha, entryId }: { ha: FakeHaData; entryId: string }): string | undefined {
   return [...ha.registry.values()].find((entry) => entry.config_entry_id === entryId)?.entity_id;
-}
-
-function attributesOf(entry: TemplateEntry): Payload {
-  const attributes: Payload = {};
-  for (const name of ["device_class", "state_class", "unit_of_measurement"]) {
-    if (typeof entry.options[name] === "string") attributes[name] = entry.options[name];
-  }
-  return attributes;
 }
 
 function applyOptions({
@@ -327,7 +290,12 @@ export function seedTemplate({ ha, entity }: { ha: FakeHaData; entity: DemoEntit
     options: { template_type: kind, ...structuredClone(entity.templateOptions ?? {}) },
   });
   if (!ha.configEntries.some((item) => item.entry_id === entryId)) {
-    ha.configEntries.push({ entry_id: entryId, domain: TEMPLATE_DOMAIN, title: entity.name });
+    ha.configEntries.push({
+      entry_id: entryId,
+      domain: TEMPLATE_DOMAIN,
+      title: entity.name,
+      modified_at: changedAfter(),
+    });
   }
 }
 
@@ -390,7 +358,12 @@ function postCreate({ ha, path, body }: { ha: FakeHaData; path: string; body: Pa
 
   ha.groupFlows.delete(flowId);
   ha.templateEntries.set(entryId, entry);
-  ha.configEntries.push({ entry_id: entryId, domain: TEMPLATE_DOMAIN, title: name });
+  ha.configEntries.push({
+    entry_id: entryId,
+    domain: TEMPLATE_DOMAIN,
+    title: name,
+    modified_at: changedAfter(),
+  });
   addEntity({
     ha,
     entity: {
@@ -453,6 +426,8 @@ function postOptions({ ha, path, body }: { ha: FakeHaData; path: string; body: P
   }
   ha.groupFlows.delete(flowId);
   entry.options = options;
+  const configEntry = ha.configEntries.find((item) => item.entry_id === flow.entryId);
+  if (configEntry) configEntry.modified_at = changedAfter(configEntry.modified_at);
   applyOptions({ ha, entryId: flow.entryId, entry });
 
   return {

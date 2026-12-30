@@ -30,6 +30,8 @@ type Context = "trigger" | "condition" | "action";
 /** Entity-ID-like words inside a template; overlapping, so `states.sensor.x` yields `sensor.x`. */
 const TEMPLATE_ID = /(?=\b([a-z_]+\.[a-z0-9_]+)\b)/g;
 const TEMPLATE_MARK = "{{";
+/** A template helper's formula may do without an output block (`{% if … %}on{% endif %}`). */
+const FORMULA_MARKS = [TEMPLATE_MARK, "{%"];
 /** Domains an action starts rather than switches. */
 const CALLED_DOMAINS = new Set(["script", "scene", "automation"]);
 /** Script services that are not a call of one script ("script.turn_on" names it in the target). */
@@ -57,6 +59,8 @@ const TOP_LEVEL: Record<string, Context> = {
 export type CollectRoleRefsOptions = {
   config: unknown;
   isKnown: (id: string) => boolean;
+  /** What makes a text a template; `{{` when left out. */
+  marks?: readonly string[];
 };
 
 /**
@@ -64,7 +68,12 @@ export type CollectRoleRefsOptions = {
  * and targets, scripts called directly (`action: script.good_night`) and, inside templates, IDs of
  * entities that exist (`isKnown`), so that a word like `states.sensor` is not taken for one.
  */
-export function collectRoleRefs({ config, isKnown }: CollectRoleRefsOptions): RoleRefs {
+export function collectRoleRefs({
+  config,
+  isKnown,
+  marks = [TEMPLATE_MARK],
+}: CollectRoleRefsOptions): RoleRefs {
+  const isTemplate = (text: string): boolean => marks.some((mark) => text.includes(mark));
   const refs: RoleRefs = new Map();
   const add = ({ id, role }: { id: string; role: DependencyRole }): void => {
     const roles = refs.get(id) ?? new Set<DependencyRole>();
@@ -88,7 +97,7 @@ export function collectRoleRefs({ config, isKnown }: CollectRoleRefsOptions): Ro
   };
   const walk = ({ node, context }: { node: unknown; context: Context }): void => {
     if (typeof node === "string") {
-      if (node.includes(TEMPLATE_MARK)) addTemplateIds({ text: node, context });
+      if (isTemplate(node)) addTemplateIds({ text: node, context });
       return;
     }
 
@@ -106,7 +115,7 @@ export function collectRoleRefs({ config, isKnown }: CollectRoleRefsOptions): Ro
     for (const [key, value] of Object.entries(node)) {
       if (key === "entity_id") {
         addIds({ value, context: own });
-        if (typeof value === "string" && value.includes(TEMPLATE_MARK))
+        if (typeof value === "string" && isTemplate(value))
           addTemplateIds({ text: value, context: own });
         continue;
       }
@@ -140,9 +149,10 @@ export function collectRoleRefs({ config, isKnown }: CollectRoleRefsOptions): Ro
   return refs;
 }
 
-export type DependencyIndexInput = {
-  states: HaState[];
-  registry: HaEntityRegistryEntry[];
+/** Everything HA knows, to tell an entity ID from another word. */
+type KnownEntities = { states: HaState[]; registry: HaEntityRegistryEntry[] };
+
+export type DependencyIndexInput = KnownEntities & {
   /** Config of every automation and script, by entity ID. */
   configs: ReadonlyMap<string, unknown>;
 };
@@ -151,11 +161,12 @@ export type DependencyIndexInput = {
 export type DependencyIndex = Map<string, RoleRefs>;
 
 /**
- * Who uses what in the whole home: flows from their config, scenes and groups from their members.
- * Scripts called by their key (`script.<key>`, which stays when the entity ID is renamed) are mapped
- * to their entity ID.
+ * What each config names, itself left out. Scripts called by their key (`script.<key>`, which stays
+ * when the entity ID is renamed) are mapped to their entity ID.
  */
-export function buildDependencyIndex(input: DependencyIndexInput): DependencyIndex {
+function indexOfConfigs(
+  input: DependencyIndexInput & { marks?: readonly string[] },
+): DependencyIndex {
   const known = new Set([
     ...input.states.map((state) => state.entity_id),
     ...input.registry.map((entry) => entry.entity_id),
@@ -174,6 +185,7 @@ export function buildDependencyIndex(input: DependencyIndexInput): DependencyInd
     for (const [id, roles] of collectRoleRefs({
       config,
       isKnown: (candidate) => known.has(candidate),
+      marks: input.marks,
     })) {
       const target = resolve(id);
       if (target === userId) continue;
@@ -182,6 +194,13 @@ export function buildDependencyIndex(input: DependencyIndexInput): DependencyInd
 
     index.set(userId, refs);
   }
+
+  return index;
+}
+
+/** Who uses what in the whole home: flows from their config, scenes and groups from their members. */
+export function buildDependencyIndex(input: DependencyIndexInput): DependencyIndex {
+  const index = indexOfConfigs(input);
 
   for (const state of input.states) {
     if (!/^(scene|group)\./.test(state.entity_id)) continue;
@@ -197,6 +216,21 @@ export function buildDependencyIndex(input: DependencyIndexInput): DependencyInd
   }
 
   return index;
+}
+
+/**
+ * What every template helper uses: the entities its formulas read and those its actions switch or
+ * start. `formulas` are the stored values by entity ID, without the names of their fields: a field
+ * of the weather kind is called "condition" and checks nothing.
+ */
+export function templateHelperIndex({
+  states,
+  registry,
+  formulas,
+}: KnownEntities & { formulas: ReadonlyMap<string, readonly unknown[]> }): DependencyIndex {
+  const configs = new Map([...formulas].map(([id, values]) => [id, { actions: values }]));
+
+  return indexOfConfigs({ states, registry, configs, marks: FORMULA_MARKS });
 }
 
 /** What a scene or group holds. */

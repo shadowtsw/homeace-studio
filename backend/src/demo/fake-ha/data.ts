@@ -14,7 +14,7 @@ import type { DemoEntity, DemoHome } from "../demo-home";
 import { seedBlueprints } from "./blueprint-seed";
 import type { GroupEntry, GroupFlow } from "./groups";
 import type { DemoRun } from "./runs";
-import type { TemplateEntry } from "./template-helpers";
+import type { TemplateEntry } from "./template-state";
 import type { EventHandler, FlowKind, Payload } from "./shared";
 
 /** Everything the fake HA keeps. `FakeHa` owns it; the topic modules read and change it. */

@@ -359,7 +359,9 @@ not hand the file out this time, then with `isFailed: true`) are listed too, as
 dialog names them in one line below its rows ("Nicht gelesen: „A“, „B“. …", the hint of every list of
 users, [features/dependencies.md](features/dependencies.md)), and a rename leaves them
 out of `updated` and `skipped`. Groups are old ones (`group.…`), group helpers and groups from YAML
-([features/dependencies.md](features/dependencies.md#groups)); group helpers are `isEditable: true`
+([features/dependencies.md](features/dependencies.md#groups)). Template helpers whose formulas name the ID are
+`{ kind: "template", isEditable: false }` with how often (0.18.0), one HA did not hand out
+`isUnread: true, isFailed: true`; group helpers are `isEditable: true`
 (HomeAce Studio writes them, [features/helpers.md](features/helpers.md#group-helpers)), scenes and the
 other groups `false`. An automation or script that names itself (a script that switches itself on
 again with `script.turn_on`, an automation that switches itself off) is in the list too, by its own
@@ -1226,8 +1228,8 @@ open plans) and `get_plan_status` (`planId`).
 
 ## Check-up: GET /api/checkup · POST/DELETE /api/checkup/ignore
 
-`GET` → `{ findings, unread, ignoredCount, checkedAt }`. `unread` is the list of disabled flows HomeAce
-could not read, as in `GET /api/dependencies/:entityId`: a helper called `unused` may be used by one of
+`GET` → `{ findings, unread, ignoredCount, checkedAt }`. `unread` is the list of disabled flows and template
+helpers HomeAce could not read, as in `GET /api/dependencies/:entityId`: a helper called `unused` may be used by one of
 them, so the card "Unbenutzter Helfer" names them below its rows (0.17.3). A finding is `{ key: "gone:automation.x", kind, entityId,
 name, entryKind, refs: [{ entityId, name, since }], lastTriggered, isOn, failedAt, error, blueprint? }`
 with `kind`:
@@ -1297,7 +1299,8 @@ What an entry uses and who uses it. Works for every entity ID (automation, scrip
 other entity, which then only has users). `unread` (not in the example) names the automations and
 scripts HomeAce could not read, `{ entityId, name, isFailed? }` each: disabled in HA and in no file HA
 hands out (`snapshot.disabledUnread`, Fund 116), or, with `isFailed: true`, HA did not hand the file
-out this time (`snapshot.disabledFailed`: time limit, answer too large, an error of HA). The same list
+out this time (`snapshot.disabledFailed`: time limit, answer too large, an error of HA), or not the formulas of
+a template helper (0.18.0). The same list
 for every entity (`snapshot/unread-flows.ts`); the tab says below "Wird benutzt von" that it cannot
 tell whether they use it, with one sentence per reason:
 

@@ -22,6 +22,9 @@ import { FlowRunsService } from "../entries/runs/flow-runs.service";
 import { HaFlowRunRepository } from "../entries/runs/ha-flow-run.repository";
 import { GroupsService } from "../groups/groups.service";
 import { HA_COMMAND } from "../ha/ha.constants";
+import { HaTemplateHelpersRepository } from "../helpers/templates/ha-template-helpers.repository";
+import { TemplateFormulasService } from "../helpers/templates/template-formulas.service";
+import { PV_LIMIT, PV_NOTICE } from "../helpers/templates/template-user.stub";
 import { LiveService } from "../live/live.service";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import { CheckupService, olderVersionsOf } from "./checkup.service";
@@ -75,6 +78,7 @@ function setup(extra: DemoEntity[] = []) {
     marks,
     blueprints,
     new NamesInFilesService(nameInFileStub()),
+    new TemplateFormulasService(new HaTemplateHelpersRepository(ha, new DemoHaRestService(fake))),
   );
 
   return { service, ha, advance: (ms: number) => (time += ms) };
@@ -115,6 +119,37 @@ describe("CheckupService", () => {
 
     expect(unused).toContain("input_boolean.s154_nobody");
     expect(unused).not.toContain("input_boolean.s154_season");
+  });
+
+  // 0.18, Fund 201: the banner offered "Löschen" for a helper a template helper reads
+  describe("with a template helper that reads a number helper", () => {
+    const unusedIn = (findings: { kind: string; entityId: string }[]) =>
+      findings.filter(({ kind }) => kind === "unused").map(({ entityId }) => entityId);
+    const nobodys: DemoEntity = { ...PV_LIMIT, entityId: "input_number.nobodys", name: "Nobody's" };
+
+    it("does not call the number helper unused, but still one nothing reads", async () => {
+      const { service } = setup([PV_LIMIT, PV_NOTICE, nobodys]);
+      const { findings, unread } = await service.overview();
+
+      expect(unusedIn(findings)).toContain(nobodys.entityId);
+      expect(unusedIn(findings)).not.toContain(PV_LIMIT.entityId);
+      expect(unread).toEqual([]);
+    });
+
+    it("names the template helper when HA does not hand its formula out", async () => {
+      const { service } = setup([PV_LIMIT, PV_NOTICE]);
+      jest
+        .spyOn(DemoHaRestService.prototype, "post")
+        .mockImplementation(() => Promise.reject(new Error("HA is busy")));
+      const { unread } = await service.overview();
+      jest.restoreAllMocks();
+
+      expect(unread).toContainEqual({
+        entityId: PV_NOTICE.entityId,
+        name: PV_NOTICE.name,
+        isFailed: true,
+      });
+    });
   });
 
   it("names a blueprint flow that stands still, and why", async () => {

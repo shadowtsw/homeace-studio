@@ -208,4 +208,6 @@ export type HaConfigEntry = {
   entry_id: string;
   domain: string;
   title: string;
+  /** When HA last changed the entry or its options (seconds since 1970). */
+  modified_at?: number;
 };

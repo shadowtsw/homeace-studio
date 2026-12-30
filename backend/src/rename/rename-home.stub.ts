@@ -18,6 +18,8 @@ import { GroupsService } from "../groups/groups.service";
 import { GroupHelpersService } from "../helpers/groups/group-helpers.service";
 import { HaGroupsRepository } from "../helpers/groups/ha-groups.repository";
 import { LiveService } from "../live/live.service";
+import { HaTemplateHelpersRepository } from "../helpers/templates/ha-template-helpers.repository";
+import { TemplateFormulasService } from "../helpers/templates/template-formulas.service";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import { EntityReferences } from "./entity-references";
 import { FlowReferenceWriter } from "./flow-reference-writer";
@@ -86,11 +88,14 @@ export function setupRename(
           () => Promise.resolve(),
         )
       : groupHelpers;
+  const formulas = new TemplateFormulasService(
+    new HaTemplateHelpersRepository(ha, new DemoHaRestService(fake)),
+  );
   const service = new RenameService(
     ha,
     entries,
     snapshots,
-    new EntityReferences(snapshots, flows, editor, ha, groups, helpers),
+    new EntityReferences(snapshots, flows, editor, ha, groups, helpers, formulas),
     new FlowReferenceWriter(flows, editor, flowWrites, versions),
     overlay,
     versions,

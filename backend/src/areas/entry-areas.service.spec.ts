@@ -16,8 +16,12 @@ import { FlowRunsService } from "../entries/runs/flow-runs.service";
 import { HaFlowRunRepository } from "../entries/runs/ha-flow-run.repository";
 import { GroupsService } from "../groups/groups.service";
 import { LiveService } from "../live/live.service";
+import type { TemplateFormulasService } from "../helpers/templates/template-formulas.service";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import { EntryAreasService } from "./entry-areas.service";
+
+/** Nobody asks: a template helper must not sort anything by what its formula reads. */
+const noFormulas = {} as TemplateFormulasService;
 
 /** Areas in the demo home, through the real services. */
 async function areasOf(): Promise<Map<string, string[]>> {
@@ -47,7 +51,7 @@ async function areasOf(): Promise<Map<string, string[]>> {
 
   const all = await new EntryAreasService(
     snapshots,
-    new DependenciesService(snapshots, new GroupsService(ha)),
+    new DependenciesService(snapshots, new GroupsService(ha), noFormulas),
   ).findAll();
 
   return new Map(

@@ -2,17 +2,22 @@ import { Injectable } from "@nestjs/common";
 
 import { groupHelpersOf } from "../groups/group-members";
 import { GroupsService } from "../groups/groups.service";
+import {
+  TemplateFormulasService,
+  type TemplateFormulas,
+} from "../helpers/templates/template-formulas.service";
 import { HomeSnapshotService, type HomeSnapshot } from "../snapshot/home-snapshot.service";
 import { unreadFlowsOf, type UnreadFlow } from "../snapshot/unread-flows";
 import {
   buildDependencyIndex,
   memberRefs,
   sortedRoles,
+  templateHelperIndex,
   type DependencyIndex,
   type DependencyRole,
 } from "./dependency-analysis";
 
-/** Someone that uses an entity: an automation, script, scene or group. */
+/** Someone that uses an entity: an automation, script, scene, group or template helper. */
 export type DependencyUser = {
   entityId: string;
   name: string;
@@ -39,6 +44,7 @@ export type Dependencies = {
   /**
    * Automations and scripts HomeAce could not read: disabled in HA and in no file HA hands out
    * (`snapshot.disabledUnread`, Fund 116), or HA did not hand the file out this time (`isFailed`).
+   * Template helpers whose formulas HA did not hand out are in it too (0.18, Fund 201).
    * Whether they use the entity, nobody here knows; the tab says so. The same list for every
    * entity, without the entity itself.
    */
@@ -53,11 +59,13 @@ export class DependenciesService {
   constructor(
     private readonly snapshots: HomeSnapshotService,
     private readonly groups: GroupsService,
+    private readonly formulas: TemplateFormulasService,
   ) {}
 
   async forEntity(entityId: string): Promise<Dependencies> {
     const snapshot = await this.snapshots.get();
-    const index = await this.indexWithGroupHelpers({ snapshot, entityId });
+    const formulas = await this.formulas.of(snapshot.registry);
+    const index = await this.indexWithHelpers({ snapshot, entityId, formulas });
     const names = new Map(
       snapshot.states.map((state) => [state.entity_id, state.attributes.friendly_name ?? null]),
     );
@@ -85,22 +93,27 @@ export class DependenciesService {
       alsoUsedBy: usersOf({ id, except: entityId }),
     }));
 
-    const unread = unreadFlowsOf(snapshot).filter((flow) => flow.entityId !== entityId);
+    const unread = unreadFlowsOf({ snapshot, failedHelpers: formulas.failed }).filter(
+      (flow) => flow.entityId !== entityId,
+    );
 
     return { entityId, uses, usedBy: usersOf({ id: entityId, except: entityId }), unread };
   }
 
   /**
-   * The index with the group helpers and the flows disabled in HA, for what one entity is asked
-   * about. The area view and the sorting tool go without them ({@link indexOf}): a group helper
-   * there would sort entries into folders and areas by its members.
+   * The index with the group helpers, the template helpers and the flows disabled in HA, for what
+   * one entity is asked about. The area view and the sorting tool go without them ({@link indexOf}):
+   * a group helper there would sort entries into folders and areas by its members, a template
+   * helper by what its formula reads.
    */
-  private async indexWithGroupHelpers({
+  private async indexWithHelpers({
     snapshot,
     entityId,
+    formulas,
   }: {
     snapshot: HomeSnapshot;
     entityId: string;
+    formulas: TemplateFormulas;
   }): Promise<DependencyIndex> {
     const index: DependencyIndex = new Map(this.indexOf(snapshot));
 
@@ -111,6 +124,9 @@ export class DependenciesService {
       const refs = ofDisabled.get(flowId);
       if (refs) index.set(flowId, refs);
     }
+
+    const ofTemplates = templateHelperIndex({ ...snapshot, formulas: formulas.stored });
+    for (const [helperId, refs] of ofTemplates) index.set(helperId, refs);
 
     for (const helper of groupHelpersOf(snapshot)) {
       index.set(helper.entityId, memberRefs(helper.memberIds));

@@ -2,6 +2,7 @@ import { isRecord } from "../../common/utils/record";
 import { HaConnectionService } from "../../ha/ha-connection.service";
 import { HaRestError, HaRestService } from "../../ha/ha-rest.service";
 import { HA_COMMAND, HA_REST_PATH } from "../../ha/ha.constants";
+import type { HaConfigEntry } from "../../ha/ha.types";
 
 /** HA's answer to a step of a dialog (`type` form, menu, create_entry …), as it came. */
 export type FlowStep = Record<string, unknown>;
@@ -20,7 +21,12 @@ export type FlowStepOptions = {
 };
 
 /** A config entry of one integration. */
-export type ConfigEntryOf = { entryId: string; title: string };
+export type ConfigEntryOf = {
+  entryId: string;
+  title: string;
+  /** When HA last changed it (seconds since 1970): another time, another content. */
+  modifiedAt?: number;
+};
 
 /**
  * HA's flow IDs: ULIDs (26 characters, "01M8W68ZPA19HBZKB1644X8MEX"), in older code 32 hex characters.
@@ -103,7 +109,7 @@ export class HaConfigFlows {
 
   /** The config entries of this integration. */
   async entries(): Promise<ConfigEntryOf[]> {
-    const entries = await this.ha.call<{ entry_id: string; domain: string; title: string }[]>({
+    const entries = await this.ha.call<HaConfigEntry[]>({
       type: HA_COMMAND.configEntriesGet,
       payload: { domain: this.handler },
     });
@@ -111,7 +117,11 @@ export class HaConfigFlows {
     // Asked for one integration only; checked again all the same
     return entries
       .filter((entry) => entry.domain === this.handler)
-      .map((entry) => ({ entryId: entry.entry_id, title: entry.title }));
+      .map((entry) => ({
+        entryId: entry.entry_id,
+        title: entry.title,
+        modifiedAt: entry.modified_at,
+      }));
   }
 
   /** A dialog HA has closed already (or forgotten after a restart) is closed: fine. */
