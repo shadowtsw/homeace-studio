@@ -196,6 +196,7 @@ start (main.ts)
    plainHttpWarning: HOMEACE_URL over http outside the home network → warning (i)
    readHaToken: HA_TOKEN or HA_TOKEN_FILE (a Docker secret), not both, the file holds only the token (g)
    checkDataFolder: /config and what HomeAce keeps in it can be written → else no start, with the way out
+   checkDataFormat: overlay.json has a higher format number than this version → no start, with the way out
    notMountedWarning: no volume on /config → warning, the data would go with the next update
 every request (login mode, in this order)
    createOwnAddressGuard: Host must be HOMEACE_URL's (d) · a change must come from its own page (c)
@@ -216,6 +217,13 @@ towards HA (outside HA only)
   belong to somebody else while `/config` does not); anything else, such as `lost+found` on a disk of its own, does
   not. A new folder next to the overlay file goes into `OWN_FOLDERS` there. Inside HA nothing of this runs: the Supervisor
   mounts its folder over `/config` and the app is root there.
+- **Data of a newer version** (`backend/src/overlay/data-format-check.ts`, 0.18, Fund 165). Going back to an older
+  image is one line in `compose.yaml`, and it brings no data back: the older version would read the newer
+  `overlay.json` as its own and write it back in the old form. So a format number above `OVERLAY_VERSION` ends the
+  start; the file stays as it is. Inside HA, where a restored backup brings app and data together, it is one warning
+  in the log. No number, or a file that cannot be read: as before. **Raise `OVERLAY_VERSION` when an older version
+  would misread the new form of a field**; a new field with a default needs no new number. `versions/` and
+  `blueprint-versions/` carry no format number of their own.
 - **A start that ends** says why in one line marked `ERROR`, so `docker compose logs homeace | grep -E "ERROR|WARN"`
   shows it (the guide names this command). Throw `StartProblem` (`backend/src/common/start-problem.ts`) for what the
   person can put right; any other error keeps its stack trace.
@@ -370,6 +378,7 @@ silence, save, logout, restarts of HomeAce and of the proxy all work; click case
 | Strip "Ohne Anmeldung gestartet" | `frontend/src/components/layout/TopStrips.vue` in `views/StudioView.vue`, flag `stores/surroundingsStore.ts` |
 | Token from a file (g) | `backend/src/ha/ha-token-file.ts` |
 | Data folder writable, volume mounted | `backend/src/overlay/data-folder-check.ts`, called by `main.ts`; the folder's owner: `homeace-studio/Dockerfile` |
+| Data written by a newer version | `backend/src/overlay/data-format-check.ts`, called by `main.ts` |
 | Leave HA alone after a refused token | `backend/src/ha/ha-token-gate.ts`, shared by `ha-connection.service.ts` and `ha-rest.service.ts` (`ha.module.ts`) |
 | Behaviour against a real HA (12 checks) | internal tool `Werkzeuge/anmelde-probe` |
 | Page: session check, code exchange, login start | `frontend/src/services/session.ts` |

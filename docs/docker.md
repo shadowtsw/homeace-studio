@@ -221,6 +221,10 @@ docker compose up -d
 `:0.18` gets only the fixes of 0.18, and `:0.18.0` stays as it is. Everyone has to log in again after an update
 or a restart.
 
+Going back to an older version works only together with the backup from before the update: put the older number into
+`compose.yaml`, then [bring the backup back](#back-up). With data of a newer version HomeAce may not start; the log
+then says why.
+
 What is new in each version stands in the [release notes](https://github.com/shadowtsw/homeace-studio/releases).
 
 If you use GitHub's command line, you can check that an image really comes from this project:
