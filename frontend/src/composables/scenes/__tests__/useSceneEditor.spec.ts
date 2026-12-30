@@ -15,6 +15,7 @@ import {
   fetchSceneDevice,
   restoreScene,
   saveScene,
+  type ScenePreview,
   type SceneView,
 } from "@/services/scenesService";
 import { useDraftsStore } from "@/stores/draftsStore";
@@ -31,7 +32,7 @@ vi.mock("@/services/scenesService", () => ({
   fetchScene: vi.fn<(entityId: string) => Promise<SceneView>>(),
   saveScene: vi.fn<(options: { entityId: string }) => Promise<SceneView>>(),
   fetchSceneDevice: vi.fn<() => Promise<never>>(),
-  previewScene: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+  previewScene: vi.fn<() => Promise<ScenePreview>>(() => Promise.resolve({ leftOut: [] })),
   restoreScene: vi.fn<() => Promise<void>>(() => Promise.resolve()),
   restoreSceneOnLeave: vi.fn<() => void>(),
 }));

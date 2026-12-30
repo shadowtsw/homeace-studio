@@ -1485,8 +1485,9 @@ devices to "photograph" them.
   the scene's `entity_id` attribute, `values: null`. The value of a password helper comes sealed (0.18):
   `values.homeace_hidden_state` instead of `values.state`, `current.hiddenState` instead of `current.state`.
   `isHelperGone: true`: HA has no state for this text helper any more (deleted, renamed, disabled).
-  Save and preview take it back in the same place (never beside a `state`); `400 SCENE_HIDDEN_VALUE_LOST`
-  (`params.entityId`) for one changed here that HomeAce cannot open since its restart. An open or missing
+  Save and preview take it back in the same place (never beside a `state`). One changed here that HomeAce
+  cannot open since its restart: a save gives `400 SCENE_HIDDEN_VALUE_LOST` (`params.entityId`), a preview
+  leaves only that device as it is and names it in `leftOut`. An open or missing
   `state` for such a helper gives `400 SCENE_HIDDEN_VALUE_OPEN` (`params.entityId`); a save takes only the one
   HA's scene has already, a preview none.
 - `GET /api/scenes/device/:deviceId` → one such device with its current state as `values`, the starting
@@ -1510,8 +1511,8 @@ devices to "photograph" them.
 - `DELETE /api/scenes/:entityId` deletes a scene from scenes.yaml (`FLOW_DELETED`): its last config goes
   into the trash first ("Kürzlich gelöscht", 30 days, with its versions), its extras and an emptied
   folder go too. `400 SCENE_NOT_EDITABLE` outside scenes.yaml.
-- `POST /api/scenes/:entityId/preview` `{ entities, trialId? }` shows values on the devices now
-  (`scene.apply`, `SCENE_PREVIEW_SHOWN`). The first time the trial touches a device, the backend keeps its
+- `POST /api/scenes/:entityId/preview` `{ entities, trialId? }` → `{ leftOut: [entityId] }` shows values on
+  the devices now (`scene.apply`, `SCENE_PREVIEW_SHOWN`). The first time the trial touches a device, the backend keeps its
   state. `trialId` (8 to 64 letters, digits, `-`) is made by the page for each trial; without it all such
   trials of the scene count as one. After the trial's way back it switches nothing and answers the same.
 - `POST /api/scenes/:entityId/restore` `{ entityIds?, trialId? }` (at most 200, each at most 255

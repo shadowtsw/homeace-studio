@@ -109,7 +109,9 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
   takes the sealed value of now (`current.hiddenState`, `valueOfNow`). The same value gives the same seal, so
   "changed" and the versions' comparison still work. The keys live as long as HomeAce runs: after a restart a
   device whose seal is unchanged keeps what HA has, one changed before is refused
-  (`SCENE_HIDDEN_VALUE_LOST`), and an open edit may say that the scene changed in HA.
+  (`SCENE_HIDDEN_VALUE_LOST`), and an open edit may say that the scene changed in HA. The preview and
+  "Ausprobieren" write nothing into the scene, so they leave out only that device (`readableSceneEntities`); it stays
+  as it is and a message names it (`leftOut`, `useSceneLeftOut.ts`), once per trial for later edits.
 - **A text helper HA no longer knows** (deleted, renamed, disabled) may have been a password: its row says "verdeckt,
   Helfer nicht mehr bekannt" in the place of "gerade: …" (`isHelperGone`, `nowText` in `useSceneTexts.ts`).
 - **What goes out sealed does not come in open** (0.18, `refuseOpenValues` in `hidden-texts/scene-values.ts`): a

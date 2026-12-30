@@ -1718,6 +1718,9 @@ const en: MessageSchema = {
       undoneAll: "“{name}” is back to how it was when opened, also in Home Assistant",
       previewOn:
         "Preview: one device shows the scene now | Preview: {count} devices show the scene now",
+      /** Devices a preview could not show, they stay as they are. */
+      leftOut:
+        "{names} stays as it is: HomeAce was restarted and no longer knows the hidden value. It works again after reloading the page. | {names} stay as they are: HomeAce was restarted and no longer knows the hidden values. It works again after reloading the page.",
       restored: "Back to how it was",
       tried: "Only “{name}” shows the scene now",
       triedBack: "“{name}” back to how it was",

@@ -1759,6 +1759,9 @@ const fr: MessageSchema = {
       undoneAll: "« {name} » est revenue à son état d'ouverture, aussi dans Home Assistant",
       previewOn:
         "Aperçu : un appareil affiche maintenant la scène | Aperçu : {count} appareils affichent maintenant la scène",
+      /** Devices a preview could not show, they stay as they are. */
+      leftOut:
+        "{names} reste tel quel : HomeAce a été redémarré et ne connaît plus la valeur masquée. Cela fonctionne de nouveau après avoir rechargé la page. | {names} restent tels quels : HomeAce a été redémarré et ne connaît plus les valeurs masquées. Cela fonctionne de nouveau après avoir rechargé la page.",
       restored: "État précédent rétabli",
       tried: "Seul « {name} » affiche maintenant la scène",
       triedBack: "« {name} » est revenu à son état précédent",

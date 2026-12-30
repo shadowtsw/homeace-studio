@@ -6,7 +6,7 @@ import { createI18n } from "vue-i18n";
 
 import { HIDDEN_STATE_FIELD } from "@/core/helpers/hiddenText";
 import de from "@/locales/de";
-import { fetchScene, saveScene, type SceneView } from "@/services/scenesService";
+import { fetchScene, saveScene, type ScenePreview, type SceneView } from "@/services/scenesService";
 import { useSettingsStore } from "@/stores/settingsStore";
 import type { Entry } from "@/types/entry";
 
@@ -15,7 +15,7 @@ import SceneEditorView from "../SceneEditorView.vue";
 vi.mock("@/services/scenesService", () => ({
   fetchScene: vi.fn<(entityId: string) => Promise<SceneView>>(),
   saveScene: vi.fn<() => Promise<SceneView>>(),
-  previewScene: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+  previewScene: vi.fn<() => Promise<ScenePreview>>(() => Promise.resolve({ leftOut: [] })),
   restoreScene: vi.fn<() => Promise<void>>(() => Promise.resolve()),
   restoreSceneOnLeave: vi.fn<() => void>(),
 }));

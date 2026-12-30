@@ -8,6 +8,8 @@ import type { SceneEntities } from "@/stores/draftsStore";
 import { useToastStore } from "@/stores/toastStore";
 import { randomId } from "@/utils/randomId";
 
+import { useSceneLeftOut } from "./useSceneLeftOut";
+
 /** Live edits during a preview wait this long, so a dragged slider does not flood HA. */
 const PREVIEW_DELAY_MS = 250;
 
@@ -27,7 +29,7 @@ type ScenePreviewOptions = {
  */
 type Visit = {
   trialId: string;
-  underWay: Set<Promise<void>>;
+  underWay: Set<Promise<unknown>>;
   /** Devices sent to HA and not brought back, also when HA answered with an error. */
   switched: Set<string>;
   /** Shown as soon as HA answers: an edit until then goes there too. */
@@ -52,6 +54,7 @@ export function useScenePreview({ sceneId, entities, nameOf, fail }: ScenePrevie
   const { t } = useI18n();
   const toasts = useToastStore();
   const busy = useBusyStore();
+  const notes = useSceneLeftOut({ nameOf });
 
   const isPreviewing = ref(false);
   /** Devices shown on their own with "Ausprobieren". */
@@ -69,23 +72,40 @@ export function useScenePreview({ sceneId, entities, nameOf, fail }: ScenePrevie
     [deviceId]: entities()[deviceId] ?? {},
   });
 
-  function show(shown: SceneEntities): Promise<void> {
+  /** @returns The devices the backend left as they are. */
+  function show(shown: SceneEntities): Promise<string[]> {
     const { trialId, underWay, switched } = visit;
-    Object.keys(shown).forEach((id) => switched.add(id));
-    const request = previewScene({ entityId: sceneId(), trialId, entities: shown });
+    const first = Object.keys(shown).filter((id) => !switched.has(id));
+    first.forEach((id) => switched.add(id));
+    const request = previewScene({ entityId: sceneId(), trialId, entities: shown }).then(
+      ({ leftOut }) => {
+        for (const id of leftOut) if (first.includes(id)) switched.delete(id);
+        return leftOut;
+      },
+    );
     underWay.add(request);
     void request.catch(() => undefined).finally(() => underWay.delete(request));
 
     return request;
   }
 
-  /** "Vorschau" or "Ausprobieren". */
-  async function start(shown: SceneEntities): Promise<void> {
+  /** An edit, or all values anew, while the devices are shown. */
+  function update(shown: SceneEntities): void {
+    const here = visit;
+    show(shown)
+      .then((leftOut) => {
+        if (here === visit) notes.tellNew(leftOut);
+      })
+      .catch(fail);
+  }
+
+  /** "Vorschau" or "Ausprobieren", answers like `show`. */
+  async function start(shown: SceneEntities): Promise<string[]> {
     const { starting } = visit;
     const deviceIds = Object.keys(shown);
     deviceIds.forEach((id) => starting.add(id));
     try {
-      await show(shown);
+      return await show(shown);
     } finally {
       deviceIds.forEach((id) => starting.delete(id));
     }
@@ -104,6 +124,7 @@ export function useScenePreview({ sceneId, entities, nameOf, fail }: ScenePrevie
   /** The devices are back, or about to be: whatever comes next is a trial of its own. */
   function startAnew(): void {
     visit = newVisit();
+    notes.forget();
     forgetPending();
     forgetShown();
   }
@@ -117,7 +138,7 @@ export function useScenePreview({ sceneId, entities, nameOf, fail }: ScenePrevie
       deviceId,
       setTimeout(() => {
         pending.delete(deviceId);
-        if (isLive(deviceId)) show(valueOf(deviceId)).catch(fail);
+        if (isLive(deviceId)) update(valueOf(deviceId));
       }, PREVIEW_DELAY_MS),
     );
   }
@@ -137,11 +158,14 @@ export function useScenePreview({ sceneId, entities, nameOf, fail }: ScenePrevie
         toasts.show({ text: t("scene.toast.restored") });
       } else {
         const shown = entities();
-        await start(shown);
+        const leftOut = await start(shown);
         if (here !== visit) return;
+        const count = Object.keys(shown).length - leftOut.length;
+        if (count === 0 && leftOut.length > 0) return notes.tell(leftOut);
         isPreviewing.value = true;
         trying.clear();
-        toasts.show({ text: t("scene.toast.previewOn", Object.keys(shown).length) });
+        const detail = notes.textOf(leftOut);
+        toasts.show({ text: t("scene.toast.previewOn", count), detail, isLong: Boolean(detail) });
       }
     } catch (error) {
       fail(error);
@@ -163,8 +187,9 @@ export function useScenePreview({ sceneId, entities, nameOf, fail }: ScenePrevie
         trying.delete(deviceId);
         toasts.show({ text: t("scene.toast.triedBack", { name }) });
       } else {
-        await start(valueOf(deviceId));
+        const leftOut = await start(valueOf(deviceId));
         if (here !== visit) return;
+        if (leftOut.length > 0) return notes.tell(leftOut);
         trying.add(deviceId);
         toasts.show({ text: t("scene.toast.tried", { name }) });
       }
@@ -212,7 +237,7 @@ export function useScenePreview({ sceneId, entities, nameOf, fail }: ScenePrevie
 
   /** The values changed as a whole (discarded, undone): a running preview shows them. */
   function showAgain(): void {
-    if (isPreviewing.value) show(entities()).catch(fail);
+    if (isPreviewing.value) update(entities());
   }
 
   /**

@@ -1744,6 +1744,9 @@ const es: MessageSchema = {
       undoneAll: "“{name}” vuelve a estar como al abrirla, también en Home Assistant",
       previewOn:
         "Vista previa: un dispositivo muestra ahora la escena | Vista previa: {count} dispositivos muestran ahora la escena",
+      /** Devices a preview could not show, they stay as they are. */
+      leftOut:
+        "{names} se queda como está: HomeAce se reinició y ya no conoce el valor oculto. Vuelve a funcionar al recargar la página. | {names} se quedan como están: HomeAce se reinició y ya no conoce los valores ocultos. Vuelve a funcionar al recargar la página.",
       restored: "De vuelta a como estaba",
       tried: "Solo “{name}” muestra ahora la escena",
       triedBack: "“{name}” vuelve a estar como antes",

@@ -134,6 +134,22 @@ describe("a password helper in a scene", () => {
 
     expect(apply).toHaveBeenCalledWith({ [PIN]: STORED_PIN });
   });
+
+  it("stays as it is in a preview after a restart; the others are shown and it is named", async () => {
+    const { scenes } = setup();
+    const apply = jest.spyOn(scenes, "apply").mockResolvedValue(null);
+    const trials = new SceneTrialsService(scenes, () => 0);
+    const old = { [PIN]: { [HIDDEN_STATE_FIELD]: OLD_SEAL } };
+
+    const whole = { sceneId: SCENE, trialId: "trial-one", entities: { ...old, [LAMP]: LAMP_ON } };
+    await expect(trials.preview(whole)).resolves.toEqual({ leftOut: [PIN] });
+    expect(apply).toHaveBeenCalledWith({ [LAMP]: LAMP_ON });
+
+    const alone = { sceneId: SCENE, trialId: "trial-two", entities: old };
+    await expect(trials.preview(alone)).resolves.toEqual({ leftOut: [PIN] });
+    await trials.restore({ sceneId: SCENE, trialId: "trial-two" });
+    expect(apply).toHaveBeenCalledTimes(1);
+  });
 });
 
 /** "Aktuellen Zustand übernehmen" as HomeAce up to 0.17 sent it: it knows no sealed value. */

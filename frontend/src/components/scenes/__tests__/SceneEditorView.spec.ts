@@ -6,7 +6,13 @@ import { createI18n } from "vue-i18n";
 
 import { SCENE_MAX_DEVICES } from "@/core/scenes/limits";
 import de from "@/locales/de";
-import { fetchScene, previewScene, saveScene, type SceneView } from "@/services/scenesService";
+import {
+  fetchScene,
+  previewScene,
+  saveScene,
+  type ScenePreview,
+  type SceneView,
+} from "@/services/scenesService";
 import type { Entry } from "@/types/entry";
 
 import SceneEditorView from "../SceneEditorView.vue";
@@ -15,7 +21,7 @@ vi.mock("@/services/scenesService", () => ({
   fetchScene: vi.fn<(entityId: string) => Promise<SceneView>>(),
   saveScene: vi.fn<() => Promise<SceneView>>(),
   fetchSceneDevice: vi.fn<() => Promise<never>>(),
-  previewScene: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+  previewScene: vi.fn<() => Promise<ScenePreview>>(() => Promise.resolve({ leftOut: [] })),
   restoreScene: vi.fn<() => Promise<void>>(() => Promise.resolve()),
   restoreSceneOnLeave: vi.fn<() => void>(),
 }));

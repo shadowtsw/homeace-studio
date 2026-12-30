@@ -58,6 +58,23 @@ export function shownSceneValue({
   return withKey({ value, key: STATE_FIELD, as: HIDDEN_STATE_FIELD, content: seal });
 }
 
+/** A value with its seal opened; as it came without one, null for a seal this process did not make. */
+function openedValue({
+  entityId,
+  value,
+}: {
+  entityId: string;
+  value: SceneValue;
+}): SceneValue | null {
+  const seal = sealIn(value);
+  if (typeof seal !== "string") return value;
+
+  const opened = openSeal({ entityId, seal });
+  return (
+    opened && withKey({ value, key: HIDDEN_STATE_FIELD, as: STATE_FIELD, content: opened.value })
+  );
+}
+
 export type OpenedSceneEntitiesOptions = {
   /** Checked values from the browser (`checkedSceneEntities`). */
   entities: SceneEntities;
@@ -76,19 +93,29 @@ export function openedSceneEntities({
 }: OpenedSceneEntitiesOptions): SceneEntities {
   return Object.fromEntries(
     Object.entries(entities).map(([entityId, value]) => {
-      const seal = sealIn(value);
-      if (typeof seal !== "string") return [entityId, value];
-
-      const opened = openSeal({ entityId, seal });
-      if (opened) {
-        const content = opened.value;
-        return [entityId, withKey({ value, key: HIDDEN_STATE_FIELD, as: STATE_FIELD, content })];
-      }
-      const other = instead?.(entityId);
-      if (!other) throw hiddenValueLost(entityId);
-      return [entityId, other];
+      const opened = openedValue({ entityId, value }) ?? instead?.(entityId);
+      if (!opened) throw hiddenValueLost(entityId);
+      return [entityId, opened];
     }),
   );
+}
+
+/**
+ * For a preview, which writes nothing into the scene: a device whose seal does not open any more is
+ * left out instead of refusing the others.
+ */
+export function readableSceneEntities(entities: SceneEntities): {
+  entities: SceneEntities;
+  leftOut: string[];
+} {
+  const opened = Object.entries(entities).map(
+    ([entityId, value]) => [entityId, openedValue({ entityId, value })] as const,
+  );
+
+  return {
+    entities: Object.fromEntries(opened.flatMap(([id, value]) => (value ? [[id, value]] : []))),
+    leftOut: opened.flatMap(([id, value]) => (value ? [] : [id])),
+  };
 }
 
 export type RefuseOpenValuesOptions = {

@@ -1758,6 +1758,9 @@ export default {
       undoneAll: "„{name}“ ist wieder wie beim Öffnen, auch in Home Assistant",
       previewOn:
         "Vorschau: Ein Gerät zeigt jetzt die Szene | Vorschau: {count} Geräte zeigen jetzt die Szene",
+      /** Devices a preview could not show, they stay as they are. */
+      leftOut:
+        "{names} bleibt, wie es ist: HomeAce wurde neu gestartet und kennt den verdeckten Wert nicht mehr. Nach dem Neuladen der Seite geht es wieder. | {names} bleiben, wie sie sind: HomeAce wurde neu gestartet und kennt die verdeckten Werte nicht mehr. Nach dem Neuladen der Seite geht es wieder.",
       restored: "Voriger Zustand wiederhergestellt",
       tried: "Nur „{name}“ zeigt jetzt die Szene",
       triedBack: "„{name}“ wieder wie vorher",

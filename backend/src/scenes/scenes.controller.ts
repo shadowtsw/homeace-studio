@@ -22,7 +22,7 @@ import { CreateSceneDto } from "./dto/create-scene.dto";
 import { PreviewSceneDto } from "./dto/preview-scene.dto";
 import { RestoreSceneDto } from "./dto/restore-scene.dto";
 import { SaveSceneDto } from "./dto/save-scene.dto";
-import type { SceneDevice, SceneView } from "./scene.model";
+import type { SceneDevice, ScenePreview, SceneView } from "./scene.model";
 import { SceneCreateService } from "./scene-create.service";
 import { ScenesService } from "./scenes.service";
 import { SceneTrialsService } from "./trials/scene-trials.service";
@@ -68,13 +68,12 @@ export class ScenesController {
   @Post(":entityId/preview")
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.scenePreviewShown)
-  async preview(
+  preview(
     @LoginParam() login: LoginRef | undefined,
     @Param("entityId", EntityIdPipe) entityId: string,
     @Body() { entities, trialId }: PreviewSceneDto,
-  ): Promise<null> {
-    await this.trials.preview({ sceneId: entityId, trialId, entities, login });
-    return null;
+  ): Promise<ScenePreview> {
+    return this.trials.preview({ sceneId: entityId, trialId, entities, login });
   }
 
   @Delete(":entityId")

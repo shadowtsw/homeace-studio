@@ -23,6 +23,9 @@ export type SceneDeviceNow =
   /** A password helper: its state sealed, to take it into the scene without seeing it. */
   | { hiddenState: string; attributes: Record<string, unknown> };
 
+/** What a preview did not show: devices whose hidden value HomeAce cannot read since its restart. */
+export type ScenePreview = { leftOut: string[] };
+
 export type SceneView = {
   entityId: string;
   /** In scenes.yaml with an id, so HomeAce Studio can change it. */

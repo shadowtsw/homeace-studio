@@ -70,10 +70,16 @@ export type PreviewSceneOptions = SceneTrialRef & {
   entities: Record<string, SceneValue>;
 };
 
+/** `leftOut`: devices that stay as they are, HomeAce cannot read their hidden value since a restart. */
+export type ScenePreview = { leftOut: string[] };
+
 /** Shows the values on the devices now; the backend keeps their previous states. */
-export async function previewScene(options: PreviewSceneOptions): Promise<void> {
+export function previewScene(options: PreviewSceneOptions): Promise<ScenePreview> {
   const { entityId, trialId, entities } = options;
-  await apiPost<null>({ path: `${scenePath(entityId)}/preview`, body: { trialId, entities } });
+  return apiPost<ScenePreview>({
+    path: `${scenePath(entityId)}/preview`,
+    body: { trialId, entities },
+  });
 }
 
 export type RestoreSceneOptions = SceneTrialRef & {

@@ -12,6 +12,7 @@ import {
   restoreScene,
   restoreSceneOnLeave,
   type PreviewSceneOptions,
+  type ScenePreview,
 } from "@/services/scenesService";
 import type { SceneEntities } from "@/stores/draftsStore";
 import { useToastStore } from "@/stores/toastStore";
@@ -19,7 +20,7 @@ import { useToastStore } from "@/stores/toastStore";
 import { useScenePreview } from "../useScenePreview";
 
 vi.mock("@/services/scenesService", () => ({
-  previewScene: vi.fn<(options: PreviewSceneOptions) => Promise<void>>(),
+  previewScene: vi.fn<(options: PreviewSceneOptions) => Promise<ScenePreview>>(),
   restoreScene: vi.fn<() => Promise<void>>(),
   restoreSceneOnLeave: vi.fn<() => void>(),
 }));
@@ -27,16 +28,19 @@ vi.mock("@/services/scenesService", () => ({
 const SCENE = "scene.abend";
 const OTHER = "scene.morgen";
 const LIGHT = "light.flur";
+const PIN = "input_text.pin";
+/** The backend showed every device. */
+const ALL: ScenePreview = { leftOut: [] };
 const KEY = "k".repeat(43);
 
 let close: (() => void) | null = null;
 
 /** An answer of HA that arrives, or fails, only when the test says so. */
-function later() {
+function later<Answer = ScenePreview>(value = ALL as Answer) {
   let arrive!: () => void;
   let refuse!: (reason: Error) => void;
-  const answer = new Promise<void>((resolve, reject) => {
-    arrive = resolve;
+  const answer = new Promise<Answer>((resolve, reject) => {
+    arrive = () => resolve(value);
     refuse = reject;
   });
   return { answer, arrive, refuse };
@@ -55,9 +59,9 @@ function hasTrialOnLeaving(): boolean {
 const toastTexts = (): string[] => useToastStore().toasts.map((toast) => toast.text);
 
 /** The preview of "scene.abend" with one light. `goTo` opens another scene, as the editor does. */
-function openPreview() {
+function openPreview({ more = {} }: { more?: SceneEntities } = {}) {
   let preview!: ReturnType<typeof useScenePreview>;
-  const values: SceneEntities = { [LIGHT]: { state: "on" } };
+  const values: SceneEntities = { [LIGHT]: { state: "on" }, ...more };
   const fail = vi.fn<(error: unknown) => void>();
   let shownScene = SCENE;
   const editor = mount(
@@ -66,7 +70,7 @@ function openPreview() {
         preview = useScenePreview({
           sceneId: () => shownScene,
           entities: () => ({ ...values }),
-          nameOf: () => "Flur",
+          nameOf: (id) => (id === PIN ? "PIN" : "Flur"),
           fail,
         });
         return () => null;
@@ -90,7 +94,7 @@ function openPreview() {
 
 beforeEach(() => {
   setActivePinia(createPinia());
-  vi.mocked(previewScene).mockReset().mockResolvedValue();
+  vi.mocked(previewScene).mockReset().mockResolvedValue(ALL);
   vi.mocked(restoreScene).mockReset().mockResolvedValue();
   vi.mocked(restoreSceneOnLeave).mockReset();
 });
@@ -165,6 +169,50 @@ describe("useScenePreview: the login ends while devices are shown (Session 270)"
   });
 });
 
+describe("useScenePreview: a hidden value HomeAce no longer reads after its restart", () => {
+  const NOTE =
+    "„PIN“ bleibt, wie es ist: HomeAce wurde neu gestartet und kennt den verdeckten Wert nicht mehr. " +
+    "Nach dem Neuladen der Seite geht es wieder.";
+  const more = { [PIN]: { homeace_hidden_state: "b2xk" } };
+  const toasts = () => useToastStore().toasts.map(({ text, detail }) => ({ text, detail }));
+
+  beforeEach(() => vi.mocked(previewScene).mockResolvedValue({ leftOut: [PIN] }));
+
+  it("shows the other devices and says which one stays as it is", async () => {
+    const { preview } = openPreview({ more });
+    await preview.togglePreview();
+
+    expect(preview.isPreviewing.value).toBe(true);
+    expect(toasts()).toEqual([{ text: "Vorschau: Ein Gerät zeigt jetzt die Szene", detail: NOTE }]);
+  });
+
+  it("does not claim to try that device alone, and has nothing to put back", async () => {
+    const { preview } = openPreview({ more });
+    await preview.tryDevice(PIN);
+
+    expect(preview.trying.size).toBe(0);
+    expect(toasts()).toEqual([{ text: NOTE, detail: undefined }]);
+    expect(hasTrialOnLeaving()).toBe(false);
+  });
+
+  it("names it once during a preview, not again with every edit", async () => {
+    vi.useFakeTimers();
+    vi.mocked(previewScene).mockResolvedValueOnce(ALL);
+    const { preview } = openPreview({ more });
+    await preview.togglePreview();
+    useToastStore().toasts = [];
+
+    preview.showAgain();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(toasts()).toEqual([{ text: NOTE, detail: undefined }]);
+    useToastStore().toasts = [];
+
+    preview.showAgain();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(toasts()).toEqual([]);
+  });
+});
+
 describe("useScenePreview.leave", () => {
   it("drops a live edit that still waits: it would switch the device again", async () => {
     vi.useFakeTimers();
@@ -220,7 +268,7 @@ describe("useScenePreview: the slider and the way back (Session 273)", () => {
     const { preview, drag } = openPreview();
     drag(10);
     await preview[press](LIGHT);
-    const back = later();
+    const back = later<void>();
     vi.mocked(restoreScene).mockReturnValueOnce(back.answer);
 
     drag(100);
@@ -346,7 +394,7 @@ describe("useScenePreview: another entry before HA has answered (Session 271, G3
   });
 
   it("a slow „Zurück“ of the left scene changes nothing in the new one", async () => {
-    const back = later();
+    const back = later<void>();
     const { preview, goTo } = openPreview();
     await preview.togglePreview();
     vi.mocked(restoreScene).mockReturnValueOnce(back.answer);
