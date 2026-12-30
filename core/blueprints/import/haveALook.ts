@@ -21,7 +21,7 @@ export const LOOK_KIND = {
   unlocks: "unlocks",
   /** `alarm_control_panel.alarm_disarm`. */
   disarms: "disarms",
-  /** `cover.open_cover`: garage doors, gates, shutters. */
+  /** A cover opened, toggled or moved to a position: garage doors, gates, shutters. */
   opens: "opens",
   /** `entity_id: all`: every entity of the action's domain. */
   allDevices: "allDevices",
@@ -50,7 +50,19 @@ const SAFETY_ACTIONS: ReadonlyMap<string, LookKind> = new Map([
   ["lock.open", LOOK_KIND.unlocks],
   ["alarm_control_panel.alarm_disarm", LOOK_KIND.disarms],
   ["cover.open_cover", LOOK_KIND.opens],
+  ["cover.toggle", LOOK_KIND.opens],
+  ["cover.set_cover_position", LOOK_KIND.opens],
 ]);
+/** The same as device actions, by `domain.type`. */
+const SAFETY_DEVICE_ACTIONS: ReadonlyMap<string, LookKind> = new Map([
+  ["lock.unlock", LOOK_KIND.unlocks],
+  ["lock.open", LOOK_KIND.unlocks],
+  ["alarm_control_panel.disarm", LOOK_KIND.disarms],
+  ["cover.open", LOOK_KIND.opens],
+  ["cover.set_position", LOOK_KIND.opens],
+]);
+/** A device trigger or condition has one of these; a device action none. */
+const NO_ACTION_KEYS = ["trigger", "platform", "condition"] as const;
 
 /** The trigger keys that name the kind; `platform` is HA's older spelling. */
 const TRIGGER_KEYS = ["trigger", "platform"] as const;
@@ -75,9 +87,10 @@ export function haveALook(source: FlowActionsSource, actions: FlowActions): Look
       .filter((item) => item.source === FLOW_ACTION_SOURCE.fixed)
       .map((item) => item.action),
   );
+  const called = new Set([...fixed].map((action) => SAFETY_ACTIONS.get(action)));
+  const onDevices = deviceActionKinds(source);
   for (const kind of [LOOK_KIND.unlocks, LOOK_KIND.disarms, LOOK_KIND.opens] as const) {
-    const isCalled = [...SAFETY_ACTIONS].some(([action, its]) => its === kind && fixed.has(action));
-    if (isCalled) looks.push({ kind });
+    if (called.has(kind) || onDevices.has(kind)) looks.push({ kind });
   }
   if (targetsAll(source)) looks.push({ kind: LOOK_KIND.allDevices });
 
@@ -141,6 +154,23 @@ function webhookOf({ flow, ingredients }: FlowActionsSource): Look | null {
 
 function isWebhookTrigger(value: Raw): boolean {
   return TRIGGER_KEYS.some((key) => own(value, key) === "webhook");
+}
+
+/** The safety lines of the device actions, in the flow or in a default. */
+function deviceActionKinds({ flow, ingredients }: FlowActionsSource): Set<LookKind> {
+  const found = new Set<LookKind>();
+  const visit = (value: unknown): void => {
+    if (!isRecord(value) || own(value, "device_id") === undefined) return;
+    if (NO_ACTION_KEYS.some((key) => own(value, key) !== undefined)) return;
+    const domain = own(value, "domain");
+    const type = own(value, "type");
+    if (typeof domain !== "string" || typeof type !== "string") return;
+    const kind = SAFETY_DEVICE_ACTIONS.get(`${domain}.${type}`);
+    if (kind) found.add(kind);
+  };
+  walk(flow, visit);
+  for (const item of ingredients) walk(item.default, visit);
+  return found;
 }
 
 /** `entity_id: all` anywhere in the flow or in a default (HA lowercases it). */

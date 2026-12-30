@@ -74,6 +74,53 @@ describe("haveALook", () => {
     ]);
   });
 
+  it("names locks, the alarm and doors moved by a device action (finding 180 F8)", () => {
+    const device = (domain: string, type: string) => ({
+      device_id: { "!input": "device" },
+      entity_id: "abc",
+      domain,
+      type,
+    });
+    const flow = {
+      actions: [
+        device("lock", "unlock"),
+        device("alarm_control_panel", "disarm"),
+        device("cover", "open"),
+      ],
+    };
+    expect(look(flow)).toEqual([
+      { kind: LOOK_KIND.unlocks },
+      { kind: LOOK_KIND.disarms },
+      { kind: LOOK_KIND.opens },
+    ]);
+    expect(look({ actions: [device("lock", "open")] })).toEqual([{ kind: LOOK_KIND.unlocks }]);
+    expect(look({ actions: [device("cover", "set_position")] })).toEqual([
+      { kind: LOOK_KIND.opens },
+    ]);
+    const steps = [{ key: "steps", selector: selector("action"), default: flow.actions }];
+    expect(look({ actions: [{ "!input": "steps" }] }, steps)).toHaveLength(3);
+  });
+
+  it("names none for a device trigger, a device condition or a device action that closes", () => {
+    const lock = { device_id: "d", entity_id: "abc", domain: "lock" };
+    expect(
+      look({
+        triggers: [{ trigger: "device", ...lock, type: "open" }],
+        conditions: [{ condition: "device", ...lock, type: "unlock" }],
+        actions: [
+          { ...lock, type: "lock" },
+          { device_id: "d", domain: "cover", type: "close" },
+        ],
+      }),
+    ).toEqual([]);
+  });
+
+  it("names doors toggled or moved to a position", () => {
+    for (const action of ["cover.toggle", "cover.set_cover_position"]) {
+      expect(look({ actions: [{ action }] })).toEqual([{ kind: LOOK_KIND.opens }]);
+    }
+  });
+
   it("keeps the lines it had: powerful actions and one line for formulas", () => {
     const flow = {
       actions: [

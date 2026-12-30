@@ -1138,8 +1138,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **"Schau drauf"** (`haveALook`, in every accepted check as `looks`; owner 07.12.: no new element,
   08.12.: three more lines): a webhook trigger whose ID the blueprint brings (written, or an input's
   default), worded more strongly with `local_only: false` (also from the internet); `lock.unlock` /
-  `lock.open`, `alarm_control_panel.alarm_disarm`, `cover.open_cover` as written actions (also in
-  defaults); `entity_id: all` anywhere (HA lowercases it); then the powerful actions and one line for
+  `lock.open`, `alarm_control_panel.alarm_disarm`, `cover.open_cover`, `cover.toggle`,
+  `cover.set_cover_position` as written actions, and the same as device actions of locks, alarm and
+  covers by their `type` (also in defaults); `entity_id: all` anywhere (HA lowercases it); then the powerful actions and one line for
   formulas. Each line once. `newLooks` compares two lists by `lookKey` for "Ersetzen"; a webhook that
   now also listens to the internet counts as new. Lines, no verdict: HA runs all of it.
 - **Formulas read inputs through variables** (probe14): HA refuses `!input` inside `{{ }}`. Writing a
