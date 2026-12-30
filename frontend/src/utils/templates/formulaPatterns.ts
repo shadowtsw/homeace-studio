@@ -15,7 +15,7 @@ export type FormulaPattern =
 /** An entity ID: the domain starts with a letter, so "21.5" in quotes is no ID. */
 const ID = `(${ENTITY_ID_PATTERN_SOURCE})`;
 /** A quoted ID, in single or double quotes (the same on both ends). */
-const QUOTED_ID = `(['"])${ID}\\1`;
+export const QUOTED_ID = `(['"])${ID}\\1`;
 
 /** `{{ states('sensor.x') | float }}`, spaces anywhere HA allows them. */
 const VALUE_PATTERN = new RegExp(

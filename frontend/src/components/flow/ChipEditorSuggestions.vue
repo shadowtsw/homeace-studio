@@ -1,6 +1,8 @@
 <template>
   <div v-if="isShown" class="chip-editor-suggestions">
-    <div class="chip-editor__subtitle">{{ t("flow.edit.suggestions") }}</div>
+    <div class="chip-editor__subtitle">
+      {{ t(isOptionsOnly ? "flow.edit.options" : "flow.edit.suggestions") }}
+    </div>
     <!-- An event's value (Fund 29): a press now shows up here, said first as in the menu -->
     <p v-if="learnNote" class="chip-editor-suggestions__note" data-event-learn>
       <span class="mdi mdi-gesture-tap" aria-hidden="true" />{{ learnNote }}
@@ -42,6 +44,7 @@
 import { computed, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useKnownOptions } from "@/composables/flow/useKnownOptions";
 import { useEventValueSuggestions } from "@/composables/flow/useEventValueSuggestions";
 import type { ChoiceOption, ConfigPath, ValueEditor } from "@/types/editor";
 
@@ -67,6 +70,9 @@ const events = useEventValueSuggestions({
   path: toRef(props, "path"),
 });
 const { learnNote, sourceNote } = events;
+
+/** The values are all the targets take: "Optionen", not suggestions. */
+const isOptionsOnly = useKnownOptions(toRef(props, "editor"));
 
 const hasAny = computed(() => props.editor.type === "values" && props.editor.hasAny === true);
 /** The usual suggestions first, then the event's values they do not have. */

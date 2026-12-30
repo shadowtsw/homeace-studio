@@ -1,5 +1,9 @@
 <template>
-  <p class="state-word-note" data-state-note>
+  <p
+    class="state-word-note"
+    :class="{ 'state-word-note--warning': note?.isWarning }"
+    data-state-note
+  >
     <template v-if="note">
       {{ note.text }}
       <button
@@ -35,6 +39,10 @@ const emit = defineEmits<{ replace: [states: { from: string; to: string }] }>();
   font-size: var(--font-size-12);
   line-height: 1.4;
   overflow-wrap: anywhere;
+}
+
+.state-word-note--warning {
+  color: var(--warn);
 }
 
 .state-word-note .text-link {

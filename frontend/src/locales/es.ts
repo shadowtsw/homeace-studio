@@ -590,6 +590,8 @@ const es: MessageSchema = {
     confirmFlow: "Eliminar",
   },
   flow: {
+    optionMissing:
+      "{name} no tiene la opción «{value}». Home Assistant se detiene aquí al ejecutarse.",
     /** A long entity list in a chip: the first five names, the rest folds. */
     listMore: "+ 1 más | + {count} más",
     listLess: "menos",
@@ -934,6 +936,7 @@ const es: MessageSchema = {
       nothingFound: "Sin resultados",
       add: "Opción",
       suggestions: "Sugerencias",
+      options: "Opciones",
       newValue: "Otro valor",
       otherValue: "Otro valor",
       addValue: "Añadir",
@@ -942,6 +945,7 @@ const es: MessageSchema = {
       addRow: "Otra fila",
       addSentence: "Añadir frase",
       noPunctuation: "No debes usar puntuación en tu oración.",
+      outsideLimits: "{name} solo admite valores de {min} a {max}.",
       keepLastLimit: "Se queda: Home Assistant necesita un límite, por encima o por debajo.",
       /** On a blueprint's recipe page: why "ist" / "ist nicht" offer no setting (R36-6). */
       stateStaysFixed:
@@ -1018,6 +1022,13 @@ const es: MessageSchema = {
       /** A thing of this home in a blueprint's formula (0.17.3, Fund 95). */
       fixedThing:
         "{names} está fijo en la fórmula: cada automatización de este blueprint lee exactamente este dispositivo. Para un dispositivo por automatización, usa un ingrediente. | {names} están fijos en la fórmula: cada automatización de este blueprint lee exactamente estos dispositivos. Para un dispositivo por automatización, usa ingredientes.",
+      /** What an action does while an entity its formula reads is out (0.18). */
+      outage: {
+        stops: "Si «{name}» no está disponible, la ejecución se detiene en este paso.",
+        default: "Si el sensor no está disponible, la fórmula calcula con {value}.",
+        word: "Si «{name}» no está disponible, se envía la palabra «unavailable».",
+        no: "Si «{name}» no está disponible, aquí cuenta como no.",
+      },
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     variants: {
@@ -1027,6 +1038,8 @@ const es: MessageSchema = {
       entity: "Valor de una entidad",
       time: "Hora fija",
       timeEntity: "Ayudante o sensor",
+      fixed: "Valor fijo",
+      formula: "Ayudante o fórmula",
     },
     anyState: "cualquier estado",
     offset: {

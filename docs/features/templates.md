@@ -18,6 +18,8 @@ Owner's decisions: dummy version 75 part 1–2 (08.12.2026, "Templates lesbar", 
 | Marking formula chips in the flow (pattern, formula, red) | `frontend/src/utils/flow/markFormulaChips.ts`, used by `composables/flow/useDisplayFlow.ts` |
 | The chip itself (`formulaLook`) | `frontend/src/components/flow/FlowBlockChip.vue` |
 | The formula window | `frontend/src/components/flow/FormulaEditor.vue`, inside `ChipEditorPopover.vue` for `editor.type === "template"` |
+| The switch "Fester Wert · Helfer oder Formel" of a value in an action (0.18) | `frontend/src/utils/flow/toDisplayFlow/formulaWay.ts` (`withFormulaWay`), set in `fieldChips.ts` (`takesFormula`) and for `repeat.count` in `actions.ts` |
+| The lines under the formula: a blueprint's, and what an action does while an entity is out | `frontend/src/components/flow/FormulaNotes.vue`, `frontend/src/utils/templates/formulaOutage.ts` (`outageOf`) |
 | "Ergebnis jetzt": typing pause, newest wins | `frontend/src/composables/templates/useFormulaResult.ts`, `services/templatesService.ts`, `constants/templates.ts` |
 | The picker button (shared with "+ Mitglied") | `frontend/src/components/common/EntityPickButton.vue` |
 | What HA has (IDs and domains), null until loaded | `knownEntities` in `frontend/src/stores/lookupsStore.ts` |
@@ -53,6 +55,25 @@ click      ── ChipEditorPopover → FormulaEditor (v-model = the text "Über
   Helfer und keine Formel." Saving moves the bridge to `trigger_variables`, where HA computes no helper
   (Fund 77), so the ingredient takes none any more. The line stands in the blueprint's notes room
   (below, since Session 140), so the window does not jump while the formula reads no ingredient.
+- **A value of an action, fixed or as a formula** (0.18, owner 29.12.): the window of a number, text,
+  choice, yes/no or single state under `data` of an action, and of `repeat.count`, has the switch
+  "Fester Wert · Helfer oder Formel" on top (`ChipEdit.variants`, keys `fixed` and `formula`, the same
+  switch as "Feste Zahl / Wert einer Entität"). Which side opens says the value; there and back changes
+  nothing, each side keeps what is typed until the window closes, and an empty side leaves the old value
+  ("Übernehmen" just closes). The cursor goes into the field of either side. In place of a formula, a plain
+  number typed where HA describes no field is saved as a number (`ChipEdit.isUndescribed`; "+49…" stays
+  a text). The window has the formula window's size from the start, so switching never resizes it. No
+  switch: triggers and conditions, also inside an action's steps; durations, times and dates (the unit of a
+  formula is open), icons, objects, lists, areas and entities; `continue_on_timeout` and `error` (HA
+  refuses a formula there, measured on 2025.8.0 and 2026.12.3).
+- **What an action does while an entity is out** (0.18, measured on both versions): under the formula of a
+  value HA sends (`ChipEdit.isSent`) stands what `outageOf` knows for sure. `| float` / `| int` without a
+  default ends the run at this step; with a plain number as default it counts with that; `states('…')`
+  printed as it is sends the word "unavailable", which ends the run as well where HA takes only a number
+  (`ChipEdit.isNumberOnly`; not for a script's field, a script gets the word); `is_state(…)` is no, for
+  "off" as well. A formula that looks after it itself (`has_value`, `is_number`, "unavailable",
+  "unknown") or computes its default gets no line. None at `repeat.count` yet, where an unavailable count
+  ends the run as well.
 - **A thing of this home in a blueprint's formula** (0.17.3, Fund 95, owner 21.12.): "In Formel
   einfügen" (or typing) puts a fixed entity ID into the formula; every automation from the blueprint then
   reads exactly that one, and where the blueprint is shared it does not exist. The window of a formula in
@@ -61,9 +82,11 @@ click      ── ChipEditorPopover → FormulaEditor (v-model = the text "Über
   Automation aus dieser Blueprint liest genau dieses Gerät. Für ein Gerät je Automation nimm eine
   Zutat.“ (several: „… stehen fest …“). Counted are the IDs `entityIdsIn` reads that the home has, not
   `sun.sun` and `zone.home` (`SHARED_ENTITIES`). It shares one room with Fund 84's line
-  (`data-formula-notes`): three lines from the start in every formula window of a blueprint, five in a
-  trigger's (`isEarly`, room for both sentences), longer ones scroll, an empty line takes none of it, so the window never grows while typing, also with both
-  sentences. Not in plain automations and helpers (no `variables` there).
+  (`data-formula-notes`, `FormulaNotes.vue`): three lines from the start in every formula window of a
+  blueprint or of an action's value, five where both or two sentences of a blueprint can stand (a
+  trigger's, `isEarly`; an action's value in a blueprint), longer ones scroll, an empty line takes none of
+  it, so the window never grows while typing. This sentence not in plain automations and helpers (no
+  `variables` there).
 - **Red (owner 09.12.):** a formula is red when it names an entity HA does not have, decided from the
   entity list the app already has (`lookups.knownEntities`: enabled and disabled entities and the
   entries), **never** by asking HA in the background. Only IDs in quotes or after `states.` count, and
@@ -85,7 +108,8 @@ click      ── ChipEditorPopover → FormulaEditor (v-model = the text "Über
   where it stands as one (in quotes or after `states.`).
 - **Layout (owner 08.12.):** picker and "In Formel einfügen" on top, `CodeEditor` (Jinja2, 7 lines)
   below, then a blank line, "Ergebnis jetzt", a blank line, "Beobachtet". One fixed size
-  (520 × min(520 px, 82 vh)), the result box scrolls; "Übernehmen" stays at the bottom.
+  (520 × min(520 px, 82 vh), on a phone min(620 px, 82 vh)), the result box scrolls but keeps
+  room for its first line; "Übernehmen" stays at the bottom.
 
 - **The page stays still (0.17 find 6):** while the window or the picker of `EntityPickButton` is open,
   `usePageScrollLock` holds the page behind; the window and the picker carry `data-own-scroll`, so
@@ -107,8 +131,8 @@ click      ── ChipEditorPopover → FormulaEditor (v-model = the text "Über
 
 ## Not yet
 
-- A plain number field cannot be turned into a formula from the window (the dummy had no switch for
-  it); a formula field and a field that already holds a template open the window.
+- Durations, times and dates of an action have no switch to a formula yet (which unit a formula gives is
+  open); one that already holds a template opens the window.
 - Template helpers (K4) are in 0.17.0: [helpers.md](helpers.md#template-helpers). Their tab shows the
   formulas of the kinds changed in HA with their result, without "Meintest du …?". A rename of an
   entity does not change the IDs inside a template helper's formulas yet.

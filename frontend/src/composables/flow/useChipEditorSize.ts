@@ -40,13 +40,25 @@ export function chipEditorSize({ isNarrow, isEntity, isStates, hasNote }: SizeFl
 export function useChipEditorSize(
   props: { note?: string | null; edit: { liveNote?: unknown } },
   editor: Ref<{ type: string }>,
-  flags: { isNarrow: Ref<boolean>; isWide: Ref<boolean>; isTriggerIds: Ref<boolean | undefined> },
+  flags: {
+    isNarrow: Ref<boolean>;
+    isWide: Ref<boolean>;
+    /** The value can be a formula: the window has the formula window's size on both sides (CSS). */
+    hasFormulaSide: Ref<boolean>;
+    isTriggerIds: Ref<boolean | undefined>;
+  },
 ) {
+  const isStates = computed(
+    () =>
+      !flags.hasFormulaSide.value &&
+      (editor.value.type === "values" || Boolean(flags.isTriggerIds.value)),
+  );
+
   return computed(() =>
     chipEditorSize({
       isNarrow: flags.isNarrow.value,
       isEntity: flags.isWide.value,
-      isStates: editor.value.type === "values" || Boolean(flags.isTriggerIds.value),
+      isStates: isStates.value,
       hasNote: Boolean(props.note || props.edit.liveNote),
     }),
   );

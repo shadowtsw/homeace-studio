@@ -19,6 +19,7 @@ import {
   type BlockOptions,
 } from "./context";
 import { deviceBlock, isDeviceAction } from "./devices";
+import { withCountWay } from "./formulaWay";
 import { dataKeyOf } from "./keptParts";
 import { entityChip } from "./targetChips";
 import { actionTemplateOf, templateActionBlock } from "./templateAction";
@@ -200,7 +201,7 @@ function loopOrWaitBlock({
       kind: "repeat",
       id: repeatId,
       context,
-    });
+    }).map((chip) => withCountWay(chip, texts));
     block.branches = [
       ...conditions,
       {

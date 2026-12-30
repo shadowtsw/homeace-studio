@@ -1,5 +1,6 @@
 import { computed, watch, type ComputedRef } from "vue";
 
+import { useOptionMarks } from "@/composables/flow/useOptionMarks";
 import { useAttributeText } from "@/composables/texts/useAttributeText";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { useStateText } from "@/composables/texts/useStateText";
@@ -79,7 +80,7 @@ export function useDisplayFlow({ entry }: { entry: ComputedRef<Entry | null> }) 
     () => void Promise.all([loadCatalog(), loadDeviceWords()]),
   );
 
-  const displayFlow = computed(() => {
+  const shownFlow = computed(() => {
     const flow = editorStore.editedFlow;
 
     if (!flow || flow.entityId !== entry.value?.entityId) return null;
@@ -128,6 +129,8 @@ export function useDisplayFlow({ entry }: { entry: ComputedRef<Entry | null> }) 
       doubleNameIds: lookups.doubleNameIds,
     });
   });
+
+  const displayFlow = useOptionMarks(shownFlow);
 
   // Telling a typo in a formula needs the entity list; it loads once, like for the pickers
   watch(

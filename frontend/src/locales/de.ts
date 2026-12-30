@@ -587,6 +587,8 @@ export default {
     confirmFlow: "Löschen",
   },
   flow: {
+    optionMissing:
+      "„{value}“ gibt es bei {name} nicht. Home Assistant bricht hier beim Ausführen ab.",
     /** A long entity list in a chip: the first five names, the rest folds. */
     listMore: "+ 1 weitere | + {count} weitere",
     listLess: "weniger",
@@ -941,6 +943,7 @@ export default {
       nothingFound: "Nichts gefunden",
       add: "Option",
       suggestions: "Vorschläge",
+      options: "Optionen",
       newValue: "Weiterer Wert",
       otherValue: "Anderer Wert",
       addValue: "Hinzufügen",
@@ -949,6 +952,8 @@ export default {
       addRow: "Weitere Zeile",
       addSentence: "Satz hinzufügen",
       noPunctuation: "Du solltest in deinem Satz keine Satzzeichen verwenden",
+      /** Under a number that goes to an entity which does not take it (Fund 88). */
+      outsideLimits: "{name} nimmt nur Werte von {min} bis {max}.",
       keepLastLimit: "Bleibt: Home Assistant braucht eine Grenze, über oder unter.",
       /** On a blueprint's recipe page: why "ist" / "ist nicht" offer no setting (R36-6). */
       stateStaysFixed:
@@ -1025,6 +1030,13 @@ export default {
       /** A thing of this home in a blueprint's formula (0.17.3, Fund 95). */
       fixedThing:
         "{names} steht fest in der Formel: Jede Automation aus dieser Blueprint liest genau dieses Gerät. Für ein Gerät je Automation nimm eine Zutat. | {names} stehen fest in der Formel: Jede Automation aus dieser Blueprint liest genau diese Geräte. Für ein Gerät je Automation nimm Zutaten.",
+      /** What an action does while an entity its formula reads is out (0.18). */
+      outage: {
+        stops: "Fällt „{name}“ aus, bricht der Durchlauf an diesem Schritt ab.",
+        default: "Fällt der Sensor aus, rechnet die Formel mit {value}.",
+        word: "Fällt „{name}“ aus, wird das Wort „unavailable“ gesendet.",
+        no: "Fällt „{name}“ aus, zählt es hier als nein.",
+      },
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     /** The ways HA has to give a value, e.g. a limit: a number or the value of an entity. */
@@ -1035,6 +1047,8 @@ export default {
       entity: "Wert einer Entität",
       time: "Feste Uhrzeit",
       timeEntity: "Helfer oder Sensor",
+      fixed: "Fester Wert",
+      formula: "Helfer oder Formel",
     },
     anyState: "beliebiger Zustand",
     offset: {

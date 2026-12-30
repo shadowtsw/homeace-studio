@@ -84,6 +84,8 @@ export type EntityOption = {
   domain: string;
   state: string;
   unit: string | null;
+  /** What a `number` or `input_number` takes; left out for every other entity (Fund 88). */
+  limits?: { min?: number; max?: number; step?: number };
   /** HA's device class ("motion", "door" …), or null. */
   deviceClass: string | null;
   /**

@@ -1,6 +1,6 @@
 /** Helpers that turn what the user picked or typed into the value HA expects. */
 
-import type { ChipEdit } from "@/types/editor";
+import type { ChipEdit, ValueEditor } from "@/types/editor";
 import { asList } from "@/utils/list";
 
 const SECONDS_SUFFIX = ":00";
@@ -86,6 +86,8 @@ export type TypedValueOptions = {
   input: string;
   /** The value before the edit. */
   original: unknown;
+  /** Nothing says which type is meant (a formula before, a field HA does not describe). */
+  isOpenType?: boolean;
 };
 
 /**
@@ -94,19 +96,38 @@ export type TypedValueOptions = {
  *
  * @example typedValue({ input: "6", original: 5 }) // 6
  * @example typedValue({ input: "6", original: "5" }) // "6"
+ * @example typedValue({ input: "6", original: "{{ 5 }}", isOpenType: true }) // 6
  */
 export function typedValue({
   input,
   original,
+  isOpenType = false,
 }: TypedValueOptions): string | number | boolean | undefined {
   const value = textValue(input);
 
   if (value === undefined) return undefined;
   if (typeof original === "number") return plainNumber(value) ?? value;
+  // "+491701234567" is a phone number, not a number
+  if (isOpenType && !value.trim().startsWith("+")) return plainNumber(value) ?? value;
   if (typeof original === "boolean" && value === "true") return true;
   if (typeof original === "boolean" && value === "false") return false;
 
   return value;
+}
+
+export type TypedInputOptions = {
+  input: string;
+  edit: ChipEdit;
+  /** The editor it was typed in: the one of a fixed value, or the formula's. */
+  editor: ValueEditor;
+};
+
+/** What was typed for a value; a fixed one in place of a formula takes the type HA would mean. */
+export function typedInput({ input, edit, editor }: TypedInputOptions) {
+  const isInPlaceOfFormula = edit.editor.type === "template" && editor.type !== "template";
+  const isOpenType = isInPlaceOfFormula && edit.isUndescribed === true;
+
+  return typedValue({ input, original: edit.value, isOpenType });
 }
 
 /** The number a text stands for; undefined when it is none, or one JavaScript would round. */

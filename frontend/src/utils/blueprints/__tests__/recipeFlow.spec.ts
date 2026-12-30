@@ -398,6 +398,69 @@ describe("an edited flow back to places", () => {
     expect(unmarkedFlow(markedFlow(lamp), targetKeysOf(lamp))).toEqual(lamp.flow);
   });
 
+  it("gives back a field named target as it stood (Fund 162)", () => {
+    const text = { kind: "text", options: {} };
+    const notice: Recipe = {
+      ...recipe,
+      ingredients: [
+        ingredient({ key: "room", selector: { kind: "select", options: {} } }),
+        ingredient({ key: "phone", selector: text }),
+        ingredient({ key: "fan", selector: { kind: "target", options: {} } }),
+        ingredient({ key: "lamp" }),
+      ],
+      flow: {
+        variables: { target: inputRef("room"), entity_id: inputRef("fan") },
+        triggers: [
+          { trigger: "motion.detected", target: inputRef("fan") },
+          { trigger: "event", event_type: "x", event_data: { target: inputRef("phone") } },
+        ],
+        actions: [
+          { action: "notify.send", data: { target: inputRef("phone"), title: "a" } },
+          { action: "notify.send", data: { target: [inputRef("phone")] } },
+          { action: "notify.send", data: { target: { entity_id: inputRef("fan") } } },
+          { action: "script.x", data: { entity_id: inputRef("fan"), action: "a", target: 1 } },
+          { variables: { target: inputRef("room") } },
+          { action: "fan.turn_on", target: { entity_id: inputRef("fan") } },
+          { action: "fan.turn_on", target: { entity_id: inputRef("fan"), area_id: "hall" } },
+          { parallel: [{ service: "light.turn_on", target: inputRef("lamp") }] },
+          { action: "light.turn_on", target: { entity_id: [inputRef("lamp")] } },
+        ],
+      },
+    };
+    const flow = markedFlow(notice);
+
+    expect(unmarkedFlow(flow, targetKeysOf(notice))).toEqual(notice.flow);
+    expect((flow.actions as unknown[])[0]).toEqual({
+      action: "notify.send",
+      data: { target: "homeace_input.phone", title: "a" },
+    });
+  });
+
+  it("names the ingredient at a target whatever its form, never the marker", () => {
+    const odd: Recipe = {
+      ...recipe,
+      ingredients: [
+        ingredient({ key: "fan", name: "Lüfter", selector: { kind: "target", options: {} } }),
+        ingredient({ key: "lamp", name: "Lampe" }),
+      ],
+      flow: {
+        triggers: [],
+        actions: [
+          { action: "fan.turn_on", target: { entity_id: inputRef("fan") } },
+          { action: "light.turn_on", target: inputRef("lamp") },
+        ],
+      },
+    };
+    const display = recipeDisplayFlow({ recipe: odd, entityNames: {}, catalog: null, texts });
+
+    expect(show(display.actions)).toMatchObject([
+      { chips: [["Lüfter", "fan", undefined]] },
+      { chips: [["Lampe", "lamp", undefined]] },
+    ]);
+    expect(display.actions.map((block) => block.raw)).toEqual(odd.flow.actions);
+    expect(JSON.stringify(display.actions.map((block) => block.title))).not.toContain("homeace");
+  });
+
   it("makes a place of a marker the editor put somewhere new", () => {
     const flow = markedFlow(recipe);
     const actions = flow.actions as Record<string, unknown>[];

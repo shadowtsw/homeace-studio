@@ -106,10 +106,11 @@ export function fixedPlacesIn(flow: DisplayFlow): FixedPlace[] {
 /**
  * Kinds of a value with two (R36-6, 0.17.0) that become a setting: "unter 30" (a number, or an
  * entity's value), "um 07:00:00" (a time, or a helper's). The setting takes the fixed kind; a helper
- * there is a thing of its own (R36-7). "ist" / "ist nicht" of a state stays fixed: no kind of value
- * fits whatever entity is chosen for it.
+ * there is a thing of its own (R36-7). A value of an action with the switch "Fester Wert · Helfer
+ * oder Formel" (0.18) is one while it is fixed. "ist" / "ist nicht" of a state stays fixed: no kind of
+ * value fits whatever entity is chosen for it.
  */
-const FIXED_KINDS: ReadonlySet<string> = new Set(["number", "time"]);
+const FIXED_KINDS: ReadonlySet<string> = new Set(["number", "time", "fixed"]);
 
 /** Keys of the variants of a state ("ist" / "ist nicht"): such a value stays fixed in a blueprint. */
 const STATE_VARIANTS: ReadonlySet<string> = new Set(["is", "isNot"]);

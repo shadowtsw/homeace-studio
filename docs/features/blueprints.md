@@ -121,7 +121,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | List rows in groups (not usable, own, imported, HA's), source host | `utils/blueprints/blueprintList.ts` |
 | Navigation node, list column, detail with tabs, "Benutzt von" | `CategoryTree.vue`, `components/blueprints/BlueprintList.vue`, `BlueprintDetail.vue`, `BlueprintUsers.vue` |
 | Recipe as one page: card (need / plug / settings) and the app's flow view | `components/blueprints/RecipeView.vue`, `RecipeCard.vue`, `RecipeTile.vue`, `IngredientWindow.vue` |
-| The flow with places: `!input` → marker → chips, formulas, slot blocks | `utils/blueprints/recipeFlow.ts` (markers in `inputMarks.ts`), `composables/blueprints/useRecipeFlow.ts`, `recipeMarks.ts`, `FlowBlock.vue` (places: `FlowBlockSlot.vue`, `FlowBlockChips.vue`) |
+| The flow with places: `!input` → marker → chips, formulas, slot blocks | `utils/blueprints/recipeFlow.ts` (there and back in `markedFlow.ts`, what is a target in `targetSpots.ts`, markers in `inputMarks.ts`), `composables/blueprints/useRecipeFlow.ts`, `recipeMarks.ts`, `FlowBlock.vue` (places: `FlowBlockSlot.vue`, `FlowBlockChips.vue`) |
 | Filling in (A3): form state, suggestions per area, the cards "Identität" (name, icon, labels) and "Ort" (folder, area) and the row "Gleich einschalten" (0.17-Fund 1, `FormSection`), create | `stores/blueprintFillStore.ts` (the fields change only through its actions `setName`, `setIcon`, `setCategoryPath`, `setIsOn`, `setArea`, `setValue`; typed YAML texts in `composables/blueprints/useYamlTexts.ts`, thing names in `useFillNames.ts`), `components/blueprints/BlueprintFill.vue` |
 | A tile's words for a thing ("ein Bewegungsmelder"; domain and device class → `blueprints.thing.*`; a field of several by their shared domain → `blueprints.things.*`, "Lampen", R36-9) | `utils/blueprints/ingredientText.ts` (`thingWordKey`, `thingListKey`) |
 | Navigation counts of what fits while a thing or a helper value is marked | `fitCountsFor`, `helperFitCountsFor` in `fillCandidates.ts`; a target with its areas and devices `thingFitCountsFor` in `targetCandidates.ts` (0.17.3, Fund 59); used by `StudioNav.vue` |
@@ -159,7 +159,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | The order of the ingredients (Fund 22): tiles dragged within their group, "Nach vorne / Nach hinten" in a tile's menu | `useRecipePlaces.ts` (zones per group, line, menu), `RecipeCard.vue` (`data-reorder-group`), `utils/blueprints/tileOrder.ts` (place under the pointer, the move), `core/blueprints/recipe/ownEdit.ts` (`moveIngredient`), `ownBlueprintStore.moveTile` |
 | Editing on the recipe page: drag zones, "Fest eingestellt", window with mode switch, context menu on places | `RecipeView.vue` with `composables/blueprints/useRecipePlaces.ts` (modes, dragging, context menu) and `useRecipeFlowEdit.ts` (flow editor: changes, "Welche Zutat?", "Wert ändern"), `RecipeCard.vue`, `FixedTile.vue`, `IngredientWindow.vue`, `composables/blueprints/placeMenu.ts`. What is changed in the window goes to the place it shows (`windowId`), never to what is marked by then; name and explanation (`IngredientWords.vue`) and a typed length of time go into the draft with every key, the field keeps the text as typed until it is left (`composables/forms/useTypedText.ts`): a save that ends meanwhile takes nothing (0.17.1, counter-review finding 1). The mark goes with the click on save, what is marked since stays. Tests `RecipeViewWindowWords.spec.ts`, `useOwnSave.spec.ts`, click case 118 |
 | The window at a tile and the folded groups of the card: the window follows its tile into another group (Fund 35) | `composables/blueprints/useTileWindow.ts` (`openWindowAt`: open the group, bring the tile into view, hang the window there; `showTileAt`: the same without a window, the page moves only when the tile is out of view; type `TileWindow`), `composables/blueprints/useCardFolds.ts` (which group is folded, `reveal`, exposed by `RecipeCard`), `composables/panels/useAnchoredPlacement.ts` (never into the corner) |
-| Fixed values in the flow (chips with an editor; a value with two kinds as its fixed kind, R36-6: "unter 30" → number, "um 07:00:00" → time, several times and "ist / ist nicht" stay fixed; for a state the value editor of the recipe page says why, `isFixedState` → `FlowView` → `ChipEditorPopover` `note`, owner 13.12.), marker flow back to `!input` | `utils/blueprints/ownPlaces.ts` (`placeSelector`, `isFixedState`), `unmarkedFlow` in `utils/blueprints/recipeFlow.ts` |
+| Fixed values in the flow (chips with an editor; a value with two kinds as its fixed kind, R36-6: "unter 30" → number, "um 07:00:00" → time, a value of an action with the switch to a formula while it is fixed (0.18), several times and "ist / ist nicht" stay fixed; for a state the value editor of the recipe page says why, `isFixedState` → `FlowView` → `ChipEditorPopover` `note`, owner 13.12.), marker flow back to `!input` | `utils/blueprints/ownPlaces.ts` (`placeSelector`, `isFixedState`), `unmarkedFlow` in `utils/blueprints/recipeFlow.ts` |
 | The save line's list of changes | `utils/blueprints/ownChanges.ts`, `composables/blueprints/useOwnChangeText.ts`; what a flow change was (`FLOW_OP`, `opOf`): `utils/blueprints/flowOps.ts` |
 | Paths a draft knows (missing fixed values, places of fixed ingredients, the automation's places of a new blueprint) kept on their step through a change | `utils/blueprints/followPlaces.ts` (in `ownBlueprintStore`: `changeFlow`, `makeSlotAt`, `unmakeSlotAt`) |
 | Switching over right after B: the automation's own value per ingredient (counter-review G14) | `utils/blueprints/ownValueAt.ts` (`originsOf`, `ownPathsOf`, `keepOwnValue`, `keepOwnThing`, `keepPlaceOnSet`, `ownStepsAt`, `adoptValuesOf`, `ownAdoptCheck`) |
@@ -1719,7 +1719,13 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **A target is only whole for a target ingredient** (`unmarkedFlow(config, targetKeysOf(recipe))`):
   on the way back from the flow editor, `{ entity_id: marker }` becomes `target: !input …` only when
   the ingredient's selector is `target`; for an entity it stays `target: { entity_id: !input … }`, since
-  HA takes no target that is a plain text.
+  HA takes no target that is a plain text. A place that stood the other way round (`target: !input lamp`
+  with an entity, an entity of a target that is a target ingredient) carries it in its marker
+  (`homeace_input_whole.`, `homeace_input_entity.`), so it goes back word for word.
+- **`target` is a target only next to `action`, `trigger` or `condition`** (`targetSpots.ts`, Fund 162,
+  0.18): under `data`, `variables`, `event_data` and the like it is a field like any other (a phone, a
+  room) and goes through as it is. Before, every change of such a blueprint saved `data: { target:
+  { entity_id: !input … } }`, and the message no longer arrived.
 - **An edited flow keeps only used ingredients** (`dropUnused`): one that loses its last place goes,
   and the toast names it; a variable a template reads counts as used.
 - **A place for own steps is a step of its own** (0.17-Fund 15): written as a list item
@@ -1968,8 +1974,12 @@ in (one with a formula comes back reading a variable).
 - **A helper goes in only where every place takes it:** `ingredientModes` asks `valueModesAt` for
   each place of the ingredient (and its bridges: a variable takes a formula, a trigger variable not).
   All take a helper's ID (numeric_state `above`/`below`, a time trigger's `at`) → the ID; all take a
-  formula → `{{ states('…') | float(0) }}`, `{{ is_state('…', 'on') }}` or `{{ states('…') }}`;
+  formula → `{{ states('…') | float }}`, `{{ is_state('…', 'on') }}` or `{{ states('…') }}`;
   mixed → only a fixed value, and the list says so. Only plain entity IDs are written into a formula.
+  The number has no default since 0.18, as "In Formel einfügen" writes it; `| float(0)` from before is
+  still shown as its helper and saved as it is (`helperIdOf`). While the helper is out, an action's step
+  ends the run instead of sending 0; behind a variable bridge the automation does not start at all then
+  (measured on 2025.8.0 and 2026.12.3). "Je nachdem" keeps `float(0)` in its conditions.
   All of these ran on HA 2026.12.1 (probe16): delay, action data, numeric_state `below`, time `at`,
   the variable bridge, text, and a text helper ID in a state condition's `state`.
   On/off is never an ID in place of the value. Durations get no helper until a probe shows the unit
