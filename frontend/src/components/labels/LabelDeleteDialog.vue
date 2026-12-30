@@ -1,5 +1,6 @@
 <template>
   <DialogFrame
+    :is-busy="isBusy"
     :title="t('labels.deleteTitle', { name: label.name })"
     @close="emit('cancel')"
     @submit="emit('confirm')"

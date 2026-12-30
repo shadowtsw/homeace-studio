@@ -1,5 +1,11 @@
 <template>
-  <DialogFrame :title="t('areas.tidy.title')" is-wide @close="emit('cancel')" @submit="submit">
+  <DialogFrame
+    :is-busy="isBusy"
+    :title="t('areas.tidy.title')"
+    is-wide
+    @close="emit('cancel')"
+    @submit="submit"
+  >
     <p class="area-tidy__intro">{{ t("areas.tidy.intro") }}</p>
 
     <SegmentedControl

@@ -1,5 +1,10 @@
 <template>
-  <DialogFrame :title="t(`newFlow.title.${kind}`)" @close="emit('cancel')" @submit="submit">
+  <DialogFrame
+    :is-busy="isBusy"
+    :title="t(`newFlow.title.${kind}`)"
+    @close="emit('cancel')"
+    @submit="submit"
+  >
     <p class="new-flow__hint">{{ t(`newFlow.hint.${kind}`) }}</p>
 
     <label class="field-label field-label--required" :for="nameId">{{ t("newFlow.name") }}</label>

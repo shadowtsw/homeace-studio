@@ -2,6 +2,7 @@
   <!-- One size while the references load and the problem comes and goes (docs/ui/layout.md →
        "Dialog size"); the buttons stay at the bottom -->
   <DialogFrame
+    :is-busy="isBusy"
     :title="t('renameId.title')"
     is-wide
     is-fixed-height

@@ -1,5 +1,6 @@
 <template>
   <DialogFrame
+    :is-busy="isBusy"
     :title="t('areas.set.title', { count }, count)"
     @close="emit('cancel')"
     @submit="submit"

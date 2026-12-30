@@ -1,5 +1,6 @@
 <template>
   <DialogFrame
+    :is-busy="isBusy"
     :title="t('entity.deviceArea.title')"
     is-fixed-height
     @close="emit('cancel')"

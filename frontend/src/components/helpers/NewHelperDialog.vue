@@ -1,5 +1,11 @@
 <template>
-  <DialogFrame :title="t('helper.title')" is-fixed-height @close="emit('cancel')" @submit="submit">
+  <DialogFrame
+    :is-busy="isBusy"
+    :title="t('helper.title')"
+    is-fixed-height
+    @close="emit('cancel')"
+    @submit="submit"
+  >
     <NewHelperTypes
       :part="part"
       :type="type"

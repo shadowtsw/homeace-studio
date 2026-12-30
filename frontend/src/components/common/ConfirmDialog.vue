@@ -1,5 +1,10 @@
 <template>
-  <DialogFrame :title="title" @close="emit('cancel')" @submit="emit('confirm')">
+  <DialogFrame
+    :is-busy="isBusy && !isWaiting"
+    :title="title"
+    @close="emit('cancel')"
+    @submit="emit('confirm')"
+  >
     <p class="confirm-dialog__text">{{ text }}</p>
     <slot />
 
@@ -31,6 +36,8 @@ defineProps<{
   isBusy: boolean;
   /** The button that keeps things as they are; "Abbrechen" when not given. */
   cancelLabel?: string;
+  /** Locked only because an answer is still missing, nothing runs: Escape may leave. */
+  isWaiting?: boolean;
 }>();
 
 const emit = defineEmits<{

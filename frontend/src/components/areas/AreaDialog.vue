@@ -1,5 +1,6 @@
 <template>
   <DialogFrame
+    :is-busy="isBusy"
     :title="area ? t('areas.dialog.editTitle') : t('areas.dialog.newTitle')"
     @close="emit('cancel')"
     @submit="submit"

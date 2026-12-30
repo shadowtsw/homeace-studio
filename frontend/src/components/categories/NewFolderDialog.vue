@@ -1,5 +1,6 @@
 <template>
   <DialogFrame
+    :is-busy="isBusy"
     :title="parent ? t('folder.titleSub', { name: lastLevel(parent) }) : t('folder.title')"
     @close="emit('cancel')"
     @submit="submit"

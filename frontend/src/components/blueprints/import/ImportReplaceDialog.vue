@@ -4,6 +4,7 @@
     :text="replaceText"
     :confirm-label="t('blueprints.import.replace')"
     :is-busy="isBusy || !isAnswered"
+    :is-waiting="!isBusy && !isAnswered"
     @cancel="emit('cancel')"
     @confirm="emit('confirm')"
   >

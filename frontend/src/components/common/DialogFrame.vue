@@ -27,12 +27,14 @@ import { onKeyStroke } from "@vueuse/core";
 import { useBackdropClose } from "@/composables/panels/useBackdropClose";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 
-defineProps<{
+const props = defineProps<{
   title: string;
   /** For dialogs with long lists, like the tidy-up assistant; the buttons then stay in view. */
   isWide?: boolean;
   /** Keeps one height while choices inside change what is shown (a popup never resizes on clicks). */
   isFixedHeight?: boolean;
+  /** An action of the dialog runs: it cannot be left, like its greyed "Abbrechen" (Fund 124). */
+  isBusy?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -40,12 +42,16 @@ const emit = defineEmits<{
   submit: [];
 }>();
 
+function close(): void {
+  if (!props.isBusy) emit("close");
+}
+
 // Not when a field inside used Escape itself, e.g. the code editor closing its search (Fund 108)
 onKeyStroke("Escape", (event) => {
-  if (!event.defaultPrevented) emit("close");
+  if (!event.defaultPrevented) close();
 });
 // Only a press that began on the backdrop closes: marking text and letting go outside stays open
-const backdrop = useBackdropClose(() => emit("close"));
+const backdrop = useBackdropClose(() => close());
 // Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)
 usePageScrollLock();
 </script>

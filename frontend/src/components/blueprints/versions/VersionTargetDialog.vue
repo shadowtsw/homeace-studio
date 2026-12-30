@@ -1,5 +1,6 @@
 <template>
   <DialogFrame
+    :is-busy="isBusy"
     :title="t('blueprints.versions.target.title', { number })"
     is-fixed-height
     data-version-target
