@@ -279,7 +279,7 @@ describe("isExtraHidden", () => {
       ["password", { value: 1 }],
     ];
 
-    for (const [key, value] of hidden) expect(isExtraHidden({ key, value }), key).toBe(true);
+    expect(hidden.filter(([key, value]) => !isExtraHidden({ key, value }))).toEqual([]);
   });
 
   it("is false for the settings a scene keeps", () => {
@@ -292,7 +292,7 @@ describe("isExtraHidden", () => {
       ["options", { speed: 3 }],
     ];
 
-    for (const [key, value] of shown) expect(isExtraHidden({ key, value }), key).toBe(false);
+    expect(shown.filter(([key, value]) => isExtraHidden({ key, value }))).toEqual([]);
   });
 });
 
