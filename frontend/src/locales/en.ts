@@ -87,6 +87,7 @@ const en: MessageSchema = {
     again: "Log in again",
     waitingNote:
       "Home Assistant cannot be reached right now to confirm your login. HomeAce keeps trying by itself, your work stays.",
+    tokenRefused: "Home Assistant refuses the token HA_TOKEN. Check it and restart HomeAce.",
     windowBlocked:
       "Your browser blocked the login window. Allow pop-ups for HomeAce and click “Log in again” once more.",
     otherUser: "{other} is logged in now. The unsaved changes here are still {own}'s.",

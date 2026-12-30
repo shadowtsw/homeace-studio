@@ -89,6 +89,8 @@ export default {
     again: "Neu anmelden",
     waitingNote:
       "Home Assistant ist gerade nicht erreichbar, um deine Anmeldung zu bestätigen. HomeAce versucht es von selbst weiter, deine Arbeit bleibt erhalten.",
+    tokenRefused:
+      "Home Assistant lehnt den Schlüssel HA_TOKEN ab. Prüfe ihn und starte HomeAce neu.",
     windowBlocked:
       "Dein Browser hat das Fenster zum Anmelden blockiert. Erlaube Pop-ups für HomeAce und klicke noch einmal auf „Neu anmelden“.",
     otherUser:

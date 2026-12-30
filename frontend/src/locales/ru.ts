@@ -91,6 +91,7 @@ const ru: MessageSchema = {
     again: "Войти снова",
     waitingNote:
       "Home Assistant сейчас недоступен и не может подтвердить ваш вход. HomeAce сам продолжает попытки, ваша работа сохраняется.",
+    tokenRefused: "Home Assistant отклоняет токен HA_TOKEN. Проверьте его и перезапустите HomeAce.",
     windowBlocked:
       "Браузер заблокировал окно входа. Разрешите всплывающие окна для HomeAce и снова нажмите «Войти снова».",
     otherUser:

@@ -15,6 +15,7 @@ import {
   setSessionKey,
 } from "@/services/sessionKey";
 import { reasonWithoutSession } from "@/services/startReason";
+import type { AuthMode, SessionState } from "@/utils/auth/authState";
 import { takeLoginCode } from "@/utils/auth/loginCode";
 import {
   LOGGED_OUT_CODE,
@@ -33,19 +34,6 @@ import {
   takeCodeFromAddress,
 } from "@/utils/auth/pageAddress";
 import { rememberLogin, wasLoggedIn } from "@/utils/auth/rememberedLogin";
-
-/**
- * Where the page stands: the app as always (inside HA, demo, local), the login page of the
- * container, or working in the container with a session.
- */
-export type AuthMode = "app" | "login" | "session";
-
-/**
- * While working in the container: all fine, the login ended, HA cannot confirm it right now, or
- * another user is logged in than the one whose unsaved work this tab holds. That tab then asks the
- * backend nothing in the new user's name.
- */
-export type SessionState = "ok" | "loggedOut" | "waiting" | "otherUser";
 
 /**
  * The login with Home Assistant when HomeAce runs in its own container (docs/features/docker-login.md).
@@ -95,7 +83,7 @@ export const useAuthStore = defineStore("auth", () => {
     const start = await startSession(code);
     apply({ start, fromUrl });
 
-    watchAuth({ onLoggedOut, onWaiting, onAnswer });
+    watchAuth({ onLoggedOut, onWaiting, onTokenRefused, onAnswer });
     listenToOtherTabs();
 
     if (start.check.kind !== "loggedIn") return;
@@ -144,6 +132,12 @@ export const useAuthStore = defineStore("auth", () => {
 
   function onWaiting(): void {
     if (mode.value === "session" && sessionState.value === "ok") sessionState.value = "waiting";
+  }
+
+  /** Stays: what needs no HA is still answered, and says nothing about the token. */
+  function onTokenRefused(): void {
+    if (mode.value !== "session" || sessionState.value === "otherUser") return;
+    if (sessionState.value !== "loggedOut") sessionState.value = "tokenRefused";
   }
 
   function onAnswer(): void {

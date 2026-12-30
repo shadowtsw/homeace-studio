@@ -68,6 +68,8 @@ apiFetch ── header x-homeace-session on every request (only with a key), eve
 useLiveUpdates ── in the container useLiveStream (fetch + stream, the header goes along) instead of EventSource
 authWatch ── AUTH_REQUIRED → "Abgemeldet · Neu anmelden" · AUTH_HA_UNREACHABLE → "Wartet auf Home Assistant"
              · any ordinary answer → back to fine (top bar, AppTopBar)
+             · HA_TOKEN_REFUSED → "Keine Verbindung" and a strip that names HA_TOKEN (TopStrips), until HomeAce
+               restarts (which ends the login): an ordinary answer does not end it
 "Mit Home Assistant anmelden" ── startLogin (POST api/auth/login) → location to the answer's url
    403 → the page stays and says why ("refused"); in the login window HomeAce's page with ?login=refused
 "Neu anmelden" ── window.open(about:blank) during the click, then startLogin → that window to the url
@@ -226,7 +228,11 @@ towards HA (outside HA only)
   (read in HA's code, and three restarts on 2026-12-29, HA 2026.12.2). The one known exception is a clock of HA that is
   behind the day the token was made; it costs a restart of HomeAce, the safe side. So a refusal stops the
   WebSocket, REST, the recheck of the sessions and the login that clears the count. Until HA has taken the token once,
-  REST requests go one after the other. HomeAce's page still opens and says what is wrong.
+  REST requests go one after the other. HomeAce's page still opens and says what is wrong: the strip "Home Assistant
+  lehnt den Schlüssel HA_TOKEN ab. Prüfe ihn und starte HomeAce neu." stands in the place of "Home Assistant ist gerade
+  nicht erreichbar.", without "Erneut versuchen" (`authStore.sessionState` "tokenRefused"). The text is the frontend's
+  own: five minutes after the last check of the session the message catalog is refused like everything else. Without a
+  login (`HOMEACE_NO_LOGIN_UNSAFE`, local development) the page keeps the general strip.
 - **The CSP** allows scripts and workers only from HomeAce itself (no inline script, no eval; vue-i18n
   compiles without eval), inline styles (Vue `style` attributes, the code editor's style elements),
   and `connect-src https: http:` because a blueprint link is fetched by the browser itself, without

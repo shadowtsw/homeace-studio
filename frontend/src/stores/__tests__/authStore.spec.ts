@@ -231,6 +231,24 @@ describe("authStore while working in the container", () => {
     expect(auth.sessionState).toBe("ok");
   });
 
+  it("keeps saying that HA refused HA_TOKEN, also while requests without HA get through", async () => {
+    const auth = await working();
+    reportAnswer({ ok: false, messageId: "AUTH_HA_UNREACHABLE", sentKey: KEY });
+
+    reportAnswer({ ok: false, messageId: "HA_TOKEN_REFUSED", sentKey: KEY });
+    expect(auth.sessionState).toBe("tokenRefused");
+
+    reportAnswer({ ok: true, messageId: null, sentKey: KEY });
+    reportAnswer({ ok: false, messageId: "AUTH_HA_UNREACHABLE", sentKey: KEY });
+    expect(auth.sessionState).toBe("tokenRefused");
+
+    // HomeAce was restarted: its logins are gone
+    reportAnswer({ ok: false, messageId: "AUTH_REQUIRED", sentKey: KEY });
+    expect(auth.sessionState).toBe("loggedOut");
+    reportAnswer({ ok: false, messageId: "HA_TOKEN_REFUSED", sentKey: KEY });
+    expect(auth.sessionState).toBe("loggedOut");
+  });
+
   it("does not turn 'Abgemeldet' into 'Wartet' or back to fine without a new login", async () => {
     const auth = await working();
     reportAnswer({ ok: false, messageId: "AUTH_REQUIRED", sentKey: KEY });

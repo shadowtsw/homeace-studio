@@ -65,6 +65,16 @@ describe("AppTopBar", () => {
     expect(status().find("button").exists()).toBe(false);
   });
 
+  it("says Keine Verbindung, never Abgemeldet or Live, while HA refuses HA_TOKEN", () => {
+    const auth = useAuthStore();
+    auth.mode = "session";
+    auth.sessionState = "tokenRefused";
+    const { status } = setup({ isLive: true });
+
+    expect(status().text()).toBe(de.connection.failed);
+    expect(status().attributes("data-auth-state")).toBeUndefined();
+  });
+
   it("says the same inside HA while HA does not say who is an administrator", () => {
     useAdminStore().isWaiting = true;
     const { status } = setup({ isLive: false });

@@ -92,6 +92,7 @@ const fr: MessageSchema = {
     again: "Se reconnecter",
     waitingNote:
       "Home Assistant est injoignable pour le moment et ne peut pas confirmer votre connexion. HomeAce réessaie tout seul, votre travail est conservé.",
+    tokenRefused: "Home Assistant refuse le jeton HA_TOKEN. Vérifiez-le et redémarrez HomeAce.",
     windowBlocked:
       "Votre navigateur a bloqué la fenêtre de connexion. Autorisez les fenêtres pop-up pour HomeAce et cliquez de nouveau sur « Se reconnecter ».",
     otherUser:

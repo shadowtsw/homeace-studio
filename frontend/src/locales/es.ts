@@ -92,6 +92,7 @@ const es: MessageSchema = {
     again: "Volver a iniciar sesión",
     waitingNote:
       "Home Assistant no está disponible ahora mismo para confirmar tu sesión. HomeAce lo sigue intentando solo, tu trabajo se conserva.",
+    tokenRefused: "Home Assistant rechaza el token HA_TOKEN. Compruébalo y reinicia HomeAce.",
     windowBlocked:
       "Tu navegador bloqueó la ventana de inicio de sesión. Permite las ventanas emergentes para HomeAce y vuelve a hacer clic en “Volver a iniciar sesión”.",
     otherUser:
