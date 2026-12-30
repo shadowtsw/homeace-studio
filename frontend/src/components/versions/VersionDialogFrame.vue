@@ -152,6 +152,9 @@ usePageScrollLock();
 .version-dialog__body {
   display: grid;
   flex: 1;
+  /* Rows as high as their content: a child that clips (the compare rows' round corners) would
+     otherwise shrink to the body, which then has nothing to scroll (0.18, Fund 200) */
+  grid-auto-rows: max-content;
   align-content: start;
   gap: 10px;
   min-height: 0;

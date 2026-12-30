@@ -403,3 +403,8 @@ works the same way everywhere in HomeAce, so what users learn in one place carri
   no mark. The same tree in the sorting suggestions (`SortingFolderPick`) has no button of its own
   any more (owner 08.12.: its old "Neuer Ordner …" went); `FolderTreePanel` has no footer. Tests:
   `components/common/__tests__/FolderTreePanel.spec.ts`, `SortingFolderPick.spec.ts`.
+- **A scrolling grid never clips its own rows** (0.18.0, Fund 200: the version compare showed 400 of 1140 px and did
+  not scroll). In a grid with `overflow: auto`, a direct child with an `overflow` of its own (even `hidden`, for round
+  corners) may shrink to nothing, so the rest is cut off and there is nothing to scroll. Give the grid
+  `grid-auto-rows: max-content` (`VersionDialogFrame`), or leave the `overflow` off the child (the user lists of
+  `EntryDialogs` and `EntityDialogs` in `DialogFrame`, where another child does scroll by itself). Click case 207.
