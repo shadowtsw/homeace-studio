@@ -102,7 +102,10 @@ export function useEntryForm({ entry, onSave }: UseEntryFormOptions) {
     }
     for (const field of ["name", "icon"] as const) {
       const typed = (field === "name" ? name : icon).value.trim();
-      if (isOvertaken({ typed, was: was[field].trim(), now: now[field].trim() }))
+      const inHa = now[field].trim();
+      const isOwnSave = inHa === sent[field];
+      if (typed === inHa) overtaken.value[field] = false;
+      else if (!isOwnSave && isOvertaken({ typed, was: was[field].trim(), now: inHa }))
         overtaken.value[field] = true;
     }
     if (showsHa({ typed: areaId.value, was: was.areaId, now: now.areaId, sent: sent.areaId })) {

@@ -228,4 +228,28 @@ describe("useEntryForm: changed in HA meanwhile (Fund 153)", () => {
 
     expect(form.isOvertakenInHa.value).toBe(false);
   });
+
+  it("takes the hint back once the own save is in HA", async () => {
+    const { form, update } = await formOn();
+    form.name.value = "Mine";
+    await update({ name: "Theirs" });
+    form.save();
+    await update({ name: "Mine" });
+
+    expect(form.isDirty.value).toBe(false);
+    expect(form.isOvertakenInHa.value).toBe(false);
+  });
+
+  it("does not take the own save for a change elsewhere when the user typed on", async () => {
+    const { form, update } = await formOn();
+    form.name.value = "Mine";
+    form.save();
+    form.name.value = "Mine too";
+    await update({ name: "Mine" });
+
+    expect(form.name.value).toBe("Mine too");
+    expect(form.isOvertakenInHa.value).toBe(false);
+    await update({ name: "Theirs" }); // now it is one
+    expect(form.isOvertakenInHa.value).toBe(true);
+  });
 });
