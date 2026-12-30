@@ -39,8 +39,8 @@ const en: MessageSchema = {
   },
   connection: {
     loading: "Loading from Home Assistant …",
-    connected: "Connected · {count} entries",
-    live: "Live · {count} entries",
+    connected: "Connected · {count} entry | Connected · {count} entries",
+    live: "Live · {count} entry | Live · {count} entries",
     failed: "Not connected",
     skipped:
       "A message from Home Assistant was too large and was skipped. A change may be missing here. Reload the page to see the current state.",

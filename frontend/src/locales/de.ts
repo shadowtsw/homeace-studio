@@ -40,8 +40,8 @@ export default {
   },
   connection: {
     loading: "Lade aus Home Assistant …",
-    connected: "Verbunden · {count} Einträge",
-    live: "Live · {count} Einträge",
+    connected: "Verbunden · {count} Eintrag | Verbunden · {count} Einträge",
+    live: "Live · {count} Eintrag | Live · {count} Einträge",
     failed: "Keine Verbindung",
     skipped:
       "Eine Meldung aus Home Assistant war zu groß und wurde übersprungen. Vielleicht fehlt hier eine Änderung. Lädst du die Seite neu, siehst du den aktuellen Stand.",

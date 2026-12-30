@@ -7,7 +7,10 @@ import { createI18n } from "vue-i18n";
 import de from "@/locales/de";
 import { useAdminStore } from "@/stores/adminStore";
 import { useAuthStore } from "@/stores/authStore";
+import { useEntriesStore } from "@/stores/entriesStore";
 import { useToastStore } from "@/stores/toastStore";
+
+import type { Entry } from "@/types/entry";
 
 import AppTopBar from "../AppTopBar.vue";
 
@@ -32,6 +35,13 @@ describe("AppTopBar", () => {
     expect(status().text()).toBe("Live · 0 Einträge");
     expect(status().attributes("title")).toBeUndefined();
     expect(status().attributes("data-live-skipped")).toBeUndefined();
+  });
+
+  it("counts one entry as one, live and connected (Fund 156)", () => {
+    useEntriesStore().entries = [{} as Entry];
+
+    expect(setup({ isLive: true }).status().text()).toBe("Live · 1 Eintrag");
+    expect(setup({ isLive: false }).status().text()).toBe("Verbunden · 1 Eintrag");
   });
 
   it("says Verbunden after a skipped event, and the tooltip says why", () => {
