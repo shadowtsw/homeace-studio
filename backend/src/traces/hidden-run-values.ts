@@ -99,12 +99,16 @@ const COMPARED_FIELDS = [
   "wanted_state_below",
 ] as const;
 
-/** What a "Warten bis" step waited for: which trigger came, without the states it carries. */
+/**
+ * What a "Warten bis" step waited for: which trigger came, without the states it carries, and the
+ * seconds left (0 once the time ran out, null without a time limit).
+ */
 function shownWait(wait: unknown): Raw {
   if (!isRecord(wait)) return {};
 
   const trigger = isRecord(wait.trigger) ? { idx: wait.trigger.idx, id: wait.trigger.id } : null;
-  return { wait: { completed: wait.completed === true, trigger } };
+  const remaining = typeof wait.remaining === "number" ? wait.remaining : null;
+  return { wait: { completed: wait.completed === true, remaining, trigger } };
 }
 
 /** The fields of a step's result the page reads (runStates.ts there), fresh. */

@@ -21,9 +21,9 @@ export function waitedTriggerIndex(step: RunStep): number | null {
 }
 
 /**
- * The list HA runs after a wait that is over (HA 2027.1): "Eingetreten" once what it waited for came,
- * else "Zeit abgelaufen". HA names no choice as it does for an if. Null for any other step and for a
- * wait with neither list. Only for a wait that is over: while it waits, its step looks timed out.
+ * The list HA runs after a wait (HA 2027.1): "Eingetreten" once what it waited for came, "Zeit
+ * abgelaufen" once no second is left. HA names no choice as it does for an if. Null for any other
+ * step, for a wait with neither list, and while it still waits (also beside a running "Gleichzeitig").
  */
 export function waitBranchOf({
   raw,
@@ -34,7 +34,7 @@ export function waitBranchOf({
 }): WaitBranch | null {
   const wait = step?.result?.wait;
   if (!isRecord(wait) || !WAIT_BRANCHES.some((key) => key in asRecord(raw))) return null;
-  const hasCome = wait.completed === true || isRecord(wait.trigger);
+  if (wait.completed === true || isRecord(wait.trigger)) return WAIT_BRANCH.complete;
 
-  return hasCome ? WAIT_BRANCH.complete : WAIT_BRANCH.timeout;
+  return wait.remaining === 0 ? WAIT_BRANCH.timeout : null;
 }

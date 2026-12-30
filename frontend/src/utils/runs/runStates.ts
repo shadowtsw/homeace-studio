@@ -277,7 +277,11 @@ export function runStatesFor({ run, flow }: RunStatesForOptions): Map<string, Bl
         }
         const isTaken =
           step !== undefined &&
-          isBranchTaken({ branchKey: key, choice: step.result?.choice ?? state.choice });
+          isBranchTaken({
+            branchKey: key,
+            // Also at a wait that carries the error of a step in its list
+            choice: step.result?.choice ?? waitBranchOf({ raw: block.raw, step }),
+          });
         walk({ blocks: branch.blocks, isSkipped: isSkipped || (step !== undefined && !isTaken) });
       }
     }

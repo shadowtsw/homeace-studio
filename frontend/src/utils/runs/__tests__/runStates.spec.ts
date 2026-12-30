@@ -370,7 +370,8 @@ describe("runStatesFor: the lists of a wait (HA 2027.1)", () => {
   };
   const flow = { triggers: [], conditions: [], actions: [wait] } as unknown as DisplayFlow;
   const came = { wait: { completed: true, trigger: { idx: "0", id: "0" } } };
-  const notCome = { wait: { completed: false, trigger: null } };
+  const notCome = { wait: { completed: false, remaining: 0, trigger: null } };
+  const waiting = { wait: { completed: false, remaining: 4.2, trigger: null } };
   const statusOf = (steps: RunStep[], over: Partial<Run> = {}) => {
     const states = runStatesFor({ run: run(steps, over), flow });
     return {
@@ -402,12 +403,28 @@ describe("runStatesFor: the lists of a wait (HA 2027.1)", () => {
 
   it("rules out neither while the run waits, nor when it was stopped there", () => {
     for (const result of ["running", "cancelled"] as const) {
-      expect(statusOf([step("action/0", notCome)], { result })).toEqual({
+      expect(statusOf([step("action/0", waiting)], { result })).toEqual({
         wait: null,
         complete: "notReached",
         timeout: "notReached",
       });
     }
+  });
+
+  it("does not say the time ran out while it waits beside a branch that went on", () => {
+    expect(statusOf([step("action/0", waiting), step("action/1", {})])).toEqual({
+      wait: null,
+      complete: "notReached",
+      timeout: "notReached",
+    });
+  });
+
+  it("keeps the other list as not taken when a step in the one that ran failed", () => {
+    const states = statusOf([
+      step("action/0", came, "Service not found"),
+      step("action/0/on_complete/0", {}, "Service not found"),
+    ]);
+    expect([states.complete, states.timeout]).toEqual(["error", "notTaken"]);
   });
 
   it("says nothing of a branch at a wait without lists", () => {

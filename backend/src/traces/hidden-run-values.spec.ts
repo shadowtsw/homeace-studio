@@ -91,11 +91,15 @@ describe("shownStepResult", () => {
 
     const wait = {
       completed: true,
-      remaining: null,
+      remaining: 12.5,
       trigger: { idx: "0", id: "0", to_state: { state: "1234" } },
     };
     expect(shown({ condition: "state", entity_id: PIN }, { wait })).toEqual({
-      wait: { completed: true, trigger: { idx: "0", id: "0" } },
+      wait: { completed: true, remaining: 12.5, trigger: { idx: "0", id: "0" } },
+    });
+    const odd = { completed: false, remaining: "1234", trigger: null };
+    expect(shown({ condition: "state", entity_id: PIN }, { wait: odd })).toEqual({
+      wait: { completed: false, remaining: null, trigger: null },
     });
   });
 });
