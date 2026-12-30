@@ -1986,7 +1986,10 @@ in (one with a formula comes back reading a variable).
   The number has no default since 0.18, as "In Formel einfügen" writes it; `| float(0)` from before is
   still shown as its helper and saved as it is (`helperIdOf`). While the helper is out, an action's step
   ends the run instead of sending 0; behind a variable bridge the automation does not start at all then
-  (measured on 2025.8.0 and 2026.12.3). "Je nachdem" keeps `float(0)` in its conditions.
+  (measured on 2025.8.0 and 2026.12.3), and the hint above the helpers says so for a number an action
+  sends (`endsRunWithoutHelper`, `FillHelperHint`): "Fällt der Helfer aus, bricht der Durchlauf ab.";
+  not where the helper stands as an ID or only a trigger or condition reads it. "Je nachdem" keeps
+  `float(0)` in its conditions.
   All of these ran on HA 2026.12.1 (probe16): delay, action data, numeric_state `below`, time `at`,
   the variable bridge, text, and a text helper ID in a state condition's `state`.
   On/off is never an ID in place of the value. Durations get no helper until a probe shows the unit

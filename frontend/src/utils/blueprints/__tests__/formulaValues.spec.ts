@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import { FIELD_KIND, type FieldKind } from "@/core/blueprints/import/blueprintFormat";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 
-import { canBeFormula, formulaOf, formulaUseOf, typedFormulaValue } from "../formulaValues";
+import {
+  canBeFormula,
+  endsRunWithoutHelper,
+  formulaOf,
+  formulaUseOf,
+  typedFormulaValue,
+} from "../formulaValues";
 
 const ref = (key: string) => ({ "!input": key });
 
@@ -77,6 +83,39 @@ describe("where „Formel …“ is offered (0.18, Fund 161)", () => {
   it("does not for things and choices", () => {
     expect(isOffered("lamp")).toBe(false);
     expect(isOffered("choice")).toBe(false);
+  });
+});
+
+describe("the run ends while the helper of a value is out", () => {
+  const endsRun = (key: string, of: Recipe = recipe) =>
+    endsRunWithoutHelper({
+      recipe: of,
+      ingredient: of.ingredients.find((item) => item.key === key) as Ingredient,
+    });
+
+  it("for a number an action sends, also through a variable of the blueprint", () => {
+    expect(endsRun("bright")).toBe(true);
+    expect(endsRun("factor")).toBe(true);
+  });
+
+  it("not where the helper stands as an entity ID, for a text, or where none goes", () => {
+    expect(endsRun("limit")).toBe(false);
+    expect(endsRun("message")).toBe(false);
+    expect(endsRun("both")).toBe(false);
+  });
+
+  it("not where only a trigger reads the formula", () => {
+    const early = {
+      ingredients: [ingredient("seconds", "number")],
+      flow: {
+        triggers: [
+          { trigger: "state", entity_id: "light.a", to: "on", for: { seconds: ref("seconds") } },
+        ],
+        actions: [],
+      },
+    } as unknown as Recipe;
+
+    expect(endsRun("seconds", early)).toBe(false);
   });
 });
 

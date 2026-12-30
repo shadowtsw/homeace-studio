@@ -2632,6 +2632,7 @@ const en: MessageSchema = {
           "A group is also listed here when it has no members or all of them are deleted or disabled.",
         helperHint:
           "A helper can stand in for a fixed value: then whatever it holds at the time counts.",
+        helperOut: "If the helper is unavailable, the run stops.",
         fixedOnly: "Only a fixed value works here. Type it into the tile on the right.",
         typed: "You type the value right into the tile.",
         notYet: "This is not possible here yet. The default applies.",

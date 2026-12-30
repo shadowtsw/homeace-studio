@@ -67,9 +67,7 @@
 
       <!-- Things, or helpers for a value: what fits, where the navigation points -->
       <template v-else-if="candidates">
-        <p v-if="helperUse" class="fill-list__say" data-fill-helper-hint>
-          {{ t("blueprints.fill.list.helperHint") }}
-        </p>
+        <FillHelperHint v-if="helperUse" :ingredient="ingredient" />
         <!-- Own steps: what a click does (Fund 21), or why nothing goes in (Fund 26) -->
         <p v-if="isSlot" class="fill-list__say" data-fill-slot :data-fill-unused="isUnused || null">
           {{ slotSay }}
@@ -219,6 +217,7 @@ import { isPickable, isTypedIngredient, selectOptions } from "@/utils/blueprints
 import { canBeFormula } from "@/utils/blueprints/formulaValues";
 import { HELPER_DOMAINS, helperUseOf } from "@/utils/blueprints/helperValues";
 
+import FillHelperHint from "./FillHelperHint.vue";
 import FillIngredientList from "./FillIngredientList.vue";
 import FillGroupedRows from "./FillGroupedRows.vue";
 import FillListHelp from "./FillListHelp.vue";

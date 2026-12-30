@@ -151,6 +151,16 @@ describe("a formula while filling in a blueprint (0.18, Fund 161)", () => {
     expect(page.get("[data-fill-formula-row]").classes()).toContain("fill-list__row--on");
   });
 
+  it("says above the helpers that the run ends without one, for a number an action sends", () => {
+    const { page } = setup("target", 21);
+    expect(page.get("[data-fill-helper-hint]").text()).toBe(
+      `${de.blueprints.fill.list.helperHint} ${de.blueprints.fill.list.helperOut}`,
+    );
+
+    const { page: text } = setup("message", "Hallo");
+    expect(text.get("[data-fill-helper-hint]").text()).toBe(de.blueprints.fill.list.helperHint);
+  });
+
   it("opens the stored formula from the tile and leaves it alone when nothing is changed", async () => {
     const { page, stored } = setup("target", FORMULA);
     await page.get("[data-fill-formula]").trigger("click");

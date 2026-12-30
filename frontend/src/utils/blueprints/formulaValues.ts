@@ -4,7 +4,12 @@ import { isInCheck } from "@/core/blueprints/form/valueModes";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import type { ChipEdit } from "@/types/editor";
 import { conditionalOf } from "@/utils/blueprints/conditionalValues";
-import { helperIdOf, ingredientModes } from "@/utils/blueprints/helperValues";
+import {
+  HELPER_AS,
+  helperIdOf,
+  helperUseOf,
+  ingredientModes,
+} from "@/utils/blueprints/helperValues";
 import { textValue, typedValue } from "@/utils/flow/editValue";
 
 /**
@@ -67,6 +72,17 @@ export function typedFormulaValue({ field, text }: { field: FieldKind; text: str
   if (field === FIELD_KIND.boolean) return typedValue({ input: text, original: false });
 
   return textValue(text);
+}
+
+/**
+ * Whether the run ends while the helper of a number is out: its formula has no default, so HA has no
+ * number to send. Not where a trigger or a condition reads the helper: no run is on its way there.
+ */
+export function endsRunWithoutHelper({ recipe, ingredient }: IngredientOfRecipe): boolean {
+  if (ingredient.field !== FIELD_KIND.number) return false;
+  if (helperUseOf({ recipe, ingredient })?.as !== HELPER_AS.formula) return false;
+
+  return formulaUseOf({ recipe, ingredient }).isSent === true;
 }
 
 /**

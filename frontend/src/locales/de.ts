@@ -2682,6 +2682,8 @@ export default {
         groupsEmpty:
           "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle gelöscht oder deaktiviert sind.",
         helperHint: "Statt eines festen Werts geht ein Helfer: Dann gilt immer, was er gerade hat.",
+        /** After helperHint, only for a number an action sends (0.18). */
+        helperOut: "Fällt der Helfer aus, bricht der Durchlauf ab.",
         fixedOnly: "Hier geht nur ein fester Wert. Tipp ihn rechts in die Kachel.",
         typed: "Den Wert tippst du direkt in die Kachel.",
         notYet: "Das geht hier noch nicht. Es gilt die Vorgabe.",

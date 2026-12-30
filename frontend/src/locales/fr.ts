@@ -2700,6 +2700,7 @@ const fr: MessageSchema = {
           "Un groupe figure aussi ici quand il n'a aucun membre ou que tous sont supprimés ou désactivés.",
         helperHint:
           "Une entrée peut remplacer une valeur fixe : c’est alors ce qu’elle contient sur le moment qui compte.",
+        helperOut: "Si l’entrée est indisponible, l’exécution s’arrête.",
         fixedOnly: "Ici, seule une valeur fixe fonctionne. Saisissez-la dans la tuile à droite.",
         typed: "Vous saisissez la valeur directement dans la tuile.",
         notYet: "Ce n’est pas encore possible ici. La valeur par défaut s’applique.",
