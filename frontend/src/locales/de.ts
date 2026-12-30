@@ -2596,6 +2596,7 @@ export default {
       removeFormula: "Formel entfernen",
       fromHelper: "aus „{name}“",
       helperNow: "aus dem Helfer, gerade {state}",
+      sensorNow: "aus dem Sensor, gerade {state}",
       /** Lead of flow.branch.alwaysWhile on the tile of a place "Wiederholen, solange" takes its condition from. */
       endlessLoopLead: "Ohne Bedingung",
       clear: "{name} leeren",
@@ -2702,9 +2703,11 @@ export default {
         // Under "Passt eigentlich nicht" when a group is there because nothing is left in it
         groupsEmpty:
           "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle gelöscht oder deaktiviert sind.",
+        helperSensorHint:
+          "Statt eines festen Werts geht ein Helfer oder Sensor: Dann gilt immer, was er gerade hat.",
         helperHint: "Statt eines festen Werts geht ein Helfer: Dann gilt immer, was er gerade hat.",
         /** After helperHint, only for a number an action sends (0.18). */
-        helperOut: "Fällt der Helfer aus, bricht der Durchlauf ab.",
+        helperOut: "Fällt er aus, bricht der Durchlauf ab.",
         fixedOnly: "Hier geht nur ein fester Wert. Tipp ihn rechts in die Kachel.",
         typed: "Den Wert tippst du direkt in die Kachel.",
         notYet: "Das geht hier noch nicht. Es gilt die Vorgabe.",

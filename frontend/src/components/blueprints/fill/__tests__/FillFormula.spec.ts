@@ -162,11 +162,11 @@ describe("a formula while filling in a blueprint (0.18, Fund 161)", () => {
   it("says above the helpers that the run ends without one, for a number an action sends", () => {
     const { page } = setup("target", 21);
     expect(page.get("[data-fill-helper-hint]").text()).toBe(
-      `${de.blueprints.fill.list.helperHint} ${de.blueprints.fill.list.helperOut}`,
+      `${de.blueprints.fill.list.helperSensorHint} ${de.blueprints.fill.list.helperOut}`,
     );
 
     const { page: text } = setup("message", "Hallo");
-    expect(text.get("[data-fill-helper-hint]").text()).toBe(de.blueprints.fill.list.helperHint);
+    expect(text.get("[data-fill-helper-hint]").text()).toBe(de.blueprints.fill.list.helperSensorHint);
   });
 
   it("opens the stored formula from the tile and leaves it alone when nothing is changed", async () => {

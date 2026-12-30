@@ -2580,6 +2580,7 @@ const es: MessageSchema = {
       removeFormula: "Quitar la fórmula",
       fromHelper: "de «{name}»",
       helperNow: "del ayudante, ahora {state}",
+      sensorNow: "del sensor, ahora {state}",
       endlessLoopLead: "Sin condición",
       clear: "Vaciar {name}",
       more: "+ {count}",
@@ -2684,9 +2685,11 @@ const es: MessageSchema = {
         // Under "Passt eigentlich nicht" when a group is there because nothing is left in it
         groupsEmpty:
           "Un grupo también aparece aquí cuando no tiene miembros o todos están eliminados o desactivados.",
+        helperSensorHint:
+          "En lugar de un valor fijo puedes usar un ayudante o un sensor: entonces vale siempre lo que tenga en ese momento.",
         helperHint:
           "Un ayudante puede sustituir a un valor fijo: entonces cuenta lo que tenga en ese momento.",
-        helperOut: "Si el ayudante no está disponible, la ejecución se detiene.",
+        helperOut: "Si no está disponible, la ejecución se detiene.",
         fixedOnly: "Aquí solo sirve un valor fijo. Escríbelo en la tarjeta de la derecha.",
         typed: "El valor lo escribes directamente en la tarjeta.",
         notYet: "Esto aún no es posible aquí. Se aplica el valor predeterminado.",
