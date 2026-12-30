@@ -22,6 +22,7 @@ describe("LiveService", () => {
       subscribe: ({ eventType, handler }: HaSubscribeOptions) => handlers.set(eventType, handler),
       onRestored: () => undefined,
       onEventDropped: () => undefined,
+      onTokenRefused: () => undefined,
     } as unknown as HaConnectionService;
     const service = new LiveService(ha);
     service.onModuleInit();
@@ -58,6 +59,7 @@ describe("LiveService", () => {
       subscribe: ({ eventType, handler }: HaSubscribeOptions) => handlers.set(eventType, handler),
       onRestored: () => undefined,
       onEventDropped: () => undefined,
+      onTokenRefused: () => undefined,
     } as unknown as HaConnectionService;
     const service = new LiveService(ha);
     service.onModuleInit();
@@ -93,6 +95,28 @@ describe("LiveService", () => {
     jest.useRealTimers();
   });
 
+  it("tells an open page when HA refuses HA_TOKEN: no event of HA comes any more", () => {
+    jest.useFakeTimers();
+    let refused: () => void = () => undefined;
+    const ha = {
+      subscribe: () => undefined,
+      onRestored: () => undefined,
+      onEventDropped: () => undefined,
+      onTokenRefused: (handler: () => void) => (refused = handler),
+    } as unknown as HaConnectionService;
+    const service = new LiveService(ha);
+    service.onModuleInit();
+    const changed = jest.fn();
+    service.changes$.subscribe(changed);
+
+    refused();
+    jest.advanceTimersByTime(LIVE_DEBOUNCE_MS);
+
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(changed).toHaveBeenCalledWith({ ids: null, isSwitchOnly: false });
+    jest.useRealTimers();
+  });
+
   it("says when a burst was nothing but switching; a save in it, a plan or a reconnect is more", () => {
     jest.useFakeTimers();
     const handlers = new Map<string, HaEventHandler>();
@@ -101,6 +125,7 @@ describe("LiveService", () => {
       subscribe: ({ eventType, handler }: HaSubscribeOptions) => handlers.set(eventType, handler),
       onRestored: (handler: () => void) => (restored = handler),
       onEventDropped: () => undefined,
+      onTokenRefused: () => undefined,
     } as unknown as HaConnectionService;
     const service = new LiveService(ha);
     service.onModuleInit();
@@ -150,6 +175,7 @@ describe("LiveService", () => {
     const ha = {
       subscribe: () => undefined,
       onRestored: () => undefined,
+      onTokenRefused: () => undefined,
       onEventDropped: (handler: () => void) => {
         dropped = handler;
       },
@@ -181,6 +207,7 @@ describe("LiveService", () => {
       subscribe: () => undefined,
       onRestored: (handler: () => void) => (restored = handler),
       onEventDropped: () => undefined,
+      onTokenRefused: () => undefined,
     } as unknown as HaConnectionService;
     const service = new LiveService(ha);
     service.onModuleInit();
@@ -203,6 +230,7 @@ describe("LiveService", () => {
       },
       onRestored: () => undefined,
       onEventDropped: () => undefined,
+      onTokenRefused: () => undefined,
     } as unknown as HaConnectionService;
     const service = new LiveService(ha);
     service.onModuleInit();
@@ -242,6 +270,7 @@ describe("LiveService", () => {
       },
       onRestored: () => undefined,
       onEventDropped: () => undefined,
+      onTokenRefused: () => undefined,
     } as unknown as HaConnectionService;
     const service = new LiveService(ha);
     service.onModuleInit();
@@ -287,6 +316,7 @@ describe("LiveService", () => {
         subscribe: ({ eventType, handler }: HaSubscribeOptions) => handlers.set(eventType, handler),
         onRestored: () => undefined,
         onEventDropped: () => undefined,
+        onTokenRefused: () => undefined,
       } as unknown as HaConnectionService;
       const service = new LiveService(ha);
       service.onModuleInit();
