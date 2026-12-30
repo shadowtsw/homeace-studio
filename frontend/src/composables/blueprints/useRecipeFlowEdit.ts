@@ -7,7 +7,7 @@ import { useTriggerIdTexts } from "@/composables/texts/useTriggerIdTexts";
 import { onlyUsedIn } from "@/core/blueprints/recipe/ownEdit";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import { THING_SELECTORS } from "@/core/blueprints/import/selectors";
-import { valueAt } from "@/core/blueprints/import/tree";
+import { isTemplate, valueAt } from "@/core/blueprints/import/tree";
 import { useFlowUndoStore } from "@/stores/flowUndoStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 import { useToastStore } from "@/stores/toastStore";
@@ -50,6 +50,12 @@ function newBlockId(recipe: Recipe, listPath: (string | number)[]): string {
   let length = list === undefined ? 0 : 1;
   if (Array.isArray(list)) length = list.length;
   return [...listPath, length].join(".");
+}
+
+/** Whether the marked fixed value still has its tile: gone with its step, or a formula by now (0.18). */
+function isStillFixed(recipe: Recipe, path: string): boolean {
+  const value = valueAt(recipe.flow, path);
+  return value !== undefined && !isTemplate(value);
 }
 
 /** HA's selector for a new thing ingredient: what the step's field takes. */
@@ -114,7 +120,7 @@ export function useRecipeFlowEdit({
     const newBlock = change.type === "insert" ? newBlockId(current.recipe, change.listPath) : null;
     const dropped = own.changeFlow(current, change);
     if (marked.value && !byKey.value.has(marked.value)) marked.value = null;
-    if (markedFixed.value && valueAt(current.recipe.flow, markedFixed.value) === undefined) {
+    if (markedFixed.value && !isStillFixed(current.recipe, markedFixed.value)) {
       markedFixed.value = null;
     }
     const names = quotedList(dropped.map((item) => item.name));

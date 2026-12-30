@@ -579,6 +579,7 @@ const en: MessageSchema = {
     confirmFlow: "Delete",
   },
   flow: {
+    optionMissing: "{name} has no option “{value}”. Home Assistant stops here when it runs.",
     /** A long entity list in a chip: the first five names, the rest folds. */
     listMore: "+ 1 more | + {count} more",
     listLess: "less",
@@ -918,6 +919,7 @@ const en: MessageSchema = {
       nothingFound: "Nothing found",
       add: "Option",
       suggestions: "Suggestions",
+      options: "Options",
       newValue: "Another value",
       otherValue: "Different value",
       addValue: "Add",
@@ -926,6 +928,7 @@ const en: MessageSchema = {
       addRow: "Another row",
       addSentence: "Add sentence",
       noPunctuation: "You should not use punctuation in your sentence",
+      outsideLimits: "{name} only takes values from {min} to {max}.",
       keepLastLimit: "Stays: Home Assistant needs one limit, above or below.",
       /** On a blueprint's recipe page: why "ist" / "ist nicht" offer no setting (R36-6). */
       stateStaysFixed:
@@ -1002,6 +1005,13 @@ const en: MessageSchema = {
       /** A thing of this home in a blueprint's formula (0.17.3, Fund 95). */
       fixedThing:
         "{names} is fixed in the formula: every automation from this blueprint reads exactly this device. For a device per automation, use an ingredient. | {names} are fixed in the formula: every automation from this blueprint reads exactly these devices. For a device per automation, use ingredients.",
+      /** What an action does while an entity its formula reads is out (0.18). */
+      outage: {
+        stops: "If “{name}” is unavailable, the run stops at this step.",
+        default: "If the sensor is unavailable, the formula uses {value}.",
+        word: "If “{name}” is unavailable, the word “unavailable” is sent.",
+        no: "If “{name}” is unavailable, this counts as no.",
+      },
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     variants: {
@@ -1011,6 +1021,8 @@ const en: MessageSchema = {
       entity: "Value of an entity",
       time: "Fixed time",
       timeEntity: "Helper or sensor",
+      fixed: "Fixed value",
+      formula: "Helper or formula",
     },
     anyState: "any state",
     offset: {

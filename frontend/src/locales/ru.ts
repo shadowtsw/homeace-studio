@@ -588,6 +588,8 @@ const ru: MessageSchema = {
     confirmFlow: "Удалить",
   },
   flow: {
+    optionMissing:
+      "У «{name}» нет варианта «{value}». Home Assistant остановится здесь при выполнении.",
     /** A long entity list in a chip: the first five names, the rest folds. */
     listMore: "+ ещё {count} | + ещё {count} | + ещё {count}",
     listLess: "свернуть",
@@ -932,6 +934,7 @@ const ru: MessageSchema = {
       nothingFound: "Ничего не найдено",
       add: "Вариант",
       suggestions: "Подсказки",
+      options: "Варианты",
       newValue: "Ещё значение",
       otherValue: "Другое значение",
       addValue: "Добавить",
@@ -940,6 +943,7 @@ const ru: MessageSchema = {
       addRow: "Ещё строка",
       addSentence: "Добавить фразу",
       noPunctuation: "Предложение не должно содержать каких-либо знаков препинания",
+      outsideLimits: "{name} принимает только значения от {min} до {max}.",
       keepLastLimit: "Остаётся: Home Assistant нужна хотя бы одна граница — выше или ниже.",
       /** On a blueprint's recipe page: why "ist" / "ist nicht" offer no setting (R36-6). */
       stateStaysFixed:
@@ -1016,6 +1020,13 @@ const ru: MessageSchema = {
       /** A thing of this home in a blueprint's formula (0.17.3, Fund 95). */
       fixedThing:
         "{names} жёстко задан в формуле: каждая автоматизация из этого проекта читает именно это устройство. Чтобы у каждой автоматизации было своё устройство, используйте ингредиент. | {names} жёстко заданы в формуле: каждая автоматизация из этого проекта читает именно эти устройства. Чтобы у каждой автоматизации было своё устройство, используйте ингредиенты. | {names} жёстко заданы в формуле: каждая автоматизация из этого проекта читает именно эти устройства. Чтобы у каждой автоматизации было своё устройство, используйте ингредиенты.",
+      /** What an action does while an entity its formula reads is out (0.18). */
+      outage: {
+        stops: "Если «{name}» недоступно, выполнение прервётся на этом шаге.",
+        default: "Если сенсор недоступен, формула считает со значением {value}.",
+        word: "Если «{name}» недоступно, будет отправлено слово «unavailable».",
+        no: "Если «{name}» недоступно, здесь это считается как «нет».",
+      },
     },
     units: { days: "д", hours: "ч", minutes: "мин", seconds: "с", milliseconds: "мс" },
     variants: {
@@ -1025,6 +1036,8 @@ const ru: MessageSchema = {
       entity: "Значение объекта",
       time: "Фиксированное время",
       timeEntity: "Помощник или сенсор",
+      fixed: "Фиксированное значение",
+      formula: "Помощник или формула",
     },
     anyState: "любое состояние",
     offset: {

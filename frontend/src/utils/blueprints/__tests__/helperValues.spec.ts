@@ -87,13 +87,21 @@ describe("helperUseOf", () => {
 describe("helperValue and helperIdOf", () => {
   it.each([
     ["number", "entity", "input_number.limit", "input_number.limit"],
-    ["number", "formula", "sensor.t", "{{ states('sensor.t') | float(0) }}"],
+    ["number", "formula", "sensor.t", "{{ states('sensor.t') | float }}"],
     ["boolean", "formula", "input_boolean.quiet", "{{ is_state('input_boolean.quiet', 'on') }}"],
     ["text", "formula", "input_text.greeting", "{{ states('input_text.greeting') }}"],
     ["time", "entity", "input_datetime.wake", "input_datetime.wake"],
   ] as const)("%s as %s", (field, as, entityId, written) => {
     expect(helperValue({ field, entityId, as })).toBe(written);
     expect(helperIdOf({ field, value: written })).toBe(entityId);
+  });
+
+  it("still reads the number of a helper as it was written before 0.18, with 0 for an outage", () => {
+    const before = "{{ states('sensor.t') | float(0) }}";
+
+    expect(helperIdOf({ field: "number", value: before })).toBe("sensor.t");
+    // As a text it is a formula of the user's own
+    expect(helperIdOf({ field: "text", value: before })).toBeNull();
   });
 
   it("refuses what is no plain helper ID of a fitting kind", () => {
@@ -107,6 +115,9 @@ describe("helperValue and helperIdOf", () => {
   it("reads back only what it writes", () => {
     expect(helperIdOf({ field: "number", value: 5 })).toBeNull();
     expect(helperIdOf({ field: "number", value: "{{ states('sensor.t') | int }}" })).toBeNull();
+    expect(
+      helperIdOf({ field: "number", value: "{{ states('sensor.t') | float(5) }}" }),
+    ).toBeNull();
     expect(helperIdOf({ field: "text", value: "hello" })).toBeNull();
     expect(helperIdOf({ field: "boolean", value: "input_boolean.a" })).toBeNull();
   });

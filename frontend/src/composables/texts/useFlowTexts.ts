@@ -119,7 +119,7 @@ const LABEL_KEYS = [
 ];
 
 /** The ways to give a value with a name in `flow.variants`. */
-const VARIANT_KEYS = ["is", "isNot", "number", "entity", "time", "timeEntity"];
+const VARIANT_KEYS = ["is", "isNot", "number", "entity", "time", "timeEntity", "fixed", "formula"];
 
 /** Fixed choices with a label in `flow.choices` (sun events, weekdays, …). */
 const CHOICE_KEYS = [

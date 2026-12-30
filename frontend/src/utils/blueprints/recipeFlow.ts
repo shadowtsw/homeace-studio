@@ -1,4 +1,3 @@
-import { FIELD_KIND, INPUT_TAG } from "@/core/blueprints/import/blueprintFormat";
 import {
   ingredientSource,
   joinedSource,
@@ -12,15 +11,17 @@ import {
   type Recipe,
 } from "@/core/blueprints/recipe/recipe";
 import { readThingFilter } from "@/core/blueprints/import/selectors";
-import { inputRef, isInputRef, isRecord, type Raw } from "@/core/blueprints/import/tree";
+import { isInputRef, isRecord } from "@/core/blueprints/import/tree";
 import type { BlockChip, DisplayBlock, DisplayFlow, StateSource } from "@/types/editor";
 import { mapChips } from "@/utils/flow/quietChips";
 import { toDisplayFlow, type ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
 
 import { formulaChip } from "./formulaInputs";
 import { isMark, MARK, MARK_ALL, MARK_FIND, MARK_WHOLE } from "./inputMarks";
+import { markedFlow, slotOf, targetKeysOf, unmark } from "./markedFlow";
 
-// Where the ingredients stand in a shown flow, named here as well
+// The flow with its markers, and where the ingredients stand in a shown one, named here as well
+export { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "./markedFlow";
 export { countBlocks, placesIn, type RecipePlace } from "./recipePlaces";
 
 /**
@@ -29,114 +30,6 @@ export { countBlocks, placesIn, type RecipePlace } from "./recipePlaces";
  * that names the ingredients it reads. The flow view itself stays as it is: the places travel through
  * it as marker texts, which are taken back here.
  */
-
-/** A place for own steps, as an item of its list. */
-const SLOT_KEY = "homeace_slot";
-/**
- * How the place stood in the blueprint, so it goes back the same way: the whole list (`then: !input
- * x`, `whole`) or a step of its own (`- sequence: !input x`, `sequence`, the way HomeAce makes one,
- * 0.17-Fund 15). A plain `- !input x` in a list has none.
- */
-const SLOT_FORM = "homeace_slot_form";
-const SLOT_FORMS = { whole: "whole", sequence: "sequence" } as const;
-
-/** The flow with every `!input` replaced by a marker the flow view can show. */
-export function markedFlow(recipe: Recipe): Raw {
-  const slots = new Set(
-    recipe.ingredients.filter((item) => item.field === FIELD_KIND.slot).map((item) => item.key),
-  );
-  return mark({ value: recipe.flow, parentKey: null, isInList: false, slots }) as Raw;
-}
-
-function mark({
-  value,
-  parentKey,
-  isInList,
-  slots,
-}: {
-  value: unknown;
-  parentKey: string | null;
-  isInList: boolean;
-  slots: ReadonlySet<string>;
-}): unknown {
-  if (isInputRef(value)) {
-    const key = value[INPUT_TAG];
-    if (slots.has(key)) {
-      return isInList ? { [SLOT_KEY]: key } : [{ [SLOT_KEY]: key, [SLOT_FORM]: SLOT_FORMS.whole }];
-    }
-    // A whole target is shown like a target that names entities
-    return parentKey === "target" ? { entity_id: MARK + key } : MARK + key;
-  }
-  if (Array.isArray(value)) {
-    return value.map((item) => {
-      // A step that only runs a place shows as the place itself
-      const sequence = isRecord(item) && Object.keys(item).length === 1 ? item.sequence : null;
-      if (isInputRef(sequence) && slots.has(sequence[INPUT_TAG])) {
-        return { [SLOT_KEY]: sequence[INPUT_TAG], [SLOT_FORM]: SLOT_FORMS.sequence };
-      }
-      return mark({ value: item, parentKey, isInList: true, slots });
-    });
-  }
-  if (isRecord(value)) {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [
-        key,
-        mark({ value: item, parentKey: key, isInList: false, slots }),
-      ]),
-    );
-  }
-  return value;
-}
-
-/**
- * The way back from `markedFlow` (0.17 scene E2: the app's flow editor changed the marked flow):
- * markers become `!input` again, a list holding only a slot item becomes the slot input itself.
- * A target that only names a marker becomes the whole target input only for an ingredient that is a
- * target (`targetKeys`); for an entity it stays `target: { entity_id: !input … }`, since HA takes
- * no target that is a plain text.
- */
-export function unmarkedFlow(config: Raw, targetKeys: ReadonlySet<string> = new Set()): Raw {
-  return unmark(config, targetKeys) as Raw;
-}
-
-/** Ingredients that stand for a whole target (selector "target"). */
-export function targetKeysOf(recipe: Recipe): Set<string> {
-  return new Set(
-    recipe.ingredients.filter((item) => item.selector.kind === "target").map((item) => item.key),
-  );
-}
-
-function unmark(value: unknown, targetKeys: ReadonlySet<string>): unknown {
-  if (typeof value === "string") {
-    const found = MARK_WHOLE.exec(value);
-    return found ? inputRef(found[1] ?? "") : value;
-  }
-  if (Array.isArray(value)) {
-    const only = value.length === 1 ? value[0] : undefined;
-    if (slotOf(only) !== null && formOf(only) !== SLOT_FORMS.sequence) {
-      return inputRef(slotOf(only) ?? "");
-    }
-    return value.map((item) => {
-      const slot = slotOf(item);
-      if (slot === null) return unmark(item, targetKeys);
-      // Next to other steps a place is a step of its own: HA takes no list inside a list
-      return formOf(item) === null ? inputRef(slot) : { sequence: inputRef(slot) };
-    });
-  }
-  if (isRecord(value)) {
-    const keys = Object.keys(value);
-    const only = keys.length === 1 && keys[0] === "entity_id" ? value.entity_id : undefined;
-    const whole = typeof only === "string" ? MARK_WHOLE.exec(only) : null;
-    if (whole && targetKeys.has(whole[1] ?? "")) return inputRef(whole[1] ?? "");
-    return Object.fromEntries(keys.map((key) => [key, unmark(value[key], targetKeys)]));
-  }
-  return value;
-}
-
-/** The marker of an input, as the flow view gets it (a target that names it, a value). */
-export function markOf(key: string, { isTarget = false } = {}): unknown {
-  return isTarget ? { entity_id: MARK + key } : MARK + key;
-}
 
 export type RecipeFlowOptions = Omit<ToDisplayFlowOptions, "flow"> & {
   recipe: Recipe;
@@ -269,14 +162,15 @@ export function recipeDisplayFlow({
       };
     }
     const pinned = pinnedDeviceOf(item.raw);
-    const beside = deviceBesideEntityOf(unmark(item.raw, targetKeys));
+    const raw = unmark({ value: item.raw, spot: "flow", targetKeys });
+    const beside = deviceBesideEntityOf(raw);
     return {
       ...item,
       ...(pinned === null ? {} : { pinnedDevice: deviceNames[pinned] ?? pinned }),
       ...(beside === null ? {} : { deviceBesideEntity: deviceNames[beside] ?? beside }),
       title: sentence(item.title),
       // "Technische Details" of a read-only block show the blueprint's own form (`!input`)
-      raw: unmark(item.raw, targetKeys),
+      raw,
       ...mapChips(item, chip),
       branches: item.branches.map((branch) => ({
         ...branch,
@@ -308,17 +202,4 @@ function pinnedDeviceOf(raw: unknown): string | null {
 function deviceBesideEntityOf(raw: unknown): string | null {
   if (!isDeviceBesideEntityBlock(raw) || !isInputRef(raw.entity_id)) return null;
   return typeof raw.device_id === "string" ? raw.device_id : null;
-}
-
-/** How a place stood in the blueprint; null for a plain `- !input x` in a list. */
-function formOf(raw: unknown): string | null {
-  if (!isRecord(raw)) return null;
-  const form = raw[SLOT_FORM];
-  return typeof form === "string" ? form : null;
-}
-
-function slotOf(raw: unknown): string | null {
-  if (!isRecord(raw)) return null;
-  const key = raw[SLOT_KEY];
-  return typeof key === "string" ? key : null;
 }

@@ -6,11 +6,13 @@ import { useStateWords } from "@/composables/texts/useStateWords";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { StateSource, ValuesEditorKind } from "@/types/editor";
 import { thingKeyOf } from "@/utils/blueprints/ingredientText";
+import { missingOptionOf } from "@/utils/flow/knownOptions";
 import { kindsOf, knownStates } from "@/utils/flow/knownStates";
 import { stateSuggestions } from "@/utils/flow/stateSuggestions";
 import { isFreeState, isPlainText, isWordOnly, NO_STATES } from "@/utils/flow/stateWords";
 import { capitalize } from "@/utils/text";
 
+import { useKnownOptions } from "./useKnownOptions";
 import { useTypedMeaning } from "./useTypedMeaning";
 
 /** Up to this many states are named in the line; more stand under "Vorschläge". */
@@ -23,6 +25,8 @@ const REFERENCE = /^(homeace_input|input_(select|text|number|boolean|datetime))\
 
 export type StateWordNote = {
   text: string;
+  /** HA stops here when it runs: said in the colour of a warning. */
+  isWarning?: boolean;
   /** A stored word that stands for a state: one click puts the state in its place. */
   replace?: { from: string; to: string; text: string };
 };
@@ -50,6 +54,7 @@ export function useStateWordNote({ editor, chosen, typed }: UseStateWordNoteOpti
   const stateText = useStateText();
   const stateWords = useStateWords();
   const typedMeaning = useTypedMeaning();
+  const isOptionsOnly = useKnownOptions(editor);
 
   const source = computed((): StateSource | null => {
     const { stateOf } = editor.value;
@@ -69,7 +74,8 @@ export function useStateWordNote({ editor, chosen, typed }: UseStateWordNoteOpti
     const usual = stateSuggestions({ of, entities, lookup: stateWords.value, hidden: NO_STATES });
     const words = [...new Set(usual.map((state) => quoted(stateText({ state, of }))))];
     if (words.length === 0 || words.length > MAX_NAMED) {
-      return t("stateWord.seeSuggestions", { suggestions: quoted(t("flow.edit.suggestions")) });
+      const heading = isOptionsOnly.value ? "flow.edit.options" : "flow.edit.suggestions";
+      return t("stateWord.seeSuggestions", { suggestions: quoted(t(heading)) });
     }
 
     const states = new Intl.ListFormat(locale.value, { type: "conjunction" }).format(words);
@@ -121,7 +127,27 @@ export function useStateWordNote({ editor, chosen, typed }: UseStateWordNoteOpti
       : null;
   }
 
+  /** An action whose value a target does not have: said first, HA stops there. */
+  function missingNote(): StateWordNote | null {
+    const of = source.value;
+    if (!of || !editor.value.isOwnOnly) return null;
+
+    const value = typed.value.trim() || chosen.value[0];
+    const missing = missingOptionOf({ value, of, entities: lookups.entities });
+    if (!missing) return null;
+
+    const word = stateText({ state: missing.value, of });
+    return {
+      text: t("flow.optionMissing", { value: word, name: missing.name }),
+      replace: noteOf({ value: missing.value, isTyped: false })?.replace,
+      isWarning: true,
+    };
+  }
+
   const note = computed((): StateWordNote | null => {
+    const gap = missingNote();
+    if (gap) return gap;
+
     const now = noteOf({ value: typed.value.trim(), isTyped: true });
     if (now) return now;
 

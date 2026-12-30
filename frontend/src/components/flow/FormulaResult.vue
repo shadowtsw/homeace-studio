@@ -147,7 +147,8 @@ void lookups.loadEntities();
   flex: 1 1 auto;
   align-content: start;
   gap: 4px;
-  min-height: 0;
+  /* The result itself stays readable, whatever else the window has to say */
+  min-height: 36px;
   margin-top: 10px;
   padding: 8px 10px;
   overflow: auto;

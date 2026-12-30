@@ -8,6 +8,8 @@ import type { Context, Raw } from "./context";
 import { targetDomains } from "./targetChips";
 
 const LIST_SEPARATOR = ", ";
+/** Targets nobody can name the entities of here. */
+const OPEN_TARGETS = ["area_id", "device_id", "floor_id", "label_id"] as const;
 
 export type StatesTextOptions = {
   value: unknown;
@@ -65,7 +67,13 @@ export type BlockStatesOptions = {
  * it), or of any entity it can have.
  */
 export function stateSourceOf({ raw, values, entry }: BlockStatesOptions): StateSource {
-  const named = [asRecord(raw.target).entity_id, raw.entity_id, values.entity_id];
+  const places = [asRecord(raw.target), raw, values];
+  const isOpen = places.some((place) => OPEN_TARGETS.some((part) => part in place));
+  const named = places.map((place) => place.entity_id);
 
-  return { entityIds: named.flatMap(entityIdsOf), domains: targetDomains(entry) };
+  return {
+    entityIds: named.flatMap(entityIdsOf),
+    domains: targetDomains(entry),
+    ...(isOpen ? { isOpen } : {}),
+  };
 }

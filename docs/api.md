@@ -523,6 +523,9 @@ of the registry whose integration has not loaded yet is in it as `"unavailable"`
 - `options` holds the possible states of select-like entities (input_select, select, enum sensors),
   climate devices and water heaters, otherwise `null`. `attributeValues` has what its attributes can be,
   where it lists that (`{ "fan_mode": ["auto", "high"] }`); left out otherwise.
+- `limits` (`number` and `input_number` only, 0.18.0, Fund 88): `{ min, max, step }` from the attributes, each
+  only when it is a finite number; left out when there is none (`lookups/value-limits.ts`). The value
+  field of `number.set_value` names them.
 - `statePlaces`: where HA's words for its states are (keys of `states` in the catalog), in the order HA
   looks: `["hue.binary_sensor.contact", "binary_sensor.door"]`. The words of its domain ("binary_sensor")
   come last and are not named; left out when there are no others.

@@ -17,14 +17,14 @@ import { classicValues } from "./classicValues";
 import { COMMON_KEYS } from "./commonKeys";
 import { baseBlock, KEY_SEPARATOR, type Context, type Raw } from "./context";
 import { addableFields, defaultChips, fieldChips, missingFields } from "./fieldChips";
+import { formulaTake, SCRIPT_CALL_PREFIX } from "./formulaWay";
 import { ACTION_PARTS, withWholeParts } from "./keptParts";
 import { OPTIONS_KEY, type FieldPlace } from "./optionsPlace";
 import { stateSourceOf } from "./stateTexts";
+import { withTargetNumber } from "./targetNumber";
 import { canHaveSeveralTargets, entityChip, missingTarget, targetChips } from "./targetChips";
 
 /** Classic kinds that cannot do without an entity; a missing one shows as a chip asking for it. */
-/** How a direct script call starts ("script.gute_nacht"); its rest is the script's key. */
-const SCRIPT_CALL_PREFIX = "script.";
 
 const ENTITY_KINDS: Record<BlockSection, Set<string>> = {
   trigger: new Set(["state", "numeric_state", "zone", "calendar"]),
@@ -134,15 +134,17 @@ export function genericBlock({
     of: stateSourceOf({ raw, values, entry }),
     isOwnOnly: section === "action",
   };
-  const fields = { values, valuesPath, entry, states };
+  const described = withTargetNumber({ key, raw, values, entry });
+  const common = { states, context, takesFormula: formulaTake({ section, key }) };
+  const fields = { values, valuesPath, entry: described, ...common };
 
   block.chips = [
     ...targetChips({ raw, path, entry, context }),
     ...missingTarget({ raw, values, path, entry, context }),
-    ...fieldChips({ ...fields, context }),
+    ...fieldChips(fields),
     ...missingFields(fields),
   ];
-  block.defaults = defaultChips({ ...fields, context, hasSeveralTargets });
+  block.defaults = defaultChips({ ...fields, hasSeveralTargets });
   block.addable = addableFields(fields);
 
   // A formula for the whole target or all fields is only shown, so no click replaces it

@@ -5,6 +5,7 @@ import { registryName } from "../ha/registry-name";
 import { statePlacesOf } from "../ha/state-words";
 import { shownState } from "../hidden-texts/hidden-text";
 import { eventValuesOf } from "./event-values";
+import { valueLimitsOf, type ValueLimits } from "./value-limits";
 import { possibleAttributeValues, possibleStates } from "./value-lists";
 import type {
   HaArea,
@@ -55,6 +56,8 @@ export type EntityOption = {
   options: string[] | null;
   /** What its attributes can be ("fan_mode" → ["auto", "high"]); left out when it lists nothing. */
   attributeValues?: Record<string, string[]>;
+  /** What a `number` or `input_number` takes; left out for every other entity (Fund 88). */
+  limits?: ValueLimits;
   /**
    * Where HA's words for its states are (see `statePlacesOf`); left out when only its domain has some.
    */
@@ -187,6 +190,7 @@ export function toEntityOptions(sources: EntitySources): EntityOption[] {
     const domain = state.entity_id.split(DOMAIN_SEPARATOR)[0] ?? "";
     const { attributes } = state;
     const attributeValues = possibleAttributeValues({ domain, attributes });
+    const limits = valueLimitsOf({ domain, attributes });
     const statePlaces = statePlacesOf({
       entityId: state.entity_id,
       attributes,
@@ -211,6 +215,7 @@ export function toEntityOptions(sources: EntitySources): EntityOption[] {
       integration: entry?.platform ?? null,
       options: possibleStates({ domain, attributes }),
       ...(Object.keys(attributeValues).length > 0 ? { attributeValues } : {}),
+      ...(limits ? { limits } : {}),
       ...(statePlaces.length > 0 ? { statePlaces } : {}),
       deviceId: device?.id ?? null,
       deviceName,

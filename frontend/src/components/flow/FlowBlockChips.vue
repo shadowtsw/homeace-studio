@@ -59,6 +59,7 @@
       @pointerdown="(event: PointerEvent) => marks?.pressPlace?.(event, `fx:${fixedOf(chip)}`)"
     >
       <FlowBlockChip
+        :class="{ 'flow-block-chip--unfit flow-block-chip--missing': chip.optionGap }"
         :kind="chip.kind"
         :text="chip.text"
         :items="chip.items"
@@ -75,6 +76,7 @@
     </span>
     <FlowBlockChip
       v-else
+      :class="{ 'flow-block-chip--unfit flow-block-chip--missing': chip.optionGap }"
       :kind="chip.kind"
       :text="chip.text"
       :items="chip.items"

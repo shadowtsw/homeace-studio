@@ -1,6 +1,14 @@
 <template>
   <p v-if="block.isUnknown" class="flow-block__hint">{{ t("flow.unknownHint") }}</p>
   <EventCheckLine :block-id="block.id" />
+  <p
+    v-for="hint in optionHints"
+    :key="hint"
+    class="flow-block__hint flow-block__gap"
+    data-option-gap
+  >
+    {{ hint }}
+  </p>
   <!-- Only where the rest of the flow can be changed; a read-only flow says so once above -->
   <template v-if="isEditable">
     <p v-for="hint in readOnlyHints" :key="hint" class="flow-block__hint" data-read-only-hint>
@@ -73,6 +81,12 @@ const thresholdHint = computed(() =>
 
 const rawText = computed(() => JSON.stringify(props.block.raw, null, JSON_INDENT));
 
+/** Values the target of their action has no option for: HA stops there when it runs. */
+const optionHints = computed((): string[] => {
+  const gaps = props.block.chips.flatMap(({ optionGap }) => (optionGap ? [optionGap] : []));
+  return [...new Set(gaps.map((gap) => t("flow.optionMissing", gap)))];
+});
+
 /** Why a block, or a whole part of it, is only shown: where it is changed, or why it cannot be. */
 const readOnlyHints = computed((): string[] => {
   const { block } = props;
@@ -93,6 +107,10 @@ const readOnlyHints = computed((): string[] => {
 
 .flow-block__lock :deep(.entry-ha-link) {
   margin-left: 0;
+}
+
+.flow-block__gap {
+  color: var(--warn);
 }
 
 .flow-block__raw {
