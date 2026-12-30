@@ -5,6 +5,7 @@ import { asRecord } from "@/utils/record";
 import { formatValue } from "../formatValue";
 import { entityIdsOf } from "../valueEditors";
 import type { Context, Raw } from "./context";
+import type { FormulaTake } from "./formulaWay";
 import { targetDomains } from "./targetChips";
 
 const LIST_SEPARATOR = ", ";
@@ -66,7 +67,12 @@ export type BlockStatesOptions = {
  * Whose states the fields of a block are about: those of its target (old configs have the entity beside
  * it), or of any entity it can have.
  */
-export function stateSourceOf({ raw, values, entry }: BlockStatesOptions): StateSource {
+export function stateSourceOf({
+  raw,
+  values,
+  entry,
+  take,
+}: BlockStatesOptions & { take?: FormulaTake }): StateSource {
   const places = [asRecord(raw.target), raw, values];
   const isOpen = places.some((place) => OPEN_TARGETS.some((part) => part in place));
   const named = places.map((place) => place.entity_id);
@@ -75,5 +81,7 @@ export function stateSourceOf({ raw, values, entry }: BlockStatesOptions): State
     entityIds: named.flatMap(entityIdsOf),
     domains: targetDomains(entry),
     ...(isOpen ? { isOpen } : {}),
+    // An own script takes a value as it is
+    ...(take === "asItIs" ? { isUnchecked: true } : {}),
   };
 }

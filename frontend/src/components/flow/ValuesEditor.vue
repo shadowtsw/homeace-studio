@@ -73,6 +73,8 @@ const emit = defineEmits<{
   add: [];
   /** Enter in the field: adds what is there, or applies when nothing is. */
   enter: [];
+  /** An option in place of the chosen one: applies at once, as a click on the option does. */
+  pick: [value: string];
 }>();
 
 const typed = defineModel<string>("typed", { required: true });
@@ -88,6 +90,11 @@ const { isChecked, note } = useStateWordNote({
 
 /** The state takes the place of the word; chosen already, the word only goes. */
 function replace({ from, to }: { from: string; to: string }): void {
+  if (isOptionsOnly.value) {
+    emit("pick", to);
+    return;
+  }
+
   emit("toggle", from);
   if (!props.items.some((item) => item.value === to)) emit("toggle", to);
 }

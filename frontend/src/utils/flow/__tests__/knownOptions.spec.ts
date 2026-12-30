@@ -40,6 +40,8 @@ describe("areOptionsKnown", () => {
     expect(known(of("input_select.gone"))).toBe(false);
     expect(known({ entityIds: ["input_select.phase"], isOpen: true })).toBe(false);
     expect(known({ entityIds: [], places: [["input_select"]] })).toBe(false);
+    // Whoever fills the blueprint in may take another thing than the ingredient's default
+    expect(known({ entityIds: ["input_select.phase"], isDefault: true })).toBe(false);
     expect(areOptionsKnown({ of: of("input_select.phase"), entities: [] })).toBe(false);
   });
 });
@@ -63,6 +65,13 @@ describe("missingOptionOf", () => {
     expect(missing(undefined, one)).toBeNull();
     expect(missing("abend", of("sensor.text"))).toBeNull();
     expect(missingOptionOf({ value: "abend", of: one, entities: [] })).toBeNull();
+  });
+
+  it("says nothing about an ingredient's default and the value of an own script", () => {
+    const source = of("input_select.phase");
+
+    expect(missing("abend", { ...source, isDefault: true })).toBeNull();
+    expect(missing("abend", { ...source, isUnchecked: true })).toBeNull();
   });
 
   it("says nothing where HA itself does not check the value", () => {

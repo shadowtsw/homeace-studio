@@ -163,7 +163,7 @@
       @cancel="isLeaving = false"
       @confirm="drop"
     />
-    <ConditionalDialog :is-technical-details-visible="isTechnicalDetailsVisible" />
+    <FillValueDialogs :is-technical-details-visible="isTechnicalDetailsVisible" />
   </section>
 </template>
 
@@ -204,8 +204,8 @@ import { problemNote } from "@/utils/blueprints/problemNote";
 import { suggestedText } from "@/utils/blueprints/suggestedText";
 import type { Label } from "@/types/entry";
 import { toggleItem } from "@/utils/list";
-import ConditionalDialog from "./conditional/ConditionalDialog.vue";
 import FillValue from "./fill/FillValue.vue";
+import FillValueDialogs from "./fill/FillValueDialogs.vue";
 import NewerHaNote from "./import/NewerHaNote.vue";
 import RecipeView from "./recipe/RecipeView.vue";
 import type { TileNote } from "@/types/recipeCard";

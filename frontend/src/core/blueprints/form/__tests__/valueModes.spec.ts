@@ -1,7 +1,7 @@
 // Copied from core/blueprints/form/__tests__/valueModes.spec.ts by scripts/sync-core.mjs. Edit it there and run the script.
 import { describe, expect, it } from "vitest";
 
-import { valueModesAt } from "../valueModes";
+import { isInCheck, valueModesAt } from "../valueModes";
 
 const ONLY_FIXED = { fixed: true, helperEntity: false, formula: false };
 const FORMULA = { fixed: true, helperEntity: false, formula: true };
@@ -42,7 +42,34 @@ const flow = {
       default: [{ action: "notify.me", data: { message: "ok" } }],
     },
     { wait_for_trigger: [{ trigger: "time", at: "08:00:00" }] },
+    { wait_template: "{{ true }}", timeout: 5, continue_on_timeout: true, enabled: true },
+    { stop: "Done", error: true },
+    { device_id: "abc", domain: "light", type: "turn_on", brightness_pct: 50 },
+    { action: "script.x", data: { enabled: true, error: true }, continue_on_error: true },
+    { scene: "scene.movie" },
+    { wait_for_trigger: [{ trigger: "device", device_id: "abc", domain: "light", for: "0:05" }] },
+    { condition: "numeric_state", entity_id: "sensor.t", above: 20 },
+    { condition: "state", entity_id: "light.a", state: "on", for: "00:05:00" },
+    { or: [{ condition: "numeric_state", entity_id: "sensor.t", below: 3 }] },
+    { event: "my_event", alias: "Tell", event_data: { stop: "x", alias: "y" } },
+    {
+      action: "script.x",
+      response_variable: "answer",
+      data: { list: [{ alias: 1, condition: "a" }] },
+    },
+    { repeat: { for_each: [1, { alias: "a" }], sequence: [{ alias: "Step", delay: 5 }] } },
+    { set_conversation_response: "Done" },
+    { if: { condition: "numeric_state", entity_id: "sensor.t", above: 20 } },
+    { choose: [{ alias: "First", conditions: "{{ true }}", sequence: [] }] },
   ],
+};
+
+const script = {
+  alias: "Script",
+  description: "What it does",
+  icon: "mdi:run",
+  fields: { light: { name: "Light", default: 5, required: true } },
+  sequence: [{ action: "light.turn_on", data: { brightness: 5 } }],
 };
 
 describe("valueModesAt", () => {
@@ -52,6 +79,17 @@ describe("valueModesAt", () => {
       expect(valueModesAt(flow, "max")).toEqual(ONLY_FIXED);
       expect(valueModesAt(flow, "max_exceeded")).toEqual(ONLY_FIXED);
       expect(valueModesAt(flow, "trigger_variables.limit")).toEqual(ONLY_FIXED);
+      expect(valueModesAt(flow, "alias")).toEqual(ONLY_FIXED);
+    });
+
+    it("takes fixed values only in the fields and the texts of a script (review 328, 2)", () => {
+      for (const key of ["name", "default", "required"]) {
+        expect(valueModesAt(script, `fields.light.${key}`)).toEqual(ONLY_FIXED);
+      }
+      for (const key of ["alias", "description", "icon"]) {
+        expect(valueModesAt(script, key)).toEqual(ONLY_FIXED);
+      }
+      expect(valueModesAt(script, "sequence.0.data.brightness")).toEqual(FORMULA);
     });
 
     it("takes a formula in the variables", () => {
@@ -103,6 +141,57 @@ describe("valueModesAt", () => {
       expect(valueModesAt(flow, "actions.2.default.0.data.message")).toEqual(FORMULA);
     });
 
+    it("takes fixed values only at the settings of a step HA refuses a formula for", () => {
+      expect(valueModesAt(flow, "actions.4.continue_on_timeout")).toEqual(ONLY_FIXED);
+      expect(valueModesAt(flow, "actions.4.enabled")).toEqual(ONLY_FIXED);
+      expect(valueModesAt(flow, "actions.4.timeout")).toEqual(FORMULA);
+      expect(valueModesAt(flow, "actions.5.error")).toEqual(ONLY_FIXED);
+      expect(valueModesAt(flow, "actions.5.stop")).toEqual(ONLY_FIXED);
+      expect(valueModesAt(flow, "actions.7.continue_on_error")).toEqual(ONLY_FIXED);
+      expect(valueModesAt(flow, "actions.8.scene")).toEqual(ONLY_FIXED);
+    });
+
+    it("takes fixed values only for what HA keeps as text (review 328, 2)", () => {
+      expect(valueModesAt(flow, "actions.13.event")).toEqual(ONLY_FIXED);
+      expect(valueModesAt(flow, "actions.13.alias")).toEqual(ONLY_FIXED);
+      expect(valueModesAt(flow, "actions.14.response_variable")).toEqual(ONLY_FIXED);
+      expect(valueModesAt(flow, "actions.15.repeat.sequence.0.alias")).toEqual(ONLY_FIXED);
+      expect(valueModesAt(flow, "actions.18.choose.0.alias")).toEqual(ONLY_FIXED);
+    });
+
+    it("takes a formula where HA works one out", () => {
+      expect(valueModesAt(flow, "actions.15.repeat.for_each.0")).toEqual(FORMULA);
+      expect(valueModesAt(flow, "actions.15.repeat.for_each.1.alias")).toEqual(FORMULA);
+      expect(valueModesAt(flow, "actions.16.set_conversation_response")).toEqual(FORMULA);
+      expect(valueModesAt(flow, "actions.18.choose.0.conditions")).toEqual(FORMULA);
+    });
+
+    it("reads a condition used as a step like any other (review 328, 2)", () => {
+      expect(valueModesAt(flow, "actions.10.above")).toEqual(HELPER_ENTITY);
+      expect(valueModesAt(flow, "actions.11.state")).toEqual(HELPER_ENTITY);
+      expect(valueModesAt(flow, "actions.11.for")).toEqual(FORMULA);
+      expect(valueModesAt(flow, "actions.12.or.0.below")).toEqual(HELPER_ENTITY);
+      expect(valueModesAt(flow, "actions.17.if.above")).toEqual(HELPER_ENTITY);
+      expect(isInCheck(flow, "actions.10.above")).toBe(true);
+    });
+
+    it("never takes a key inside the data for a setting or a condition", () => {
+      expect(valueModesAt(flow, "actions.13.event_data.stop")).toEqual(FORMULA);
+      expect(valueModesAt(flow, "actions.13.event_data.alias")).toEqual(FORMULA);
+      expect(valueModesAt(flow, "actions.14.data.list.0.alias")).toEqual(FORMULA);
+      expect(isInCheck(flow, "actions.14.data.list.0.alias")).toBe(false);
+    });
+
+    it("takes a formula at a field of the data that is called the same", () => {
+      expect(valueModesAt(flow, "actions.7.data.enabled")).toEqual(FORMULA);
+      expect(valueModesAt(flow, "actions.7.data.error")).toEqual(FORMULA);
+    });
+
+    it("takes fixed values only in a device action and for a device trigger's `for`", () => {
+      expect(valueModesAt(flow, "actions.6.brightness_pct")).toEqual(ONLY_FIXED);
+      expect(valueModesAt(flow, "actions.9.wait_for_trigger.0.for")).toEqual(ONLY_FIXED);
+    });
+
     it("finds the condition of an if inside an action", () => {
       expect(valueModesAt(flow, "actions.1.if.0.state")).toEqual(HELPER_ENTITY);
     });
@@ -119,6 +208,13 @@ describe("valueModesAt", () => {
   it("does not follow a path that leaves the flow", () => {
     expect(valueModesAt({}, "actions.0.data.x")).toEqual(FORMULA);
     expect(valueModesAt({ triggers: "text" }, "triggers.0.at")).toEqual(ONLY_FIXED);
+  });
+
+  it("tells a place in a trigger or condition from one in a step", () => {
+    expect(isInCheck(flow, "triggers.0.for")).toBe(true);
+    expect(isInCheck(flow, "actions.1.if.0.state")).toBe(true);
+    expect(isInCheck(flow, "actions.0.data.brightness")).toBe(false);
+    expect(isInCheck(flow, "variables.floor")).toBe(false);
   });
 
   it("never reads from the prototype", () => {

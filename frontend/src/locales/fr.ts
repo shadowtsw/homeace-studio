@@ -1035,9 +1035,28 @@ const fr: MessageSchema = {
       /** What an action does while an entity its formula reads is out (0.18). */
       outage: {
         stops: "Si « {name} » est indisponible, l’exécution s’arrête à cette étape.",
+        noStart: "Si « {name} » est indisponible, l’exécution ne démarre même pas.",
         default: "Si le capteur est indisponible, la formule calcule avec {value}.",
         word: "Si « {name} » est indisponible, le mot « unavailable » est envoyé.",
         no: "Si « {name} » est indisponible, cela compte ici comme non.",
+      },
+      attributeOutage: {
+        stops:
+          "Si « {name} » n’a pas de « {attribute} » à ce moment-là, l’exécution s’arrête à cette étape.",
+        noStart:
+          "Si « {name} » n’a pas de « {attribute} » à ce moment-là, l’exécution ne démarre même pas.",
+        default:
+          "Si « {name} » n’a pas de « {attribute} » à ce moment-là, la formule calcule avec {value}.",
+        word: "Si « {name} » n’a pas de « {attribute} » à ce moment-là, le mot « None » est envoyé.",
+        no: "Si « {name} » n’a pas de « {attribute} » à ce moment-là, cela compte ici comme non.",
+      },
+      attribute: {
+        state: "État",
+        notNow: "absent pour le moment",
+        yes: "oui",
+        no: "non",
+        loading: "Chargement des attributs …",
+        failed: "Les attributs sont indisponibles pour le moment. L’état fonctionne quand même.",
       },
     },
     units: { days: "j", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
@@ -2578,6 +2597,8 @@ const fr: MessageSchema = {
       on: "activé",
       off: "désactivé",
       fixedAgain: "De nouveau une valeur fixe",
+      /** The same button at a text with a formula: the whole text goes (0.18, review 328). */
+      removeFormula: "Supprimer la formule",
       fromHelper: "de « {name} »",
       helperNow: "de l’entrée, actuellement {state}",
       endlessLoopLead: "Sans condition",
@@ -2687,6 +2708,7 @@ const fr: MessageSchema = {
           "Un groupe figure aussi ici quand il n'a aucun membre ou que tous sont supprimés ou désactivés.",
         helperHint:
           "Une entrée peut remplacer une valeur fixe : c’est alors ce qu’elle contient sur le moment qui compte.",
+        helperOut: "Si l’entrée est indisponible, l’exécution s’arrête.",
         fixedOnly: "Ici, seule une valeur fixe fonctionne. Saisissez-la dans la tuile à droite.",
         typed: "Vous saisissez la valeur directement dans la tuile.",
         notYet: "Ce n’est pas encore possible ici. La valeur par défaut s’applique.",
@@ -2766,6 +2788,19 @@ const fr: MessageSchema = {
         boolean: "par exemple allumé seulement si quelqu’un est là",
         time: "par exemple plus tard si personne n’est là",
         text: "par exemple un autre texte la nuit",
+      },
+    },
+    formula: {
+      listRow: "Formule …",
+      /** In place of that row where HA takes none (0.18, review 328). */
+      refused: "Ici, Home Assistant n’accepte pas de formule.",
+      open: "{name}, voir et modifier la formule : {formula}",
+      example: {
+        number: "par exemple température extérieure plus 2",
+        boolean: "par exemple allumé tant qu’il fait nuit dehors",
+        time: "par exemple une heure après le lever",
+        duration: "par exemple les minutes d’une entrée fois 60",
+        text: "par exemple une phrase avec la température extérieure",
       },
     },
     versions: {

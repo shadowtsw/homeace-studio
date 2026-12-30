@@ -567,7 +567,8 @@ choice, automation_behavior → choice (`BEHAVIORS`, HA's words from `flow.behav
 text, template, icon → text, state → values (one or several states of the block's target, or the values
 of an attribute of theirs). A value
 that is a template (`{{ … }}`) always gets the template editor: the formula window with "Ergebnis jetzt", and its chip reads
-two simple patterns in words or shows the formula, red for an entity HA does not have (0.17 #7, see
+two simple patterns in words or shows the formula, red for an entity HA does not have; an entity goes into it
+with its state or an attribute (0.18) (0.17 #7, see
 [templates.md](templates.md)). Classic fields have their own mapping
 (`classicFieldEditor`). Values that cannot be a chip (objects, lists of objects) get no editor and stay
 read-only. So does a list where the editor is one text field (`canShow`): it would look empty, and
@@ -600,13 +601,18 @@ As a blueprint's setting it is a number without bounds: the entity is a setting 
   and closes, no "Übernehmen". Another value is still possible as a formula ("Helfer oder Formel"). With a
   whole area, label or device among the targets (`StateSource.isOpen`), an ingredient, or an entity that
   lists nothing (or is not loaded) the field stays. Several targets: all their options are offered.
+  "Ersetzen durch …" under a stored word applies at once there, like a click on the option: the window has
+  no "Übernehmen" (review 319/317, finding A). An ingredient that only has its **default**
+  (`StateSource.isDefault`) counts as an ingredient: whoever fills the blueprint in may take another
+  thing, so the default's options and number limits are no limit (finding C).
 - **A value a target does not have** is said, never refused: the line in the window names the first such
   target, the chip gets the warning's frame and the block a line under it. Only what HA itself checks
   says "Home Assistant bricht hier beim Ausführen ab" (`CHECKED_ATTRIBUTES` and the state itself); of a
   source, an effect or a fan speed each integration decides alone, so there the window keeps its usual
-  line and the block says nothing. Nothing while the entity list is not loaded, nothing about formulas
-  and ingredients. Shown in the flow of an automation or script, of a blueprint and of a place for own
-  steps.
+  line and the block says nothing. Nothing while the entity list is not loaded, nothing about formulas,
+  ingredients and the fields of an own script (`StateSource.isUnchecked`: a script takes any value, only
+  what it does with it may fail, finding D). Shown in the flow of an automation or script, of a blueprint
+  and of a place for own steps; the flow asks for the entity list once, not at every redraw.
   An ingredient of a blueprint has no entity to ask (`StateSource.places`): there the usual states of its
   kinds are offered, and the names of attributes HA has words for (0.17.0, Fund 43; see
   [blueprints.md](blueprints.md)).

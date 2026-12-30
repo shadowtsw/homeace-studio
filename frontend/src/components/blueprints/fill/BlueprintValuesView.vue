@@ -82,7 +82,7 @@
         @discard="discard"
       />
     </Teleport>
-    <ConditionalDialog :is-technical-details-visible="isTechnicalDetailsVisible" />
+    <FillValueDialogs :is-technical-details-visible="isTechnicalDetailsVisible" />
   </section>
 </template>
 
@@ -111,8 +111,8 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import type { Entry } from "@/types/entry";
 import { valuesFor } from "@/utils/blueprints/versionTargets";
 
-import ConditionalDialog from "../conditional/ConditionalDialog.vue";
 import FillValue from "./FillValue.vue";
+import FillValueDialogs from "./FillValueDialogs.vue";
 import RecipeView from "../recipe/RecipeView.vue";
 
 /**

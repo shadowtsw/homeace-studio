@@ -1008,9 +1008,25 @@ const en: MessageSchema = {
       /** What an action does while an entity its formula reads is out (0.18). */
       outage: {
         stops: "If “{name}” is unavailable, the run stops at this step.",
+        noStart: "If “{name}” is unavailable, the run does not even start.",
         default: "If the sensor is unavailable, the formula uses {value}.",
         word: "If “{name}” is unavailable, the word “unavailable” is sent.",
         no: "If “{name}” is unavailable, this counts as no.",
+      },
+      attributeOutage: {
+        stops: "If “{name}” has no “{attribute}” at that moment, the run stops at this step.",
+        noStart: "If “{name}” has no “{attribute}” at that moment, the run does not even start.",
+        default: "If “{name}” has no “{attribute}” at that moment, the formula uses {value}.",
+        word: "If “{name}” has no “{attribute}” at that moment, the word “None” is sent.",
+        no: "If “{name}” has no “{attribute}” at that moment, this counts as no.",
+      },
+      attribute: {
+        state: "State",
+        notNow: "not there now",
+        yes: "yes",
+        no: "no",
+        loading: "Loading the attributes …",
+        failed: "The attributes are not available right now. The state still works.",
       },
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
@@ -2515,6 +2531,8 @@ const en: MessageSchema = {
       on: "on",
       off: "off",
       fixedAgain: "Fixed value again",
+      /** The same button at a text with a formula: the whole text goes (0.18, review 328). */
+      removeFormula: "Remove formula",
       fromHelper: "from “{name}”",
       helperNow: "from the helper, now {state}",
       endlessLoopLead: "Without a condition",
@@ -2622,6 +2640,7 @@ const en: MessageSchema = {
           "A group is also listed here when it has no members or all of them are deleted or disabled.",
         helperHint:
           "A helper can stand in for a fixed value: then whatever it holds at the time counts.",
+        helperOut: "If the helper is unavailable, the run stops.",
         fixedOnly: "Only a fixed value works here. Type it into the tile on the right.",
         typed: "You type the value right into the tile.",
         notYet: "This is not possible here yet. The default applies.",
@@ -2701,6 +2720,19 @@ const en: MessageSchema = {
         boolean: "for example on only when someone is home",
         time: "for example later when nobody is home",
         text: "for example another text at night",
+      },
+    },
+    formula: {
+      listRow: "Formula …",
+      /** In place of that row where HA takes none (0.18, review 328). */
+      refused: "Home Assistant takes no formula here.",
+      open: "{name}, view and change the formula: {formula}",
+      example: {
+        number: "for example outdoor temperature plus 2",
+        boolean: "for example on as long as it is dark outside",
+        time: "for example an hour after getting up",
+        duration: "for example minutes from a helper times 60",
+        text: "for example a sentence with the outdoor temperature",
       },
     },
     versions: {

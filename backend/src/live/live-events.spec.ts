@@ -314,6 +314,20 @@ describe("event values in the live updates (0.17.0, Fund 18)", () => {
     expect(state?.events).toEqual([{ eventType: "press_release", values: { button: "up" } }]);
   });
 
+  it("sends nothing that opens something, neither as the last values nor with the event", () => {
+    const state = liveStateOf(
+      pressed("2026-12-14T20:00:00.000+00:00", {
+        event_type: "ding",
+        access_token: "abc",
+        snapshot: "/api/x?token=abc",
+        button: "up",
+      }),
+    );
+
+    expect(state?.eventValues).toEqual({ button: "up" });
+    expect(state?.events).toEqual([{ eventType: "ding", values: { button: "up" } }]);
+  });
+
   it("caps the values: at most ten, none longer than 255 (then the event has none)", () => {
     const many = Object.fromEntries(Array.from({ length: 15 }, (_, index) => [`key${index}`, "v"]));
     const crowded = liveStateOf(pressed("2026-12-14", { event_type: "press", ...many }));

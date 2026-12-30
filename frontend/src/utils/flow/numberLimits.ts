@@ -21,7 +21,8 @@ function sharedBy<T>(values: readonly T[]): T | undefined {
 
 /**
  * What the targets of an action take as a number (0.18, Fund 88). None as soon as one of them is
- * unknown here (a formula, an empty ingredient, an entity HA does not have) or names no bounds.
+ * unknown here (a formula, an ingredient that is empty or has only its default, an entity HA does
+ * not have) or names no bounds.
  */
 export function limitsOfTargets({
   of,
@@ -38,7 +39,7 @@ export function limitsOfTargets({
       : [];
   });
   const isKnown = targets.length > 0 && targets.length === of.entityIds.length;
-  if (!isKnown || of.isOpen || (of.places ?? []).length > 0) return NO_LIMITS;
+  if (!isKnown || of.isOpen || of.isDefault || (of.places ?? []).length > 0) return NO_LIMITS;
 
   const step = sharedBy(found.map((entity) => entity?.limits?.step));
   const unit = sharedBy(found.map((entity) => entity?.unit)) ?? undefined;

@@ -1030,9 +1030,28 @@ const es: MessageSchema = {
       /** What an action does while an entity its formula reads is out (0.18). */
       outage: {
         stops: "Si «{name}» no está disponible, la ejecución se detiene en este paso.",
+        noStart: "Si «{name}» no está disponible, la ejecución ni siquiera empieza.",
         default: "Si el sensor no está disponible, la fórmula calcula con {value}.",
         word: "Si «{name}» no está disponible, se envía la palabra «unavailable».",
         no: "Si «{name}» no está disponible, aquí cuenta como no.",
+      },
+      attributeOutage: {
+        stops:
+          "Si «{name}» no tiene «{attribute}» en ese momento, la ejecución se detiene en este paso.",
+        noStart:
+          "Si «{name}» no tiene «{attribute}» en ese momento, la ejecución ni siquiera empieza.",
+        default:
+          "Si «{name}» no tiene «{attribute}» en ese momento, la fórmula calcula con {value}.",
+        word: "Si «{name}» no tiene «{attribute}» en ese momento, se envía la palabra «None».",
+        no: "Si «{name}» no tiene «{attribute}» en ese momento, aquí cuenta como no.",
+      },
+      attribute: {
+        state: "Estado",
+        notNow: "ahora no está",
+        yes: "sí",
+        no: "no",
+        loading: "Cargando los atributos …",
+        failed: "Los atributos no están disponibles ahora mismo. El estado funciona igualmente.",
       },
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
@@ -2546,6 +2565,8 @@ const es: MessageSchema = {
       on: "encendido",
       off: "apagado",
       fixedAgain: "De nuevo un valor fijo",
+      /** The same button at a text with a formula: the whole text goes (0.18, review 328). */
+      removeFormula: "Quitar la fórmula",
       fromHelper: "de «{name}»",
       helperNow: "del ayudante, ahora {state}",
       endlessLoopLead: "Sin condición",
@@ -2654,6 +2675,7 @@ const es: MessageSchema = {
           "Un grupo también aparece aquí cuando no tiene miembros o todos están eliminados o desactivados.",
         helperHint:
           "Un ayudante puede sustituir a un valor fijo: entonces cuenta lo que tenga en ese momento.",
+        helperOut: "Si el ayudante no está disponible, la ejecución se detiene.",
         fixedOnly: "Aquí solo sirve un valor fijo. Escríbelo en la tarjeta de la derecha.",
         typed: "El valor lo escribes directamente en la tarjeta.",
         notYet: "Esto aún no es posible aquí. Se aplica el valor predeterminado.",
@@ -2733,6 +2755,19 @@ const es: MessageSchema = {
         boolean: "por ejemplo encendido solo si hay alguien en casa",
         time: "por ejemplo más tarde si no hay nadie en casa",
         text: "por ejemplo otro texto por la noche",
+      },
+    },
+    formula: {
+      listRow: "Fórmula …",
+      /** In place of that row where HA takes none (0.18, review 328). */
+      refused: "Aquí Home Assistant no admite ninguna fórmula.",
+      open: "{name}, ver y cambiar la fórmula: {formula}",
+      example: {
+        number: "por ejemplo temperatura exterior más 2",
+        boolean: "por ejemplo encendido mientras esté oscuro fuera",
+        time: "por ejemplo una hora después de levantarse",
+        duration: "por ejemplo los minutos de un ayudante por 60",
+        text: "por ejemplo una frase con la temperatura exterior",
       },
     },
     versions: {

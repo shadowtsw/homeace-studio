@@ -134,7 +134,11 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | The folder of scripts, scenes and helpers in the fill list (0.17.1, Fund 54): the entity list carries the folder of the entries list, not the backend's (it reads the scope of plain entities only); the list and the navigation counts read `lookups.entitiesWithFolders` | `utils/entries/entryFolders.ts` (`withEntryFolders`), `stores/lookupsStore.ts`, `StudioNav.vue`, `BlueprintFillList.vue` |
 | The rows of the fill list (0.17.1, Fund 52): the same face as the normal list (`ThingFace`): an entry with its kind's tile and "Skript · Bereich", an entity with its grey tile, "Gerät · Bereich" and its state on the right, a device "Gerät · Bereich", an area of a target "Bereich" (0.17.3, Fund 59), a helper for a value with what it holds on the right; the ID only with technical details, or when another active entity has the same full name (0.17.3, `lookupsStore.doubleNameIds`; the value on a tile stays the name alone); a drag handle on the right, no tick box, ⋮, pencil, switch or play | `components/blueprints/fill/FillListRow.vue`, `components/common/ThingFace.vue`; guard: click case 114 |
 | A long fill list (0.17-Fund 5, order 0.17.1 Fund 53): groups from the inside out by the view of the navigation, foldable heads, sorted first and cut to 150 after; the filter line under the search (Fund 7) | `utils/blueprints/fillOrder.ts` (`orderFillRows`, `limitGroups`, `startingHome`), `composables/blueprints/useFillHome.ts`, `FillGroupedRows.vue`, `FillLooseRows.vue`, `composables/entryList/useGroupFolds.ts`, `LONG_FILL_LIST` in `fillCandidates.ts`; guard: click case 113 |
-| A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue`; a duration in words with the flow's fields behind a click (0.17.3, Fund 76): `components/blueprints/fill/FillDuration.vue`, which way a value takes in `composables/blueprints/useFillDuration.ts` |
+| "Formel …" while filling in (0.18, Fund 161): where it is offered, what counts as a formula, what a typed text becomes | `utils/blueprints/formulaValues.ts` (on `ingredientModes`), `composables/blueprints/useFillFormula.ts` (the tile), `stores/fillFormulaStore.ts` (which ingredient, what the window hangs at), `components/blueprints/fill/FillFormulaWindow.vue` (the flow's `ChipEditorPopover`; beside the "Je nachdem" dialog in `FillValueDialogs.vue`) |
+| What that window knows about the places: what an outage does there, which names only a run knows | `utils/blueprints/formulaUse.ts` |
+| The rows "Je nachdem …" and "Formel …" of the list column, and the sentence where HA takes no formula | `components/blueprints/fill/FillValueRows.vue` |
+| A tile's value HA works out (helper, "Je nachdem", formula) with its "×" | `components/blueprints/fill/FillWorkedOut.vue` |
+| A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/fill/FillValue.vue`; a duration in words with the flow's fields behind a click (0.17.3, Fund 76): `components/blueprints/fill/FillDuration.vue`, which way a value takes in `composables/blueprints/useFillDuration.ts` |
 | The jump from a tile to its place and back (Fund 25): a click on a tile only marks it (the places light up, the flow does not move); the corner symbol "Zur Stelle" (`blueprints.share.toStep`, `mdi-crosshairs-gps`; narrow: its own area, a fifth of the tile, at least 44 px, a line between) jumps to the first place, every time, also twice in a row on the same tile, and closes a tile window; an ingredient without a place has no symbol. Which place is current (▲ ▼), the folded steps around it and a fully folded "Ablauf" open with every jump and stay open (0.17.1, Fund 46), the scrolling | `components/blueprints/TileJump.vue` (the symbol, in `RecipeTile.vue`; the tile is a `div role="button"` so the symbol is no button in a button), `composables/blueprints/useRecipeTiles.ts` (what a click on a tile or place does; `TILE_PLACES` in `recipeMarks.ts` tells a tile whether it has a place and jumps), `composables/blueprints/useRecipeShow.ts` (asks for the place by the key just clicked: `marked` is the page's model and still holds the old key in that moment; opens the way with `openAround` before it scrolls), `utils/scrollToPlace.ts` |
 | The section "Ablauf · n Schritte" while filling in (over 40 steps it starts folded): "Zur Stelle" opens it and the jump follows. It stays open after "Zurück zur Liste", × at "Passt zu" and a click on another tile, so the page does not jump up (0.17.1, Fund 46; until 0.17.0 it folded again), also over a change of the tab, until the user folds it or another page opens. Nothing is kept: the next time it starts by the rule of 40 steps, decided once per page, so a flow that grows meanwhile does not fold | `composables/blueprints/useFlowSection.ts` (`RecipeView`), the state in `stores/flowFoldsStore.ts`, its end in `composables/studio/useDetailLeaving.ts`; see [flow-editor.md](flow-editor.md#folding-and-descriptions-0170-funde-16-and-17) |
 | Own steps in a place (point 6): the lane inside the slot block, its own editing scope | `components/blueprints/SlotLane.vue` (its small flow, page ids and new steps in `composables/blueprints/useLaneFlow.ts`; handed to `FlowBlock` through `RECIPE_MARKS.slotLane`, values through `SLOT_STEPS` from `RecipeView`), `utils/blueprints/slotSteps.ts` |
@@ -1127,7 +1131,11 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   blueprint adds the bridges first in `variables`, or in `trigger_variables` when a template trigger
   reads it (it renders before `variables` exist). Bridges stand before other variables, which may use
   them (probe15: the other order renders 0). Reading takes them back into the ingredient.
-- **Value kinds per place** (probe10): a formula works in actions, waits, repeats, `for` and variables;
+- **Value kinds per place** (probe10): a formula works in actions, waits, repeats, `for` (of a state,
+  numeric_state and template trigger, not of a device's) and variables; not in a step's own
+  `continue_on_timeout`, `continue_on_error`, `enabled`, `scene` and the `error` of `stop`, nor in any
+  field of a device action (measured on 2025.8.0 and 2026.12.3; a formula at `enabled` ends the run on
+  2025.8.0 as soon as it reads a state);
   numeric_state `above`/`below`, time `at`/`after`/`before` and a state condition's `state` take a
   helper's entity ID but no formula; `trigger_variables` and `max` take fixed values only. "Je
   nachdem" is a formula, so only where a formula goes.
@@ -1979,11 +1987,52 @@ in (one with a formula comes back reading a variable).
   The number has no default since 0.18, as "In Formel einfügen" writes it; `| float(0)` from before is
   still shown as its helper and saved as it is (`helperIdOf`). While the helper is out, an action's step
   ends the run instead of sending 0; behind a variable bridge the automation does not start at all then
-  (measured on 2025.8.0 and 2026.12.3). "Je nachdem" keeps `float(0)` in its conditions.
+  (measured on 2025.8.0 and 2026.12.3), and the hint above the helpers says so for a number an action
+  sends (`endsRunWithoutHelper`, `FillHelperHint`): "Fällt der Helfer aus, bricht der Durchlauf ab.";
+  not where the helper stands as an ID or only a trigger or condition reads it. "Je nachdem" keeps
+  `float(0)` in its conditions.
   All of these ran on HA 2026.12.1 (probe16): delay, action data, numeric_state `below`, time `at`,
   the variable bridge, text, and a text helper ID in a state condition's `state`.
   On/off is never an ID in place of the value. Durations get no helper until a probe shows the unit
   HA reads from a number (seconds?).
+- **"Formel …" (0.18, Fund 161, dummy version 100):** the row right under "Je nachdem …" for a number,
+  on/off, time, text or duration whose places all take a formula (`canBeFormula`); no row while
+  searching, none for things and choices. A duration a formula of the blueprint reads gets none: it may
+  ask for its parts (`pause.minutes`), which a text does not have. Where HA takes none, the sentence
+  "Hier nimmt Home Assistant keine Formel." stands in place of the row (`isFormulaRefused`), also under
+  "Hier geht nur ein fester Wert"; not where HA would take one and only HomeAce offers none (that
+  duration, the parts of a `for`). In a finished entry the list column stays closed for a value that takes
+  only a fixed one, so nobody reads it there. The row is ticked while the value is a formula. The window
+  is the flow's formula window without its switch, because the tile holds the fixed value; it starts
+  empty, with the formula that is there (also the one behind a helper or "Je nachdem", so what it
+  replaces is seen), or with the one the blueprint has as its default. That one also stands in the tile,
+  quiet and without "×". "Übernehmen"
+  without a change or with an empty formula keeps the value; a plain number or `true` / `false` typed
+  there becomes that value for a number or on/off. The tile shows a button with the formula in one line
+  (the whole one in `title`) in place of the field, and "×" leads back to the fixed value. In a text
+  field the button comes when the cursor leaves it. A formula from HA stays as it is written, byte by
+  byte; a helper and "Je nachdem" keep their own look (`formulaOf` asks them first). What a field would
+  hide is shown too: a formula at a place that takes none, or "abc" for a number, as text with "×"
+  (before 0.18 the field was just empty). "7:00" is a time like "07:00": the browser's field gets the
+  zero, the value stays as it is written (`clockTimeOf`). "×" at a text with a formula reads "Formel
+  entfernen", because the whole text goes. Under the formula stand the lines about an outage, by what HA
+  does at the ingredient's places (`formulaUseOf`, measured on 2025.8.0 and 2026.12.3): a field of an
+  action refuses the word "unavailable" for yes/no, a time, a duration or a number, which ends the run;
+  a script, the data of a notification and `variables` of a step get the word. An event is sent without
+  its data then, so there is no line. An ingredient the blueprint reads through its `variables` is worked
+  out before the first step: a formula that fails keeps the run from starting, `float(5)` counts with 5,
+  `is_state` is no; what comes of a word or None in the variable the blueprint decides, so no line says
+  it. With a name in the formula only a run knows (`runNames`: variables, `fields`, `trigger`, a
+  `response_variable`) "Ergebnis jetzt" says so instead of HA's error.
+- **Where HA never works a formula out** (measured on 2025.8.0 and 2026.12.3, 30.12.): the `fields`, name
+  and description of a script, an event's name, the text of a `stop`, a step's `alias` and a
+  `response_variable` are kept as text, braces included; `required` of a field and a script's `icon` refuse
+  it. A condition used as a step (`- condition: numeric_state`, also inside the short `or:` / `and:` /
+  `not:`) is a condition like any other: a limit takes a helper's ID, a state formula is saved and never
+  true, `for` takes one. A `for_each` list and `set_conversation_response` do work it out. `valueModesAt`
+  follows this; in 628 collected blueprints 315 ingredients of 80 lost the way to a formula with
+  that: 314 in the `fields` of a script (269 of them its `description`), one event name. What is stored
+  at such a place (a formula, a helper, "Je nachdem") is shown and saved as it is.
 - **"Je nachdem" (D1, dummy version 74):** offered only where a helper goes in as a formula
   (`canBeConditional` = `helperUseOf(...).as === "formula"`, number, on/off, time, text; not durations
   until their probe), as the first row of the list column (gone while searching) and as the tile's

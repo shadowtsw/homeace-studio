@@ -37,10 +37,12 @@ function targetsOf({ of, entities }: OptionsOptions): (EntityOption | undefined)
 
 /**
  * Whether the options of everything a value goes to are known, so no other value can be meant. Not
- * with a whole area or an ingredient among the targets, and not with an entity that lists nothing.
+ * with a whole area or an ingredient among the targets (its default is only one of the things it can
+ * be), and not with an entity that lists nothing.
  */
 export function areOptionsKnown({ of, entities }: OptionsOptions): boolean {
-  if (of.isOpen || (of.places ?? []).length > 0 || of.entityIds.length === 0) return false;
+  if (of.isOpen || of.isDefault || (of.places ?? []).length > 0) return false;
+  if (of.entityIds.length === 0) return false;
 
   return targetsOf({ of, entities }).every(
     (entity) => entity !== undefined && listOf({ entity, of }) !== null,
@@ -56,8 +58,8 @@ export type MissingOption = {
 
 /**
  * The target that has no such option, so HA stops there when the action runs. A hint only: whether
- * the change can be saved never hangs on it. Null for a formula, an ingredient and whatever nobody
- * can list.
+ * the change can be saved never hangs on it. Null for a formula, an ingredient (with a default as
+ * well), an own script's field and whatever nobody can list.
  */
 export function missingOptionOf({
   value,
@@ -65,7 +67,8 @@ export function missingOptionOf({
   entities,
 }: OptionsOptions & { value: unknown }): MissingOption | null {
   const isChecked = of.attribute === undefined || CHECKED_ATTRIBUTES.has(of.attribute);
-  if (!isChecked || (typeof value !== "string" && typeof value !== "number")) return null;
+  if (!isChecked || of.isDefault || of.isUnchecked) return null;
+  if (typeof value !== "string" && typeof value !== "number") return null;
 
   const text = String(value);
   if (text === "" || isTemplate(text) || text.startsWith(PLACEHOLDER)) return null;

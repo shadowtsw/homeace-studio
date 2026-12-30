@@ -362,6 +362,12 @@ describe("entity options", () => {
       button: "up",
       level: 4,
     };
+    const door = {
+      friendly_name: "Zebra door",
+      event_type: "ding",
+      access_token: "abc",
+      snapshot: "/api/x?token=abc",
+    };
     const sensor = { friendly_name: "C", button: "x" };
     const options = toEntityOptions({
       states: [
@@ -375,6 +381,11 @@ describe("entity options", () => {
           state: "2026-12-14T08:00:00.000Z",
           attributes: { friendly_name: "Somrig", event_type: "1_short_release" },
         },
+        {
+          entity_id: "event.door",
+          state: "2026-12-14T08:00:00.000Z",
+          attributes: door,
+        },
         { entity_id: "sensor.c", state: "1", attributes: sensor },
       ],
       registry: [],
@@ -387,6 +398,7 @@ describe("entity options", () => {
     expect(options.map((option) => option.eventValues)).toEqual([
       undefined,
       { button: "up" },
+      undefined,
       undefined,
     ]);
     expect("eventValues" in (options[2] ?? {})).toBe(false);

@@ -130,12 +130,13 @@ export function genericBlock({
   const path = parsePath(id);
   const { values, valuesPath } = placeOfValues({ raw, key, valuesKey, path });
   const hasSeveralTargets = canHaveSeveralTargets(raw);
+  const takesFormula = formulaTake({ section, key });
   const states: BlockStates = {
-    of: stateSourceOf({ raw, values, entry }),
+    of: stateSourceOf({ raw, values, entry, take: takesFormula }),
     isOwnOnly: section === "action",
   };
   const described = withTargetNumber({ key, raw, values, entry });
-  const common = { states, context, takesFormula: formulaTake({ section, key }) };
+  const common = { states, context, takesFormula };
   const fields = { values, valuesPath, entry: described, ...common };
 
   block.chips = [

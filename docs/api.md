@@ -508,9 +508,10 @@ of the registry whose integration has not loaded yet is in it as `"unavailable"`
 - `eventValues` (event entities only, 0.17.0, Fund 18): what the last event brought besides its kind,
   `{ "button": "up" }`. Every attribute that is neither `event_type`, `event_types` nor one of HA's own
   (`friendly_name`, `icon`, `device_class`, `entity_picture`, `supported_features`, `assumed_state`,
-  `attribution`, `restored`); text values only, at most 10 keys (names up to 100 characters), a value
-  over 255 characters drops them all (`lookups/event-values.ts`). Left out when there is none: then
-  the entity sends no values (an IKEA SOMRIG through Zigbee2MQTT names only its kinds).
+  `attribution`, `restored`) and opens nothing (the rule of `GET /api/entities/:entityId/attributes`);
+  text values only, at most 10 keys (names up to 100 characters), a value over 255 characters drops
+  them all (`lookups/event-values.ts`). Left out when there is none: then the entity sends no values (an
+  IKEA SOMRIG through Zigbee2MQTT names only its kinds).
 
 - `scriptKey` (scripts only): the key in scripts.yaml (registry `unique_id`). `action: script.<key>`
   runs the script and waits for it; the key stays when the entity ID is renamed.
@@ -557,6 +558,37 @@ The names of the attributes these entities have right now (`{ "climate.bath": ["
 choosing one in the flow editor. Read from the first event of HA's `subscribe_entities`, so one command
 for all; at most 20 entities. What is no entity ID is skipped (HA would refuse the whole command), entities
 HA does not have are missing in the answer, and without any ID it is empty.
+
+## GET /api/entities/:entityId/attributes
+
+What a formula can read of one entity besides its state (0.18, Fund 160), for the choice beside the
+entity in the formula window (`lookups/attributes.controller.ts`, `attribute-values.ts`). Read only: one
+`subscribe_entities` for this entity.
+
+```json
+{ "entityId": "schedule.light_plan",
+  "attributes": [{ "name": "next_event", "value": "2026-12-31T03:00:00+01:00" },
+                 { "name": "mode", "value": null }] }
+```
+
+- Texts, numbers and yes/no, in HA's order; lists and objects are left out. `value: null`: the
+  attribute has no value right now (the brightness of a light that is off). A light's colours are lists
+  while it is on, so they are left out then too.
+- A schedule's extras are attributes only while their block runs. For a schedule HA's own action
+  `schedule.get_schedule` (with its answer, read only, also for one from YAML) names the extras of all
+  blocks; the others come with `value: null`. If HA cannot answer it, only what is there now is named.
+- What opens a camera, a picture or an account never leaves the backend (`secret-attributes.ts`): names
+  that hold `token`, `secret`, `password`, `credential`, `api_key` and the like in any spelling, short
+  words on their own (`pin`, `pwd`, `psk`, `otp`, `passcode`, `webhook_id`, `session_id`, `cookie`,
+  `bearer`, `jwt`), `entity_picture*`, a picture's address or its data (`data:image/…`), and any text
+  that is an address with a key or a login in it (`?token=…`, `?code=…`, `//user:password@`). Such an
+  attribute is left out whole. Harmless look-alikes stay (`total_tokens`, `token_expires`,
+  `password_strength`, `picture_mode`, a title "Song?token=love", yes/no); in doubt it is left out. The
+  first 2000 characters are looked at, more than is ever passed on. The values of events follow the same
+  rule (`eventValues` above).
+- Names up to 100 characters, at most 200; a text over 255 characters is cut with "…" (it is only shown).
+- The state itself is not in the answer.
+- `400 ENTITY_ID_MALFORMED`; `404 ENTITY_NOT_FOUND` (`params.entityId`) when HA does not have it.
 
 ## GET /api/entities/:entityId/event-values
 

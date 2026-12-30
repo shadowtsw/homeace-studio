@@ -1,4 +1,5 @@
 import { isRecord } from "../common/utils/record";
+import { isSecretAttribute } from "./secret-attributes";
 import { VALUE_MAX_LENGTH } from "./value-lists";
 
 /**
@@ -42,7 +43,8 @@ const NO_EVENT_STATES: ReadonlySet<string> = new Set(["unavailable", "unknown"])
 
 /**
  * The values an event brought, as a fresh object: only short texts, at most
- * {@link EVENT_VALUE_KEYS_MAX} of them, never one of HA's own attributes. Null when a value is too
+ * {@link EVENT_VALUE_KEYS_MAX} of them, never one of HA's own attributes and none that opens
+ * something (`isSecretAttribute`). Null when a value is too
  * long: such an event cannot be checked, and half of it would mislead.
  */
 export function eventValuesOf(attributes: unknown): Record<string, string> | null {
@@ -53,6 +55,7 @@ export function eventValuesOf(attributes: unknown): Record<string, string> | nul
     if (EVENT_OWN_ATTRIBUTES.has(key) || typeof value !== "string") continue;
     if (key === "" || key.length > EVENT_VALUE_KEY_MAX_LENGTH) continue;
     if (value.length > VALUE_MAX_LENGTH) return null;
+    if (isSecretAttribute(key, value)) continue;
     if (Object.keys(values).length >= EVENT_VALUE_KEYS_MAX) break;
     values[key] = value;
   }

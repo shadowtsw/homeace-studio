@@ -53,6 +53,7 @@ export function sentEdit({ edit, fixed, selector, take }: SentEditOptions): Chip
     ...edit,
     isSent: true,
     ...(fixed?.type === "number" && take === "checked" && { isNumberOnly: true }),
+    ...(take === "asItIs" && { isTakenAsIs: true }),
     ...(!selector && { isUndescribed: true }),
   };
 }

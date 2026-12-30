@@ -163,11 +163,34 @@ export type ChipEdit = {
   isSent?: boolean;
   /** HA takes nothing but a number there: a state sent as it is ends the run while the entity is out. */
   isNumberOnly?: boolean;
+  /** HA takes no word there, e.g. for yes/no or a time: a state sent as it is ends the run as well. */
+  isWordRefused?: boolean;
+  /** HA hands the result on unchecked (to a script): also an attribute that is not there right now. */
+  isTakenAsIs?: boolean;
+  /** HA works the formula out before the first step (a blueprint reads it as a variable). */
+  isBeforeRun?: boolean;
+  /**
+   * Names only a run knows, each with what to call it: with one of them in the formula there is no
+   * result to show yet (while a blueprint is filled in; `variables` says the same for an own one).
+   */
+  runNames?: ReadonlyMap<string, string>;
   /** HA does not describe the field, so a number typed in place of its formula is meant as one. */
   isUndescribed?: boolean;
   /** The variables a formula of a blueprint may read (the formula window). */
   variables?: FormulaVariables;
 };
+
+/** What the formula window has to know about the place of its formula. */
+export type FormulaUse = Pick<
+  ChipEdit,
+  | "variables"
+  | "isSent"
+  | "isNumberOnly"
+  | "isWordRefused"
+  | "isTakenAsIs"
+  | "isBeforeRun"
+  | "runNames"
+>;
 
 /**
  * The variables a formula of a blueprint may read, each with the ingredient behind it (`names`). HA

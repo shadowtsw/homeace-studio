@@ -1038,9 +1038,27 @@ export default {
       /** What an action does while an entity its formula reads is out (0.18). */
       outage: {
         stops: "Fällt „{name}“ aus, bricht der Durchlauf an diesem Schritt ab.",
+        noStart: "Fällt „{name}“ aus, startet der Durchlauf gar nicht erst.",
         default: "Fällt der Sensor aus, rechnet die Formel mit {value}.",
         word: "Fällt „{name}“ aus, wird das Wort „unavailable“ gesendet.",
         no: "Fällt „{name}“ aus, zählt es hier als nein.",
+      },
+      /** The same for an attribute the entity does not always have (0.18, Fund 160). */
+      attributeOutage: {
+        stops: "Hat „{name}“ gerade kein „{attribute}“, bricht der Durchlauf an diesem Schritt ab.",
+        noStart: "Hat „{name}“ gerade kein „{attribute}“, startet der Durchlauf gar nicht erst.",
+        default: "Hat „{name}“ gerade kein „{attribute}“, rechnet die Formel mit {value}.",
+        word: "Hat „{name}“ gerade kein „{attribute}“, wird das Wort „None“ gesendet.",
+        no: "Hat „{name}“ gerade kein „{attribute}“, zählt es hier als nein.",
+      },
+      /** The choice beside the entity: its state or an attribute with its value right now. */
+      attribute: {
+        state: "Zustand",
+        notNow: "gerade nicht da",
+        yes: "ja",
+        no: "nein",
+        loading: "Die Attribute werden geladen …",
+        failed: "Die Attribute sind gerade nicht abrufbar. Der Zustand geht trotzdem.",
       },
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
@@ -2561,6 +2579,8 @@ export default {
       on: "an",
       off: "aus",
       fixedAgain: "Wieder fester Wert",
+      /** The same button at a text with a formula: the whole text goes (0.18, review 328). */
+      removeFormula: "Formel entfernen",
       fromHelper: "aus „{name}“",
       helperNow: "aus dem Helfer, gerade {state}",
       /** Lead of flow.branch.alwaysWhile on the tile of a place "Wiederholen, solange" takes its condition from. */
@@ -2670,6 +2690,8 @@ export default {
         groupsEmpty:
           "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle gelöscht oder deaktiviert sind.",
         helperHint: "Statt eines festen Werts geht ein Helfer: Dann gilt immer, was er gerade hat.",
+        /** After helperHint, only for a number an action sends (0.18). */
+        helperOut: "Fällt der Helfer aus, bricht der Durchlauf ab.",
         fixedOnly: "Hier geht nur ein fester Wert. Tipp ihn rechts in die Kachel.",
         typed: "Den Wert tippst du direkt in die Kachel.",
         notYet: "Das geht hier noch nicht. Es gilt die Vorgabe.",
@@ -2752,6 +2774,20 @@ export default {
         boolean: "zum Beispiel nur an, wenn jemand zu Hause ist",
         time: "zum Beispiel später, wenn niemand zu Hause ist",
         text: "zum Beispiel nachts ein anderer Text",
+      },
+    },
+    /** A formula in place of a fixed value while filling in (0.18, Fund 161). */
+    formula: {
+      listRow: "Formel …",
+      /** In place of that row where HA takes none (0.18, review 328). */
+      refused: "Hier nimmt Home Assistant keine Formel.",
+      open: "{name}, Formel ansehen und ändern: {formula}",
+      example: {
+        number: "zum Beispiel Außentemperatur plus 2",
+        boolean: "zum Beispiel an, solange es draußen dunkel ist",
+        time: "zum Beispiel eine Stunde nach dem Aufstehen",
+        duration: "zum Beispiel Minuten aus einem Helfer mal 60",
+        text: "zum Beispiel ein Satz mit der Außentemperatur",
       },
     },
     versions: {

@@ -67,9 +67,7 @@
 
       <!-- Things, or helpers for a value: what fits, where the navigation points -->
       <template v-else-if="candidates">
-        <p v-if="helperUse" class="fill-list__say" data-fill-helper-hint>
-          {{ t("blueprints.fill.list.helperHint") }}
-        </p>
+        <FillHelperHint v-if="helperUse" :ingredient="ingredient" />
         <!-- Own steps: what a click does (Fund 21), or why nothing goes in (Fund 26) -->
         <p v-if="isSlot" class="fill-list__say" data-fill-slot :data-fill-unused="isUnused || null">
           {{ slotSay }}
@@ -108,25 +106,11 @@
         </p>
         <!-- A target: what it holds without a row here stays, and is named (Fund 59) -->
         <p v-if="targetRest" class="fill-list__say" data-fill-target-rest>{{ targetRest }}</p>
-        <!-- "Je nachdem" (D1): where a helper goes in as a formula, rows of conditions go too -->
-        <button
-          v-if="isConditionalOffered && !search"
-          type="button"
-          class="pick-row fill-list__row"
-          :class="{ 'fill-list__row--on': isConditional }"
-          data-fill-conditional-row
-          @click="conditionalStore.open(ingredient.key)"
-        >
-          <span class="pick-icon fill-list__icon">
-            <span class="mdi" :class="isConditional ? 'mdi-check' : 'mdi-call-split'" />
-          </span>
-          <span class="pick-main fill-list__main">
-            <span class="pick-clip fill-list__name">{{ t("blueprints.conditional.listRow") }}</span>
-            <span class="pick-sub fill-list__sub">{{
-              t(`blueprints.conditional.example.${ingredient.field}`)
-            }}</span>
-          </span>
-        </button>
+        <!-- What HA works out in place of a fixed value: "Je nachdem …", "Formel …" -->
+        <FillValueRows
+          v-if="current && !search"
+          v-bind="{ recipe: current.recipe, ingredient, value }"
+        />
         <!-- The fitting rows from the inside out, long lists in groups (0.17.1, Fund 53) -->
         <FillGroupedRows
           :rows="candidates.here"
@@ -186,14 +170,16 @@
         />
       </template>
 
+      <!-- A duration: no helper goes in by itself, a formula does (0.18, Fund 161) -->
+      <template v-else-if="isDuration && isFormulaOffered">
+        <p class="fill-list__say">{{ t("blueprints.fill.list.typed") }}</p>
+        <FillValueRows v-bind="{ recipe: current.recipe, ingredient, value }" />
+      </template>
       <!-- A value whose places take only a fixed one -->
-      <p
-        v-else-if="isTyped && HELPER_DOMAINS[ingredient.field]"
-        class="fill-list__say"
-        data-fill-fixed-only
-      >
-        {{ t("blueprints.fill.list.fixedOnly") }}
-      </p>
+      <template v-else-if="isDuration || (isTyped && HELPER_DOMAINS[ingredient.field])">
+        <p class="fill-list__say" data-fill-fixed-only>{{ t("blueprints.fill.list.fixedOnly") }}</p>
+        <FillValueRows v-bind="{ recipe: current.recipe, ingredient, value }" />
+      </template>
       <!-- A value typed as YAML (0.17 point 6); the backend reads it -->
       <FillYamlField
         v-else-if="ingredient.field === FIELD_KIND.yaml"
@@ -224,16 +210,17 @@ import { useSlotList } from "@/composables/blueprints/useSlotList";
 import { useTargetRest } from "@/composables/blueprints/useTargetRest";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
-import { useConditionalStore } from "@/stores/conditionalStore";
-import { canBeConditional, conditionalOf } from "@/utils/blueprints/conditionalValues";
 import { isPickable, isTypedIngredient, selectOptions } from "@/utils/blueprints/fillValues";
+import { canBeFormula } from "@/utils/blueprints/formulaValues";
 import { HELPER_DOMAINS, helperUseOf } from "@/utils/blueprints/helperValues";
 
+import FillHelperHint from "./FillHelperHint.vue";
 import FillIngredientList from "./FillIngredientList.vue";
 import FillGroupedRows from "./FillGroupedRows.vue";
 import FillListHelp from "./FillListHelp.vue";
 import FillLooseRows from "./FillLooseRows.vue";
 import FillOthersRows from "./FillOthersRows.vue";
+import FillValueRows from "./FillValueRows.vue";
 import FillYamlField from "./FillYamlField.vue";
 
 /** Rows shown at once; the search narrows a long list. */
@@ -252,7 +239,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const { catalog } = useFlowDisplayOptions();
 const fillStore = useBlueprintFillStore();
-const conditionalStore = useConditionalStore();
+
 const search = ref("");
 
 const current = computed(() => fillStore.session);
@@ -273,12 +260,12 @@ const helperUse = computed(() =>
     ? helperUseOf({ recipe: current.value.recipe, ingredient: ingredient.value })
     : null,
 );
-const isConditionalOffered = computed(() =>
+const isDuration = computed(() => ingredient.value?.field === FIELD_KIND.duration);
+const isFormulaOffered = computed(() =>
   current.value && ingredient.value
-    ? canBeConditional({ recipe: current.value.recipe, ingredient: ingredient.value })
+    ? canBeFormula({ recipe: current.value.recipe, ingredient: ingredient.value })
     : false,
 );
-const isConditional = computed(() => conditionalOf(value.value) !== null);
 const chosenOption = computed(() =>
   typeof value.value === "string" ? value.value : ingredient.value?.default,
 );
@@ -394,12 +381,6 @@ const otherKindNote = useOtherKindNote({ ingredient, candidates, search });
 }
 
 /* The look of rows and group heads is in styles/pickRows.css */
-.fill-list__row--on,
-.fill-list__row--on:hover {
-  border-color: var(--line-strong);
-  background: var(--surface);
-}
-
 @media (max-width: 820px) {
   .fill-list__nav-toggle {
     display: inline-grid;

@@ -7,7 +7,7 @@
       type="button"
       :disabled="disabled"
       :aria-disabled="blocked.isBlocked.value || undefined"
-      :title="blocked.reason.value ?? undefined"
+      :title="blocked.reason.value ?? label"
       @click="blocked.run(toggle)"
     >
       <span class="mdi" :class="icon" /> {{ label }}

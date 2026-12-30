@@ -84,9 +84,7 @@
         :items="chosen"
         :empty-text="isAny && editor.hasAny ? t('flow.anyState') : t('flow.edit.noValues')"
         :editor="editor"
-        @toggle="toggleValue"
-        @add="addTyped"
-        @enter="enterTyped"
+        v-on="{ toggle: toggleValue, add: addTyped, enter: enterTyped, pick: pickSuggestion }"
       />
 
       <RowsEditor
@@ -109,9 +107,7 @@
         v-model="formula"
         class="chip-editor__fill"
         :is-technical-details-visible="isTechnicalDetailsVisible"
-        :variables="edit.variables"
-        :is-sent="edit.isSent"
-        :is-number-only="edit.isNumberOnly"
+        :use="edit"
         is-autofocus
       />
 
