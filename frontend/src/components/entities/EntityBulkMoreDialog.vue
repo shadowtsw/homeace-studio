@@ -175,7 +175,6 @@ function switchOptions(on: string, off: string) {
 
 // ---- "Anzeigen als": only when all are of one kind and show as the same ---------------------
 
-const domains = computed(() => [...new Set(props.entities.map((entity) => entity.domain))]);
 const classChoices = ref<string[]>([]);
 
 watch(
@@ -212,7 +211,7 @@ const classOptions = computed(() => [
 
 /** "2 Licht, 1 Messwert". */
 const kindsText = computed(() =>
-  domains.value
+  [...new Set(props.entities.map((entity) => entity.domain))]
     .map((domain) => {
       const count = props.entities.filter((entity) => entity.domain === domain).length;
       const key = `picker.kinds.${domain}`;
