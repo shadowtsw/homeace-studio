@@ -2650,6 +2650,8 @@ const en: MessageSchema = {
         // Under "Passt eigentlich nicht" when a group is there because nothing is left in it
         groupsEmpty:
           "A group is also listed here when it has no members or all of them are deleted or disabled.",
+        navPick: "Click an ingredient first.",
+        navNothing: 'There is nothing to narrow down here for "{name}".',
         helperSensorHint:
           "Instead of a fixed value you can pick a helper or sensor: then what it holds at the moment counts.",
         helperHint:

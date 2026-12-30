@@ -2703,6 +2703,8 @@ export default {
         // Under "Passt eigentlich nicht" when a group is there because nothing is left in it
         groupsEmpty:
           "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle gelöscht oder deaktiviert sind.",
+        navPick: "Klick zuerst eine Zutat an.",
+        navNothing: "Für „{name}“ gibt es hier nichts einzugrenzen.",
         helperSensorHint:
           "Statt eines festen Werts geht ein Helfer oder Sensor: Dann gilt immer, was er gerade hat.",
         helperHint: "Statt eines festen Werts geht ein Helfer: Dann gilt immer, was er gerade hat.",

@@ -2688,6 +2688,8 @@ const ru: MessageSchema = {
         // Under "Passt eigentlich nicht" when a group is there because nothing is left in it
         groupsEmpty:
           "Группа стоит здесь и тогда, когда в ней нет участников или все они удалены или отключены.",
+        navPick: "Сначала нажми на ингредиент.",
+        navNothing: "Для «{name}» здесь нечего сужать.",
         helperSensorHint:
           "Вместо постоянного значения можно взять вспомогательный элемент или датчик: тогда всегда действует то, что в нём сейчас.",
         helperHint:
