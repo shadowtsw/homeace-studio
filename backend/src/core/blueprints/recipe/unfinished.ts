@@ -1,4 +1,5 @@
 // Copied from core/blueprints/recipe/unfinished.ts by scripts/sync-core.mjs. Edit it there and run the script.
+import { WAIT_BRANCH } from "../../flow/waitBranches";
 import { FIELD_KIND } from "../import/blueprintFormat";
 import { isInputRef, join, own, type Raw } from "../import/tree";
 import { listOfSteps } from "./placeSteps";
@@ -197,6 +198,8 @@ const ACTION_LISTS = [
   ["parallel", action],
   ["sequence", action],
   ["wait_for_trigger", trigger],
+  [WAIT_BRANCH.complete, action],
+  [WAIT_BRANCH.timeout, action],
 ] as const;
 const OPTION_LISTS = [
   ["conditions", condition],

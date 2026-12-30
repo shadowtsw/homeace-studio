@@ -135,6 +135,12 @@ describe("configAtRunOf", () => {
         },
         { repeat: { while: [{ condition: "state", alias }], sequence: [{ alias, delay: 3 }] } },
         { wait_for_trigger: [{ trigger: "state", alias }] },
+        {
+          wait_template: "{{ x }}",
+          timeout: 5,
+          on_complete: [{ alias, delay: 5 }],
+          on_timeout: [{ alias, delay: 6 }],
+        },
         { parallel: [{ sequence: [{ alias, delay: 4 }] }] },
       ],
     });

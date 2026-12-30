@@ -1188,6 +1188,9 @@ export default {
       wait_template: "Template",
       timeout: "höchstens",
       continue_on_timeout: "bei Zeitüberschreitung fortfahren",
+      /** The lists of "Warten bis" that run after it (HA 2027.1); also what a run says of it. */
+      on_complete: "Eingetreten",
+      on_timeout: "Zeit abgelaufen",
       area: "Bereich",
       device: "Gerät",
       floor: "Etage",

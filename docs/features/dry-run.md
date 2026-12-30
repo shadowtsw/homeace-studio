@@ -21,6 +21,7 @@ after 0.15 at the earliest, and first as a beta (owner's decision 2026-11-27).
 | Entry point `runDryRun`, and `runDryRunAsking` (asks open questions elsewhere, runs again) | `core/dryrun/runDryRun.ts` |
 | Conditions (state, numeric_state, time, trigger, and/or/not; asks the rest) | `core/dryrun/conditions.ts` |
 | Actions (if, choose, repeat, parallel, sequence, wait, stop, variables, calls) | `core/dryrun/actions.ts` |
+| How a wait ends, and which of its lists runs (`on_complete` / `on_timeout`, HA 2027.1) | `core/dryrun/wait.ts` |
 | Recording, merging, marking skipped / not reached branches, step and depth limits | `core/dryrun/trace.ts` |
 | Reading values from a config (durations, times of day, numbers, entity ids, cleaned params) | `core/dryrun/values.ts` |
 | HA's `trigger` variable as far as the config and states tell it | `core/dryrun/triggerVariables.ts` |

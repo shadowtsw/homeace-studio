@@ -79,6 +79,7 @@ describe("steps that are not filled in (0.17.2, Fund 73)", () => {
       { wait_for_trigger: [{ trigger: "state" }] },
       { or: [empty] },
       { condition: "and", conditions: [empty] },
+      { wait_template: "{{ x }}", timeout: 5, on_timeout: [empty], on_complete: empty },
     ];
     expect(unfinishedInFlow({ sequence: actions }).map((step) => step.path)).toEqual([
       "sequence.0.if.0",
@@ -93,6 +94,8 @@ describe("steps that are not filled in (0.17.2, Fund 73)", () => {
       "sequence.4.wait_for_trigger.0",
       "sequence.5.or.0",
       "sequence.6.conditions.0",
+      "sequence.7.on_complete.0",
+      "sequence.7.on_timeout.0",
     ]);
   });
 

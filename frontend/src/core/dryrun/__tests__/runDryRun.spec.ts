@@ -628,6 +628,34 @@ describe("repeat, wait and stop", () => {
     expect(status(timedOut, "actions.1")).toBe(STEP_STATUS.notReached);
   });
 
+  it("a wait runs the list that fits its end and skips the other (HA 2027.1)", () => {
+    const config = withActions([
+      {
+        wait_for_trigger: [{ trigger: "state", entity_id: "binary_sensor.door", to: "off" }],
+        timeout: "00:05:00",
+        on_complete: [{ action: "light.turn_off" }],
+        on_timeout: { action: "notify.phone" },
+      },
+      { action: "lock.lock" },
+    ]);
+
+    const came = run(config);
+    expect(callNames(came)).toEqual(["light.turn_off", "lock.lock"]);
+    expect(status(came, "actions.0.on_timeout.0")).toBe(STEP_STATUS.skipped);
+
+    const timedOut = run(config, { answers: { "actions.0": "timeout" } });
+    expect(callNames(timedOut)).toEqual(["notify.phone", "lock.lock"]);
+    expect(status(timedOut, "actions.0.on_complete.0")).toBe(STEP_STATUS.skipped);
+    expect(status(timedOut, "actions.0.on_timeout.0")).toBe(STEP_STATUS.ran);
+  });
+
+  it("the lists of a wait that is not reached are not reached either", () => {
+    const wait = { wait_template: "{{ x }}", timeout: 5, on_timeout: [{ action: "notify.phone" }] };
+    const result = run(withActions([{ stop: "Ende" }, wait]));
+
+    expect(status(result, "actions.1.on_timeout.0")).toBe(STEP_STATUS.notReached);
+  });
+
   it("a wait without a timeout that never comes never ends", () => {
     const config = withActions([
       { wait_template: "{{ is_state('lock.door', 'locked') }}" },

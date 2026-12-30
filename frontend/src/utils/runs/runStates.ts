@@ -1,9 +1,11 @@
+import { WAIT_BRANCHES } from "@/core/flow/waitBranches";
 import type { Run, RunStep } from "@/services/tracesService";
 import type { DisplayBlock, DisplayFlow, StateSource } from "@/types/editor";
 import { flatTriggers } from "@/utils/flow/flatTriggers";
 import { fieldsOf } from "@/utils/flow/toDisplayFlow/optionsPlace";
 import { entityIdsOf } from "@/utils/flow/valueEditors";
-import { asRecord } from "@/utils/record";
+
+import { waitBranchOf, waitedTriggerIndex } from "./waitSteps";
 
 /** What a block did in one run. */
 export type BlockRunStatus =
@@ -34,7 +36,10 @@ export type BlockRunState = {
   of: StateSource | null;
   /** Delays: how long it waited, in seconds. */
   delaySeconds: number | null;
-  /** If and choose: the branch HA took ("then", "else", "default" or the option index). */
+  /**
+   * If, choose and a wait with lists of its own: the branch HA took ("then", "else", "default",
+   * "on_complete", "on_timeout" or the option index).
+   */
   choice: string | number | null;
 };
 
@@ -53,20 +58,6 @@ const SHORT_FORM_KEYS = new Set(["and", "or", "not", "condition"]);
 const INDEX = /^\d+$/;
 /** The branch of a "Warten bis" block that holds its triggers. */
 const WAIT_TRIGGERS_KEY = "wait_for_trigger";
-
-/**
- * The number of the trigger a "Warten bis" step waited for, as HA counts them (those in a list one
- * after the other, like the triggers of an automation); null while it waits, after the time ran
- * out and when the run was stopped. HA keeps no step of its own per trigger, it files the trigger
- * on the wait step: `{ wait: { remaining, completed, trigger: { idx: "1", id, … } } }` (lab HA
- * 2025.8.0 and 2026.12.2).
- */
-function waitedTriggerIndex(step: RunStep): number | null {
-  const idx = asRecord(asRecord(step.result?.wait).trigger).idx;
-  const text = typeof idx === "number" ? String(idx) : idx;
-
-  return typeof text === "string" && INDEX.test(text) ? Number(text) : null;
-}
 
 /**
  * HA's trace path of a block, from its id (its config path).
@@ -91,12 +82,14 @@ export function tracePathOf(blockId: string): string {
 }
 
 /**
- * Whether a branch of a reached block was taken, from HA's `choice` ("then", "else", 2, "default").
+ * Whether a branch of a reached block was taken, from HA's `choice` ("then", "else", 2, "default")
+ * or how the wait ended; while it waits, neither of its lists is ruled out.
  */
 function isBranchTaken({ branchKey, choice }: { branchKey: string; choice: unknown }): boolean {
   if (branchKey === "then" || branchKey === "else" || branchKey === "default") {
     return choice === branchKey;
   }
+  if (WAIT_BRANCHES.some((key) => key === branchKey)) return !choice || choice === branchKey;
   const option = /^choose\.(\d+)$/.exec(branchKey);
   if (option) return choice === Number(option[1]);
 
@@ -229,7 +222,7 @@ export function runStatesFor({ run, flow }: RunStatesForOptions): Map<string, Bl
     const choice =
       typeof result?.choice === "string" || typeof result?.choice === "number"
         ? result.choice
-        : null;
+        : waitBranchOf({ raw: block.raw, step: last });
     return { ...blank, status: "done", delaySeconds: delay, choice };
   };
 
@@ -283,7 +276,8 @@ export function runStatesFor({ run, flow }: RunStatesForOptions): Map<string, Bl
           continue;
         }
         const isTaken =
-          step !== undefined && isBranchTaken({ branchKey: key, choice: step.result?.choice });
+          step !== undefined &&
+          isBranchTaken({ branchKey: key, choice: step.result?.choice ?? state.choice });
         walk({ blocks: branch.blocks, isSkipped: isSkipped || (step !== undefined && !isTaken) });
       }
     }

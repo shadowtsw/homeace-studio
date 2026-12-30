@@ -193,8 +193,8 @@ export function shortText(block: DisplayBlock): string {
 /**
  * What a folded block says in its one line (dummy 88): the condition in short where conditions
  * lead to actions (Wenn / Dann, Auswahl, Wiederholen bis …), the first step, and how many more
- * blocks are folded away. Without actions (a list of triggers, Und / Oder) the first block counts
- * as the first step.
+ * blocks are folded away. Without actions (a list of triggers, Und / Oder), and in "Warten bis"
+ * (what it waits for), the first block counts as the first step.
  */
 export type FoldSummary = {
   /** The first condition, where it decides about actions; null for others. */
@@ -259,10 +259,10 @@ export function foldSummary(
 ): FoldSummary {
   const inside = blocksInside(block);
   const firstBranch = block.branches[0]?.blocks ?? [];
-  const firstAction = inside.find((child) => child.section === "action");
-  const condition = firstAction
-    ? (firstBranch.find((child) => child.section === "condition") ?? null)
-    : null;
+  const isWait = firstBranch[0]?.section === "trigger";
+  const firstAction = isWait ? undefined : inside.find((child) => child.section === "action");
+  const condition =
+    (firstAction && firstBranch.find((child) => child.section === "condition")) ?? null;
   const first = firstAction ?? inside[0] ?? null;
   const named = (condition ? 1 : 0) + (first ? 1 : 0);
 

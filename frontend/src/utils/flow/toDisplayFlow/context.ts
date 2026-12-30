@@ -4,6 +4,7 @@ import type {
   BlockSection,
   DeviceWords,
   DisplayBlock,
+  DisplayBranch,
   EditorCatalog,
 } from "@/types/editor";
 import { asList } from "@/utils/list";
@@ -95,6 +96,19 @@ export type BlockOptions = {
   id: string;
   context: Context;
 };
+
+/** A block of a hand-made kind ("delay", "if", …) without chips or branches yet. */
+export type MakeBlock = (kind: string) => DisplayBlock;
+
+/** A branch whose blocks all come from one list of the given section. */
+export type MakeBranch = (options: {
+  label: string;
+  section: BlockSection;
+  key: string;
+}) => DisplayBranch;
+
+/** What a hand-made block with branches is built from (loops, waits). */
+export type StructuralBlockOptions = BlockOptions & { make: MakeBlock; branch: MakeBranch };
 
 const PATH_SEPARATOR = ".";
 

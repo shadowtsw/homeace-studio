@@ -1153,6 +1153,9 @@ const en: MessageSchema = {
       wait_template: "Template",
       timeout: "at most",
       continue_on_timeout: "continue on timeout",
+      /** The lists of "Warten bis" that run after it (HA 2027.1); also what a run says of it. */
+      on_complete: "Completed",
+      on_timeout: "Timed out",
       area: "Area",
       device: "Device",
       floor: "Floor",

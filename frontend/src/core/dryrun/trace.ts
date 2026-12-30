@@ -19,6 +19,7 @@ import {
   type Section,
   type StepStatus,
 } from "./dryrunFormat";
+import { WAIT_BRANCHES } from "../flow/waitBranches";
 import { asList, asRecord, hasOwn, isRecord, join, type Raw } from "./values";
 
 /** What one run collects while it walks the config. */
@@ -189,6 +190,7 @@ function actionChildren(raw: Raw, path: string): Children[] {
   add(SECTION.action, raw.parallel, join(path, "parallel"));
   add(SECTION.action, raw.sequence, join(path, "sequence"));
   add(SECTION.trigger, raw.wait_for_trigger, join(path, "wait_for_trigger"));
+  for (const key of WAIT_BRANCHES) add(SECTION.action, raw[key], join(path, key));
   return lists;
 }
 

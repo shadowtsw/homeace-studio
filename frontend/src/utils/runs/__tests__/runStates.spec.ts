@@ -356,3 +356,67 @@ describe('runStatesFor: the triggers of a "Warten bis" (shapes read from HA 2025
     expect(statuses(states)).toEqual(Array(5).fill("notReached"));
   });
 });
+
+describe("runStatesFor: the lists of a wait (HA 2027.1)", () => {
+  const COMPLETE = "actions.0.on_complete.0";
+  const TIMEOUT = "actions.0.on_timeout.0";
+  const wait = {
+    ...block("actions.0", "action", [
+      branch([block("actions.0.wait_for_trigger.0", "trigger")]),
+      branch([block(COMPLETE, "action")]),
+      branch([block(TIMEOUT, "action")]),
+    ]),
+    raw: { wait_for_trigger: [{}], timeout: 5, on_complete: [{}], on_timeout: [{}] },
+  };
+  const flow = { triggers: [], conditions: [], actions: [wait] } as unknown as DisplayFlow;
+  const came = { wait: { completed: true, trigger: { idx: "0", id: "0" } } };
+  const notCome = { wait: { completed: false, trigger: null } };
+  const statusOf = (steps: RunStep[], over: Partial<Run> = {}) => {
+    const states = runStatesFor({ run: run(steps, over), flow });
+    return {
+      wait: states.get("actions.0")?.choice,
+      complete: states.get(COMPLETE)?.status,
+      timeout: states.get(TIMEOUT)?.status,
+    };
+  };
+
+  it("shows the step after the time ran out as done and the other list as not taken", () => {
+    expect(statusOf([step("action/0", notCome), step("action/0/on_timeout/0", {})])).toEqual({
+      wait: "on_timeout",
+      complete: "notTaken",
+      timeout: "done",
+    });
+  });
+
+  it("shows the step after it came as done and the other list as not taken", () => {
+    expect(statusOf([step("action/0", came), step("action/0/on_complete/0", {})])).toEqual({
+      wait: "on_complete",
+      complete: "done",
+      timeout: "notTaken",
+    });
+    // A wait for a template has no trigger, only `completed`
+    expect(statusOf([step("action/0", { wait: { completed: true, trigger: null } })]).timeout).toBe(
+      "notTaken",
+    );
+  });
+
+  it("rules out neither while the run waits, nor when it was stopped there", () => {
+    for (const result of ["running", "cancelled"] as const) {
+      expect(statusOf([step("action/0", notCome)], { result })).toEqual({
+        wait: null,
+        complete: "notReached",
+        timeout: "notReached",
+      });
+    }
+  });
+
+  it("says nothing of a branch at a wait without lists", () => {
+    const plain = { ...wait, branches: wait.branches.slice(0, 1), raw: { wait_for_trigger: [{}] } };
+    const states = runStatesFor({
+      run: run([step("action/0", notCome), step("action/1", {})]),
+      flow: { ...flow, actions: [plain] } as unknown as DisplayFlow,
+    });
+
+    expect(states.get("actions.0")).toMatchObject({ status: "done", choice: null });
+  });
+});

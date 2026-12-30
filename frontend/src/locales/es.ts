@@ -1178,6 +1178,9 @@ const es: MessageSchema = {
       wait_template: "Plantilla",
       timeout: "como máximo",
       continue_on_timeout: "continuar cuando el tiempo venza",
+      /** The lists of "Warten bis" that run after it (HA 2027.1); also what a run says of it. */
+      on_complete: "Se cumplió",
+      on_timeout: "Tiempo agotado",
       area: "Área",
       device: "Dispositivo",
       floor: "Planta",

@@ -1,3 +1,4 @@
+import { WAIT_BRANCHES } from "../../flow/waitBranches";
 import { isRecord, own, valueAt, type Raw } from "../import/tree";
 
 /**
@@ -38,6 +39,7 @@ const NESTED_LISTS: ReadonlyMap<string, ListKind> = new Map([
   ...["then", "else", "sequence", "default", "parallel", "choose", "actions", "action"].map(
     (key): [string, ListKind] => [key, "action"],
   ),
+  ...WAIT_BRANCHES.map((key): [string, ListKind] => [key, "action"]),
 ]);
 /** The short way to write a condition: `or: [...]` in place of `condition: or`. */
 const SHORT_CONDITIONS = ["or", "and", "not"];

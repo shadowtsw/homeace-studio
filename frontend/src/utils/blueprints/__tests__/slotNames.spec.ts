@@ -71,6 +71,15 @@ describe("slotNameFor (0.17-Fund 15)", () => {
     ).toBe("Taste 3 doppelt");
   });
 
+  it("names the steps after a wait by the press it waits for, not those after the time ran out", () => {
+    const wait = { wait_for_trigger: pressed("1_short_release"), on_complete: [], on_timeout: [] };
+    const recipe = recipeWith({ actions: [wait] });
+    const nameIn = (key: string) => slotNameFor({ recipe, listPath: ["actions", 0, key], words });
+
+    expect(nameIn("on_complete")).toBe("Taste 1 kurz");
+    expect(nameIn("on_timeout")).toBe("Eigene Schritte 1");
+  });
+
   it("numbers a name that is taken", () => {
     const recipe = recipeWith(flow, ["Taste 1 kurz", "Taste 1 kurz 2"]);
     expect(slotNameFor({ recipe, listPath: ["actions", 0, "then"], words })).toBe("Taste 1 kurz 3");

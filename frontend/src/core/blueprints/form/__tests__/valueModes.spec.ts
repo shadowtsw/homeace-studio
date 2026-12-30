@@ -141,6 +141,23 @@ describe("valueModesAt", () => {
       expect(valueModesAt(flow, "actions.2.default.0.data.message")).toEqual(FORMULA);
     });
 
+    it("reads the steps after a wait as steps (HA 2027.1)", () => {
+      const state = { condition: "state", entity_id: "light.a", state: "on" };
+      const step = { action: "light.turn_on", enabled: true, data: { brightness: 50 } };
+      const wait = {
+        wait_template: "{{ x }}",
+        timeout: 5,
+        on_complete: [state],
+        on_timeout: [step],
+      };
+      const waiting = { actions: [wait] };
+
+      expect(isInCheck(waiting, "actions.0.on_complete.0.state")).toBe(true);
+      expect(valueModesAt(waiting, "actions.0.on_complete.0.entity_id")).toEqual(ONLY_FIXED);
+      expect(valueModesAt(waiting, "actions.0.on_timeout.0.enabled")).toEqual(ONLY_FIXED);
+      expect(valueModesAt(waiting, "actions.0.on_timeout.0.data.brightness")).toEqual(FORMULA);
+    });
+
     it("takes fixed values only at the settings of a step HA refuses a formula for", () => {
       expect(valueModesAt(flow, "actions.4.continue_on_timeout")).toEqual(ONLY_FIXED);
       expect(valueModesAt(flow, "actions.4.enabled")).toEqual(ONLY_FIXED);

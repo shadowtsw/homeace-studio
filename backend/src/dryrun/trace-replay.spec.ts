@@ -48,6 +48,11 @@ describe("enginePath", () => {
     expect(enginePath("trigger/1", config)).toBe("triggers.1");
   });
 
+  it("keeps the lists of a wait as they are (HA 2027.1)", () => {
+    const wait = { wait_template: "{{ x }}", timeout: 5, on_timeout: { delay: 1 } };
+    expect(enginePath("action/0/on_timeout/0", { actions: [wait] })).toBe("actions.0.on_timeout.0");
+  });
+
   it("a single action as a branch of parallel has no sequence in the engine", () => {
     expect(enginePath("action/4/parallel/0/sequence/0", config)).toBe("actions.4.parallel.0");
     expect(enginePath("action/4/parallel/1/sequence/0", config)).toBe(

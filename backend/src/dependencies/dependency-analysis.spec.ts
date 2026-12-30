@@ -51,7 +51,13 @@ describe("collectRoleRefs", () => {
               },
             ],
           },
-          { wait_for_trigger: [{ trigger: "state", entity_id: "binary_sensor.door" }] },
+          {
+            wait_for_trigger: [{ trigger: "state", entity_id: "binary_sensor.door" }],
+            timeout: 5,
+            // What runs after the wait switches, it does not check (HA 2027.1)
+            on_complete: [{ action: "light.turn_off", target: { entity_id: "light.hall" } }],
+            on_timeout: [{ action: "script.alarm" }],
+          },
         ],
       },
       isKnown: known(),
@@ -64,6 +70,8 @@ describe("collectRoleRefs", () => {
       "sun.sun": ["condition"],
       "light.porch": ["action"],
       "binary_sensor.door": ["condition"],
+      "light.hall": ["action"],
+      "script.alarm": ["call"],
     });
   });
 

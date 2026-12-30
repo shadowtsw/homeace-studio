@@ -50,6 +50,11 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
    matter. `runStatesFor` marks that trigger "fired", the others "notFired", all "running" while the run
    waits there; a list fired when one of its triggers did (0.17.0, lab HA 2025.8.0 and 2026.12.2, same
    shape in both). Before, every one of them was "Nicht erreicht".
+   HA names no `choice` for the wait's lists `on_complete` / `on_timeout` (2027.1), so `waitBranchOf`
+   (`utils/runs/waitSteps.ts`) takes it from `completed`: the other list is "not taken", the wait step
+   says "Eingetreten" / "Zeit abgelaufen". While the run waits or was stopped there, both are "not reached".
+   `NESTED` in `backend/src/traces/run-config.ts` has to know every such list: otherwise a renamed step in
+   it makes a run count as "older".
 
 ## A run on a blueprint's flow (0.17.3, Fund 55)
 

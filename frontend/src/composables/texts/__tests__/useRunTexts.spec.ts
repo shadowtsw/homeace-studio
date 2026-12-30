@@ -86,3 +86,10 @@ describe("what a run says about a condition that was not met", () => {
     expect(noteOf({ status: "passed", value: "on", wanted: "on" })).toBe("Erfüllt: war „Erkannt“");
   });
 });
+
+describe("useRunTexts: how a wait with lists of its own ended (HA 2027.1)", () => {
+  it("names the branch in the words of the flow", () => {
+    expect(noteOf({ status: "done", choice: "on_complete" })).toBe("Eingetreten");
+    expect(noteOf({ status: "done", choice: "on_timeout" })).toBe("Zeit abgelaufen");
+  });
+});

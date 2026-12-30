@@ -1,4 +1,5 @@
 // Copied from core/dryrun/actions.ts by scripts/sync-core.mjs. Edit it there and run the script.
+import { WAIT_BRANCHES } from "../flow/waitBranches";
 import { checkAll, checkCondition, VERDICT } from "./conditions";
 import {
   CALL_KIND,
@@ -8,7 +9,6 @@ import {
   REASON,
   SECTION,
   STEP_STATUS,
-  WAIT_ANSWER,
   type CallKind,
   type Reason,
   type ReasonCode,
@@ -39,6 +39,7 @@ import {
   toSeconds,
   type Raw,
 } from "./values";
+import { checkWait } from "./wait";
 
 /** Why a list of actions ended early. */
 export const END = {
@@ -371,65 +372,10 @@ function runParallel(run: Run, raw: Raw, path: string): End | null {
   return end;
 }
 
-/**
- * wait_for_trigger / wait_template: whether it comes is asked; meanwhile it is taken as coming. A
- * wait without a timeout that does not come never ends; with `continue_on_timeout: false` the run
- * ends when the time runs out.
- */
+/** A wait, then the list HA runs after it (`on_complete` or `on_timeout`); the other is skipped. */
 function runWait(run: Run, raw: Raw, path: string): End | null {
-  const type = "wait_for_trigger" in raw ? "wait_for_trigger" : "wait_template";
-  const triggersPath = join(path, "wait_for_trigger");
-  const markTriggers = (status: StepStatus) =>
-    markList(run, {
-      section: SECTION.trigger,
-      value: raw.wait_for_trigger,
-      path: triggersPath,
-      status,
-    });
-  const answer = ask(run, {
-    id: path,
-    kind: QUESTION_KIND.wait,
-    section: SECTION.action,
-    type,
-    assumed: WAIT_ANSWER.comes,
-    raw,
-  });
+  const { branch, end } = checkWait(run, raw, path);
+  for (const key of WAIT_BRANCHES) if (key !== branch) skip(run, raw[key], join(path, key));
 
-  if (answer === undefined || answer === WAIT_ANSWER.comes) {
-    const status = answer === undefined ? STEP_STATUS.open : STEP_STATUS.ran;
-    record(run, {
-      path,
-      section: SECTION.action,
-      status,
-      ...(answer ? { isAnswered: true } : {}),
-      reason: reason(REASON.waitComes),
-    });
-    markTriggers(answer === undefined ? STEP_STATUS.open : STEP_STATUS.assumed);
-    return null;
-  }
-
-  markTriggers(STEP_STATUS.notReached);
-  if (raw.timeout === undefined) {
-    record(run, {
-      path,
-      section: SECTION.action,
-      status: STEP_STATUS.ran,
-      isAnswered: true,
-      reason: reason(REASON.waitsForever),
-    });
-    return END.waitsForever;
-  }
-
-  const seconds = toSeconds(raw.timeout);
-  record(run, {
-    path,
-    section: SECTION.action,
-    status: STEP_STATUS.ran,
-    isAnswered: true,
-    reason: reason(
-      REASON.waitTimeout,
-      seconds === null ? { text: param(raw.timeout) } : { seconds },
-    ),
-  });
-  return raw.continue_on_timeout === false ? END.timedOut : null;
+  return branch === null ? end : runNested(run, raw[branch], join(path, branch));
 }

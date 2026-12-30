@@ -1,6 +1,7 @@
 import { useI18n } from "vue-i18n";
 
 import { useStateText } from "@/composables/texts/useStateText";
+import { WAIT_BRANCHES } from "@/core/flow/waitBranches";
 import type { Run } from "@/services/tracesService";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -80,6 +81,8 @@ export function useRunTexts(): RunTexts {
       if (typeof state.choice === "number") {
         return t("history.status.option", { number: state.choice + 1 });
       }
+      if (WAIT_BRANCHES.some((key) => key === state.choice))
+        return t(`flow.labels.${state.choice}`);
       return t(state.choice === "then" ? "history.status.branchThen" : "history.status.branchElse");
     }
     const isCondition = state.status === "passed" || state.status === "failed";

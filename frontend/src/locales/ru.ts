@@ -1171,6 +1171,9 @@ const ru: MessageSchema = {
       wait_template: "Шаблон",
       timeout: "не дольше",
       continue_on_timeout: "продолжить по истечении времени",
+      /** The lists of "Warten bis" that run after it (HA 2027.1); also what a run says of it. */
+      on_complete: "Наступило",
+      on_timeout: "Время истекло",
       area: "Пространство",
       device: "Устройство",
       floor: "Этаж",

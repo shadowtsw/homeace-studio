@@ -19,7 +19,7 @@ index feeds the derived [areas](areas.md), the rename references and the disable
 
 - `collectRoleRefs` walks a flow config with the context trigger / condition / action. Inside actions,
   `CONDITION_KEYS` (`if`, `conditions`, `condition`, `while`, `until`, `wait_for_trigger`) switch to
-  condition.
+  condition. A wait's `on_complete` / `on_timeout` stay actions.
 - Inside templates, only IDs of entities that exist count (`isKnown`), so a word like `states.sensor` is
   not taken for one.
 - Scripts called by their key (`script.<key>`, which stays when the entity ID is renamed) are mapped to

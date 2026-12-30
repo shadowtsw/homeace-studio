@@ -95,6 +95,8 @@ const LABEL_KEYS = [
   "wait_template",
   "timeout",
   "continue_on_timeout",
+  "on_complete",
+  "on_timeout",
   "area",
   "device",
   "floor",

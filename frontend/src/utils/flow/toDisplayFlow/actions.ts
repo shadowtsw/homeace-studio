@@ -17,6 +17,9 @@ import {
   unlabeled,
   type BlockListOptions,
   type BlockOptions,
+  type MakeBlock,
+  type MakeBranch,
+  type StructuralBlockOptions,
 } from "./context";
 import { deviceBlock, isDeviceAction } from "./devices";
 import { withCountWay } from "./formulaWay";
@@ -24,15 +27,10 @@ import { dataKeyOf } from "./keptParts";
 import { entityChip } from "./targetChips";
 import { actionTemplateOf, templateActionBlock } from "./templateAction";
 import { conditionBlock, conditionBlocks, groupOf, triggerBlocks } from "./triggers";
+import { waitBlock } from "./wait";
 
 /** The conditions a repeat can run by: a list, a single one or a template, as HA takes them. */
 const REPEAT_CONDITIONS = ["while", "until"];
-
-/** A block of a hand-made kind ("delay", "if", …) without chips or branches yet. */
-type MakeBlock = (kind: string) => DisplayBlock;
-
-/** A branch whose blocks all come from one list of the given section. */
-type MakeBranch = (options: { label: string; section: BlockSection; key: string }) => DisplayBranch;
 
 /** Builds the blocks of a list by the section they belong to. */
 const LIST_BUILDERS: Record<BlockSection, (options: BlockListOptions) => DisplayBlock[]> = {
@@ -164,18 +162,13 @@ function optionBranch({ option, id, context, at, count }: OptionOptions): Displa
   };
 }
 
-type LoopOrWaitBlockOptions = BlockOptions & {
-  make: MakeBlock;
-  branch: MakeBranch;
-};
-
 function loopOrWaitBlock({
   raw,
   id,
   context,
   make,
   branch,
-}: LoopOrWaitBlockOptions): DisplayBlock | null {
+}: StructuralBlockOptions): DisplayBlock | null {
   const { texts } = context;
 
   if ("repeat" in raw) {
@@ -221,19 +214,7 @@ function loopOrWaitBlock({
   }
 
   if ("wait_for_trigger" in raw || "wait_template" in raw) {
-    const block = make("wait");
-    const isWaitingForTrigger = "wait_for_trigger" in raw;
-    const wait = { raw, kind: "wait", id, context };
-    block.chips = classicValues({
-      ...wait,
-      fields: ["wait_template", "timeout", "continue_on_timeout"],
-    });
-    block.defaults = classicDefaults({ ...wait, fields: ["continue_on_timeout"] });
-    block.addable = addableClassic({ ...wait, fields: ["timeout"] });
-    block.branches = isWaitingForTrigger
-      ? [branch({ label: "until", section: "trigger", key: "wait_for_trigger" })]
-      : [];
-    return block;
+    return waitBlock({ raw, id, context, make, branch });
   }
 
   if ("variables" in raw) {

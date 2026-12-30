@@ -1183,6 +1183,9 @@ const fr: MessageSchema = {
       wait_template: "Modèle",
       timeout: "au plus",
       continue_on_timeout: "continuer à l'expiration du délai",
+      /** The lists of "Warten bis" that run after it (HA 2027.1); also what a run says of it. */
+      on_complete: "Survenu",
+      on_timeout: "Délai expiré",
       area: "Pièce",
       device: "Appareil",
       floor: "Étage",

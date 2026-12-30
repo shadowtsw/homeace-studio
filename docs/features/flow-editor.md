@@ -22,7 +22,7 @@ saves the whole config back to HA. No YAML in the UI.
 | Folding blocks with branches: state per entry, following the user's changes, a run, a shown place and a resting drag open them | `composables/flow/useFlowFolds.ts`, kept in `stores/flowFoldsStore.ts` (preference `flowFolded`; what the app opened, for the view only); a run in `composables/flow/useRunFolds.ts`, a place in `composables/blueprints/useFlowSection.ts`; the one line in `utils/flow/foldState.ts`, the marks in `utils/flow/foldMarks.ts` |
 | "Rückgängig" after "Löschen" (0.17.1): the message, the part's place while the flow changes on, the folds | `stores/flowUndoStore.ts`; pure parts in `utils/flow/removedPart.ts` (which change removes a part, where it belongs now) and `utils/flow/putBack.ts` (a flow kept as one config), an own blueprint in `utils/blueprints/ownPutBack.ts` |
 | A block's description (HA's `alias`) typed in its head | `composables/flow/useBlockDescription.ts`, `components/common/InlineNameInput.vue` (`limit`, `isClearable`); the limit and the backend's check in `core/flow/descriptions.ts` |
-| Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `devices.ts` (device blocks), `templateAction.ts` (an action named by a template), `keptParts.ts` (formulas for a whole part, `enabled`, short forms), `optionsPlace.ts` (fields under `options`), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `stateTexts.ts`, `context.ts` |
+| Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops), `wait.ts` (waits and their lists), `blocks.ts` (generic, classic, unknown), `devices.ts` (device blocks), `templateAction.ts` (an action named by a template), `keptParts.ts` (formulas for a whole part, `enabled`, short forms), `optionsPlace.ts` (fields under `options`), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `stateTexts.ts`, `context.ts` |
 | Which editor a value gets | `utils/flow/valueEditors.ts` (`editorForSelector`, `classicFieldEditor`) |
 | Typed input → HA value | `utils/flow/editValue.ts` |
 | Chip texts (durations, entity names, values) | `utils/flow/formatValue.ts` |
@@ -212,6 +212,12 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 - **Repeat „solange“ / „bis“** (`while`, `until`): its conditions are a branch before the sequence, as in HA's editor, with
   adding and dropping like the „Wenn“ of an if. HA takes a list, a single condition or a template there; each stays as it is
   written (index 0 of a single item is the item itself). In a run HA files them under `repeat/while/0`.
+- **The lists of a wait** (`on_complete`, `on_timeout`, HA 2027.1; at "Warten bis" and at a wait for a template): branches
+  "Eingetreten" and "Zeit abgelaufen" after "bis", in this order (`WAIT_BRANCHES` in `core/flow/waitBranches.ts`,
+  `toDisplayFlow/wait.ts`), edited like the "Dann" of an if. Only a list the config has is shown, an empty one too; a missing
+  one is not offered, since HA before 2027.1 refuses the key. Emptying a list keeps the key, as with "Dann". HA refuses
+  either list, an empty one too, without a `timeout` or with `continue_on_timeout: false`; nothing is locked here, saving
+  shows HA's (English) reason. A new place that looks into blocks has to know both keys.
 - **Repeat „für jedes“** (`for_each`): texts and numbers are typed one below the other (rows); a number stays a number
   (`listValue`), a list stays a list, also with one item. A template is edited as one. Anything else is only shown, in words: a list with
   yes or no, lists or objects in it, a single value (rows would write it back as a list) (`formatReadable`: "eins, (name: drei, wert: 3), … (2)"), never as raw text.
@@ -494,6 +500,7 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   the list and the folder tree. Folded, the chips and branches give way to one line: the first condition
   in short where conditions lead to actions, "→" the first step, "+ N weitere" for the rest at any depth
   (`foldSummary`); a block in short is its description, else its title with its chips (`shortText`).
+  "Warten bis" leads with what it waits for, never with a step of "Zeit abgelaufen".
   **Shorter (Fund 23, owner 14.12.):** a block with a description of its own shows only that, nothing
   after it (the marks of what is missing or gone stay). Without one, the condition leaves out the
   entity the flow's triggers watch anyway (`triggerThingsOf`, provided by FlowView as

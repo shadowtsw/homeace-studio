@@ -18,7 +18,8 @@ Home Assistant:
   both run, with the kinds HomeAce changes and the longest template it sends.
 
 - `flow/`: a block's description (HA's `alias`, 0.17.0 Fund 17): its limit and the check the backend
-  runs again before a flow or an own blueprint is saved (`descriptions.ts`).
+  runs again before a flow or an own blueprint is saved (`descriptions.ts`); the lists of a wait
+  (`waitBranches.ts`).
 
 - `entityId.ts`: what an entity ID looks like (one rule for the app and the backend), the rule for a service
   name, and the entities every home has (`sun.sun`, `zone.home`).

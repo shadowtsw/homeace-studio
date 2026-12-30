@@ -1,5 +1,6 @@
 import { isRecord } from "../common/utils/record";
 import { sameConfig } from "../common/utils/same-config";
+import { WAIT_BRANCH } from "../core/flow/waitBranches";
 import { FLOW_KIND, type FlowKind } from "../editor/editor.model";
 import { RUN_CONFIG, type RunConfig } from "./traces.model";
 
@@ -48,6 +49,8 @@ const NESTED: Record<Kind, Record<string, Kind | "repeat" | "choose">> = {
     or: "conditions",
     not: "conditions",
     wait_for_trigger: "triggers",
+    [WAIT_BRANCH.complete]: "actions",
+    [WAIT_BRANCH.timeout]: "actions",
     repeat: "repeat",
     choose: "choose",
   },

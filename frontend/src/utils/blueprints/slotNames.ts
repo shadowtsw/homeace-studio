@@ -1,5 +1,6 @@
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { isRecord, valueAt, walk } from "@/core/blueprints/import/tree";
+import { WAIT_BRANCH } from "@/core/flow/waitBranches";
 import type { ConfigPath } from "@/types/editor";
 
 /**
@@ -39,7 +40,8 @@ export function slotNameWords(t: Translate): SlotNameWords {
 
 /**
  * The conditions a branch runs under: those of a Wenn (`if`) for its "Dann", those of a choose
- * option for its steps; none for "Sonst", the top level and other lists.
+ * option for its steps, what a wait is for its "Eingetreten"; none for "Sonst", the top level and
+ * other lists.
  */
 function conditionsOf(recipe: Recipe, listPath: ConfigPath): unknown {
   const last = listPath.at(-1);
@@ -47,6 +49,7 @@ function conditionsOf(recipe: Recipe, listPath: ConfigPath): unknown {
   if (!isRecord(owner)) return undefined;
   if (last === "then") return owner.if;
   if (last === "sequence") return owner.conditions;
+  if (last === WAIT_BRANCH.complete) return owner.wait_for_trigger;
   return undefined;
 }
 
