@@ -456,7 +456,8 @@ local app with its own slug and config folder.
 1. On HA, install the **Samba share** app (or **Advanced SSH & Web Terminal**) so `/addons` is reachable.
    Settings → Apps → App store (direct: `/config/apps/available`); Samba needs a username and password.
    Samba hides names in its `veto_files` list (by default `icon?` for Mac icon files, which also
-   matches a folder called `icons`). So no file or folder in the app may be named like that.
+   matches a folder called `icons`). So no file or folder in the app may be named like that;
+   `build-addon.mjs` stops and names it.
 2. Assemble the folder, straight onto the share or locally to copy it yourself:
 
    ```bash

@@ -18,7 +18,14 @@
 // homeace-studio/, so both channels build the same app from the same sources. The demo app
 // (homeace-studio-demo/) works the same way; its config.yaml has no rights in HA (check-demo-config.mjs).
 
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, join, resolve } from "node:path";
 
 const CHANNELS = {
@@ -39,6 +46,9 @@ const SKIPPED_NAMES = new Set([
   ".vscode",
 ]);
 
+/** Names the Samba app of HA hides by default (`veto_files`: `icon?`), so they never arrive on the share. */
+const HIDDEN_BY_SAMBA = /^icon.$/i;
+
 /** The value after `--name` on the command line; `undefined` when the flag is missing. */
 function flagValue(name) {
   const index = process.argv.indexOf(name);
@@ -51,24 +61,54 @@ const channelName = flagValue("--channel") ?? "stable";
 const channel = CHANNELS[channelName];
 
 if (!channel) {
-  console.error(`Unknown channel "${channelName}", use: ${Object.keys(CHANNELS).join(", ")}`);
+  console.error(
+    `Unknown channel "${channelName}", use: ${Object.keys(CHANNELS).join(", ")}`,
+  );
   process.exit(1);
 }
 
 if (!existsSync(join(PROJECT_ROOT, channel.folder))) {
-  console.error(`No ${channel.folder}/ on this branch (the demo app's folder exists since 0.16.2)`);
+  console.error(
+    `No ${channel.folder}/ on this branch (the demo app's folder exists since 0.16.2)`,
+  );
   process.exit(1);
 }
 
 const targetParent = flagValue("--to") ?? join(PROJECT_ROOT, "dist-addon");
 
 if (!targetParent) {
-  console.error("Missing folder after --to, e.g. --to \\\\homeassistant.local\\addons");
+  console.error(
+    "Missing folder after --to, e.g. --to \\\\homeassistant.local\\addons",
+  );
   process.exit(1);
 }
 
 const target = join(targetParent, channel.slug);
 const keep = (path) => !SKIPPED_NAMES.has(basename(path));
+
+/** Every path below `folder` that the Samba share would swallow. */
+function hiddenPaths(folder) {
+  return readdirSync(folder, { withFileTypes: true })
+    .filter((entry) => keep(entry.name))
+    .flatMap((entry) => {
+      const path = join(folder, entry.name);
+      if (HIDDEN_BY_SAMBA.test(entry.name)) return [path];
+
+      return entry.isDirectory() ? hiddenPaths(path) : [];
+    });
+}
+
+const hidden = [
+  ADDON_SOURCE,
+  ...SOURCE_PARTS.map((part) => join(PROJECT_ROOT, part)),
+].flatMap(hiddenPaths);
+
+if (hidden.length > 0) {
+  console.error(
+    `Samba hides these names, rename them (docs/setup.md):\n${hidden.join("\n")}`,
+  );
+  process.exit(1);
+}
 
 // Start clean, so files deleted in the repo do not linger in the add-on folder.
 if (existsSync(target)) {
@@ -88,7 +128,10 @@ if (channel === CHANNELS.demo) {
 }
 
 for (const part of SOURCE_PARTS) {
-  cpSync(join(PROJECT_ROOT, part), join(target, part), { recursive: true, filter: keep });
+  cpSync(join(PROJECT_ROOT, part), join(target, part), {
+    recursive: true,
+    filter: keep,
+  });
 }
 
 // Released versions name a ready-made image; a local app must build from these sources instead.
@@ -99,18 +142,29 @@ writeFileSync(configPath, config.replace(/^image:.*\r?\n/m, ""));
 // Test builds only: switch the dry run's trace counter-check on in the copied sources. The repo keeps
 // it off (a test checks that), so the release workflow can never build it in.
 if (process.argv.includes("--dryrun-check")) {
-  const switchPath = join(target, "backend", "src", "dryrun", "dryrun-check.switch.ts");
+  const switchPath = join(
+    target,
+    "backend",
+    "src",
+    "dryrun",
+    "dryrun-check.switch.ts",
+  );
   const switchSource = readFileSync(switchPath, "utf8");
   const off = "export const DRYRUN_CHECK = false;";
   if (!switchSource.includes(off)) {
     console.error(`${switchPath}: the line "${off}" is missing`);
     process.exit(1);
   }
-  writeFileSync(switchPath, switchSource.replace(off, "export const DRYRUN_CHECK = true;"));
+  writeFileSync(
+    switchPath,
+    switchSource.replace(off, "export const DRYRUN_CHECK = true;"),
+  );
   // The guard test (switch off) belongs to the repo; in this copy the switch is on on purpose.
   rmSync(switchPath.replace(/\.ts$/, ".spec.ts"), { force: true });
   console.log("Trace counter-check of the dry run: ON (test build only)");
 }
 
 console.log(`Add-on folder ready: ${target}`);
-console.log("In HA: Settings → Apps → App store → ⋮ → Check for updates → Local apps.");
+console.log(
+  "In HA: Settings → Apps → App store → ⋮ → Check for updates → Local apps.",
+);

@@ -39,7 +39,7 @@ import { computed, onMounted, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppIcon from "@/components/common/AppIcon.vue";
-import { packLeftOutText } from "@/composables/icons/packLeftOutText";
+import { packLeftOutText } from "@/composables/iconpicker/packLeftOutText";
 import { useIconPacksStore } from "@/stores/iconPacksStore";
 import { MDI_PACK, parseHaIcon } from "@/utils/haIcon";
 
