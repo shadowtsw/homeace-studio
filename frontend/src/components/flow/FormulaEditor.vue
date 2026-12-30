@@ -182,15 +182,20 @@ void lookups.loadEntities();
 /* Fixed columns: choosing an entity moves nothing, a long name is cut (review 328) */
 .formula-editor__pick {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px auto;
+  grid-template-columns: minmax(0, 1fr) 130px auto;
   gap: 6px;
 }
 
-.formula-editor__pick :deep(.btn) {
+/* No flex box: only plain text gets the three dots */
+.formula-editor__pick :deep(.entity-pick > .btn) {
+  display: block;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.formula-editor__pick :deep(.entity-pick > .btn > .mdi) {
+  margin-right: 6px;
 }
 
 /* A phone: the entity above, its state or attribute and the button below */
