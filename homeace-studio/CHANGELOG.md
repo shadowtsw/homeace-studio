@@ -42,6 +42,9 @@
 - Fixed: a dialog no longer closes on Escape while its action is still running.
 - Fixed: the empty space beside a message no longer swallows clicks.
 - Fixed: long lists while you fill in a blueprint say how many more there are.
+- Fixed: the window that compares two versions scrolls to the end of a long flow.
+- Fixed: a helper that only a template helper reads no longer counts as used nowhere, and "Dependencies" names the template
+  helper.
 
 ## 0.17.3
 
