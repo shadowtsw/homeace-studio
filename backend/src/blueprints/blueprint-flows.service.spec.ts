@@ -495,6 +495,26 @@ describe("BlueprintFlowsService", () => {
   });
 });
 
+describe("a choice of several with nothing ticked (0.18, Fund 176)", () => {
+  it("is saved where the default ticks something, and left out elsewhere", async () => {
+    const { service, editor } = setup();
+    const read = placesRecipe({ days: "select", free: "select" });
+    for (const item of read.ingredients) {
+      item.field = FIELD_KIND.select;
+      item.selector.options = { multiple: true, options: ["mon", "tue"] };
+    }
+    read.ingredients[0].default = ["mon"];
+    jest.spyOn(service, "recipeOf").mockResolvedValue(read);
+
+    const values = { days: [], free: [] };
+    const { warnings } = await service.changeValues({ entityId: "automation.x", values });
+    expect(editor.saveBlueprintInput).toHaveBeenCalledWith(
+      expect.objectContaining({ input: { days: [] } }),
+    );
+    expect(warnings).toEqual([]);
+  });
+});
+
 describe("demo HA and blueprint flows", () => {
   it("refuses a missing value like HA and hands the flow out filled in, own keys on top", async () => {
     const { rest, ha } = setup();

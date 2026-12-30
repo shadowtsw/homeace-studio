@@ -1,4 +1,6 @@
-import { INPUT_TAG, MAX_TEXT_LENGTH } from "../core/blueprints/import/blueprintFormat";
+import { FIELD_KIND, INPUT_TAG, MAX_TEXT_LENGTH } from "../core/blueprints/import/blueprintFormat";
+import { isMultiple } from "../core/blueprints/import/selectors";
+import type { Recipe } from "../core/blueprints/recipe/recipe";
 import { FORBIDDEN_KEYS, isEmptyValue, isTemplate, type Raw } from "../core/blueprints/import/tree";
 
 /**
@@ -46,24 +48,28 @@ class RefusedValue extends Error {
  * so HA takes the input's default instead of an empty one; a target that names nothing is left out
  * after it (`checkValues` knows the selectors). A place for own steps (`slotKeys`) holds
  * a list of steps, each a mapping (HA also takes one alone); one for conditions (`conditionKeys`) a
- * formula as a plain text as well, as HA does. What a step does, HA checks.
+ * formula as a plain text as well, as HA does. What a step does, HA checks. The empty list of a choice
+ * of several (`choiceKeys`) stays: whether it is an answer depends on the default (`isNoneChosen`).
  */
 export function cleanValues({
   values,
   keys,
   slotKeys = [],
   conditionKeys = [],
+  choiceKeys = [],
 }: {
   values: unknown;
   keys: string[];
   slotKeys?: string[];
   conditionKeys?: string[];
+  choiceKeys?: string[];
 }): ValuesCheck {
   if (!isPlainRecord(values)) return { isOk: false, problem: VALUES_PROBLEM.notAnObject };
 
   const known = new Set(keys);
   const slots = new Set(slotKeys);
   const conditions = new Set(conditionKeys);
+  const choices = new Set(choiceKeys);
   const clean: Raw = {};
   let nodes = 0;
 
@@ -98,7 +104,8 @@ export function cleanValues({
       return { isOk: false, problem: VALUES_PROBLEM.unknownInput, input: key.slice(0, 100) };
     try {
       const value = copy(values[key], 1);
-      if (isEmptyValue(value)) continue;
+      const isEmptyList = Array.isArray(value) && value.length === 0;
+      if (isEmptyValue(value) && !(isEmptyList && choices.has(key))) continue;
       if (slots.has(key) && !isSteps(value, conditions.has(key))) {
         return { isOk: false, problem: VALUES_PROBLEM.notSteps, input: key };
       }
@@ -110,6 +117,30 @@ export function cleanValues({
   }
 
   return { isOk: true, values: clean };
+}
+
+/** `cleanValues` for the ingredients of a recipe. */
+export function cleanRecipeValues({
+  recipe,
+  values,
+}: {
+  recipe: Recipe;
+  values: unknown;
+}): ValuesCheck {
+  const keysOf = (items: Recipe["ingredients"]): string[] => items.map((item) => item.key);
+  const slots = recipe.ingredients.filter((item) => item.field === FIELD_KIND.slot);
+
+  return cleanValues({
+    values,
+    keys: keysOf(recipe.ingredients),
+    slotKeys: keysOf(slots),
+    conditionKeys: keysOf(slots.filter((item) => item.selector.kind === "condition")),
+    choiceKeys: keysOf(
+      recipe.ingredients.filter(
+        (item) => item.field === FIELD_KIND.select && isMultiple(item.selector),
+      ),
+    ),
+  });
 }
 
 /** An object as JSON makes it: no class, no getters of its own kind (also from another realm). */

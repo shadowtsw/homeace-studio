@@ -39,31 +39,14 @@
     <div v-if="ingredient" class="fill-list__body">
       <FillListHelp :key="ingredient.key" :ingredient="ingredient" :groups-fit="groupNotes.fit" />
 
-      <!-- A choice: its options, the current one ticked -->
-      <template v-if="ingredient.field === FIELD_KIND.select">
-        <button
-          v-for="option in selectOptions(ingredient)"
-          :key="option.value"
-          type="button"
-          class="pick-row fill-list__row"
-          :class="{ 'fill-list__row--on': chosenOption === option.value }"
-          :data-fill-option="option.value"
-          @click="current?.setValue(ingredient.key, option.value)"
-        >
-          <span class="pick-icon fill-list__icon">
-            <span
-              class="mdi"
-              :class="chosenOption === option.value ? 'mdi-check' : 'mdi-radiobox-blank'"
-            />
-          </span>
-          <span class="pick-main fill-list__main">
-            <span class="pick-clip fill-list__name">{{ option.label }}</span>
-            <span v-if="option.value === ingredient.default" class="pick-sub fill-list__sub">
-              {{ t("blueprints.fill.list.default") }}
-            </span>
-          </span>
-        </button>
-      </template>
+      <!-- A choice: its options, what is taken ticked (0.18, Fund 176: also several) -->
+      <FillSelectRows
+        v-if="ingredient.field === FIELD_KIND.select"
+        :key="ingredient.key"
+        :ingredient="ingredient"
+        :value="value"
+        @update="setValue"
+      />
 
       <!-- Things, or helpers for a value: what fits, where the navigation points -->
       <template v-else-if="candidates">
@@ -210,7 +193,7 @@ import { useSlotList } from "@/composables/blueprints/useSlotList";
 import { useTargetRest } from "@/composables/blueprints/useTargetRest";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
-import { isPickable, isTypedIngredient, selectOptions } from "@/utils/blueprints/fillValues";
+import { isPickable, isTypedIngredient } from "@/utils/blueprints/fillValues";
 import { canBeFormula } from "@/utils/blueprints/formulaValues";
 import { HELPER_DOMAINS, helperUseOf } from "@/utils/blueprints/helperValues";
 
@@ -220,6 +203,7 @@ import FillGroupedRows from "./FillGroupedRows.vue";
 import FillListHelp from "./FillListHelp.vue";
 import FillLooseRows from "./FillLooseRows.vue";
 import FillOthersRows from "./FillOthersRows.vue";
+import FillSelectRows from "./FillSelectRows.vue";
 import FillValueRows from "./FillValueRows.vue";
 import FillYamlField from "./FillYamlField.vue";
 
@@ -266,12 +250,13 @@ const isFormulaOffered = computed(() =>
     ? canBeFormula({ recipe: current.value.recipe, ingredient: ingredient.value })
     : false,
 );
-const chosenOption = computed(() =>
-  typeof value.value === "string" ? value.value : ingredient.value?.default,
-);
 /** Filling in with nothing marked (a finished entry brings its entries back instead, A4). */
 const isIngredientsShown = computed(() => !ingredient.value && current.value?.isEntry === false);
 const isTyped = computed(() => (ingredient.value ? isTypedIngredient(ingredient.value) : false));
+
+function setValue(next: unknown): void {
+  if (ingredient.value) current.value?.setValue(ingredient.value.key, next);
+}
 
 // Another ingredient starts with an empty search (and "Passt eigentlich nicht" folded: its key)
 watch(

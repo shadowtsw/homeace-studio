@@ -5,10 +5,12 @@ import { SLOT_STEPS } from "@/composables/blueprints/recipeMarks";
 import { useThingText } from "@/composables/blueprints/useThingText";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
+import { isNoneChosen } from "@/core/blueprints/import/selectors";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import { useLookupsStore } from "@/stores/lookupsStore";
-import { selectOptions } from "@/utils/blueprints/fillValues";
+import { nameList } from "@/utils/blueprints/fillValues";
 import { selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
+import { optionNames } from "@/utils/blueprints/selectValues";
 import { soleEntityId } from "@/utils/blueprints/targetValue";
 
 type FillValueTextOptions = {
@@ -39,12 +41,20 @@ export function useFillValueText({
   /** The page's places for own steps (RecipeView), for what an empty one runs. */
   const slots = inject(SLOT_STEPS, null);
 
+  /** A choice by its labels, several like things (two and "+ 2"); null for one with nothing ticked. */
+  function choiceText(isFull = false): string | null {
+    const own = ingredient();
+    if (own.field !== FIELD_KIND.select) return null;
+    if (isNoneChosen({ ...own, value: shown.value })) return t("blueprints.card.nothing");
+    const names = optionNames({ ingredient: own, value: shown.value });
+    const more = (count: number): string => t("blueprints.fill.more", { count });
+    return names.length > 0 ? nameList({ names, isFull, more }) : null;
+  }
+
   const text = computed(() => {
     const own = ingredient();
-    if (own.field === FIELD_KIND.select && typeof shown.value === "string") {
-      const option = selectOptions(own).find((item) => item.value === shown.value);
-      if (option) return option.label;
-    }
+    const choice = choiceText();
+    if (choice !== null) return choice;
     if (!isGiven.value && isRequired.value) return "";
     // A place left empty runs its default steps: say which (0.17-Fund 15, C)
     if (own.field === FIELD_KIND.slot && !isGiven.value) {
@@ -66,13 +76,14 @@ export function useFillValueText({
   });
 
   /**
-   * The hint on hovering: all names of a thing tile, where the tile shows two and "+ 2" (Fund 60),
-   * and every step of a place, where the tile names one and "und 2 weitere" (0.17.3).
+   * The hint on hovering: all names of a thing or a choice, where the tile shows two and "+ 2"
+   * (Fund 60), and every step of a place, where the tile names one and "und 2 weitere" (0.17.3).
    */
   const fullText = computed(() => {
     const own = ingredient();
     if (!isGiven.value) return "";
     if (own.field === FIELD_KIND.thing) return thingText(shown.value, true);
+    if (own.field === FIELD_KIND.select) return choiceText(true) ?? "";
     if (own.field === FIELD_KIND.slot) return slots?.stepsText?.(own.key, shown.value, true) ?? "";
     return "";
   });

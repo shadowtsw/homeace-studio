@@ -11,11 +11,7 @@ import { changedInHa, isBehindHa, refuseIfChangedInHa } from "src/common/api/sav
 import { blueprintRefused } from "./blueprint-errors";
 import { logError } from "src/common/utils/log-text";
 import { MESSAGE_ID } from "src/messages/message-ids";
-import {
-  BLUEPRINT_DOMAIN,
-  FIELD_KIND,
-  type BlueprintDomain,
-} from "../core/blueprints/import/blueprintFormat";
+import { BLUEPRINT_DOMAIN, type BlueprintDomain } from "../core/blueprints/import/blueprintFormat";
 import { FIELD_STATE, buildForm } from "../core/blueprints/form/formModel";
 import { formInputsOf } from "../core/blueprints/form/prefill";
 import type { Recipe } from "../core/blueprints/recipe/recipe";
@@ -35,7 +31,7 @@ import type {
   SavedValues,
   ValueWarning,
 } from "./blueprint-flows.model";
-import { cleanValues } from "./blueprint-values";
+import { cleanRecipeValues } from "./blueprint-values";
 import { BlueprintsService } from "./blueprints.service";
 import { FlowCheckService } from "./flow-check.service";
 import { OwnLocksService } from "./own/own-locks.service";
@@ -180,15 +176,7 @@ export class BlueprintFlowsService {
     stored?: Raw;
   }): Promise<{ values: Raw; warnings: ValueWarning[]; recipe: Recipe }> {
     const recipe = await this.recipeOf({ domain, path });
-    const slots = recipe.ingredients.filter((item) => item.field === FIELD_KIND.slot);
-    const clean = cleanValues({
-      values,
-      keys: recipe.ingredients.map((item) => item.key),
-      slotKeys: slots.map((item) => item.key),
-      conditionKeys: slots
-        .filter((item) => item.selector.kind === "condition")
-        .map((item) => item.key),
-    });
+    const clean = cleanRecipeValues({ recipe, values });
 
     if (!clean.isOk) {
       throw new BadRequestException(

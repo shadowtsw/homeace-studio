@@ -61,6 +61,8 @@ export function readSelector(value: unknown): Selector | null {
 
 export function fieldOf(selector: Selector): FieldKind {
   if (selector.kind === "") return FIELD_KIND.text;
+  // A list of texts: one line would show none of it and replace all of it with what is typed
+  if (selector.kind === "text" && isMultiple(selector)) return FIELD_KIND.yaml;
   return FIELD_OF_SELECTOR[selector.kind] ?? FIELD_KIND.yaml;
 }
 
@@ -77,20 +79,33 @@ export function isEmptyTarget(target: Raw): boolean {
   return TARGET_KEYS.every((key) => isEmptyValue(own(target, key)));
 }
 
+/** A value beside the selector and the default of the input it is for (none: required). */
+export type InputValue = { selector: Selector; default?: unknown; value: unknown };
+
+/**
+ * A choice of several with nothing ticked although the default ticks something: an answer of its
+ * own. Left out, HA would take the default, and what was taken out would be back.
+ */
+export function isNoneChosen({ selector, default: fallback, value }: InputValue): boolean {
+  if (selector.kind !== "select" || !isMultiple(selector) || isEmptyValue(fallback)) return false;
+  return Array.isArray(value) && value.length === 0;
+}
+
 /**
  * Whether a value gives an input of this selector nothing: the rule for every value
- * (`isEmptyValue`), and a target only when it names nothing. One with just a label or a floor is
- * filled in.
+ * (`isEmptyValue`), a target only when it names nothing (one with just a label or a floor is filled
+ * in), and a choice of several not when nothing is ticked on purpose (`isNoneChosen`).
  */
-export function isEmptyFor({ selector, value }: { selector: Selector; value: unknown }): boolean {
+export function isEmptyFor({ selector, default: fallback, value }: InputValue): boolean {
+  if (isNoneChosen({ selector, default: fallback, value })) return false;
   if (isEmptyValue(value)) return true;
   return selector.kind === "target" && isRecord(value) && isEmptyTarget(value);
 }
 
 /**
- * The values without empty ones (null, "", [], {}, and a target that names nothing), as HomeAce
- * stores them for HA: the same rule as the form's, so a tile never says "default" while HA is sent
- * something else (0.17.1, counter-review finding 6).
+ * The values without empty ones (null, "", [], {}, and a target that names nothing; `isEmptyFor`),
+ * as HomeAce stores them for HA: the same rule as the form's, so a tile never says "default" while
+ * HA is sent something else (0.17.1, counter-review finding 6).
  */
 export function withoutEmptyValues({
   values,
@@ -98,12 +113,12 @@ export function withoutEmptyValues({
 }: {
   values: Raw;
   /** Undefined while the blueprint cannot be read. */
-  inputs: readonly { key: string; selector: Selector }[] | undefined;
+  inputs: readonly { key: string; selector: Selector; default?: unknown }[] | undefined;
 }): Raw {
-  const selectorOf = new Map(inputs?.map((input) => [input.key, input.selector]));
+  const inputOf = new Map(inputs?.map((input) => [input.key, input]));
   const isEmpty = (key: string, value: unknown): boolean => {
-    const selector = selectorOf.get(key);
-    return selector ? isEmptyFor({ selector, value }) : isEmptyValue(value);
+    const input = inputOf.get(key);
+    return input ? isEmptyFor({ ...input, value }) : isEmptyValue(value);
   };
   return Object.fromEntries(Object.entries(values).filter(([key, value]) => !isEmpty(key, value)));
 }

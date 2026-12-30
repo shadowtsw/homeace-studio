@@ -161,7 +161,7 @@ export function buildForm({
   const fields = inputs.map((input): FormField => {
     const group = groupOf(input);
     const value = own(values, input.key);
-    const hasValue = !isEmptyFor({ selector: input.selector, value });
+    const hasValue = !isEmptyFor({ ...input, value });
     const valueKind = hasValue ? kindOf(input, value) : VALUE_KIND.empty;
     let problems: ValueProblem[] = [];
     if (valueKind === VALUE_KIND.fixed) problems = check(input, value);

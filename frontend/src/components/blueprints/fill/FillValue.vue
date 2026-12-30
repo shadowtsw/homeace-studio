@@ -135,9 +135,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 const isRequired = computed(() => props.ingredient.role === INGREDIENT_ROLE.required);
-const isGiven = computed(
-  () => !isEmptyFor({ selector: props.ingredient.selector, value: props.value }),
-);
+const isGiven = computed(() => !isEmptyFor({ ...props.ingredient, value: props.value }));
 /** What the field shows: the value, else the default. */
 const shown = computed(() => (isGiven.value ? props.value : props.ingredient.default));
 const { text, fullText, sameNameId, placeholder, defaultText } = useFillValueText({

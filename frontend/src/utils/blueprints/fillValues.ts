@@ -163,6 +163,22 @@ export function unitOf(ingredient: Ingredient, words: TimeUnitWords): string {
 /** The most names the hint of a tile lists; a longer list ends with "+ n". */
 export const FULL_NAMES_MAX = 20;
 
+/** Names in one line: two and "+ 2" on a tile, all of them (`isFull`) in the hint on hovering. */
+export function nameList({
+  names,
+  isFull,
+  more,
+}: {
+  names: readonly string[];
+  isFull: boolean;
+  /** "+ {count}" in the UI language. */
+  more: (count: number) => string;
+}): string {
+  const limit = isFull ? FULL_NAMES_MAX : 2;
+  const shown = names.slice(0, limit).join(", ");
+  return names.length > limit ? `${shown} ${more(names.length - limit)}` : shown;
+}
+
 /**
  * Things by name: "Licht Keller, Licht Flur + 2"; "" for none. A target names its devices, areas,
  * floors and labels too, and what it leaves out: "Küche, ohne Nachtlicht". `isFull` names them all for the
@@ -184,11 +200,7 @@ export function thingText({
   /** "ohne {names}" in the UI language. */
   except: (names: string) => string;
 }): string {
-  const listText = (names: string[]): string => {
-    const limit = isFull ? FULL_NAMES_MAX : 2;
-    const shown = names.slice(0, limit).join(", ");
-    return names.length > limit ? `${shown} ${more(names.length - limit)}` : shown;
-  };
+  const listText = (names: string[]): string => nameList({ names, isFull, more });
   const taken = listText(targetNameList({ value, ...words }));
   const left = listText(excludedNameList({ value, ...words }));
   return [taken, left && except(left)].filter((part) => part !== "").join(", ");

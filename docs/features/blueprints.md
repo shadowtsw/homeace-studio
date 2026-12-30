@@ -148,6 +148,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | The list column "Passt zu: …" (A3 and A4), narrowed by the navigation; for a place for own steps: what becomes a step, click = end of the place, drag into it (Fund 21); a place without a lane says so (Fund 26) | `BlueprintFillList.vue` (what it offers, what is ticked and what a click does in `composables/blueprints/useFillPick.ts`, 0.17.3; with `FillListHelp.vue`: what the field asks for, its description and that groups are listed by their members; `FillOthersNote.vue`: the heading "Passt eigentlich nicht", its reason and why a group is there), `composables/blueprints/useSlotList.ts`, `FillListRow.vue` (`blockedWhy`), `utils/blueprints/fillCandidates.ts` (`stepCandidatesFor`), `utils/blueprints/fillFit.ts` (fits, the same domain otherwise, another domain: 0.18; `split`), `FillOthersRows.vue` ("Passt eigentlich nicht" on request), `composables/blueprints/useOtherKindNote.ts` (the line for a search that found only another domain), `stores/blueprintFillStore.ts` (`registerSlotEnd`, `registerTileEnd`, `appendToSlot`, `appendAtTile`, kept in `utils/blueprints/slotEnds.ts`: the lane first, the tile while the flow is folded, Fund 37), `SlotLane.vue`, `useFlowEntityDrop.ts` (`appendTo`, from `composables/dragDrop/useEntityChoices.ts`) |
 | Value shapes (single, list), home facts | `utils/blueprints/fillValues.ts` |
 | The value of a target: one more or one less entity, device or area, its words (0.17.1; devices and areas 0.17.3, Fund 59) | `utils/blueprints/targetValue.ts` (`targetWith`, `targetWithout` by key; `targetRestOf`: what has no row); the rows of areas and devices, what fits and what a drop takes in `utils/blueprints/targetCandidates.ts`; the line naming the rest `composables/blueprints/useTargetRest.ts`; the words in every tile and place through `composables/blueprints/useThingText.ts`; a tile shows two names and "+ n", its hover hint (`title`, the same one as for every other tile text) names all of them, "ohne …" too, at most 20 per list then "+ n" (0.17.3, Fund 60: `thingText` with `isFull`, `FillValue`); what counts as empty: core `isEmptyFor` (`import/selectors.ts`), for all values at once `withoutEmptyValues` beside it |
+| The options of a `select`, one or several (`multiple: true`, 0.18, Fund 176) | the rows `components/blueprints/fill/FillSelectRows.vue`; what a click makes, what is ticked, stored values the blueprint does not offer and the words of the tile `utils/blueprints/selectValues.ts` |
 | Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue` (tile texts in `useValueTiles.ts`), `EntryFlowTab.vue`, `draftsStore.blueprintValues` (what is changed while the values are saved stays a draft: `sendBlueprintValues`) |
 | A run shown on the blueprint's flow of an entry ("Im Ablauf zeigen", 0.17.3 Fund 55): fixed blocks take their state, places none, the bar says what stays open | `composables/flow/useBlueprintRun.ts`, `utils/runs/blueprintRunStates.ts`; rule and measurement in [run-history.md](run-history.md#a-run-on-a-blueprints-flow-0173-fund-55) |
 | "Blueprint holen" (A5): "Import Blueprint" link unpacked (`unpackImportLink`), link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
@@ -1408,7 +1409,16 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (`planFor`), switching over (`adoptValuesOf`), what `visible` hides, and saving, in the browser and
   in the backend (`withoutEmptyValues` with the blueprint's ingredients; `cleanValues` knows no
   selectors, `checkValues` drops an empty target after it). So a tile never says "Vorgabe" while HA is
-  sent an empty target (0.17.1, counter-review finding 6). A place for own steps
+  sent an empty target (0.17.1, counter-review finding 6). **One exception (0.18, Fund 176):** a
+  `select` with `multiple: true` whose default is not empty keeps an empty list (`isNoneChosen` in the
+  same file; `cleanRecipeValues` in the backend): there "nothing chosen" is a choice of its own, and
+  left out HA would run the default. The tile says "keine". Without a default (or with an empty one)
+  the empty list is left out as everywhere. A click toggles one value and the list stays a list, a new
+  one at the end like in HA's form; a single text stored there counts as one ticked row and becomes a
+  list with the first click only. Stored values that are no option keep a row of their own. `text` with
+  `multiple: true` is a list of texts: it has the YAML field (`fieldOf`), so typing never turns the list
+  into one text. Tests: `selectors.spec.ts`, `selectValues.spec.ts`, `FillSelectRows.spec.ts`,
+  `blueprint-flows.service.spec.ts`; click case 204. A place for own steps
   takes one step or a list of steps, each a mapping (`notSteps`); one for conditions a formula as a
   plain text as well (`conditionKeys`, core `isTemplate`), as HA does. What is inside a step is HA's
   to judge, like a step in the flow editor.
