@@ -33,17 +33,18 @@ export function hiddenSecrets({ path, value }: { path: string; value: unknown })
   const look = secretLookOf(name);
   if (!look) return [];
 
-  const texts = isFormula
-    ? fixedTexts(value as string)
-    : typeof value === "string" || typeof value === "number"
-      ? [String(value)]
-      : [];
-
-  return texts
+  return writtenTexts(value)
     .map((text) => (AUTHORIZATION.test(name) ? text.replace(LOGIN_KIND, "") : text))
     .filter((text) => HAS_TEXT.test(text) && !LOGIN_WORD.test(text) && !isThingText(text))
     .filter((text) => look !== SECRET_LOOK.digits || DIGITS.test(text))
     .map((text) => ({ ...secretOf(text), isFormula }));
+}
+
+/** The fixed texts of a formula, or the value of a list item itself. */
+function writtenTexts(value: unknown): string[] {
+  if (isTemplate(value)) return fixedTexts(value);
+
+  return typeof value === "string" || typeof value === "number" ? [String(value)] : [];
 }
 
 /**
