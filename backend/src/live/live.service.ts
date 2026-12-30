@@ -13,6 +13,7 @@ import {
 } from "rxjs";
 
 import { HaConnectionService } from "../ha/ha-connection.service";
+import { HaTokenGate } from "../ha/ha-token-gate";
 import { ANY_CHANGE, liveChangeOf, mergeChanges, type LiveChange } from "./live-changes";
 import {
   changesGroupClasses,
@@ -120,7 +121,11 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
   /** Batches of entity values, at most one per {@link LIVE_STATES_MS}, none without a change. */
   readonly states$: Observable<LiveStates> = this.states.asObservable();
 
-  constructor(private readonly ha: HaConnectionService) {}
+  constructor(
+    private readonly ha: HaConnectionService,
+    // The type is written out, Nest finds the shared gate by it
+    private readonly tokenGate: HaTokenGate = new HaTokenGate(false),
+  ) {}
 
   /** A browser opened the event stream: values are collected and batched from now on. */
   listen(): void {
@@ -187,9 +192,9 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
     // What happened while the connection was down was never heard: a home that came back without a
     // change of its own would go on showing what is no longer there
     this.ha.onRestored(() => this.changes.next(ANY_CHANGE));
-    // No event comes any more: an open page nobody clicks in would say "Live" for good. It reads
-    // again and hears why
-    this.ha.onTokenRefused(() => this.changes.next(ANY_CHANGE));
+    // No event comes any more: an open page nobody clicks in would go on saying "Live". It
+    // reads again and hears why
+    this.tokenGate.onRefused(() => this.changes.next(ANY_CHANGE));
     this.ha.onEventDropped(() => this.skips.next());
   }
 }

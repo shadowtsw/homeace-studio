@@ -65,14 +65,98 @@ describe("what an ingredient brings along when it is shared (0.18, Fund 178)", (
     ]);
   });
 
-  it.each(["Alarmcode", "PIN Haustür", "WLAN-Schlüssel", "Contraseña", "Clave wifi"])(
-    "knows an ingredient named %s for a secret by its key",
-    (name) => {
-      expect(found(recipeOf([text(keyFromName(name, []), "4711")]))).toEqual([
-        [PRIVATE_KIND.secret, "4711", PRIVATE_IN.default, true],
-      ]);
+  it.each([
+    "Alarmcode",
+    "PIN Haustür",
+    "WLAN-Schlüssel",
+    "Geheimzahl",
+    "Zugangsdaten",
+    "Alarmcode2",
+    "Passphrase",
+    "Private key",
+    "WiFi key",
+    "Access token",
+    "Passwörter",
+    "Clé wifi",
+    "Mots de passe",
+    "Phrase secrète",
+    "Digicode",
+    "Contraseñas",
+    "Clave wifi",
+    "Código alarma",
+    "Secreto",
+  ])("knows an ingredient named %s for a secret by its key", (name) => {
+    expect(found(recipeOf([text(keyFromName(name, []), "4711")]))).toEqual([
+      [PRIVATE_KIND.secret, "4711", PRIVATE_IN.default, true],
+    ]);
+  });
+
+  it.each([
+    "Пароль WiFi",
+    "WiFi key",
+    "PIN2",
+    "Ключей",
+    "Код сигнализации",
+    "Ключ",
+    "ПИН двери",
+    "Токен",
+    "AlarmPIN",
+    "TürPIN",
+  ])("knows an ingredient named %s for a secret by its name, the key says nothing", (name) => {
+    expect(found(recipeOf([text("input", "4711", { name })]))).toEqual([
+      [PRIVATE_KIND.secret, "4711", PRIVATE_IN.default, true],
+    ]);
+  });
+
+  it.each([
+    "accessToken",
+    "X-Api-Key",
+    "authorization",
+    "passphrase",
+    "psk",
+    "private_key",
+    "codes",
+  ])("knows a value under %s for a secret", (key) => {
+    expect(
+      found(recipeOf([], [{ action: "rest_command.open", data: { [key]: "hunter2" } }])),
+    ).toEqual([[PRIVATE_KIND.secret, "hunter2", PRIVATE_IN.flow, true]]);
+  });
+
+  it("names the login of a header without its kind, fixed and filled in", () => {
+    const word = text("word", "hunter2", { bridges: [{ variable: "w" }] });
+    const call = (authorization: string) => ({
+      action: "rest_command.open",
+      data: { authorization },
+    });
+    expect(found(recipeOf([], [call("Basic dXNlcjpwYXNz")]))).toEqual([
+      [PRIVATE_KIND.secret, "dXNlcjpwYXNz", PRIVATE_IN.flow, true],
+    ]);
+    expect(found(recipeOf([word], [call("Basic {{ w }}")]))).toEqual([SECRET]);
+  });
+
+  it.each(["X-Auth-Token", "x-access-token", "X-Api-Key", "Proxy-Authorization", "authorization"])(
+    "names a default filled into a longer text under %s",
+    (key) => {
+      const word = text("word", "hunter2", { bridges: [{ variable: "w" }] });
+      const headers = { [key]: "Bearer {{ w }}, x" };
+      expect(found(recipeOf([word], [{ action: "rest_command.open", data: { headers } }]))).toEqual(
+        [SECRET],
+      );
     },
   );
+
+  it.each([
+    "Helligkeit",
+    "Tastenbelegung",
+    "Clever heizen",
+    "Spinning",
+    "Кодек",
+    "Keypad",
+    "Max tokens",
+    "Secretary",
+  ])("takes an ingredient named %s for no secret", (name) => {
+    expect(found(recipeOf([text(keyFromName(name, []), "4711", { name })]))).toEqual([]);
+  });
 
   it("takes the pins of a map or a board for no secret", () => {
     expect(found(recipeOf([text("map_first_pin", "Home"), text("pin", 12)]))).toEqual([]);

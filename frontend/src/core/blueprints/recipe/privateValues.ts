@@ -14,6 +14,7 @@ import {
   thingOf,
   type Finding,
 } from "./privateText";
+import { SECRET_LOOK, secretLookOf } from "./secretName";
 
 /**
  * What a value gives away by the place it stands at (`privateBits.ts`): under `password` any text is
@@ -44,16 +45,10 @@ const ACTION_KEYS: ReadonlySet<string> = new Set(["action", "service"]);
 const DESCRIPTION_KEY = "alias";
 const WEBHOOK_KEY = "webhook_id";
 const COORDINATE_KEYS: ReadonlySet<string> = new Set(["latitude", "longitude"]);
-/**
- * A key whose value is a secret: `token`, `api_key`, `password`, `client_secret`, `bearer`, the
- * `code` of an alarm or a lock …, also the word for it in the app's languages: the keys of own
- * ingredients come from their names (`keyFromName`: "Alarmcode", "contraseña" → "contrasen_a").
- */
-const SECRET_KEY =
-  /(^|_)(token|password|passwd|pass|pwd|secret|api_?key|apikey|bearer|auth|credentials?|clave|mot_de_passe|contrasen_?a|[a-z]*(code|passwort|kennwort|schluessel))($|_)/i;
-/** Only with digits a secret: a map has pins too ("map_first_pin: Zone.Home"), a board pin 12. */
-const PIN_KEY = /(^|_)pin($|_)/i;
-const PIN = /^\d{3,}$/;
+const AUTHORIZATION_KEY = /^authorization$/i;
+/** The kind of login before the secret itself: "Basic dXNlcjpwYXNz". */
+const LOGIN_KIND = /^(?:basic|bearer|digest|token)\s+(?=\S)/i;
+const DIGITS = /^\d{3,}$/;
 
 const RULES: readonly Rule[] = [
   formula,
@@ -163,11 +158,15 @@ function coordinate({ key, value }: Placed): Finding[] | null {
   return [finding({ kind: PRIVATE_KIND.coordinates, value: String(value) })];
 }
 
-/** Also one of digits only (`password: 1234`); the ID of a thing is none, it is named as a thing. */
+/**
+ * A key that says so (`secretName.ts`), also with digits only (`password: 1234`); the ID of a thing
+ * is none, it is named as a thing.
+ */
 function secret({ key, value }: Placed): Finding[] | null {
   if (typeof value !== "string" && typeof value !== "number") return null;
-  const text = String(value);
-  if (!SECRET_KEY.test(key) && !(PIN_KEY.test(key) && PIN.test(text))) return null;
+  const look = secretLookOf(key);
+  const text = AUTHORIZATION_KEY.test(key) ? String(value).replace(LOGIN_KIND, "") : String(value);
+  if (!look || (look === SECRET_LOOK.digits && !DIGITS.test(text))) return null;
 
   return text === "" || isThingText(text) ? null : [secretOf(text)];
 }

@@ -1,10 +1,13 @@
+import { Logger } from "@nestjs/common";
+import { Test } from "@nestjs/testing";
 import { firstValueFrom, take, toArray } from "rxjs";
 
-import type {
+import {
   HaConnectionService,
-  HaEventHandler,
-  HaSubscribeOptions,
+  type HaEventHandler,
+  type HaSubscribeOptions,
 } from "../ha/ha-connection.service";
+import { HaTokenGate } from "../ha/ha-token-gate";
 import type { LiveChange } from "./live-changes";
 import {
   LIVE_DEBOUNCE_MS,
@@ -22,7 +25,6 @@ describe("LiveService", () => {
       subscribe: ({ eventType, handler }: HaSubscribeOptions) => handlers.set(eventType, handler),
       onRestored: () => undefined,
       onEventDropped: () => undefined,
-      onTokenRefused: () => undefined,
     } as unknown as HaConnectionService;
     const service = new LiveService(ha);
     service.onModuleInit();
@@ -59,7 +61,6 @@ describe("LiveService", () => {
       subscribe: ({ eventType, handler }: HaSubscribeOptions) => handlers.set(eventType, handler),
       onRestored: () => undefined,
       onEventDropped: () => undefined,
-      onTokenRefused: () => undefined,
     } as unknown as HaConnectionService;
     const service = new LiveService(ha);
     service.onModuleInit();
@@ -95,21 +96,29 @@ describe("LiveService", () => {
     jest.useRealTimers();
   });
 
-  it("tells an open page when HA refuses HA_TOKEN: no event of HA comes any more", () => {
+  it("tells an open page when HA refuses HA_TOKEN: no event of HA comes any more", async () => {
     jest.useFakeTimers();
-    let refused: () => void = () => undefined;
+    jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
     const ha = {
       subscribe: () => undefined,
       onRestored: () => undefined,
       onEventDropped: () => undefined,
-      onTokenRefused: (handler: () => void) => (refused = handler),
     } as unknown as HaConnectionService;
-    const service = new LiveService(ha);
+    const gate = new HaTokenGate(true);
+    // Through Nest: the gate has to be the one all of HomeAce shares, not the default of the service
+    const app = await Test.createTestingModule({
+      providers: [
+        LiveService,
+        { provide: HaConnectionService, useValue: ha },
+        { provide: HaTokenGate, useValue: gate },
+      ],
+    }).compile();
+    const service = app.get(LiveService);
     service.onModuleInit();
     const changed = jest.fn();
     service.changes$.subscribe(changed);
 
-    refused();
+    gate.refused("Invalid access token");
     jest.advanceTimersByTime(LIVE_DEBOUNCE_MS);
 
     expect(changed).toHaveBeenCalledTimes(1);
@@ -125,7 +134,6 @@ describe("LiveService", () => {
       subscribe: ({ eventType, handler }: HaSubscribeOptions) => handlers.set(eventType, handler),
       onRestored: (handler: () => void) => (restored = handler),
       onEventDropped: () => undefined,
-      onTokenRefused: () => undefined,
     } as unknown as HaConnectionService;
     const service = new LiveService(ha);
     service.onModuleInit();
@@ -175,7 +183,6 @@ describe("LiveService", () => {
     const ha = {
       subscribe: () => undefined,
       onRestored: () => undefined,
-      onTokenRefused: () => undefined,
       onEventDropped: (handler: () => void) => {
         dropped = handler;
       },
@@ -207,7 +214,6 @@ describe("LiveService", () => {
       subscribe: () => undefined,
       onRestored: (handler: () => void) => (restored = handler),
       onEventDropped: () => undefined,
-      onTokenRefused: () => undefined,
     } as unknown as HaConnectionService;
     const service = new LiveService(ha);
     service.onModuleInit();
@@ -230,7 +236,6 @@ describe("LiveService", () => {
       },
       onRestored: () => undefined,
       onEventDropped: () => undefined,
-      onTokenRefused: () => undefined,
     } as unknown as HaConnectionService;
     const service = new LiveService(ha);
     service.onModuleInit();
@@ -270,7 +275,6 @@ describe("LiveService", () => {
       },
       onRestored: () => undefined,
       onEventDropped: () => undefined,
-      onTokenRefused: () => undefined,
     } as unknown as HaConnectionService;
     const service = new LiveService(ha);
     service.onModuleInit();
@@ -316,7 +320,6 @@ describe("LiveService", () => {
         subscribe: ({ eventType, handler }: HaSubscribeOptions) => handlers.set(eventType, handler),
         onRestored: () => undefined,
         onEventDropped: () => undefined,
-        onTokenRefused: () => undefined,
       } as unknown as HaConnectionService;
       const service = new LiveService(ha);
       service.onModuleInit();

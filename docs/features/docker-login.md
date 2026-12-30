@@ -239,10 +239,11 @@ towards HA (outside HA only)
   REST requests go one after the other. HomeAce's page still opens and says what is wrong: the strip "Home Assistant
   lehnt den Schlüssel HA_TOKEN ab. Prüfe ihn und starte HomeAce neu." stands in the place of "Home Assistant ist gerade
   nicht erreichbar.", without "Erneut versuchen" (`authStore.sessionState` "tokenRefused"). A page nobody clicks in
-  hears it over the live stream (`HaConnectionService.onTokenRefused` → `LiveService`, "something changed") and asks
-  again; otherwise it would say "Live" for good. The text is the frontend's
+  hears it over the live stream (`HaTokenGate.onRefused` → `LiveService`, "something changed") and asks
+  again; otherwise it would say "Live" until the next check of the session, up to five minutes. The text is the frontend's
   own: five minutes after the last check of the session the message catalog is refused like everything else. Without a
-  login (`HOMEACE_NO_LOGIN_UNSAFE`, local development) the page keeps the general strip.
+  login (`HOMEACE_NO_LOGIN_UNSAFE`, local development) a fresh page shows the general strip, an open one stays as
+  it is.
   After the restart it asks for, the page is logged out: "Abgemeldet" stands alone, the load error stays out.
 - **The CSP** allows scripts and workers only from HomeAce itself (no inline script, no eval; vue-i18n
   compiles without eval), inline styles (Vue `style` attributes, the code editor's style elements),

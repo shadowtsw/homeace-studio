@@ -204,11 +204,6 @@ export class HaConnectionService implements OnModuleDestroy {
     this.droppedHandlers.push(handler);
   }
 
-  /** Calls `handler` once, when HA refuses HA_TOKEN: from then on HA is asked nothing more. */
-  onTokenRefused(handler: () => void): void {
-    this.tokenGate.onRefused(handler);
-  }
-
   onModuleDestroy(): void {
     this.isShuttingDown = true;
 
