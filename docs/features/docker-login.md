@@ -238,7 +238,9 @@ towards HA (outside HA only)
   WebSocket, REST, the recheck of the sessions and the login that clears the count. Until HA has taken the token once,
   REST requests go one after the other. HomeAce's page still opens and says what is wrong: the strip "Home Assistant
   lehnt den Schlüssel HA_TOKEN ab. Prüfe ihn und starte HomeAce neu." stands in the place of "Home Assistant ist gerade
-  nicht erreichbar.", without "Erneut versuchen" (`authStore.sessionState` "tokenRefused"). The text is the frontend's
+  nicht erreichbar.", without "Erneut versuchen" (`authStore.sessionState` "tokenRefused"). A page nobody clicks in
+  hears it over the live stream (`HaConnectionService.onTokenRefused` → `LiveService`, "something changed") and asks
+  again; otherwise it would say "Live" for good. The text is the frontend's
   own: five minutes after the last check of the session the message catalog is refused like everything else. Without a
   login (`HOMEACE_NO_LOGIN_UNSAFE`, local development) the page keeps the general strip.
   After the restart it asks for, the page is logged out: "Abgemeldet" stands alone, the load error stays out.

@@ -34,6 +34,7 @@ export class HaTokenGate {
   private isTaken = false;
   /** The requests before this one, until HA took the token. */
   private queue: Promise<unknown> = Promise.resolve();
+  private readonly refusedHandlers: (() => void)[] = [];
 
   constructor(
     private readonly isActive: boolean,
@@ -73,6 +74,11 @@ export class HaTokenGate {
     this.isTaken = true;
   }
 
+  /** Calls `handler` once, when HA refuses the token. */
+  onRefused(handler: () => void): void {
+    this.refusedHandlers.push(handler);
+  }
+
   /**
    * HA refused the token: closes the gate and says so in the log, once.
    *
@@ -87,5 +93,6 @@ export class HaTokenGate {
         "more with it, so HA does not ban its address. Check the token (HA profile → Security → " +
         "Long-lived access tokens), then restart HomeAce.",
     );
+    this.refusedHandlers.forEach((handler) => handler());
   }
 }

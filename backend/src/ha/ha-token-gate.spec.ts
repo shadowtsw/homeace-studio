@@ -41,6 +41,17 @@ describe("HaTokenGate", () => {
     expect(line).toContain("then restart HomeAce");
   });
 
+  it("calls who listens once, when the gate is closed already", () => {
+    const { gate } = setUp(true);
+    const wasClosed: boolean[] = [];
+    gate.onRefused(() => wasClosed.push(gate.isClosed));
+
+    gate.refused("Invalid access token");
+    gate.refused("HTTP 401");
+
+    expect(wasClosed).toEqual([true]);
+  });
+
   it("goes on with the next request when one before HA took the token fails", async () => {
     const { gate } = setUp(true);
 
