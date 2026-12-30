@@ -32,6 +32,7 @@
       class="entry-list-row__open"
       :type="isRenaming ? undefined : 'button'"
       @click="isRenaming || clickRow($event)"
+      @keydown.enter="holdKey"
     >
       <ThingFace
         kind="entry"
@@ -149,7 +150,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 /** On its way (0.17.0, F3; areas 0.17.1): not dragged or ticked until it is there; the hint says why. */
 const { isMoving, movingHint } = useEntryMoving(() => props.entry);
-const { checkBlocked, check, clickRow } = useRowTicking({
+const { checkBlocked, check, clickRow, holdKey } = useRowTicking({
   reason: () => movingHint.value ?? (props.entry.isInRegistry ? null : t("detail.notInRegistry")),
   tick: (withShift) => emit("check", props.entry.entityId, withShift),
   open: () => emit("select", props.entry.entityId),

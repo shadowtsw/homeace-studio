@@ -114,6 +114,8 @@ describe("EntityListRow: ticking by clicking the row", () => {
       await line.trigger("click", keys);
     }
     await line.trigger("keydown.enter", { ctrlKey: true });
+    // Fund 155: held down, the key repeats; the tick does not switch to and fro
+    await line.trigger("keydown.enter", { ctrlKey: true, repeat: true });
 
     expect(wrapper.emitted("select")).toEqual([["light.hall"]]);
     expect(wrapper.emitted("check")).toEqual([

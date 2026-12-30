@@ -277,6 +277,22 @@ function swallowClick(): void {
   window.setTimeout(() => window.removeEventListener("click", stop, { capture: true }), 0);
 }
 
+/**
+ * A drag given up while the button is still held: letting go over the same row afterwards must not be
+ * a click on it (Fund 155). Waits for that button to come up; a new press first means it came up
+ * unseen.
+ */
+function swallowClickOnRelease(): void {
+  const done = (event: Event): void => {
+    if (event.type === "pointerup" && (event as PointerEvent).button !== 0) return;
+    window.removeEventListener("pointerup", done, { capture: true });
+    window.removeEventListener("pointerdown", done, { capture: true });
+    if (event.type === "pointerup") swallowClick();
+  };
+  window.addEventListener("pointerup", done, { capture: true });
+  window.addEventListener("pointerdown", done, { capture: true });
+}
+
 /** The primary button in `PointerEvent.buttons`. */
 const PRIMARY_BUTTON = 1;
 
@@ -322,6 +338,7 @@ function onKey(event: KeyboardEvent): void {
   // A dialog behind must not close on this Escape
   event.preventDefault();
   event.stopPropagation();
+  if (active.value) swallowClickOnRelease();
   cancel();
 }
 
@@ -345,6 +362,7 @@ function onPressAgain(): void {
 function onMenu(event: Event): void {
   if (!active.value) return;
   event.preventDefault();
+  swallowClickOnRelease();
   cancel();
 }
 
