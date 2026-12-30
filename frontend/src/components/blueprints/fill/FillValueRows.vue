@@ -33,17 +33,31 @@
       <span class="pick-sub">{{ t(`blueprints.formula.example.${ingredient.field}`) }}</span>
     </span>
   </button>
+  <!-- In its place where HA takes none: the row is not just missing (review 328) -->
+  <p
+    v-else-if="isFormulaRefused({ recipe, ingredient })"
+    class="fill-list__say"
+    data-fill-no-formula
+  >
+    {{ t("blueprints.formula.refused") }}
+  </p>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { isEmptyFor } from "@/core/blueprints/import/selectors";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import { useConditionalStore } from "@/stores/conditionalStore";
 import { useFillFormulaStore } from "@/stores/fillFormulaStore";
 import { canBeConditional, conditionalOf } from "@/utils/blueprints/conditionalValues";
-import { canBeFormula, formulaOf } from "@/utils/blueprints/formulaValues";
+import {
+  canBeFormula,
+  defaultFormulaOf,
+  formulaOf,
+  isFormulaRefused,
+} from "@/utils/blueprints/formulaValues";
 
 /** The rows above the helpers in the list column: a value HA works out, in place of a fixed one. */
 const props = defineProps<{ recipe: Recipe; ingredient: Ingredient; value: unknown }>();
@@ -57,7 +71,14 @@ const offers = computed(() => ({
   formula: canBeFormula(props),
 }));
 const isConditional = computed(() => conditionalOf(props.value) !== null);
-const isFormula = computed(
-  () => formulaOf({ field: props.ingredient.field, value: props.value }) !== null,
-);
+/** Ticked for what the tile shows: the formula given, or the one the blueprint has as its default. */
+const isFormula = computed(() => {
+  const { ingredient, value } = props;
+  const isGiven = !isEmptyFor({ selector: ingredient.selector, value });
+
+  return (
+    (isGiven ? formulaOf({ field: ingredient.field, value }) : defaultFormulaOf(ingredient)) !==
+    null
+  );
+});
 </script>

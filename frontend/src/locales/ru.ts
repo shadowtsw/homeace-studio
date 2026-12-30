@@ -1042,6 +1042,7 @@ const ru: MessageSchema = {
         notNow: "сейчас нет",
         yes: "да",
         no: "нет",
+        loading: "Атрибуты загружаются …",
         failed: "Атрибуты сейчас недоступны. Состояние всё равно можно взять.",
       },
     },
@@ -2569,6 +2570,8 @@ const ru: MessageSchema = {
       on: "вкл.",
       off: "выкл.",
       fixedAgain: "Снова постоянное значение",
+      /** The same button at a text with a formula: the whole text goes (0.18, review 328). */
+      removeFormula: "Удалить формулу",
       fromHelper: "из «{name}»",
       helperNow: "из вспомогательного элемента, сейчас {state}",
       endlessLoopLead: "Без условия",
@@ -2759,6 +2762,8 @@ const ru: MessageSchema = {
     },
     formula: {
       listRow: "Формула …",
+      /** In place of that row where HA takes none (0.18, review 328). */
+      refused: "Здесь Home Assistant не принимает формулу.",
       open: "{name}, посмотреть и изменить формулу: {formula}",
       example: {
         number: "например, температура на улице плюс 2",

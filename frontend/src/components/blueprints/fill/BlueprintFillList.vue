@@ -176,13 +176,10 @@
         <FillValueRows v-bind="{ recipe: current.recipe, ingredient, value }" />
       </template>
       <!-- A value whose places take only a fixed one -->
-      <p
-        v-else-if="isDuration || (isTyped && HELPER_DOMAINS[ingredient.field])"
-        class="fill-list__say"
-        data-fill-fixed-only
-      >
-        {{ t("blueprints.fill.list.fixedOnly") }}
-      </p>
+      <template v-else-if="isDuration || (isTyped && HELPER_DOMAINS[ingredient.field])">
+        <p class="fill-list__say" data-fill-fixed-only>{{ t("blueprints.fill.list.fixedOnly") }}</p>
+        <FillValueRows v-bind="{ recipe: current.recipe, ingredient, value }" />
+      </template>
       <!-- A value typed as YAML (0.17 point 6); the backend reads it -->
       <FillYamlField
         v-else-if="ingredient.field === FIELD_KIND.yaml"

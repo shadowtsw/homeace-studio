@@ -13,10 +13,11 @@
         @pick="choose"
       />
       <!-- Its state, or one of its attributes with the value right now (0.18, Fund 160) -->
-      <div v-if="chosen" class="formula-editor__attribute">
+      <div class="formula-editor__attribute">
         <SelectField
           v-model="attribute"
           :options="options"
+          :disabled="!chosen"
           :aria-label="t('flow.labels.attribute')"
           data-formula-attribute
         />
@@ -48,15 +49,28 @@
     <FormulaResult
       :id="resultId"
       :template="modelValue"
-      :inputs="inputs"
+      :inputs="unknownNow"
       can-replace
       @replace="replace"
     />
 
-    <p v-if="isFailed" class="formula-editor__hint" data-formula-attributes-failed>
-      {{ t("flow.formula.attribute.failed") }}
-    </p>
-    <p v-else class="formula-editor__hint">{{ t("flow.formula.hint") }}</p>
+    <!-- One room for all three: the lines below stay where they are while the attributes load -->
+    <div class="formula-editor__hints">
+      <p class="formula-editor__hint" :class="{ 'is-hidden': isLoading || isFailed }">
+        {{ t("flow.formula.hint") }}
+      </p>
+      <p
+        v-if="isLoading"
+        class="formula-editor__hint"
+        role="status"
+        data-formula-attributes-loading
+      >
+        {{ t("flow.formula.attribute.loading") }}
+      </p>
+      <p v-else-if="isFailed" class="formula-editor__hint" data-formula-attributes-failed>
+        {{ t("flow.formula.attribute.failed") }}
+      </p>
+    </div>
     <FormulaNotes
       v-if="use?.variables || use?.isSent"
       :formula="modelValue"
@@ -115,12 +129,18 @@ const code = useTemplateRef<InstanceType<typeof CodeEditor>>("code");
 const chosen = ref<EntityOption | null>(null);
 const chosenName = computed(() => chosen.value?.name ?? null);
 const chosenIds = computed(() => (chosen.value ? [chosen.value.entityId] : []));
-const { attribute, options, isFailed } = useFormulaAttributes(chosen);
+const { attribute, options, isLoading, isFailed } = useFormulaAttributes(chosen);
 
 /** The ingredients the formula reads right now, by name. */
 const inputs = computed(() => {
   const variables = props.use?.variables?.names;
   return variables ? ingredientsRead({ text: props.modelValue, variables }) : [];
+});
+
+/** What the result waits for: those ingredients, or the names only a run of the blueprint knows. */
+const unknownNow = computed(() => {
+  const variables = props.use?.runNames;
+  return variables ? ingredientsRead({ text: props.modelValue, variables }) : inputs.value;
 });
 
 function choose(entityId: string): void {
@@ -159,9 +179,10 @@ void lookups.loadEntities();
   min-height: 0;
 }
 
+/* Fixed columns: choosing an entity moves nothing, a long name is cut (review 328) */
 .formula-editor__pick {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px auto;
   gap: 6px;
 }
 
@@ -172,8 +193,18 @@ void lookups.loadEntities();
   white-space: nowrap;
 }
 
+/* A phone: the entity above, its state or attribute and the button below */
+@media (max-width: 560px) {
+  .formula-editor__pick {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .formula-editor__pick > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .formula-editor__attribute {
-  flex: 0 0 150px;
   min-width: 0;
 }
 
@@ -182,6 +213,18 @@ void lookups.loadEntities();
   right: 0;
   left: auto;
   width: 290px;
+}
+
+.formula-editor__hints {
+  display: grid;
+}
+
+.formula-editor__hints > * {
+  grid-area: 1 / 1;
+}
+
+.formula-editor__hint.is-hidden {
+  visibility: hidden;
 }
 
 .formula-editor__hint {

@@ -1050,6 +1050,7 @@ const es: MessageSchema = {
         notNow: "ahora no está",
         yes: "sí",
         no: "no",
+        loading: "Cargando los atributos …",
         failed: "Los atributos no están disponibles ahora mismo. El estado funciona igualmente.",
       },
     },
@@ -2564,6 +2565,8 @@ const es: MessageSchema = {
       on: "encendido",
       off: "apagado",
       fixedAgain: "De nuevo un valor fijo",
+      /** The same button at a text with a formula: the whole text goes (0.18, review 328). */
+      removeFormula: "Quitar la fórmula",
       fromHelper: "de «{name}»",
       helperNow: "del ayudante, ahora {state}",
       endlessLoopLead: "Sin condición",
@@ -2756,6 +2759,8 @@ const es: MessageSchema = {
     },
     formula: {
       listRow: "Fórmula …",
+      /** In place of that row where HA takes none (0.18, review 328). */
+      refused: "Aquí Home Assistant no admite ninguna fórmula.",
       open: "{name}, ver y cambiar la fórmula: {formula}",
       example: {
         number: "por ejemplo temperatura exterior más 2",

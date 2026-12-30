@@ -74,9 +74,10 @@ click      ── ChipEditorPopover → FormulaEditor (v-model = the text "Über
   printed as it is sends the word "unavailable", which ends the run as well where HA takes only a number
   (`ChipEdit.isNumberOnly`; not for a script's field, a script gets the word) or no word at all
   (`isWordRefused`: yes/no, a time, a duration while filling in a blueprint); `isBeforeRun` (an
-  ingredient the blueprint reads as a variable) says that the run does not start; `is_state(…)` is no, for
-  "off" as well. A formula that looks after it itself (`has_value`, `is_number`, "unavailable",
-  "unknown") or computes its default gets no line. None at `repeat.count` yet, where an unavailable count
+  ingredient the blueprint reads as a variable) says that the run does not start, and nothing about a word
+  that only fills the variable; `is_state(…)` is no, for "off" as well. A formula that looks after it
+  itself (`has_value`, `is_number`, "unavailable", "unknown") or computes its default gets no line; such
+  a word inside an entity ID (`sensor.unavailable_entities`) does not count (`withoutEntityIds`). None at `repeat.count` yet, where an unavailable count
   ends the run as well.
 - **An attribute** (0.18, Fund 160): beside the chosen entity stands `SelectField` with "Zustand" first
   (what "In Formel einfügen" did before), then the entity's attributes by name with their value right now
@@ -86,12 +87,15 @@ click      ── ChipEditorPopover → FormulaEditor (v-model = the text "Über
   what HA has. "gerade nicht da": no value right now, as the extras of a schedule's other blocks or the
   brightness of a light that is off. A password helper's state reads "verdeckt" there
   ([helpers.md](helpers.md#password-helpers)). The snippet is `state_attr('…', '…')`, with
-  `| float` only where HA takes nothing but a number.
+  `| float` only where HA takes nothing but a number. The choice stands there from the start, switched off
+  until an entity is chosen, and the row has fixed columns, so choosing moves nothing. While the attributes
+  load, "Die Attribute werden geladen …" stands in place of the hint under the result. What opens something
+  (a token, a password, an address with a key) never leaves the backend ([api.md](../api.md)).
   The name comes from outside and may hold anything, so `quotedText` escapes the apostrophe, the backslash,
   control and invisible characters and Jinja's own signs (measured on 2025.8.0 and 2026.12.3).
 - **An attribute that is missing** (measured on both versions) is worse than a state that is out: HA reads
   None. `| float` without a default ends the run at this step, and so does `{{ state_attr(…) }}` alone, even
-  in a text; joined with other text it sends the word "None"; `| float(0)` counts with 0; `is_state_attr` is
+  in a text; joined with other text, or handed to a script as it is (`isTakenAsIs`), it sends the word "None"; `| float(0)` counts with 0; `is_state_attr` is
   no; counted with (`+ 1`) it ends the run. The line stands under every formula of an action that reads an
   attribute, not only while the attribute is missing (owner 29.12.: a schedule's extras come and go by the
   hour). None where the formula asks for it itself (`is not none`, `if state_attr(…)`, `or`).

@@ -37,8 +37,8 @@ describe("what a formula does while its entity is out (measured on HA 2025.8.0 a
     expect(outageOf("{{ states('sensor.t') | float }}", use)).toEqual([
       { kind: "noStart", entityId: ID },
     ]);
-    // The word itself goes into the variable; the step that needs a number stops then
-    expect(outageOf("{{ states('sensor.t') }}", use)).toEqual([{ kind: "stops", entityId: ID }]);
+    // The word itself only fills the variable: what comes of it is up to the blueprint
+    expect(outageOf("{{ states('sensor.t') }}", use)).toEqual([]);
   });
 
   it("names each thing once, in the order it stands", () => {
@@ -106,8 +106,18 @@ describe("what a formula does while its entity is out (measured on HA 2025.8.0 a
     });
   });
 
+  it("is not silenced by a word in an entity's ID (review 328, 8)", () => {
+    const entityId = "sensor.unavailable_entities";
+
+    expect(outageOf(`{{ states('${entityId}') | float }}`)).toEqual([{ kind: "stops", entityId }]);
+    expect(outageOf("{{ states.sensor.unknown_x.state }}{{ states('sensor.t') | float }}")).toEqual(
+      [{ kind: "stops", entityId: ID }],
+    );
+  });
+
   it.each([
     // It asks for the outage itself
+    "{{ 0 if states('sensor.unknown_x') == 'unknown' else states('sensor.t') | float }}",
     "{{ states('sensor.t') | float if has_value('sensor.t') else 5 }}",
     "{{ 0 if states('sensor.t') == 'unavailable' else states('sensor.t') | float }}",
     // The default is computed, the state goes through something else, or nothing is read

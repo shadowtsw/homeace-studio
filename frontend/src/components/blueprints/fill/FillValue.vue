@@ -4,6 +4,7 @@
       v-if="isWorkedOut"
       v-bind="{ ingredient, names, helperId, conditional, canOpen }"
       :formula="formula ?? ''"
+      :is-default="!isGiven"
       @clear="emit('update', undefined)"
     />
 
@@ -38,7 +39,7 @@
         class="field-input fill-value__input fill-value__input--short"
         type="time"
         step="1"
-        :value="typeof shown === 'string' ? shown : ''"
+        :value="typeof shown === 'string' ? (clockTimeOf(shown) ?? '') : ''"
         :aria-label="ingredient.name"
         :data-fill-input="ingredient.key"
         @input="onText"
@@ -106,6 +107,7 @@ import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe/recipe";
 import { numberOption, unitOf } from "@/utils/blueprints/fillValues";
 import { conditionalOf } from "@/utils/blueprints/conditionalValues";
+import { clockTimeOf } from "@/utils/blueprints/formulaValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyFor } from "@/core/blueprints/import/selectors";
 
@@ -156,6 +158,7 @@ const { durationEditor, isDurationText, isTyping } = useFillDuration({
 const { formula, canOpen } = useFillFormula({
   ingredient: () => props.ingredient,
   value: () => props.value,
+  isGiven,
   isTyping,
 });
 /** HA works the value out: a helper, "Je nachdem" or a formula in place of a fixed one. */

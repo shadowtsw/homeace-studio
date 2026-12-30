@@ -1057,6 +1057,7 @@ export default {
         notNow: "gerade nicht da",
         yes: "ja",
         no: "nein",
+        loading: "Die Attribute werden geladen …",
         failed: "Die Attribute sind gerade nicht abrufbar. Der Zustand geht trotzdem.",
       },
     },
@@ -2578,6 +2579,8 @@ export default {
       on: "an",
       off: "aus",
       fixedAgain: "Wieder fester Wert",
+      /** The same button at a text with a formula: the whole text goes (0.18, review 328). */
+      removeFormula: "Formel entfernen",
       fromHelper: "aus „{name}“",
       helperNow: "aus dem Helfer, gerade {state}",
       /** Lead of flow.branch.alwaysWhile on the tile of a place "Wiederholen, solange" takes its condition from. */
@@ -2776,6 +2779,8 @@ export default {
     /** A formula in place of a fixed value while filling in (0.18, Fund 161). */
     formula: {
       listRow: "Formel …",
+      /** In place of that row where HA takes none (0.18, review 328). */
+      refused: "Hier nimmt Home Assistant keine Formel.",
       open: "{name}, Formel ansehen und ändern: {formula}",
       example: {
         number: "zum Beispiel Außentemperatur plus 2",

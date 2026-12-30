@@ -67,6 +67,11 @@ export function entityIdsIn(text: string): string[] {
   return [...new Set(found.map(({ id }) => id).filter((id) => id !== ""))];
 }
 
+/** The formula with its entity IDs blanked out: a word in an ID says nothing about the formula. */
+export function withoutEntityIds(text: string): string {
+  return text.replace(QUOTED_IDS, "''").replace(STATES_DOT_IDS, "states");
+}
+
 /** What HA has: every entity ID and every domain among them. */
 export type KnownEntities = { ids: ReadonlySet<string>; domains: ReadonlySet<string> };
 

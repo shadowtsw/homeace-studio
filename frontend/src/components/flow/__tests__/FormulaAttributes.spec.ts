@@ -105,8 +105,8 @@ describe("an attribute of the entity in the formula window (0.18, Fund 160)", ()
   });
 
   it("offers the state first, then the attributes by name with their values", async () => {
-    const { wrapper, pick, field, rows } = setup();
-    expect(wrapper.find("[data-formula-attribute]").exists()).toBe(false);
+    const { pick, field, rows } = setup();
+    expect(field().attributes("disabled")).toBeDefined();
 
     await pick(PLAN);
     expect(field().text()).toBe("Zustand");
@@ -203,6 +203,24 @@ describe("an attribute of the entity in the formula window (0.18, Fund 160)", ()
     );
     expect(await rows()).toHaveLength(1);
     error.mockRestore();
+  });
+
+  it("says while it loads, with the choice in place from the start (review 328, 9)", async () => {
+    let answer!: (value: { entityId: string; attributes: EntityAttribute[] }) => void;
+    vi.mocked(fetchEntityAttributes).mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const { wrapper, pick, field } = setup();
+    expect(field().attributes("disabled")).toBeDefined();
+    expect(field().text()).toBe(de.flow.formula.attribute.state);
+
+    await pick(PLAN);
+    expect(field().attributes("disabled")).toBeUndefined();
+    expect(wrapper.get("[data-formula-attributes-loading]").text()).toBe(
+      de.flow.formula.attribute.loading,
+    );
+
+    answer({ entityId: PLAN, attributes: [] });
+    await flushPromises();
+    expect(wrapper.find("[data-formula-attributes-loading]").exists()).toBe(false);
   });
 
   it("warns at every attribute, by its name as the choice shows it", () => {

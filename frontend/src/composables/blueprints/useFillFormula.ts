@@ -2,20 +2,28 @@ import { computed, type Ref } from "vue";
 
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
-import { canBeFormula, formulaOf, isHiddenByField } from "@/utils/blueprints/formulaValues";
+import {
+  canBeFormula,
+  defaultFormulaOf,
+  formulaOf,
+  isHiddenByField,
+} from "@/utils/blueprints/formulaValues";
 
 /**
  * The formula of a tile's value (0.18, Fund 161): its text, and whether a click opens the formula
  * window. Null while the value is typed (a text field must not turn into a button under the cursor),
- * and where no formula goes in but the field shows the text itself.
+ * and where no formula goes in but the field shows the text itself. Without a value it is the one of
+ * the default (`isDefault`), which an empty field would hide.
  */
 export function useFillFormula({
   ingredient,
   value,
+  isGiven,
   isTyping,
 }: {
   ingredient: () => Ingredient;
   value: () => unknown;
+  isGiven: Ref<boolean>;
   isTyping: Ref<boolean>;
 }) {
   const fillStore = useBlueprintFillStore();
@@ -30,8 +38,10 @@ export function useFillFormula({
   });
 
   const formula = computed((): string | null => {
-    const { field } = ingredient();
-    const text = isTyping.value ? null : formulaOf({ field, value: value() });
+    if (isTyping.value) return null;
+    const own = ingredient();
+    const { field } = own;
+    const text = isGiven.value ? formulaOf({ field, value: value() }) : defaultFormulaOf(own);
     if (text === null) return null;
 
     return canOpen.value || isHiddenByField(field, text) ? text : null;

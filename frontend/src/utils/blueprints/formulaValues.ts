@@ -1,9 +1,8 @@
 import { isInputRef, isTemplate, walk } from "@/core/blueprints/import/tree";
 import { FIELD_KIND, INPUT_TAG, type FieldKind } from "@/core/blueprints/import/blueprintFormat";
-import { isInCheck } from "@/core/blueprints/form/valueModes";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
-import type { ChipEdit } from "@/types/editor";
 import { conditionalOf } from "@/utils/blueprints/conditionalValues";
+import { formulaUseOf } from "@/utils/blueprints/formulaUse";
 import {
   HELPER_AS,
   helperIdOf,
@@ -25,8 +24,10 @@ const FORMULA_FIELDS: ReadonlySet<FieldKind> = new Set([
   FIELD_KIND.text,
 ]);
 
-/** What `<input type="time">` can show. */
-const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+/** A time as HA reads one: also "7:00", as people write it in YAML. */
+const CLOCK_TIME = /^(\d|[01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+/** A time with the hour in two digits: "07:00". */
+const FULL_HOUR = /^\d\d:/;
 
 type IngredientOfRecipe = { recipe: Recipe; ingredient: Ingredient };
 
@@ -37,6 +38,22 @@ export function canBeFormula({ recipe, ingredient }: IngredientOfRecipe): boolea
   if (ingredient.field === FIELD_KIND.duration && ingredient.bridges?.length) return false;
 
   return ingredientModes(recipe, ingredient.key).formula;
+}
+
+/**
+ * Whether to say that HA takes no formula there (0.18, review 328): the kind of value could be one, and
+ * a place of it refuses. Not where only HomeAce does not offer one, although HA would take it: the
+ * parts of a `for`, a duration a formula of the blueprint reads by its parts, a trigger's variable.
+ */
+export function isFormulaRefused({ recipe, ingredient }: IngredientOfRecipe): boolean {
+  if (!FORMULA_FIELDS.has(ingredient.field) || ingredient.bridges?.length) return false;
+  if (ingredientModes(recipe, ingredient.key).formula) return false;
+
+  const places: string[] = [];
+  walk(recipe.flow, (value, path) => {
+    if (isInputRef(value) && value[INPUT_TAG] === ingredient.key) places.push(path);
+  });
+  return places.length > 0 && !places.some((path) => path.split(".").at(-2) === "for");
 }
 
 /**
@@ -54,11 +71,41 @@ export function formulaOf({ field, value }: { field: FieldKind; value: unknown }
   return helperIdOf({ field, value }) || conditionalOf(value) ? null : value;
 }
 
+/**
+ * What the formula window starts with: also the formula behind a helper or "Je nachdem", so what it
+ * replaces is seen and can be added to (0.18, review 328).
+ */
+export function formulaToOpen(options: { field: FieldKind; value: unknown }): string | null {
+  return isTemplate(options.value) ? options.value : formulaOf(options);
+}
+
+/**
+ * The formula a blueprint has as its default. It has no look of its own for a helper or "Je nachdem":
+ * nothing was chosen yet.
+ */
+export function defaultFormulaOf({ field, default: value }: Ingredient): string | null {
+  if (typeof value !== "string" || !FORMULA_FIELDS.has(field)) return null;
+
+  return isTemplate(value) || isHiddenByField(field, value) ? value : null;
+}
+
+/**
+ * A time as `<input type="time">` shows it; null for what is none. Only for the field: the value stays
+ * as it is written.
+ *
+ * @example clockTimeOf("7:00") // "07:00"
+ */
+export function clockTimeOf(text: string): string | null {
+  if (!CLOCK_TIME.test(text)) return null;
+
+  return FULL_HOUR.test(text) ? text : `0${text}`;
+}
+
 /** Whether the tile's field for this kind would stay empty (or say "off") with that text. */
 export function isHiddenByField(field: FieldKind, text: string): boolean {
   if (text.trim() === "") return false;
   if (field === FIELD_KIND.number) return !Number.isFinite(Number(text));
-  if (field === FIELD_KIND.time) return !CLOCK_TIME.test(text);
+  if (field === FIELD_KIND.time) return clockTimeOf(text) === null;
 
   return field === FIELD_KIND.boolean;
 }
@@ -83,31 +130,4 @@ export function endsRunWithoutHelper({ recipe, ingredient }: IngredientOfRecipe)
   if (helperUseOf({ recipe, ingredient })?.as !== HELPER_AS.formula) return false;
 
   return formulaUseOf({ recipe, ingredient }).isSent === true;
-}
-
-/**
- * What the formula window has to know about the ingredient's places to say what an entity that is
- * out does. Nothing for triggers and conditions; a formula the blueprint reads as a variable is worked
- * out before the first step (measured on HA 2025.8.0 and 2026.12.3: the run does not even start).
- */
-export function formulaUseOf({
-  recipe,
-  ingredient,
-}: IngredientOfRecipe): Pick<
-  ChipEdit,
-  "isSent" | "isNumberOnly" | "isWordRefused" | "isBeforeRun"
-> {
-  const { field, bridges = [] } = ingredient;
-  let isSent = bridges.length > 0;
-  walk(recipe.flow, (value, path) => {
-    const isHere = isInputRef(value) && value[INPUT_TAG] === ingredient.key;
-    if (isHere && !isInCheck(recipe.flow, path)) isSent = true;
-  });
-
-  return {
-    isSent,
-    isNumberOnly: field === FIELD_KIND.number || field === FIELD_KIND.duration,
-    isWordRefused: field !== FIELD_KIND.text,
-    isBeforeRun: bridges.length > 0,
-  };
 }

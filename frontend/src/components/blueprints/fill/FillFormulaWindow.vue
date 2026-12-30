@@ -19,7 +19,12 @@ import ChipEditorPopover from "@/components/flow/ChipEditorPopover.vue";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useFillFormulaStore } from "@/stores/fillFormulaStore";
 import type { ChipEdit } from "@/types/editor";
-import { formulaOf, formulaUseOf, typedFormulaValue } from "@/utils/blueprints/formulaValues";
+import { formulaUseOf } from "@/utils/blueprints/formulaUse";
+import {
+  defaultFormulaOf,
+  formulaToOpen,
+  typedFormulaValue,
+} from "@/utils/blueprints/formulaValues";
 
 /**
  * The formula window of an ingredient while filling in a blueprint (0.18, Fund 161): the same window
@@ -50,8 +55,8 @@ const edit = computed((): ChipEdit | null => {
     title: own.name,
     editor: { type: "template" },
     // Not given: a formula the blueprint has as its default is where to start from
-    value: formulaOf({ field, value: given }) ?? undefined,
-    ...(given === undefined && { fallback: formulaOf({ field, value: own.default }) ?? undefined }),
+    value: formulaToOpen({ field, value: given }) ?? undefined,
+    ...(given === undefined && { fallback: defaultFormulaOf(own) ?? undefined }),
     isRemovable: false,
     ...formulaUseOf({ recipe, ingredient: own }),
   };

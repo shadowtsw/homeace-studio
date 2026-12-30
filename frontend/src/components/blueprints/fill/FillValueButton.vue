@@ -1,6 +1,10 @@
 <template>
   <!-- Like a chip in the flow: the value is behind it ("Je nachdem", a formula), a click opens it -->
-  <button type="button" class="fill-value-button" :class="{ 'fill-value-button--code': isCode }">
+  <button
+    type="button"
+    class="fill-value-button"
+    :class="{ 'fill-value-button--code': isCode, 'fill-value-button--default': isDefault }"
+  >
     <span class="mdi" :class="icon" />
     <span class="fill-value-button__text"><slot /></span>
   </button>
@@ -11,6 +15,8 @@ defineProps<{
   icon: string;
   /** Its text is a formula: one line of code, cut at the end of the tile. */
   isCode?: boolean;
+  /** Not given: what the blueprint has as its default, quiet like other defaults. */
+  isDefault?: boolean;
 }>();
 </script>
 
@@ -34,6 +40,11 @@ defineProps<{
 
 .fill-value-button:hover {
   border-color: var(--accent);
+}
+
+.fill-value-button--default {
+  background: none;
+  color: var(--muted);
 }
 
 .fill-value-button__text {

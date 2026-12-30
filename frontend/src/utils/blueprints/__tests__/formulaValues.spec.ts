@@ -5,9 +5,12 @@ import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 
 import {
   canBeFormula,
+  clockTimeOf,
+  defaultFormulaOf,
   endsRunWithoutHelper,
   formulaOf,
-  formulaUseOf,
+  formulaToOpen,
+  isFormulaRefused,
   typedFormulaValue,
 } from "../formulaValues";
 
@@ -86,6 +89,43 @@ describe("where „Formel …“ is offered (0.18, Fund 161)", () => {
   });
 });
 
+describe("where the list says that HA takes no formula (review 328)", () => {
+  const isRefused = (key: string, of: Recipe = recipe) =>
+    isFormulaRefused({
+      recipe: of,
+      ingredient: of.ingredients.find((item) => item.key === key) as Ingredient,
+    });
+
+  it("says so for a limit, a setting of a step, and what is kept as text", () => {
+    expect(isRefused("limit")).toBe(true);
+    expect(isRefused("both")).toBe(true);
+    expect(isRefused("on_timeout")).toBe(true);
+
+    const script = {
+      ingredients: [ingredient("label", "text"), ingredient("name", "text")],
+      flow: { fields: { x: { name: ref("label") } }, sequence: [{ event: ref("name") }] },
+    } as unknown as Recipe;
+    expect(isRefused("label", script)).toBe(true);
+    expect(isRefused("name", script)).toBe(true);
+  });
+
+  it("does not where one goes in, for another kind of value, or for one the flow does not use", () => {
+    expect(isRefused("bright")).toBe(false);
+    expect(isRefused("choice")).toBe(false);
+    const unused = { ingredients: [ingredient("x", "number")], flow: {} } as unknown as Recipe;
+    expect(isRefused("x", unused)).toBe(false);
+  });
+
+  it("does not where HA would take one and only HomeAce offers none", () => {
+    expect(isRefused("pause")).toBe(false);
+    const parts = {
+      ingredients: [ingredient("minutes", "number")],
+      flow: { triggers: [{ trigger: "state", for: { minutes: ref("minutes") } }] },
+    } as unknown as Recipe;
+    expect(isRefused("minutes", parts)).toBe(false);
+  });
+});
+
 describe("the run ends while the helper of a value is out", () => {
   const endsRun = (key: string, of: Recipe = recipe) =>
     endsRunWithoutHelper({
@@ -157,6 +197,44 @@ describe("formulaOf", () => {
   });
 });
 
+describe("a time without a leading zero (review 328)", () => {
+  it("is a time, not a formula", () => {
+    for (const value of ["7:00", "6:30:00", "07:00", "23:59:59"]) {
+      expect(formulaOf({ field: FIELD_KIND.time, value })).toBeNull();
+    }
+    expect(formulaOf({ field: FIELD_KIND.time, value: "24:00" })).toBe("24:00");
+  });
+
+  it("gets the zero for the field only", () => {
+    expect(clockTimeOf("7:00")).toBe("07:00");
+    expect(clockTimeOf("6:30:00")).toBe("06:30:00");
+    expect(clockTimeOf("07:00:00")).toBe("07:00:00");
+    expect(clockTimeOf("7 Uhr")).toBeNull();
+  });
+});
+
+describe("what the window starts with, and the default (review 328)", () => {
+  const helper = "{{ states('input_number.t') | float }}";
+
+  it("shows the formula behind a helper, nothing for one given by its ID or a fixed value", () => {
+    expect(formulaToOpen({ field: FIELD_KIND.number, value: helper })).toBe(helper);
+    expect(formulaToOpen({ field: FIELD_KIND.number, value: "input_number.t" })).toBeNull();
+    expect(formulaToOpen({ field: FIELD_KIND.number, value: 21 })).toBeNull();
+  });
+
+  it("knows a formula the blueprint has as its default", () => {
+    const defaultOf = (field: FieldKind, value: unknown) =>
+      defaultFormulaOf(ingredient("x", field, { default: value }));
+
+    expect(defaultOf("number", "{{ 1 + 1 }}")).toBe("{{ 1 + 1 }}");
+    expect(defaultOf("number", helper)).toBe(helper);
+    expect(defaultOf("number", 21)).toBeNull();
+    expect(defaultOf("time", "6:30:00")).toBeNull();
+    expect(defaultOf("text", "Hallo")).toBeNull();
+    expect(defaultOf("number", undefined)).toBeNull();
+  });
+});
+
 describe("typedFormulaValue", () => {
   it("keeps a formula as typed", () => {
     expect(typedFormulaValue({ field: FIELD_KIND.number, text: " {{ 1 }}\n" })).toBe(" {{ 1 }}\n");
@@ -168,20 +246,5 @@ describe("typedFormulaValue", () => {
     expect(typedFormulaValue({ field: FIELD_KIND.boolean, text: "false" })).toBe(false);
     expect(typedFormulaValue({ field: FIELD_KIND.text, text: "21" })).toBe("21");
     expect(typedFormulaValue({ field: FIELD_KIND.number, text: "  " })).toBeUndefined();
-  });
-});
-
-describe("formulaUseOf", () => {
-  const useOf = (key: string) => formulaUseOf({ recipe, ingredient: own(key) });
-
-  it("tells a step from a trigger, and what is worked out before the first step", () => {
-    expect(useOf("bright")).toMatchObject({ isSent: true, isNumberOnly: true, isBeforeRun: false });
-    expect(useOf("held")).toMatchObject({ isSent: false });
-    expect(useOf("factor")).toMatchObject({ isSent: true, isBeforeRun: true });
-  });
-
-  it("knows that a text takes the word of an entity that is out", () => {
-    expect(useOf("message")).toMatchObject({ isNumberOnly: false, isWordRefused: false });
-    expect(useOf("on_timeout")).toMatchObject({ isNumberOnly: false, isWordRefused: true });
   });
 });

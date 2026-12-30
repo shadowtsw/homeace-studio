@@ -16,11 +16,12 @@
   >
     {{ t("blueprints.conditional.cases", { count: conditional.rows.length + 1 }) }}
   </FillValueButton>
-  <!-- A formula (0.18, Fund 161): a click opens its window -->
+  <!-- A formula (0.18, Fund 161): a click opens its window; quiet while it is the default -->
   <FillValueButton
     v-else-if="canOpen"
     icon="mdi-function-variant"
     is-code
+    :is-default="isDefault"
     :title="formula"
     :aria-label="t('blueprints.formula.open', { name: ingredient.name, formula })"
     data-fill-formula
@@ -29,12 +30,18 @@
     {{ formula }}
   </FillValueButton>
   <!-- One where HA takes none: shown as it is, not opened -->
-  <code v-else class="fill-worked-out__code" :title="formula" data-fill-formula-text>{{
-    formula
-  }}</code>
+  <code
+    v-else
+    class="fill-worked-out__code"
+    :class="{ 'fill-worked-out__code--default': isDefault }"
+    :title="formula"
+    data-fill-formula-text
+    >{{ formula }}</code
+  >
   <FillIconButton
+    v-if="!isDefault"
     icon="mdi-close"
-    :label="t('blueprints.fill.fixedAgain')"
+    :label="clearLabel"
     data-fill-fixed-again
     @click.stop="emit('clear')"
   />
@@ -46,6 +53,7 @@ import { useI18n } from "vue-i18n";
 
 import { DOMAIN_ICON } from "@/constants/domainIcons";
 import type { SimpleConditional } from "@/core/blueprints/form/conditional";
+import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import { useConditionalStore } from "@/stores/conditionalStore";
 import { useFillFormulaStore } from "@/stores/fillFormulaStore";
@@ -64,6 +72,8 @@ const props = defineProps<{
   formula: string;
   /** The formula window takes it (`useFillFormula`). */
   canOpen: boolean;
+  /** Nothing is given: the formula is the blueprint's default, there is nothing to take away. */
+  isDefault: boolean;
 }>();
 
 const emit = defineEmits<{ clear: [] }>();
@@ -75,6 +85,14 @@ const formulaStore = useFillFormulaStore();
 const helperIcon = computed(
   () => DOMAIN_ICON[props.helperId?.split(".")[0] ?? ""] ?? "mdi-shape-outline",
 );
+
+/** A text with a formula in it goes as a whole: no "fixed value" is left behind (review 328). */
+const clearLabel = computed(() => {
+  const isText = props.ingredient.field === FIELD_KIND.text;
+  const isFormula = !props.helperId && !props.conditional;
+
+  return t(isText && isFormula ? "blueprints.fill.removeFormula" : "blueprints.fill.fixedAgain");
+});
 
 function openFormula(event: MouseEvent): void {
   formulaStore.toggle(props.ingredient.key, event.currentTarget as HTMLElement);
@@ -96,5 +114,9 @@ function openFormula(event: MouseEvent): void {
 .fill-worked-out__code {
   font-family: var(--font-mono);
   font-size: var(--font-size-12);
+}
+
+.fill-worked-out__code--default {
+  color: var(--muted);
 }
 </style>

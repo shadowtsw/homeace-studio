@@ -12,6 +12,7 @@ import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useFillFormulaStore } from "@/stores/fillFormulaStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityOption } from "@/types/editor";
+import { conditionalOf } from "@/utils/blueprints/conditionalValues";
 
 import BlueprintFillList from "../BlueprintFillList.vue";
 import FillFormulaWindow from "../FillFormulaWindow.vue";
@@ -52,8 +53,11 @@ const recipe = {
     ingredient("target", "number", { default: 21 }),
     ingredient("limit", "number"),
     ingredient("message", "text"),
+    ingredient("warm", "number", { default: "{{ states('sensor.outside') | float + 1 }}" }),
+    ingredient("start", "time", { default: "6:30:00" }),
+    ingredient("event", "text"),
     ingredient("wait", "duration"),
-    ingredient("pause", "duration", { bridges: [{ variable: "pause" }] }),
+    ingredient("pause", "duration", { name: "Pause", bridges: [{ variable: "pause" }] }),
   ],
   sections: [],
   flow: {
@@ -62,6 +66,9 @@ const recipe = {
       { action: "climate.set_temperature", data: { temperature: ref("target") } },
       { action: "notify.x", data: { message: ref("message") } },
       { delay: ref("wait") },
+      { action: "climate.set_temperature", data: { temperature: ref("warm") } },
+      { action: "input_datetime.set_datetime", data: { time: ref("start") } },
+      { event: ref("event") },
     ],
   },
 } as unknown as Recipe;
@@ -209,6 +216,91 @@ describe("a formula while filling in a blueprint (0.18, Fund 161)", () => {
     expect(page.find("[data-fill-formula-row]").exists()).toBe(false);
     expect(page.find("[data-fill-formula]").exists()).toBe(false);
     expect(page.get("[data-fill-formula-text]").text()).toBe("{{ 5 }}");
+  });
+
+  it("shows a formula the blueprint has as its default, quiet and without „×“ (review 328, 4)", async () => {
+    const { page, stored } = setup("warm");
+    const button = page.get("[data-fill-formula]");
+    expect(button.text()).toBe("{{ states('sensor.outside') | float + 1 }}");
+    expect(button.classes()).toContain("fill-value-button--default");
+    expect(page.find("[data-fill-fixed-again]").exists()).toBe(false);
+    expect(page.get("[data-fill-formula-row]").classes()).toContain("fill-list__row--on");
+
+    await button.trigger("click");
+    await flushPromises();
+    await applyIt();
+    expect(stored()).toBeUndefined();
+  });
+
+  it("shows „7:00“ in the time field and keeps it as it is written (review 328, 5)", () => {
+    const { page, stored } = setup("start", "7:00");
+    const input = () => page.get<HTMLInputElement>("[data-fill-input=start]").element.value;
+    expect(input()).toBe("07:00");
+    expect(page.find("[data-fill-formula]").exists()).toBe(false);
+    expect(stored()).toBe("7:00");
+
+    const { page: other } = setup("start");
+    const shown = other.get<HTMLInputElement>("[data-fill-input=start]").element.value;
+    expect(shown).toMatch(/^06:30/);
+  });
+
+  it("opens with the formula behind a helper or „Je nachdem“ (review 328, 6)", async () => {
+    const helper = "{{ states('input_number.t') | float }}";
+    const cases = "{{ 17 if (states('zone.home') | float(0) < 1) else 21 }}";
+    expect(conditionalOf(cases)).not.toBeNull();
+    for (const value of [helper, cases]) {
+      const { page, stored } = setup("target", value);
+      expect(page.find("[data-fill-formula]").exists()).toBe(false);
+      await page.get("[data-fill-formula-row]").trigger("click");
+      await flushPromises();
+      expect(field().value).toBe(value);
+      await applyIt();
+      expect(stored()).toBe(value);
+    }
+  });
+
+  it("shows no error for a variable of the blueprint (review 328, 7)", async () => {
+    vi.useFakeTimers();
+    const { page } = setup("message", "Aus in {{ pause }} Minuten");
+    await page.get("[data-fill-formula]").trigger("click");
+    await vi.advanceTimersByTimeAsync(2000);
+    vi.useRealTimers();
+    expect(renderTemplate).not.toHaveBeenCalled();
+    expect(popover()?.querySelector("[data-formula-result]")?.textContent).toContain(
+      "es hängt von „Pause“ ab",
+    );
+    expect(popover()?.querySelector("[data-formula-fixed-thing]")).toBeNull();
+  });
+
+  it("calls „×“ at a text with a formula what it does (review 328, 9)", () => {
+    const { page } = setup("message", "Es sind {{ 1 }} Grad");
+    const label = page.get("[data-fill-fixed-again]").attributes("aria-label");
+    expect(label).toBe(de.blueprints.fill.removeFormula);
+
+    const { page: number } = setup("target", FORMULA);
+    expect(number.get("[data-fill-fixed-again]").attributes("aria-label")).toBe(
+      de.blueprints.fill.fixedAgain,
+    );
+  });
+
+  it("says where HA takes no formula, and keeps what is stored there (review 328, 1 and 2)", () => {
+    const sentence = de.blueprints.formula.refused;
+    const { page, stored } = setup("limit", 5);
+    expect(page.get("[data-fill-no-formula]").text()).toBe(sentence);
+    expect(stored()).toBe(5);
+
+    // An event's name keeps a formula, a helper and "Je nachdem" from before, and shows them
+    const { page: event, stored: name } = setup("event", "{{ states('input_text.name') }}");
+    expect(event.get("[data-fill-no-formula]").text()).toBe(sentence);
+    expect(event.find("[data-fill-conditional-row]").exists()).toBe(false);
+    expect(event.get("[data-fill-helper]").text()).toBe("input_text.name");
+    expect(name()).toBe("{{ states('input_text.name') }}");
+
+    const { page: typed } = setup("event", "x_{{ 1 }}");
+    expect(typed.get<HTMLInputElement>("[data-fill-input=event]").element.value).toBe("x_{{ 1 }}");
+
+    const { page: offered } = setup("target", 21);
+    expect(offered.find("[data-fill-no-formula]").exists()).toBe(false);
   });
 
   it("offers a duration the row too, or says that only a fixed value works", () => {

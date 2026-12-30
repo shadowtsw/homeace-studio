@@ -1,25 +1,26 @@
 import type { FormulaUse } from "@/types/flowChips";
 
 import { QUOTED_TEXT, unquotedText } from "./attributeFormulas";
-import { QUOTED_ID } from "./formulaPatterns";
+import { QUOTED_ID, withoutEntityIds } from "./formulaPatterns";
 
 /**
  * What a formula of an action does while an entity it reads is out (measured on HA 2025.8.0 and
  * 2026.12.3): a number without a default ends the run at this step, one with a default counts with
  * it, a plain state sends the word "unavailable" (a field that takes only a number refuses it, which
  * ends the run as well), and `is_state` is false. A formula a blueprint reads as a variable is worked
- * out before the first step, so the run does not start at all.
+ * out before the first step: one that fails keeps the run from starting at all, any other result only
+ * fills the variable. What comes of it there the blueprint decides, so no line says it.
  *
  * With `attribute` it is about an attribute the entity does not have right now, or all of them while it
  * is out. HA reads nothing then (None), which is worse than a state: alone it ends the run even in a
- * text, joined with other text it sends the word "None".
+ * text, joined with other text or handed to a script it sends the word "None".
  */
 export type FormulaOutage =
   | { kind: "stops" | "noStart" | "word" | "no"; entityId: string; attribute?: string }
   | { kind: "default"; value: string }
   | { kind: "default"; value: string; entityId: string; attribute: string };
 
-type OutageUse = Pick<FormulaUse, "isNumberOnly" | "isWordRefused" | "isBeforeRun">;
+type OutageUse = Pick<FormulaUse, "isNumberOnly" | "isWordRefused" | "isTakenAsIs" | "isBeforeRun">;
 
 /** `states('sensor.x') | float`, `| int(0)`, `| float(default=0)`; the default, when it has one. */
 const NUMBER_READ = new RegExp(
@@ -54,7 +55,10 @@ const LOOKS_AFTER_ATTRIBUTE =
 
 /** A default that is a plain number, with or without its name. */
 const PLAIN_DEFAULT = /^\s*(?:default\s*=\s*)?(-?\d+(?:\.\d+)?)\s*$/;
-/** The formula looks after an outage itself: what happens then is written in it, not here. */
+/**
+ * The formula looks after an outage itself: what happens then is written in it, not here. Read without
+ * its entity IDs: `sensor.unavailable_entities` asks for nothing.
+ */
 const LOOKS_AFTER_OUTAGE = /\bhas_value\b|\bis_number\b|unavailable|unknown/;
 
 /**
@@ -65,7 +69,7 @@ const LOOKS_AFTER_OUTAGE = /\bhas_value\b|\bis_number\b|unavailable|unknown/;
  * @example outageOf("{{ states('sensor.t') | int(0) }}") // [{ kind: "default", value: "0" }]
  */
 export function outageOf(text: string, use: OutageUse = {}): FormulaOutage[] {
-  if (LOOKS_AFTER_OUTAGE.test(text)) return [];
+  if (LOOKS_AFTER_OUTAGE.test(withoutEntityIds(text))) return [];
 
   const wordKind = use.isNumberOnly || use.isWordRefused ? "stops" : "word";
   const found: Found[] = [
@@ -76,7 +80,7 @@ export function outageOf(text: string, use: OutageUse = {}): FormulaOutage[] {
     })),
     ...[...text.matchAll(PRINTED_STATE)].map((match) => ({
       at: match.index,
-      is: { kind: wordKind, entityId: match[2] ?? "" } as const,
+      is: use.isBeforeRun ? null : ({ kind: wordKind, entityId: match[2] ?? "" } as const),
     })),
     ...[...text.matchAll(STATE_QUESTION)].map((match) => ({
       at: match.index,
@@ -97,7 +101,7 @@ function attributesOut(text: string, use: OutageUse): Found[] {
   if (LOOKS_AFTER_ATTRIBUTE.test(text)) return [];
 
   const failed = use.isBeforeRun ? "noStart" : "stops";
-  const isSentAlone = ONLY_ATTRIBUTE.test(text);
+  const isSentAlone = ONLY_ATTRIBUTE.test(text) && !use.isTakenAsIs;
   const printed = isSentAlone || use.isNumberOnly || use.isWordRefused ? "stops" : "word";
   const lines = (pattern: RegExp, kind: "stops" | "noStart" | "word" | "no"): Found[] =>
     [...text.matchAll(pattern)].map((match) => ({
@@ -115,7 +119,7 @@ function attributesOut(text: string, use: OutageUse): Found[] {
       const is = value === undefined ? null : { kind: "default" as const, value };
       return { at: match.index, is: is && { ...is, ...attributeIn(match) } };
     }),
-    ...lines(PRINTED_ATTRIBUTE, printed),
+    ...(use.isBeforeRun ? [] : lines(PRINTED_ATTRIBUTE, printed)),
     ...lines(COUNTED_ATTRIBUTE, failed),
     ...lines(ATTRIBUTE_COUNTED_LAST, failed),
     ...lines(ATTRIBUTE_QUESTION, "no"),
