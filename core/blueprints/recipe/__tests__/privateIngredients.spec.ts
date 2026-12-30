@@ -63,13 +63,16 @@ describe("what an ingredient brings along when it is shared (0.18, Fund 178)", (
     expect(found(recipeOf([text("word", 4711)], [disarm]))).toEqual([
       secret("4711", PRIVATE_IN.default),
     ]);
-    for (const name of ["Alarmcode", "PIN Haustür", "WLAN-Schlüssel", "Contraseña", "Clave wifi"]) {
-      const key = keyFromName(name, []);
-      expect(found(recipeOf([text(key, "4711")])), key).toEqual([
-        secret("4711", PRIVATE_IN.default),
-      ]);
-    }
   });
+
+  it.each(["Alarmcode", "PIN Haustür", "WLAN-Schlüssel", "Contraseña", "Clave wifi"])(
+    "knows an ingredient named %s for a secret by its key",
+    (name) => {
+      expect(found(recipeOf([text(keyFromName(name, []), "4711")]))).toEqual([
+        [PRIVATE_KIND.secret, "4711", PRIVATE_IN.default, true],
+      ]);
+    },
+  );
 
   it("takes the pins of a map or a board for no secret", () => {
     expect(found(recipeOf([text("map_first_pin", "Home"), text("pin", 12)]))).toEqual([]);
