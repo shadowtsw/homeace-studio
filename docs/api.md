@@ -510,7 +510,8 @@ of the registry whose integration has not loaded yet is in it as `"unavailable"`
   (`friendly_name`, `icon`, `device_class`, `entity_picture`, `supported_features`, `assumed_state`,
   `attribution`, `restored`) and opens nothing (the rule of `GET /api/entities/:entityId/attributes`);
   text values only, at most 10 keys (names up to 100 characters), a value over 255 characters drops
-  them all (`lookups/event-values.ts`). Left out when there is none: then the entity sends no values (an IKEA SOMRIG through Zigbee2MQTT names only its kinds).
+  them all (`lookups/event-values.ts`). Left out when there is none: then the entity sends no values (an
+  IKEA SOMRIG through Zigbee2MQTT names only its kinds).
 
 - `scriptKey` (scripts only): the key in scripts.yaml (registry `unique_id`). `action: script.<key>`
   runs the script and waits for it; the key stays when the entity ID is renamed.
