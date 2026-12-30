@@ -84,8 +84,9 @@ click      ── ChipEditorPopover → FormulaEditor (v-model = the text "Über
   (`useAttributeText`), without what a state condition leaves out (`hiddenAttributes`); two with the same
   name show their keys. Only texts, numbers and yes/no; a moment reads "Morgen, 03:00", the formula gets
   what HA has. "gerade nicht da": no value right now, as the extras of a schedule's other blocks or the
-  brightness of a light that is off. The value of an `input_text` does not show there: it may be a
-  password. The snippet is `state_attr('…', '…')`, with `| float` only where HA takes nothing but a number.
+  brightness of a light that is off. A password helper's state reads "verdeckt" there
+  ([helpers.md](helpers.md#password-helpers)). The snippet is `state_attr('…', '…')`, with
+  `| float` only where HA takes nothing but a number.
   The name comes from outside and may hold anything, so `quotedText` escapes the apostrophe, the backslash,
   control and invisible characters and Jinja's own signs (measured on 2025.8.0 and 2026.12.3).
 - **An attribute that is missing** (measured on both versions) is worse than a state that is out: HA reads

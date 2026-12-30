@@ -15,13 +15,11 @@ export const STATE_CHOICE = "";
 
 /** The same names the attribute of a state condition leaves out. */
 const HIDDEN: ReadonlySet<string> = new Set(hiddenAttributes({ kind: "state", isCondition: true }));
-/** May hold a password; its value never stands here in clear. */
-const TEXT_HELPER_DOMAIN = "input_text";
 
 /**
  * What of the chosen entity goes into the formula (0.18, Fund 160): its state or one of its
- * attributes, each with its value right now. Another entity starts with its state again. When HA does
- * not answer, the state is still there and `isFailed` says so.
+ * attributes, each with its value right now (a password helper's state reads "verdeckt"). Another entity
+ * starts with its state again. When HA does not answer, the state is still there and `isFailed` says so.
  */
 export function useFormulaAttributes(entity: Ref<EntityOption | null>): {
   attribute: Ref<string>;
@@ -64,7 +62,6 @@ export function useFormulaAttributes(entity: Ref<EntityOption | null>): {
     if (!chosen) return [];
 
     const { entityId } = chosen;
-    const state = chosen.domain === TEXT_HELPER_DOMAIN ? "" : currentStateText(chosen);
     const shown = found.value.filter(({ name }) => !HIDDEN.has(name));
     const names = shown.map(({ name }) =>
       nameOf({ attribute: name, of: { entityIds: [entityId] } }),
@@ -83,7 +80,11 @@ export function useFormulaAttributes(entity: Ref<EntityOption | null>): {
     attributes.sort((first, second) => first.label.localeCompare(second.label, locale.value));
 
     return [
-      { value: STATE_CHOICE, label: t("flow.formula.attribute.state"), hint: state },
+      {
+        value: STATE_CHOICE,
+        label: t("flow.formula.attribute.state"),
+        hint: currentStateText(chosen),
+      },
       ...attributes,
     ];
   });

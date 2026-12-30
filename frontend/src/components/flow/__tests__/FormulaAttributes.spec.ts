@@ -41,8 +41,13 @@ const PickStub = defineComponent({
   },
 });
 
-function setup(modelValue = "", use: FormulaUse = { isSent: true }) {
-  useLookupsStore().entities = [entity(PLAN, "Lichtplan", "off"), entity(PIN, "PIN", "4711")];
+function setup(
+  modelValue = "",
+  use: FormulaUse = { isSent: true },
+  pin: Partial<EntityOption> = {},
+) {
+  const text = { ...entity(PIN, "PIN", "4711"), ...pin };
+  useLookupsStore().entities = [entity(PLAN, "Lichtplan", "off"), text];
   const wrapper = mount(FormulaEditor, {
     props: { modelValue, isTechnicalDetailsVisible: false, use },
     global: {
@@ -128,7 +133,7 @@ describe("an attribute of the entity in the formula window (0.18, Fund 160)", ()
     expect(inserted).toEqual(["state_attr('schedule.plan', 'helligkeit') | float"]);
   });
 
-  it("starts with the state again for another entity, and never shows a text helper's value", async () => {
+  it("starts with the state again for another entity", async () => {
     const { pick, field, rows, choose, insert, sent } = setup();
     await pick(PLAN);
     await choose("Modus");
@@ -137,7 +142,25 @@ describe("an attribute of the entity in the formula window (0.18, Fund 160)", ()
     answer([]);
     await pick(PIN);
     expect(field().text()).toBe("Zustand");
-    expect(await rows()).toEqual([["Zustand"]]);
+    expect(await rows()).toEqual([["Zustand", "4711"]]);
+    await insert();
+    expect(sent()).toEqual(["{{ states('input_text.pin') }}"]);
+  });
+
+  it("says that a password helper's value is hidden, never what it is", async () => {
+    answer([{ name: "min", value: 0 }]);
+    const { wrapper, pick, rows, insert, sent } = setup(
+      "",
+      { isSent: true },
+      { isStateHidden: true },
+    );
+    await pick(PIN);
+
+    expect(await rows()).toEqual([
+      ["Zustand", "verdeckt"],
+      ["Min", "0"],
+    ]);
+    expect(wrapper.html()).not.toContain("4711");
     await insert();
     expect(sent()).toEqual(["{{ states('input_text.pin') }}"]);
   });

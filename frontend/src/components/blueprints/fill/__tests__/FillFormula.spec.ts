@@ -11,6 +11,7 @@ import { renderTemplate } from "@/services/templatesService";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useFillFormulaStore } from "@/stores/fillFormulaStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import type { EntityOption } from "@/types/editor";
 
 import BlueprintFillList from "../BlueprintFillList.vue";
 import FillFormulaWindow from "../FillFormulaWindow.vue";
@@ -218,6 +219,29 @@ describe("a formula while filling in a blueprint (0.18, Fund 161)", () => {
     const { page: other } = setup("pause", "00:05:00");
     expect(other.find("[data-fill-formula-row]").exists()).toBe(false);
     expect(other.get("[data-fill-fixed-only]").text()).toBe(de.blueprints.fill.list.fixedOnly);
+  });
+
+  it("never shows what a password helper holds: list, tile, window and note", async () => {
+    const PIN = "input_text.pin";
+    const secret = {
+      entityId: PIN,
+      name: "PIN",
+      shortName: "PIN",
+      domain: "input_text",
+      unit: null,
+    };
+    const formula = `Code: {{ states('${PIN}') }}`;
+    const { page } = setup("message", formula);
+    useLookupsStore().entities = [
+      { ...secret, state: "4711", isStateHidden: true } as unknown as EntityOption,
+    ];
+    await flushPromises();
+    expect(page.get(`[data-fill-candidate="${PIN}"]`).text()).toContain("verdeckt");
+
+    await page.get("[data-fill-formula]").trigger("click");
+    await flushPromises();
+    expect(field().value).toBe(formula);
+    expect(document.body.innerHTML).not.toContain("4711");
   });
 
   it("closes the window when the filling is dropped", async () => {
