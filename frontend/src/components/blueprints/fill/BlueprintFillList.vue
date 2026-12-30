@@ -193,7 +193,6 @@ import { useOtherKindNote } from "@/composables/blueprints/useOtherKindNote";
 import { useSlotList } from "@/composables/blueprints/useSlotList";
 import { useTargetRest } from "@/composables/blueprints/useTargetRest";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
-import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { isPickable, isTypedIngredient } from "@/utils/blueprints/fillValues";
 import { canBeFormula } from "@/utils/blueprints/formulaValues";
 import { HELPER_DOMAINS, helperUseOf } from "@/utils/blueprints/helperValues";
@@ -223,7 +222,6 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const { catalog } = useFlowDisplayOptions();
-const fillStore = useBlueprintFillStore();
 
 const search = ref("");
 
