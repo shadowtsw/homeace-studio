@@ -596,9 +596,12 @@ As a blueprint's setting it is a number without bounds: the entity is a setting 
   in an action only the first, because anything else would fail there (`isOwnOnly`). Where HA takes exactly
   one (`isSingle`), a suggestion is taken at once and replaces the one before.
 - **Options of an action (0.18, Fund 120):** where one value of an action goes to targets that all list
-  what they take (`areOptionsKnown`: `select`, `input_select`, a climate's modes, any attribute with a
-  list), the window has no field for another value: the heading is "Optionen", a click takes the option
-  and closes, no "Übernehmen". Another value is still possible as a formula ("Helfer oder Formel"). With a
+  what they take, and HA itself checks it (`areOptionsKnown`: `select`, `input_select`, a climate's modes,
+  the attributes in `CHECKED_ATTRIBUTES`), the window has no field for another value: the heading is
+  "Optionen", a click takes the option and closes, no "Übernehmen". Another value is still possible as a
+  formula ("Helfer oder Formel"). Where HA does not check (source, sound mode, effect, fan speed, a field of
+  an own script: `isCheckedByHa`) what is listed are suggestions and the field stays, since a TV also takes an
+  app's ID it does not list (Fund 171). With a
   whole area, label or device among the targets (`StateSource.isOpen`), an ingredient, or an entity that
   lists nothing (or is not loaded) the field stays. Several targets: all their options are offered.
   "Ersetzen durch …" under a stored word applies at once there, like a click on the option: the window has

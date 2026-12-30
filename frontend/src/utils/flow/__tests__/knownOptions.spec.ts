@@ -34,6 +34,13 @@ describe("areOptionsKnown", () => {
     expect(known({ entityIds: ["climate.bad"], attribute: "fan_mode" })).toBe(true);
   });
 
+  it("is false where HA itself does not check the value, whatever is listed", () => {
+    // A TV takes the ID of an app as its source, "!com.netflix.ninja", and lists only some
+    expect(known({ entityIds: ["media_player.radio"], attribute: "source" })).toBe(false);
+    // An own script takes any value
+    expect(known({ entityIds: ["input_select.phase"], isUnchecked: true })).toBe(false);
+  });
+
   it("is false with a target nobody can list", () => {
     expect(known(of())).toBe(false);
     expect(known(of("input_select.phase", "sensor.text"))).toBe(false);
