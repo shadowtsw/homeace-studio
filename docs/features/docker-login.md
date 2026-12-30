@@ -241,6 +241,7 @@ towards HA (outside HA only)
   nicht erreichbar.", without "Erneut versuchen" (`authStore.sessionState` "tokenRefused"). The text is the frontend's
   own: five minutes after the last check of the session the message catalog is refused like everything else. Without a
   login (`HOMEACE_NO_LOGIN_UNSAFE`, local development) the page keeps the general strip.
+  After the restart it asks for, the page is logged out: "Abgemeldet" stands alone, the load error stays out.
 - **The CSP** allows scripts and workers only from HomeAce itself (no inline script, no eval; vue-i18n
   compiles without eval), inline styles (Vue `style` attributes, the code editor's style elements),
   and `connect-src https: http:` because a blueprint link is fetched by the browser itself, without

@@ -94,6 +94,22 @@ describe("TopStrips", () => {
     expect(strip.find("button").exists()).toBe(false);
   });
 
+  it("leaves the load error out while logged out, as after the restart the strip asks for", async () => {
+    const auth = useAuthStore();
+    auth.mode = "session";
+    auth.sessionState = "tokenRefused";
+    useEntriesStore().hasLoadError = true;
+    const wrapper = setup();
+
+    auth.sessionState = "loggedOut";
+    await nextTick();
+    expect(wrapper.findAll(".top-strip")).toHaveLength(0);
+
+    auth.sessionState = "ok";
+    await nextTick();
+    expect(wrapper.find(".studio-view__error").exists()).toBe(true);
+  });
+
   it("keeps the load error with its retry button, also below the strip", async () => {
     const wrapper = setup();
     useSurroundingsStore().isNoLoginUnsafe = true;

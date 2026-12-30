@@ -34,9 +34,9 @@
       <span class="mdi mdi-key-alert-outline" />
       {{ t("login.tokenRefused") }}
     </p>
-    <!-- Refused requests of the user who is out are no trouble with HA: the strip above says it all -->
+    <!-- Refused requests without a login are no trouble with HA: the top bar or the strip above says it -->
     <div
-      v-else-if="entriesStore.hasLoadError && auth.sessionState !== 'otherUser'"
+      v-else-if="entriesStore.hasLoadError && !isLoggedOut"
       class="top-strip studio-view__error"
       role="alert"
     >
@@ -69,6 +69,7 @@ const auth = useAuthStore();
 const relogin = useRelogin();
 const entriesStore = useEntriesStore();
 const surroundings = useSurroundingsStore();
+const isLoggedOut = computed(() => ["loggedOut", "otherUser"].includes(auth.sessionState));
 const outdatedHa = computed(() => surroundings.container?.outdatedHa ?? null);
 </script>
 
