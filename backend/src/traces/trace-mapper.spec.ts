@@ -34,10 +34,10 @@ describe("toRun errors", () => {
   it("marks the errors of the run and of its steps that lost a part", () => {
     const ran = trace(["action/0", "action/1"], {});
     const [first, second] = Object.values(ran.trace ?? {}).flat();
-    first!.error = "Value 9999 for number.x is outside";
-    second!.error = "Entity light.desk is unavailable";
+    first.error = "Value 9999 for number.x is outside";
+    second.error = "Entity light.desk is unavailable";
 
-    const run = toRun({ ...ran, error: first!.error }, { values: ["9999"] });
+    const run = toRun({ ...ran, error: first.error }, { values: ["9999"] });
 
     const shown = { error: "Value … for number.x is outside", isErrorHidden: true };
     expect(run).toMatchObject(shown);
