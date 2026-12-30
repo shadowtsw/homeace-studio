@@ -17,6 +17,9 @@
       :area-name="null"
       @toggle="emit('toggle', row)"
     />
+    <p v-if="rows.length > limit" class="fill-list__say" data-fill-more>
+      {{ t("blueprints.fill.list.more", { count: rows.length - limit }) }}
+    </p>
   </template>
 </template>
 
