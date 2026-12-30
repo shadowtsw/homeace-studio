@@ -28,7 +28,7 @@ export function hiddenSecrets({ path, value }: { path: string; value: unknown })
   const isFormula = isTemplate(value);
   if (!isFormula && !isItem) return [];
 
-  const name = parts.findLast((part) => !INDEX.test(part)) ?? "";
+  const name = [...parts].reverse().find((part) => !INDEX.test(part)) ?? "";
   const look = secretLookOf(name);
   if (!look) return [];
 
