@@ -718,7 +718,8 @@ addresses and phone numbers (`+49 …`, or a leading 0 and at least eight digits
 (every part of the e-mail pattern bounded, so the search stays linear, counter-review G13);
 the short scene step `- scene: scene.x`; an entity ID of any of HA's entity domains wherever it
 stands as a whole value (`fan.bad` under `variables`; a file name like `snapshot.jpg` is none). And
-keys: values under key names like `token` / `password` / `api_key`, keys in an address's query,
+keys: values under key names like `token` / `password` / `api_key` / `code` (`pin` only with three digits or
+more), keys in an address's query,
 `Bearer …`, and long runs mixing letters and digits (at least 24 characters, 4 changes between
 letters and digits, so names made of words stay out). Also the words of the blueprint, of its sections and of its
 ingredients, and the author. **What an ingredient brings along**: its default and the options of

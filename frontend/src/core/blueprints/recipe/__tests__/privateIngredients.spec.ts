@@ -1,6 +1,7 @@
 // Copied from core/blueprints/recipe/__tests__/privateIngredients.spec.ts by scripts/sync-core.mjs. Edit it there and run the script.
 import { describe, expect, it } from "vitest";
 
+import { keyFromName } from "../ingredientKey";
 import { PRIVATE_IN, PRIVATE_KIND } from "../privateBit";
 import { privateBitsIn } from "../privateBits";
 import { emptyRecipe, INGREDIENT_ROLE, type Ingredient, type Recipe } from "../recipe";
@@ -52,6 +53,27 @@ describe("what an ingredient brings along when it is shared (0.18, Fund 178)", (
     expect(found(recipeOf([text("word", 1234, hidden)]))).toEqual([
       [PRIVATE_KIND.secret, "1234", PRIVATE_IN.default, true],
     ]);
+  });
+
+  it("names the code of an alarm or a lock, fixed and as a default", () => {
+    const secret = (value: string, where: string) => [PRIVATE_KIND.secret, value, where, true];
+    const fixed = { action: "lock.unlock", data: { code: "9876" } };
+    expect(found(recipeOf([], [fixed]))).toEqual([secret("9876", PRIVATE_IN.flow)]);
+
+    const disarm = { action: "alarm_control_panel.alarm_disarm", data: { code: input("word") } };
+    expect(found(recipeOf([text("word", 4711)], [disarm]))).toEqual([
+      secret("4711", PRIVATE_IN.default),
+    ]);
+    for (const name of ["Alarmcode", "PIN Haustür", "WLAN-Schlüssel", "Contraseña", "Clave wifi"]) {
+      const key = keyFromName(name, []);
+      expect(found(recipeOf([text(key, "4711")])), key).toEqual([
+        secret("4711", PRIVATE_IN.default),
+      ]);
+    }
+  });
+
+  it("takes the pins of a map or a board for no secret", () => {
+    expect(found(recipeOf([text("map_first_pin", "Home"), text("pin", 12)]))).toEqual([]);
   });
 
   it("follows the name formulas read the ingredient by", () => {
