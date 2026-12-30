@@ -124,3 +124,24 @@ describe("a list of texts (0.18, Fund 176)", () => {
     expect(wrapper.find("[data-fill-yaml]").exists()).toBe(true);
   });
 });
+
+describe("a number stored beside text options (Fund 187 N2)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const numbers = days({ options: ["1", "2"] });
+
+  it("is one ticked row, and nothing changes without a click", () => {
+    const { wrapper, ticked, valueNow } = setup([1], numbers);
+
+    expect(wrapper.findAll("[data-fill-option]")).toHaveLength(2);
+    expect(ticked()).toEqual(["1"]);
+    expect(valueNow()).toEqual({ days: [1] });
+  });
+
+  it("is taken out by a click on that row, not added a second time", async () => {
+    const { click, valueNow } = setup([1, "2"], numbers);
+    await click("1");
+
+    expect(valueNow()).toEqual({ days: ["2"] });
+  });
+});

@@ -7,6 +7,7 @@ import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { FIELD_STATE, type FormField } from "@/core/blueprints/form/formModel";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
+import { isNoneChosen } from "@/core/blueprints/import/selectors";
 import { isEmptyValue } from "@/core/blueprints/import/tree";
 import { valueText } from "@/utils/blueprints/ingredientText";
 import { problemNote } from "@/utils/blueprints/problemNote";
@@ -50,7 +51,10 @@ export function useValueTiles({ values, saved, fieldOf, ingredientOf }: ValueTil
   function placeText(key: string): string | null {
     const ingredient = ingredientOf(key);
     const value = values.value[key];
-    if (!ingredient || isEmptyValue(value)) return null;
+    if (!ingredient) return null;
+    // Nothing ticked on purpose says so, as its tile does (useFillValueText)
+    if (isNoneChosen({ ...ingredient, value })) return t("blueprints.card.nothing");
+    if (isEmptyValue(value)) return null;
     if (ingredient.field === FIELD_KIND.thing) return thingText(value) || null;
     return (
       valueText({

@@ -24,10 +24,8 @@ export function chosenOptions({ ingredient, value }: ChoiceValue): unknown[] {
  * (`custom_value: true`) or an option an earlier version had. It has its own row and stays.
  */
 export function otherChosen(choice: ChoiceValue): unknown[] {
-  const offered = new Set<unknown>(
-    optionValues(own(choice.ingredient.selector.options, "options")),
-  );
-  return chosenOptions(choice).filter((item) => !offered.has(item));
+  const offered = new Set(optionValues(own(choice.ingredient.selector.options, "options")));
+  return chosenOptions(choice).filter((item) => !offered.has(optionText(item)));
 }
 
 /**
@@ -47,8 +45,8 @@ export function pickedOption({
   if (!isMultiple(ingredient.selector)) return option;
 
   const before = chosenOptions(choice);
-  const next = before.includes(option)
-    ? before.filter((item) => item !== option)
+  const next = hasOption(before, option)
+    ? before.filter((item) => optionText(item) !== optionText(option))
     : [...before, option];
   return isEmptyFor({ ...ingredient, value: next }) ? undefined : next;
 }
@@ -62,6 +60,11 @@ export function optionNames(choice: ChoiceValue): string[] {
     const text = optionText(item);
     return labels.get(text) ?? text;
   });
+}
+
+/** Whether the list names the option: a stored 1 is the option "1", and both make one row. */
+export function hasOption(list: readonly unknown[], option: unknown): boolean {
+  return list.some((item) => optionText(item) === optionText(option));
 }
 
 /** An option as text; one that is none (a number an author wrote as a default) as it is written. */

@@ -198,6 +198,7 @@ import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
+import { isNoneChosen } from "@/core/blueprints/import/selectors";
 import { isEmptyValue } from "@/core/blueprints/import/tree";
 import { valueText } from "@/utils/blueprints/ingredientText";
 import { problemNote } from "@/utils/blueprints/problemNote";
@@ -303,7 +304,10 @@ function noteOf(key: string): TileNote | null {
 function placeText(key: string): string | null {
   const ingredient = ingredientOf(key);
   const value = current.value?.values[key];
-  if (!ingredient || isEmptyValue(value)) return null;
+  if (!ingredient) return null;
+  // Nothing ticked on purpose says so, as its tile does (useFillValueText)
+  if (isNoneChosen({ ...ingredient, value })) return t("blueprints.card.nothing");
+  if (isEmptyValue(value)) return null;
   if (ingredient.field === FIELD_KIND.thing) return thingText(value) || null;
   return (
     valueText({

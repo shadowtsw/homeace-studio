@@ -18,15 +18,15 @@ const fields: Record<string, Partial<FormField>> = {
   fine: { state: "ok", problems: [] },
 } as Record<string, Partial<FormField>>;
 
-function setup() {
+function setup(ingredient: Ingredient | null = null) {
   let tiles!: ReturnType<typeof useValueTiles>;
   const Host = defineComponent({
     setup() {
       tiles = useValueTiles({
-        values: computed(() => ({ fine: 3, changed: 1 })),
+        values: computed(() => ({ fine: 3, changed: 1, days: [] })),
         saved: computed(() => ({ fine: 3 })),
         fieldOf: (key) => (fields[key] ?? null) as FormField | null,
-        ingredientOf: () => null as Ingredient | null,
+        ingredientOf: () => ingredient,
       });
       return () => null;
     },
@@ -71,5 +71,21 @@ describe("useValueTiles", () => {
       "wrong",
       "missing",
     ]);
+  });
+});
+
+describe("useValueTiles: a choice with nothing ticked on purpose (Fund 187 N7)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it('says "keine" at its place in the flow, like the tile', () => {
+    const days = {
+      key: "days",
+      name: "Tage",
+      selector: { kind: "select", options: { multiple: true, options: ["mon"] } },
+      field: "select",
+      default: ["mon"],
+    } as unknown as Ingredient;
+
+    expect(setup(days).placeText("days")).toBe("keine");
   });
 });

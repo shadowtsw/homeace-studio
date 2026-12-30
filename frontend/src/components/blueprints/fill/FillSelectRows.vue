@@ -29,6 +29,7 @@ import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import { selectOptions } from "@/utils/blueprints/fillValues";
 import {
   chosenOptions,
+  hasOption,
   optionText,
   otherChosen,
   pickedOption,
@@ -58,7 +59,9 @@ const byDefault = computed(() =>
 const others = ref<unknown[]>([]);
 watch(
   () => (isSeveral.value ? otherChosen(props) : []),
-  (now) => (others.value = [...new Set([...others.value, ...now])]),
+  (now) => {
+    for (const item of now) if (!hasOption(others.value, item)) others.value.push(item);
+  },
   { immediate: true },
 );
 
@@ -66,7 +69,7 @@ const rows = computed(() => {
   const offered = selectOptions(props.ingredient).map(({ value, label }) => ({
     option: value as unknown,
     label,
-    sub: byDefault.value.includes(value) ? t("blueprints.fill.list.default") : "",
+    sub: hasOption(byDefault.value, value) ? t("blueprints.fill.list.default") : "",
   }));
   const isOwnFine = own(props.ingredient.selector.options, "custom_value") === true;
   const added = others.value.map((option) => ({
@@ -78,7 +81,7 @@ const rows = computed(() => {
   return [...offered, ...added].map((row) => ({
     ...row,
     key: optionText(row.option),
-    isChosen: chosen.value.includes(row.option),
+    isChosen: hasOption(chosen.value, row.option),
   }));
 });
 </script>
