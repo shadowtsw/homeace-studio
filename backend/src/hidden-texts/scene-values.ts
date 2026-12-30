@@ -1,10 +1,11 @@
 import { BadRequestException } from "@nestjs/common";
 
 import { apiError } from "../common/api/api-response";
-import { HIDDEN_STATE_FIELD } from "../core/helpers/hiddenText";
+import { HIDDEN_STATE_FIELD, HIDDEN_TEXT_DOMAIN } from "../core/helpers/hiddenText";
+import type { HaState } from "../ha/ha.types";
 import { MESSAGE_ID } from "../messages/message-ids";
 import type { SceneValue } from "../scenes/scene.model";
-import { isNoValue, type HidesRecord } from "./hidden-text";
+import { hidesRecordOf, isNoValue, type HidesRecord } from "./hidden-text";
 import { openSeal, sealValue } from "./sealed-value";
 
 /**
@@ -15,6 +16,7 @@ import { openSeal, sealValue } from "./sealed-value";
 type SceneEntities = Record<string, SceneValue>;
 
 const STATE_FIELD = "state";
+const TEXT_HELPER_PREFIX = `${HIDDEN_TEXT_DOMAIN}.`;
 
 /** The seal in the place of a value's state, or undefined for a value that is not hidden. */
 export function sealIn(value: SceneValue | undefined): unknown {
@@ -86,6 +88,46 @@ export function openedSceneEntities({
       if (!other) throw hiddenValueLost(entityId);
       return [entityId, other];
     }),
+  );
+}
+
+export type RefuseOpenValuesOptions = {
+  /** Checked values from the browser, before their seals are opened. */
+  sent: SceneEntities;
+  /** What the scene sets in HA; left out where every open value is refused (a preview). */
+  kept?: SceneEntities;
+  loadStates: () => Promise<HaState[]>;
+};
+
+/**
+ * What goes out sealed does not come in open: a page from before the update knows no seal and sends
+ * an empty value, or none, for "take over the current state"; HA would empty the helper with it. Only
+ * what the scene in HA has anyway passes, that page sends it back unchanged. HA's states are read
+ * only when a text helper comes with another open value.
+ *
+ * @throws BadRequestException `SCENE_HIDDEN_VALUE_OPEN`; nothing may be written or switched then.
+ */
+export async function refuseOpenValues({
+  sent,
+  kept = {},
+  loadStates,
+}: RefuseOpenValuesOptions): Promise<void> {
+  const isOpenText = ([entityId, value]: [string, SceneValue]): boolean =>
+    entityId.startsWith(TEXT_HELPER_PREFIX) &&
+    sealIn(value) === undefined &&
+    !isNoValue(value.state) &&
+    !(entityId in kept && kept[entityId]?.state === value.state);
+  const open = Object.entries(sent).filter(isOpenText);
+  if (open.length === 0) return;
+
+  const hides = hidesRecordOf(await loadStates());
+  const refused = open.find(([entityId, value]) => hides({ entityId, recorded: value }));
+  if (refused) throw hiddenValueOpen(refused[0]);
+}
+
+function hiddenValueOpen(entityId: string): BadRequestException {
+  return new BadRequestException(
+    apiError({ message: MESSAGE_ID.sceneHiddenValueOpen, details: { params: { entityId } } }),
   );
 }
 

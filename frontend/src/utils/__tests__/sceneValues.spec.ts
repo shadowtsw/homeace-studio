@@ -226,7 +226,7 @@ describe("valueOfNow", () => {
       brightness: 3,
     });
 
-    const value = valueOfNow({ state: "", attributes, hiddenState: "c2VhbGVk" });
+    const value = valueOfNow({ attributes, hiddenState: "c2VhbGVk" });
     expect(value).toEqual({ ...attributes, [HIDDEN_STATE_FIELD]: "c2VhbGVk" });
     expect(value).not.toHaveProperty("state");
     // The seal is no further value the scene keeps

@@ -43,8 +43,10 @@ function setup() {
     categories,
     overlay,
   );
-  const stateOf = async (entityId: string) =>
-    (await service.candidate(entityId)).current?.state ?? null;
+  const stateOf = async (entityId: string) => {
+    const { current } = await service.candidate(entityId);
+    return current && "state" in current ? current.state : null;
+  };
 
   return { service, fake, stateOf, overlayUpdates };
 }

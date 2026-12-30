@@ -9,6 +9,7 @@ export {
   hiddenStateIn,
   valueOfNow,
   type ColorPreset,
+  type DeviceNow,
   type LightCaps,
   type SceneControls,
   type SceneValue,

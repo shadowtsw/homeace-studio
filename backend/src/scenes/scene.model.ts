@@ -16,13 +16,10 @@ export type SceneDevice = {
   current: SceneDeviceNow | null;
 };
 
-export type SceneDeviceNow = {
-  /** Empty when it stays hidden. */
-  state: string;
-  attributes: Record<string, unknown>;
+export type SceneDeviceNow =
+  | { state: string; attributes: Record<string, unknown> }
   /** A password helper: its state sealed, to take it into the scene without seeing it. */
-  hiddenState?: string;
-};
+  | { hiddenState: string; attributes: Record<string, unknown> };
 
 export type SceneView = {
   entityId: string;

@@ -7,7 +7,12 @@ import { logError } from "../common/utils/log-text";
 import { isRecord } from "../common/utils/record";
 import type { HaState } from "../ha/ha.types";
 import { hidesRecordOf, isHiddenNow, type HidesRecord } from "../hidden-texts/hidden-text";
-import { openedSceneEntities, sealIn, shownSceneValue } from "../hidden-texts/scene-values";
+import {
+  openedSceneEntities,
+  refuseOpenValues,
+  sealIn,
+  shownSceneValue,
+} from "../hidden-texts/scene-values";
 import { sealValue } from "../hidden-texts/sealed-value";
 import { MESSAGE_ID } from "../messages/message-ids";
 import { removeExtras } from "../entries/entry-extras";
@@ -140,7 +145,8 @@ export class ScenesService {
    *
    * @throws BadRequestException `SCENE_NOT_EDITABLE` for scenes outside scenes.yaml;
    *   `SCENE_TOO_MANY_DEVICES` or `SCENE_VALUES_INVALID` (checkedSceneEntities),
-   *   `SCENE_HIDDEN_VALUE_LOST` (openedValues), nothing written.
+   *   `SCENE_HIDDEN_VALUE_LOST` (openedValues) or `SCENE_HIDDEN_VALUE_OPEN` (refuseOpenValues),
+   *   nothing written.
    * @throws ConflictException `FLOW_CHANGED_IN_HA` when HA's devices and values are no longer
    *   `base`; nothing is written. Name and icon do not count: a save keeps HA's.
    */
@@ -155,6 +161,7 @@ export class ScenesService {
     const { entities, base } = openedValues({ sent, loaded, before });
     // Someone else changed the scene since the editor loaded it (HA's editor, another tab)
     refuseIfChangedInHa({ entityId, base, current: before, sent: entities });
+    await refuseOpenValues({ sent, kept: before, loadStates: () => this.scenes.loadStates() });
 
     const metadata = (found.config.metadata ?? {}) as Record<string, unknown>;
     const nextMetadata = Object.fromEntries(
@@ -253,7 +260,8 @@ function homeNow(states: HaState[]): HomeNow {
 function shownNow({ entity_id: entityId, state, attributes }: HaState): SceneDeviceNow {
   if (!isHiddenNow({ entityId, now: { state, attributes } })) return { state, attributes };
 
-  return { state: "", attributes, hiddenState: sealValue({ entityId, value: state }) };
+  // No empty `state` beside it: an older page would take that over as the value
+  return { attributes, hiddenState: sealValue({ entityId, value: state }) };
 }
 
 function device({

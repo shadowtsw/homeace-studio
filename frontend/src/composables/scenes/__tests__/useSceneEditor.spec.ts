@@ -61,7 +61,7 @@ const sceneWithPin = (kept: string): SceneView => ({
       name: "PIN",
       domain: "input_text",
       values: { mode: "password", [HIDDEN_STATE_FIELD]: kept },
-      current: { state: "", attributes: { mode: "password" }, hiddenState: "now" },
+      current: { attributes: { mode: "password" }, hiddenState: "now" },
     },
   ],
 });

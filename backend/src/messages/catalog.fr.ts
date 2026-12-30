@@ -171,6 +171,8 @@ export const CATALOG_FR: Catalog = {
     "La scène contient des appareils ou des valeurs que Home Assistant ne peut pas accepter. Rien n'a été appliqué.",
   SCENE_HIDDEN_VALUE_LOST:
     "HomeAce Studio a été redémarré et ne connaît plus la valeur masquée de {entityId}. Rien n'a été appliqué ; rechargez la page et modifiez de nouveau la scène.",
+  SCENE_HIDDEN_VALUE_OPEN:
+    "La valeur de {entityId} est masquée, cette page ne la connaît plus. Rien n'a été appliqué ; rechargez la page et modifiez de nouveau la scène.",
   HELPER_DELETED: "Entrée supprimée.",
   FLOW_UNSUPPORTED:
     "{entityId} n'a pas de déroulement. Seules les automatisations et les scripts en ont un.",

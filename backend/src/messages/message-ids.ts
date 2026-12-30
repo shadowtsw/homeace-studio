@@ -177,6 +177,7 @@ export const MESSAGE_ID = {
   /** A save or preview whose devices or values HA could not take (400); names no value. */
   sceneValuesInvalid: "SCENE_VALUES_INVALID",
   sceneHiddenValueLost: "SCENE_HIDDEN_VALUE_LOST",
+  sceneHiddenValueOpen: "SCENE_HIDDEN_VALUE_OPEN",
 
   // Editor
   flowUnsupported: "FLOW_UNSUPPORTED",

@@ -5,15 +5,16 @@ import { HIDDEN_STATE_FIELD } from "../core/helpers/hiddenText";
 import { createDemoHome } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
-import { HA_REST_PATH } from "../ha/ha.constants";
+import { HA_COMMAND, HA_REST_PATH } from "../ha/ha.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import type { VersionsService } from "../versions/versions.service";
 import { HaSceneRepository } from "./repositories/ha-scene.repository";
-import type { SceneValue, SceneView } from "./scene.model";
+import type { SceneDeviceNow, SceneValue, SceneView } from "./scene.model";
 import { ScenesService } from "./scenes.service";
 import { SceneTrialsService } from "./trials/scene-trials.service";
 
 const PIN = "input_text.house_pin";
+const OPEN_TEXT = "input_text.welcome_message";
 const LAMP = "light.living_room_floor_lamp";
 const SCENE = "scene.with_pin";
 const SCENE_PATH = `${HA_REST_PATH.sceneConfig}4711`;
@@ -31,8 +32,19 @@ function setup() {
     type: "input_text/create",
     payload: { name: "House PIN", min: 0, max: 100, mode: "password" },
   });
-  const entities = { [PIN]: STORED_PIN, [LAMP]: { state: "on" } };
-  fake.restPost({ path: SCENE_PATH, body: { id: "4711", name: "With PIN", entities } });
+  fake.call({
+    type: HA_COMMAND.callService,
+    payload: {
+      domain: "input_text",
+      service: "set_value",
+      service_data: { value: SECRET },
+      target: { entity_id: PIN },
+    },
+  });
+  const saveScene = (entities: Record<string, SceneValue>): void => {
+    fake.restPost({ path: SCENE_PATH, body: { id: "4711", name: "With PIN", entities } });
+  };
+  saveScene({ [PIN]: STORED_PIN, [LAMP]: { state: "on" } });
   const scenes = new HaSceneRepository(
     new DemoHaConnectionService(fake),
     new DemoHaRestService(fake),
@@ -46,7 +58,7 @@ function setup() {
   const stored = () =>
     (fake.restGet(SCENE_PATH) as { entities: Record<string, SceneValue> }).entities;
 
-  return { scenes, service, stored };
+  return { scenes, service, stored, saveScene };
 }
 
 const valuesOf = (view: SceneView): Record<string, SceneValue> =>
@@ -108,5 +120,106 @@ describe("a password helper in a scene", () => {
     });
 
     expect(apply).toHaveBeenCalledWith({ [PIN]: STORED_PIN });
+  });
+});
+
+/** "Aktuellen Zustand übernehmen" as HomeAce up to 0.17 sent it: it knows no sealed value. */
+const takenByOldPage = (now: SceneDeviceNow | null | undefined): SceneValue => {
+  const { state, attributes } = now as { state?: string; attributes: Record<string, unknown> };
+  return JSON.parse(JSON.stringify({ state, ...attributes })) as SceneValue;
+};
+
+describe("a page still open from before the update", () => {
+  const REFUSED = { response: { message: "SCENE_HIDDEN_VALUE_OPEN", params: { entityId: PIN } } };
+  /** The scene as such a page loaded it, with the value readable. */
+  const loadedOpen = { [PIN]: STORED_PIN, [LAMP]: { state: "on" } };
+
+  beforeAll(() => {
+    Logger.overrideLogger(false);
+  });
+
+  async function takenNow(service: ScenesService): Promise<SceneValue> {
+    return takenByOldPage((await service.candidate(PIN)).current);
+  }
+
+  it("does not empty the value in the scene, and nothing else is saved either", async () => {
+    const { service, stored } = setup();
+    const entities = { ...loadedOpen, [PIN]: await takenNow(service), [LAMP]: LAMP_ON };
+
+    for (const base of [loadedOpen, valuesOf(await service.get(SCENE)), undefined]) {
+      await expect(service.save({ entityId: SCENE, entities, base })).rejects.toMatchObject(
+        REFUSED,
+      );
+    }
+    expect(stored()).toEqual(loadedOpen);
+  });
+
+  it("puts no value of its own into the scene, whatever it is", async () => {
+    const { service, stored } = setup();
+
+    for (const value of [{ state: "" }, { state: null }, {}, { state: "9999", mode: "text" }]) {
+      const save = service.save({ entityId: SCENE, entities: { ...loadedOpen, [PIN]: value } });
+      await expect(save).rejects.toMatchObject(REFUSED);
+    }
+    expect(stored()).toEqual(loadedOpen);
+  });
+
+  it("goes on saving the rest of the scene while it sends the value back unchanged", async () => {
+    const { service, stored } = setup();
+
+    await service.save({
+      entityId: SCENE,
+      entities: { ...loadedOpen, [LAMP]: LAMP_ON },
+      base: loadedOpen,
+    });
+
+    expect(stored()).toEqual({ [PIN]: STORED_PIN, [LAMP]: LAMP_ON });
+  });
+
+  it("puts none into a new scene, which starts empty", async () => {
+    const { service, stored, saveScene } = setup();
+    saveScene({});
+
+    const save = service.save({
+      entityId: SCENE,
+      entities: { [PIN]: await takenNow(service) },
+      base: {},
+    });
+
+    await expect(save).rejects.toMatchObject(REFUSED);
+    expect(stored()).toEqual({});
+  });
+
+  it("switches nothing with a preview", async () => {
+    const { scenes, service } = setup();
+    const apply = jest.spyOn(scenes, "apply").mockResolvedValue(null);
+    const trials = new SceneTrialsService(scenes, () => 0);
+    const taken = await takenNow(service);
+
+    for (const [trialId, value] of [
+      ["trial-one", taken],
+      ["trial-two", { state: "" }],
+    ] as const) {
+      const entities = { [PIN]: value, [LAMP]: LAMP_ON };
+      const preview = trials.preview({ sceneId: SCENE, trialId, entities });
+      await expect(preview).rejects.toMatchObject(REFUSED);
+    }
+    expect(apply).not.toHaveBeenCalled();
+  });
+
+  it("is told so only for hidden values: an open text goes into scene and preview", async () => {
+    const { scenes, service, stored } = setup();
+    const apply = jest.spyOn(scenes, "apply").mockResolvedValue(null);
+    const entities = { ...loadedOpen, [OPEN_TEXT]: { state: "Hello", mode: "text" } };
+
+    await service.save({ entityId: SCENE, entities, base: loadedOpen });
+    await new SceneTrialsService(scenes, () => 0).preview({
+      sceneId: SCENE,
+      trialId: "trial-one",
+      entities: { [OPEN_TEXT]: entities[OPEN_TEXT], [PIN]: { state: "unavailable" } },
+    });
+
+    expect(stored()).toEqual(entities);
+    expect(apply).toHaveBeenCalledTimes(1);
   });
 });
