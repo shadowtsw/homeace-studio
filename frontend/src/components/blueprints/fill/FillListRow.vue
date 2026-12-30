@@ -64,6 +64,7 @@ import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import { deviceToName } from "@/utils/entities/entityWhere";
 import { entrySubtitle } from "@/utils/entries/entrySubtitle";
 import type { FillRow } from "@/utils/blueprints/fillCandidates";
 import { kindOfRow } from "@/utils/blueprints/targetCandidates";
@@ -149,13 +150,15 @@ const isIdShown = computed(
     (settings.isTechnicalDetailsVisible || lookups.doubleNameIds.has(props.row.id)),
 );
 /**
- * Second line: "Skript · Bereich" for an entry, "Gerät · Bereich" for an entity and a device, just
- * "Bereich" for an area.
+ * Second line: "Skript · Bereich" for an entry, "Gerät · Bereich" for an entity (the device only
+ * where the name does not say it) and a device, just "Bereich" for an area.
  */
 const sub = computed(() => {
   if (kind.value === "area") return t("blueprints.fill.list.area");
   if (entry.value) return entrySubtitle({ entry: entry.value, where: props.areaName, t });
-  const first = props.row.isDevice ? t("blueprints.fill.list.device") : option.value?.deviceName;
+  const first = props.row.isDevice
+    ? t("blueprints.fill.list.device")
+    : deviceToName({ label: name.value, deviceName: option.value?.deviceName });
   return [first, props.areaName].filter(Boolean).join(" · ");
 });
 </script>

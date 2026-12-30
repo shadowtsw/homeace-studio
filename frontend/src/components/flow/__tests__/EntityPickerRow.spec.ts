@@ -16,7 +16,12 @@ const option = (entityId: string, state = "on"): EntityOption =>
 
 function setup(
   entity: EntityOption,
-  flags: { isTechnicalDetailsVisible?: boolean; isDoubleName?: boolean; place?: string } = {},
+  flags: {
+    isTechnicalDetailsVisible?: boolean;
+    isDoubleName?: boolean;
+    place?: string;
+    isInDeviceCard?: boolean;
+  } = {},
 ) {
   return mount(EntityPickerRow, {
     props: {
@@ -57,6 +62,34 @@ describe("EntityPickerRow (0.17.1, Code-Prüfung)", () => {
     const wrapper = setup(option("light.lamp", "unavailable"));
 
     expect(wrapper.get(".thing-face__state").classes()).toContain("thing-face__state--off");
+  });
+});
+
+describe("EntityPickerRow: the device of a cryptic name", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const thermometer = (extra: Partial<EntityOption> = {}): EntityOption => ({
+    ...option("sensor.lumi_0x1a2b"),
+    deviceName: "Aqara Thermometer",
+    areaId: "kueche",
+    areaName: "Terrasse",
+    ...extra,
+  });
+  const sub = (wrapper: ReturnType<typeof setup>) => wrapper.get(".thing-face__sub").text();
+
+  it("puts the device before the area", () => {
+    expect(sub(setup(thermometer()))).toBe("Aqara Thermometer · Terrasse");
+  });
+
+  it("shows only the device without an area", () => {
+    const wrapper = setup(thermometer({ areaId: null, areaName: null }), { place: "Ohne Bereich" });
+
+    expect(sub(wrapper)).toBe("Aqara Thermometer");
+  });
+
+  it("leaves it out where the name says it, and inside the card of the device", () => {
+    expect(sub(setup(thermometer({ deviceName: "name" })))).toBe("Terrasse");
+    expect(sub(setup(thermometer(), { isInDeviceCard: true }))).toBe("Terrasse");
   });
 });
 

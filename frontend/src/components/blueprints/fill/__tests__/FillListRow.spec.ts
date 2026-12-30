@@ -57,7 +57,7 @@ describe("FillListRow: same name twice (0.17.3)", () => {
     ({
       ...option(entityId, "20"),
       name,
-      shortName: name,
+      shortName: name.replace("Thermostat Mitte ", ""),
       deviceName: "Thermostat Mitte",
     }) as EntityOption;
 
@@ -95,5 +95,23 @@ describe("FillListRow: same name twice (0.17.3)", () => {
 
   it("keeps device and area for a name of its own", () => {
     expect(secondLine("sensor.mitte_batterie").text()).toBe("Thermostat Mitte · Flur");
+  });
+});
+
+describe("FillListRow: the device of a cryptic name", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it("does not repeat a device the name already says", () => {
+    useLookupsStore().entities = [{ ...option("light.lamp", "on"), deviceName: "light.lamp" }];
+    const wrapper = mount(FillListRow, {
+      props: {
+        row: { id: "light.lamp", name: "Lamp", areaId: null, folder: null, isDevice: false },
+        isChosen: false,
+        areaName: "Flur",
+      },
+      global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+    });
+
+    expect(wrapper.get(".thing-face__sub").text()).toBe("Flur");
   });
 });

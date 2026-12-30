@@ -35,6 +35,7 @@ import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import { useEntriesStore } from "@/stores/entriesStore";
+import { deviceToName } from "@/utils/entities/entityWhere";
 import { entrySubtitle } from "@/utils/entries/entrySubtitle";
 import type { EntityOption } from "@/types/editor";
 
@@ -48,6 +49,8 @@ const props = defineProps<{
   label: string;
   /** Area line under the name; absent inside an area view. */
   place?: string;
+  /** The row stands in the card of its device, whose head names it. */
+  isInDeviceCard?: boolean;
   isSelected: boolean;
   isTechnicalDetailsVisible: boolean;
   /** Another active entity has the same full name: the ID tells them apart (0.17.3). */
@@ -63,9 +66,15 @@ const entriesStore = useEntriesStore();
 const entry = computed(
   () => entriesStore.entries.find((item) => item.entityId === props.entity.entityId) ?? null,
 );
-const sub = computed(() =>
-  entry.value ? entrySubtitle({ entry: entry.value, where: props.place, t }) : props.place,
-);
+/** "Gerät · Bereich" where the name does not say the device; without an area only the device. */
+const sub = computed(() => {
+  if (entry.value) return entrySubtitle({ entry: entry.value, where: props.place, t });
+  const deviceName = props.isInDeviceCard ? null : props.entity.deviceName;
+  const device = deviceToName({ label: props.label, deviceName });
+  if (!device) return props.place;
+
+  return [device, props.entity.areaName ? props.place : null].filter(Boolean).join(" · ");
+});
 const icon = computed(() => DOMAIN_ICON[props.entity.domain] ?? FALLBACK_DOMAIN_ICON);
 /** The ID in the second line: with "Technische Details", and always for a name another one has too. */
 const isIdShown = computed(() => props.isTechnicalDetailsVisible || props.isDoubleName);

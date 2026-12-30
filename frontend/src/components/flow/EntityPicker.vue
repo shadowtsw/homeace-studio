@@ -189,6 +189,7 @@ function rowProps(entity: EntityOption, where: "card" | "list" = "list") {
     entity,
     label: rowLabel({ entity, where, deviceEntityCounts: deviceCounts.value }),
     isSelected: props.selected.includes(entity.entityId),
+    isInDeviceCard: where === "card",
     isTechnicalDetailsVisible: props.isTechnicalDetailsVisible,
     isDoubleName: lookups.doubleNameIds.has(entity.entityId),
   };
