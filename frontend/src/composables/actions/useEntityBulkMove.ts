@@ -2,6 +2,7 @@ import { ref, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useMeantIds } from "@/composables/actions/useMeantIds";
+import { useKnownEntries } from "@/composables/detailTabs/useKnownEntries";
 import {
   ENTITY_MOVE_STATUS,
   moveEntitiesToFolder,
@@ -52,7 +53,7 @@ export function useEntityBulkMove(): EntityBulkMove {
   const studio = useStudioStore();
   const toasts = useToastStore();
 
-  const { ids: movingIds, open, close, refsOf } = useMeantIds();
+  const { ids: movingIds, open, close, refsOf } = useMeantIds(useKnownEntries().entityOf);
   const isBusy = ref(false);
 
   function reasonOf(status: EntityMoveStatus): string {
