@@ -495,6 +495,68 @@ describe("BlueprintFlowsService", () => {
   });
 });
 
+describe("a choice of several with nothing ticked (0.18, Fund 176)", () => {
+  it("is saved where the default ticks something, and left out elsewhere", async () => {
+    const { service, editor } = setup();
+    const read = placesRecipe({ days: "select", free: "select" });
+    for (const item of read.ingredients) {
+      item.field = FIELD_KIND.select;
+      item.selector.options = { multiple: true, options: ["mon", "tue"] };
+    }
+    read.ingredients[0].default = ["mon"];
+    jest.spyOn(service, "recipeOf").mockResolvedValue(read);
+
+    const values = { days: [], free: [] };
+    const { warnings } = await service.changeValues({ entityId: "automation.x", values });
+    expect(editor.saveBlueprintInput).toHaveBeenCalledWith(
+      expect.objectContaining({ input: { days: [] } }),
+    );
+    expect(warnings).toEqual([]);
+  });
+});
+
+describe("a value of an ingredient the blueprint no longer has (0.18, Fund 179)", () => {
+  const OLD = { old_mode: { level: 3, steps: ["a"] } };
+  const VALUES = { motion: MOTION, light: LIGHT, wait: 30 };
+
+  function setupWithOld() {
+    const all = setup();
+    const input = { ...VALUES, ...OLD };
+    all.editor.getBlueprintUse.mockResolvedValue({ kind: "automation", path: PATH, input });
+    return all;
+  }
+  const save = (service: BlueprintFlowsService, values: Record<string, unknown>) =>
+    service.changeValues({ entityId: "automation.terrace", values });
+
+  it("does not block saving others and stays, whatever the order of its keys", async () => {
+    const { service, editor } = setupWithOld();
+    const old_mode = { steps: ["a"], level: 3 };
+    await save(service, { ...VALUES, wait: 45, old_mode });
+    expect(editor.saveBlueprintInput).toHaveBeenCalledWith(
+      expect.objectContaining({ input: { ...VALUES, wait: 45, ...OLD } }),
+    );
+  });
+
+  it("goes once it is left out", async () => {
+    const { service, editor } = setupWithOld();
+    await save(service, VALUES);
+    expect(editor.saveBlueprintInput).toHaveBeenCalledWith(
+      expect.objectContaining({ input: VALUES }),
+    );
+  });
+
+  it("is refused when it changed, and so is one that was not there", async () => {
+    const { service, editor } = setupWithOld();
+    const refused = [
+      await errorOf(save(service, { ...VALUES, old_mode: { level: 4, steps: ["a"] } })),
+      await errorOf(save(service, { ...VALUES, ...OLD, other: 1 })),
+      await errorOf(service.checkValues({ domain: "automation", path: PATH, values: OLD })),
+    ];
+    for (const error of refused) expect(error).toBeInstanceOf(BadRequestException);
+    expect(editor.saveBlueprintInput).not.toHaveBeenCalled();
+  });
+});
+
 describe("demo HA and blueprint flows", () => {
   it("refuses a missing value like HA and hands the flow out filled in, own keys on top", async () => {
     const { rest, ha } = setup();

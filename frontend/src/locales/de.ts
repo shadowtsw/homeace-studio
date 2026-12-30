@@ -3002,6 +3002,8 @@ export default {
         timeout: "Das Prüfen hat zu lange gedauert. So aufwendig ist keine Blueprint.",
         unreadable:
           "Das ist keine lesbare Blueprint. Fehlt der Abschnitt „blueprint:“, oder ist das YAML kaputt?",
+        keyNotText:
+          "In dieser Blueprint ist ein Schlüssel eine Zahl oder ein Wert wie „on“ statt eines Textes, und HomeAce kann ihn nicht genau so übernehmen. Hol sie über Home Assistant.",
         unknownKey: "Diese Blueprint nutzt etwas, das HomeAce noch nicht kennt: „{key}“.",
         unknownKeyAt:
           "Diese Blueprint nutzt etwas, das HomeAce noch nicht kennt: „{key}“ bei „{input}“.",
@@ -3129,6 +3131,8 @@ export default {
         formula: "In einer Formel",
         notify: "Benachrichtigung an dieses Handy",
         default: "Vorgabe von „{name}“",
+        option: "In einer Option von „{name}“",
+        author: "Beim Autor der Blueprint",
         blueprint: {
           name: "Im Namen der Blueprint",
           description: "In der Beschreibung der Blueprint",
@@ -3136,6 +3140,10 @@ export default {
         ingredient: {
           name: "Im Namen von „{name}“",
           description: "In der Erklärung von „{name}“",
+        },
+        section: {
+          name: "Im Namen des Abschnitts „{name}“",
+          description: "In der Erklärung des Abschnitts „{name}“",
         },
       },
       hidden: "{count} weiterer Fund | {count} weitere Funde",

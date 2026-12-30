@@ -74,7 +74,7 @@ const isConditional = computed(() => conditionalOf(props.value) !== null);
 /** Ticked for what the tile shows: the formula given, or the one the blueprint has as its default. */
 const isFormula = computed(() => {
   const { ingredient, value } = props;
-  const isGiven = !isEmptyFor({ selector: ingredient.selector, value });
+  const isGiven = !isEmptyFor({ ...ingredient, value });
 
   return (
     (isGiven ? formulaOf({ field: ingredient.field, value }) : defaultFormulaOf(ingredient)) !==

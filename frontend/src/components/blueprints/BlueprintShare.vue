@@ -208,13 +208,8 @@ import CardColumns from "@/components/common/CardColumns.vue";
 import CodeEditor from "@/components/common/CodeEditor.vue";
 import { CODE_LANGUAGE } from "@/components/common/codeEditor/codeLanguage";
 import { useRecipeFlow } from "@/composables/blueprints/useRecipeFlow";
-import {
-  PRIVATE_IN,
-  PRIVATE_KIND,
-  privateBitsIn,
-  type PrivateBit,
-  type PrivateKind,
-} from "@/core/blueprints/recipe/privateBits";
+import type { PrivateBit, PrivateKind } from "@/core/blueprints/recipe/privateBit";
+import { privateBitsIn } from "@/core/blueprints/recipe/privateBits";
 import { sharedFileName, sharedText } from "@/core/blueprints/recipe/share";
 import { useBlueprintShareStore } from "@/stores/blueprintShareStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
@@ -227,6 +222,7 @@ import {
   linesOf,
   PRIVATE_KIND_ICON,
   shareTargetOf,
+  whereWordsOf,
   type ShareTarget,
 } from "@/utils/blueprints/shareBits";
 import { downloadText } from "@/utils/downloadText";
@@ -344,21 +340,8 @@ function jumpLabelOf(target: ShareTarget): string {
 }
 
 function whereText(bit: PrivateBit): string {
-  const where = bit.where;
-  const nameOf = (key: string) =>
-    recipe.value?.ingredients.find((item) => item.key === key)?.name ?? key;
-  if (where.in === PRIVATE_IN.default) {
-    return t("blueprints.share.where.default", { name: nameOf(where.ingredient) });
-  }
-  if (where.in === PRIVATE_IN.words) {
-    if (!where.ingredient) return t(`blueprints.share.where.blueprint.${where.field}`);
-    return t(`blueprints.share.where.ingredient.${where.field}`, {
-      name: nameOf(where.ingredient),
-    });
-  }
-  if (bit.isFormula) return t("blueprints.share.where.formula");
-  if (bit.kind === PRIVATE_KIND.phone) return t("blueprints.share.where.notify");
-  return t("blueprints.share.where.flow");
+  const { key, name } = whereWordsOf({ bit, recipe: recipe.value });
+  return t(`blueprints.share.where.${key}`, { name });
 }
 
 const olderCount = computed(() => {

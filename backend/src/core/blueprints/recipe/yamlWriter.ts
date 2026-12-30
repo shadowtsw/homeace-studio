@@ -10,12 +10,21 @@ import { isInputRef, isRecord } from "../import/tree";
  * are not text there. The writer leaves a text plain only when it is plainly a word, an entity ID or
  * a sentence without YAML signs, and puts everything else in double quotes. A text over several lines
  * becomes a literal block (`|`), the way templates read best.
+ *
+ * @param options.plainKeyOf - The text a key gets without quotes although it is none for HA (a
+ *   number); null for every other key. The caller reads the result back.
  */
-export function writeYaml(tree: unknown): string {
+export function writeYaml(
+  tree: unknown,
+  { plainKeyOf = () => null }: { plainKeyOf?: (key: string) => string | null } = {},
+): string {
   const lines: string[] = [];
-  writeNode(tree, 0, lines, null);
+  writeNode(tree, 0, { lines, keyText: (key) => plainKeyOf(key) ?? keyText(key) }, null);
   return `${lines.join("\n")}\n`;
 }
+
+/** The lines written so far, and how a key is written. */
+type Output = { lines: string[]; keyText: (key: string) => string };
 
 const INDENT = "  ";
 
@@ -167,7 +176,8 @@ const isScalarLike = (value: unknown): boolean =>
 /**
  * @param prefix - What starts the first line (`key:` or `-`); null at the top.
  */
-function writeNode(value: unknown, level: number, lines: string[], prefix: string | null): void {
+function writeNode(value: unknown, level: number, out: Output, prefix: string | null): void {
+  const { lines } = out;
   const indent = INDENT.repeat(level);
 
   if (isScalarLike(value)) {
@@ -185,29 +195,30 @@ function writeNode(value: unknown, level: number, lines: string[], prefix: strin
   const inner = prefix === null ? level : level + 1;
 
   if (Array.isArray(value)) {
-    for (const item of value) writeListItem(item, inner, lines);
+    for (const item of value) writeListItem(item, inner, out);
     return;
   }
   for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-    writeNode(child, inner, lines, `${keyText(key)}:`);
+    writeNode(child, inner, out, `${out.keyText(key)}:`);
   }
 }
 
 /** `- key: value` with the item's further keys under it, the way HA writes steps. */
-function writeListItem(item: unknown, level: number, lines: string[]): void {
+function writeListItem(item: unknown, level: number, out: Output): void {
+  const { lines } = out;
   const indent = INDENT.repeat(level);
   if (isScalarLike(item)) {
-    writeNode(item, level, lines, "-");
+    writeNode(item, level, out, "-");
     return;
   }
   const start = lines.length;
   // The item is written one level deeper, then its first line gets the dash
   if (Array.isArray(item)) {
     lines.push(`${indent}-`);
-    for (const inner of item) writeListItem(inner, level + 1, lines);
+    for (const inner of item) writeListItem(inner, level + 1, out);
     return;
   }
-  writeNode(item, level + 1, lines, null);
+  writeNode(item, level + 1, out, null);
   const first = lines[start] ?? "";
   lines[start] = `${indent}- ${first.slice(indent.length + INDENT.length)}`;
 }

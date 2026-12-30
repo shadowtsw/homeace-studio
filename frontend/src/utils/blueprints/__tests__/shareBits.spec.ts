@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { PRIVATE_IN, PRIVATE_KIND, type PrivateBit } from "@/core/blueprints/recipe/privateBits";
+import { PRIVATE_IN, PRIVATE_KIND, type PrivateBit } from "@/core/blueprints/recipe/privateBit";
+import { emptyRecipe } from "@/core/blueprints/recipe/recipe";
 import type { DisplayBlock, DisplayFlow } from "@/types/editor";
 
 import type { FixedPlace } from "../ownPlaces";
-import { blockAt, linesOf, shareTargetOf } from "../shareBits";
+import { blockAt, linesOf, shareTargetOf, whereWordsOf } from "../shareBits";
 
 const block = (id: string, branches: DisplayBlock[][] = []): DisplayBlock =>
   ({ id, chips: [], branches: branches.map((blocks) => ({ blocks })) }) as unknown as DisplayBlock;
@@ -94,5 +95,44 @@ describe("blockAt and linesOf", () => {
     expect(linesOf(text, "sensor.x")).toEqual([1]);
     expect(linesOf(text, 'say "hi"')).toEqual([2]);
     expect(linesOf(text, "")).toEqual([]);
+  });
+});
+
+describe("whereWordsOf: the words that say where a finding sits (0.18, Fund 178)", () => {
+  const recipe = {
+    ...emptyRecipe(),
+    ingredients: [{ key: "lamp", name: "Lampe" }],
+    sections: [{ key: "more", name: "" }],
+  } as never;
+  const wordsOf = (where: PrivateBit["where"]) => whereWordsOf({ bit: bit(where), recipe });
+
+  it("names the ingredient of a default and of an option", () => {
+    const lamp = { ingredient: "lamp" };
+    expect(wordsOf({ in: PRIVATE_IN.default, ...lamp, path: "" })).toEqual({
+      key: "default",
+      name: "Lampe",
+    });
+    expect(wordsOf({ in: PRIVATE_IN.option, ...lamp })).toEqual({ key: "option", name: "Lampe" });
+  });
+
+  it("names a section by its key when it has no name, and the author without one", () => {
+    expect(wordsOf({ in: PRIVATE_IN.section, section: "more", field: "name" })).toEqual({
+      key: "section.name",
+      name: "more",
+    });
+    expect(wordsOf({ in: PRIVATE_IN.author })).toEqual({ key: "author", name: "" });
+  });
+
+  it("leads the option of an ingredient to its window, a section and the author nowhere", () => {
+    const targetOf = (where: PrivateBit["where"]) =>
+      shareTargetOf({ bit: bit(where), fixedPlaces: [], flow: FLOW });
+    expect(targetOf({ in: PRIVATE_IN.option, ingredient: "lamp" })).toEqual({
+      kind: "ingredient",
+      key: "lamp",
+    });
+    expect(targetOf({ in: PRIVATE_IN.section, section: "more", field: "name" })).toEqual({
+      kind: "none",
+    });
+    expect(targetOf({ in: PRIVATE_IN.author })).toEqual({ kind: "none" });
   });
 });

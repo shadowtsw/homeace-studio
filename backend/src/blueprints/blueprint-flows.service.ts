@@ -11,11 +11,7 @@ import { changedInHa, isBehindHa, refuseIfChangedInHa } from "src/common/api/sav
 import { blueprintRefused } from "./blueprint-errors";
 import { logError } from "src/common/utils/log-text";
 import { MESSAGE_ID } from "src/messages/message-ids";
-import {
-  BLUEPRINT_DOMAIN,
-  FIELD_KIND,
-  type BlueprintDomain,
-} from "../core/blueprints/import/blueprintFormat";
+import { BLUEPRINT_DOMAIN, type BlueprintDomain } from "../core/blueprints/import/blueprintFormat";
 import { FIELD_STATE, buildForm } from "../core/blueprints/form/formModel";
 import { formInputsOf } from "../core/blueprints/form/prefill";
 import type { Recipe } from "../core/blueprints/recipe/recipe";
@@ -35,7 +31,7 @@ import type {
   SavedValues,
   ValueWarning,
 } from "./blueprint-flows.model";
-import { cleanValues } from "./blueprint-values";
+import { cleanRecipeValues } from "./blueprint-values";
 import { BlueprintsService } from "./blueprints.service";
 import { FlowCheckService } from "./flow-check.service";
 import { OwnLocksService } from "./own/own-locks.service";
@@ -138,7 +134,8 @@ export class BlueprintFlowsService {
       // Only a refusal of the values becomes that answer, never HA being away or too slow
       const { kind: domain, path, stored } = use;
       const isBehind = isBehindHa({ base, current: use.input });
-      const checked = await this.checkValues({ domain, path, values, stored }).catch(
+      const before = use.input;
+      const checked = await this.checkValues({ domain, path, values, stored, before }).catch(
         (error: unknown) => {
           throw isBehind && error instanceof HttpException ? changedInHa(entityId) : error;
         },
@@ -164,7 +161,8 @@ export class BlueprintFlowsService {
   /**
    * Values for a blueprint file as HomeAce takes them: a fresh plain copy, checked against the home.
    * `stored`: the flow they go into, when it keeps its own keys beside `use_blueprint` (they win in
-   * HA, probe9; 0.17.3, Fund 87); a new flow or one switched over has none.
+   * HA, probe9; 0.17.3, Fund 87); a new flow or one switched over has none. `before`: the values it
+   * has now; those of ingredients the blueprint no longer has pass unchanged (`cleanRecipeValues`).
    *
    * @throws like {@link create}.
    */
@@ -173,22 +171,16 @@ export class BlueprintFlowsService {
     path,
     values,
     stored,
+    before,
   }: {
     domain: BlueprintDomain;
     path: string;
     values: unknown;
     stored?: Raw;
+    before?: Raw;
   }): Promise<{ values: Raw; warnings: ValueWarning[]; recipe: Recipe }> {
     const recipe = await this.recipeOf({ domain, path });
-    const slots = recipe.ingredients.filter((item) => item.field === FIELD_KIND.slot);
-    const clean = cleanValues({
-      values,
-      keys: recipe.ingredients.map((item) => item.key),
-      slotKeys: slots.map((item) => item.key),
-      conditionKeys: slots
-        .filter((item) => item.selector.kind === "condition")
-        .map((item) => item.key),
-    });
+    const clean = cleanRecipeValues({ recipe, values, before });
 
     if (!clean.isOk) {
       throw new BadRequestException(

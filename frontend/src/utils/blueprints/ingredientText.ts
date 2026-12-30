@@ -154,10 +154,9 @@ export function selectorWordKey(ingredient: Ingredient): string {
   if (thing) return thing;
   const { kind } = ingredient.selector;
   if (LIST_WORDS.has(kind) && isMultiple(ingredient.selector)) return `blueprints.things.${kind}`;
-  if (WORDS.has(kind)) return `blueprints.selector.${kind}`;
-  return ingredient.field === FIELD_KIND.yaml
-    ? "blueprints.selector.object"
-    : "blueprints.selector.text";
+  // Also a list of texts, which is typed as YAML: "ein Text" would be one
+  if (ingredient.field === FIELD_KIND.yaml) return "blueprints.selector.object";
+  return `blueprints.selector.${WORDS.has(kind) ? kind : "text"}`;
 }
 
 /** A value of an ingredient in words, the way the flow view shows values; "" for none. */
@@ -184,7 +183,7 @@ export function valueText({
   /** "3 Zeilen YAML" for a value typed as YAML (0.17 point 6). */
   yamlLines?: (count: number) => string;
 }): string {
-  if (isEmptyFor({ selector: ingredient.selector, value })) return "";
+  if (isEmptyFor({ ...ingredient, value })) return "";
   if (ingredient.field === FIELD_KIND.slot && ownSteps) return ownSteps(listOfSteps(value).length);
   if (ingredient.field === FIELD_KIND.yaml && yamlLines) {
     // An empty mapping (a usual default, `{}`) says nothing, like an empty list

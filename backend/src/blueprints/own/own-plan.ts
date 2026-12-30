@@ -56,7 +56,7 @@ export function planFor(
       (item) =>
         item.role === INGREDIENT_ROLE.required &&
         !hidden.has(item.key) &&
-        isEmptyFor({ selector: item.selector, value: own(values, item.key) }),
+        isEmptyFor({ ...item, value: own(values, item.key) }),
     )
     .map((item) => item.key);
   const unused = Object.keys(values).filter((key) => !keys.has(key));

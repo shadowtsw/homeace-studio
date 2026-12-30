@@ -3013,6 +3013,8 @@ const fr: MessageSchema = {
         timeout: "La vérification a pris trop de temps. Aucun blueprint n’est aussi complexe.",
         unreadable:
           "Ce n’est pas un blueprint lisible. La section « blueprint: » manque-t-elle, ou le YAML est-il cassé ?",
+        keyNotText:
+          "Dans ce blueprint, une clé est un nombre ou une valeur comme « on » au lieu d’un texte, et HomeAce ne peut pas la reprendre telle quelle. Importez-le via Home Assistant.",
         unknownKey:
           "Ce blueprint utilise quelque chose que HomeAce ne connaît pas encore : « {key} ».",
         unknownKeyAt:
@@ -3139,6 +3141,8 @@ const fr: MessageSchema = {
         formula: "Dans une formule",
         notify: "Notification vers ce téléphone",
         default: "Valeur par défaut de « {name} »",
+        option: "Dans une option de « {name} »",
+        author: "Dans l'auteur du blueprint",
         blueprint: {
           name: "Dans le nom du blueprint",
           description: "Dans la description du blueprint",
@@ -3146,6 +3150,10 @@ const fr: MessageSchema = {
         ingredient: {
           name: "Dans le nom de « {name} »",
           description: "Dans l'explication de « {name} »",
+        },
+        section: {
+          name: "Dans le nom de la section « {name} »",
+          description: "Dans l'explication de la section « {name} »",
         },
       },
       hidden: "{count} autre élément trouvé | {count} autres éléments trouvés",

@@ -1,7 +1,8 @@
 // Copied from core/blueprints/recipe/__tests__/privateBits.spec.ts by scripts/sync-core.mjs. Edit it there and run the script.
 import { describe, expect, it } from "vitest";
 
-import { MAX_PRIVATE_BITS, PRIVATE_IN, PRIVATE_KIND, privateBitsIn } from "../privateBits";
+import { PRIVATE_IN, PRIVATE_KIND } from "../privateBit";
+import { MAX_PRIVATE_BITS, privateBitsIn } from "../privateBits";
 import { emptyRecipe, INGREDIENT_ROLE, type Ingredient, type Recipe } from "../recipe";
 
 const recipeOf = (flow: Recipe["flow"], ingredients: Ingredient[] = []): Recipe => ({

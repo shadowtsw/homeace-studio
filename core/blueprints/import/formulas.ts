@@ -1,5 +1,12 @@
-import { INPUT_TAG, type InputRef } from "./blueprintFormat";
-import { inputRef, isInputRef, isRecord, own, type Raw } from "./tree";
+import { INPUT_TAG } from "./blueprintFormat";
+import { copyTree, inputRef, isInputRef, own, type Raw } from "./tree";
+import {
+  insertVariables,
+  VARIABLE_LISTS,
+  variablesOf,
+  type VariableList,
+  type VariableOrder,
+} from "./variableOrder";
 
 /**
  * Formulas (Jinja templates) and inputs. HA refuses an automation from a blueprint that writes
@@ -124,29 +131,39 @@ export type Bridge = {
 };
 
 /**
- * Adds the bridges to the body: `variables: { lux: !input lux }`, first in their list, because a
- * variable that uses another one must come after it (probe15: the other order renders 0). A bridge
- * already there stays where it is; other variables keep their order behind the new ones.
+ * Adds the bridges to the body: `variables: { lux: !input lux }`, where `order` has them, else first
+ * in their list, because a variable that uses another one must come after it (probe15: the other
+ * order renders 0). A bridge already there stays where it is; other variables keep their order.
  */
-export function addBridges(body: Raw, bridges: Bridge[]): Raw {
+export function addBridges({
+  body,
+  bridges,
+  order = {},
+}: {
+  body: Raw;
+  bridges: Bridge[];
+  order?: VariableOrder;
+}): Raw {
   const result: Raw = { ...body };
-  for (const key of ["trigger_variables", "variables"] as const) {
-    const wanted = bridges.filter(
-      (bridge) => (key === "trigger_variables") === Boolean(bridge.isTriggerVariable),
-    );
+  for (const list of VARIABLE_LISTS) {
+    const wanted = bridges.filter((bridge) => listOf(bridge) === list);
     if (wanted.length === 0) continue;
 
-    const existing = isRecord(own(body, key)) ? (own(body, key) as Raw) : {};
-    const added: Record<string, InputRef> = {};
+    const existing = variablesOf(body, list);
+    const added: Raw = {};
     for (const bridge of wanted) {
       const current = own(existing, bridge.variable);
       if (isInputRef(current) && current[INPUT_TAG] === bridge.input) continue;
       added[bridge.variable] = inputRef(bridge.input);
     }
-    const rest = Object.fromEntries(Object.entries(existing).filter(([name]) => !(name in added)));
-    result[key] = { ...added, ...rest };
+    result[list] = insertVariables({ existing, added, names: order[list] });
   }
   return withVariablesFirst(result);
+}
+
+/** The list of variables a bridge stands in. */
+export function listOf({ isTriggerVariable }: Pick<Bridge, "isTriggerVariable">): VariableList {
+  return isTriggerVariable === true ? "trigger_variables" : "variables";
 }
 
 /** HA reads the keys in any order; written blueprints put the variables before the steps. */
@@ -174,17 +191,29 @@ function withVariablesFirst(body: Raw): Raw {
  */
 export function bridgesIn(body: Raw): Bridge[] {
   const bridges: Bridge[] = [];
-  for (const key of ["trigger_variables", "variables"] as const) {
-    const variables = own(body, key);
-    if (!isRecord(variables)) continue;
-    for (const [variable, value] of Object.entries(variables)) {
+  for (const list of VARIABLE_LISTS) {
+    for (const [variable, value] of Object.entries(variablesOf(body, list))) {
       if (!isInputRef(value)) continue;
       bridges.push({
         variable,
         input: value[INPUT_TAG],
-        ...(key === "trigger_variables" ? { isTriggerVariable: true } : {}),
+        ...(list === "trigger_variables" ? { isTriggerVariable: true } : {}),
       });
     }
   }
   return bridges;
+}
+
+/** The flow without the variables that only bind one input; an emptied `variables` goes away. */
+export function withoutBridges(body: Raw): Raw {
+  const flow = copyTree(body);
+  for (const list of VARIABLE_LISTS) {
+    const variables = variablesOf(flow, list);
+    const names = Object.keys(variables);
+    if (names.length === 0) continue;
+    const kept = names.filter((name) => !isInputRef(variables[name]));
+    if (kept.length === 0) delete flow[list];
+    else flow[list] = Object.fromEntries(kept.map((name) => [name, variables[name]]));
+  }
+  return flow;
 }

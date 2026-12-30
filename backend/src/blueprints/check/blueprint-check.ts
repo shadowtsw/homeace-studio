@@ -13,9 +13,10 @@ import {
   recipeFromBlueprint,
   type Recipe,
 } from "../../core/blueprints/recipe/recipe";
-import { hasOwn, isRecord } from "../../core/blueprints/import/tree";
+import { hasOwn, isRecord, type Raw } from "../../core/blueprints/import/tree";
 import { writeYaml } from "../../core/blueprints/recipe/yamlWriter";
 import { cleanValues, MAX_YAML_VALUE_BYTES, VALUES_PROBLEM } from "../blueprint-values";
+import { exactKeyText, type ExactTree } from "./exact-keys";
 import { readHaYaml } from "./ha-yaml";
 
 /**
@@ -24,16 +25,16 @@ import { readHaYaml } from "./ha-yaml";
  * `actions` lists what the flow calls, the powerful ones marked (core `flowActions`); `looks` are
  * the lines of "Schau drauf" (core `haveALook`).
  */
-export type BlueprintCheck =
-  | {
-      isOk: true;
-      recipe: Recipe;
-      text: GateTexts;
-      actions: FlowActions;
-      looks: Look[];
-      yaml: string;
-    }
-  | { isOk: false; problems: GateProblem[] };
+export type BlueprintCheck = AcceptedCheck | RefusedCheck;
+type AcceptedCheck = {
+  isOk: true;
+  recipe: Recipe;
+  text: GateTexts;
+  actions: FlowActions;
+  looks: Look[];
+  yaml: string;
+};
+type RefusedCheck = { isOk: false; problems: GateProblem[] };
 
 /**
  * What the worker is asked to check: a text (file, link, pasted), a recipe (own blueprint) or a tree
@@ -73,7 +74,32 @@ export function checkBlueprintText(text: string): BlueprintCheck {
   const read = readHaYaml(text);
   if (!read.isOk) return refuse(read.problem);
 
-  return checkTree(read.tree, bytes);
+  const check = checkTree(read.tree, bytes);
+  return check.isOk && read.exact ? withExactKeys({ check, exact: read.exact, bytes }) : check;
+}
+
+/**
+ * The check of a text with keys that are no text for HA (`0: 5`): what HomeAce shows stays, what HA
+ * gets is written from the tree with the keys as they stand in the file.
+ */
+function withExactKeys({
+  check,
+  exact,
+  bytes,
+}: {
+  check: AcceptedCheck;
+  exact: ExactTree;
+  bytes: number;
+}): BlueprintCheck {
+  if (!exact.isOk) return refuse(exact.problem);
+  const gate = checkBlueprint({ tree: exact.tree, byteLength: bytes });
+  if (!gate.isOk) return refuse({ code: GATE_PROBLEM.keyNotText, path: "" });
+
+  const written = writeChecked({
+    tree: blueprintTree(recipeFromBlueprint(gate.blueprint)),
+    hasExactKeys: true,
+  });
+  return written.isOk ? { ...check, yaml: written.yaml } : written;
 }
 
 /**
@@ -152,8 +178,23 @@ function checkTree(tree: unknown, bytes: number): BlueprintCheck {
   if (!gate.isOk) return gate;
 
   const recipe = recipeFromBlueprint(gate.blueprint);
-  const written = blueprintTree(recipe);
-  const yaml = writeYaml(written);
+  const written = writeChecked({ tree: blueprintTree(recipe) });
+  if (!written.isOk) return written;
+
+  const actions = flowActions(recipe);
+  const looks = haveALook(recipe, actions);
+  return { isOk: true, recipe, text: gate.text, actions, looks, yaml: written.yaml };
+}
+
+/** The YAML of a blueprint, once it is sure that HA reads exactly this tree from it. */
+function writeChecked({
+  tree,
+  hasExactKeys = false,
+}: {
+  tree: Raw;
+  hasExactKeys?: boolean;
+}): { isOk: true; yaml: string } | RefusedCheck {
+  const yaml = writeYaml(tree, hasExactKeys ? { plainKeyOf: exactKeyText } : {});
   // Before reading it back: a written text too large for HomeAce is refused without the slow read
   if (Buffer.byteLength(yaml, "utf8") > MAX_BLUEPRINT_BYTES) {
     return refuse({ code: GATE_PROBLEM.tooLarge, path: "", params: { max: MAX_BLUEPRINT_BYTES } });
@@ -163,12 +204,14 @@ function checkTree(tree: unknown, bytes: number): BlueprintCheck {
   // every character PyYAML reads otherwise (NEL, LS, PS, C1, a lone CR), so a writer that let one
   // through raw would be refused here instead of handing HA another tree
   const again = readHaYaml(yaml);
-  if (!again.isOk || !isSameTree(again.tree, written)) {
+  if (!again.isOk || !isSameTree(hasExactKeys ? exactOf(again) : again.tree, tree)) {
     return refuse({ code: GATE_PROBLEM.unreadable, path: "" });
   }
+  return { isOk: true, yaml };
+}
 
-  const actions = flowActions(recipe);
-  return { isOk: true, recipe, text: gate.text, actions, looks: haveALook(recipe, actions), yaml };
+function exactOf({ exact }: { exact?: ExactTree }): unknown {
+  return exact?.isOk ? exact.tree : undefined;
 }
 
 /** The same plain JSON tree (no prototypes compared: tests run in another realm). */
@@ -184,6 +227,6 @@ export function isSameTree(a: unknown, b: unknown): boolean {
   return keys.every((key) => hasOwn(b, key) && isSameTree(a[key], b[key]));
 }
 
-function refuse(problem: GateProblem): { isOk: false; problems: GateProblem[] } {
+function refuse(problem: GateProblem): RefusedCheck {
   return { isOk: false, problems: [problem] };
 }

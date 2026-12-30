@@ -1,6 +1,8 @@
 import { useVariableForEntity } from "../import/formulas";
-import { fillRecipe, type Recipe } from "./recipe";
+import { listOf } from "../import/formulas";
 import { isRecord, own, type Raw } from "../import/tree";
+import { insertVariables, VARIABLE_LISTS, variablesOf } from "../import/variableOrder";
+import { fillRecipe, type Recipe } from "./recipe";
 
 /**
  * "Automation auf die Blueprint umstellen" (0.17, owner 08.12.): an automation runs from its own
@@ -11,6 +13,9 @@ import { isRecord, own, type Raw } from "../import/tree";
 
 /** Keys of the automation that are not its flow; they stay with it when it switches. */
 const OWN_KEYS = new Set(["id", "alias", "description", "use_blueprint"]);
+
+/** Mappings whose order counts, at the top and in a step. */
+const ORDERED_LISTS = new Set<string>(VARIABLE_LISTS);
 
 export type AdoptCheck = {
   /** The blueprint with these values makes the same flow as the automation has now. */
@@ -60,12 +65,11 @@ function withBridges({ flow, made, recipe }: { flow: Raw; made: Raw; recipe: Rec
   let result = flow;
   for (const ingredient of recipe.ingredients) {
     for (const bridge of ingredient.bridges ?? []) {
-      const key = bridge.isTriggerVariable ? "trigger_variables" : "variables";
-      const madeVariables = own(made, key);
-      const entityId = isRecord(madeVariables) ? own(madeVariables, bridge.variable) : undefined;
+      const list = listOf(bridge);
+      const madeVariables = variablesOf(made, list);
+      const entityId = own(madeVariables, bridge.variable);
       if (typeof entityId !== "string" || entityId === "") continue;
-      const variables = isRecord(own(result, key)) ? (own(result, key) as Raw) : {};
-      if (Object.hasOwn(variables, bridge.variable)) continue;
+      if (Object.hasOwn(variablesOf(result, list), bridge.variable)) continue;
 
       let count = 0;
       const replace = (node: unknown): unknown => {
@@ -87,7 +91,13 @@ function withBridges({ flow, made, recipe }: { flow: Raw; made: Raw; recipe: Rec
       };
       const replaced = replace(result) as Raw;
       if (count === 0) continue;
-      result = { ...replaced, [key]: { [bridge.variable]: entityId, ...variables } };
+      // Where the blueprint has it, so only the order of the automation's own variables counts
+      const variables = insertVariables({
+        existing: variablesOf(replaced, list),
+        added: { [bridge.variable]: entityId },
+        names: Object.keys(madeVariables),
+      });
+      result = { ...replaced, [list]: variables };
     }
   }
   return result;
@@ -125,18 +135,17 @@ function isPlainSequence(item: unknown): item is { sequence: unknown[] } {
   );
 }
 
-/** JSON with keys sorted at every level, so the order of keys does not count. */
+/**
+ * JSON with keys sorted at every level, so the order of keys does not count. Only variables keep
+ * theirs: HA works them out from top to bottom, one below another can read it (0.18, Fund 177).
+ */
 function canonical(value: unknown): string {
-  const sort = (node: unknown): unknown => {
-    if (Array.isArray(node)) return node.map(sort);
-    if (isRecord(node)) {
-      return Object.fromEntries(
-        Object.keys(node)
-          .sort()
-          .map((key) => [key, sort(node[key])]),
-      );
-    }
-    return node;
+  const sort = (node: unknown, parentKey = ""): unknown => {
+    if (Array.isArray(node)) return node.map((item) => sort(item));
+    if (!isRecord(node)) return node;
+    const entries = Object.entries(node).map(([key, inner]) => [key, sort(inner, key)] as const);
+    if (ORDERED_LISTS.has(parentKey)) return entries;
+    return Object.fromEntries(entries.sort(([a], [b]) => (a < b ? -1 : 1)));
   };
   return JSON.stringify(sort(value));
 }

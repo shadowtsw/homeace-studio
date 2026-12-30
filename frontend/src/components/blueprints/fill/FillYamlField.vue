@@ -45,6 +45,7 @@ const PROBLEM_WORD: Partial<Record<GateProblem["code"], string>> = {
   [GATE_PROBLEM.tooManyAliases]: "unreadable",
   [GATE_PROBLEM.forbiddenTag]: "tag",
   [GATE_PROBLEM.duplicateKey]: "duplicateKey",
+  [GATE_PROBLEM.keyNotText]: "duplicateKey",
   [GATE_PROBLEM.tooLarge]: "tooLarge",
   [GATE_PROBLEM.limit]: "limit",
   [GATE_PROBLEM.wrongType]: "wrongType",

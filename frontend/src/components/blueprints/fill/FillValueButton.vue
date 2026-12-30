@@ -1,9 +1,13 @@
 <template>
-  <!-- Like a chip in the flow: the value is behind it ("Je nachdem", a formula), a click opens it -->
+  <!-- Like a chip in the flow: the value is behind it ("Je nachdem", a formula, a long text) -->
   <button
     type="button"
     class="fill-value-button"
-    :class="{ 'fill-value-button--code': isCode, 'fill-value-button--default': isDefault }"
+    :class="{
+      'fill-value-button--code': isCode,
+      'fill-value-button--default': isDefault,
+      'fill-value-button--missing': isMissing,
+    }"
   >
     <span class="mdi" :class="icon" />
     <span class="fill-value-button__text"><slot /></span>
@@ -17,6 +21,8 @@ defineProps<{
   isCode?: boolean;
   /** Not given: what the blueprint has as its default, quiet like other defaults. */
   isDefault?: boolean;
+  /** A value the blueprint needs is not given yet: the warning colour, as at a chip in the flow. */
+  isMissing?: boolean;
 }>();
 </script>
 
@@ -45,6 +51,11 @@ defineProps<{
 .fill-value-button--default {
   background: none;
   color: var(--muted);
+}
+
+.fill-value-button--missing {
+  border-color: var(--warn);
+  color: var(--warn);
 }
 
 .fill-value-button__text {

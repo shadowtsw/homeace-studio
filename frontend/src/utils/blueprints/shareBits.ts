@@ -1,8 +1,11 @@
 import {
   PRIVATE_IN,
+  PRIVATE_KIND,
   type PrivateBit,
   type PrivateKind,
-} from "@/core/blueprints/recipe/privateBits";
+  type PrivateWords,
+} from "@/core/blueprints/recipe/privateBit";
+import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import type { DisplayBlock, DisplayFlow } from "@/types/editor";
 
 import type { FixedPlace } from "./ownPlaces";
@@ -50,8 +53,8 @@ export function shareTargetOf({
   flow: DisplayFlow | null;
 }): ShareTarget {
   const where = bit.where;
-  if (where.in === PRIVATE_IN.default) return { kind: "ingredient", key: where.ingredient };
-  if (where.in === PRIVATE_IN.words) {
+  if (where.in === PRIVATE_IN.section || where.in === PRIVATE_IN.author) return { kind: "none" };
+  if (where.in !== PRIVATE_IN.flow) {
     return where.ingredient ? { kind: "ingredient", key: where.ingredient } : { kind: "none" };
   }
   if (!bit.isFormula) {
@@ -62,6 +65,53 @@ export function shareTargetOf({
   }
   const blockId = flow ? blockAt(flow, where.path) : null;
   return blockId ? { kind: "step", blockId } : { kind: "none" };
+}
+
+/** `blueprints.share.where.*` */
+type WhereKey =
+  | "flow"
+  | "formula"
+  | "notify"
+  | "default"
+  | "option"
+  | "author"
+  | `${"blueprint" | "ingredient" | "section"}.${PrivateWords}`;
+
+/** The words that say where a finding sits, with the name of the ingredient or section they need. */
+export function whereWordsOf({ bit, recipe }: { bit: PrivateBit; recipe: Recipe | null }): {
+  key: WhereKey;
+  name: string;
+} {
+  const { where } = bit;
+  if (where.in === PRIVATE_IN.author) return { key: "author", name: "" };
+  if (where.in === PRIVATE_IN.section) {
+    const name = nameIn({ items: recipe?.sections, key: where.section });
+    return { key: `section.${where.field}`, name };
+  }
+  if (where.in === PRIVATE_IN.flow) return { key: flowWords(bit), name: "" };
+  const ingredientName = (key: string) => nameIn({ items: recipe?.ingredients, key });
+  if (where.in !== PRIVATE_IN.words) {
+    return { key: where.in, name: ingredientName(where.ingredient) };
+  }
+  const { ingredient, field } = where;
+  if (ingredient === null) return { key: `blueprint.${field}`, name: "" };
+
+  return { key: `ingredient.${field}`, name: ingredientName(ingredient) };
+}
+
+function flowWords({ isFormula, kind }: PrivateBit): "flow" | "formula" | "notify" {
+  if (isFormula) return "formula";
+  return kind === PRIVATE_KIND.phone ? "notify" : "flow";
+}
+
+function nameIn({
+  items = [],
+  key,
+}: {
+  items?: readonly { key: string; name: string }[];
+  key: string;
+}): string {
+  return items.find((item) => item.key === key)?.name || key;
 }
 
 /** The innermost step whose path holds this one (block IDs are paths: "actions.2.then.0"). */

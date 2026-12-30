@@ -167,6 +167,11 @@ export const GATE_PROBLEM = {
   forbiddenTag: "forbiddenTag",
   /** The same key twice in one mapping. */
   duplicateKey: "duplicateKey",
+  /**
+   * A key that is no text for HA (`1`, `on`) and cannot be written again the way it stands there, or
+   * one beside the same key as a text (`1` and `"1"`).
+   */
+  keyNotText: "keyNotText",
   /** More anchors and aliases (`&a`, `*a`) than a blueprint needs. */
   tooManyAliases: "tooManyAliases",
   /** Reading and checking took longer than the time limit, or more memory than allowed. */

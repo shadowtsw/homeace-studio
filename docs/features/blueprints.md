@@ -68,6 +68,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Where HA reads an entity ID in place of a value (`at`, `above`, `state` of an input helper, …) | `core/blueprints/form/entityValues.ts` |
 | Fill in like HA's `blueprint/substitute` (values, defaults, own keys on top) | `core/blueprints/form/substitute.ts` |
 | Formulas: variables a template reads, quoted entity → variable, bridges | `core/blueprints/import/formulas.ts` |
+| The order of `variables` and `trigger_variables` as the author had it (0.18, Fund 177) | `core/blueprints/import/variableOrder.ts` (`Recipe.variableOrder`) |
 | Which value kinds a place takes (fixed / helper entity / formula) | `core/blueprints/form/valueModes.ts` |
 | Form model: groups, states, value problems | `core/blueprints/form/formModel.ts` |
 | Presets for a room, "Vorlage mit diesem Raum öffnen" (`openWithArea`) | `core/blueprints/form/prefill.ts` |
@@ -81,12 +82,13 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Own blueprint edits: fixed / optional / required, open and fix places, unused ingredients drop out | `core/blueprints/recipe/ownEdit.ts` |
 | Places for own steps in an own blueprint (0.17-Fund 15): make one from steps, add an empty one, back to fixed steps | `core/blueprints/recipe/ownEdit.ts` (`makeSlot`, `unmakeSlot`, `slotKeyOfStep`), `core/blueprints/recipe/placeSteps.ts` (`listOfSteps`: the steps of a value or default, `slotLockOf`: steps that would run differently, `withValues`), `stores/ownBlueprintStore.ts` (`makeSlotAt`, `unmakeSlotAt`), `utils/blueprints/slotValues.ts` (the steps an automation keeps in a new place, bridges of leaving ingredients as a `variables` step), `composables/blueprints/useOwnSlots.ts` (the second question, back to fixed steps, "+ Aktion"), `composables/blueprints/useSlotStepOptions.ts` (the menu lines of a step, grey with the reason), `utils/blueprints/slotNames.ts` (name from the branch), `composables/blueprints/useStepWords.ts` (step titles in texts) |
 | Before switching a flow onto its blueprint: same flow with these values? | `core/blueprints/recipe/adopt.ts` |
-| Sharing: what is personal ("Bevor es rausgeht"), the text that goes out, its file name | `core/blueprints/recipe/privateBits.ts` (contacts, notify services, entity domains in `privateContacts.ts`), `core/blueprints/recipe/share.ts`; the icon per kind in `utils/blueprints/shareBits.ts` |
+| Sharing: what is personal ("Bevor es rausgeht"), the text that goes out, its file name | `core/blueprints/recipe/privateBits.ts` (kinds and places in `privateBit.ts`, a value by its place in the flow in `privateValues.ts`, texts in `privateText.ts`, defaults and options of ingredients in `privateIngredients.ts`, contacts, notify services, entity domains in `privateContacts.ts`), `core/blueprints/recipe/share.ts`; the icon per kind and the words for the place in `utils/blueprints/shareBits.ts` |
 | The source link as kept (`source_url`): http(s), without user, password, query, fragment; one rule for link, text, file and own blueprints | `core/blueprints/import/sourceUrl.ts` (`storedSourceUrl`) |
 | The card "Identität": limits, the source link as stored (http or https, the rule above) | `core/blueprints/recipe/identity.ts` |
 | HA check probes: save, overwrite, frozen copy | `scripts/ha-check/checks-blueprints.mjs` |
 | Backend: list, read, check, import, delete | `backend/src/blueprints/blueprints.service.ts`, `blueprints.controller.ts` |
 | Backend: YAML reader with HA's rules, only `!input` | `backend/src/blueprints/check/ha-yaml.ts` |
+| Backend: keys that are no text for HA (`0: 5`), written again as they stand; keys twice (0.18, Fund 177) | `backend/src/blueprints/check/exact-keys.ts` |
 | Backend: the whole check of a text, recipe or tree (reader → gate → recipe → written → read back) | `backend/src/blueprints/check/blueprint-check.ts` |
 | Backend: the check in a worker with time and memory limits, at most two at once per lane | `check/run-in-worker.ts`, `check/blueprint-check.worker.ts`, `check/blueprint-checker.service.ts` |
 | Backend: a value typed as YAML (`POST …/yaml-value`), read in the same worker | `checkYamlValue` in `check/blueprint-check.ts`, `BlueprintCheckerService.checkYamlValue` |
@@ -138,7 +140,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | What that window knows about the places: what an outage does there, which names only a run knows | `utils/blueprints/formulaUse.ts` |
 | The rows "Je nachdem …" and "Formel …" of the list column, and the sentence where HA takes no formula | `components/blueprints/fill/FillValueRows.vue` |
 | A tile's value HA works out (helper, "Je nachdem", formula) with its "×" | `components/blueprints/fill/FillWorkedOut.vue` |
-| A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/fill/FillValue.vue`; a duration in words with the flow's fields behind a click (0.17.3, Fund 76): `components/blueprints/fill/FillDuration.vue`, which way a value takes in `composables/blueprints/useFillDuration.ts` |
+| A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/fill/FillValue.vue`; a duration in words (0.17.3, Fund 76), a text over several lines and a formula (0.18, Fund 179) with the flow's window behind a click: `components/blueprints/fill/FillWindowValue.vue`, which way a value takes in `composables/blueprints/useFillDuration.ts` and `useFillLongText.ts` |
 | The jump from a tile to its place and back (Fund 25): a click on a tile only marks it (the places light up, the flow does not move); the corner symbol "Zur Stelle" (`blueprints.share.toStep`, `mdi-crosshairs-gps`; narrow: its own area, a fifth of the tile, at least 44 px, a line between) jumps to the first place, every time, also twice in a row on the same tile, and closes a tile window; an ingredient without a place has no symbol. Which place is current (▲ ▼), the folded steps around it and a fully folded "Ablauf" open with every jump and stay open (0.17.1, Fund 46), the scrolling | `components/blueprints/TileJump.vue` (the symbol, in `RecipeTile.vue`; the tile is a `div role="button"` so the symbol is no button in a button), `composables/blueprints/useRecipeTiles.ts` (what a click on a tile or place does; `TILE_PLACES` in `recipeMarks.ts` tells a tile whether it has a place and jumps), `composables/blueprints/useRecipeShow.ts` (asks for the place by the key just clicked: `marked` is the page's model and still holds the old key in that moment; opens the way with `openAround` before it scrolls), `utils/scrollToPlace.ts` |
 | The section "Ablauf · n Schritte" while filling in (over 40 steps it starts folded): "Zur Stelle" opens it and the jump follows. It stays open after "Zurück zur Liste", × at "Passt zu" and a click on another tile, so the page does not jump up (0.17.1, Fund 46; until 0.17.0 it folded again), also over a change of the tab, until the user folds it or another page opens. Nothing is kept: the next time it starts by the rule of 40 steps, decided once per page, so a flow that grows meanwhile does not fold | `composables/blueprints/useFlowSection.ts` (`RecipeView`), the state in `stores/flowFoldsStore.ts`, its end in `composables/studio/useDetailLeaving.ts`; see [flow-editor.md](flow-editor.md#folding-and-descriptions-0170-funde-16-and-17) |
 | Own steps in a place (point 6): the lane inside the slot block, its own editing scope | `components/blueprints/SlotLane.vue` (its small flow, page ids and new steps in `composables/blueprints/useLaneFlow.ts`; handed to `FlowBlock` through `RECIPE_MARKS.slotLane`, values through `SLOT_STEPS` from `RecipeView`), `utils/blueprints/slotSteps.ts` |
@@ -148,6 +150,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | The list column "Passt zu: …" (A3 and A4), narrowed by the navigation; for a place for own steps: what becomes a step, click = end of the place, drag into it (Fund 21); a place without a lane says so (Fund 26) | `BlueprintFillList.vue` (what it offers, what is ticked and what a click does in `composables/blueprints/useFillPick.ts`, 0.17.3; with `FillListHelp.vue`: what the field asks for, its description and that groups are listed by their members; `FillOthersNote.vue`: the heading "Passt eigentlich nicht", its reason and why a group is there), `composables/blueprints/useSlotList.ts`, `FillListRow.vue` (`blockedWhy`), `utils/blueprints/fillCandidates.ts` (`stepCandidatesFor`), `utils/blueprints/fillFit.ts` (fits, the same domain otherwise, another domain: 0.18; `split`), `FillOthersRows.vue` ("Passt eigentlich nicht" on request), `composables/blueprints/useOtherKindNote.ts` (the line for a search that found only another domain), `stores/blueprintFillStore.ts` (`registerSlotEnd`, `registerTileEnd`, `appendToSlot`, `appendAtTile`, kept in `utils/blueprints/slotEnds.ts`: the lane first, the tile while the flow is folded, Fund 37), `SlotLane.vue`, `useFlowEntityDrop.ts` (`appendTo`, from `composables/dragDrop/useEntityChoices.ts`) |
 | Value shapes (single, list), home facts | `utils/blueprints/fillValues.ts` |
 | The value of a target: one more or one less entity, device or area, its words (0.17.1; devices and areas 0.17.3, Fund 59) | `utils/blueprints/targetValue.ts` (`targetWith`, `targetWithout` by key; `targetRestOf`: what has no row); the rows of areas and devices, what fits and what a drop takes in `utils/blueprints/targetCandidates.ts`; the line naming the rest `composables/blueprints/useTargetRest.ts`; the words in every tile and place through `composables/blueprints/useThingText.ts`; a tile shows two names and "+ n", its hover hint (`title`, the same one as for every other tile text) names all of them, "ohne …" too, at most 20 per list then "+ n" (0.17.3, Fund 60: `thingText` with `isFull`, `FillValue`); what counts as empty: core `isEmptyFor` (`import/selectors.ts`), for all values at once `withoutEmptyValues` beside it |
+| The options of a `select`, one or several (`multiple: true`, 0.18, Fund 176) | the rows `components/blueprints/fill/FillSelectRows.vue`; what a click makes, what is ticked, stored values the blueprint does not offer and the words of the tile `utils/blueprints/selectValues.ts` |
 | Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue` (tile texts in `useValueTiles.ts`), `EntryFlowTab.vue`, `draftsStore.blueprintValues` (what is changed while the values are saved stays a draft: `sendBlueprintValues`) |
 | A run shown on the blueprint's flow of an entry ("Im Ablauf zeigen", 0.17.3 Fund 55): fixed blocks take their state, places none, the bar says what stays open | `composables/flow/useBlueprintRun.ts`, `utils/runs/blueprintRunStates.ts`; rule and measurement in [run-history.md](run-history.md#a-run-on-a-blueprints-flow-0173-fund-55) |
 | "Blueprint holen" (A5): "Import Blueprint" link unpacked (`unpackImportLink`), link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
@@ -717,8 +720,11 @@ the short scene step `- scene: scene.x`; an entity ID of any of HA's entity doma
 stands as a whole value (`fan.bad` under `variables`; a file name like `snapshot.jpg` is none). And
 keys: values under key names like `token` / `password` / `api_key`, keys in an address's query,
 `Bearer …`, and long runs mixing letters and digits (at least 24 characters, 4 changes between
-letters and digits, so names made of words stay out). Also the words of the blueprint and of its
-ingredients. `sun.sun` and `zone.home` never. Keys first, at most 100, the rest counted ("Und N
+letters and digits, so names made of words stay out). Also the words of the blueprint, of its sections and of its
+ingredients, and the author. **What an ingredient brings along**: its default and the options of
+a selection are judged like a fixed value at every place the ingredient stands (`!input`, the variable formulas read
+it by, a text that puts it out), and by the ingredient's own key and `type: password`; the options never by the key.
+The name of an action is no thing there. `sun.sun` and `zone.home` never. Keys first, at most 100, the rest counted ("Und N
 weitere", one "So mitgeben" for them). Action names are no things (`light.turn_on` never counts).
 
 **Each finding is decided** (questions 2, 3, 9, B, C): "Zur Zutat machen" for a default or the words
@@ -1052,6 +1058,14 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   sign (`1e5` and `1.5e3` are text, `1.5e+3` is 1500); a block scalar at the end of a file without a
   final line break keeps no line break. Dates (`2024-01-02`) become date objects, which the gate
   refuses. Measured against HA's own loader on 616 community files: same reading for all.
+- **A key may be a number** (`levels: { 0: 5 }`, also `on`, `null`, `1.5`; 0.18, Fund 177): `levels[0]`
+  finds it only as one, and a JSON tree has text keys alone. "Blueprint holen" therefore reads two
+  trees: the plain one for the recipe and all HomeAce shows, and one with such keys marked
+  (`exactTreeOf`), from which the YAML for HA is written without quotes and read back. Marks never leave
+  the worker. Refused with `keyNotText` and the line: `1` beside `"1"`, a date, an anchor at the key.
+  Only a text has this: what HA hands back (installed blueprints, automations) is JSON, there a number
+  is a text already and cannot be told apart. So an automation with such keys loses them in "Blueprint
+  daraus machen". Tests: `exact-keys.spec.ts`.
 - **The reader takes nothing else** (`ha-yaml.ts`, library `yaml` 2.x): every tag but `!input` (also
   `!!str`), a `%TAG` directive, `%YAML` other than 1.1, a key twice in one mapping (checked in one
   pass with a set per mapping; the library's own `uniqueKeys` compares every pair, 30 000 keys took
@@ -1131,6 +1145,15 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   blueprint adds the bridges first in `variables`, or in `trigger_variables` when a template trigger
   reads it (it renders before `variables` exist). Bridges stand before other variables, which may use
   them (probe15: the other order renders 0). Reading takes them back into the ingredient.
+- **The order of variables counts** (0.18, Fund 177): HA works them out from top to bottom, and an
+  ingredient may read a variable above it (a text with a template as its value). Where HomeAce would
+  write another order than the author, the recipe keeps the names in theirs (`variableOrder`), and a
+  bridge goes below the last variable that stood above it; one not named there (made in HomeAce) stays
+  first. Recipes without the field are written as before. `checkAdopt` compares variables in their
+  order, so "läuft genau wie vorher" is only said when that is the same too. Measured with 621 community
+  blueprints on HA 2025.8.0 and 2026.12.3: another order in 221 files (`trigger_variables`: 18) before,
+  none after. Tests:
+  `variableOrder.spec.ts`, `recipe.spec.ts`, `adopt.spec.ts`.
 - **Value kinds per place** (probe10): a formula works in actions, waits, repeats, `for` (of a state,
   numeric_state and template trigger, not of a device's) and variables; not in a step's own
   `continue_on_timeout`, `continue_on_error`, `enabled`, `scene` and the `error` of `stop`, nor in any
@@ -1400,7 +1423,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   so it is not used for this. Checked on a real HA by the HA check (08.12.). Testing it by hand:
   HA's REST `automation/trigger` answers only after the run ended, so ask while it is still waiting
   (do not await the trigger); a script's `turn_on` answers at once.
-- **Values from the browser** (`blueprint-values.ts`): only the blueprint's inputs, plain JSON, no
+- **Values from the browser** (`blueprint-values.ts`): only the blueprint's inputs (and, when values
+  change, those HA already has for an input that is gone, as long as they are unchanged: they have no
+  effect, block nothing and stay until "Entfernen"; 0.18, Fund 179), plain JSON, no
   `!input` or prototype keys at any depth, ≤ 20 deep, ≤ 5,000 parts, texts ≤ 100,000 characters. An
   empty value (`null`, `""`, `[]`, `{}`) is left out, so HA takes the default instead of an empty one.
   One rule for it, core `isEmptyFor` (`import/selectors.ts`; a target counts as empty as well when it
@@ -1408,7 +1433,16 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (`planFor`), switching over (`adoptValuesOf`), what `visible` hides, and saving, in the browser and
   in the backend (`withoutEmptyValues` with the blueprint's ingredients; `cleanValues` knows no
   selectors, `checkValues` drops an empty target after it). So a tile never says "Vorgabe" while HA is
-  sent an empty target (0.17.1, counter-review finding 6). A place for own steps
+  sent an empty target (0.17.1, counter-review finding 6). **One exception (0.18, Fund 176):** a
+  `select` with `multiple: true` whose default is not empty keeps an empty list (`isNoneChosen` in the
+  same file; `cleanRecipeValues` in the backend): there "nothing chosen" is a choice of its own, and
+  left out HA would run the default. The tile says "keine". Without a default (or with an empty one)
+  the empty list is left out as everywhere. A click toggles one value and the list stays a list, a new
+  one at the end like in HA's form; a single text stored there counts as one ticked row and becomes a
+  list with the first click only. Stored values that are no option keep a row of their own. `text` with
+  `multiple: true` is a list of texts: it has the YAML field (`fieldOf`), so typing never turns the list
+  into one text. Tests: `selectors.spec.ts`, `selectValues.spec.ts`, `FillSelectRows.spec.ts`,
+  `blueprint-flows.service.spec.ts`; click case 204. A place for own steps
   takes one step or a list of steps, each a mapping (`notSteps`); one for conditions a formula as a
   plain text as well (`conditionKeys`, core `isTemplate`), as HA does. What is inside a step is HA's
   to judge, like a step in the flow editor.
@@ -1797,6 +1831,14 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (`FormModel.wrong`). Checks live in `valueChecks.ts`, re-exported by `formModel.ts`. Tests:
   `durationValue.spec.ts`, `FillDuration.spec.ts`, `RecipeViewWindowWords.spec.ts`, `useValueTiles.spec.ts`; click
   case 144.
+- **A text over several lines and a formula open the flow's window too (0.18, Fund 179):** a text with
+  `multiline: true`, any text whose value or default has a line break (`hasLineBreak`), and every input with the
+  selector `template`. A one-line field drops the line breaks as soon as something is typed, so the tile shows one
+  cut line of the value in a button (`FillValueButton`, the whole text on hover) and keeps its size; the click opens
+  `ChipEditorPopover` with several lines (Enter is a line break, "Übernehmen" takes it, Escape drops it) or with the
+  formula editor. "Entfernen" in it takes the value away, except for a needed one. "Je nachdem": a row whose text has a
+  line break gets a field of two lines (`ConditionalValueInput`); a new row stays a field of one line. Tests:
+  `FillLongText.spec.ts`, `ConditionalValueInput.spec.ts`; click case 204.
 
 ## Inputs shown only when (`visible`, HA 2026.11)
 
@@ -2175,8 +2217,9 @@ Fund 85 in `own-unfinished.spec.ts` (a created history is never built again); fr
 `components/blueprints/recipe/__tests__/SlotLane.spec.ts`, `SlotLaneEditing.spec.ts` (moving between
 two steps, a description, kept folds, the event line), `FillYamlField.spec.ts`; backend
 `check/yaml-value.spec.ts`, `run-in-worker.spec.ts` (YAML in the worker), `blueprint-values.spec.ts`
-(slot shape). The demo's `demo/light_on_motion.yaml` has a YAML field ("Light settings") and a place
-for own steps ("Also do", shown as the place itself since 0.17-Fund 15, no "Nacheinander" around it).
+(slot shape). The demo's `demo/field_zoo.yaml` has one of each kind of field (several options,
+a text over several lines, a password, a formula …); `demo/light_on_motion.yaml` has a YAML field
+("Light settings") and a place for own steps ("Also do", shown as the place itself since 0.17-Fund 15, no "Nacheinander" around it).
 Places made in an own blueprint (0.17-Fund 15): `core/blueprints/recipe/__tests__/slots.spec.ts`,
 `utils/blueprints/__tests__/slotNames.spec.ts`, the form round trips in `recipeFlow.spec.ts`,
 `stores/__tests__/ownBlueprintSlots.spec.ts`; backend `check/slot-check.spec.ts` (the server's check). Dragging onto tiles: `utils/blueprints/__tests__/tileDrop.spec.ts`,

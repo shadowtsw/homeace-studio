@@ -3,6 +3,7 @@ import { ConflictException, Injectable, NotFoundException } from "@nestjs/common
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { FIELD_KIND } from "../core/blueprints/import/blueprintFormat";
+import { isEmptyFor } from "../core/blueprints/import/selectors";
 import { isEmptyValue, own, type Raw } from "../core/blueprints/import/tree";
 import type { Recipe } from "../core/blueprints/recipe/recipe";
 import { EditorService } from "../editor/editor.service";
@@ -175,13 +176,14 @@ function unusedValues({
   now: Recipe | null;
 }): UnusedValue[] {
   return keys
-    .filter((key) => !isEmptyValue(own(input, key)))
-    .map((key) => {
-      const ingredient = now?.ingredients.find((item) => item.key === key);
-      return {
-        key,
-        name: ingredient?.name ?? key,
-        isPlace: ingredient?.field === FIELD_KIND.slot,
-      };
-    });
+    .map((key) => ({ key, ingredient: now?.ingredients.find((item) => item.key === key) }))
+    .filter(({ key, ingredient }) => {
+      const value = own(input, key);
+      return !(ingredient ? isEmptyFor({ ...ingredient, value }) : isEmptyValue(value));
+    })
+    .map(({ key, ingredient }) => ({
+      key,
+      name: ingredient?.name ?? key,
+      isPlace: ingredient?.field === FIELD_KIND.slot,
+    }));
 }

@@ -11,10 +11,24 @@ import {
 } from "../import/blueprintFormat";
 import { ENTITY_ID, ENTITY_ID_IN_QUOTES, SHARED_ENTITIES, THING_KEYS } from "../../entityId";
 import { entityIdsAsValue } from "../form/entityValues";
-import { addBridges, bridgesIn, isJinjaName, useVariableForEntity } from "../import/formulas";
+import {
+  addBridges,
+  bridgesIn,
+  isJinjaName,
+  listOf,
+  useVariableForEntity,
+  withoutBridges,
+  type Bridge,
+} from "../import/formulas";
 import { readBlueprint } from "../import/readBlueprint";
 import { fieldOf, TARGET_KEYS, THING_SELECTORS, withoutEmptyValues } from "../import/selectors";
 import { substitute, type SubstituteResult } from "../form/substitute";
+import {
+  changedOrder,
+  insertVariables,
+  variablesOf,
+  type VariableOrder,
+} from "../import/variableOrder";
 import { hiddenInputs, visibilityInputs, type Visible } from "../import/visibility";
 import {
   copyTree,
@@ -28,6 +42,7 @@ import {
   walk,
   type Raw,
 } from "../import/tree";
+import { keyFromName } from "./ingredientKey";
 
 /**
  * The recipe ("Rezept"): HomeAce's form of a blueprint. Its places are named by the ingredient's
@@ -80,6 +95,11 @@ export type Recipe = {
   sections: BlueprintSection[];
   /** The automation or script with `InputRef`s, without bridges and without `blueprint:`. */
   flow: Raw;
+  /**
+   * The names of the variables as the author ordered them, bridges included; only where HomeAce would
+   * write another order (0.18, Fund 177). One that is not named here is written first.
+   */
+  variableOrder?: VariableOrder;
 };
 
 /**
@@ -99,7 +119,7 @@ export function recipeFromBlueprint(blueprint: BlueprintModel): Recipe {
     return { ...ingredientOf(input), ...(itsBridges.length > 0 ? { bridges: itsBridges } : {}) };
   });
 
-  return {
+  const recipe: Recipe = {
     formatVersion: RECIPE_FORMAT_VERSION,
     domain: blueprint.domain,
     name: blueprint.name,
@@ -111,6 +131,16 @@ export function recipeFromBlueprint(blueprint: BlueprintModel): Recipe {
     sections: copyTree(blueprint.sections),
     flow: withoutBridges(blueprint.body),
   };
+  const variableOrder = changedOrder({ body: blueprint.body, written: bodyOf(recipe) });
+  return { ...recipe, ...(variableOrder ? { variableOrder } : {}) };
+}
+
+/** The flow with the bridges of its ingredients. */
+function bodyOf({ flow, ingredients, variableOrder }: Recipe): Raw {
+  const bridges = ingredients.flatMap((ingredient) =>
+    (ingredient.bridges ?? []).map((bridge): Bridge => ({ ...bridge, input: ingredient.key })),
+  );
+  return addBridges({ body: copyTree(flow), bridges, order: variableOrder });
 }
 
 function ingredientOf(input: BlueprintInput): Ingredient {
@@ -125,19 +155,6 @@ function ingredientOf(input: BlueprintInput): Ingredient {
     section: input.section,
     ...(input.visible !== undefined ? { visible: copyTree(input.visible) } : {}),
   };
-}
-
-/** The flow without the variables that only bind one input; an emptied `variables` goes away. */
-function withoutBridges(body: Raw): Raw {
-  const flow = copyTree(body);
-  for (const key of ["trigger_variables", "variables"]) {
-    const variables = own(flow, key);
-    if (!isRecord(variables)) continue;
-    for (const name of Object.keys(variables))
-      if (isInputRef(variables[name])) delete variables[name];
-    if (Object.keys(variables).length === 0) delete flow[key];
-  }
-  return flow;
 }
 
 /**
@@ -219,11 +236,7 @@ export function blueprintTree(recipe: Recipe): Raw {
     ...(recipe.minVersion ? { homeassistant: { min_version: recipe.minVersion } } : {}),
     input,
   };
-  const bridges = recipe.ingredients.flatMap((ingredient) =>
-    (ingredient.bridges ?? []).map((bridge) => ({ ...bridge, input: ingredient.key })),
-  );
-
-  return { blueprint: header, ...addBridges(copyTree(recipe.flow), bridges) };
+  return { blueprint: header, ...bodyOf(recipe) };
 }
 
 /** The recipe read back the way HA would read the blueprint written from it. */
@@ -423,9 +436,13 @@ export function fixIngredient(
   let flow = replace(recipe.flow) as Raw;
   // The formulas still read the variables: they keep the fixed value
   for (const bridge of ingredient.bridges ?? []) {
-    const variablesKey = bridge.isTriggerVariable ? "trigger_variables" : "variables";
-    const variables = isRecord(own(flow, variablesKey)) ? (own(flow, variablesKey) as Raw) : {};
-    flow = { ...flow, [variablesKey]: { [bridge.variable]: copyTree(value), ...variables } };
+    const list = listOf(bridge);
+    const variables = insertVariables({
+      existing: variablesOf(flow, list),
+      added: { [bridge.variable]: copyTree(value) },
+      names: recipe.variableOrder?.[list],
+    });
+    flow = { ...flow, [list]: variables };
   }
   const sections = recipe.sections.map((section) => ({
     ...section,
@@ -629,34 +646,6 @@ function hasThing(target: Raw): boolean {
     const value = own(target, key);
     return value !== undefined && !isTemplate(value) && value !== "all";
   });
-}
-
-/**
- * A key from a name, for ingredients: "Bewegungsmelder Flur" → "bewegungsmelder_flur". Umlauts and ß
- * become ae, oe, ue, ss; everything else that is no letter or digit becomes "_" (one per run); the
- * key is cut at 60 characters; an empty result is "input"; one that would start with a digit gets
- * "input_" in front. A key that is taken gets "_2", "_3" … behind it.
- *
- * @param taken - The keys already in use.
- */
-export function keyFromName(name: string, taken: Iterable<string>): string {
-  const base =
-    name
-      .toLowerCase()
-      .replace(/ä/g, "ae")
-      .replace(/ö/g, "oe")
-      .replace(/ü/g, "ue")
-      .replace(/ß/g, "ss")
-      .normalize("NFKD")
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_+|_+$/g, "")
-      .slice(0, 60) || "input";
-  const start = /^[a-z_]/.test(base) ? base : `input_${base}`;
-  const used = new Set(taken);
-  if (!used.has(start)) return start;
-  let number = 2;
-  while (used.has(`${start}_${number}`)) number += 1;
-  return `${start}_${number}`;
 }
 
 /**

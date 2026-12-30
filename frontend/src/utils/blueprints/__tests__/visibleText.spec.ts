@@ -149,4 +149,9 @@ describe("refusalText", () => {
       }),
     ).toContain("(Zeile 4)");
   });
+
+  it("names a key that is no text with its line and the way out (0.18, Fund 177)", () => {
+    const problems = [{ code: GATE_PROBLEM.keyNotText, path: "", params: { line: 9 } }];
+    expect(refusalText({ problems, t })).toMatch(/Hol sie über Home Assistant\. \(Zeile 9\)$/);
+  });
 });
