@@ -76,10 +76,18 @@ export const useTracesStore = defineStore("traces", () => {
     if (wanted && entityIds.includes(wanted)) void refresh();
   }
 
+  /**
+   * Another entry is shown: the runs loaded are let go, so neither the minute, a run of it nor a
+   * failed try asks HA about them. Coming back, they stand there from before until HA has answered.
+   */
+  function leave(shownId: string | null): void {
+    if (reading.wanted() !== shownId) void load(null);
+  }
+
   /** Errors go to the caller. */
   async function keepMore({ entityId, count }: { entityId: string; count: number }): Promise<void> {
     await keepRuns({ entityId, count });
-    await load(entityId);
+    await refreshRuns(entityId);
   }
 
   function showOnFlow(runId: string | null): void {
@@ -169,6 +177,7 @@ export const useTracesStore = defineStore("traces", () => {
     refresh,
     refreshRuns,
     refreshOf,
+    leave,
     loadIfOwed,
     keepMore,
     showOnFlow,

@@ -14,6 +14,7 @@ import { useEditorStore } from "@/stores/editorStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useEntryAliasesStore } from "@/stores/entryAliasesStore";
+import { useStudioStore } from "@/stores/studioStore";
 import { useTracesStore } from "@/stores/tracesStore";
 import { useVersionsStore } from "@/stores/versionsStore";
 
@@ -358,6 +359,55 @@ describe("what the page loads again", () => {
       await pass(MINUTE_MS);
       expect(store.hasError).toBe(false);
       expect(store.current).not.toBeNull();
+    });
+  });
+
+  describe("the runs of an entry no longer shown (another tab is)", () => {
+    const asksRuns = (paths: string[]): boolean => paths.some((path) => path.startsWith("traces/"));
+
+    /** The history of the open script was looked at, then a helper is shown. */
+    async function lookThenLeave(): Promise<void> {
+      useStudioStore().selectEntry(OPEN);
+      await flushPromises();
+      useStudioStore().selectEntry(HELPER);
+      await flushPromises();
+    }
+
+    it("neither the minute, a run of it nor a switch of it asks for them", async () => {
+      await lookThenLeave();
+
+      expect(asksRuns(await pass(MINUTE_MS))).toBe(false);
+      expect(asksRuns(await say({ type: "run", entityId: OPEN }))).toBe(false);
+      expect(asksRuns(await switched(OPEN))).toBe(false);
+      expect(asksRuns(await say({ ids: [OPEN], isSwitchOnly: false }))).toBe(false);
+    });
+
+    it("nor a try that failed before", async () => {
+      useStudioStore().selectEntry(OPEN);
+      home.failing = /^traces/;
+      await useTracesStore().refresh();
+      useStudioStore().selectEntry(HELPER);
+      await flushPromises();
+      home.failing = null;
+
+      expect(asksRuns(await switched(HELPER))).toBe(false);
+      expect(asksRuns(await pass(MINUTE_MS))).toBe(false);
+    });
+
+    it("coming back they stand there at once, said to be from before until HA answers", async () => {
+      await lookThenLeave();
+      await switched(OPEN);
+      home.held = /^traces/;
+      useStudioStore().selectEntry(OPEN);
+      void useTracesStore().load(OPEN);
+      await flushPromises();
+
+      const waiting = (): unknown => useDetailCacheStore().waitingOf(OPEN, ["runs"]);
+      expect(useTracesStore().current?.entityId).toBe(OPEN);
+      expect(waiting()).toEqual({ isStale: true, hasFailed: false });
+
+      await letGo();
+      expect(waiting()).toBeNull();
     });
   });
 
