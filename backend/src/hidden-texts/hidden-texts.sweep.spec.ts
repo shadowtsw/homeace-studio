@@ -8,6 +8,7 @@ import request from "supertest";
 import { McpHttpServer } from "../ai/mcp-http.server";
 import { API_PREFIX } from "../app.constants";
 import { AppModule } from "../app.module";
+import { HIDDEN_STATE_FIELD } from "../core/helpers/hiddenText";
 import { DEMO_ENV } from "../demo/demo.constants";
 import { createDemoHome } from "../demo/demo-home";
 import type { DemoTrace } from "../demo/demo-traces";
@@ -98,9 +99,44 @@ const RUN: DemoTrace = {
   },
 };
 
+/** A script that only got the value handed over: neither it nor HA's errors name the helper. */
+const SCRIPT_KEY = "unlock_door";
+const SCRIPT = `script.${SCRIPT_KEY}`;
+const SCRIPT_CONFIG = {
+  alias: "Unlock door",
+  sequence: [{ action: "number.set_value", data: { value: "{{ code }}" } }],
+};
+const scriptRun = (run_id: string): DemoTrace => ({
+  domain: "script",
+  item_id: SCRIPT_KEY,
+  run_id,
+  state: "stopped",
+  script_execution: "error",
+  last_step: "sequence/0",
+  timestamp: { start: at, finish: at },
+  error: `Value ${SECRET} for number.door is outside valid range 0 - 100`,
+  context: { id: "c", parent_id: null, user_id: null },
+  config: SCRIPT_CONFIG,
+  trace: {
+    "sequence/0": [
+      { path: "sequence/0", timestamp: at, error: `int got invalid input '${SECRET}'` },
+    ],
+  },
+});
+/** HA only lists this one, its whole run is gone. */
+const DROPPED_RUN = "script-run-dropped";
+
 function homeWithPin(): FakeHa {
   const home = createDemoHome();
-  const fake = new FakeHa({ ...home, traces: [...home.traces, RUN] });
+  const traces = [...home.traces, RUN, scriptRun("script-run"), scriptRun(DROPPED_RUN)];
+  const fake = new FakeHa({ ...home, traces });
+  const answer = fake.call.bind(fake);
+  jest.spyOn(fake, "call").mockImplementation((command) => {
+    if (command.type === HA_COMMAND.traceGet && command.payload?.run_id === DROPPED_RUN) {
+      throw new Error("not found");
+    }
+    return answer(command);
+  });
   fake.call({
     type: "input_text/create",
     payload: { name: "House PIN", min: 0, max: 100, mode: "password" },
@@ -121,6 +157,7 @@ function homeWithPin(): FakeHa {
     body: { id: SCENE_ID, name: "With PIN", entities },
   });
   fake.restPost({ path: HA_REST_PATH.automationConfig + FLOW_ID, body: FLOW_CONFIG });
+  fake.restPost({ path: HA_REST_PATH.scriptConfig + SCRIPT_KEY, body: SCRIPT_CONFIG });
   return fake;
 }
 
@@ -148,7 +185,7 @@ function getRoutes(app: INestApplication): string[] {
 
 /** A route with its parameters filled in by the entities that hold the value. */
 function urlsOf(route: string): string[] {
-  const ids = [PIN, SCENE, FLOW, OPEN_TEXT];
+  const ids = [PIN, SCENE, FLOW, SCRIPT, OPEN_TEXT];
 
   return route.includes(":") ? ids.map((id) => route.replace(/:\w+/g, id)) : [route];
 }
@@ -181,7 +218,17 @@ describe("the value of a password helper", () => {
     else process.env[DEMO_ENV] = demoBefore;
   });
 
+  type Change = { method: "put" | "post" | "delete"; path: string; body?: object };
+
   const ask = (path: string) => request(server).get(`/${API_PREFIX}${path}`);
+  const change = ({ method, path, body }: Change) =>
+    request(server)[method](`/${API_PREFIX}${path}`).send(body);
+  const storedEntities = () =>
+    (
+      fake.restGet(HA_REST_PATH.sceneConfig + SCENE_ID) as {
+        entities: Record<string, unknown>;
+      }
+    ).entities;
 
   it("is in no answer of any GET endpoint but the one of the tab Value", async () => {
     const routes = getRoutes(app).filter((route) => route !== "/events");
@@ -213,6 +260,21 @@ describe("the value of a password helper", () => {
       expect(swept).toContain(route);
     }
     expect((await ask(`/helpers/${PIN}/value`)).text).toContain(SECRET);
+  });
+
+  it("is left out of HA's errors, whose other words stay", async () => {
+    const { body } = (await ask(`/traces/${SCRIPT}`)) as {
+      body: { data: { runs: { error: string; steps: { error: string }[] }[] } };
+    };
+    const { runs } = body.data;
+
+    expect(runs).toHaveLength(2);
+    for (const { error } of runs) {
+      expect(error).toBe("Value … for number.door is outside valid range 0 - 100");
+    }
+    expect(runs.flatMap((run) => run.steps.map((step) => step.error))).toEqual([
+      "int got invalid input '…'",
+    ]);
   });
 
   it("is named as hidden, and an open text goes on as it is", async () => {
@@ -258,9 +320,7 @@ describe("the value of a password helper", () => {
     type Device = { entityId: string; values: Record<string, unknown> };
     const { body } = (await ask(`/scenes/${SCENE}`)) as { body: { data: { devices: Device[] } } };
     const loaded = Object.fromEntries(body.data.devices.map((d) => [d.entityId, d.values]));
-    const stored = () =>
-      fake.restGet(HA_REST_PATH.sceneConfig + SCENE_ID) as { entities: Record<string, unknown> };
-    const before = JSON.stringify(stored().entities[PIN]);
+    const before = JSON.stringify(storedEntities()[PIN]);
     expect(before).toContain(SECRET);
 
     // Another member changes, this one goes back as the browser got it
@@ -271,7 +331,88 @@ describe("the value of a password helper", () => {
 
     expect(answer.status).toBe(200);
     expect(answer.text).not.toContain(SECRET);
-    expect(JSON.stringify(stored().entities[PIN])).toBe(before);
-    expect(stored().entities[OPEN_TEXT]).toEqual({ state: "Hello" });
+    expect(JSON.stringify(storedEntities()[PIN])).toBe(before);
+    expect(storedEntities()[OPEN_TEXT]).toEqual({ state: "Hello" });
+  });
+
+  it("is not emptied in the scene by a page still open from before the update", async () => {
+    type Now = { state?: string; attributes: Record<string, unknown> };
+    const { body } = (await ask(`/scenes/device/${PIN}`)) as { body: { data: { current: Now } } };
+    const { state, attributes } = body.data.current;
+    const before = JSON.stringify(storedEntities());
+
+    // "Aktuellen Zustand übernehmen" and "Speichern", as HomeAce up to 0.17 sent them
+    const entities = { [PIN]: { state, ...attributes }, [OPEN_TEXT]: { state: "Hello again" } };
+    const answers = [
+      await change({ method: "put", path: `/scenes/${SCENE}`, body: { entities } }),
+      await change({
+        method: "post",
+        path: `/scenes/${SCENE}/preview`,
+        body: { entities, trialId: "trial-old-page" },
+      }),
+    ];
+
+    for (const { status, body: answer } of answers) {
+      expect({ status, message: (answer as { message: string }).message }).toEqual({
+        status: 400,
+        message: "SCENE_HIDDEN_VALUE_OPEN",
+      });
+    }
+    expect(JSON.stringify(storedEntities())).toBe(before);
+  });
+
+  it("is in no answer to a change of the scene, its versions or the trash", async () => {
+    type View = { devices: { entityId: string; values: Record<string, unknown> }[] };
+    type Versions = { versions: { id: string }[] };
+    const swept: string[] = [];
+    async function answerTo<Data>(options: Change): Promise<Data> {
+      const answer = await change(options);
+      const { status, text } = answer;
+      const isShown = text.includes(SECRET);
+      const { method, path } = options;
+      expect({ method, path, isShown, isOk: status < 300 }).toEqual({
+        method,
+        path,
+        isShown: false,
+        isOk: true,
+      });
+      swept.push(path);
+      return (answer.body as { data: Data }).data;
+    }
+    const versionsPath = `/versions/${SCENE}`;
+    const scenePath = `/scenes/${SCENE}`;
+
+    // Save, preview and its way back, a copy
+    const { body } = (await ask(scenePath)) as { body: { data: View } };
+    const loaded = Object.fromEntries(body.data.devices.map((d) => [d.entityId, d.values]));
+    const entities = { ...loaded, [OPEN_TEXT]: { state: "Good evening" } };
+    const saved = await answerTo<View>({ method: "put", path: scenePath, body: { entities } });
+    expect(JSON.stringify(saved)).toContain(HIDDEN_STATE_FIELD);
+    const trialId = "trial-of-the-sweep";
+    await answerTo({ method: "post", path: `${scenePath}/preview`, body: { entities, trialId } });
+    await answerTo({ method: "post", path: `${scenePath}/restore`, body: { trialId } });
+    const copyPath = `/entries/${SCENE}/duplicate`;
+    await answerTo({ method: "post", path: copyPath, body: { name: "Copy with PIN" } });
+
+    // Versions: close the open one, name it, bring it back
+    const { versions } = await answerTo<Versions>({
+      method: "post",
+      path: `${versionsPath}/close`,
+    });
+    expect(JSON.stringify(versions)).toContain(HIDDEN_STATE_FIELD);
+    const versionPath = `${versionsPath}/${versions[0]?.id}`;
+    await answerTo({ method: "put", path: `${versionPath}/name`, body: { name: "Evening" } });
+    await answerTo({ method: "post", path: `${versionPath}/restore` });
+
+    // Into the trash and out again
+    const before = JSON.stringify(storedEntities()[PIN]);
+    await answerTo({ method: "delete", path: scenePath });
+    expect((await ask("/versions/trash")).text).toContain(SCENE_ID);
+    expect((await ask("/versions/trash")).text).not.toContain(SECRET);
+    await answerTo({ method: "post", path: `/versions/trash/scene/${SCENE_ID}/restore` });
+
+    expect(swept).toHaveLength(9);
+    expect(before).toContain(SECRET);
+    expect(JSON.stringify(storedEntities()[PIN])).toBe(before);
   });
 });

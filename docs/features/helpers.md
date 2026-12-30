@@ -147,7 +147,7 @@ A text helper in the mode "Passwort" (`input_text`, `mode: password`) shows its 
 | A scene's value on its way through the browser and back | `scene-values.ts`, `sealed-value.ts` |
 | What a run says ([run-history.md](run-history.md#rules)) | `traces/hidden-run-values.ts` |
 | The mode's meaning and the field's name, shared with the frontend | `core/helpers/hiddenText.ts` |
-| The guard: a helper with a conspicuous value, then every GET route of the app and the live messages | `hidden-texts.sweep.spec.ts` |
+| The guard: a helper with a conspicuous value, then every GET route of the app, the live messages and the answers to changing a scene | `hidden-texts.sweep.spec.ts` |
 
 **Rules**
 
@@ -156,7 +156,11 @@ A text helper in the mode "Passwort" (`input_text`, `mode: password`) shows its 
 - **In doubt hidden:** only the mode `text` counts as open. A text helper without a mode, with one HA may add, or
   one HA does not know right now (starting, deleted, disabled) hides its value. `unavailable` and `unknown` are
   HA's words and stay.
-- A kept value also hides when it was kept **as** a password, though the helper is an open text by now.
+- A value kept **as** a password stays hidden in scenes, their versions and the start of a run, though the helper
+  is an open text by now. What a condition of an old run compared and its errors go by today's mode: whoever
+  sets the helper to "Text" opens those.
+- Out sealed, back sealed: a scene's hidden value is never taken from the browser in the open
+  ([scenes.md](scenes.md)).
 - "Und wenn" with such a helper offers "Zustand ist …" (`utils/flow/conditionChoices.ts`): the block goes in
   without a state and its field asks for one; what the user types there is his own text and shows.
 - A new endpoint that answers with a state goes through `shownState`. The guard walks the router, so it finds
@@ -164,7 +168,7 @@ A text helper in the mode "Passwort" (`input_text`, `mode: password`) shows its 
 
 **What still shows it:** a text typed into an automation or script, and its versions; formulas ("Ergebnis
 jetzt"), because HA works them out and the result may be anything; other entities that copy the value (a
-template sensor).
+template sensor); an error of a run in the cases [run-history.md](run-history.md#rules) names.
 
 ## Flows
 

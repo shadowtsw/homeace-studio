@@ -1345,9 +1345,9 @@ The runs HA kept of an automation or script (`trace/list`, then `trace/get` for 
 - `steps`: every recorded step in time order with HA's path and of HA's `result` what the page reads
   (conditions: `result`, one level deeper `state` / `wanted_state`; if / choose: `choice`; delays: `delay`;
   "Warten bis": `wait.completed`, `wait.trigger.idx` / `id`).
-- The value of a password helper is in none of it (0.18): `start` and a step's `result` carry
-  `isStateHidden: true` instead, errors in such a flow '…' for what HA quotes
-  ([features/run-history.md](features/run-history.md#rules)).
+- The value of a password helper stays out (0.18): `start` and a step's `result` carry
+  `isStateHidden: true` instead, errors "…" for the values we know and, in such a flow, for what HA quotes
+  ([features/run-history.md](features/run-history.md#rules), also what may still be in an error).
   The UI maps a path to its block: `action/1/then/0` is `actions[1].then[0]`; if-conditions sit under
   `action/1/if/condition/0`.
 - `start.by`: `trigger`, `user` (run by hand), `flow` (started by another automation or script).
@@ -1449,9 +1449,11 @@ devices to "photograph" them.
   scenes.yaml comes as `{ state: "off" }`), `current` what the device does now (`{ state, attributes }`,
   e.g. a light's `supported_color_modes`). Scenes outside scenes.yaml: `isEditable: false`, devices from
   the scene's `entity_id` attribute, `values: null`. The value of a password helper comes sealed (0.18):
-  `values.homeace_hidden_state` instead of `values.state`, `current.hiddenState` beside `current.state: ""`.
+  `values.homeace_hidden_state` instead of `values.state`, `current.hiddenState` instead of `current.state`.
   Save and preview take it back in the same place (never beside a `state`); `400 SCENE_HIDDEN_VALUE_LOST`
-  (`params.entityId`) for one changed here that HomeAce cannot open since its restart.
+  (`params.entityId`) for one changed here that HomeAce cannot open since its restart. An open or missing
+  `state` for such a helper gives `400 SCENE_HIDDEN_VALUE_OPEN` (`params.entityId`); a save takes only the one
+  HA's scene has already, a preview none.
 - `GET /api/scenes/device/:deviceId` → one such device with its current state as `values`, the starting
   point when it joins a scene.
 - `PUT /api/scenes/:entityId` `{ entities: { "light.x": { "state": "on", "brightness": 64 } } }` saves
