@@ -44,11 +44,15 @@ const DESCRIPTION_KEY = "alias";
 const WEBHOOK_KEY = "webhook_id";
 const COORDINATE_KEYS: ReadonlySet<string> = new Set(["latitude", "longitude"]);
 /**
- * A key whose value is a secret: `token`, `api_key`, `password`, `client_secret`, `bearer` …, also
- * the word for a password in the app's languages: the keys of own ingredients come from their names.
+ * A key whose value is a secret: `token`, `api_key`, `password`, `client_secret`, `bearer`, the
+ * `code` of an alarm or a lock …, also the word for it in the app's languages: the keys of own
+ * ingredients come from their names (`keyFromName`: "Alarmcode", "contraseña" → "contrasen_a").
  */
 const SECRET_KEY =
-  /(^|_)(token|password|passwd|pass|pwd|secret|api_?key|apikey|bearer|auth|credentials?|passwort|kennwort|mot_de_passe|contrasena)($|_)/i;
+  /(^|_)(token|password|passwd|pass|pwd|secret|api_?key|apikey|bearer|auth|credentials?|clave|mot_de_passe|contrasen_?a|[a-z]*(code|passwort|kennwort|schluessel))($|_)/i;
+/** Only with digits a secret: a map has pins too ("map_first_pin: Zone.Home"), a board pin 12. */
+const PIN_KEY = /(^|_)pin($|_)/i;
+const PIN = /^\d{3,}$/;
 
 const RULES: readonly Rule[] = [
   formula,
@@ -160,9 +164,9 @@ function coordinate({ key, value }: Placed): Finding[] | null {
 
 /** Also one of digits only (`password: 1234`); the ID of a thing is none, it is named as a thing. */
 function secret({ key, value }: Placed): Finding[] | null {
-  if (!SECRET_KEY.test(key) || (typeof value !== "string" && typeof value !== "number"))
-    return null;
+  if (typeof value !== "string" && typeof value !== "number") return null;
   const text = String(value);
+  if (!SECRET_KEY.test(key) && !(PIN_KEY.test(key) && PIN.test(text))) return null;
 
   return text === "" || isThingText(text) ? null : [secretOf(text)];
 }
