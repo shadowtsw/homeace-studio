@@ -3,7 +3,8 @@ import { useI18n } from "vue-i18n";
 
 import { FLOW_EDITING, FLOW_FOLDS, FLOW_TRIGGER_THINGS } from "@/composables/flow/flowEditing";
 import type { DisplayBlock } from "@/types/editor";
-import { foldSummary, isFoldable as canFold } from "@/utils/flow/foldState";
+import { isFoldable as canFold } from "@/utils/flow/foldState";
+import { foldSummary } from "@/utils/flow/foldSummary";
 
 /**
  * Folding of one flow block (0.17.0, Fund 16): whether it can fold, whether it is folded, and the

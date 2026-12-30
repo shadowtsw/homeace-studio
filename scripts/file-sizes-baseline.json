@@ -105,7 +105,6 @@
     "frontend/src/stores/ownBlueprintStore.ts": 559,
     "frontend/src/utils/blueprints/fillCandidates.ts": 319,
     "frontend/src/utils/flow/entityBlocks.ts": 586,
-    "frontend/src/utils/flow/foldState.ts": 317,
     "frontend/src/utils/flow/formatValue.ts": 318,
     "frontend/src/utils/flow/toDisplayFlow/classicChips.ts": 498,
     "frontend/src/utils/flow/valueEditors.ts": 613,

@@ -5,7 +5,7 @@ import { isRecord } from "@/utils/record";
 
 import { parsePath } from "../configPath";
 import { flatTriggers } from "../flatTriggers";
-import { shortText } from "../foldState";
+import { shortText } from "../foldSummary";
 import { readsId, readsTriggerId } from "../ownTriggerIds";
 import type { FlowTexts } from "./context";
 

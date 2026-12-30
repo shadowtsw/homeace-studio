@@ -12,7 +12,7 @@ import type {
 } from "@/types/editor";
 import { flashElement } from "@/utils/flash";
 import { dropTargets, type DropTarget } from "@/utils/flow/dropTargets";
-import { shortText } from "@/utils/flow/foldState";
+import { shortText } from "@/utils/flow/foldSummary";
 import { insertPlaceAt, type InsertLine } from "@/utils/flow/insertPlace";
 import { isIntoItself, isSamePlace, landedId, type BlockMove } from "@/utils/flow/moveBlock";
 

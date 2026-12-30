@@ -1,7 +1,7 @@
 import { useI18n } from "vue-i18n";
 
 import type { DisplayBlock } from "@/types/editor";
-import { shortText } from "@/utils/flow/foldState";
+import { shortText } from "@/utils/flow/foldSummary";
 import { isScriptStartBlock } from "@/utils/flow/scriptStart";
 
 /**

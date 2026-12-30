@@ -10,7 +10,7 @@ import {
 import type { useFlowBlockDrop } from "@/composables/dragDrop/useFlowBlockDrop";
 import type { useFlowDrops } from "@/composables/dragDrop/useFlowDrops";
 import type { DisplayFlow } from "@/types/editor";
-import { triggerThingsOf } from "@/utils/flow/foldState";
+import { triggerThingsOf } from "@/utils/flow/foldSummary";
 import type { BlockRunState } from "@/utils/runs/runStates";
 
 import type { useBlockDescription } from "./useBlockDescription";

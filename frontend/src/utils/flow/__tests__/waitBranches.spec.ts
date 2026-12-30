@@ -5,7 +5,7 @@ import type { ConfigPath, DisplayBlock, Flow, FlowChange } from "@/types/editor"
 
 import { dropTargets } from "../dropTargets";
 import { applyFlowChange } from "../flowChanges";
-import { foldSummary } from "../foldState";
+import { foldSummary } from "../foldSummary";
 import { toDisplayFlow, type FlowTexts } from "../toDisplayFlow";
 
 const texts = {
@@ -113,6 +113,16 @@ describe("the lists of a wait (HA 2027.1)", () => {
     expect(condition).toBeNull();
     expect(first).toContain("Haustür");
     expect(more).toBe(2);
+  });
+
+  it("says folded the template it waits for", () => {
+    const wait = { wait_template: "{{ is_open }}", timeout: 5, on_timeout: [NOTIFY] };
+
+    expect(foldSummary(blockOf(wait))).toEqual({
+      condition: null,
+      first: "{{ is_open }}",
+      more: 1,
+    });
   });
 });
 

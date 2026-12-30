@@ -2,15 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import type { BlockChip, BlockSection, DisplayBlock, DisplayBranch } from "@/types/editor";
 
-import {
-  blocksAround,
-  foldedReachedBy,
-  foldSummary,
-  remapFolded,
-  shortText,
-  triggerThingsOf,
-} from "../foldState";
 import { foldMarks } from "../foldMarks";
+import { blocksAround, foldedReachedBy, remapFolded } from "../foldState";
+import { foldSummary, shortText, triggerThingsOf } from "../foldSummary";
 
 function block({
   id,
