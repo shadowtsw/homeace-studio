@@ -508,9 +508,9 @@ of the registry whose integration has not loaded yet is in it as `"unavailable"`
 - `eventValues` (event entities only, 0.17.0, Fund 18): what the last event brought besides its kind,
   `{ "button": "up" }`. Every attribute that is neither `event_type`, `event_types` nor one of HA's own
   (`friendly_name`, `icon`, `device_class`, `entity_picture`, `supported_features`, `assumed_state`,
-  `attribution`, `restored`); text values only, at most 10 keys (names up to 100 characters), a value
-  over 255 characters drops them all (`lookups/event-values.ts`). Left out when there is none: then
-  the entity sends no values (an IKEA SOMRIG through Zigbee2MQTT names only its kinds).
+  `attribution`, `restored`) and opens nothing (the rule of `GET /api/entities/:entityId/attributes`);
+  text values only, at most 10 keys (names up to 100 characters), a value over 255 characters drops
+  them all (`lookups/event-values.ts`). Left out when there is none: then the entity sends no values (an IKEA SOMRIG through Zigbee2MQTT names only its kinds).
 
 - `scriptKey` (scripts only): the key in scripts.yaml (registry `unique_id`). `action: script.<key>`
   runs the script and waits for it; the key stays when the entity ID is renamed.
@@ -577,10 +577,14 @@ entity in the formula window (`lookups/attributes.controller.ts`, `attribute-val
   `schedule.get_schedule` (with its answer, read only, also for one from YAML) names the extras of all
   blocks; the others come with `value: null`. If HA cannot answer it, only what is there now is named.
 - What opens a camera, a picture or an account never leaves the backend (`secret-attributes.ts`): names
-  that hold `token`, `secret`, `password`, `credential`, `api_key` and the like in any spelling,
-  `entity_picture*`, a picture's address, and any text that is an address with a key or a login in it
-  (`?token=…`, `//user:password@`). Such an attribute is left out whole. Harmless look-alikes stay
-  (`total_tokens`, `token_expires`, `picture_mode`, yes/no).
+  that hold `token`, `secret`, `password`, `credential`, `api_key` and the like in any spelling, short
+  words on their own (`pin`, `pwd`, `psk`, `otp`, `passcode`, `webhook_id`, `session_id`, `cookie`,
+  `bearer`, `jwt`), `entity_picture*`, a picture's address or its data (`data:image/…`), and any text
+  that is an address with a key or a login in it (`?token=…`, `?code=…`, `//user:password@`). Such an
+  attribute is left out whole. Harmless look-alikes stay (`total_tokens`, `token_expires`,
+  `password_strength`, `picture_mode`, a title "Song?token=love", yes/no); in doubt it is left out. The
+  first 2000 characters are looked at, more than is ever passed on. The values of events follow the same
+  rule (`eventValues` above).
 - Names up to 100 characters, at most 200; a text over 255 characters is cut with "…" (it is only shown).
 - The state itself is not in the answer.
 - `400 ENTITY_ID_MALFORMED`; `404 ENTITY_NOT_FOUND` (`params.entityId`) when HA does not have it.

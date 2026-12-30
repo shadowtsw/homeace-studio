@@ -45,9 +45,39 @@ describe("eventValuesOf (0.17.0, Fund 18)", () => {
     const many = Object.fromEntries(Array.from({ length: 12 }, (_, index) => [`k${index}`, "v"]));
     expect(Object.keys(eventValuesOf(many) ?? {})).toHaveLength(10);
   });
+
+  it("leaves out what opens something, without counting it", () => {
+    const secrets = Object.fromEntries(
+      Array.from({ length: 10 }, (_, index) => [`token_${index}`, "abc"]),
+    );
+    const values = { button: "up", direction: "left", action: "hold", code: "KEY_UP" };
+
+    expect(
+      eventValuesOf({ event_type: "press", ...secrets, snapshot: "/api/x?token=abc", ...values }),
+    ).toEqual(values);
+  });
+
+  it("still refuses the event when such a value is too long", () => {
+    expect(
+      eventValuesOf({ event_type: "press", access_token: "x".repeat(256), button: "up" }),
+    ).toBeNull();
+  });
 });
 
 describe("eventValueHistory (0.17.0, Fund 18)", () => {
+  it("names nothing that opens something, neither as a key nor as a value", () => {
+    const rows = [
+      row("t1", { ...OWN, event_type: "ding", access_token: "abc1", button: "up" }),
+      row("t2", { ...OWN, event_type: "ding", access_token: "abc2", button: "up" }),
+    ];
+
+    const history = eventValueHistory({ entityId: "event.door", rows });
+
+    expect(history.types).toEqual([
+      { eventType: "ding", keys: ["button"], values: [{ button: "up" }], count: 2 },
+    ]);
+  });
+
   it("groups by kind, each set of values once, the most frequent first", () => {
     const rows = [
       row("t1", { ...OWN, event_type: "press", button: "on" }),
