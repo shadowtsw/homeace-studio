@@ -68,6 +68,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Where HA reads an entity ID in place of a value (`at`, `above`, `state` of an input helper, …) | `core/blueprints/form/entityValues.ts` |
 | Fill in like HA's `blueprint/substitute` (values, defaults, own keys on top) | `core/blueprints/form/substitute.ts` |
 | Formulas: variables a template reads, quoted entity → variable, bridges | `core/blueprints/import/formulas.ts` |
+| The order of `variables` and `trigger_variables` as the author had it (0.18, Fund 177) | `core/blueprints/import/variableOrder.ts` (`Recipe.variableOrder`) |
 | Which value kinds a place takes (fixed / helper entity / formula) | `core/blueprints/form/valueModes.ts` |
 | Form model: groups, states, value problems | `core/blueprints/form/formModel.ts` |
 | Presets for a room, "Vorlage mit diesem Raum öffnen" (`openWithArea`) | `core/blueprints/form/prefill.ts` |
@@ -87,6 +88,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | HA check probes: save, overwrite, frozen copy | `scripts/ha-check/checks-blueprints.mjs` |
 | Backend: list, read, check, import, delete | `backend/src/blueprints/blueprints.service.ts`, `blueprints.controller.ts` |
 | Backend: YAML reader with HA's rules, only `!input` | `backend/src/blueprints/check/ha-yaml.ts` |
+| Backend: keys that are no text for HA (`0: 5`), written again as they stand; keys twice (0.18, Fund 177) | `backend/src/blueprints/check/exact-keys.ts` |
 | Backend: the whole check of a text, recipe or tree (reader → gate → recipe → written → read back) | `backend/src/blueprints/check/blueprint-check.ts` |
 | Backend: the check in a worker with time and memory limits, at most two at once per lane | `check/run-in-worker.ts`, `check/blueprint-check.worker.ts`, `check/blueprint-checker.service.ts` |
 | Backend: a value typed as YAML (`POST …/yaml-value`), read in the same worker | `checkYamlValue` in `check/blueprint-check.ts`, `BlueprintCheckerService.checkYamlValue` |
@@ -1053,6 +1055,14 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   sign (`1e5` and `1.5e3` are text, `1.5e+3` is 1500); a block scalar at the end of a file without a
   final line break keeps no line break. Dates (`2024-01-02`) become date objects, which the gate
   refuses. Measured against HA's own loader on 616 community files: same reading for all.
+- **A key may be a number** (`levels: { 0: 5 }`, also `on`, `null`, `1.5`; 0.18, Fund 177): `levels[0]`
+  finds it only as one, and a JSON tree has text keys alone. "Blueprint holen" therefore reads two
+  trees: the plain one for the recipe and all HomeAce shows, and one with such keys marked
+  (`exactTreeOf`), from which the YAML for HA is written without quotes and read back. Marks never leave
+  the worker. Refused with `keyNotText` and the line: `1` beside `"1"`, a date, an anchor at the key.
+  Only a text has this: what HA hands back (installed blueprints, automations) is JSON, there a number
+  is a text already and cannot be told apart. So an automation with such keys loses them in "Blueprint
+  daraus machen". Tests: `exact-keys.spec.ts`.
 - **The reader takes nothing else** (`ha-yaml.ts`, library `yaml` 2.x): every tag but `!input` (also
   `!!str`), a `%TAG` directive, `%YAML` other than 1.1, a key twice in one mapping (checked in one
   pass with a set per mapping; the library's own `uniqueKeys` compares every pair, 30 000 keys took
@@ -1132,6 +1142,15 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   blueprint adds the bridges first in `variables`, or in `trigger_variables` when a template trigger
   reads it (it renders before `variables` exist). Bridges stand before other variables, which may use
   them (probe15: the other order renders 0). Reading takes them back into the ingredient.
+- **The order of variables counts** (0.18, Fund 177): HA works them out from top to bottom, and an
+  ingredient may read a variable above it (a text with a template as its value). Where HomeAce would
+  write another order than the author, the recipe keeps the names in theirs (`variableOrder`), and a
+  bridge goes below the last variable that stood above it; one not named there (made in HomeAce) stays
+  first. Recipes without the field are written as before. `checkAdopt` compares variables in their
+  order, so "läuft genau wie vorher" is only said when that is the same too. Measured with 621 community
+  blueprints on HA 2025.8.0 and 2026.12.3: another order in 221 files (`trigger_variables`: 18) before,
+  none after. Tests:
+  `variableOrder.spec.ts`, `recipe.spec.ts`, `adopt.spec.ts`.
 - **Value kinds per place** (probe10): a formula works in actions, waits, repeats, `for` (of a state,
   numeric_state and template trigger, not of a device's) and variables; not in a step's own
   `continue_on_timeout`, `continue_on_error`, `enabled`, `scene` and the `error` of `stop`, nor in any

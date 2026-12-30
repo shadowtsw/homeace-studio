@@ -18,6 +18,8 @@ import {
   type GateProblem,
 } from "../../core/blueprints/import/blueprintFormat";
 import { HA_UNSAFE_TEXT } from "../../core/blueprints/recipe/yamlWriter";
+import { exactTreeOf, problemOfDuplicateKeys, type ExactTree } from "./exact-keys";
+import { lineOf } from "./text-line";
 
 /**
  * Reads a blueprint's YAML the way HA reads it (PyYAML, YAML 1.1 rules) and nothing more. Only
@@ -27,7 +29,14 @@ import { HA_UNSAFE_TEXT } from "../../core/blueprints/recipe/yamlWriter";
  * main thread: the time and memory limits are set there.
  */
 
-export type HaYamlResult = { isOk: true; tree: unknown } | { isOk: false; problem: GateProblem };
+export type HaYamlResult =
+  | {
+      isOk: true;
+      tree: unknown;
+      /** The same tree with its keys as HA reads them; only when one of them is no text. */
+      exact?: ExactTree;
+    }
+  | { isOk: false; problem: GateProblem };
 
 /**
  * How many aliases may be written out, weighted by what they contain (the yaml library's
@@ -198,8 +207,11 @@ export function readHaYaml(text: string): HaYamlResult {
 
   if (!/[\r\n]$/.test(text)) dropFinalLineBreak(doc, text);
 
+  const toTree = (): unknown => doc.toJS({ maxAliasCount: MAX_ALIAS_COUNT }) as unknown;
   try {
-    return { isOk: true, tree: doc.toJS({ maxAliasCount: MAX_ALIAS_COUNT }) as unknown };
+    const tree = toTree();
+    const exact = exactTreeOf({ doc, text, toTree });
+    return { isOk: true, tree, ...(exact ? { exact } : {}) };
   } catch (error) {
     // The library only throws here for aliases: too many, or one that names no anchor
     const message = error instanceof Error ? error.message : "";
@@ -242,36 +254,6 @@ function problemOfErrors(doc: Document, text: string): GateProblem | null {
 
   // Only where; the library's message may quote the foreign text
   return { code: GATE_PROBLEM.unreadable, path: "", params: lineOf(text, error.pos[0]) };
-}
-
-/**
- * A key twice in one mapping, compared like the library's own `uniqueKeys` (same node, or scalars
- * with the same value), with a set per mapping instead of comparing every pair.
- */
-function problemOfDuplicateKeys(doc: Document, text: string): GateProblem | null {
-  let found: GateProblem | null = null;
-
-  visit(doc, {
-    Map(_key, map) {
-      const seen = new Set<unknown>();
-      for (const { key } of map.items) {
-        // Aliases and collections as keys never equal another key here; the tag check refuses
-        // collections, an alias stays what it was for the library
-        if (!isScalar(key)) continue;
-        if (seen.has(key.value)) {
-          found = {
-            code: GATE_PROBLEM.duplicateKey,
-            path: "",
-            params: lineOf(text, key.range?.[0]),
-          };
-          return visit.BREAK;
-        }
-        seen.add(key.value);
-      }
-      return undefined;
-    },
-  });
-  return found;
 }
 
 /** `%YAML` other than 1.1 changes the rules (caught before parsing as well), `%TAG` what a tag means. */
@@ -317,13 +299,4 @@ function dropFinalLineBreak(doc: Document, text: string): void {
       }
     },
   });
-}
-
-/** Line and column (from 1) of a position in the text. */
-function lineOf(text: string, position: number | undefined): Record<string, number> | undefined {
-  if (position === undefined || position < 0) return undefined;
-  const before = text.slice(0, position);
-  const line = (before.match(/\n/g)?.length ?? 0) + 1;
-  const column = position - before.lastIndexOf("\n");
-  return { line, column };
 }

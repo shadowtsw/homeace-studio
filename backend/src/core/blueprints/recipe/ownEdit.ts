@@ -1,10 +1,10 @@
 // Copied from core/blueprints/recipe/ownEdit.ts by scripts/sync-core.mjs. Edit it there and run the script.
 import { FIELD_KIND, INPUT_TAG, type InputRef, type Selector } from "../import/blueprintFormat";
 import { variablesIn } from "../import/formulas";
+import { keyFromName } from "./ingredientKey";
 import {
   fixIngredient,
   INGREDIENT_ROLE,
-  keyFromName,
   makeIngredient,
   RECIPE_PROBLEM,
   type Ingredient,

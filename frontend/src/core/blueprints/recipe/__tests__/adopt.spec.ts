@@ -98,3 +98,42 @@ describe("checkAdopt", () => {
     ).toBe(false);
   });
 });
+
+describe("the order of variables (0.18, Fund 177)", () => {
+  const flow = { triggers: [], conditions: [], actions: [] };
+  const recipe = recipeFromAutomation({
+    config: { alias: "Order", variables: { base: 20, next: "{{ base + 1 }}" }, ...flow },
+    domain: "automation",
+  });
+
+  it("runs the same only while the variables stand in the same order", () => {
+    const variables = { next: "{{ base + 1 }}", base: 20 };
+    const same = { alias: "x", ...recipe.flow };
+    expect(checkAdopt({ recipe, values: {}, config: same }).isSame).toBe(true);
+    expect(checkAdopt({ recipe, values: {}, config: { ...same, variables } }).isSame).toBe(false);
+  });
+
+  it("the order of every other mapping does not count", () => {
+    const config = { actions: [], conditions: [], triggers: [], ...recipe.flow };
+    expect(checkAdopt({ recipe, values: {}, config }).isSame).toBe(true);
+  });
+
+  it("several entities of formulas behind one another are no difference", () => {
+    const config = {
+      alias: "Two",
+      triggers: [],
+      conditions: [],
+      variables: { base: 20 },
+      actions: [
+        { delay: "{{ states('sensor.first') }}" },
+        { delay: "{{ states('sensor.second') }}" },
+      ],
+    };
+    const made = withThingsAsIngredients({
+      recipe: recipeFromAutomation({ config, domain: "automation" }),
+      nameOf: (thing) => String(thing.value),
+    });
+    expect(made.recipe.ingredients).toHaveLength(2);
+    expect(checkAdopt({ ...made, config }).isSame).toBe(true);
+  });
+});

@@ -1661,7 +1661,7 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   input without a field of its own (selector `object` and the like), in the same worker as a text from
   outside; nothing is saved. → `{ isOk: true, value }` (the plain JSON HA would read; an empty text is
   `null`) or `{ isOk: false, problems: [{ code, path, params? }] }` (200 both): `tooLarge`,
-  `unreadable` / `duplicateKey` with `line` and `column`, `forbiddenTag` (every tag, also `!input`),
+  `unreadable` / `duplicateKey` / `keyNotText` (`1` beside `"1"`) with `line` and `column`, `forbiddenTag` (every tag, also `!input`),
   `wrongType` (a date and the like), `limit` (deeper than 20 or more than 5,000 parts), `timeout`.
   `429 BLUEPRINT_BUSY` shares the lane of texts from outside. Saving checks the value again.
 - `POST /api/blueprints/import` `{ text, path, allowOverride?, allowStill?, sourceUrl? }` checks the text again and

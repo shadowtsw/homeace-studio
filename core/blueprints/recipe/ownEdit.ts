@@ -1,9 +1,9 @@
 import { FIELD_KIND, INPUT_TAG, type InputRef, type Selector } from "../import/blueprintFormat";
 import { variablesIn } from "../import/formulas";
+import { keyFromName } from "./ingredientKey";
 import {
   fixIngredient,
   INGREDIENT_ROLE,
-  keyFromName,
   makeIngredient,
   RECIPE_PROBLEM,
   type Ingredient,

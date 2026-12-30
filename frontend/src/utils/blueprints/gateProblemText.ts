@@ -11,6 +11,7 @@ const PROBLEM_GROUP: Record<string, string> = {
   [GATE_PROBLEM.tooManyAliases]: "odd",
   [GATE_PROBLEM.limit]: "odd",
   [GATE_PROBLEM.timeout]: "timeout",
+  [GATE_PROBLEM.keyNotText]: "keyNotText",
 };
 
 /** A name from the file, shown as plain text and never longer than this. */

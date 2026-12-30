@@ -3005,6 +3005,8 @@ const fr: MessageSchema = {
         timeout: "La vérification a pris trop de temps. Aucun blueprint n’est aussi complexe.",
         unreadable:
           "Ce n’est pas un blueprint lisible. La section « blueprint: » manque-t-elle, ou le YAML est-il cassé ?",
+        keyNotText:
+          "Dans ce blueprint, une clé est un nombre ou une valeur comme « on » au lieu d’un texte, et HomeAce ne peut pas la reprendre telle quelle. Importez-le via Home Assistant.",
         unknownKey:
           "Ce blueprint utilise quelque chose que HomeAce ne connaît pas encore : « {key} ».",
         unknownKeyAt:

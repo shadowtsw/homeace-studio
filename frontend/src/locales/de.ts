@@ -2992,6 +2992,8 @@ export default {
         timeout: "Das Prüfen hat zu lange gedauert. So aufwendig ist keine Blueprint.",
         unreadable:
           "Das ist keine lesbare Blueprint. Fehlt der Abschnitt „blueprint:“, oder ist das YAML kaputt?",
+        keyNotText:
+          "In dieser Blueprint ist ein Schlüssel eine Zahl oder ein Wert wie „on“ statt eines Textes, und HomeAce kann ihn nicht genau so übernehmen. Hol sie über Home Assistant.",
         unknownKey: "Diese Blueprint nutzt etwas, das HomeAce noch nicht kennt: „{key}“.",
         unknownKeyAt:
           "Diese Blueprint nutzt etwas, das HomeAce noch nicht kennt: „{key}“ bei „{input}“.",

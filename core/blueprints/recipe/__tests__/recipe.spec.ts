@@ -9,7 +9,6 @@ import {
   fillRecipe,
   fixIngredient,
   INGREDIENT_ROLE,
-  keyFromName,
   makeIngredient,
   RECIPE_PROBLEM,
   recipeFromAutomation,
@@ -20,6 +19,7 @@ import {
   type Recipe,
   type ThingFound,
 } from "../recipe";
+import { keyFromName } from "../ingredientKey";
 import { valueAt } from "../../import/tree";
 import { motionLight, terraceLight } from "../../__tests__/fixtures";
 
@@ -643,5 +643,51 @@ describe("thingsIn: a zone and a scene are things too (counter-review G6)", () =
     const paths = thingsIn(flow).flatMap((thing) => thing.paths);
 
     expect(paths).not.toContain("actions.1.variables.constructor");
+  });
+});
+
+describe("the order of variables (0.18, Fund 177)", () => {
+  const INPUT = { input_a: { selector: { number: {} } }, input_b: { selector: { number: {} } } };
+  const treeWith = (variables: Record<string, unknown>) => ({
+    blueprint: { name: "Order", domain: "automation", input: INPUT },
+    variables,
+    actions: [],
+  });
+  const recipeWith = (variables: Record<string, unknown>) =>
+    recipeFromBlueprint(readBlueprint(treeWith(variables)));
+  const orderOf = (recipe: Recipe) => Object.keys(blueprintTree(recipe).variables as object);
+  const base = "{{ 20 }}";
+  const a = { "!input": "input_a" };
+  const b = { "!input": "input_b" };
+
+  it("is written as the author had it", () => {
+    const recipe = recipeWith({ base, b, sum: "{{ base + b }}", a });
+    expect(recipe.variableOrder).toEqual({ variables: ["base", "b", "sum", "a"] });
+    expect(orderOf(recipe)).toEqual(["base", "b", "sum", "a"]);
+  });
+
+  it("is not kept where HomeAce writes it like that anyway", () => {
+    const recipe = recipeWith({ a, b, base });
+    expect(recipe).not.toHaveProperty("variableOrder");
+    expect(orderOf(recipe)).toEqual(["a", "b", "base"]);
+  });
+
+  it("keeps a recipe without it as before: ingredients first", () => {
+    const { variableOrder, ...older } = recipeWith({ base, a });
+    expect(variableOrder).toBeDefined();
+    expect(orderOf(older)).toEqual(["a", "base"]);
+  });
+
+  it("puts a new ingredient first and a fixed value where the ingredient stood", () => {
+    const recipe = recipeWith({ base, a, b });
+    const fixed = fixIngredient(recipe, { key: "input_a", value: 5 });
+    if (!fixed.isOk) throw new Error(fixed.problem);
+    expect(orderOf(fixed.recipe)).toEqual(["base", "a", "b"]);
+
+    const [first] = recipe.ingredients;
+    if (!first) throw new Error("no ingredient");
+    const added = { ...first, key: "fresh", bridges: [{ variable: "fresh" }] };
+    const more = { ...recipe, ingredients: [...recipe.ingredients, added] };
+    expect(orderOf(more)).toEqual(["fresh", "base", "a", "b"]);
   });
 });

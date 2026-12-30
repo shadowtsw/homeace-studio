@@ -44,13 +44,13 @@ describe("useVariableForEntity", () => {
 
 describe("bridges", () => {
   it("puts bridges first in their list and the variables before the steps", () => {
-    const body = addBridges(
-      { actions: [], variables: { doubled: "{{ lux * 2 }}" }, triggers: [] },
-      [
+    const body = addBridges({
+      body: { actions: [], variables: { doubled: "{{ lux * 2 }}" }, triggers: [] },
+      bridges: [
         { variable: "lux", input: "lux_input" },
         { variable: "door", input: "door", isTriggerVariable: true },
       ],
-    );
+    });
     expect(Object.keys(body)).toEqual(["trigger_variables", "variables", "actions", "triggers"]);
     expect(Object.keys(body.variables as object)).toEqual(["lux", "doubled"]);
     expect(body.trigger_variables).toEqual({ door: { "!input": "door" } });
