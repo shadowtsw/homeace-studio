@@ -7,6 +7,7 @@ import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
 import { ApiError } from "@/services/api";
+import { HIDDEN_STATE_FIELD } from "@/core/helpers/hiddenText";
 import { SCENE_MAX_DEVICES } from "@/core/scenes/limits";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
 import {
@@ -50,6 +51,21 @@ const sceneWith = (state: string): SceneView => ({
 const valuesWith = (state: string) => ({ "light.flur": { state } });
 const changedInHa = () => new ApiError("FLOW_CHANGED_IN_HA", 409, { params: { entityId: ID } });
 
+const PIN = "input_text.pin";
+/** A scene with a password helper: what it keeps and what the helper holds now, both sealed. */
+const sceneWithPin = (kept: string): SceneView => ({
+  ...sceneWith("on"),
+  devices: [
+    {
+      entityId: PIN,
+      name: "PIN",
+      domain: "input_text",
+      values: { mode: "password", [HIDDEN_STATE_FIELD]: kept },
+      current: { attributes: { mode: "password" }, hiddenState: "now" },
+    },
+  ],
+});
+
 /** The scene editor of "scene.abend", opened with the light "on" (or another view). */
 async function openScene({
   view = sceneWith("on"),
@@ -82,6 +98,29 @@ beforeEach(() => {
   vi.mocked(saveScene).mockReset();
 });
 afterEach(() => vi.useRealTimers());
+
+describe("useSceneEditor: a password helper", () => {
+  it("sends back what it got, and takes over the value of now without knowing it", async () => {
+    const editor = await openScene({ view: sceneWithPin("kept") });
+    const kept = { [PIN]: { mode: "password", [HIDDEN_STATE_FIELD]: "kept" } };
+    expect(editor.entities()).toEqual(kept);
+    expect(editor.isDirty.value).toBe(false);
+
+    editor.takeCurrent(PIN);
+    await flushPromises();
+    expect(editor.isDirty.value).toBe(true);
+    vi.mocked(saveScene).mockResolvedValueOnce(sceneWithPin("now"));
+    await editor.save();
+
+    expect(vi.mocked(saveScene)).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        entities: { [PIN]: { mode: "password", [HIDDEN_STATE_FIELD]: "now" } },
+        base: kept,
+      }),
+    );
+    expect(editor.isDirty.value).toBe(false);
+  });
+});
 
 describe("useSceneEditor: changed in HA meanwhile (0.17.0, Session 27)", () => {
   it("saving by hand: nothing saved, HA's values with the footer note, the edits stay", async () => {

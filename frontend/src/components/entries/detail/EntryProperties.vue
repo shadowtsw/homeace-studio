@@ -116,8 +116,8 @@ const currentStateText = useCurrentStateText();
 
 const yesNo = (value: boolean): string => (value ? t("detail.yes") : t("detail.no"));
 const orNone = (value: string | null): string => value || t("detail.none");
-const stateOf = ({ entityId, state }: Entry): string | null =>
-  state && currentStateText({ entityId, state });
+const stateOf = ({ entityId, state, isStateHidden }: Entry): string | null =>
+  state === null ? null : currentStateText({ entityId, state, isStateHidden });
 
 const statusRows = computed((): DetailRow[] => {
   const entry = props.entry;

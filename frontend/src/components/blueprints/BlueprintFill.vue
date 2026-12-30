@@ -185,6 +185,7 @@ import SettingsRow from "@/components/settings/SettingsRow.vue";
 import { useLabelActions } from "@/composables/actions/useLabelActions";
 import { useFillNames } from "@/composables/blueprints/useFillNames";
 import { useFillRequired } from "@/composables/blueprints/useFillRequired";
+import { useHelperNote } from "@/composables/blueprints/useHelperNote";
 import { useThingText } from "@/composables/blueprints/useThingText";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
@@ -197,7 +198,6 @@ import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
-import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyValue } from "@/core/blueprints/import/tree";
 import { valueText } from "@/utils/blueprints/ingredientText";
 import { problemNote } from "@/utils/blueprints/problemNote";
@@ -236,6 +236,7 @@ const fillStore = useBlueprintFillStore();
 const blueprints = useBlueprintsStore();
 const entriesStore = useEntriesStore();
 const lookups = useLookupsStore();
+const helperNote = useHelperNote();
 const messages = useMessagesStore();
 const toasts = useToastStore();
 const flowTexts = useFlowTexts();
@@ -295,7 +296,7 @@ function noteOf(key: string): TileNote | null {
     const areaId = current.value.areaId;
     return { text: suggestedText({ areaId, areas: lookups.areas, t }), isWarning: false };
   }
-  return helperNote(key, current.value?.values[key]);
+  return helperNote({ ingredient: ingredientOf(key), value: current.value?.values[key] });
 }
 
 /** A place in the flow shows the value while filling in; none keeps the ingredient's name. */
@@ -316,16 +317,6 @@ function placeText(key: string): string | null {
       yamlLines: (count) => t("blueprints.fill.yamlLines", { count }, count),
     }) || null
   );
-}
-
-/** A helper in place of the value: what it holds right now ("aus dem Helfer, gerade 21 °C"). */
-function helperNote(key: string, value: unknown): TileNote | null {
-  const ingredient = ingredientOf(key);
-  const helperId = ingredient ? helperIdOf({ field: ingredient.field, value }) : null;
-  const entity = helperId ? lookups.entities.find((item) => item.entityId === helperId) : null;
-  if (!entity) return null;
-  const state = entity.unit ? `${entity.state} ${entity.unit}` : entity.state;
-  return { text: t("blueprints.fill.helperNow", { state }), isWarning: false };
 }
 
 function isOpenPlace(key: string): boolean {

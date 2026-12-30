@@ -105,6 +105,19 @@ describe("lookupsStore.applyStates (0.17-Fund 12)", () => {
       ["neu", null, "press"],
     ]);
   });
+
+  it("hides the value of a helper that became a password, and shows it when it is none again", () => {
+    const lookups = useLookupsStore();
+    const pin = { entityId: "input_text.pin", unit: null, deviceClass: null };
+    lookups.entities = [{ ...pin, state: "Hallo" } as EntityOption];
+
+    lookups.applyStates([{ ...pin, state: "", isStateHidden: true }]);
+    expect(lookups.entities[0]).toMatchObject({ state: "", isStateHidden: true });
+
+    lookups.applyStates([{ ...pin, state: "Hallo" }]);
+    expect(lookups.entities[0]?.state).toBe("Hallo");
+    expect(lookups.entities[0]?.isStateHidden).toBeUndefined();
+  });
 });
 
 describe("lookupsStore: one source for names (finding 10)", () => {

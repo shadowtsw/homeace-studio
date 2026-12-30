@@ -3,6 +3,18 @@ import { describe, expect, it } from "vitest";
 import { readLiveStates } from "../liveStates";
 
 describe("readLiveStates (0.17-Fund 12)", () => {
+  it("reads that a value is hidden, only from a plain true", () => {
+    const pin = { entityId: "input_text.pin", state: "", unit: null, deviceClass: null };
+    const { states } = readLiveStates({
+      states: [
+        { ...pin, isStateHidden: true },
+        { ...pin, isStateHidden: "yes" },
+      ],
+    });
+
+    expect(states).toEqual([{ ...pin, isStateHidden: true }, pin]);
+  });
+
   it("builds fresh values from short texts only, cut to their limits", () => {
     const read = readLiveStates({
       states: [

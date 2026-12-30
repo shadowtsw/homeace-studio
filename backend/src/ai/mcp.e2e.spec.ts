@@ -22,11 +22,17 @@ import { AiPlansService } from "./ai-plans.service";
 import { McpAccessService } from "./mcp-access.service";
 import { McpHttpServer } from "./mcp-http.server";
 
+const TEXT_HELPER = "input_text.welcome_message";
+const SECRET = "S3cret-value";
+
 type TextResult = { content: { type: string; text: string }[]; isError?: boolean };
 
 /** The real MCP endpoint against the demo home, called by the SDK's own client. */
 async function setup() {
-  const ha = new DemoHaConnectionService(new FakeHa(createDemoHome()));
+  const home = createDemoHome();
+  const textHelper = home.entities.find(({ entityId }) => entityId === TEXT_HELPER);
+  if (textHelper) textHelper.state = SECRET;
+  const ha = new DemoHaConnectionService(new FakeHa(home));
   const overlay = new MemoryOverlayRepository({});
   const categories = new CategoriesService(new HaCategoriesRepository(ha), overlay);
   const entries = new EntriesService(
@@ -144,6 +150,19 @@ describe("MCP endpoint", () => {
     );
     expect(moved?.categoryPath).toBe("Archive");
 
+    await client.close();
+  });
+
+  it("tells no state of any entry: a helper's value may be a password (Fund 163)", async () => {
+    const { token } = await context.access.setEnabled(true);
+    const client = await context.connect(token ?? "");
+
+    const answer = (await context.call(client, "list_entries", { kind: "helper" })).content[0].text;
+    const { entries } = JSON.parse(answer) as { entries: Record<string, unknown>[] };
+
+    expect(entries.map((entry) => entry.entityId)).toContain(TEXT_HELPER);
+    expect(answer).not.toContain(SECRET);
+    for (const entry of entries) expect(entry).not.toHaveProperty("state");
     await client.close();
   });
 

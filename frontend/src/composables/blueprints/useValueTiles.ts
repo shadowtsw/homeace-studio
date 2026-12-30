@@ -7,13 +7,12 @@ import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { FIELD_STATE, type FormField } from "@/core/blueprints/form/formModel";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
-import { useLookupsStore } from "@/stores/lookupsStore";
-import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyValue } from "@/core/blueprints/import/tree";
 import { valueText } from "@/utils/blueprints/ingredientText";
 import { problemNote } from "@/utils/blueprints/problemNote";
 
 import { useFillNames } from "./useFillNames";
+import { useHelperNote } from "./useHelperNote";
 import { useThingText } from "./useThingText";
 
 export type ValueTilesOptions = {
@@ -31,7 +30,7 @@ export type ValueTilesOptions = {
  */
 export function useValueTiles({ values, saved, fieldOf, ingredientOf }: ValueTilesOptions) {
   const { t } = useI18n();
-  const lookups = useLookupsStore();
+  const helperNote = useHelperNote();
   const flowTexts = useFlowTexts();
   const names = useFillNames();
   const thingText = useThingText();
@@ -43,7 +42,9 @@ export function useValueTiles({ values, saved, fieldOf, ingredientOf }: ValueTil
 
   function noteOf(key: string): TileNote | null {
     const problem = fieldOf(key)?.problems[0];
-    return problem ? problemNote(problem.code, t) : helperNote(key, values.value[key]);
+    return problem
+      ? problemNote(problem.code, t)
+      : helperNote({ ingredient: ingredientOf(key), value: values.value[key] });
   }
 
   function placeText(key: string): string | null {
@@ -63,16 +64,6 @@ export function useValueTiles({ values, saved, fieldOf, ingredientOf }: ValueTil
         yamlLines: (count) => t("blueprints.fill.yamlLines", { count }, count),
       }) || null
     );
-  }
-
-  /** A helper in place of the value: what it holds right now ("aus dem Helfer, gerade 21 °C"). */
-  function helperNote(key: string, value: unknown): TileNote | null {
-    const ingredient = ingredientOf(key);
-    const helperId = ingredient ? helperIdOf({ field: ingredient.field, value }) : null;
-    const entity = helperId ? lookups.entities.find((item) => item.entityId === helperId) : null;
-    if (!entity) return null;
-    const state = entity.unit ? `${entity.state} ${entity.unit}` : entity.state;
-    return { text: t("blueprints.fill.helperNow", { state }), isWarning: false };
   }
 
   /** "Geändert": stored in the entry (even if equal to the default), changed now, or to look at. */

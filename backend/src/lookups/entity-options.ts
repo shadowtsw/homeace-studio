@@ -3,6 +3,7 @@ import { groupClassesOf } from "../groups/group-classes";
 import { createDeviceContext } from "../ha/device-context";
 import { registryName } from "../ha/registry-name";
 import { statePlacesOf } from "../ha/state-words";
+import { shownState } from "../hidden-texts/hidden-text";
 import { eventValuesOf } from "./event-values";
 import { valueLimitsOf, type ValueLimits } from "./value-limits";
 import { possibleAttributeValues, possibleStates } from "./value-lists";
@@ -25,6 +26,8 @@ export type EntityOption = {
   domain: string;
   /** Current state, offered as a suggestion when a block asks for a state. */
   state: string;
+  /** Set when the value of a password helper stays out of `state`; else left out. */
+  isStateHidden?: true;
   unit: string | null;
   /** HA's device class ("motion", "door" …); tells a motion sensor from a door contact. */
   deviceClass: string | null;
@@ -200,7 +203,10 @@ export function toEntityOptions(sources: EntitySources): EntityOption[] {
       name,
       shortName: nameWithinDevice({ name, deviceName }),
       domain,
-      state: state.state,
+      // A disabled one has no state, so nothing of it is hidden
+      ...(withState.has(state.entity_id)
+        ? shownState({ entityId: state.entity_id, now: state })
+        : { state: state.state }),
       unit: typeof unit === "string" ? unit : null,
       deviceClass:
         typeof state.attributes.device_class === "string" ? state.attributes.device_class : null,

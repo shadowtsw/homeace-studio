@@ -18,6 +18,7 @@ const entities = [
   entity("climate.flur", { state: "off", options: ["off", "heat"] }),
   entity("input_select.modus", { state: "Urlaub", options: ["Alltag", "Urlaub"] }),
   entity("sensor.text", { state: "offen" }),
+  entity("input_text.pin", { state: "", isStateHidden: true }),
 ];
 
 const lookup: StateLookup = {
@@ -41,6 +42,10 @@ describe("stateSuggestions", () => {
     expect(suggest(["light.flur"])).toEqual(["on", "off", "unavailable"]);
     expect(suggest(["sensor.text"])).toEqual(["offen"]);
     expect(suggest(["light.flur", "climate.bad"])).toEqual(["on", "off", "unavailable", "heat"]);
+  });
+
+  it("suggests nothing for a password helper, whose value stays hidden", () => {
+    expect(suggest(["input_text.pin"])).toEqual([]);
   });
 
   it("leaves out what HA hides", () => {

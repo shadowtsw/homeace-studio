@@ -544,6 +544,8 @@ const es: MessageSchema = {
     quoted: "“{text}”",
     /** A percentage the way this language writes it (as Home Assistant does): "25 %" or "25%". */
     percent: "{value}%",
+    /** In place of a password helper's value, wherever a state shows. */
+    valueHidden: "valor oculto",
   },
   folder: {
     title: "Nueva carpeta",
@@ -701,6 +703,9 @@ const es: MessageSchema = {
         isHome: "Está en casa",
         isAway: "Está fuera",
         isState: "Está en “{state}” ahora",
+        isTypedState: "El estado es …",
+        isTypedStateSub:
+          "El valor de este ayudante de contraseña permanece oculto. El texto lo escribes tú.",
         isAbove: "Está por encima de …",
         isBelow: "Está por debajo de …",
         stateChanges: "El estado cambia",
@@ -4206,6 +4211,7 @@ const es: MessageSchema = {
     },
     start: {
       entity: "{name}: “{state}”",
+      entityHidden: "{name}: valor oculto",
       trigger: "Desencadenada: {text}",
       user: "Iniciada a mano",
       flow: "Iniciada por una automatización o un script",
@@ -4228,11 +4234,13 @@ const es: MessageSchema = {
       passed: "Cumplida",
       passedWas: "Cumplida: era “{value}”",
       passedWith: "Cumplida: era “{value}” (se buscaba: {wanted})",
+      passedHidden: "Cumplida: valor oculto",
       option: "Tomó la opción {number}",
       branchThen: "Tomó “Entonces”",
       branchElse: "Tomó “Si no”",
       failed: "No cumplida. Esta parte termina aquí.",
       failedWith: "No cumplida: era “{value}”, se buscaba: {wanted}",
+      failedHidden: "No cumplida: valor oculto",
       done: "Hecho",
       waited: "Esperó {duration}",
       error: "Detenida",

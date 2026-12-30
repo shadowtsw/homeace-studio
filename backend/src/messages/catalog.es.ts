@@ -165,6 +165,10 @@ export const CATALOG_ES: Catalog = {
     "En HomeAce Studio una escena puede tener como máximo {max} dispositivos. Edita las escenas más grandes en Home Assistant.",
   SCENE_VALUES_INVALID:
     "La escena contiene dispositivos o valores que Home Assistant no puede aceptar. No se aplicó nada.",
+  SCENE_HIDDEN_VALUE_LOST:
+    "HomeAce Studio se reinició y ya no conoce el valor oculto de {entityId}. No se aplicó nada; recarga la página y vuelve a cambiar la escena.",
+  SCENE_HIDDEN_VALUE_OPEN:
+    "El valor de {entityId} está oculto y esta página ya no lo conoce. No se aplicó nada; recarga la página y vuelve a cambiar la escena.",
   HELPER_DELETED: "Ayudante eliminado.",
   FLOW_UNSUPPORTED:
     "{entityId} no tiene flujo. Solo las automatizaciones y los scripts tienen uno.",

@@ -3,6 +3,7 @@ import { BadRequestException } from "@nestjs/common";
 import { apiError } from "../common/api/api-response";
 import { isRecord } from "../common/utils/record";
 import { isPossibleEntityId } from "../core/entityId";
+import { HIDDEN_STATE_FIELD } from "../core/helpers/hiddenText";
 import { MESSAGE_ID } from "../messages/message-ids";
 import type { SceneValue } from "./scene.model";
 import { SCENE_MAX_DEVICES } from "./scenes.constants";
@@ -15,6 +16,12 @@ function isPlainState(state: unknown): boolean {
   if (state === undefined || state === null) return true;
   if (typeof state === "number") return Number.isFinite(state);
   return typeof state === "string" || typeof state === "boolean";
+}
+
+/** A hidden value stands sealed in the place of `state` (hidden-texts/scene-values.ts), never beside it. */
+function hasPlainOrSealedState(value: Record<string, unknown>): boolean {
+  if (!(HIDDEN_STATE_FIELD in value)) return isPlainState(value.state);
+  return typeof value[HIDDEN_STATE_FIELD] === "string" && !("state" in value);
 }
 
 /**
@@ -55,7 +62,7 @@ export function checkedSceneBase(raw: unknown): Record<string, SceneValue> {
 
   return Object.fromEntries(
     Object.entries(raw).map(([entityId, value]) => {
-      if (!isPossibleEntityId(entityId) || !isRecord(value) || !isPlainState(value.state)) {
+      if (!isPossibleEntityId(entityId) || !isRecord(value) || !hasPlainOrSealedState(value)) {
         throw invalid();
       }
       return [entityId, structuredClone(value)];

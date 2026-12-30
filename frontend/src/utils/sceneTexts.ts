@@ -1,5 +1,5 @@
 import { formatNumber, formatWithUnit } from "@/utils/formatNumber";
-import { readControls, type SceneValue } from "@/utils/sceneValues";
+import { hiddenStateIn, readControls, type SceneValue } from "@/utils/sceneValues";
 
 /** Shown until HA's unit is known; HA's own default. */
 export const DEFAULT_TEMPERATURE_UNIT = "°C";
@@ -20,6 +20,8 @@ export type SceneLineTexts = {
   openPercent: (percent: string) => string;
   /** "25 %" in German, "25%" in English, for an already formatted "25". */
   percent: (value: string) => string;
+  /** The value of a password helper. */
+  hidden: string;
   /** "heizen" for "heat"; unknown modes as HA names them. */
   hvacMode: (mode: string) => string;
 };
@@ -33,6 +35,7 @@ export function sceneLineTexts({ t, te }: Translate): SceneLineTexts {
     closed: t("scene.closed"),
     openPercent: (percent) => t("scene.openPercent", { percent }),
     percent: (value) => t("common.percent", { value }),
+    hidden: t("common.valueHidden"),
     hvacMode: (mode) => (te(`scene.hvac.${mode}`) ? t(`scene.hvac.${mode}`) : mode),
   };
 }
@@ -56,6 +59,7 @@ export function describeSceneValue({
   locale: string;
   texts: SceneLineTexts;
 }): string {
+  if (value && hiddenStateIn(value) !== undefined) return texts.hidden;
   if (!value || value.state === undefined) return "–";
   const read = readControls({ domain, value });
 

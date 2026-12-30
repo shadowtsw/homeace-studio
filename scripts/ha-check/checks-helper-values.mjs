@@ -1,6 +1,7 @@
 // Checks for "Wert" of a helper (0.18): the row "Value of a helper" of docs/ha-compatibility.md. Each of
 // the six kinds is set through the app and compared with HA's own state; then what HA takes and what
-// it does not, which core/helpers/helperValueCheck.ts relies on.
+// it does not, which core/helpers/helperValueCheck.ts relies on; and that a password helper is still told
+// apart by its attribute `mode`, so that its value stays hidden.
 
 import { sleep } from "../devtools.mjs";
 import { assert } from "./checks.mjs";
@@ -18,6 +19,11 @@ export const HELPER_VALUE_CHECKS = [
     area: AREA,
     name: "what HA takes and what it leaves out",
     run: checkHaRules,
+  },
+  {
+    area: AREA,
+    name: "the value of a password helper stays hidden",
+    run: checkHidden,
   },
 ];
 
@@ -203,4 +209,35 @@ async function checkHaRules(context) {
 
     return `${rules.length} rules; HA ${isTaken ? "takes" : "keeps out"} a text off its pattern`;
   });
+}
+
+/** HA names the mode in the state; everything that hides the value rests on that (hidden-texts/). */
+async function checkHidden(context) {
+  const { app, haRest, socket } = context;
+  const { id } = await socket.call("input_text/create", {
+    name: "HA check value password",
+    mode: "password",
+  });
+  const entityId = `input_text.${id}`;
+  try {
+    await sleep(TIMING.settleMs);
+    await socket.call("call_service", {
+      domain: "input_text",
+      service: "set_value",
+      service_data: { value: "ha-check-hidden" },
+      target: { entity_id: entityId },
+    });
+    const { attributes } = await haRest("GET", `/api/states/${entityId}`);
+    assert(attributes.mode === "password", `HA says mode "${attributes.mode}"`);
+
+    const lists = ["/api/entries", "/api/entities?withDisabled=true"];
+    for (const path of lists) {
+      const text = JSON.stringify(await app.request("GET", path));
+      assert(text.includes(entityId), `${path} does not list the helper`);
+      assert(!text.includes("ha-check-hidden"), `${path} tells the value`);
+    }
+    return `${lists.length} lists`;
+  } finally {
+    await socket.call("input_text/delete", { input_text_id: id });
+  }
 }

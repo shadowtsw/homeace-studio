@@ -47,7 +47,7 @@
   >
     <span class="mdi mdi-play" />
   </button>
-  <span v-else-if="entry.state" class="entry-list-row__state">{{ stateText }}</span>
+  <span v-else-if="stateText" class="entry-list-row__state">{{ stateText }}</span>
 </template>
 
 <script setup lang="ts">
@@ -99,9 +99,9 @@ const canDuplicate = computed(() => canDuplicateEntry(props.entry));
 const isDuplicating = computed(() => busy.isBusy(BUSY_KEY.duplicate(props.entry.entityId)));
 
 const stateText = computed(() => {
-  const { entityId, state } = props.entry;
+  const { entityId, state, isStateHidden } = props.entry;
 
-  return currentStateText({ entityId, state: state ?? "" });
+  return currentStateText({ entityId, state: state ?? "", isStateHidden });
 });
 </script>
 

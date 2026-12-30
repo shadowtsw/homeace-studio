@@ -65,6 +65,12 @@ describe("useCurrentStateText", () => {
     expect(text("sensor.text", "irgendwas")).toBe("irgendwas");
   });
 
+  it("says that the value of a password helper is hidden, whatever else is known of it", () => {
+    const row = show({ entityId: "input_text.pin", state: "", isStateHidden: true, unit: "°C" });
+    expect(row.text()).toBe("verdeckt");
+    row.unmount();
+  });
+
   it("says when a moment is, of sensors, buttons and scenes", () => {
     expect(text("sensor.sun_next_dawn", at(2, 7))).toBe("Morgen, 07:28");
     expect(text("input_button.licht", at(1, 9))).toBe("Heute, 09:28");

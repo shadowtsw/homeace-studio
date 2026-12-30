@@ -1,6 +1,5 @@
 import type { CategoryScope } from "../categories/categories.constants";
 import type { HaArea, HaCategory, HaEntityRegistryEntry, HaLabel, HaState } from "../ha/ha.types";
-import { statePlacesOf, type StatePlacesOptions } from "../ha/state-words";
 import { ownEntryIdOf } from "../helpers/config-flow/own-entity";
 import { switchAsLinkOf } from "../helpers/switch-as/switch-as-form";
 import { isSwitchAsKind, SWITCH_AS_INTEGRATION } from "../helpers/switch-as/switch-as-kinds";
@@ -13,6 +12,7 @@ import {
   type EntryKind,
   type EntryLabel,
 } from "./entry.model";
+import { placesIn, stateIn } from "./entry-state";
 import { HA_HELPERS_PAGE, haPageOf, SCENE_PLATFORM } from "./ha-page";
 
 /** Everything the mapper needs, loaded from HA in one go. */
@@ -162,7 +162,7 @@ function fromRegistry({
     // A label deleted in HA can linger in the entity for a moment; skip unknown ids.
     labels: labels.filter((label): label is EntryLabel => label !== undefined),
     area: lookups.areasById.get(registryEntry.area_id ?? "") ?? null,
-    state: state?.state ?? null,
+    ...stateIn({ entityId: registryEntry.entity_id, state }),
     ...placesIn({
       entityId: registryEntry.entity_id,
       attributes: state?.attributes,
@@ -256,7 +256,7 @@ function fromStateOnly({ state, kind }: { state: HaState; kind: EntryKind }): En
     categoryPath: null,
     labels: [],
     area: null,
-    state: state.state,
+    ...stateIn({ entityId: state.entity_id, state }),
     ...placesIn({
       entityId: state.entity_id,
       attributes: state.attributes,
@@ -269,13 +269,6 @@ function fromStateOnly({ state, kind }: { state: HaState; kind: EntryKind }): En
     isFavorite: false,
     note: null,
   };
-}
-
-/** Left out when it has none, as for most: there can be hundreds of entries. */
-function placesIn(options: StatePlacesOptions): Pick<Entry, "statePlaces"> {
-  const statePlaces = statePlacesOf(options);
-
-  return statePlaces.length > 0 ? { statePlaces } : {};
 }
 
 /** Same order as HA: the user's name, then the live friendly name, then the integration's name. */

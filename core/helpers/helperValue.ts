@@ -2,6 +2,7 @@
 // and what HA's state says about it. The check of an input is in helperValueCheck.ts.
 
 import { isRecord } from "../blueprints/import/tree";
+import { isHiddenTextMode } from "./hiddenText";
 
 /** The helpers whose value HomeAce reads and sets. Nothing else, no `light`, no `input_boolean`. */
 export const VALUE_HELPER_KINDS = [
@@ -57,7 +58,7 @@ export type TextHelperValue = {
   max: number;
   /** A regular expression from HA. Never run it in the backend. */
   pattern: string | null;
-  /** Shown as a password. */
+  /** Shown as a password (`isHiddenTextMode`). */
   isSecret: boolean;
 };
 
@@ -116,7 +117,6 @@ export type HelperValue = AvailableHelperValue | UnavailableHelperValue;
 
 const DOMAIN_SEPARATOR = ".";
 const STATE_UNKNOWN = "unknown";
-const MODE_PASSWORD = "password";
 const DATE_AT_START = /^\d{4}-\d{2}-\d{2}/;
 const TIME_AT_END = /\d{2}:\d{2}:\d{2}$/;
 
@@ -191,7 +191,7 @@ function readTextHelper({ state, attributes }: ReaderOptions): TextHelperValue |
     min,
     max,
     pattern: textOrNull(attributes.pattern),
-    isSecret: attributes.mode === MODE_PASSWORD,
+    isSecret: isHiddenTextMode(attributes.mode),
   };
 }
 

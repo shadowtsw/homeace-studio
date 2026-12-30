@@ -59,6 +59,23 @@ const FLOW = {
   ],
 } as unknown as DisplayFlow;
 
+describe("runStatesFor: a password helper", () => {
+  it("knows that the compared value is hidden, and takes no empty text for it", () => {
+    const steps = [
+      step("condition/0", { result: false }),
+      step("condition/0/entity_id/0", { result: false, state: "", isStateHidden: true }),
+    ];
+    const state = runStatesFor({ run: run(steps), flow: FLOW }).get("conditions.0");
+
+    expect(state).toMatchObject({
+      status: "failed",
+      value: null,
+      wanted: null,
+      isValueHidden: true,
+    });
+  });
+});
+
 describe("tracePathOf", () => {
   it("names the top level like HA and files if-conditions under 'condition'", () => {
     expect(tracePathOf("actions.1.then.0")).toBe("action/1/then/0");

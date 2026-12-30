@@ -59,6 +59,18 @@ describe("readHelperValue", () => {
     });
   });
 
+  it("takes a text for a password unless HA says it is none", () => {
+    const attributes = { min: 0, max: 10 };
+
+    expect(read("input_text", "a", { ...attributes, mode: "text" })).toMatchObject({
+      isSecret: false,
+    });
+    expect(read("input_text", "a", attributes)).toMatchObject({ isSecret: true });
+    expect(read("input_text", "a", { ...attributes, mode: "later" })).toMatchObject({
+      isSecret: true,
+    });
+  });
+
   it("reads the parts of a date and a time", () => {
     const both = { has_date: true, has_time: true };
     const time = { has_date: false, has_time: true };

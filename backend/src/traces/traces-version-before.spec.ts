@@ -2,6 +2,7 @@ import type { EditorService } from "../editor/editor.service";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import type { HaConnectionService } from "../ha/ha-connection.service";
 import { MemoryVersionsRepository } from "../versions/repositories/memory-versions.repository";
+import { HiddenTextsService } from "../hidden-texts/hidden-texts.service";
 import type { VersionTargetRepository } from "../versions/repositories/version-target.repository";
 import { VersionRestoreGuard } from "../versions/restore-guard";
 import type { VersionRef } from "../versions/versions.model";
@@ -46,7 +47,9 @@ function setUp() {
     requireStoredFlow: () =>
       Promise.resolve({ kind: "script", key: SCRIPT.key, stored: files.get(SCRIPT.key) }),
   } as unknown as EditorService;
-  const traces = new TracesService(ha as unknown as HaConnectionService, editor, flows, versions);
+  const connection = ha as unknown as HaConnectionService;
+  const hidden = new HiddenTextsService(connection);
+  const traces = new TracesService(connection, editor, flows, versions, hidden);
 
   /** The user changes the flow in HomeAce and saves: the version stays open for ten minutes. */
   const saveInHomeAce = async (change: Stored): Promise<void> => {

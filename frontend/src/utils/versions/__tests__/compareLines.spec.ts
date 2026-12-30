@@ -71,6 +71,18 @@ describe("summarizeRows", () => {
 });
 
 describe("linesOfScene", () => {
+  it("tells that a hidden value changed, although both sides read the same", () => {
+    const pinWith = (hiddenState: string) =>
+      linesOfScene([
+        { entityId: "input_text.pin", name: "PIN", icon: "", text: "verdeckt", hiddenState },
+      ]);
+    const changeTo = (hiddenState: string) =>
+      alignLines({ older: pinWith("a"), newer: pinWith(hiddenState) }).map((row) => row.change);
+
+    expect(changeTo("b")).toEqual(["changed"]);
+    expect(changeTo("a")).toEqual(["same"]);
+  });
+
   it("sorts devices by name and keys them by entity", () => {
     const lines = linesOfScene([
       { entityId: "light.wohn", name: "Wohnzimmer", icon: "mdi-lightbulb", text: "an · 40 %" },

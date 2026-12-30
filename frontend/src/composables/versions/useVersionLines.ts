@@ -13,7 +13,7 @@ import { deviceDomainsIn, toDisplayFlow } from "@/utils/flow/toDisplayFlow";
 import { isRecord } from "@/utils/record";
 import { clockTime, dayLabel } from "@/utils/runs/runTime";
 import { describeSceneValue, sceneLineTexts } from "@/utils/sceneTexts";
-import type { SceneValue } from "@/utils/sceneValues";
+import { hiddenStateIn, type SceneValue } from "@/utils/sceneValues";
 import {
   alignLines,
   linesOfBlueprint,
@@ -148,6 +148,7 @@ export function useVersionLines({
         name: lookups.entityNames[entityId] ?? entityId,
         icon: DEVICE_ICONS[domain] ?? DEFAULT_DEVICE_ICON,
         text: describeSceneValue({ domain, value, locale: settings.locale, texts }),
+        hiddenState: hiddenStateIn(value),
       };
     });
     return linesOfScene(devices);

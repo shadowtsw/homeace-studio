@@ -12,7 +12,10 @@ export type RunResult =
   | "stopped"
   | "unknown";
 
-/** One step HA recorded; `path` like "action/1/then/0", `result` as HA sends it. */
+/**
+ * One step HA recorded; `path` like "action/1/then/0", `result` what the page reads of HA's. With
+ * `isStateHidden: true` in it, the condition compared the value of a password helper.
+ */
 export type RunStep = {
   path: string;
   at: string;
@@ -25,6 +28,8 @@ export type RunStart = {
   entityId: string | null;
   from: string | null;
   to: string | null;
+  /** The value of a password helper stays hidden: `from` and `to` are null then. */
+  isStateHidden?: true;
   description: string | null;
   by: "trigger" | "user" | "flow" | "unknown";
 };

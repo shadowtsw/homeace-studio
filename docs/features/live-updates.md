@@ -64,7 +64,7 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 ## Rules
 
 - Registry events always count. `state_changed` counts only for shown domains (automation, script,
-  scene, HA-managed helpers) and only when the **state** changes. Attribute-only changes like
+  scene, HA-managed helpers) and only when the **state** changes, or a text helper becomes a password or none any more. Attribute-only changes like
   `last_triggered` do not count, and neither do sensors or config-entry helpers, which change constantly.
 - **Only switched (0.18):** `isSwitchOnly` is an allow-list; what it does not know is a real change. True for a
   `state_changed` whose two states are there, neither `unavailable`, and whose attributes are the same but for the ones
@@ -111,7 +111,8 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   would reload the whole app all the time. An older answer never replaces a newer one (start and end
   close together). A real state change (a script turns `on` while it runs) is a normal change.
 - **Values of entities (0.17.0, Fund 12):** `state_changed` of every domain also feeds the narrow
-  message `states`: `liveStateOf` takes the state (cut to 255) and only short fixed attributes
+  message `states`: `liveStateOf` takes the state (cut to 255; of a password helper only `isStateHidden`,
+  [helpers.md](helpers.md#password-helpers)) and only short fixed attributes
   (`unit_of_measurement`, `device_class`, `event_type`, each cut to 100; lists, pictures and other
   attributes never). `LiveService` keeps the newest value per entity and sends one batch every 2 s
   (`LIVE_STATES_MS`), only while a browser has the event stream open (`listen` / `unlisten` from the
@@ -144,7 +145,8 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 - **Open tabs in the background load nothing (0.18):** only the shown detail is mounted and asks. A tab behind it
   holds no data of its own: the news moves its ID or closes it with the lists (`useGoneEntries`), and it reads when
   it is shown, from what was kept first ([detail-cache.md](detail-cache.md)). Keep it that way: five tabs must not
-  cost five times the requests ([detail-tabs.md](detail-tabs.md)).
+  cost five times the requests ([detail-tabs.md](detail-tabs.md)). A store that stays loaded for one entry and reads
+  again by itself lets go of it when another is shown (the runs: `tracesStore.leave`, watched in `useStudioLoading`).
 - **HA has started (0.18):** `homeassistant_started` counts as a relevant change. What HA knows only as a state
   (YAML without `id`) is kept in the lists while HA starts; the read after this event shows what is really there.
 - **An answer says it (0.18):** `409 ENTRY_HANDED_ON_…` (an entity ID is another entry's by now) means that this page

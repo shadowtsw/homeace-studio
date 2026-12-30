@@ -532,6 +532,8 @@ const en: MessageSchema = {
     quoted: "“{text}”",
     /** A percentage the way this language writes it (as Home Assistant does): "25 %" or "25%". */
     percent: "{value}%",
+    /** In place of a password helper's value, wherever a state shows. */
+    valueHidden: "value hidden",
   },
   folder: {
     title: "New folder",
@@ -682,6 +684,9 @@ const en: MessageSchema = {
         isHome: "Is home",
         isAway: "Is away",
         isState: "Is “{state}” right now",
+        isTypedState: "State is …",
+        isTypedStateSub:
+          "The value of this password helper stays hidden. You type in the text yourself.",
         isAbove: "Is above …",
         isBelow: "Is below …",
         stateChanges: "State changes",
@@ -4151,6 +4156,7 @@ const en: MessageSchema = {
     },
     start: {
       entity: "{name}: “{state}”",
+      entityHidden: "{name}: value hidden",
       trigger: "Triggered: {text}",
       user: "Started by hand",
       flow: "Started by an automation or script",
@@ -4173,11 +4179,13 @@ const en: MessageSchema = {
       passed: "Met",
       passedWas: "Met: was “{value}”",
       passedWith: "Met: was “{value}” (wanted: {wanted})",
+      passedHidden: "Met: value hidden",
       option: "Took option {number}",
       branchThen: "Took “Then”",
       branchElse: "Took “Else”",
       failed: "Not met. This part ends here.",
       failedWith: "Not met: was “{value}”, wanted: {wanted}",
+      failedHidden: "Not met: value hidden",
       done: "Done",
       waited: "Waited {duration}",
       error: "Stopped",

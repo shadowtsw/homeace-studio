@@ -1,6 +1,7 @@
 import type { BlockSection, EditorCatalog, EntityOption } from "@/types/editor";
 
 import { newBlock } from "./blockTypes";
+import { hiddenValueChoice, numberChoices } from "./conditionChoices";
 import { knowledgeOf, sendsEventValues, type EventValueHistory } from "./eventValues";
 import { DOMAIN_STATES } from "./stateSuggestions";
 
@@ -446,20 +447,9 @@ function obviousTriggers(entity: EntityOption): EntityChoice[] {
 
 function conditionChoices(entity: EntityOption): EntityChoice[] {
   const entityId = entity.entityId;
-  const value = Number(entity.state);
 
-  if (isNumeric(entity)) {
-    return [
-      {
-        label: { key: "isAbove" },
-        item: { condition: "numeric_state", entity_id: entityId, above: value },
-      },
-      {
-        label: { key: "isBelow" },
-        item: { condition: "numeric_state", entity_id: entityId, below: value },
-      },
-    ];
-  }
+  if (isNumeric(entity)) return numberChoices(entity);
+  if (entity.isStateHidden) return [hiddenValueChoice(entityId)];
 
   // Without known states, the state it has right now
   const known = statesOf(entity);

@@ -84,6 +84,13 @@ A named version that becomes normal again drops out at once when 20 newer versio
 ("Nicht mehr merken und löschen"); the backend refuses it without `confirmDrop: true`
 (`409 VERSION_WOULD_DROP`), so a stale tab or a second device cannot delete it by accident.
 
+## Hidden values
+
+A scene's version may hold the value of a password helper. The answers carry it sealed
+(`shown-versions.service.ts`, [helpers.md](helpers.md#password-helpers)); the kept version is untouched, and
+bringing it back needs only its ID. Two versions with different values both read "verdeckt" and still count as
+changed (`VersionLine.hiddenState`). What someone typed into an automation or script shows as it is.
+
 ## Trash ("Kürzlich gelöscht")
 
 - Deleting in HomeAce Studio keeps the last config first (`prepareDelete`, then `markDeleted` with
@@ -131,6 +138,9 @@ A named version that becomes normal again drops out at once when 20 newer versio
 | Head above both columns: the chosen version with its name control ("Merken", or the name with a pen), right "Jetzt"; in "Mit Vorgänger" the control sits right; the drop question across the whole width | `VersionCompareHead.vue`, `VersionNameControl.vue` |
 | Rows side by side or "Nur Änderungen"; sections in their flow colours (`--flow-when/-if/-then`); a blueprint flow shows its blueprint and one row per input (by key) under "Allgemein" (`linesOfBlueprint`) | `VersionCompareRows.vue`, lines from `composables/versions/useVersionLines.ts` and `utils/versions/compareLines.ts` |
 | Note under a save: which version it went into, minutes left | `VersionSaveNote.vue` |
+
+The store holds the versions of one entry. A save that ends after another entry was opened loads the saved
+one's (`noteSaved`); a shown `VersionsView` then reads its own again.
 
 Rules from the owner that shaped it:
 

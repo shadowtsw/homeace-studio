@@ -10,6 +10,8 @@ import { useStateWords } from "./useStateWords";
 export type CurrentStateText = (entity: {
   entityId: string;
   state: string;
+  /** The value of a password helper: only the word for "hidden" shows. */
+  isStateHidden?: boolean;
   unit?: string | null;
   /** An event entity's last event (`EntityOption.eventType`). */
   eventType?: string;
@@ -42,7 +44,9 @@ export function useCurrentStateText(): CurrentStateText {
 
   const percent = (value: string): string => t("common.percent", { value });
 
-  return ({ entityId, state, unit = null, eventType }) => {
+  return ({ entityId, state, isStateHidden = false, unit = null, eventType }) => {
+    if (isStateHidden) return t("common.valueHidden");
+
     const text = stateText({ state, of: { entityIds: [entityId] } });
 
     if (text !== state) return text;
