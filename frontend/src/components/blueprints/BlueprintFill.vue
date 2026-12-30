@@ -186,10 +186,8 @@ import { useLabelActions } from "@/composables/actions/useLabelActions";
 import { useFillNames } from "@/composables/blueprints/useFillNames";
 import { useFillRequired } from "@/composables/blueprints/useFillRequired";
 import { useHelperNote } from "@/composables/blueprints/useHelperNote";
-import { useThingText } from "@/composables/blueprints/useThingText";
-import { useFlowTexts } from "@/composables/texts/useFlowTexts";
+import { usePlaceText } from "@/composables/blueprints/usePlaceText";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
-import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { buildForm, FIELD_STATE } from "@/core/blueprints/form/formModel";
 import { formInputsOf } from "@/core/blueprints/form/prefill";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
@@ -198,9 +196,6 @@ import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
-import { isNoneChosen } from "@/core/blueprints/import/selectors";
-import { isEmptyValue } from "@/core/blueprints/import/tree";
-import { valueText } from "@/utils/blueprints/ingredientText";
 import { problemNote } from "@/utils/blueprints/problemNote";
 import { suggestedText } from "@/utils/blueprints/suggestedText";
 import type { Label } from "@/types/entry";
@@ -240,7 +235,6 @@ const lookups = useLookupsStore();
 const helperNote = useHelperNote();
 const messages = useMessagesStore();
 const toasts = useToastStore();
-const flowTexts = useFlowTexts();
 const nameInput = useTemplateRef("nameInput");
 const isLeaving = ref(false);
 
@@ -257,7 +251,6 @@ const areaOptions = computed(() => [
 ]);
 
 const names = useFillNames();
-const thingText = useThingText();
 
 const form = computed(() =>
   current.value
@@ -300,28 +293,10 @@ function noteOf(key: string): TileNote | null {
   return helperNote({ ingredient: ingredientOf(key), value: current.value?.values[key] });
 }
 
-/** A place in the flow shows the value while filling in; none keeps the ingredient's name. */
-function placeText(key: string): string | null {
-  const ingredient = ingredientOf(key);
-  const value = current.value?.values[key];
-  if (!ingredient) return null;
-  // Nothing ticked on purpose says so, as its tile does (useFillValueText)
-  if (isNoneChosen({ ...ingredient, value })) return t("blueprints.card.nothing");
-  if (isEmptyValue(value)) return null;
-  if (ingredient.field === FIELD_KIND.thing) return thingText(value) || null;
-  return (
-    valueText({
-      ingredient,
-      value,
-      entityNames: names.value,
-      texts: flowTexts.value,
-      fromHelper: (name) => t("blueprints.fill.fromHelper", { name }),
-      fromConditional: (count) => t("blueprints.conditional.cases", { count }),
-      ownSteps: (count) => t("blueprints.fill.ownSteps", { count }, count),
-      yamlLines: (count) => t("blueprints.fill.yamlLines", { count }, count),
-    }) || null
-  );
-}
+const placeText = usePlaceText({
+  ingredientOf,
+  valueOf: (key) => current.value?.values[key],
+});
 
 function isOpenPlace(key: string): boolean {
   return fieldOf(key)?.state === FIELD_STATE.missing;

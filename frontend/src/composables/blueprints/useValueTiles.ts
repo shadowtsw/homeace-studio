@@ -2,19 +2,14 @@ import type { ComputedRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { TileNote, TileTone } from "@/types/recipeCard";
-import { useFlowTexts } from "@/composables/texts/useFlowTexts";
-import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { FIELD_STATE, type FormField } from "@/core/blueprints/form/formModel";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
-import { isNoneChosen } from "@/core/blueprints/import/selectors";
-import { isEmptyValue } from "@/core/blueprints/import/tree";
-import { valueText } from "@/utils/blueprints/ingredientText";
 import { problemNote } from "@/utils/blueprints/problemNote";
 
 import { useFillNames } from "./useFillNames";
 import { useHelperNote } from "./useHelperNote";
-import { useThingText } from "./useThingText";
+import { usePlaceText } from "./usePlaceText";
 
 export type ValueTilesOptions = {
   /** The values shown: the draft, else what HA has stored. */
@@ -32,9 +27,8 @@ export type ValueTilesOptions = {
 export function useValueTiles({ values, saved, fieldOf, ingredientOf }: ValueTilesOptions) {
   const { t } = useI18n();
   const helperNote = useHelperNote();
-  const flowTexts = useFlowTexts();
   const names = useFillNames();
-  const thingText = useThingText();
+  const placeText = usePlaceText({ ingredientOf, valueOf: (key) => values.value[key] });
 
   function toneOf(key: string): TileTone | null {
     if (fieldOf(key)?.state === FIELD_STATE.wrong) return "wrong";
@@ -46,28 +40,6 @@ export function useValueTiles({ values, saved, fieldOf, ingredientOf }: ValueTil
     return problem
       ? problemNote(problem.code, t)
       : helperNote({ ingredient: ingredientOf(key), value: values.value[key] });
-  }
-
-  function placeText(key: string): string | null {
-    const ingredient = ingredientOf(key);
-    const value = values.value[key];
-    if (!ingredient) return null;
-    // Nothing ticked on purpose says so, as its tile does (useFillValueText)
-    if (isNoneChosen({ ...ingredient, value })) return t("blueprints.card.nothing");
-    if (isEmptyValue(value)) return null;
-    if (ingredient.field === FIELD_KIND.thing) return thingText(value) || null;
-    return (
-      valueText({
-        ingredient,
-        value,
-        entityNames: names.value,
-        texts: flowTexts.value,
-        fromHelper: (name) => t("blueprints.fill.fromHelper", { name }),
-        fromConditional: (count) => t("blueprints.conditional.cases", { count }),
-        ownSteps: (count) => t("blueprints.fill.ownSteps", { count }, count),
-        yamlLines: (count) => t("blueprints.fill.yamlLines", { count }, count),
-      }) || null
-    );
   }
 
   /** "Geändert": stored in the entry (even if equal to the default), changed now, or to look at. */
