@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { BlockChip, DisplayBlock, DisplayFlow, EntityOption } from "@/types/editor";
 
 import { hasOptionChips, markUnknownOptions } from "../markUnknownOptions";
+import { toDisplayFlow, type FlowTexts } from "../toDisplayFlow";
 
 const entities = [
   { entityId: "input_select.phase", name: "Tagesphase", options: ["wach"] },
@@ -65,6 +66,38 @@ describe("markUnknownOptions", () => {
       value: "abend",
       name: "Tagesphase",
     });
+  });
+
+  it("marks nothing at an own script: it takes any value, only an action of HA checks it", () => {
+    const field = {
+      name: "Phase",
+      description: null,
+      required: false,
+      selector: { state: { entity_id: "input_select.phase" } },
+    };
+    const entry = { name: "x", description: null, target: null, fields: { phase: field } };
+    const gapsOf = (action: string) => {
+      const flow = toDisplayFlow({
+        flow: {
+          entityId: "automation.x",
+          kind: "automation",
+          config: { actions: [{ action, data: { phase: "party" } }] },
+          entityNames: {},
+          isEditable: true,
+        },
+        catalog: {
+          triggers: {},
+          conditions: {},
+          actions: { "script.gute_nacht": entry, "notify.phase": entry },
+        },
+        texts: { titles: {}, labels: {}, choices: {}, variants: {} } as unknown as FlowTexts,
+      });
+      const [step] = markUnknownOptions({ flow, entities, stateText }).actions;
+      return step?.chips.flatMap((item) => (item.optionGap ? [item.optionGap.value] : []));
+    };
+
+    expect(gapsOf("notify.phase")).toEqual(["party"]);
+    expect(gapsOf("script.gute_nacht")).toEqual([]);
   });
 
   it("leaves a place of an ingredient and a flow without entities alone", () => {

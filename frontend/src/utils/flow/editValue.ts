@@ -108,7 +108,7 @@ export function typedValue({
   if (value === undefined) return undefined;
   if (typeof original === "number") return plainNumber(value) ?? value;
   // "+491701234567" is a phone number, not a number
-  if (isOpenType && !value.trim().startsWith("+")) return plainNumber(value) ?? value;
+  if (isOpenType && !value.trim().startsWith("+")) return sameNumber(value) ?? value;
   if (typeof original === "boolean" && value === "true") return true;
   if (typeof original === "boolean" && value === "false") return false;
 
@@ -128,6 +128,16 @@ export function typedInput({ input, edit, editor }: TypedInputOptions) {
   const isOpenType = isInPlaceOfFormula && edit.isUndescribed === true;
 
   return typedValue({ input, original: edit.value, isOpenType });
+}
+
+/**
+ * The number a text stands for where nothing says that a number is meant: only one that reads the
+ * same written back. "1.000" (a thousand) and "2.10" (a version) would lose their zeros.
+ */
+function sameNumber(text: string): number | undefined {
+  const number = plainNumber(text);
+
+  return String(number) === text.trim().replace(",", ".") ? number : undefined;
 }
 
 /** The number a text stands for; undefined when it is none, or one JavaScript would round. */

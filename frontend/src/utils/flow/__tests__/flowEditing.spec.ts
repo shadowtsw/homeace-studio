@@ -328,6 +328,19 @@ describe("turning input into config values", () => {
     expect(listValue({ selected: ["x"], isTyped: true, original: true })).toBe("x");
   });
 
+  it("takes a number in place of a formula only where it reads the same written back", () => {
+    const typed = (input: string) => typedValue({ input, original: "{{ 1 }}", isOpenType: true });
+
+    expect(typed("1,5")).toBe(1.5);
+    expect(typed(" 21 ")).toBe(21);
+    expect(typed("-0.5")).toBe(-0.5);
+    // A thousand, a version, a price: a number would lose the zeros
+    for (const text of ["1.000", "2.10", "1.50", "0,0", "-0", "+49"])
+      expect(typed(text)).toBe(text);
+    // Next to a number a number is meant
+    expect(typedValue({ input: "1,50", original: 2 })).toBe(1.5);
+  });
+
   it("writes a duration in the form it had", () => {
     const parts = { hours: 1, minutes: 5, seconds: 30 };
 

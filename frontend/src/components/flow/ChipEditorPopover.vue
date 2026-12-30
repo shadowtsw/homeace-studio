@@ -84,9 +84,7 @@
         :items="chosen"
         :empty-text="isAny && editor.hasAny ? t('flow.anyState') : t('flow.edit.noValues')"
         :editor="editor"
-        @toggle="toggleValue"
-        @add="addTyped"
-        @enter="enterTyped"
+        v-on="{ toggle: toggleValue, add: addTyped, enter: enterTyped, pick: pickSuggestion }"
       />
 
       <RowsEditor

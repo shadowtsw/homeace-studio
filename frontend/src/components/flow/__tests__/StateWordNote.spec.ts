@@ -33,6 +33,7 @@ const GERMAN: StateWords = {
   binary_sensor: { on: "Ein", off: "Aus" },
   "binary_sensor.motion": { on: "Erkannt", off: "Frei" },
   person: { home: "Zu Hause", not_home: "Abwesend" },
+  climate: { off: "Aus", heat: "Heizbetrieb", cool: "Kühlen" },
   alarm_control_panel: {
     disarmed: "Deaktiviert",
     armed_home: "Aktiv, zu Hause",
@@ -56,6 +57,7 @@ const ENTITIES = [
   },
   { entityId: "person.tim", state: "home" },
   { entityId: "sensor.text", state: "offen" },
+  { entityId: "climate.bad", name: "Bad", state: "off", options: ["off", "heat"] },
   { entityId: "input_select.modus", state: "Alltag", options: ["Alltag", "Urlaub"] },
   { entityId: "input_select.quelle", state: "Radio", options: ["Radio", "Unbekannt"] },
   { entityId: "input_text.absender", state: "Unbekannt" },
@@ -87,9 +89,11 @@ type Options = {
   states?: StateWords;
   /** The line above the buttons (a trigger's state in a blueprint). */
   endNote?: string;
+  /** The value of an action: only what the targets list is an option. */
+  isAction?: boolean;
 };
 
-function open({ of, value, locale = "de", states, endNote }: Options) {
+function open({ of, value, locale = "de", states, endNote, isAction }: Options) {
   const pinia = createPinia();
   setActivePinia(pinia);
   useSettingsStore().locale = locale;
@@ -107,7 +111,11 @@ function open({ of, value, locale = "de", states, endNote }: Options) {
         title: "ist",
         value,
         isRemovable: false,
-        editor: { type: "values", stateOf: of },
+        editor: {
+          type: "values",
+          stateOf: of,
+          ...(isAction && { isOwnOnly: true, isSingle: true }),
+        },
       },
       anchor: document.body,
       isTechnicalDetailsVisible: false,
@@ -141,6 +149,7 @@ function open({ of, value, locale = "de", states, endNote }: Options) {
     canApply: () => wrapper.get(".btn--primary").attributes("disabled") === undefined,
     apply: () => wrapper.get(".btn--primary").trigger("click"),
     sent: () => wrapper.emitted("apply")?.map(([sent]) => sent) ?? [],
+    hasField: () => wrapper.find(".values-editor__new input").exists(),
   };
 
   function replaceLink() {
@@ -368,5 +377,26 @@ describe("the room of the window (review finding 5)", () => {
     await noted.type("Bewegung");
     expect(noted.classes()).toContain("chip-editor--noted");
     expect(open({ of: MOTION }).classes()).not.toContain("chip-editor--noted");
+  });
+});
+
+describe("the options of an action (review 319/317)", () => {
+  const HEATING: StateSource = { entityIds: ["climate.bad"] };
+
+  it("puts the state in place of a stored word at once: that window has no 'Übernehmen'", async () => {
+    const view = open({ of: HEATING, value: "Heizbetrieb", isAction: true });
+    expect(view.hasField()).toBe(false);
+    expect(view.link()).toContain("heat");
+    await view.replace();
+    expect(view.sent()).toEqual(["heat"]);
+  });
+
+  it("only changes the chosen value where a field waits for 'Übernehmen'", async () => {
+    const of: StateSource = { ...HEATING, isDefault: true };
+    const view = open({ of, value: "Heizbetrieb", isAction: true });
+    expect(view.hasField()).toBe(true);
+    await view.replace();
+    expect(view.sent()).toEqual([]);
+    expect(view.chosen()).toEqual(["heat"]);
   });
 });

@@ -72,7 +72,7 @@
     "frontend/src/components/entries/list/EntryList.vue": 282,
     "frontend/src/components/entries/list/EntryListHead.vue": 205,
     "frontend/src/components/entries/list/EntryListHead.vue#style": 168,
-    "frontend/src/components/flow/ChipEditorPopover.vue": 295,
+    "frontend/src/components/flow/ChipEditorPopover.vue": 293,
     "frontend/src/components/flow/FlowBlockChip.vue#style": 160,
     "frontend/src/components/helpers/groups/GroupMembers.vue": 284,
     "frontend/src/components/helpers/groups/GroupMembers.vue#style": 173,

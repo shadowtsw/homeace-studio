@@ -61,8 +61,9 @@ click      ── ChipEditorPopover → FormulaEditor (v-model = the text "Über
   switch as "Feste Zahl / Wert einer Entität"). Which side opens says the value; there and back changes
   nothing, each side keeps what is typed until the window closes, and an empty side leaves the old value
   ("Übernehmen" just closes). The cursor goes into the field of either side. In place of a formula, a plain
-  number typed where HA describes no field is saved as a number (`ChipEdit.isUndescribed`; "+49…" stays
-  a text). The window has the formula window's size from the start, so switching never resizes it. No
+  number typed where HA describes no field is saved as a number (`ChipEdit.isUndescribed`), but only
+  when the number reads the same written back: "+49…", "1.000", "2.10" and "007" stay the text that was
+  typed. The window has the formula window's size from the start, so switching never resizes it. No
   switch: triggers and conditions, also inside an action's steps; durations, times and dates (the unit of a
   formula is open), icons, objects, lists, areas and entities; `continue_on_timeout` and `error` (HA
   refuses a formula there, measured on 2025.8.0 and 2026.12.3).

@@ -112,6 +112,8 @@ describe("limitsOfTargets", () => {
     expect(of().common).toEqual({});
     const source = { entityIds: ["number.a"], isOpen: true };
     expect(limitsOfTargets({ of: source, entities }).common).toEqual({});
+    const byDefault = { entityIds: ["number.a"], isDefault: true };
+    expect(limitsOfTargets({ of: byDefault, entities }).common).toEqual({});
   });
 
   it("names the target that refuses a value, with its own bounds", () => {

@@ -15,6 +15,13 @@ export type StateSource = {
    * selections that each have their own (0.17.0, Fund 43).
    */
   isOpen?: boolean;
+  /**
+   * Only the default of a blueprint's ingredient names the thing: whoever fills it in may take
+   * another one, so what this one can be is no limit.
+   */
+  isDefault?: boolean;
+  /** Nobody checks the value: an own script takes any. */
+  isUnchecked?: boolean;
   /** It is the value of this attribute, not the state. */
   attribute?: string;
 };

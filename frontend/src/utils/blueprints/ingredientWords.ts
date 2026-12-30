@@ -40,9 +40,12 @@ export function ingredientSource({
 }): StateSource {
   const named = entityIdsIn(value ?? ingredient.default);
   // A default is only one of the things it can be, so its selector still says what nobody can list
-  const isOpen = entityIdsIn(value).length === 0 && hasOpenStates(allowed);
+  const isFilled = entityIdsIn(value).length > 0;
+  const isOpen = !isFilled && hasOpenStates(allowed);
+  const isDefault = !isFilled && named.length > 0;
+  const places = named.length > 0 ? [] : allowed;
 
-  return { entityIds: named, places: named.length > 0 ? [] : allowed, isOpen };
+  return { entityIds: named, places, isOpen, ...(isDefault ? { isDefault } : {}) };
 }
 
 /** A source with its things replaced by what each of them stands for. */
@@ -54,12 +57,14 @@ export function joinedSource({
   parts: StateSource[];
 }): StateSource {
   const isOpen = [of, ...parts].some((part) => part.isOpen);
+  const isDefault = parts.some((part) => part.isDefault);
 
   return {
     ...of,
     entityIds: parts.flatMap((part) => part.entityIds),
     places: [of, ...parts].flatMap((part) => part.places ?? []),
     ...(isOpen ? { isOpen } : {}),
+    ...(isDefault ? { isDefault } : {}),
   };
 }
 
