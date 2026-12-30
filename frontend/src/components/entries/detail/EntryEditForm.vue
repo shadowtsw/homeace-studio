@@ -67,20 +67,14 @@
         />
       </FormField>
 
-      <div class="entry-edit__buttons">
-        <span class="entry-edit__hint">{{ t("detail.nameHint") }}</span>
-        <button class="btn" type="button" :disabled="isBusy || !isDirty" @click="reset">
-          {{ t("common.reset") }}
-        </button>
-        <button
-          class="btn btn--primary"
-          type="submit"
-          :disabled="isBusy || !isDirty"
-          :aria-busy="isBusy"
-        >
-          {{ t("common.save") }}
-        </button>
-      </div>
+      <EntityFormButtons
+        class="entry-edit__buttons"
+        :is-ready="!isBusy && isDirty"
+        :is-saving="isBusy"
+        :is-overtaken="!isBusy && isOvertakenInHa"
+        :hint="t('detail.nameHint')"
+        @reset="reset"
+      />
     </FormSection>
   </form>
 </template>
@@ -90,6 +84,7 @@ import { computed, ref, toRef, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import FormField from "@/components/common/FormField.vue";
+import EntityFormButtons from "@/components/entities/EntityFormButtons.vue";
 import FormSection from "@/components/common/FormSection.vue";
 import IconField from "@/components/iconpicker/IconField.vue";
 import LabelChip from "@/components/labels/LabelChip.vue";
@@ -118,10 +113,11 @@ const { t } = useI18n();
 
 // The area stays in the form values but is never edited here: "Ort" saves it, and only what the
 // user changed is sent, so this form never sends it.
-const { name, icon, labelIds, labelCountInHa, isDirty, reset, save } = useEntryForm({
-  entry: toRef(props, "entry"),
-  onSave: (changes) => emit("save", changes),
-});
+const { name, icon, labelIds, labelCountInHa, isDirty, isOvertakenInHa, reset, save } =
+  useEntryForm({
+    entry: toRef(props, "entry"),
+    onSave: (changes) => emit("save", changes),
+  });
 
 /**
  * Renaming writes the name into the entry's file too (Fund 104); where HA does not let HomeAce, the
@@ -178,20 +174,5 @@ function toggleLabel(labelId: string): void {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-}
-
-.entry-edit__buttons {
-  display: flex;
-  grid-column: 1 / -1;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.entry-edit__hint {
-  flex: 1;
-  color: var(--faint);
-  font-size: var(--font-size-12-5);
 }
 </style>

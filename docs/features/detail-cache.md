@@ -72,8 +72,8 @@ table above.
 - Unsaved edits stay when HA's answer is different; the footer says so (`save.remoteChanged`), and the server checks
   `base` anyway. Never before the answer: edits and a state from before may differ by what HomeAce wrote itself
   meanwhile (a new entity ID).
-- The cards of an entity keep what is typed in them too, and say the same sentence beside their buttons once HA has
-  something else in an edited field (`isOvertakenInHa` of the three forms, `utils/entries/overtaken.ts`, Fund 144): after
+- The cards "Identität" and "Ort" of an entry and of an entity keep what is typed in them too, and say the same sentence beside their buttons once HA has
+  something else in an edited field (`isOvertakenInHa` of their forms, `utils/entries/overtaken.ts`, Fund 144): after
   the first answer as well as for a live change. Not for labels, ticks are applied to the ones of now. The sentence, the
   reason of the lock and the card's hint share one place that is held open, so nothing moves.
 

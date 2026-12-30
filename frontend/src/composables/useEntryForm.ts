@@ -3,6 +3,7 @@ import { computed, ref, watch, type Ref } from "vue";
 import { useUnsavedForm } from "@/composables/forms/useUnsavedForm";
 import type { Entry, EntryChanges } from "@/types/entry";
 import { isSameThing } from "@/utils/entries/listChanges";
+import { isOvertaken } from "@/utils/entries/overtaken";
 import {
   entryFormChanges,
   entryFormValuesOf,
@@ -63,6 +64,8 @@ export function useEntryForm({ entry, onSave }: UseEntryFormOptions) {
    * that field. Lets a save come back rewritten by HA without staying "changed".
    */
   let sent: SentValues = {};
+  /** Typed by the user, and HA has another one by now: `base` follows HA (as in `usePlaceForm`). */
+  const overtaken = ref({ name: false, icon: false });
 
   /** Fills the form from the entry; runs when another entry opens, or on "Zurücksetzen". */
   function reset(): void {
@@ -72,6 +75,7 @@ export function useEntryForm({ entry, onSave }: UseEntryFormOptions) {
     areaId.value = base.value.areaId;
     labelIds.value = [...base.value.labelIds];
     sent = {};
+    overtaken.value = { name: false, icon: false };
   }
 
   /**
@@ -95,6 +99,11 @@ export function useEntryForm({ entry, onSave }: UseEntryFormOptions) {
       showsHa({ typed: icon.value.trim(), was: was.icon.trim(), now: now.icon, sent: sent.icon })
     ) {
       icon.value = now.icon;
+    }
+    for (const field of ["name", "icon"] as const) {
+      const typed = (field === "name" ? name : icon).value.trim();
+      if (isOvertaken({ typed, was: was[field].trim(), now: now[field].trim() }))
+        overtaken.value[field] = true;
     }
     if (showsHa({ typed: areaId.value, was: was.areaId, now: now.areaId, sent: sent.areaId })) {
       areaId.value = now.areaId;
@@ -123,6 +132,13 @@ export function useEntryForm({ entry, onSave }: UseEntryFormOptions) {
 
   const isDirty = computed(() => isFormEdited({ form: formValues(), base: base.value }));
   useUnsavedForm(isDirty);
+  // Back to what HA has: what is typed next is typed knowing it
+  watch([name, icon], () => {
+    if (name.value.trim() === base.value.name.trim()) overtaken.value.name = false;
+    if (icon.value.trim() === base.value.icon.trim()) overtaken.value.icon = false;
+  });
+  /** "Speichern" overwrites a name or icon that was given meanwhile (Fund 153). */
+  const isOvertakenInHa = computed(() => overtaken.value.name || overtaken.value.icon);
   /** How many labels the entry has in HA as the form knows it: up to that many stay allowed. */
   const labelCountInHa = computed(() => new Set(base.value.labelIds).size);
 
@@ -141,5 +157,5 @@ export function useEntryForm({ entry, onSave }: UseEntryFormOptions) {
     );
   }
 
-  return { name, icon, areaId, labelIds, labelCountInHa, isDirty, reset, save };
+  return { name, icon, areaId, labelIds, labelCountInHa, isDirty, isOvertakenInHa, reset, save };
 }

@@ -225,3 +225,19 @@ describe("useEntryActions: enabling an automation or script (0.17.3, Fund 112)",
     expect(useToastStore().toasts.map((toast) => toast.text)).toEqual([de.toast.saved]);
   });
 });
+
+describe("useEntryActions: the toast of a card names what was saved (Fund 153)", () => {
+  it("names the entry, with the new name where it was renamed", async () => {
+    const actions = setUp();
+    useEntriesStore().entries = [groupEntry];
+    vi.spyOn(useEntriesStore(), "updateEntry").mockResolvedValue(null);
+
+    await actions.save({ entityId: GROUP, changes: { areaId: "flur" } });
+    await actions.save({ entityId: GROUP, changes: { name: "Flurlicht" } });
+
+    expect(useToastStore().toasts.map((toast) => toast.text)).toEqual([
+      "Einstellungen von „Group A“ gespeichert",
+      "Einstellungen von „Flurlicht“ gespeichert",
+    ]);
+  });
+});

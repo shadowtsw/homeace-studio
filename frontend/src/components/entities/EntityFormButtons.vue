@@ -10,7 +10,7 @@
         :data-room="text"
       />
       <MissingNote
-        v-if="lock.shown.value"
+        v-if="lock?.shown.value"
         :labels="[]"
         :reason="lock.shown.value"
         data-blocked-reason
@@ -26,12 +26,12 @@
     </button>
     <button
       class="btn btn--primary"
-      :class="{ 'btn--dimmed': isReady && lock.isBlocked.value }"
+      :class="{ 'btn--dimmed': isReady && lock?.isBlocked.value }"
       type="submit"
       :disabled="!isReady"
       :aria-busy="isSaving"
-      :aria-disabled="lock.isBlocked.value || undefined"
-      :title="lock.reason.value ?? undefined"
+      :aria-disabled="lock?.isBlocked.value || undefined"
+      :title="lock?.reason.value ?? undefined"
     >
       {{ t("common.save") }}
     </button>
@@ -45,13 +45,13 @@ import { useI18n } from "vue-i18n";
 import MissingNote from "@/components/common/MissingNote.vue";
 import type { useBlockedReason } from "@/composables/forms/useBlockedReason";
 
-/** "Zurücksetzen" and "Speichern" of an entity's cards, and what there is to say in front of them. */
+/** "Zurücksetzen" and "Speichern" of the cards under "Eigenschaften", and what there is to say in front of them. */
 const props = defineProps<{
   /** Something is edited, and nothing is being saved. */
   isReady: boolean;
   isSaving: boolean;
-  /** From `useEntitySaveLock`; the form's submit goes through its `run`. */
-  lock: ReturnType<typeof useBlockedReason>;
+  /** From `useEntitySaveLock`; the form's submit goes through its `run`. Entries have none. */
+  lock?: ReturnType<typeof useBlockedReason>;
   /** HA has something newer in an edited field: "Speichern" overwrites it (Fund 144). */
   isOvertaken: boolean;
   /** What stands there otherwise. */
@@ -64,7 +64,7 @@ const { t } = useI18n();
 const reserved = computed(() => [
   ...(props.hint ? [props.hint] : []),
   t("save.remoteChanged"),
-  t("save.earlier.blockedAway"),
+  ...(props.lock ? [t("save.earlier.blockedAway")] : []),
 ]);
 </script>
 

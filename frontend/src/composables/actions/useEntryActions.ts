@@ -211,8 +211,10 @@ export function useEntryActions(): EntryActions {
   return {
     isBusy,
     deletingEntry,
-    save: ({ entityId, changes }) =>
-      run({
+    save: ({ entityId, changes }) => {
+      // A save of the cards names what was saved (Fund 153); on and off keep their short word
+      const name = changes.name || entriesStore.entries.find((e) => e.entityId === entityId)?.name;
+      return run({
         action: () =>
           busy.track(BUSY_KEY.save(entityId), async () => {
             const flowSetUp = await entriesStore.updateEntry({ entityId, changes });
@@ -221,8 +223,12 @@ export function useEntryActions(): EntryActions {
             if (flowSetUp) toasts.show(enabledFlowToast({ entityId, flowSetUp }));
             return flowSetUp === null;
           }),
-        successText: t("toast.saved"),
-      }),
+        successText:
+          changes.isDisabled === undefined && name
+            ? t("helperSettings.saved", { name })
+            : t("toast.saved"),
+      });
+    },
     ...duplication,
     rename,
     renameInPlace: (options) => void renameInPlace(options),
