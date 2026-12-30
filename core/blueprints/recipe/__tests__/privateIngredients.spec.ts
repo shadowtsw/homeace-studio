@@ -228,3 +228,40 @@ describe("what an ingredient brings along when it is shared (0.18, Fund 178)", (
     expect(privateBitsIn(recipeOf(ingredients, actions)).bits).toEqual([]);
   });
 });
+
+describe("a secret in a list or written in a formula", () => {
+  const values = (recipe: Recipe) =>
+    privateBitsIn(recipe)
+      .bits.filter((bit) => bit.kind === PRIVATE_KIND.secret)
+      .map((bit) => bit.value);
+  const unlock = (code: unknown) => recipeOf([], [{ action: "lock.unlock", data: { code } }]);
+
+  it("names every item of a list", () => {
+    expect(values(unlock(["1234", 5678]))).toEqual(["1234", "5678"]);
+    expect(values(recipeOf([text("api_key", ["hunter2"])]))).toEqual(["hunter2"]);
+  });
+
+  it("names the fixed texts a formula puts out", () => {
+    expect(values(unlock("{{ '9876' }}"))).toEqual(["9876"]);
+    expect(values(unlock("{{ '1111' if is_state('sun.sun', 'on') else '2222' }}"))).toEqual([
+      "1111",
+      "2222",
+    ]);
+    expect(values(unlock("{% if x %}3333{% else %}{{ 4444 }}{% endif %}"))).toEqual([
+      "3333",
+      "4444",
+    ]);
+  });
+
+  it("leaves alone what a formula only reads or compares", () => {
+    const reads = "{{ states('input_text.door') | default('unknown') }}";
+    expect(values(unlock(reads))).toEqual([]);
+    expect(values(unlock("{% if mode == 'night' %}{{ pin }}{% endif %}"))).toEqual([]);
+    expect(values(recipeOf([], [{ data: { authorization: "Bearer {{ t }}" } }]))).toEqual([]);
+  });
+
+  it("keeps every other line about such a value", () => {
+    const bits = found(recipeOf([text("password", ["someone@mail.example"])]));
+    expect(bits.map(([kind]) => kind).sort()).toEqual([PRIVATE_KIND.contact, PRIVATE_KIND.secret]);
+  });
+});

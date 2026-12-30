@@ -1,6 +1,7 @@
 import { ENTITY_ID } from "../../entityId";
 import { entityIdsAsValue, isEntityValueKey } from "../form/entityValues";
 import { isInputRef, isTemplate, walk } from "../import/tree";
+import { hiddenSecrets } from "./hiddenSecrets";
 import { PRIVATE_KIND, type PrivateKind } from "./privateBit";
 import { isContactPlace, isThingText, notifyKindOf } from "./privateContacts";
 import {
@@ -82,6 +83,11 @@ export function findingsInTree({
     const place = [base, path].filter(Boolean).join(".");
     const found = findingsAt({ key: lastPart(place), path: place, value });
     found?.forEach((item) => add(item, path));
+    // Only ever beside what the rules found: nothing they name falls away
+    for (const item of hiddenSecrets({ path: place, value })) {
+      const isNamed = found?.some(({ kind, value }) => kind === item.kind && value === item.value);
+      if (!isNamed) add(item, path);
+    }
     return found === null;
   });
 }
