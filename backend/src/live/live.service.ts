@@ -192,8 +192,8 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
     // What happened while the connection was down was never heard: a home that came back without a
     // change of its own would go on showing what is no longer there
     this.ha.onRestored(() => this.changes.next(ANY_CHANGE));
-    // No event comes any more: an open page nobody clicks in would say "Live" for good. It reads
-    // again and hears why
+    // No event comes any more: an open page nobody clicks in would go on saying "Live". It
+    // reads again and hears why
     this.tokenGate.onRefused(() => this.changes.next(ANY_CHANGE));
     this.ha.onEventDropped(() => this.skips.next());
   }

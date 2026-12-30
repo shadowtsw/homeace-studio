@@ -5,11 +5,12 @@ import { PRIVATE_IN, type PrivateWhere } from "./privateBit";
 import type { Finding } from "./privateText";
 import { findingsInTree, isActionPlace } from "./privateValues";
 import type { Ingredient, Recipe } from "./recipe";
+import { SECRET_LOOK, secretLookOf } from "./secretName";
 
 /**
  * What an ingredient brings along that is personal (0.18, Fund 178): its default and the options of a
  * selection, judged like a fixed value at every place the ingredient stands in the flow, and by the
- * ingredient's own key.
+ * ingredient's own key and name.
  */
 
 /** Where a value would stand, and the value as it would be there. */
@@ -18,6 +19,7 @@ type Add = (found: Finding, where: PrivateWhere) => void;
 type OfRecipe = { recipe: Recipe; ingredient: Ingredient };
 
 const PASSWORD_PLACE = "password";
+const PIN_PLACE = "pin";
 const OWN_SCRIPT = "script.";
 /** What a formula puts out, "{{ … }}". */
 const OUTPUT = /\{\{[^{}]*\}\}/g;
@@ -71,14 +73,26 @@ function findAtPlaces({
   }
 }
 
-/** The value on its own, under the ingredient's key, and as the password its field hides. */
+/** The value on its own, under the ingredient's key, and as the secret its name or field says. */
 function ownPlaces({ ingredient }: OfRecipe): string[] {
-  const { field, key, selector } = ingredient;
+  const { field, key, name, selector } = ingredient;
   // A selection has names of its own to choose from: "auth_mode: basic" is no key
   const isNamedByKey = field !== FIELD_KIND.select;
   const isPassword = own(selector.options, "type") === PASSWORD_PLACE;
 
-  return ["", ...(isNamedByKey ? [key] : []), ...(isPassword ? [PASSWORD_PLACE] : [])];
+  return [
+    "",
+    ...(isNamedByKey ? [key, ...namedPlace(name)] : []),
+    ...(isPassword ? [PASSWORD_PLACE] : []),
+  ];
+}
+
+/** A Russian name leaves no trace in the key ("Пароль" → "input"), so the name counts as well. */
+function namedPlace(name: string): string[] {
+  const look = secretLookOf(name);
+  if (!look) return [];
+
+  return [look === SECRET_LOOK.digits ? PIN_PLACE : PASSWORD_PLACE];
 }
 
 /**
