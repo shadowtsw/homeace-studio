@@ -8,7 +8,11 @@ import { isRecord, own, valueAt, type Raw } from "../import/tree";
  * - a time trigger takes a formula and then never fires (trap): only fixed or a date/time helper;
  * - `trigger_variables` and `max` take fixed values only;
  * - a few settings of a step take fixed values only too (`FIXED_STEP_KEYS`), and so does every field of
- *   a device action (HA 2025.8.0 and 2026.12.3 refuse to save, 30.12.).
+ *   a device action (HA 2025.8.0 and 2026.12.3 refuse to save, 30.12.);
+ * - an event's name, the text of a stop, a step's name and a `response_variable` are kept as text: HA
+ *   takes a formula there and never works it out (measured the same way, 30.12.). So are all settings of
+ *   the automation or script itself: its name, its description, the `fields` of a script;
+ * - a condition used as a step of the actions is a condition like any other.
  * "Je nachdem" is a formula, so it goes only where a formula goes (probe15: `numeric_state` refuses).
  */
 export type ValueModes = {
@@ -25,12 +29,43 @@ const HELPER_ENTITY: ValueModes = { fixed: true, helperEntity: true, formula: fa
 
 const TRIGGER_LISTS = new Set(["trigger", "triggers"]);
 const CONDITION_LISTS = new Set(["condition", "conditions"]);
-/** Keys whose value is a list of conditions inside actions and other conditions. */
-const NESTED_CONDITION_KEYS = new Set(["if", "conditions", "condition", "while", "until"]);
+const ACTION_LISTS = new Set(["action", "actions", "sequence"]);
+/** Keys that hold triggers, conditions or steps inside a step (or a condition). */
+const NESTED_LISTS: ReadonlyMap<string, ListKind> = new Map([
+  ...["wait_for_trigger", "triggers"].map((key): [string, ListKind] => [key, "trigger"]),
+  ...["if", "conditions", "condition", "while", "until", "or", "and", "not"].map(
+    (key): [string, ListKind] => [key, "condition"],
+  ),
+  ...["then", "else", "sequence", "default", "parallel", "choose", "actions", "action"].map(
+    (key): [string, ListKind] => [key, "action"],
+  ),
+]);
+/** The short way to write a condition: `or: [...]` in place of `condition: or`. */
+const SHORT_CONDITIONS = ["or", "and", "not"];
+/** What stands in here is data of its own: a key in it is no setting of a step and no condition. */
+const DATA_KEYS = new Set([
+  "data",
+  "data_template",
+  "service_data",
+  "event_data",
+  "event_data_template",
+  "target",
+  "metadata",
+  "variables",
+]);
 /** Triggers and conditions that render their `for`; a device's own one refuses a formula. */
 const FOR_TYPES = new Set(["state", "numeric_state", "template"]);
-/** Settings of a step itself HA takes no formula for (`data` of the same name does). */
-const FIXED_STEP_KEYS = new Set(["continue_on_error", "continue_on_timeout", "enabled", "scene"]);
+/** Settings of a step itself HA refuses or never works out a formula for (`data` of the same name does). */
+const FIXED_STEP_KEYS = new Set([
+  "continue_on_error",
+  "continue_on_timeout",
+  "enabled",
+  "scene",
+  "alias",
+  "event",
+  "stop",
+  "response_variable",
+]);
 
 /**
  * The kinds of value the place at `path` of a flow takes.
@@ -42,16 +77,11 @@ export function valueModesAt(flow: Raw, path: string): ValueModes {
   const top = parts[0] ?? "";
   const key = parts.at(-1) ?? "";
 
-  if (
-    top === "trigger_variables" ||
-    (parts.length === 1 && ["max", "mode", "max_exceeded"].includes(top))
-  ) {
-    return ONLY_FIXED;
-  }
   if (top === "variables") return FORMULA;
 
   const block = enclosingBlock(flow, parts);
-  if (!block) return TRIGGER_LISTS.has(top) || CONDITION_LISTS.has(top) ? ONLY_FIXED : FORMULA;
+  // Outside the steps only settings are left, and HA reads those as they are written
+  if (!block) return ACTION_LISTS.has(top) ? FORMULA : ONLY_FIXED;
 
   if (block.isTriggerOrCondition) return checkModes(block.raw, key);
   return isFixedOfStep({ step: block.raw, key, isOwnKey: block.isParent }) ? ONLY_FIXED : FORMULA;
@@ -96,6 +126,8 @@ function blockType(raw: Raw): string {
   return "";
 }
 
+type ListKind = "trigger" | "condition" | "action";
+
 type EnclosingBlock = {
   raw: Raw;
   isTriggerOrCondition: boolean;
@@ -104,31 +136,39 @@ type EnclosingBlock = {
 };
 
 /**
- * The nearest trigger or condition that holds the place, or null when it sits in an action. Walks
- * down the path and remembers whether each list it passes holds triggers or conditions.
+ * The nearest trigger, condition or step that holds the place, or null outside all of them. Walks down
+ * the path and remembers what each list it passes holds; the data of a step ends the walk.
  */
 function enclosingBlock(flow: Raw, parts: string[]): EnclosingBlock | null {
   let found: EnclosingBlock | null = null;
-  let listKind: "trigger" | "condition" | "action" | null = null;
+  let listKind = listKindAtTop(parts[0] ?? "");
+  if (!listKind) return null;
 
-  for (let index = 0; index < parts.length - 1; index += 1) {
+  for (let index = 1; index < parts.length; index += 1) {
+    const raw = valueAt(flow, parts.slice(0, index).join("."));
     const part = parts[index] ?? "";
-    const isIndex = /^\d+$/.test(part);
-    if (!isIndex) {
-      if ((index === 0 && TRIGGER_LISTS.has(part)) || part === "wait_for_trigger")
-        listKind = "trigger";
-      else if (index === 0 && CONDITION_LISTS.has(part)) listKind = "condition";
-      else if (NESTED_CONDITION_KEYS.has(part)) listKind = "condition";
-      else if (["then", "else", "sequence", "default", "actions", "action"].includes(part))
-        listKind = "action";
-      else listKind = listKind === "condition" ? listKind : null;
-      continue;
+    // One trigger, condition or step may stand there without a list around it
+    if (isRecord(raw) && listKind) {
+      const isTriggerOrCondition = listKind === "trigger" || isCondition(raw);
+      found = { raw, isTriggerOrCondition, isParent: index === parts.length - 1 };
     }
-    const raw = valueAt(flow, parts.slice(0, index + 1).join("."));
-    if (!isRecord(raw)) continue;
-    const isTriggerOrCondition =
-      listKind === "trigger" || (listKind === "condition" && "condition" in raw);
-    found = { raw, isTriggerOrCondition, isParent: index === parts.length - 2 };
+    if (DATA_KEYS.has(part)) return found;
+    // An index stays in its list; a key of a condition that holds no list ends in the condition
+    if (!/^\d+$/.test(part)) listKind = NESTED_LISTS.get(part) ?? null;
   }
   return found;
+}
+
+function listKindAtTop(key: string): ListKind | null {
+  if (TRIGGER_LISTS.has(key)) return "trigger";
+  if (CONDITION_LISTS.has(key)) return "condition";
+  return ACTION_LISTS.has(key) ? "action" : null;
+}
+
+/** A condition by its own key, wherever it stands: also as a step of the actions. */
+function isCondition(raw: Raw): boolean {
+  return (
+    own(raw, "condition") !== undefined ||
+    SHORT_CONDITIONS.some((key) => own(raw, key) !== undefined)
+  );
 }
