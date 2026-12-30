@@ -1,5 +1,6 @@
 import { isRecord } from "../common/utils/record";
 import { WEEKDAYS } from "../core/schedules/scheduleFormat";
+import { isSecretAttribute } from "./secret-attributes";
 import { VALUE_MAX_LENGTH } from "./value-lists";
 
 /** What a formula can read of an entity as one value. Lists and objects are none. */
@@ -17,8 +18,6 @@ export const ATTRIBUTES_MAX = 200;
 export const ATTRIBUTE_NAME_MAX_LENGTH = 100;
 const CUT_OFF = "…";
 
-/** Hold a key to a camera or a picture; nobody needs them here, so they never leave the backend. */
-const SECRET_NAMES: ReadonlySet<string> = new Set(["access_token", "entity_picture", "token"]);
 /** Lists while the light is on, nothing while it is off: as an empty value they would look usable. */
 const LIST_NAMES: ReadonlySet<string> = new Set([
   "hs_color",
@@ -28,8 +27,9 @@ const LIST_NAMES: ReadonlySet<string> = new Set([
   "xy_color",
 ]);
 
-const isPassedOn = (name: string): boolean =>
-  name !== "" && name.length <= ATTRIBUTE_NAME_MAX_LENGTH && !SECRET_NAMES.has(name);
+/** A short name, and nothing that opens a camera, a picture or an account. */
+const isPassedOn = (name: string, value: unknown = null): boolean =>
+  name !== "" && name.length <= ATTRIBUTE_NAME_MAX_LENGTH && !isSecretAttribute(name, value);
 
 /**
  * The attributes a formula can read as a text, a number or yes/no, in HA's order, as fresh objects.
@@ -50,7 +50,7 @@ export function attributeValuesOf({
   const values = new Map<string, AttributeValue | null>();
 
   for (const [name, value] of now) {
-    if (!isPassedOn(name) || (value === null && LIST_NAMES.has(name))) continue;
+    if (!isPassedOn(name, value) || (value === null && LIST_NAMES.has(name))) continue;
     const shown = shownValue(value);
     if (shown !== undefined) values.set(name, shown);
   }

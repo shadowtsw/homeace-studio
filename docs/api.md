@@ -576,8 +576,12 @@ entity in the formula window (`lookups/attributes.controller.ts`, `attribute-val
 - A schedule's extras are attributes only while their block runs. For a schedule HA's own action
   `schedule.get_schedule` (with its answer, read only, also for one from YAML) names the extras of all
   blocks; the others come with `value: null`. If HA cannot answer it, only what is there now is named.
-- `access_token`, `token` and `entity_picture` never leave the backend. Names up to 100 characters, at
-  most 200; a text over 255 characters is cut with "…" (it is only shown).
+- What opens a camera, a picture or an account never leaves the backend (`secret-attributes.ts`): names
+  that hold `token`, `secret`, `password`, `credential`, `api_key` and the like in any spelling,
+  `entity_picture*`, a picture's address, and any text that is an address with a key or a login in it
+  (`?token=…`, `//user:password@`). Such an attribute is left out whole. Harmless look-alikes stay
+  (`total_tokens`, `token_expires`, `picture_mode`, yes/no).
+- Names up to 100 characters, at most 200; a text over 255 characters is cut with "…" (it is only shown).
 - The state itself is not in the answer.
 - `400 ENTITY_ID_MALFORMED`; `404 ENTITY_NOT_FOUND` (`params.entityId`) when HA does not have it.
 

@@ -29,10 +29,20 @@ describe("attributeValuesOf", () => {
   });
 
   it("never passes on what opens a camera or a picture", () => {
-    const attributes = { access_token: "x", token: "x", entity_picture: "/api/x?token=x", a: 1 };
+    // A media player whose cover comes from outside, as HA describes it
+    const attributes = {
+      access_token: "x",
+      token: "x",
+      entity_picture: "https://example.org/cover.jpg",
+      entity_picture_local: "/api/media_player_proxy/media_player.x?token=x&cache=1",
+      Access_Token: "x",
+      api_key: "x",
+      stream: "rtsp://admin:x@192.0.2.4/live",
+      media_title: "Song",
+    };
 
-    expect(attributeValuesOf({ attributes, alsoNamed: ["token"] })).toEqual([
-      { name: "a", value: 1 },
+    expect(attributeValuesOf({ attributes, alsoNamed: ["token", "password"] })).toEqual([
+      { name: "media_title", value: "Song" },
     ]);
   });
 
