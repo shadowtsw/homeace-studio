@@ -248,3 +248,15 @@ describe("privateBitsIn", () => {
     expect(new Set(bits.map((bit) => bit.id)).size).toBe(MAX_PRIVATE_BITS);
   });
 });
+
+describe("privateBitsIn: a secret written into a formula", () => {
+  const codeIn = (formula: string) =>
+    kinds(recipeOf({ actions: [{ action: "lock.unlock", data: { code: formula } }] }));
+
+  it("is found, and a formula too long to take apart does not hold the page up", () => {
+    const formula = "{% if is_home %}98765{% endif %}";
+
+    expect(codeIn(formula)).toContainEqual([PRIVATE_KIND.secret, "98765", true]);
+    expect(codeIn(formula + "{{ '".repeat(6_000))).toEqual([]);
+  });
+});

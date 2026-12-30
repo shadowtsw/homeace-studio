@@ -10,6 +10,8 @@ import { SECRET_LOOK, secretLookOf } from "./secretName";
 
 const INDEX = /^\d+$/;
 const DIGITS = /^\d{3,}$/;
+/** A longer formula is not taken apart: the page would stand still while it is. */
+const MAX_FORMULA = 20_000;
 const AUTHORIZATION = /^authorization$/i;
 const LOGIN_KIND = /^(?:basic|bearer|digest|token)(?:\s+|$)/i;
 /** The kind of login alone, as in "Bearer {{ token }}". */
@@ -41,7 +43,7 @@ export function hiddenSecrets({ path, value }: { path: string; value: unknown })
 
 /** The fixed texts of a formula, or the value of a list item itself. */
 function writtenTexts(value: unknown): string[] {
-  if (isTemplate(value)) return fixedTexts(value);
+  if (isTemplate(value)) return value.length > MAX_FORMULA ? [] : fixedTexts(value);
 
   return typeof value === "string" || typeof value === "number" ? [String(value)] : [];
 }
