@@ -2,6 +2,7 @@ import { isRecord } from "../common/utils/record";
 import { HIDDEN_TEXT_DOMAIN } from "../core/helpers/hiddenText";
 import { enginePath } from "../dryrun/trace-replay";
 import { isNoValue, namesTextHelper, type HidesRecord } from "../hidden-texts/hidden-text";
+import { LEFT_OUT, struckFrom } from "./struck-values";
 import type { RunStart, RunStepResult } from "./traces.model";
 
 /**
@@ -25,25 +26,31 @@ function namesHidden({ content, hides }: { content: unknown; hides: HidesRecord 
   return names.some((entityId) => hides({ entityId }));
 }
 
-/** The state a trigger went from or to, and whether it stays hidden. */
-export function shownTriggerStates({
-  entityId,
-  from,
-  to,
+/** What started a run: the entity and its state before and after, as HA's trace has them. */
+export type TriggerStates = { entityId: string | null; from: Raw | null; to: Raw | null };
+
+const stateOf = (value: Raw | null): string | null =>
+  typeof value?.state === "string" ? value.state : null;
+
+function hidesTrigger({
+  trigger: { entityId, from, to },
   hides,
 }: {
-  entityId: string | null;
-  from: Raw | null;
-  to: Raw | null;
+  trigger: TriggerStates;
+  hides: HidesRecord;
+}): boolean {
+  if (entityId === null) return false;
+  return [from, to].some((value) => value && hides({ entityId, recorded: value.attributes }));
+}
+
+/** The state a trigger went from or to, and whether it stays hidden. */
+export function shownTriggerStates(options: {
+  trigger: TriggerStates;
   hides: HidesRecord;
 }): Pick<RunStart, "from" | "to" | "isStateHidden"> {
-  const stateOf = (value: Raw | null): string | null =>
-    typeof value?.state === "string" ? value.state : null;
+  const { from, to } = options.trigger;
   const [before, after] = [stateOf(from), stateOf(to)];
-  const isHidden =
-    entityId !== null &&
-    [from, to].some((value) => value && hides({ entityId, recorded: value.attributes }));
-  if (!isHidden) return { from: before, to: after };
+  if (!hidesTrigger(options)) return { from: before, to: after };
 
   const shown = (state: string | null): string | null => (isNoValue(state) ? state : null);
   return { from: shown(before), to: shown(after), isStateHidden: true };
@@ -130,6 +137,35 @@ export function shownStepResult({
   return { ...shown, ...Object.fromEntries(compared.map((key) => [key, result[key]])) };
 }
 
+export type HiddenValuesInRunOptions = {
+  trigger: TriggerStates | null;
+  steps: readonly { path: string; result?: Raw }[];
+  /** The flow as HA ran it. */
+  config: unknown;
+  hides: HidesRecord;
+};
+
+/**
+ * The hidden values a run holds in the places we know: what the trigger went from and to, what a
+ * condition compared. An error of the same run may repeat them (shownError).
+ */
+export function hiddenValuesInRun({
+  trigger,
+  steps,
+  config,
+  hides,
+}: HiddenValuesInRunOptions): string[] {
+  const triggered =
+    trigger && hidesTrigger({ trigger, hides }) ? [trigger.from?.state, trigger.to?.state] : [];
+  const compared = steps.flatMap(({ path, result }) =>
+    result && "state" in result && hidesCompared({ path, config, hides })
+      ? [result.state, result.wanted_state]
+      : [],
+  );
+
+  return [...triggered, ...compared].filter((value) => typeof value === "string");
+}
+
 /** HA's "In 'numeric_state' condition: " in front of an error; it holds no value. */
 const ERROR_LEAD = /^(?:\s*In '[a-z_]+'[^:'"]*:\s*)*/;
 /** From the first quote to the last: a value may have quotes itself. */
@@ -138,19 +174,26 @@ const QUOTED = /['"][\s\S]*['"]/;
 /**
  * HA's error of a run. It quotes the value it could not work with ("entity input_text.pin state '1234'
  * cannot be processed as a number"), so in a flow with a password helper what it quotes is left out.
+ * The hidden values we know are left out everywhere: HA also writes one without quotes, and in a
+ * script that only got it handed over nothing names the helper.
  */
 export function shownError({
   error,
   config,
   hides,
+  values,
 }: {
   error: string | null | undefined;
   config: unknown;
   hides: HidesRecord;
+  /** The hidden values we know: the helpers' of now (hiddenInRunsOf), the run's own. */
+  values: readonly string[];
 }): string | null {
   if (error === null || error === undefined) return null;
-  if (!namesHidden({ content: [error, config], hides })) return error;
 
-  const lead = ERROR_LEAD.exec(error)?.[0] ?? "";
-  return lead + error.slice(lead.length).replace(QUOTED, "'…'");
+  const struck = struckFrom({ text: error, values });
+  if (!namesHidden({ content: [error, config], hides })) return struck;
+
+  const lead = ERROR_LEAD.exec(struck)?.[0] ?? "";
+  return lead + struck.slice(lead.length).replace(QUOTED, `'${LEFT_OUT}'`);
 }

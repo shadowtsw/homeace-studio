@@ -1,5 +1,10 @@
 import { hidesRecordOf } from "../hidden-texts/hidden-text";
-import { shownError, shownStepResult, shownTriggerStates } from "./hidden-run-values";
+import {
+  hiddenValuesInRun,
+  shownError,
+  shownStepResult,
+  shownTriggerStates,
+} from "./hidden-run-values";
 
 const PIN = "input_text.pin";
 const NOTE = "input_text.note";
@@ -16,14 +21,15 @@ const asksFor = (condition: Record<string, unknown>) => ({
 const STEP = "condition/0/entity_id/0";
 const compared = { result: false, state: "1234", wanted_state: "9999" };
 
+const changeOf = ({ entityId, mode }: { entityId: string; mode: string }) => ({
+  entityId,
+  from: { state: "0000", attributes: { mode } },
+  to: { state: "1234", attributes: { mode } },
+});
+
 describe("shownTriggerStates", () => {
   const states = (entityId: string, mode: string) =>
-    shownTriggerStates({
-      entityId,
-      from: { state: "0000", attributes: { mode } },
-      to: { state: "1234", attributes: { mode } },
-      hides,
-    });
+    shownTriggerStates({ trigger: changeOf({ entityId, mode }), hides });
 
   it("says that the value stays hidden, and shows that of an open text", () => {
     expect(states(PIN, "password")).toEqual({ from: null, to: null, isStateHidden: true });
@@ -37,7 +43,7 @@ describe("shownTriggerStates", () => {
   it("goes on telling that it was not available", () => {
     const from = { state: "unavailable", attributes: {} };
     const to = { state: "1234", attributes: { mode: "password" } };
-    expect(shownTriggerStates({ entityId: PIN, from, to, hides })).toEqual({
+    expect(shownTriggerStates({ trigger: { entityId: PIN, from, to }, hides })).toEqual({
       from: "unavailable",
       to: null,
       isStateHidden: true,
@@ -98,7 +104,7 @@ describe("shownError", () => {
   const error = `In 'numeric_state' condition: entity ${PIN} state '12'34' cannot be processed as a number`;
 
   it("leaves out what HA quotes in a flow with a password helper", () => {
-    const shown = shownError({ error, config: null, hides });
+    const shown = shownError({ error, config: null, hides, values: [] });
 
     expect(shown).toBe(
       `In 'numeric_state' condition: entity ${PIN} state '…' cannot be processed as a number`,
@@ -109,7 +115,46 @@ describe("shownError", () => {
     const config = { actions: [{ action: "input_text.set_value", target: { entity_id: NOTE } }] };
     const other = "Service 'light.turn_onn' not found";
 
-    expect(shownError({ error: other, config, hides })).toBe(other);
-    expect(shownError({ error: null, config, hides })).toBeNull();
+    expect(shownError({ error: other, config, hides, values: [] })).toBe(other);
+    expect(shownError({ error: null, config, hides, values: [] })).toBeNull();
+  });
+
+  it("leaves out a value we know without quotes, also when nothing names the helper", () => {
+    const known = (text: string, config: unknown) =>
+      shownError({ error: text, config, hides, values: ["1234"] });
+
+    expect(known("Value 1234 for number.x is outside valid range 0 - 100", null)).toBe(
+      "Value … for number.x is outside valid range 0 - 100",
+    );
+    // A script that got the value as a field; the word that helps to fix it stays
+    const config = { sequence: [{ action: "light.turn_on" }] };
+    expect(known("'code' int got invalid input '1234'", config)).toBe(
+      "'code' int got invalid input '…'",
+    );
+  });
+});
+
+describe("hiddenValuesInRun", () => {
+  const steps = [{ path: STEP, result: compared }];
+  const triggerOf = (entityId: string, mode: string) => changeOf({ entityId, mode });
+
+  it("finds what the trigger went from and to and what a condition compared", () => {
+    const config = asksFor({ condition: "state", entity_id: PIN, state: "9999" });
+    const trigger = triggerOf(PIN, "password");
+
+    expect(hiddenValuesInRun({ trigger, steps, config, hides })).toEqual([
+      "0000",
+      "1234",
+      "1234",
+      "9999",
+    ]);
+  });
+
+  it("finds none with an open text helper or without a trigger", () => {
+    const config = asksFor({ condition: "state", entity_id: NOTE, state: "9999" });
+    const trigger = triggerOf(NOTE, "text");
+
+    expect(hiddenValuesInRun({ trigger, steps, config, hides })).toEqual([]);
+    expect(hiddenValuesInRun({ trigger: null, steps: [], config, hides })).toEqual([]);
   });
 });

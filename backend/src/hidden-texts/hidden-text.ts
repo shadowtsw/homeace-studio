@@ -75,3 +75,14 @@ export function hidesRecordOf(states: Iterable<StateNow & { entity_id: string }>
     return mode !== undefined && isHiddenTextMode(mode);
   };
 }
+
+/** What stays hidden in runs: whose values, and those the helpers have right now. */
+export type HiddenInRuns = { hides: HidesRecord; values: readonly string[] };
+
+/** Like hidesRecordOf, with the values themselves: HA's errors hold them without naming the helper. */
+export function hiddenInRunsOf(
+  states: readonly (StateNow & { entity_id: string })[],
+): HiddenInRuns {
+  const hidden = states.filter((now) => isHiddenNow({ entityId: now.entity_id, now }));
+  return { hides: hidesRecordOf(states), values: hidden.map(({ state }) => state) };
+}

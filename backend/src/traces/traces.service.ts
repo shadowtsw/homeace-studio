@@ -9,11 +9,12 @@ import { isDisabledElsewhere, toGoneError } from "../editor/flow-errors";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
+import { namesTextHelper } from "../hidden-texts/hidden-text";
 import { HiddenTextsService } from "../hidden-texts/hidden-texts.service";
 import { keepVersionBefore } from "../versions/version-before";
 import { VersionsService } from "../versions/versions.service";
 import { flowPartOf } from "./run-config";
-import { toRun, type HaTrace, type TodaysFlow } from "./trace-mapper";
+import { hasErrorText, toRun, type HaTrace, type TodaysFlow } from "./trace-mapper";
 import { DEFAULT_STORED_TRACES } from "./traces.constants";
 import type { RunHistory } from "./traces.model";
 
@@ -107,8 +108,9 @@ export class TracesService {
     const traces = await Promise.all(
       summaries.map((summary) => this.loadTrace({ domain: kind, itemId, summary })),
     );
-    const hides = await this.hiddenTexts.hidesIn(traces);
-    const runs = traces.map((trace) => toRun(trace, { today, hides }));
+    const isHiddenAsked = namesTextHelper(traces) || traces.some(hasErrorText);
+    const hidden = isHiddenAsked ? await this.hiddenTexts.inRuns() : {};
+    const runs = traces.map((trace) => toRun(trace, { today, ...hidden }));
 
     return {
       entityId,
