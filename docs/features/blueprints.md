@@ -721,11 +721,10 @@ stands as a whole value (`fan.bad` under `variables`; a file name like `snapshot
 keys: values under key names like `token` / `password` / `api_key`, keys in an address's query,
 `Bearer …`, and long runs mixing letters and digits (at least 24 characters, 4 changes between
 letters and digits, so names made of words stay out). Also the words of the blueprint, of its sections and of its
-ingredients, and the author. **What an ingredient brings along** (0.18, Fund 178): its default and the options of
+ingredients, and the author. **What an ingredient brings along**: its default and the options of
 a selection are judged like a fixed value at every place the ingredient stands (`!input`, the variable formulas read
 it by, a text that puts it out), and by the ingredient's own key and `type: password`; the options never by the key.
-The name of an action stays no thing there. Over 621 community blueprints this adds a line in 12 of them.
- `sun.sun` and `zone.home` never. Keys first, at most 100, the rest counted ("Und N
+The name of an action is no thing there. `sun.sun` and `zone.home` never. Keys first, at most 100, the rest counted ("Und N
 weitere", one "So mitgeben" for them). Action names are no things (`light.turn_on` never counts).
 
 **Each finding is decided** (questions 2, 3, 9, B, C): "Zur Zutat machen" for a default or the words
@@ -2218,8 +2217,9 @@ Fund 85 in `own-unfinished.spec.ts` (a created history is never built again); fr
 `components/blueprints/recipe/__tests__/SlotLane.spec.ts`, `SlotLaneEditing.spec.ts` (moving between
 two steps, a description, kept folds, the event line), `FillYamlField.spec.ts`; backend
 `check/yaml-value.spec.ts`, `run-in-worker.spec.ts` (YAML in the worker), `blueprint-values.spec.ts`
-(slot shape). The demo's `demo/light_on_motion.yaml` has a YAML field ("Light settings") and a place
-for own steps ("Also do", shown as the place itself since 0.17-Fund 15, no "Nacheinander" around it).
+(slot shape). The demo's `demo/field_zoo.yaml` has one of each kind of field (several options,
+a text over several lines, a password, a formula …); `demo/light_on_motion.yaml` has a YAML field
+("Light settings") and a place for own steps ("Also do", shown as the place itself since 0.17-Fund 15, no "Nacheinander" around it).
 Places made in an own blueprint (0.17-Fund 15): `core/blueprints/recipe/__tests__/slots.spec.ts`,
 `utils/blueprints/__tests__/slotNames.spec.ts`, the form round trips in `recipeFlow.spec.ts`,
 `stores/__tests__/ownBlueprintSlots.spec.ts`; backend `check/slot-check.spec.ts` (the server's check). Dragging onto tiles: `utils/blueprints/__tests__/tileDrop.spec.ts`,

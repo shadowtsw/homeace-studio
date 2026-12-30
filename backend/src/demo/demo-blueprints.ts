@@ -2,7 +2,8 @@
  * Blueprint files of the demo home (0.17), as HA keeps them below `blueprints/<domain>/`: one made
  * in HomeAce (`homeace/`) and one with personal bits to share, one imported from a link (with a
  * YAML field and a place for own steps, 0.17 point 6), one script blueprint, one large one in
- * sections (the "Alle" and "Geändert" buttons of the recipe card in a finished entry). Own words,
+ * sections (the "Alle" and "Geändert" buttons of the recipe card in a finished entry), one with a
+ * field of each kind (0.18, `field_zoo.yaml`). Own words,
  * read by the same YAML reader as files from outside (`readHaYaml`).
  */
 export type DemoBlueprint = { domain: "automation" | "script"; path: string; yaml: string };
@@ -507,6 +508,154 @@ actions:
           brightness_step_pct: "{{ 0 - step | int }}"
 `;
 
+/**
+ * One of each kind of field the other blueprints of the demo do not have (0.18, Funde 176 to 179): one
+ * choice, several with and without a default, a text over several lines, a formula, a password, a
+ * date, an area, a device, a color, an icon and a free value.
+ */
+const FIELD_ZOO = `blueprint:
+  name: Field zoo
+  description: Has one of each kind of field, to try how they are filled in.
+  domain: automation
+  input:
+    at:
+      name: Time
+      default: "07:30:00"
+      selector:
+        time: {}
+    days:
+      name: Weekdays
+      description: Without a tick it runs every day.
+      default:
+        - mon
+        - tue
+        - wed
+        - thu
+        - fri
+      selector:
+        select:
+          multiple: true
+          options:
+            - label: Monday
+              value: mon
+            - label: Tuesday
+              value: tue
+            - label: Wednesday
+              value: wed
+            - label: Thursday
+              value: thu
+            - label: Friday
+              value: fri
+            - label: Saturday
+              value: sat
+            - label: Sunday
+              value: sun
+    topics:
+      name: Topics
+      description: What the message talks about.
+      selector:
+        select:
+          multiple: true
+          options:
+            - Weather
+            - Calendar
+            - Waste collection
+    tone:
+      name: Tone
+      default: friendly
+      selector:
+        select:
+          options:
+            - label: Friendly
+              value: friendly
+            - label: Short
+              value: short
+    message:
+      name: Message
+      default: |-
+        Good morning!
+        Here is your day.
+      selector:
+        text:
+          multiline: true
+    extra_line:
+      name: Extra line
+      default: "{{ now().strftime('%H:%M') }}"
+      selector:
+        template: {}
+    access_code:
+      name: Access code
+      default: ""
+      selector:
+        text:
+          type: password
+    from_day:
+      name: From
+      default: "2026-01-01"
+      selector:
+        date: {}
+    room:
+      name: Room
+      default: living_room
+      selector:
+        area: {}
+    speaker:
+      name: Speaker
+      default: ""
+      selector:
+        device:
+          filter:
+            - integration: sonos
+    color:
+      name: Light color
+      default:
+        - 255
+        - 180
+        - 100
+      selector:
+        color_rgb: {}
+    symbol:
+      name: Icon
+      default: mdi:weather-sunny
+      selector:
+        icon: {}
+    details:
+      name: More details
+      default:
+        lines: 3
+      selector:
+        object: {}
+variables:
+  days: !input days
+  topics: !input topics
+  tone: !input tone
+  message: !input message
+  extra_line: !input extra_line
+  access_code: !input access_code
+  from_day: !input from_day
+  speaker: !input speaker
+  symbol: !input symbol
+  details: !input details
+triggers:
+  - trigger: time
+    at: !input at
+conditions:
+  - condition: template
+    value_template: "{{ not days or now().strftime('%a') | lower in days }}"
+  - condition: template
+    value_template: "{{ now().date() | string >= from_day }}"
+actions:
+  - action: light.turn_on
+    target:
+      area_id: !input room
+    data:
+      rgb_color: !input color
+  - action: notify.notify
+    data:
+      title: "{{ topics | join(', ') }}"
+      message: "{{ message }}\\n{{ extra_line }}"
+`;
+
 export const DEMO_BLUEPRINTS: DemoBlueprint[] = [
   { domain: "automation", path: "homeace/evening_light.yaml", yaml: EVENING_LIGHT },
   { domain: "automation", path: "homeace/door_left_open.yaml", yaml: DOOR_LEFT_OPEN },
@@ -515,4 +664,5 @@ export const DEMO_BLUEPRINTS: DemoBlueprint[] = [
   { domain: "script", path: "demo/ask_and_act.yaml", yaml: NOTIFY_ANSWER },
   { domain: "automation", path: "demo/room_climate.yaml", yaml: ROOM_CLIMATE },
   { domain: "automation", path: "demo/dimmer_remote.yaml", yaml: DIMMER_REMOTE },
+  { domain: "automation", path: "demo/field_zoo.yaml", yaml: FIELD_ZOO },
 ];
