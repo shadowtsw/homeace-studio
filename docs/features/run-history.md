@@ -27,6 +27,8 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
    quietly when exactly this entry's runs are loaded. A picked run stays picked, a running one turns
    "Durchgelaufen", a new one appears on top (and is shown while none is picked, as always); a run
    "Im Ablauf zeigen" follows on the flow. Answers come in order: an older one never replaces a newer.
+   Once another entry is shown, the runs are let go (`tracesStore.leave`): no minute, message or retry
+   asks for them. Coming back, `load` shows what was remembered ([detail-cache.md](detail-cache.md)) and asks.
 2. The backend reads `trace/list` (summaries), then `trace/get` for the runs it shows. If HA dropped a run
    meanwhile, the summary has to do. `trace/list` needs a `domain`; HA refuses it without one, so
    the check-up (`HomeSnapshotService`) asks once for automations and once for scripts.

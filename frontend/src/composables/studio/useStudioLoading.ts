@@ -17,6 +17,7 @@ import { useEntryAliasesStore } from "@/stores/entryAliasesStore";
 import { useEntryAreasStore } from "@/stores/entryAreasStore";
 import { useFoldersStore } from "@/stores/foldersStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import { useStudioStore } from "@/stores/studioStore";
 import { useTracesStore } from "@/stores/tracesStore";
 import { useVersionsStore } from "@/stores/versionsStore";
 
@@ -49,9 +50,13 @@ export function useStudioLoading(): void {
   const entityDetail = useEntityDetailStore();
   const versions = useVersionsStore();
   const entryAliases = useEntryAliasesStore();
+  const studio = useStudioStore();
   useListRetry();
   useDetailCacheCare();
   useDetailReturn();
+
+  // Only the entry shown loads its runs; an open tab behind it asks HA nothing
+  watch(() => studio.selectedEntityId, traces.leave);
 
   /** All but the blueprints: they are made from files, too, which costs HA a question for each. */
   function loadMade(): void {
