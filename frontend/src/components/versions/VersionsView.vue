@@ -127,6 +127,14 @@ watch(
   { immediate: true },
 );
 
+// One store for all entries: a save of another one that ends late loads that one's versions into it
+watch(
+  () => versions.current?.ref.entityId,
+  (shownId) => {
+    if (shownId && shownId !== props.entry.entityId) void versions.load(props.entry.entityId);
+  },
+);
+
 const view = computed(() =>
   versions.current?.ref.entityId === props.entry.entityId ? versions.current : null,
 );

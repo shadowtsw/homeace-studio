@@ -14,6 +14,7 @@ import {
 import { useAuthStore } from "@/stores/authStore";
 import { useSurroundingsStore } from "@/stores/surroundingsStore";
 import { useToastStore } from "@/stores/toastStore";
+import { useVersionsStore } from "@/stores/versionsStore";
 import type { Entry } from "@/types/entry";
 import type { Place } from "@/types/surroundings";
 
@@ -89,6 +90,38 @@ describe("VersionsView: the line below the list", () => {
     await named?.trigger("click");
 
     expect(wrapper.text()).toContain(EMPTY_NAMED);
+  });
+});
+
+describe("VersionsView: a save of another entry ends late", () => {
+  const OTHER = "automation.flur";
+  const own = { ref, versions: [version("v1"), version("v2")], openVersionId: null };
+  const others = {
+    ref: { ...ref, entityId: OTHER },
+    versions: [version("o1")],
+    openVersionId: null,
+  };
+
+  it.each([
+    ["never read before", false],
+    ["read before", true],
+  ])("keeps showing its own versions, the other one %s", async (_, isKnown) => {
+    const wrapper = await setup(own);
+    vi.mocked(fetchVersions).mockImplementation((id) =>
+      Promise.resolve(id === OTHER ? others : own),
+    );
+    const versions = useVersionsStore();
+    if (isKnown) {
+      await versions.load(OTHER);
+      await flushPromises();
+    }
+
+    // What the save of the other one does once HA has answered
+    await versions.noteSaved(OTHER);
+    await flushPromises();
+
+    expect(versions.current?.ref.entityId).toBe(ENTRY.entityId);
+    expect(wrapper.findAll(".versions-view__list > *")).toHaveLength(2);
   });
 });
 
