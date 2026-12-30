@@ -2705,6 +2705,11 @@ export default {
           "Eine Gruppe steht auch hier, wenn sie keine Mitglieder hat oder alle gelöscht oder deaktiviert sind.",
         navPick: "Klick zuerst eine Zutat an.",
         navNothing: "Für „{name}“ gibt es hier nichts einzugrenzen.",
+        choice: "Auswahl",
+        value: "Wert",
+        choiceOne: "Von der Blueprint vorgegeben, eine möglich",
+        choiceMany: "Von der Blueprint vorgegeben, mehrere möglich",
+        choiceOwn: "Eigene Werte erlaubt sie auch, HomeAce hat dafür noch kein Feld.",
         helperSensorHint:
           "Statt eines festen Werts geht ein Helfer oder Sensor: Dann gilt immer, was er gerade hat.",
         helperHint: "Statt eines festen Werts geht ein Helfer: Dann gilt immer, was er gerade hat.",

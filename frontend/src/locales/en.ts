@@ -2652,6 +2652,11 @@ const en: MessageSchema = {
           "A group is also listed here when it has no members or all of them are deleted or disabled.",
         navPick: "Click an ingredient first.",
         navNothing: 'There is nothing to narrow down here for "{name}".',
+        choice: "Selection",
+        value: "Value",
+        choiceOne: "Given by the blueprint, one possible",
+        choiceMany: "Given by the blueprint, several possible",
+        choiceOwn: "It also allows values of your own, HomeAce has no field for them yet.",
         helperSensorHint:
           "Instead of a fixed value you can pick a helper or sensor: then what it holds at the moment counts.",
         helperHint:

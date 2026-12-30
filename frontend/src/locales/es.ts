@@ -2687,6 +2687,11 @@ const es: MessageSchema = {
           "Un grupo también aparece aquí cuando no tiene miembros o todos están eliminados o desactivados.",
         navPick: "Haz clic primero en un ingrediente.",
         navNothing: "Para «{name}» no hay nada que filtrar aquí.",
+        choice: "Selección",
+        value: "Valor",
+        choiceOne: "Definido por el blueprint, se elige una",
+        choiceMany: "Definido por el blueprint, se pueden elegir varias",
+        choiceOwn: "También admite valores propios, HomeAce aún no tiene un campo para ellos.",
         helperSensorHint:
           "En lugar de un valor fijo puedes usar un ayudante o un sensor: entonces vale siempre lo que tenga en ese momento.",
         helperHint:

@@ -20,7 +20,7 @@
         >
           <span class="mdi mdi-arrow-left" />{{ t("blueprints.values.backToList") }}
         </button>
-        <h2>{{ isIngredientsShown ? t("blueprints.fill.list.ingredients") : scopeName }}</h2>
+        <h2>{{ heading }}</h2>
         <button
           v-if="ingredient"
           type="button"
@@ -185,6 +185,7 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useFillMarked } from "@/composables/blueprints/useFillMarked";
 import { useFillPick } from "@/composables/blueprints/useFillPick";
 import { useFillScope } from "@/composables/blueprints/useFillScope";
 import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
@@ -226,14 +227,7 @@ const fillStore = useBlueprintFillStore();
 
 const search = ref("");
 
-const current = computed(() => fillStore.session);
-const ingredient = computed(() => {
-  const key = current.value?.marked;
-  return key ? (current.value?.recipe.ingredients.find((item) => item.key === key) ?? null) : null;
-});
-const value = computed(() =>
-  ingredient.value ? current.value?.values[ingredient.value.key] : undefined,
-);
+const { current, ingredient, value, setValue } = useFillMarked();
 /** A place for own steps: the list offers what can become a step there (Fund 21, Fund 26). */
 const { slotSection, isSlot, isUnused, slotSay, blockedOf, appendStep } = useSlotList({
   ingredient,
@@ -254,10 +248,6 @@ const isFormulaOffered = computed(() =>
 const isIngredientsShown = computed(() => !ingredient.value && current.value?.isEntry === false);
 const isTyped = computed(() => (ingredient.value ? isTypedIngredient(ingredient.value) : false));
 
-function setValue(next: unknown): void {
-  if (ingredient.value) current.value?.setValue(ingredient.value.key, next);
-}
-
 // Another ingredient starts with an empty search (and "Passt eigentlich nicht" folded: its key)
 watch(
   () => ingredient.value?.key,
@@ -270,6 +260,14 @@ const { scope, areaName, scopeName, filterLabel, showEverywhere } = useFillScope
 const pick = { ingredient, value, scope, search, catalog, slotSection, isSlot, helperUse };
 const { candidates, groupNotes, isChosen, toggle } = useFillPick({ ...pick, appendStep });
 const targetRest = useTargetRest({ ingredient, value });
+/** Where the navigation narrows nothing, never the name of a folder (Fund 204). */
+const heading = computed(() => {
+  if (isIngredientsShown.value) return t("blueprints.fill.list.ingredients");
+  if (candidates.value) return scopeName.value;
+  return ingredient.value?.field === FIELD_KIND.select
+    ? t("blueprints.fill.list.choice")
+    : t("blueprints.fill.list.value");
+});
 const otherKindNote = useOtherKindNote({ ingredient, candidates, search });
 </script>
 
