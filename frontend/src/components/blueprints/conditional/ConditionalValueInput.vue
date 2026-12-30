@@ -10,6 +10,18 @@
       />
       <span>{{ value === true ? t("blueprints.fill.on") : t("blueprints.fill.off") }}</span>
     </template>
+    <textarea
+      v-else-if="isOverLines"
+      ref="input"
+      class="field-input conditional-value__area"
+      :class="{ 'is-missing': isMissing }"
+      rows="2"
+      :value="String(value)"
+      :aria-label="label"
+      :aria-invalid="isMissing || undefined"
+      data-conditional-value
+      @input="onInput"
+    />
     <input
       v-else
       ref="input"
@@ -38,6 +50,7 @@ import { useI18n } from "vue-i18n";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { FIELD_KIND, type FieldKind } from "@/core/blueprints/import/blueprintFormat";
 import type { DraftValue } from "@/utils/blueprints/conditionalValues";
+import { hasLineBreak } from "@/utils/flow/lineBreak";
 
 /** The value of one row of "Je nachdem" (or of "Sonst"), typed like the tile's own value. */
 const props = defineProps<{
@@ -51,10 +64,12 @@ const props = defineProps<{
 const emit = defineEmits<{ update: [value: DraftValue] }>();
 
 const { t } = useI18n();
-const input = useTemplateRef<HTMLInputElement>("input");
+const input = useTemplateRef<HTMLInputElement | HTMLTextAreaElement>("input");
+/** Asked once: the field must not turn into another one while its line breaks are typed. */
+const isOverLines = hasLineBreak(props.value);
 
 function onInput(event: Event): void {
-  const raw = (event.target as HTMLInputElement).value;
+  const raw = (event.target as HTMLInputElement | HTMLTextAreaElement).value;
   if (props.field !== FIELD_KIND.number) {
     emit("update", raw);
     return;
@@ -86,6 +101,14 @@ defineExpose({ focus: () => input.value?.focus() });
 
 .conditional-value__input--text {
   width: 12em;
+}
+
+.conditional-value__area {
+  width: 18em;
+  height: auto;
+  padding: 6px 10px;
+  resize: vertical;
+  font-weight: 600;
 }
 
 .conditional-value__unit {

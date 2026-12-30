@@ -140,7 +140,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | What that window knows about the places: what an outage does there, which names only a run knows | `utils/blueprints/formulaUse.ts` |
 | The rows "Je nachdem …" and "Formel …" of the list column, and the sentence where HA takes no formula | `components/blueprints/fill/FillValueRows.vue` |
 | A tile's value HA works out (helper, "Je nachdem", formula) with its "×" | `components/blueprints/fill/FillWorkedOut.vue` |
-| A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/fill/FillValue.vue`; a duration in words with the flow's fields behind a click (0.17.3, Fund 76): `components/blueprints/fill/FillDuration.vue`, which way a value takes in `composables/blueprints/useFillDuration.ts` |
+| A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/fill/FillValue.vue`; a duration in words (0.17.3, Fund 76), a text over several lines and a formula (0.18, Fund 179) with the flow's window behind a click: `components/blueprints/fill/FillWindowValue.vue`, which way a value takes in `composables/blueprints/useFillDuration.ts` and `useFillLongText.ts` |
 | The jump from a tile to its place and back (Fund 25): a click on a tile only marks it (the places light up, the flow does not move); the corner symbol "Zur Stelle" (`blueprints.share.toStep`, `mdi-crosshairs-gps`; narrow: its own area, a fifth of the tile, at least 44 px, a line between) jumps to the first place, every time, also twice in a row on the same tile, and closes a tile window; an ingredient without a place has no symbol. Which place is current (▲ ▼), the folded steps around it and a fully folded "Ablauf" open with every jump and stay open (0.17.1, Fund 46), the scrolling | `components/blueprints/TileJump.vue` (the symbol, in `RecipeTile.vue`; the tile is a `div role="button"` so the symbol is no button in a button), `composables/blueprints/useRecipeTiles.ts` (what a click on a tile or place does; `TILE_PLACES` in `recipeMarks.ts` tells a tile whether it has a place and jumps), `composables/blueprints/useRecipeShow.ts` (asks for the place by the key just clicked: `marked` is the page's model and still holds the old key in that moment; opens the way with `openAround` before it scrolls), `utils/scrollToPlace.ts` |
 | The section "Ablauf · n Schritte" while filling in (over 40 steps it starts folded): "Zur Stelle" opens it and the jump follows. It stays open after "Zurück zur Liste", × at "Passt zu" and a click on another tile, so the page does not jump up (0.17.1, Fund 46; until 0.17.0 it folded again), also over a change of the tab, until the user folds it or another page opens. Nothing is kept: the next time it starts by the rule of 40 steps, decided once per page, so a flow that grows meanwhile does not fold | `composables/blueprints/useFlowSection.ts` (`RecipeView`), the state in `stores/flowFoldsStore.ts`, its end in `composables/studio/useDetailLeaving.ts`; see [flow-editor.md](flow-editor.md#folding-and-descriptions-0170-funde-16-and-17) |
 | Own steps in a place (point 6): the lane inside the slot block, its own editing scope | `components/blueprints/SlotLane.vue` (its small flow, page ids and new steps in `composables/blueprints/useLaneFlow.ts`; handed to `FlowBlock` through `RECIPE_MARKS.slotLane`, values through `SLOT_STEPS` from `RecipeView`), `utils/blueprints/slotSteps.ts` |
@@ -1828,6 +1828,14 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (`FormModel.wrong`). Checks live in `valueChecks.ts`, re-exported by `formModel.ts`. Tests:
   `durationValue.spec.ts`, `FillDuration.spec.ts`, `RecipeViewWindowWords.spec.ts`, `useValueTiles.spec.ts`; click
   case 144.
+- **A text over several lines and a formula open the flow's window too (0.18, Fund 179):** a text with
+  `multiline: true`, any text whose value or default has a line break (`hasLineBreak`), and every input with the
+  selector `template`. A one-line field drops the line breaks as soon as something is typed, so the tile shows one
+  cut line of the value in a button (`FillValueButton`, the whole text on hover) and keeps its size; the click opens
+  `ChipEditorPopover` with several lines (Enter is a line break, "Übernehmen" takes it, Escape drops it) or with the
+  formula editor. "Entfernen" in it takes the value away, except for a needed one. "Je nachdem": a row whose text has a
+  line break gets a field of two lines (`ConditionalValueInput`); a new row stays a field of one line. Tests:
+  `FillLongText.spec.ts`, `ConditionalValueInput.spec.ts`; click case 204.
 
 ## Inputs shown only when (`visible`, HA 2026.11)
 

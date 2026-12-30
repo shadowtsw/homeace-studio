@@ -46,11 +46,11 @@
       />
     </template>
 
-    <!-- A duration: in words, a click opens the flow's fields (Fund 76); else as its text below -->
-    <FillDuration
-      v-else-if="durationEditor"
+    <!-- A duration in words, a text over several lines, a formula: a click opens the flow's window -->
+    <FillWindowValue
+      v-else-if="windowEditor"
       v-bind="{ ingredient, value, text, placeholder, isGiven, isRequired }"
-      :editor="durationEditor"
+      :editor="windowEditor"
       @update="(next) => emit('update', next)"
     />
 
@@ -100,6 +100,7 @@ import { useI18n } from "vue-i18n";
 
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { useFillDuration } from "@/composables/blueprints/useFillDuration";
+import { useFillLongText } from "@/composables/blueprints/useFillLongText";
 import { useFillFormula } from "@/composables/blueprints/useFillFormula";
 import { useFillValueText } from "@/composables/blueprints/useFillValueText";
 import { useTimeUnitWords } from "@/composables/texts/useTimeUnitWords";
@@ -111,9 +112,9 @@ import { clockTimeOf } from "@/utils/blueprints/formulaValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyFor } from "@/core/blueprints/import/selectors";
 
-import FillDuration from "./FillDuration.vue";
 import FillIconButton from "./FillIconButton.vue";
 import FillValueName from "./FillValueName.vue";
+import FillWindowValue from "./FillWindowValue.vue";
 import FillWorkedOut from "./FillWorkedOut.vue";
 
 /** The value line of a tile while filling in (0.17 scene A3, dummy version 74). */
@@ -153,6 +154,8 @@ const { durationEditor, isDurationText, isTyping } = useFillDuration({
   ingredient: () => props.ingredient,
   shown,
 });
+const longTextEditor = useFillLongText({ ingredient: () => props.ingredient, shown });
+const windowEditor = computed(() => durationEditor.value ?? longTextEditor.value);
 const { formula, canOpen } = useFillFormula({
   ingredient: () => props.ingredient,
   value: () => props.value,
@@ -163,11 +166,10 @@ const { formula, canOpen } = useFillFormula({
 const isWorkedOut = computed(
   () => helperId.value !== null || conditional.value !== null || formula.value !== null,
 );
-/** Typed as text: a text, a formula, a duration the fields cannot hold ("5 min", a formula). */
-const isFreeText = computed(() => {
-  const { field } = props.ingredient;
-  return field === FIELD_KIND.text || field === FIELD_KIND.formula || isDurationText.value;
-});
+/** Typed as text: a text, a duration the fields cannot hold ("5 min", a formula). */
+const isFreeText = computed(
+  () => props.ingredient.field === FIELD_KIND.text || isDurationText.value,
+);
 
 /** Typed right in the tile; things and choices come from the list and are cleared with "×". */
 const isTyped = computed(() => {

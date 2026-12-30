@@ -2,12 +2,12 @@ import { computed, type ComputedRef, type Ref } from "vue";
 
 import type { ChipEdit, ValueEditor } from "@/types/editor";
 import { inputStepOf, inputTypeOf } from "@/utils/flow/inputField";
+import { hasLineBreak } from "@/utils/flow/lineBreak";
 
 import { useKnownOptions } from "./useKnownOptions";
 
 /** Menus without a config path ("Aktion hinzufügen") from this length get the wide two-column form. */
 const LONG_MENU = 8;
-const LINE_BREAK = /[\r\n]/;
 
 type UseChipEditorLookOptions = {
   edit: Ref<ChipEdit>;
@@ -33,12 +33,10 @@ export function useChipEditorLook({ edit, editor }: UseChipEditorLookOptions) {
       editor.value.options.length > LONG_MENU,
   );
   // A one-line field drops the line breaks of its text, whatever HA's selector says
-  const isMultiline = computed(() => {
-    const { value } = edit.value;
-    const hasLineBreak = typeof value === "string" && LINE_BREAK.test(value);
-
-    return editor.value.type === "text" && (editor.value.isMultiline || hasLineBreak);
-  });
+  const isMultiline = computed(
+    () =>
+      editor.value.type === "text" && (editor.value.isMultiline || hasLineBreak(edit.value.value)),
+  );
   const isMultiple = computed(() => {
     const current = editor.value;
     const canPickSeveral =
