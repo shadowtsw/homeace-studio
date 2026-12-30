@@ -1,0 +1,122 @@
+// Copied from core/blueprints/recipe/__tests__/privateIngredients.spec.ts by scripts/sync-core.mjs. Edit it there and run the script.
+import { describe, expect, it } from "vitest";
+
+import { PRIVATE_IN, PRIVATE_KIND } from "../privateBit";
+import { privateBitsIn } from "../privateBits";
+import { emptyRecipe, INGREDIENT_ROLE, type Ingredient, type Recipe } from "../recipe";
+
+const text = (key: string, value: unknown, extra: Partial<Ingredient> = {}): Ingredient => ({
+  key,
+  name: key,
+  description: "",
+  selector: { kind: "text", options: {} },
+  field: "text",
+  role: INGREDIENT_ROLE.optional,
+  default: value,
+  section: null,
+  ...extra,
+});
+
+const recipeOf = (ingredients: Ingredient[], actions: unknown[] = []): Recipe => ({
+  ...emptyRecipe(),
+  ingredients,
+  flow: { actions },
+});
+
+const found = (recipe: Recipe) =>
+  privateBitsIn(recipe).bits.map((bit) => [bit.kind, bit.value, bit.where.in, bit.isStrong]);
+
+const input = (key: string) => ({ "!input": key });
+const SECRET = [PRIVATE_KIND.secret, "hunter2", PRIVATE_IN.default, true];
+
+describe("what an ingredient brings along when it is shared (0.18, Fund 178)", () => {
+  it("judges a default like a fixed value where it stands in the flow", () => {
+    const ingredients = [text("word", "hunter2"), text("who", "123456789"), text("room", "bath")];
+    const actions = [
+      { action: "rest_command.open", data: { password: input("word") } },
+      { action: "telegram_bot.send_message", data: { chat_id: input("who") } },
+      { action: "light.turn_on", target: { area_id: input("room") } },
+    ];
+    expect(found(recipeOf(ingredients, actions))).toEqual([
+      SECRET,
+      [PRIVATE_KIND.contact, "123456789", PRIVATE_IN.default, false],
+      [PRIVATE_KIND.area, "bath", PRIVATE_IN.default, false],
+    ]);
+  });
+
+  it("names a default by the ingredient's own key and by a field that hides its text", () => {
+    const hidden = { selector: { kind: "text", options: { type: "password" } } };
+    expect(found(recipeOf([text("api_key", "hunter2")]))).toEqual([SECRET]);
+    expect(found(recipeOf([text("wlan_passwort", "hunter2")]))).toEqual([SECRET]);
+    expect(found(recipeOf([text("word", "hunter2", hidden)]))).toEqual([SECRET]);
+    expect(found(recipeOf([text("word", 1234, hidden)]))).toEqual([
+      [PRIVATE_KIND.secret, "1234", PRIVATE_IN.default, true],
+    ]);
+  });
+
+  it("follows the name formulas read the ingredient by", () => {
+    const word = text("word", "hunter2", { bridges: [{ variable: "w" }] });
+    const header = { headers: { authorization: "Bearer {{ w }}", host: "{{ states('x') }}" } };
+    const query = { url: "https://example.org/open?token={{ w | trim }}&door={{ door }}" };
+    for (const data of [{ password: "{{ w }}" }, query]) {
+      expect(found(recipeOf([word], [{ action: "rest_command.open", data }]))).toContainEqual(
+        SECRET,
+      );
+    }
+    const long = text("word", "hunter22", { bridges: [{ variable: "w" }] });
+    expect(found(recipeOf([long], [{ action: "rest_command.open", data: header }]))).toEqual([
+      [PRIVATE_KIND.secret, "hunter22", PRIVATE_IN.default, true],
+    ]);
+    const renamed = text("word", "hunter2", { bridges: [{ variable: "token" }] });
+    expect(found(recipeOf([renamed]))).toEqual([SECRET]);
+  });
+
+  it("looks into the options of a selection, but takes no choice for a key by its name", () => {
+    const options = ["basic", { value: "max@example.org", label: "+49 170 1234567" }];
+    const choice = (key: string) =>
+      text(key, "basic", { selector: { kind: "select", options: { options } }, field: "select" });
+    expect(found(recipeOf([choice("auth")]))).toEqual([
+      [PRIVATE_KIND.contact, "max@example.org", PRIVATE_IN.option, false],
+      [PRIVATE_KIND.contact, "+49 170 1234567", PRIVATE_IN.option, false],
+    ]);
+  });
+
+  it("takes the name of an action for no thing, but names a phone and an own script", () => {
+    const options = ["tts.cloud_say", "notify.mobile_app_pixel"];
+    const choice = text("say", "tts.cloud_say", {
+      selector: { kind: "select", options: { options } },
+      field: "select",
+    });
+    expect(found(recipeOf([choice], [{ action: input("say") }]))).toEqual([
+      [PRIVATE_KIND.phone, "notify.mobile_app_pixel", PRIVATE_IN.option, false],
+    ]);
+    const script = text("say", "script.good_night");
+    expect(found(recipeOf([script], [{ action: input("say") }]))).toEqual([
+      [PRIVATE_KIND.entity, "script.good_night", PRIVATE_IN.default, false],
+    ]);
+  });
+
+  it("reads the words of sections and the author", () => {
+    const section = { key: "more", name: "For light.bath", description: "", icon: "" };
+    const recipe: Recipe = {
+      ...recipeOf([]),
+      author: "Max <max@example.org>",
+      sections: [{ ...section, collapsed: false, inputs: [] }],
+    };
+    expect(found(recipe)).toEqual([
+      [PRIVATE_KIND.entity, "light.bath", PRIVATE_IN.section, false],
+      [PRIVATE_KIND.contact, "max@example.org", PRIVATE_IN.author, false],
+    ]);
+  });
+
+  it("stays quiet about ordinary defaults", () => {
+    const actions = [
+      { action: "light.turn_on", data: { brightness_pct: input("level"), effect: input("look") } },
+      { wait_for_trigger: [{ trigger: "state", to: input("to") }] },
+      { variables: { note: "{{ greeting }} from {{ name }}" } },
+    ];
+    const greeting = text("greeting", "Good morning", { bridges: [{ variable: "greeting" }] });
+    const ingredients = [text("level", 40), text("look", "rainbow"), text("to", "on"), greeting];
+    expect(privateBitsIn(recipeOf(ingredients, actions)).bits).toEqual([]);
+  });
+});

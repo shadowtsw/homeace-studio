@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { PRIVATE_IN, PRIVATE_KIND, privateBitsIn } from "../privateBits";
+import { PRIVATE_IN, PRIVATE_KIND } from "../privateBit";
+import { privateBitsIn } from "../privateBits";
 import { contactsInText } from "../privateContacts";
 import { emptyRecipe, type Recipe } from "../recipe";
 

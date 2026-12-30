@@ -3133,6 +3133,8 @@ const fr: MessageSchema = {
         formula: "Dans une formule",
         notify: "Notification vers ce téléphone",
         default: "Valeur par défaut de « {name} »",
+        option: "Dans une option de « {name} »",
+        author: "Dans l'auteur du blueprint",
         blueprint: {
           name: "Dans le nom du blueprint",
           description: "Dans la description du blueprint",
@@ -3140,6 +3142,10 @@ const fr: MessageSchema = {
         ingredient: {
           name: "Dans le nom de « {name} »",
           description: "Dans l'explication de « {name} »",
+        },
+        section: {
+          name: "Dans le nom de la section « {name} »",
+          description: "Dans l'explication de la section « {name} »",
         },
       },
       hidden: "{count} autre élément trouvé | {count} autres éléments trouvés",

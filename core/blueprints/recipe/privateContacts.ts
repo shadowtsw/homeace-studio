@@ -1,5 +1,5 @@
 import { ENTITY_ID, SHARED_ENTITIES } from "../../entityId";
-import type { PrivateKind } from "./privateBits";
+import type { PrivateKind } from "./privateBit";
 
 /**
  * More of "Bevor es rausgeht" (review 16.12., finding 4): how a person is reached (an e-mail

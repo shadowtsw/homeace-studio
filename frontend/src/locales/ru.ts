@@ -3092,6 +3092,8 @@ const ru: MessageSchema = {
         formula: "В формуле",
         notify: "Уведомление на этот телефон",
         default: "Значение по умолчанию для «{name}»",
+        option: "В варианте для «{name}»",
+        author: "В поле автора проекта",
         blueprint: {
           name: "В названии проекта",
           description: "В описании проекта",
@@ -3099,6 +3101,10 @@ const ru: MessageSchema = {
         ingredient: {
           name: "В названии «{name}»",
           description: "В пояснении к «{name}»",
+        },
+        section: {
+          name: "В названии раздела «{name}»",
+          description: "В пояснении к разделу «{name}»",
         },
       },
       hidden: "Ещё {count} находка | Ещё {count} находки | Ещё {count} находок",

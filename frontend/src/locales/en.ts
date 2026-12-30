@@ -3054,6 +3054,8 @@ const en: MessageSchema = {
         formula: "In a formula",
         notify: "Notification to this phone",
         default: "Default of “{name}”",
+        option: "In an option of “{name}”",
+        author: "In the blueprint's author",
         blueprint: {
           name: "In the blueprint's name",
           description: "In the blueprint's description",
@@ -3061,6 +3063,10 @@ const en: MessageSchema = {
         ingredient: {
           name: "In the name of “{name}”",
           description: "In the explanation of “{name}”",
+        },
+        section: {
+          name: "In the name of the section “{name}”",
+          description: "In the explanation of the section “{name}”",
         },
       },
       hidden: "{count} more finding | {count} more findings",

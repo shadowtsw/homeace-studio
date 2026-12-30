@@ -3121,6 +3121,8 @@ export default {
         formula: "In einer Formel",
         notify: "Benachrichtigung an dieses Handy",
         default: "Vorgabe von „{name}“",
+        option: "In einer Option von „{name}“",
+        author: "Beim Autor der Blueprint",
         blueprint: {
           name: "Im Namen der Blueprint",
           description: "In der Beschreibung der Blueprint",
@@ -3128,6 +3130,10 @@ export default {
         ingredient: {
           name: "Im Namen von „{name}“",
           description: "In der Erklärung von „{name}“",
+        },
+        section: {
+          name: "Im Namen des Abschnitts „{name}“",
+          description: "In der Erklärung des Abschnitts „{name}“",
         },
       },
       hidden: "{count} weiterer Fund | {count} weitere Funde",

@@ -3091,6 +3091,8 @@ const es: MessageSchema = {
         formula: "En una fórmula",
         notify: "Notificación a este móvil",
         default: "Valor por defecto de «{name}»",
+        option: "En una opción de «{name}»",
+        author: "En el autor del blueprint",
         blueprint: {
           name: "En el nombre del blueprint",
           description: "En la descripción del blueprint",
@@ -3098,6 +3100,10 @@ const es: MessageSchema = {
         ingredient: {
           name: "En el nombre de «{name}»",
           description: "En la explicación de «{name}»",
+        },
+        section: {
+          name: "En el nombre de la sección «{name}»",
+          description: "En la explicación de la sección «{name}»",
         },
       },
       hidden: "{count} hallazgo más | {count} hallazgos más",

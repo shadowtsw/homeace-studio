@@ -82,7 +82,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Own blueprint edits: fixed / optional / required, open and fix places, unused ingredients drop out | `core/blueprints/recipe/ownEdit.ts` |
 | Places for own steps in an own blueprint (0.17-Fund 15): make one from steps, add an empty one, back to fixed steps | `core/blueprints/recipe/ownEdit.ts` (`makeSlot`, `unmakeSlot`, `slotKeyOfStep`), `core/blueprints/recipe/placeSteps.ts` (`listOfSteps`: the steps of a value or default, `slotLockOf`: steps that would run differently, `withValues`), `stores/ownBlueprintStore.ts` (`makeSlotAt`, `unmakeSlotAt`), `utils/blueprints/slotValues.ts` (the steps an automation keeps in a new place, bridges of leaving ingredients as a `variables` step), `composables/blueprints/useOwnSlots.ts` (the second question, back to fixed steps, "+ Aktion"), `composables/blueprints/useSlotStepOptions.ts` (the menu lines of a step, grey with the reason), `utils/blueprints/slotNames.ts` (name from the branch), `composables/blueprints/useStepWords.ts` (step titles in texts) |
 | Before switching a flow onto its blueprint: same flow with these values? | `core/blueprints/recipe/adopt.ts` |
-| Sharing: what is personal ("Bevor es rausgeht"), the text that goes out, its file name | `core/blueprints/recipe/privateBits.ts` (contacts, notify services, entity domains in `privateContacts.ts`), `core/blueprints/recipe/share.ts`; the icon per kind in `utils/blueprints/shareBits.ts` |
+| Sharing: what is personal ("Bevor es rausgeht"), the text that goes out, its file name | `core/blueprints/recipe/privateBits.ts` (kinds and places in `privateBit.ts`, a value by its place in the flow in `privateValues.ts`, texts in `privateText.ts`, defaults and options of ingredients in `privateIngredients.ts`, contacts, notify services, entity domains in `privateContacts.ts`), `core/blueprints/recipe/share.ts`; the icon per kind and the words for the place in `utils/blueprints/shareBits.ts` |
 | The source link as kept (`source_url`): http(s), without user, password, query, fragment; one rule for link, text, file and own blueprints | `core/blueprints/import/sourceUrl.ts` (`storedSourceUrl`) |
 | The card "Identität": limits, the source link as stored (http or https, the rule above) | `core/blueprints/recipe/identity.ts` |
 | HA check probes: save, overwrite, frozen copy | `scripts/ha-check/checks-blueprints.mjs` |
@@ -720,8 +720,12 @@ the short scene step `- scene: scene.x`; an entity ID of any of HA's entity doma
 stands as a whole value (`fan.bad` under `variables`; a file name like `snapshot.jpg` is none). And
 keys: values under key names like `token` / `password` / `api_key`, keys in an address's query,
 `Bearer …`, and long runs mixing letters and digits (at least 24 characters, 4 changes between
-letters and digits, so names made of words stay out). Also the words of the blueprint and of its
-ingredients. `sun.sun` and `zone.home` never. Keys first, at most 100, the rest counted ("Und N
+letters and digits, so names made of words stay out). Also the words of the blueprint, of its sections and of its
+ingredients, and the author. **What an ingredient brings along** (0.18, Fund 178): its default and the options of
+a selection are judged like a fixed value at every place the ingredient stands (`!input`, the variable formulas read
+it by, a text that puts it out), and by the ingredient's own key and `type: password`; the options never by the key.
+The name of an action stays no thing there. Over 621 community blueprints this adds a line in 12 of them.
+ `sun.sun` and `zone.home` never. Keys first, at most 100, the rest counted ("Und N
 weitere", one "So mitgeben" for them). Action names are no things (`light.turn_on` never counts).
 
 **Each finding is decided** (questions 2, 3, 9, B, C): "Zur Zutat machen" for a default or the words
