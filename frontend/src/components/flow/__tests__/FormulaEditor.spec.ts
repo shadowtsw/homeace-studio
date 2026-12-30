@@ -62,7 +62,11 @@ function setup(
     entity("person.tim", "Tim", "home"),
   ];
   const wrapper = mount(FormulaEditor, {
-    props: { modelValue, isTechnicalDetailsVisible: false, variables, isSent, isNumberOnly },
+    props: {
+      modelValue,
+      isTechnicalDetailsVisible: false,
+      use: { variables, isSent, isNumberOnly },
+    },
     global: {
       plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
       stubs: { CodeEditor: PlainEditor, EntityPickButton: PickStub },
@@ -185,7 +189,8 @@ describe("FormulaEditor: an ingredient a trigger reads (0.17.3, Fund 84)", () =>
     });
     expect(hint(wrapper).classes()).toContain("is-hidden");
 
-    await wrapper.setProps({ modelValue: "{{ limit > 3 }}", variables: { names, isEarly: false } });
+    const use = { variables: { names, isEarly: false } };
+    await wrapper.setProps({ modelValue: "{{ limit > 3 }}", use });
     expect(hint(wrapper).exists()).toBe(false);
   });
 });
@@ -259,6 +264,15 @@ describe("FormulaEditor: what an action does while an entity is out (0.18)", () 
     expect(wrapper.findAll("[data-formula-outage]").map((line) => line.text())).toEqual([
       "Fällt „Büro Temperatur“ aus, bricht der Durchlauf an diesem Schritt ab.",
     ]);
+  });
+
+  it("says that a formula a blueprint reads as a variable keeps the run from starting", async () => {
+    const { wrapper } = setup("{{ states('sensor.buero') | float }}");
+    await wrapper.setProps({ use: { isSent: true, isBeforeRun: true } });
+
+    expect(wrapper.get("[data-formula-outage]").text()).toBe(
+      "Fällt „Büro Temperatur“ aus, startet der Durchlauf gar nicht erst.",
+    );
   });
 
   it("says nothing in a condition or a helper, where no action is sent", () => {

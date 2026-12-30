@@ -46,12 +46,10 @@
 
     <p class="formula-editor__hint">{{ t("flow.formula.hint") }}</p>
     <FormulaNotes
-      v-if="variables || isSent"
+      v-if="use?.variables || use?.isSent"
       :formula="modelValue"
       :inputs="inputs"
-      :variables="variables"
-      :is-sent="isSent"
-      :is-number-only="isNumberOnly"
+      :use="use"
     />
   </div>
 </template>
@@ -65,7 +63,7 @@ import EntityPickButton from "@/components/common/EntityPickButton.vue";
 import { CODE_LANGUAGE } from "@/components/common/codeEditor/codeLanguage";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityOption } from "@/types/editor";
-import type { FormulaVariables } from "@/types/flowChips";
+import type { FormulaUse } from "@/types/flowChips";
 import { ingredientsRead } from "@/utils/blueprints/formulaInputs";
 import { replaceEntityId, snippetFor, snippetKindOf } from "@/utils/templates/formulaPatterns";
 
@@ -88,12 +86,8 @@ const props = defineProps<{
   isTechnicalDetailsVisible: boolean;
   /** Takes the focus when it opens (the formula window); a settings tab leaves it alone. */
   isAutofocus?: boolean;
-  /** In a blueprint: the variables its formulas may read, with the ingredient's name. */
-  variables?: FormulaVariables;
-  /** HA sends the result with an action: what it does while an entity is out is told (0.18). */
-  isSent?: boolean;
-  /** HA takes nothing but a number there. */
-  isNumberOnly?: boolean;
+  /** Where the formula stands: what a blueprint's may read, what an action does with it (0.18). */
+  use?: FormulaUse;
 }>();
 
 const emit = defineEmits<{ "update:modelValue": [text: string] }>();
@@ -109,7 +103,7 @@ const chosenIds = computed(() => (chosen.value ? [chosen.value.entityId] : []));
 
 /** The ingredients the formula reads right now, by name. */
 const inputs = computed(() => {
-  const variables = props.variables?.names;
+  const variables = props.use?.variables?.names;
   return variables ? ingredientsRead({ text: props.modelValue, variables }) : [];
 });
 

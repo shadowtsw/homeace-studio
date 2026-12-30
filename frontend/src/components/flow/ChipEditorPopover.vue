@@ -107,9 +107,7 @@
         v-model="formula"
         class="chip-editor__fill"
         :is-technical-details-visible="isTechnicalDetailsVisible"
-        :variables="edit.variables"
-        :is-sent="edit.isSent"
-        :is-number-only="edit.isNumberOnly"
+        :use="edit"
         is-autofocus
       />
 

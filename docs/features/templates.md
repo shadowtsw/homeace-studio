@@ -17,7 +17,7 @@ Owner's decisions: dummy version 75 part 1–2 (08.12.2026, "Templates lesbar", 
 | HA's result as one line ("✓ wahr", "22,5", lists as JSON) | `frontend/src/utils/templates/resultText.ts` |
 | Marking formula chips in the flow (pattern, formula, red) | `frontend/src/utils/flow/markFormulaChips.ts`, used by `composables/flow/useDisplayFlow.ts` |
 | The chip itself (`formulaLook`) | `frontend/src/components/flow/FlowBlockChip.vue` |
-| The formula window | `frontend/src/components/flow/FormulaEditor.vue`, inside `ChipEditorPopover.vue` for `editor.type === "template"` |
+| The formula window | `frontend/src/components/flow/FormulaEditor.vue`, inside `ChipEditorPopover.vue` for `editor.type === "template"`; what it knows about the formula's place is `FormulaUse` (`types/flowChips.ts`). Also for a value while filling in a blueprint (0.18, [blueprints.md](blueprints.md)) |
 | The switch "Fester Wert · Helfer oder Formel" of a value in an action (0.18) | `frontend/src/utils/flow/toDisplayFlow/formulaWay.ts` (`withFormulaWay`), set in `fieldChips.ts` (`takesFormula`) and for `repeat.count` in `actions.ts` |
 | The lines under the formula: a blueprint's, and what an action does while an entity is out | `frontend/src/components/flow/FormulaNotes.vue`, `frontend/src/utils/templates/formulaOutage.ts` (`outageOf`) |
 | "Ergebnis jetzt": typing pause, newest wins | `frontend/src/composables/templates/useFormulaResult.ts`, `services/templatesService.ts`, `constants/templates.ts` |
@@ -71,7 +71,9 @@ click      ── ChipEditorPopover → FormulaEditor (v-model = the text "Über
   value HA sends (`ChipEdit.isSent`) stands what `outageOf` knows for sure. `| float` / `| int` without a
   default ends the run at this step; with a plain number as default it counts with that; `states('…')`
   printed as it is sends the word "unavailable", which ends the run as well where HA takes only a number
-  (`ChipEdit.isNumberOnly`; not for a script's field, a script gets the word); `is_state(…)` is no, for
+  (`ChipEdit.isNumberOnly`; not for a script's field, a script gets the word) or no word at all
+  (`isWordRefused`: yes/no, a time, a duration while filling in a blueprint); `isBeforeRun` (an
+  ingredient the blueprint reads as a variable) says that the run does not start; `is_state(…)` is no, for
   "off" as well. A formula that looks after it itself (`has_value`, `is_number`, "unavailable",
   "unknown") or computes its default gets no line. None at `repeat.count` yet, where an unavailable count
   ends the run as well.

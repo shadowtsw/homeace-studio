@@ -35,6 +35,13 @@
   background: var(--hover);
 }
 
+/* What is chosen: an option, a helper, "Je nachdem", a formula */
+.fill-list__row--on,
+.fill-list__row--on:hover {
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+
 .pick-icon {
   display: grid;
   place-items: center;

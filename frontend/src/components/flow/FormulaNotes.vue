@@ -5,19 +5,19 @@
        (0.18). Two kinds at once get more lines, longer ones scroll -->
   <div class="formula-notes" :class="{ 'formula-notes--tall': isTwoKinds }" data-formula-notes>
     <p
-      v-if="variables?.isEarly"
+      v-if="use.variables?.isEarly"
       class="formula-notes__line"
       :class="{ 'is-hidden': fixedOnly.length === 0 }"
       data-formula-fixed-only
     >
       {{ fixedOnlyText }}
     </p>
-    <template v-if="isSent">
+    <template v-if="use.isSent">
       <p v-for="line in outageLines" :key="line" class="formula-notes__line" data-formula-outage>
         {{ line }}
       </p>
     </template>
-    <p v-if="variables" class="formula-notes__line" data-formula-fixed-thing>
+    <p v-if="use.variables" class="formula-notes__line" data-formula-fixed-thing>
       {{ fixedThingText }}
     </p>
   </div>
@@ -29,7 +29,7 @@ import { useI18n } from "vue-i18n";
 
 import { SHARED_ENTITIES } from "@/core/entityId";
 import { useLookupsStore } from "@/stores/lookupsStore";
-import type { FormulaVariables } from "@/types/flowChips";
+import type { FormulaUse } from "@/types/flowChips";
 import { outageOf, type FormulaOutage } from "@/utils/templates/formulaOutage";
 import { entityIdsIn } from "@/utils/templates/formulaPatterns";
 
@@ -38,12 +38,8 @@ const props = defineProps<{
   formula: string;
   /** The ingredients the formula reads right now, by name. */
   inputs: string[];
-  /** In a blueprint: the variables its formulas may read. */
-  variables?: FormulaVariables;
-  /** HA sends the result with an action. */
-  isSent?: boolean;
-  /** HA takes nothing but a number there. */
-  isNumberOnly?: boolean;
+  /** Where it stands: what a blueprint's may read, what an action does with it. */
+  use: FormulaUse;
 }>();
 
 const { t } = useI18n();
@@ -54,7 +50,7 @@ const names = computed(
 );
 
 /** Ingredients a trigger reads: they take no helper then, only a fixed value. */
-const fixedOnly = computed(() => (props.variables?.isEarly ? props.inputs : []));
+const fixedOnly = computed(() => (props.use.variables?.isEarly ? props.inputs : []));
 const fixedOnlyText = computed(() => {
   const quoted = fixedOnly.value.map((name) => t("blueprints.own.quoted", { name }));
   return t(
@@ -69,7 +65,7 @@ const fixedOnlyText = computed(() => {
  * those, and where it is shared they do not exist (Fund 95). `sun.sun` and `zone.home` every home has.
  */
 const fixedThingText = computed(() => {
-  if (!props.variables) return "";
+  if (!props.use.variables) return "";
   const fixed = entityIdsIn(props.formula).filter(
     (id) => names.value.has(id) && !SHARED_ENTITIES.has(id),
   );
@@ -78,13 +74,12 @@ const fixedThingText = computed(() => {
   return t("flow.formula.fixedThing", { names: quoted.join(", ") }, fixed.length);
 });
 
-const outageLines = computed(() =>
-  outageOf(props.formula, { isNumberOnly: props.isNumberOnly }).map(outageText),
-);
+const outageLines = computed(() => outageOf(props.formula, props.use).map(outageText));
 /** A blueprint's formula has its own lines beside those of an action, a trigger's two of them. */
-const isTwoKinds = computed(() =>
-  Boolean(props.variables && (props.isSent || props.variables.isEarly)),
-);
+const isTwoKinds = computed(() => {
+  const { variables, isSent } = props.use;
+  return Boolean(variables && (isSent || variables.isEarly));
+});
 
 function outageText(outage: FormulaOutage): string {
   if (outage.kind === "default") return t("flow.formula.outage.default", { value: outage.value });

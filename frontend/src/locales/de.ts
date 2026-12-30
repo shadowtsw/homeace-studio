@@ -1033,6 +1033,7 @@ export default {
       /** What an action does while an entity its formula reads is out (0.18). */
       outage: {
         stops: "Fällt „{name}“ aus, bricht der Durchlauf an diesem Schritt ab.",
+        noStart: "Fällt „{name}“ aus, startet der Durchlauf gar nicht erst.",
         default: "Fällt der Sensor aus, rechnet die Formel mit {value}.",
         word: "Fällt „{name}“ aus, wird das Wort „unavailable“ gesendet.",
         no: "Fällt „{name}“ aus, zählt es hier als nein.",
@@ -2747,6 +2748,18 @@ export default {
         boolean: "zum Beispiel nur an, wenn jemand zu Hause ist",
         time: "zum Beispiel später, wenn niemand zu Hause ist",
         text: "zum Beispiel nachts ein anderer Text",
+      },
+    },
+    /** A formula in place of a fixed value while filling in (0.18, Fund 161). */
+    formula: {
+      listRow: "Formel …",
+      open: "{name}, Formel ansehen und ändern: {formula}",
+      example: {
+        number: "zum Beispiel Außentemperatur plus 2",
+        boolean: "zum Beispiel an, solange es draußen dunkel ist",
+        time: "zum Beispiel eine Stunde nach dem Aufstehen",
+        duration: "zum Beispiel Minuten aus einem Helfer mal 60",
+        text: "zum Beispiel ein Satz mit der Außentemperatur",
       },
     },
     versions: {

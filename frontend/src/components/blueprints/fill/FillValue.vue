@@ -1,46 +1,11 @@
 <template>
   <span class="fill-value">
-    <!-- A helper in place of the value, taken from the list like a thing; "×": a fixed one again -->
-    <template v-if="helperId">
-      <span class="mdi fill-value__icon" :class="helperIcon" />
-      <span class="fill-value__text" :title="helperId" data-fill-helper>{{
-        names[helperId] ?? helperId
-      }}</span>
-      <button
-        type="button"
-        class="fill-value__clear"
-        :aria-label="t('blueprints.fill.fixedAgain')"
-        :title="t('blueprints.fill.fixedAgain')"
-        data-fill-fixed-again
-        @click.stop="emit('update', undefined)"
-      >
-        <span class="mdi mdi-close" />
-      </button>
-    </template>
-
-    <!-- "Je nachdem" (D1): the rows open again with a click; "×": a fixed value again -->
-    <template v-else-if="conditional">
-      <button
-        type="button"
-        class="fill-value__conditional"
-        :title="t('blueprints.conditional.open')"
-        data-fill-conditional
-        @click="conditionalStore.open(ingredient.key)"
-      >
-        <span class="mdi mdi-call-split" />
-        {{ t("blueprints.conditional.cases", { count: conditional.rows.length + 1 }) }}
-      </button>
-      <button
-        type="button"
-        class="fill-value__clear"
-        :aria-label="t('blueprints.fill.fixedAgain')"
-        :title="t('blueprints.fill.fixedAgain')"
-        data-fill-fixed-again
-        @click.stop="emit('update', undefined)"
-      >
-        <span class="mdi mdi-close" />
-      </button>
-    </template>
+    <FillWorkedOut
+      v-if="isWorkedOut"
+      v-bind="{ ingredient, names, helperId, conditional, canOpen }"
+      :formula="formula ?? ''"
+      @clear="emit('update', undefined)"
+    />
 
     <!-- A number, a switch, a text, a time or a duration is typed right in the tile -->
     <template v-else-if="ingredient.field === FIELD_KIND.number">
@@ -110,29 +75,21 @@
         v-bind="{ text, fullText, placeholder, sameNameId }"
       />
       <!-- Own steps leave one by one in the flow ("⋮" → Löschen), never all with one click -->
-      <button
+      <FillIconButton
         v-if="isGiven && ingredient.field !== FIELD_KIND.slot"
-        type="button"
-        class="fill-value__clear"
-        :aria-label="t('blueprints.fill.clear', { name: ingredient.name })"
-        :title="t('blueprints.fill.clear', { name: ingredient.name })"
+        icon="mdi-close"
+        :label="t('blueprints.fill.clear', { name: ingredient.name })"
         @click.stop="emit('update', undefined)"
-      >
-        <span class="mdi mdi-close" />
-      </button>
+      />
     </template>
     <!-- A finished entry: a changed setting goes back to the blueprint's default (scene A4) -->
-    <button
-      v-if="canReset && isTyped && isGiven && !isRequired && !helperId && !conditional"
-      type="button"
-      class="fill-value__clear"
-      :aria-label="t('blueprints.values.reset', { value: defaultText })"
-      :title="t('blueprints.values.reset', { value: defaultText })"
+    <FillIconButton
+      v-if="canReset && isTyped && isGiven && !isRequired && !isWorkedOut"
+      icon="mdi-undo-variant"
+      :label="t('blueprints.values.reset', { value: defaultText })"
       data-fill-reset
       @click.stop="emit('update', undefined)"
-    >
-      <span class="mdi mdi-undo-variant" />
-    </button>
+    />
   </span>
 </template>
 
@@ -141,20 +98,21 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
-import { DOMAIN_ICON } from "@/constants/domainIcons";
 import { useFillDuration } from "@/composables/blueprints/useFillDuration";
+import { useFillFormula } from "@/composables/blueprints/useFillFormula";
 import { useFillValueText } from "@/composables/blueprints/useFillValueText";
 import { useTimeUnitWords } from "@/composables/texts/useTimeUnitWords";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe/recipe";
 import { numberOption, unitOf } from "@/utils/blueprints/fillValues";
-import { useConditionalStore } from "@/stores/conditionalStore";
 import { conditionalOf } from "@/utils/blueprints/conditionalValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyFor } from "@/core/blueprints/import/selectors";
 
 import FillDuration from "./FillDuration.vue";
+import FillIconButton from "./FillIconButton.vue";
 import FillValueName from "./FillValueName.vue";
+import FillWorkedOut from "./FillWorkedOut.vue";
 
 /** The value line of a tile while filling in (0.17 scene A3, dummy version 74). */
 const props = defineProps<{
@@ -173,7 +131,6 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const conditionalStore = useConditionalStore();
 
 const isRequired = computed(() => props.ingredient.role === INGREDIENT_ROLE.required);
 const isGiven = computed(
@@ -192,13 +149,19 @@ const unitWords = useTimeUnitWords();
 const unit = computed(() => unitOf(props.ingredient, unitWords.value));
 const helperId = computed(() => helperIdOf({ field: props.ingredient.field, value: props.value }));
 const conditional = computed(() => conditionalOf(props.value));
-const helperIcon = computed(
-  () => DOMAIN_ICON[helperId.value?.split(".")[0] ?? ""] ?? "mdi-shape-outline",
-);
 const { durationEditor, isDurationText, isTyping } = useFillDuration({
   ingredient: () => props.ingredient,
   shown,
 });
+const { formula, canOpen } = useFillFormula({
+  ingredient: () => props.ingredient,
+  value: () => props.value,
+  isTyping,
+});
+/** HA works the value out: a helper, "Je nachdem" or a formula in place of a fixed one. */
+const isWorkedOut = computed(
+  () => helperId.value !== null || conditional.value !== null || formula.value !== null,
+);
 /** Typed as text: a text, a formula, a duration the fields cannot hold ("5 min", a formula). */
 const isFreeText = computed(() => {
   const { field } = props.ingredient;
@@ -258,11 +221,6 @@ function onText(event: Event): void {
   font-weight: 400;
 }
 
-.fill-value__icon {
-  flex: none;
-  color: var(--muted);
-}
-
 .fill-value__text {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -271,47 +229,5 @@ function onText(event: Event): void {
 .fill-value__text--none {
   color: var(--muted);
   font-weight: 400;
-}
-
-/* Like a chip in the flow: the value is the rows, a click opens them */
-.fill-value__conditional {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  padding: 2px 9px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--fg);
-  font: inherit;
-  font-size: var(--font-size-13);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.fill-value__conditional:hover {
-  border-color: var(--accent);
-}
-
-.fill-value__clear {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 22px;
-  height: 22px;
-  margin-left: auto;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.fill-value__clear:hover {
-  background: var(--hover);
-  color: var(--fg);
 }
 </style>

@@ -1025,6 +1025,7 @@ const es: MessageSchema = {
       /** What an action does while an entity its formula reads is out (0.18). */
       outage: {
         stops: "Si «{name}» no está disponible, la ejecución se detiene en este paso.",
+        noStart: "Si «{name}» no está disponible, la ejecución ni siquiera empieza.",
         default: "Si el sensor no está disponible, la fórmula calcula con {value}.",
         word: "Si «{name}» no está disponible, se envía la palabra «unavailable».",
         no: "Si «{name}» no está disponible, aquí cuenta como no.",
@@ -2728,6 +2729,17 @@ const es: MessageSchema = {
         boolean: "por ejemplo encendido solo si hay alguien en casa",
         time: "por ejemplo más tarde si no hay nadie en casa",
         text: "por ejemplo otro texto por la noche",
+      },
+    },
+    formula: {
+      listRow: "Fórmula …",
+      open: "{name}, ver y cambiar la fórmula: {formula}",
+      example: {
+        number: "por ejemplo temperatura exterior más 2",
+        boolean: "por ejemplo encendido mientras esté oscuro fuera",
+        time: "por ejemplo una hora después de levantarse",
+        duration: "por ejemplo los minutos de un ayudante por 60",
+        text: "por ejemplo una frase con la temperatura exterior",
       },
     },
     versions: {

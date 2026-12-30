@@ -25,6 +25,22 @@ describe("what a formula does while its entity is out (measured on HA 2025.8.0 a
     expect(outageOf(text, { isNumberOnly: true })).toEqual([{ kind: "stops", entityId: ID }]);
   });
 
+  it("ends the run as well where HA takes no word (yes/no, a time)", () => {
+    expect(outageOf("{{ states('sensor.t') }}", { isWordRefused: true })).toEqual([
+      { kind: "stops", entityId: ID },
+    ]);
+  });
+
+  it("does not even start where the formula is worked out before the first step", () => {
+    const use = { isNumberOnly: true, isBeforeRun: true };
+
+    expect(outageOf("{{ states('sensor.t') | float }}", use)).toEqual([
+      { kind: "noStart", entityId: ID },
+    ]);
+    // The word itself goes into the variable; the step that needs a number stops then
+    expect(outageOf("{{ states('sensor.t') }}", use)).toEqual([{ kind: "stops", entityId: ID }]);
+  });
+
   it("names each thing once, in the order it stands", () => {
     const text =
       "{% if is_state('switch.a', 'on') %}{{ states('sensor.t') | float * (states('sensor.t') | float) }}{% endif %}";

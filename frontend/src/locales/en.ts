@@ -1003,6 +1003,7 @@ const en: MessageSchema = {
       /** What an action does while an entity its formula reads is out (0.18). */
       outage: {
         stops: "If “{name}” is unavailable, the run stops at this step.",
+        noStart: "If “{name}” is unavailable, the run does not even start.",
         default: "If the sensor is unavailable, the formula uses {value}.",
         word: "If “{name}” is unavailable, the word “unavailable” is sent.",
         no: "If “{name}” is unavailable, this counts as no.",
@@ -2696,6 +2697,17 @@ const en: MessageSchema = {
         boolean: "for example on only when someone is home",
         time: "for example later when nobody is home",
         text: "for example another text at night",
+      },
+    },
+    formula: {
+      listRow: "Formula …",
+      open: "{name}, view and change the formula: {formula}",
+      example: {
+        number: "for example outdoor temperature plus 2",
+        boolean: "for example on as long as it is dark outside",
+        time: "for example an hour after getting up",
+        duration: "for example minutes from a helper times 60",
+        text: "for example a sentence with the outdoor temperature",
       },
     },
     versions: {

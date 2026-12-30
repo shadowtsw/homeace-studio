@@ -1030,6 +1030,7 @@ const fr: MessageSchema = {
       /** What an action does while an entity its formula reads is out (0.18). */
       outage: {
         stops: "Si « {name} » est indisponible, l’exécution s’arrête à cette étape.",
+        noStart: "Si « {name} » est indisponible, l’exécution ne démarre même pas.",
         default: "Si le capteur est indisponible, la formule calcule avec {value}.",
         word: "Si « {name} » est indisponible, le mot « unavailable » est envoyé.",
         no: "Si « {name} » est indisponible, cela compte ici comme non.",
@@ -2761,6 +2762,17 @@ const fr: MessageSchema = {
         boolean: "par exemple allumé seulement si quelqu’un est là",
         time: "par exemple plus tard si personne n’est là",
         text: "par exemple un autre texte la nuit",
+      },
+    },
+    formula: {
+      listRow: "Formule …",
+      open: "{name}, voir et modifier la formule : {formula}",
+      example: {
+        number: "par exemple température extérieure plus 2",
+        boolean: "par exemple allumé tant qu’il fait nuit dehors",
+        time: "par exemple une heure après le lever",
+        duration: "par exemple les minutes d’une entrée fois 60",
+        text: "par exemple une phrase avec la température extérieure",
       },
     },
     versions: {
