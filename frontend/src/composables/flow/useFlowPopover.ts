@@ -257,9 +257,10 @@ export function useFlowPopover({
       close();
       return;
     }
-    const place = path ?? edit.path;
+    const place = edit.whole?.path ?? path ?? edit.path;
+    const write = edit.whole?.write ?? edit.wrap ?? ((input: unknown) => input);
     const sendFollowing = triggerIds.follow({ edit, value, anchor, onChange });
-    closeAndEmit({ type: "set", path: place, value: edit.wrap ? edit.wrap(value) : value });
+    closeAndEmit({ type: "set", path: place, value: write(value) });
     // "nicht zu" instead of "zu": HA takes only one of them. A new value around the old place (a time
     // instead of a helper with an offset) has replaced it already
     const isReplaced = place.every((part, index) => part === edit.path[index]);

@@ -583,6 +583,18 @@ outside is said in a grey line under the field, never refused. A number written 
 one, stays as it is untouched, and is written as a number once changed; another text keeps the text field.
 As a blueprint's setting it is a number without bounds: the entity is a setting of its own there.
 
+**What "Medien abspielen" plays** (0.18, Fund 181): HA describes `media_player.play_media` with one field
+`media` and takes only an object there, `media: { media_content_id, media_content_type, metadata? }`; a text is
+refused when the step runs. `setAndMissingFields` (`toDisplayFlow/mediaField.ts`) shows two fields with the words of
+HA's own editor, "Medieninhalts-ID" and "Typ des Medieninhalts" (suggestions, any other type can be typed), both
+required. `ChipEdit.whole` writes the object in one change where more than the one value changes: a text saved for
+all of it becomes the object, and what `metadata` said about the old medium (`title`, `thumbnail`, `media_class`,
+`children_media_class`) goes, as in HA's editor; the rest of it stays. Untouched it stays word for word. One formula or
+one ingredient for all of `media` stays one chip. A step with `media_content_id` / `media_content_type` right under
+`data` (HA 2025.8.0 describes it so) keeps that form and is not asked for `media`: HA refuses both together. Other
+actions with a selector `media` are as before (`assist_satellite.*` takes a text or an object, `attachments` of
+`ai_task.*` is a list and read-only).
+
 **Hand-made blocks** can do what HA's own editor can, read from its source (frontend 20261028.6 and
 20261125.1) and from the schemas in HA's core:
 

@@ -1174,6 +1174,8 @@ const en: MessageSchema = {
       whole_target: "Target",
       whole_data: "Data",
       whole_options: "Options",
+      media_content_id: "Media content ID",
+      media_content_type: "Media content type",
     },
     disabledElsewhere:
       "This entry is disabled in Home Assistant and is not in automations.yaml or scripts.yaml (for example in a package). While it is disabled, Home Assistant does not hand it out, so HomeAce cannot show it. Enable it and its flow appears here, read-only.",

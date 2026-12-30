@@ -16,9 +16,10 @@ import { addableClassic, classicDefaults } from "./classicChips";
 import { classicValues } from "./classicValues";
 import { COMMON_KEYS } from "./commonKeys";
 import { baseBlock, KEY_SEPARATOR, type Context, type Raw } from "./context";
-import { addableFields, defaultChips, fieldChips, missingFields } from "./fieldChips";
+import { addableFields, defaultChips } from "./fieldChips";
 import { formulaTake, SCRIPT_CALL_PREFIX } from "./formulaWay";
 import { ACTION_PARTS, withWholeParts } from "./keptParts";
+import { setAndMissingFields } from "./mediaField";
 import { OPTIONS_KEY, type FieldPlace } from "./optionsPlace";
 import { stateSourceOf } from "./stateTexts";
 import { withTargetNumber } from "./targetNumber";
@@ -142,8 +143,7 @@ export function genericBlock({
   block.chips = [
     ...targetChips({ raw, path, entry, context }),
     ...missingTarget({ raw, values, path, entry, context }),
-    ...fieldChips(fields),
-    ...missingFields(fields),
+    ...setAndMissingFields({ key, ...fields }),
   ];
   block.defaults = defaultChips({ ...fields, hasSeveralTargets });
   block.addable = addableFields(fields);

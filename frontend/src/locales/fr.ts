@@ -1204,6 +1204,8 @@ const fr: MessageSchema = {
       whole_target: "Cible",
       whole_data: "Données",
       whole_options: "Options",
+      media_content_id: "ID du contenu multimédia",
+      media_content_type: "Type de contenu multimédia",
     },
     disabledElsewhere:
       "Cette entrée est désactivée dans Home Assistant et ne se trouve pas dans automations.yaml ou scripts.yaml (par exemple dans un package). Tant qu'elle est désactivée, Home Assistant ne la fournit pas, HomeAce ne peut donc pas l'afficher. Activez-la et son déroulement apparaît ici, en lecture seule.",

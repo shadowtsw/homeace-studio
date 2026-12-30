@@ -1209,6 +1209,9 @@ export default {
       whole_target: "Ziel",
       whole_data: "Daten",
       whole_options: "Optionen",
+      /** The words of HA's own editor for "Medien abspielen" (its selector for media). */
+      media_content_id: "Medieninhalts-ID",
+      media_content_type: "Typ des Medieninhalts",
     },
     /** Disabled in HA and in no file HA hands out (a package): not gone, HomeAce just cannot read it (Fund 116). */
     disabledElsewhere:

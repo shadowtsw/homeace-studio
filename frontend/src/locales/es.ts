@@ -1199,6 +1199,8 @@ const es: MessageSchema = {
       whole_target: "Objetivo",
       whole_data: "Datos",
       whole_options: "Opciones",
+      media_content_id: "ID de contenido multimedia",
+      media_content_type: "Tipo de contenido multimedia",
     },
     disabledElsewhere:
       "Esta entrada está desactivada en Home Assistant y no está en automations.yaml ni en scripts.yaml (por ejemplo, en un paquete). Mientras esté desactivada, Home Assistant no la entrega, así que HomeAce no puede mostrarla. Actívala y su flujo aparecerá aquí, solo para leer.",

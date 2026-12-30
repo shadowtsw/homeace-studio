@@ -1191,6 +1191,8 @@ const ru: MessageSchema = {
       whole_target: "Цель",
       whole_data: "Данные",
       whole_options: "Параметры",
+      media_content_id: "Идентификатор мультимедиа",
+      media_content_type: "Тип мультимедийного контента",
     },
     disabledElsewhere:
       "Эта запись отключена в Home Assistant и находится не в automations.yaml или scripts.yaml (например, в пакете). Пока она отключена, Home Assistant её не выдаёт, поэтому HomeAce не может её показать. Включите её, и её логика появится здесь, только для чтения.",

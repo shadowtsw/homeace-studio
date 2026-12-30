@@ -116,6 +116,8 @@ const LABEL_KEYS = [
   "whole_target",
   "whole_data",
   "whole_options",
+  "media_content_id",
+  "media_content_type",
 ];
 
 /** The ways to give a value with a name in `flow.variants`. */
