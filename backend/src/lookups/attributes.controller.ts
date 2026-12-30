@@ -2,6 +2,7 @@ import { Controller, Get, Logger, NotFoundException, Param } from "@nestjs/commo
 
 import { apiError } from "../common/api/api-response";
 import { EntityIdPipe } from "../common/pipes/entity-id.pipe";
+import { logError } from "../common/utils/log-text";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import type { HaEntitiesEvent } from "../ha/ha.types";
@@ -59,7 +60,7 @@ export class AttributesController {
       });
       return scheduleExtraNames({ answer, entityId });
     } catch (error) {
-      this.logger.warn(`The blocks of ${entityId} could not be read: ${String(error)}`);
+      this.logger.warn(`The blocks of ${entityId} could not be read: ${logError(error)}`);
       return [];
     }
   }
