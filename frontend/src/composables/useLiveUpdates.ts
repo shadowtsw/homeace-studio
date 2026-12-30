@@ -59,7 +59,9 @@ export function useLiveUpdates(): {
     ? useLiveStream({
         url: EVENTS_URL,
         // Not logged out, and never while another user is logged in
-        canConnect: computed(() => auth.sessionState === "ok" || auth.sessionState === "waiting"),
+        canConnect: computed(
+          () => auth.sessionState !== "loggedOut" && auth.sessionState !== "otherUser",
+        ),
       })
     : useEventSource(EVENTS_URL, [], { autoReconnect: true });
   const fillStore = useBlueprintFillStore();

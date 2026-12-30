@@ -32,11 +32,12 @@ function start(canConnect = ref(true)) {
 describe("useLiveStream (live updates in the container)", () => {
   const onLoggedOut = vi.fn<() => void>();
   const onWaiting = vi.fn<() => void>();
+  const onTokenRefused = vi.fn<() => void>();
   const onAnswer = vi.fn<() => void>();
 
   beforeEach(() => {
     vi.useFakeTimers();
-    watchAuth({ onLoggedOut, onWaiting, onAnswer });
+    watchAuth({ onLoggedOut, onWaiting, onTokenRefused, onAnswer });
     setSessionKey(KEY);
   });
 

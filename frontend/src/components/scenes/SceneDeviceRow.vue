@@ -9,11 +9,7 @@
       <div class="scene-row__name">
         <b>{{ device.name }}</b>
         <small>
-          {{
-            t("scene.now", {
-              state: describe({ domain, value: currentValue, unit }),
-            })
-          }}
+          {{ nowText({ device, unit }) }}
           <code v-if="isTechnicalDetailsVisible || isDoubleName">{{ device.entityId }}</code>
         </small>
       </div>
@@ -136,7 +132,6 @@ import {
   lightCaps,
   readControls,
   toneOf,
-  valueOfNow,
   writeControls,
   type SceneControls,
   type SceneValue,
@@ -170,7 +165,7 @@ const DEFAULT_HVAC_MODES = ["off", "heat", "auto"];
 const CLIMATE_DEFAULTS = { min: 7, max: 30, step: 0.5 };
 
 const { t, locale } = useI18n();
-const { describe, extraText, hvacLabel, percentText } = useSceneTexts();
+const { nowText, extraText, hvacLabel, percentText } = useSceneTexts();
 
 const domain = computed(() => props.device.domain);
 const icon = computed(() => DOMAIN_ICON[domain.value] ?? "mdi-devices");
@@ -183,7 +178,6 @@ const hasSingleTarget = computed(() =>
 const caps = computed(() => lightCaps(attributes.value));
 const tone = computed(() => toneOf({ controls: controls.value, caps: caps.value }));
 const extras = computed(() => extrasOf({ domain: domain.value, value: props.value }));
-const currentValue = computed(() => props.device.current && valueOfNow(props.device.current));
 const hvacModes = computed(() => {
   const modes = attributes.value.hvac_modes;
   return Array.isArray(modes) && modes.length ? modes.map(String) : DEFAULT_HVAC_MODES;

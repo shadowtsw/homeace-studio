@@ -171,6 +171,9 @@ const ERROR_LEAD = /^(?:\s*In '[a-z_]+'[^:'"]*:\s*)*/;
 /** From the first quote to the last: a value may have quotes itself. */
 const QUOTED = /['"][\s\S]*['"]/;
 
+/** An error as an answer carries it: with `isErrorHidden`, a part of the text was left out. */
+export type ShownError = { error: string | null; isErrorHidden?: true };
+
 /**
  * HA's error of a run. It quotes the value it could not work with ("entity input_text.pin state '1234'
  * cannot be processed as a number"), so in a flow with a password helper what it quotes is left out.
@@ -179,21 +182,25 @@ const QUOTED = /['"][\s\S]*['"]/;
  */
 export function shownError({
   error,
+  isErrorHidden,
   config,
   hides,
   values,
 }: {
   error: string | null | undefined;
+  /** Whether a part of it was left out before. */
+  isErrorHidden?: true;
   config: unknown;
   hides: HidesRecord;
   /** The hidden values we know: the helpers' of now (hiddenInRunsOf), the run's own. */
   values: readonly string[];
-}): string | null {
-  if (error === null || error === undefined) return null;
+}): ShownError {
+  if (error === null || error === undefined) return { error: null };
 
-  const struck = struckFrom({ text: error, values });
-  if (!namesHidden({ content: [error, config], hides })) return struck;
-
-  const lead = ERROR_LEAD.exec(struck)?.[0] ?? "";
-  return lead + struck.slice(lead.length).replace(QUOTED, `'${LEFT_OUT}'`);
+  let shown = struckFrom({ text: error, values });
+  if (namesHidden({ content: [error, config], hides })) {
+    const lead = ERROR_LEAD.exec(shown)?.[0] ?? "";
+    shown = lead + shown.slice(lead.length).replace(QUOTED, `'${LEFT_OUT}'`);
+  }
+  return { error: shown, ...((isErrorHidden || shown !== error) && { isErrorHidden: true }) };
 }

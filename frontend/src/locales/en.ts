@@ -87,6 +87,7 @@ const en: MessageSchema = {
     again: "Log in again",
     waitingNote:
       "Home Assistant cannot be reached right now to confirm your login. HomeAce keeps trying by itself, your work stays.",
+    tokenRefused: "Home Assistant refuses the token HA_TOKEN. Check it and restart HomeAce.",
     windowBlocked:
       "Your browser blocked the login window. Allow pop-ups for HomeAce and click “Log in again” once more.",
     otherUser: "{other} is logged in now. The unsaved changes here are still {own}'s.",
@@ -534,6 +535,8 @@ const en: MessageSchema = {
     percent: "{value}%",
     /** In place of a password helper's value, wherever a state shows. */
     valueHidden: "value hidden",
+    /** The same in scenes and versions when HA no longer knows the helper (deleted, disabled). */
+    valueHiddenGone: "value hidden, helper no longer known",
   },
   folder: {
     title: "New folder",
@@ -1171,6 +1174,8 @@ const en: MessageSchema = {
       whole_target: "Target",
       whole_data: "Data",
       whole_options: "Options",
+      media_content_id: "Media content ID",
+      media_content_type: "Media content type",
     },
     disabledElsewhere:
       "This entry is disabled in Home Assistant and is not in automations.yaml or scripts.yaml (for example in a package). While it is disabled, Home Assistant does not hand it out, so HomeAce cannot show it. Enable it and its flow appears here, read-only.",
@@ -1715,6 +1720,9 @@ const en: MessageSchema = {
       undoneAll: "“{name}” is back to how it was when opened, also in Home Assistant",
       previewOn:
         "Preview: one device shows the scene now | Preview: {count} devices show the scene now",
+      /** Devices a preview could not show, they stay as they are. */
+      leftOut:
+        "{names} stays as it is: HomeAce was restarted and no longer knows the hidden value. It works again after reloading the page. | {names} stay as they are: HomeAce was restarted and no longer knows the hidden values. It works again after reloading the page.",
       restored: "Back to how it was",
       tried: "Only “{name}” shows the scene now",
       triedBack: "“{name}” back to how it was",
@@ -4203,6 +4211,8 @@ const en: MessageSchema = {
     errors: {
       unavailable: "{name} was not reachable. This action and everything after it did not run.",
       other: "Home Assistant says: {error}",
+      /** Under an error a part of which was left out. */
+      hidden: "Parts of the message are hidden: they may contain the value of a password helper.",
     },
   },
   /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */

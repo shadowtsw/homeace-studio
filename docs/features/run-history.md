@@ -197,6 +197,10 @@ although it never ran. **The rule: a run is put on today's blocks only when it r
   the text apart, and the gaps would tell the value. **What may still show:** a value of one or two characters; one
   the helper no longer has, in a flow that does not name it; one HA changed before it wrote it down ("0042"
   as 42, joined to other letters, upper case).
+- **Under an error that lost a part stands one sentence** ("Teile der Meldung sind verdeckt: …",
+  `hiddenErrorNote` in `useRunTexts.ts`): in the history (run and step), on the block and in the check-up. Only when
+  the text really changed (`isErrorHidden`), not for every flow with such a helper, and not where our own words stand
+  in the place of HA's. It says "can hold", because a helper HA no longer knows counts as a password too.
 - **A step's result is built anew** from the fields the page reads (`result`, `choice`, `delay`, `wait`, what a
   condition compared). HA's own holds more, e.g. the data of a service call. A new use of a field needs it added in
   `shownStepResult`.

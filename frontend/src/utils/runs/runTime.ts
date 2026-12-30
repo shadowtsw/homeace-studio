@@ -1,3 +1,5 @@
+import type { Run } from "@/services/tracesService";
+
 const DAY_MS = 86_400_000;
 const WEEK_DAYS = 7;
 
@@ -6,6 +8,12 @@ const UNITS = { h: "h", min: "min", s: "s" };
 const UNITS_BY_LOCALE: Partial<Record<string, typeof UNITS>> = {
   ru: { h: "ч", min: "мин", s: "с" },
 };
+
+/** How long a run took, in seconds; null while it runs. */
+export function runSeconds(run: Run): number | null {
+  if (!run.finishedAt) return null;
+  return (Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000;
+}
 
 export type RunDurationOptions = {
   seconds: number;

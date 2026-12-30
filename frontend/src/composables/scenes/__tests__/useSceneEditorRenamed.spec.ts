@@ -7,7 +7,7 @@ import { createI18n } from "vue-i18n";
 
 import { useEntryDrafts } from "@/composables/studio/useEntryDrafts";
 import de from "@/locales/de";
-import { fetchScene, saveScene, type SceneView } from "@/services/scenesService";
+import { fetchScene, saveScene, type ScenePreview, type SceneView } from "@/services/scenesService";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -22,7 +22,7 @@ vi.mock("@/services/scenesService", () => ({
   fetchScene: vi.fn<(entityId: string) => Promise<SceneView>>(),
   saveScene: vi.fn<(options: { entityId: string }) => Promise<SceneView>>(),
   fetchSceneDevice: vi.fn<() => Promise<never>>(),
-  previewScene: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+  previewScene: vi.fn<() => Promise<ScenePreview>>(() => Promise.resolve({ leftOut: [] })),
   restoreScene: vi.fn<() => Promise<void>>(() => Promise.resolve()),
   restoreSceneOnLeave: vi.fn<() => void>(),
 }));

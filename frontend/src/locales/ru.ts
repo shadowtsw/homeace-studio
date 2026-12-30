@@ -91,6 +91,7 @@ const ru: MessageSchema = {
     again: "Войти снова",
     waitingNote:
       "Home Assistant сейчас недоступен и не может подтвердить ваш вход. HomeAce сам продолжает попытки, ваша работа сохраняется.",
+    tokenRefused: "Home Assistant отклоняет токен HA_TOKEN. Проверьте его и перезапустите HomeAce.",
     windowBlocked:
       "Браузер заблокировал окно входа. Разрешите всплывающие окна для HomeAce и снова нажмите «Войти снова».",
     otherUser:
@@ -542,6 +543,8 @@ const ru: MessageSchema = {
     percent: "{value}%",
     /** In place of a password helper's value, wherever a state shows. */
     valueHidden: "значение скрыто",
+    /** The same in scenes and versions when HA no longer knows the helper (deleted, disabled). */
+    valueHiddenGone: "значение скрыто, элемент больше не известен",
   },
   folder: {
     title: "Новая папка",
@@ -1188,6 +1191,8 @@ const ru: MessageSchema = {
       whole_target: "Цель",
       whole_data: "Данные",
       whole_options: "Параметры",
+      media_content_id: "Идентификатор мультимедиа",
+      media_content_type: "Тип мультимедийного контента",
     },
     disabledElsewhere:
       "Эта запись отключена в Home Assistant и находится не в automations.yaml или scripts.yaml (например, в пакете). Пока она отключена, Home Assistant её не выдаёт, поэтому HomeAce не может её показать. Включите её, и её логика появится здесь, только для чтения.",
@@ -1734,6 +1739,9 @@ const ru: MessageSchema = {
       undoneAll: "«{name}» снова как при открытии, также в Home Assistant",
       previewOn:
         "Предпросмотр: сцену показывает {count} устройство | Предпросмотр: сцену показывают {count} устройства | Предпросмотр: сцену показывают {count} устройств",
+      /** Devices a preview could not show, they stay as they are. */
+      leftOut:
+        "{names} остаётся как есть: HomeAce был перезапущен и больше не знает скрытое значение. После обновления страницы всё снова заработает. | {names} остаются как есть: HomeAce был перезапущен и больше не знает скрытые значения. После обновления страницы всё снова заработает. | {names} остаются как есть: HomeAce был перезапущен и больше не знает скрытые значения. После обновления страницы всё снова заработает.",
       restored: "Прежнее состояние восстановлено",
       tried: "Сейчас сцену показывает только «{name}»",
       triedBack: "«{name}» снова как прежде",
@@ -4275,6 +4283,8 @@ const ru: MessageSchema = {
     errors: {
       unavailable: "Недоступно: {name}. Это действие и всё после него не выполнились.",
       other: "Home Assistant сообщает: {error}",
+      /** Under an error a part of which was left out. */
+      hidden: "Части сообщения скрыты: в них может быть значение элемента с паролем.",
     },
   },
   /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */

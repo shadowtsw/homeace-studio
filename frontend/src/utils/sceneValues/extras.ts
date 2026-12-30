@@ -1,4 +1,7 @@
+import { isSecretAttribute } from "@/core/attributes/secretAttributes";
 import { HIDDEN_STATE_FIELD } from "@/core/helpers/hiddenText";
+
+import { isRecord } from "@/utils/record";
 
 import { LIGHT_COLOR_KEYS } from "./controls";
 import type { SceneValue } from "./model";
@@ -76,4 +79,19 @@ export function extrasOf({ domain, value }: ExtrasOfOptions): [string, unknown][
       attribute !== undefined &&
       !(key === "effect" && attribute === "none"),
   );
+}
+
+/**
+ * Whether only the name of such an attribute is shown, "verdeckt" in the place of its value: it opens
+ * a camera, a picture or an account, also from inside a list or an object. The scene keeps it.
+ */
+export function isExtraHidden({ key, value }: { key: string; value: unknown }): boolean {
+  if (Array.isArray(value)) return value.some((item) => isExtraHidden({ key, value: item }));
+  if (isRecord(value)) {
+    const isHidden = ([name, inner]: [string, unknown]) =>
+      isExtraHidden({ key: name, value: inner });
+    return isSecretAttribute(key, null) || Object.entries(value).some(isHidden);
+  }
+
+  return isSecretAttribute(key, value);
 }

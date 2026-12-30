@@ -14,12 +14,17 @@ export type SceneDevice = {
   values: SceneValue | null;
   /** What the device does right now, with its attributes (e.g. the colour modes a light has). */
   current: SceneDeviceNow | null;
+  /** A text helper whose value stays hidden because HA does not know it any more. */
+  isHelperGone?: true;
 };
 
 export type SceneDeviceNow =
   | { state: string; attributes: Record<string, unknown> }
   /** A password helper: its state sealed, to take it into the scene without seeing it. */
   | { hiddenState: string; attributes: Record<string, unknown> };
+
+/** What a preview did not show: devices whose hidden value HomeAce cannot read since its restart. */
+export type ScenePreview = { leftOut: string[] };
 
 export type SceneView = {
   entityId: string;

@@ -95,13 +95,15 @@ const relogin = useRelogin();
 /**
  * Takes the place of the connection status while the container's login is not usable. With another
  * user logged in ("otherUser") the button stands in the strip below (TopStrips). Inside HA it is
- * "waiting" while HA does not say who is an administrator.
+ * "waiting" while HA does not say who is an administrator. A refused HA_TOKEN is no trouble with the
+ * login: the connection status stays, and the strip below says why.
  */
 const authState = computed(() => {
   if (props.isNameOnly) return null;
   if (admin.isWaiting) return "waiting";
 
-  return auth.mode === "session" && auth.sessionState !== "ok" ? auth.sessionState : null;
+  const isUsable = auth.sessionState === "ok" || auth.sessionState === "tokenRefused";
+  return auth.mode === "session" && !isUsable ? auth.sessionState : null;
 });
 const settingsWindow = useSettingsWindowStore();
 const entriesStore = useEntriesStore();
@@ -110,7 +112,7 @@ const surroundings = useSurroundingsStore();
 
 /** How the connection to HA stands, as loading the entries shows it. */
 const status = computed((): ConnectionStatus => {
-  if (entriesStore.hasLoadError) return "failed";
+  if (entriesStore.hasLoadError || auth.sessionState === "tokenRefused") return "failed";
   if (entriesStore.isLoading) return "loading";
 
   return "connected";

@@ -79,6 +79,37 @@ describe("TopStrips", () => {
     expect(goOn).toHaveBeenCalledTimes(1);
   });
 
+  it("names the refused HA_TOKEN in place of the load error, without a button", async () => {
+    const auth = useAuthStore();
+    auth.mode = "session";
+    auth.sessionState = "tokenRefused";
+    useEntriesStore().hasLoadError = true;
+    const wrapper = setup();
+
+    expect(wrapper.findAll(".top-strip")).toHaveLength(1);
+    const strip = wrapper.get("[data-token-refused]");
+    expect(strip.text()).toBe(
+      "Home Assistant lehnt den Schlüssel HA_TOKEN ab. Prüfe ihn und starte HomeAce neu.",
+    );
+    expect(strip.find("button").exists()).toBe(false);
+  });
+
+  it("leaves the load error out while logged out, as after the restart the strip asks for", async () => {
+    const auth = useAuthStore();
+    auth.mode = "session";
+    auth.sessionState = "tokenRefused";
+    useEntriesStore().hasLoadError = true;
+    const wrapper = setup();
+
+    auth.sessionState = "loggedOut";
+    await nextTick();
+    expect(wrapper.findAll(".top-strip")).toHaveLength(0);
+
+    auth.sessionState = "ok";
+    await nextTick();
+    expect(wrapper.find(".studio-view__error").exists()).toBe(true);
+  });
+
   it("keeps the load error with its retry button, also below the strip", async () => {
     const wrapper = setup();
     useSurroundingsStore().isNoLoginUnsafe = true;

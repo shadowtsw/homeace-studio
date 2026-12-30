@@ -57,6 +57,8 @@ export type RunStep = {
   at: string;
   result: RunStepResult | null;
   error: string | null;
+  /** A part of `error` was left out: it may hold the value of a password helper. */
+  isErrorHidden?: true;
 };
 
 /** What started a run: for automations the trigger, for scripts who called it. */
@@ -83,6 +85,8 @@ export type Run = {
   /** HA path of the last step reached. */
   lastStep: string | null;
   error: string | null;
+  /** As in `RunStep`. */
+  isErrorHidden?: true;
   start: RunStart;
   /** Ran the flow as it is now; marks on today's blocks only for `current`. */
   configAtRun: RunConfig;

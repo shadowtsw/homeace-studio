@@ -31,6 +31,8 @@ export const AUTH_MESSAGE = {
   /** The login lives, but this browser did not keep its key half. */
   keyMissing: "AUTH_KEY_MISSING",
   haUnreachable: "AUTH_HA_UNREACHABLE",
+  /** HA refused HomeAce's own token; HomeAce asks again only after a restart. */
+  haTokenRefused: "HA_TOKEN_REFUSED",
 } as const;
 
 const HTTP_UNAUTHORIZED = 401;

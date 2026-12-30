@@ -13,6 +13,7 @@
       </div>
       <p>{{ text(finding) }}</p>
       <small v-if="finding.kind === 'unused'">{{ t("checkup.banner.unusedNote") }}</small>
+      <small v-if="hiddenErrorNote(finding)">{{ hiddenErrorNote(finding) }}</small>
       <div class="checkup-banner__buttons">
         <button
           v-if="finding.kind === 'standStill' && asksValue(finding.blueprint?.reason) && hasFlow"
@@ -111,7 +112,7 @@ const KIND_ICON: Record<CheckupKind, string> = {
 const asksValue = (reason?: StandStillReason) => reason === "needsInput" || reason === "fixedOnly";
 
 const { t, locale } = useI18n();
-const { errorText } = useRunTexts();
+const { errorText, hiddenErrorNote } = useRunTexts();
 const stillText = useStillText();
 const busy = useBusyStore();
 

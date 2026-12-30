@@ -105,6 +105,8 @@ export type VersionsView = {
   versions: Version[];
   /** The version later saves in HomeAce Studio still join, if any. */
   openVersionId: string | null;
+  /** A scene's: the text helpers with a hidden value that HA does not know any more. */
+  goneHelpers?: string[];
 };
 
 /** An entry in the trash, for "Kürzlich gelöscht". */

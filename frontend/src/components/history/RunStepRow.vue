@@ -12,6 +12,7 @@
       <div class="run-step__text">{{ sentence }}</div>
       <div class="run-step__note">{{ note }}</div>
       <div v-if="state.error" class="run-step__error">{{ errorText(state.error) }}</div>
+      <div v-if="hiddenErrorNote(state)" class="run-step__note">{{ hiddenErrorNote(state) }}</div>
       <div v-if="state.error && isTechnicalDetailsVisible" class="run-step__tech mono">
         {{ state.error }}
       </div>
@@ -47,7 +48,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const { noteOf, errorText } = useRunTexts();
+const { noteOf, errorText, hiddenErrorNote } = useRunTexts();
 
 const NONE: BlockRunState = {
   status: "notReached",

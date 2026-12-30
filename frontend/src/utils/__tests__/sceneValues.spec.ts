@@ -5,6 +5,7 @@ import {
   colorPresetOf,
   extrasOf,
   hasSingleTargetTemperature,
+  isExtraHidden,
   kelvinToCss,
   lightCaps,
   presetKelvin,
@@ -264,6 +265,34 @@ describe("extrasOf", () => {
         value: { state: "on", media_title: "News", volume_level: 0.3 },
       }),
     ).toEqual([["volume_level", 0.3]]);
+  });
+});
+
+describe("isExtraHidden", () => {
+  it("is true for what opens a camera, a picture or an account, also inside a list or an object", () => {
+    const hidden: [string, unknown][] = [
+      ["access_token", "abc"],
+      ["entity_picture_local", "/api/image_proxy/x?token=abc"],
+      ["stream", { address: "rtsp://admin:abc@192.0.2.4" }],
+      ["cameras", [{ name: "Door", access_token: "abc" }]],
+      ["tokens_kept", { token: null }],
+      ["password", { value: 1 }],
+    ];
+
+    expect(hidden.filter(([key, value]) => !isExtraHidden({ key, value }))).toEqual([]);
+  });
+
+  it("is false for the settings a scene keeps", () => {
+    const shown: [string, unknown][] = [
+      ["effect", "candle"],
+      ["volume_level", 0.3],
+      ["oscillating", true],
+      ["hs_color", [30, 80]],
+      ["picture_mode", "cinema"],
+      ["options", { speed: 3 }],
+    ];
+
+    expect(shown.filter(([key, value]) => isExtraHidden({ key, value }))).toEqual([]);
   });
 });
 

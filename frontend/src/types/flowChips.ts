@@ -152,6 +152,11 @@ export type ChipEdit = {
   variant?: string;
   /** The value is only a part of what the config gets at `path` (an offset next to its helper). */
   wrap?: (value: unknown) => unknown;
+  /**
+   * The value stands at `path` in an object that is written as a whole, at this place: more of it
+   * follows the change (what HA noted about a medium goes with the old one, Fund 181).
+   */
+  whole?: { path: ConfigPath; write: (value: unknown) => unknown };
   /** About the IDs of the triggers (0.17.0, G2): what follows the value in the same change. */
   triggerId?: TriggerIdRole;
   /** A line about what is typed or picked right now; "" for none. Its room is kept while open. */

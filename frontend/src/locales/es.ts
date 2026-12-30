@@ -92,6 +92,7 @@ const es: MessageSchema = {
     again: "Volver a iniciar sesión",
     waitingNote:
       "Home Assistant no está disponible ahora mismo para confirmar tu sesión. HomeAce lo sigue intentando solo, tu trabajo se conserva.",
+    tokenRefused: "Home Assistant rechaza el token HA_TOKEN. Compruébalo y reinicia HomeAce.",
     windowBlocked:
       "Tu navegador bloqueó la ventana de inicio de sesión. Permite las ventanas emergentes para HomeAce y vuelve a hacer clic en “Volver a iniciar sesión”.",
     otherUser:
@@ -546,6 +547,8 @@ const es: MessageSchema = {
     percent: "{value}%",
     /** In place of a password helper's value, wherever a state shows. */
     valueHidden: "valor oculto",
+    /** The same in scenes and versions when HA no longer knows the helper (deleted, disabled). */
+    valueHiddenGone: "valor oculto, ayudante ya no conocido",
   },
   folder: {
     title: "Nueva carpeta",
@@ -1196,6 +1199,8 @@ const es: MessageSchema = {
       whole_target: "Objetivo",
       whole_data: "Datos",
       whole_options: "Opciones",
+      media_content_id: "ID de contenido multimedia",
+      media_content_type: "Tipo de contenido multimedia",
     },
     disabledElsewhere:
       "Esta entrada está desactivada en Home Assistant y no está en automations.yaml ni en scripts.yaml (por ejemplo, en un paquete). Mientras esté desactivada, Home Assistant no la entrega, así que HomeAce no puede mostrarla. Actívala y su flujo aparecerá aquí, solo para leer.",
@@ -1741,6 +1746,9 @@ const es: MessageSchema = {
       undoneAll: "“{name}” vuelve a estar como al abrirla, también en Home Assistant",
       previewOn:
         "Vista previa: un dispositivo muestra ahora la escena | Vista previa: {count} dispositivos muestran ahora la escena",
+      /** Devices a preview could not show, they stay as they are. */
+      leftOut:
+        "{names} se queda como está: HomeAce se reinició y ya no conoce el valor oculto. Vuelve a funcionar al recargar la página. | {names} se quedan como están: HomeAce se reinició y ya no conoce los valores ocultos. Vuelve a funcionar al recargar la página.",
       restored: "De vuelta a como estaba",
       tried: "Solo “{name}” muestra ahora la escena",
       triedBack: "“{name}” vuelve a estar como antes",
@@ -4258,6 +4266,9 @@ const es: MessageSchema = {
     errors: {
       unavailable: "{name} no estaba disponible. Esta acción y todo lo que sigue no se ejecutaron.",
       other: "Home Assistant dice: {error}",
+      /** Under an error a part of which was left out. */
+      hidden:
+        "Partes del mensaje están ocultas: pueden contener el valor de un ayudante de contraseña.",
     },
   },
   /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */

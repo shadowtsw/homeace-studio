@@ -68,6 +68,8 @@ apiFetch ── header x-homeace-session on every request (only with a key), eve
 useLiveUpdates ── in the container useLiveStream (fetch + stream, the header goes along) instead of EventSource
 authWatch ── AUTH_REQUIRED → "Abgemeldet · Neu anmelden" · AUTH_HA_UNREACHABLE → "Wartet auf Home Assistant"
              · any ordinary answer → back to fine (top bar, AppTopBar)
+             · HA_TOKEN_REFUSED → "Keine Verbindung" and a strip that names HA_TOKEN (TopStrips), until HomeAce
+               restarts (which ends the login): an ordinary answer does not end it
 "Mit Home Assistant anmelden" ── startLogin (POST api/auth/login) → location to the answer's url
    403 → the page stays and says why ("refused"); in the login window HomeAce's page with ?login=refused
 "Neu anmelden" ── window.open(about:blank) during the click, then startLogin → that window to the url
@@ -194,6 +196,7 @@ start (main.ts)
    plainHttpWarning: HOMEACE_URL over http outside the home network → warning (i)
    readHaToken: HA_TOKEN or HA_TOKEN_FILE (a Docker secret), not both, the file holds only the token (g)
    checkDataFolder: /config and what HomeAce keeps in it can be written → else no start, with the way out
+   checkDataFormat: overlay.json has a higher format number than this version → no start, with the way out
    notMountedWarning: no volume on /config → warning, the data would go with the next update
 every request (login mode, in this order)
    createOwnAddressGuard: Host must be HOMEACE_URL's (d) · a change must come from its own page (c)
@@ -214,6 +217,13 @@ towards HA (outside HA only)
   belong to somebody else while `/config` does not); anything else, such as `lost+found` on a disk of its own, does
   not. A new folder next to the overlay file goes into `OWN_FOLDERS` there. Inside HA nothing of this runs: the Supervisor
   mounts its folder over `/config` and the app is root there.
+- **Data of a newer version** (`backend/src/overlay/data-format-check.ts`, 0.18, Fund 165). Going back to an older
+  image is one line in `compose.yaml`, and it brings no data back: the older version would read the newer
+  `overlay.json` as its own and write it back in the old form. So a format number above `OVERLAY_VERSION` ends the
+  start; the file stays as it is. Inside HA, where a restored backup brings app and data together, it is one warning
+  in the log. No number, or a file that cannot be read: as before. **Raise `OVERLAY_VERSION` when an older version
+  would misread the new form of a field**; a new field with a default needs no new number. `versions/` and
+  `blueprint-versions/` carry no format number of their own.
 - **A start that ends** says why in one line marked `ERROR`, so `docker compose logs homeace | grep -E "ERROR|WARN"`
   shows it (the guide names this command). Throw `StartProblem` (`backend/src/common/start-problem.ts`) for what the
   person can put right; any other error keeps its stack trace.
@@ -226,7 +236,12 @@ towards HA (outside HA only)
   (read in HA's code, and three restarts on 2026-12-29, HA 2026.12.2). The one known exception is a clock of HA that is
   behind the day the token was made; it costs a restart of HomeAce, the safe side. So a refusal stops the
   WebSocket, REST, the recheck of the sessions and the login that clears the count. Until HA has taken the token once,
-  REST requests go one after the other. HomeAce's page still opens and says what is wrong.
+  REST requests go one after the other. HomeAce's page still opens and says what is wrong: the strip "Home Assistant
+  lehnt den Schlüssel HA_TOKEN ab. Prüfe ihn und starte HomeAce neu." stands in the place of "Home Assistant ist gerade
+  nicht erreichbar.", without "Erneut versuchen" (`authStore.sessionState` "tokenRefused"). The text is the frontend's
+  own: five minutes after the last check of the session the message catalog is refused like everything else. Without a
+  login (`HOMEACE_NO_LOGIN_UNSAFE`, local development) the page keeps the general strip.
+  After the restart it asks for, the page is logged out: "Abgemeldet" stands alone, the load error stays out.
 - **The CSP** allows scripts and workers only from HomeAce itself (no inline script, no eval; vue-i18n
   compiles without eval), inline styles (Vue `style` attributes, the code editor's style elements),
   and `connect-src https: http:` because a blueprint link is fetched by the browser itself, without
@@ -364,6 +379,7 @@ silence, save, logout, restarts of HomeAce and of the proxy all work; click case
 | Strip "Ohne Anmeldung gestartet" | `frontend/src/components/layout/TopStrips.vue` in `views/StudioView.vue`, flag `stores/surroundingsStore.ts` |
 | Token from a file (g) | `backend/src/ha/ha-token-file.ts` |
 | Data folder writable, volume mounted | `backend/src/overlay/data-folder-check.ts`, called by `main.ts`; the folder's owner: `homeace-studio/Dockerfile` |
+| Data written by a newer version | `backend/src/overlay/data-format-check.ts`, called by `main.ts` |
 | Leave HA alone after a refused token | `backend/src/ha/ha-token-gate.ts`, shared by `ha-connection.service.ts` and `ha-rest.service.ts` (`ha.module.ts`) |
 | Behaviour against a real HA (12 checks) | internal tool `Werkzeuge/anmelde-probe` |
 | Page: session check, code exchange, login start | `frontend/src/services/session.ts` |

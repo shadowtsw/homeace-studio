@@ -108,6 +108,19 @@ describe("a password helper in a scene", () => {
     expect(stored()).toEqual({ [PIN]: STORED_PIN, [LAMP]: { state: "on" } });
   });
 
+  it("says so when HA does not know the helper any more, not for one it knows", async () => {
+    const { service, saveScene } = setup();
+    const gone = "input_text.gone";
+    saveScene({ [PIN]: STORED_PIN, [gone]: { state: SECRET, mode: "text" } });
+
+    const { devices } = await service.get(SCENE);
+
+    const deviceOf = (id: string) => devices.find((item) => item.entityId === id);
+    expect(deviceOf(gone)).toMatchObject({ isHelperGone: true, current: null });
+    expect(deviceOf(PIN)).not.toHaveProperty("isHelperGone");
+    expect(JSON.stringify(devices)).not.toContain(SECRET);
+  });
+
   it("is set in HA by a preview, though the browser only holds the seal", async () => {
     const { scenes, service } = setup();
     const { [PIN]: sealed } = valuesOf(await service.get(SCENE));
@@ -120,6 +133,22 @@ describe("a password helper in a scene", () => {
     });
 
     expect(apply).toHaveBeenCalledWith({ [PIN]: STORED_PIN });
+  });
+
+  it("stays as it is in a preview after a restart; the others are shown and it is named", async () => {
+    const { scenes } = setup();
+    const apply = jest.spyOn(scenes, "apply").mockResolvedValue(null);
+    const trials = new SceneTrialsService(scenes, () => 0);
+    const old = { [PIN]: { [HIDDEN_STATE_FIELD]: OLD_SEAL } };
+
+    const whole = { sceneId: SCENE, trialId: "trial-one", entities: { ...old, [LAMP]: LAMP_ON } };
+    await expect(trials.preview(whole)).resolves.toEqual({ leftOut: [PIN] });
+    expect(apply).toHaveBeenCalledWith({ [LAMP]: LAMP_ON });
+
+    const alone = { sceneId: SCENE, trialId: "trial-two", entities: old };
+    await expect(trials.preview(alone)).resolves.toEqual({ leftOut: [PIN] });
+    await trials.restore({ sceneId: SCENE, trialId: "trial-two" });
+    expect(apply).toHaveBeenCalledTimes(1);
   });
 });
 

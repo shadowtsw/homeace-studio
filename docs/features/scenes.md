@@ -109,14 +109,20 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
   takes the sealed value of now (`current.hiddenState`, `valueOfNow`). The same value gives the same seal, so
   "changed" and the versions' comparison still work. The keys live as long as HomeAce runs: after a restart a
   device whose seal is unchanged keeps what HA has, one changed before is refused
-  (`SCENE_HIDDEN_VALUE_LOST`), and an open edit may say that the scene changed in HA.
+  (`SCENE_HIDDEN_VALUE_LOST`), and an open edit may say that the scene changed in HA. The preview and
+  "Ausprobieren" write nothing into the scene, so they leave out only that device (`readableSceneEntities`); it stays
+  as it is and a message names it (`leftOut`, `useSceneLeftOut.ts`), once per trial for later edits.
+- **A text helper HA no longer knows** (deleted, renamed, disabled) may have been a password: its row says "verdeckt,
+  Helfer nicht mehr bekannt" in the place of "gerade: …" (`isHelperGone`, `nowText` in `useSceneTexts.ts`).
 - **What goes out sealed does not come in open** (0.18, `refuseOpenValues` in `hidden-texts/scene-values.ts`): a
   page still open from before the update knows no seal and would write an empty value for "Aktuellen Zustand
   übernehmen". For a hidden helper the server takes an open (or missing) `state` only when HA's scene has the same
   one, in a preview never; otherwise `400 SCENE_HIDDEN_VALUE_OPEN` ("lade die Seite neu"), nothing written or
   switched. The editor itself never sends one: it has no field to type a text helper's value. It can only meet the
   note with a scene opened before the helper became a password, until the page is reloaded.
-- Attributes without a control stay in the value unchanged and are listed as extras. "Aktuellen Zustand
+- Attributes without a control stay in the value unchanged and are listed as extras. What opens a camera, a picture
+  or an account (core `attributes/secretAttributes.ts`) is listed with "verdeckt" for its value (0.18,
+  `isExtraHidden`); the scene keeps it word for word. The versions' comparison and the preview name no extras. "Aktuellen Zustand
   übernehmen" takes everything the device has right now.
 - Devices offered for adding: `light`, `switch`, `cover`, `climate`, `fan`, `media_player`
   (`SCENE_DOMAINS`). Others may already be in a scene and stay as they are.

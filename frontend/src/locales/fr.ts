@@ -92,6 +92,7 @@ const fr: MessageSchema = {
     again: "Se reconnecter",
     waitingNote:
       "Home Assistant est injoignable pour le moment et ne peut pas confirmer votre connexion. HomeAce réessaie tout seul, votre travail est conservé.",
+    tokenRefused: "Home Assistant refuse le jeton HA_TOKEN. Vérifiez-le et redémarrez HomeAce.",
     windowBlocked:
       "Votre navigateur a bloqué la fenêtre de connexion. Autorisez les fenêtres pop-up pour HomeAce et cliquez de nouveau sur « Se reconnecter ».",
     otherUser:
@@ -549,6 +550,8 @@ const fr: MessageSchema = {
     percent: "{value} %",
     /** In place of a password helper's value, wherever a state shows. */
     valueHidden: "valeur masquée",
+    /** The same in scenes and versions when HA no longer knows the helper (deleted, disabled). */
+    valueHiddenGone: "valeur masquée, entrée plus connue",
   },
   folder: {
     title: "Nouveau dossier",
@@ -1201,6 +1204,8 @@ const fr: MessageSchema = {
       whole_target: "Cible",
       whole_data: "Données",
       whole_options: "Options",
+      media_content_id: "ID du contenu multimédia",
+      media_content_type: "Type de contenu multimédia",
     },
     disabledElsewhere:
       "Cette entrée est désactivée dans Home Assistant et ne se trouve pas dans automations.yaml ou scripts.yaml (par exemple dans un package). Tant qu'elle est désactivée, Home Assistant ne la fournit pas, HomeAce ne peut donc pas l'afficher. Activez-la et son déroulement apparaît ici, en lecture seule.",
@@ -1756,6 +1761,9 @@ const fr: MessageSchema = {
       undoneAll: "« {name} » est revenue à son état d'ouverture, aussi dans Home Assistant",
       previewOn:
         "Aperçu : un appareil affiche maintenant la scène | Aperçu : {count} appareils affichent maintenant la scène",
+      /** Devices a preview could not show, they stay as they are. */
+      leftOut:
+        "{names} reste tel quel : HomeAce a été redémarré et ne connaît plus la valeur masquée. Cela fonctionne de nouveau après avoir rechargé la page. | {names} restent tels quels : HomeAce a été redémarré et ne connaît plus les valeurs masquées. Cela fonctionne de nouveau après avoir rechargé la page.",
       restored: "État précédent rétabli",
       tried: "Seul « {name} » affiche maintenant la scène",
       triedBack: "« {name} » est revenu à son état précédent",
@@ -4308,6 +4316,9 @@ const fr: MessageSchema = {
       unavailable:
         "{name} était injoignable. Cette action et tout ce qui suit ne se sont pas exécutés.",
       other: "Home Assistant indique : {error}",
+      /** Under an error a part of which was left out. */
+      hidden:
+        "Des parties du message sont masquées : elles peuvent contenir la valeur d’une entrée de type mot de passe.",
     },
   },
   /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */

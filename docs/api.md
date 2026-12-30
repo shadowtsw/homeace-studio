@@ -577,7 +577,7 @@ entity in the formula window (`lookups/attributes.controller.ts`, `attribute-val
 - A schedule's extras are attributes only while their block runs. For a schedule HA's own action
   `schedule.get_schedule` (with its answer, read only, also for one from YAML) names the extras of all
   blocks; the others come with `value: null`. If HA cannot answer it, only what is there now is named.
-- What opens a camera, a picture or an account never leaves the backend (`secret-attributes.ts`): names
+- What opens a camera, a picture or an account never leaves the backend (core `attributes/secretAttributes.ts`): names
   that hold `token`, `secret`, `password`, `credential`, `api_key` and the like in any spelling, short
   words on their own (`pin`, `pwd`, `psk`, `otp`, `passcode`, `webhook_id`, `session_id`, `cookie`,
   `bearer`, `jwt`), `entity_picture*`, a picture's address or its data (`data:image/…`), and any text
@@ -1241,8 +1241,9 @@ with `kind`:
   script in scripts.yaml, which stays the same when the script entity is renamed);
 - `unavailable`: such an entity is `unavailable`; `since` is its `last_changed`;
 - `failed`: the newest run HA kept of an automation or script ended with an error; `failedAt` is its
-  start, `error` HA's text. The key carries the start (`failed:automation.x:2026-…`), so ignoring hides
-  this failure only and a later one shows again; a newer run that went fine makes it go away;
+  start, `error` HA's text (`isErrorHidden: true`: a part of it was left out, as in a run). The key carries
+  the start (`failed:automation.x:2026-…`), so ignoring hides this failure only and a later one shows again;
+  a newer run that went fine makes it go away;
 - `unused`: an HA-managed helper (input_*, counter, timer, schedule) whose entity ID appears in no
   automation or script config (templates included) and in no scene or group; dashboards are not checked.
   A helper created less than 7 days ago is not reported (registry `created_at`);
@@ -1379,6 +1380,7 @@ The runs HA kept of an automation or script (`trace/list`, then `trace/get` for 
   "Warten bis": `wait.completed`, `wait.trigger.idx` / `id`).
 - The value of a password helper stays out (0.18): `start` and a step's `result` carry
   `isStateHidden: true` instead, errors "…" for the values we know and, in such a flow, for what HA quotes
+  and `isErrorHidden: true` where that took a part out
   ([features/run-history.md](features/run-history.md#rules), also what may still be in an error).
   The UI maps a path to its block: `action/1/then/0` is `actions[1].then[0]`; if-conditions sit under
   `action/1/if/condition/0`.
@@ -1482,8 +1484,10 @@ devices to "photograph" them.
   e.g. a light's `supported_color_modes`). Scenes outside scenes.yaml: `isEditable: false`, devices from
   the scene's `entity_id` attribute, `values: null`. The value of a password helper comes sealed (0.18):
   `values.homeace_hidden_state` instead of `values.state`, `current.hiddenState` instead of `current.state`.
-  Save and preview take it back in the same place (never beside a `state`); `400 SCENE_HIDDEN_VALUE_LOST`
-  (`params.entityId`) for one changed here that HomeAce cannot open since its restart. An open or missing
+  `isHelperGone: true`: HA has no state for this text helper any more (deleted, renamed, disabled).
+  Save and preview take it back in the same place (never beside a `state`). One changed here that HomeAce
+  cannot open since its restart: a save gives `400 SCENE_HIDDEN_VALUE_LOST` (`params.entityId`), a preview
+  leaves only that device as it is and names it in `leftOut`. An open or missing
   `state` for such a helper gives `400 SCENE_HIDDEN_VALUE_OPEN` (`params.entityId`); a save takes only the one
   HA's scene has already, a preview none.
 - `GET /api/scenes/device/:deviceId` → one such device with its current state as `values`, the starting
@@ -1507,8 +1511,8 @@ devices to "photograph" them.
 - `DELETE /api/scenes/:entityId` deletes a scene from scenes.yaml (`FLOW_DELETED`): its last config goes
   into the trash first ("Kürzlich gelöscht", 30 days, with its versions), its extras and an emptied
   folder go too. `400 SCENE_NOT_EDITABLE` outside scenes.yaml.
-- `POST /api/scenes/:entityId/preview` `{ entities, trialId? }` shows values on the devices now
-  (`scene.apply`, `SCENE_PREVIEW_SHOWN`). The first time the trial touches a device, the backend keeps its
+- `POST /api/scenes/:entityId/preview` `{ entities, trialId? }` → `{ leftOut: [entityId] }` shows values on
+  the devices now (`scene.apply`, `SCENE_PREVIEW_SHOWN`). The first time the trial touches a device, the backend keeps its
   state. `trialId` (8 to 64 letters, digits, `-`) is made by the page for each trial; without it all such
   trials of the scene count as one. After the trial's way back it switches nothing and answers the same.
 - `POST /api/scenes/:entityId/restore` `{ entityIds?, trialId? }` (at most 200, each at most 255
@@ -1573,7 +1577,8 @@ ones.
 
 - `GET /api/versions/:entityId` → `{ ref: { kind, key, entityId }, versions: [{ id, at, source, config,
   user?, name?, openUntil?, saves?, since?, restoredFrom? }], openVersionId }`, oldest first (a scene's
-  `config` with the values of password helpers sealed, as above). `source`:
+  `config` with the values of password helpers sealed, as above; `goneHelpers` then names the ones HA has no
+  state for any more). `source`:
   `base` · `homeace` · `outside` · `offline` · `restore` (`ai` is reserved). An entry seen for the first
   time gets its `base` version now. `404 VERSIONS_UNSUPPORTED` for other kinds and YAML-only entries.
 - `PUT /api/versions/:entityId/:versionId/name` `{ name, confirmDrop? }` names (plain text, at most 40

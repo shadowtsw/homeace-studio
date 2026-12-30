@@ -8,8 +8,8 @@ import { useTracesStore } from "@/stores/tracesStore";
 import type { DisplayFlow } from "@/types/editor";
 import { flatTriggers } from "@/utils/flow/flatTriggers";
 import type { RunFit } from "@/utils/runs/runFit";
-import { runSeconds, type BlockRunState, type BlockRunStatus } from "@/utils/runs/runStates";
-import { clockTime, dayLabel, runDuration } from "@/utils/runs/runTime";
+import type { BlockRunState, BlockRunStatus } from "@/utils/runs/runStates";
+import { clockTime, dayLabel, runDuration, runSeconds } from "@/utils/runs/runTime";
 
 export const RUN_STATUS_ICON: Record<BlockRunStatus, string> = {
   fired: "mdi-check",
@@ -44,6 +44,8 @@ type RunTexts = {
   noteOf: (state: BlockRunState) => string;
   /** HA's English error in plain words where we know it; the rest as HA wrote it. */
   errorText: (error: string) => string;
+  /** That parts of the error shown were left out; null when all of it is there. */
+  hiddenErrorNote: (options: HiddenError) => string | null;
   /** "Bewegungsmelder Terrasse: „Erkannt“", "Von Hand gestartet", or the trigger block. */
   startText: (options: RunOfFlow) => string;
   /** How long the run took, or that it still runs. */
@@ -57,6 +59,8 @@ type RunTexts = {
   /** Why the blocks show nothing of a run that does not fit the flow shown (`RunFit`). */
   fitText: (fit: Exclude<RunFit, "current">) => string;
 };
+
+type HiddenError = { error: string | null; isErrorHidden?: true };
 
 /** Texts for runs and for what a block did in one, shared by the run history and the flow. */
 export function useRunTexts(): RunTexts {
@@ -111,6 +115,12 @@ export function useRunTexts(): RunTexts {
       return t("history.errors.unavailable", { name: lookups.entityNames[entityId] ?? entityId });
     }
     return t("history.errors.other", { error });
+  }
+
+  function hiddenErrorNote({ error, isErrorHidden }: HiddenError): string | null {
+    // In our own words for it nothing is left out
+    if (!error || !isErrorHidden || UNAVAILABLE_ERROR.test(error)) return null;
+    return t("history.errors.hidden");
   }
 
   function startText({ run, flow }: RunOfFlow): string {
@@ -175,5 +185,15 @@ export function useRunTexts(): RunTexts {
     return fit === "rereading" ? t("history.loading") : t(`history.configAtRun.${fit}`);
   }
 
-  return { noteOf, errorText, startText, durationText, lineText, dayText, whenText, fitText };
+  return {
+    noteOf,
+    errorText,
+    hiddenErrorNote,
+    startText,
+    durationText,
+    lineText,
+    dayText,
+    whenText,
+    fitText,
+  };
 }

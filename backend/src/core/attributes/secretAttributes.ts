@@ -1,8 +1,10 @@
+// Copied from core/attributes/secretAttributes.ts by scripts/sync-core.mjs. Edit it there and run the script.
 /**
  * Attributes that open something, whatever an integration calls them: a camera, a picture, an account.
  * A media player alone has its token three times (`access_token`, `entity_picture` and
  * `entity_picture_local`), so names and values are told by how they look, not by a list of names.
- * In doubt an attribute stays in the backend: a formula can still name it.
+ * The backend leaves them out where it offers attributes (in doubt too: a formula can still name one),
+ * the scene editor shows "verdeckt" in the place of the value.
  */
 
 /**
@@ -44,7 +46,7 @@ const LOGIN_END = "@";
 const PORT_AT_END = /:\d{0,5}$/;
 
 /**
- * Whether an attribute must stay in the backend. Yes or no is never a secret; a number can be one
+ * Whether an attribute's value is not to be shown. Yes or no is never a secret; a number can be one
  * ("password": 1234).
  *
  * @example isSecretAttribute("entity_picture_local", "/api/media_player_proxy/x?token=a") // true

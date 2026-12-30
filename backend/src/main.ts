@@ -36,6 +36,7 @@ import {
 } from "./ha/open-without-login";
 import { isSupervisorTokenSet, REQUEST_GUARD_LOG, type RequestGuard } from "./ha/request-guard";
 import { checkDataFolder, notMountedWarning } from "./overlay/data-folder-check";
+import { checkDataFormat, newerDataWarning } from "./overlay/data-format-check";
 import { OVERLAY_FILE_PATH } from "./overlay/overlay.constants";
 
 async function bootstrap(): Promise<void> {
@@ -61,13 +62,16 @@ async function bootstrap(): Promise<void> {
     new Logger("Bootstrap").warn(OPEN_WITHOUT_LOGIN_TEXT.confirmed);
   }
 
+  const overlayFile = app.get<string>(OVERLAY_FILE_PATH);
   if (guard === "ingress") {
+    const formatWarning = isDemo ? null : newerDataWarning(overlayFile);
+    if (formatWarning) new Logger("Bootstrap").warn(formatWarning);
     app.use(createIngressOnly());
     if (app.get<boolean>(ADMIN_ONLY)) app.use(createAdminOnly(app.get(AdminCheckService)));
   } else if (guard === "login" && authConfig) {
     // Only here: inside HA the Supervisor hands the folder over
-    const overlayFile = app.get<string>(OVERLAY_FILE_PATH);
     checkDataFolder({ overlayFile });
+    checkDataFormat(overlayFile);
     const volumeWarning = notMountedWarning({ folder: dirname(overlayFile) });
     if (volumeWarning) new Logger("Bootstrap").warn(volumeWarning);
     // Own address first (protections c, d), then the browser rules (e), then the session

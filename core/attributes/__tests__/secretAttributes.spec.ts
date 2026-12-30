@@ -1,4 +1,6 @@
-import { isSecretAttribute } from "./secret-attributes";
+import { describe, expect, it, vi } from "vitest";
+
+import { isSecretAttribute } from "../secretAttributes";
 
 describe("isSecretAttribute", () => {
   it.each([
@@ -99,7 +101,7 @@ describe("isSecretAttribute", () => {
     ["one long word", "note", `//${"a".repeat(50_000)}?${"a-".repeat(50_000)}`],
     ["a long name", "a_".repeat(64_000), "abc"],
   ])("never searches all of a very long text: %s", (_what, name, value) => {
-    const search = jest.spyOn(RegExp.prototype, "test");
+    const search = vi.spyOn(RegExp.prototype, "test");
     isSecretAttribute(name, value);
     const lengths = search.mock.calls.map(([text]) => text.length);
     search.mockRestore();

@@ -24,9 +24,19 @@
         {{ t("login.discardAndReload") }}
       </button>
     </div>
-    <!-- Refused requests of the user who is out are no trouble with HA: the strip above says it all -->
+    <!-- In the place of the strip below: trying again never helps (owner 30.12.2026, Fund 164) -->
+    <p
+      v-if="auth.sessionState === 'tokenRefused'"
+      class="top-strip"
+      role="alert"
+      data-token-refused
+    >
+      <span class="mdi mdi-key-alert-outline" />
+      {{ t("login.tokenRefused") }}
+    </p>
+    <!-- Refused requests without a login are no trouble with HA: the top bar or the strip above says it -->
     <div
-      v-if="entriesStore.hasLoadError && auth.sessionState !== 'otherUser'"
+      v-else-if="entriesStore.hasLoadError && !isLoggedOut"
       class="top-strip studio-view__error"
       role="alert"
     >
@@ -51,13 +61,15 @@ import { useSurroundingsStore } from "@/stores/surroundingsStore";
 /**
  * The strips under the top bar, across the whole page: HomeAce runs without a login, HA is too old for
  * it, another user is logged in than the one whose unsaved work this is (all in the warning colour,
- * like "Abgemeldet" in the top bar), and HA could not be read (with "Erneut versuchen").
+ * like "Abgemeldet" in the top bar), and HA refused HomeAce's token, or could not be read (with
+ * "Erneut versuchen").
  */
 const { t } = useI18n();
 const auth = useAuthStore();
 const relogin = useRelogin();
 const entriesStore = useEntriesStore();
 const surroundings = useSurroundingsStore();
+const isLoggedOut = computed(() => ["loggedOut", "otherUser"].includes(auth.sessionState));
 const outdatedHa = computed(() => surroundings.container?.outdatedHa ?? null);
 </script>
 

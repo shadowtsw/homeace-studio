@@ -66,6 +66,16 @@ describe("useFlowPopover", () => {
     expect(changes).toEqual([{ type: "set", path: ["triggers", 0, "at"], value: "07:00:00" }]);
   });
 
+  it("writes a part with the whole it stands in", () => {
+    const path = ["actions", 0, "data", "media"];
+    const write = (id: unknown) => ({ media_content_id: id });
+    const own = [...path, "media_content_id"];
+    const { popover, changes } = setup({ path: own, whole: { path, write } });
+
+    popover.apply({ value: "gong.mp3", path: own });
+    expect(changes).toEqual([{ type: "set", path, value: { media_content_id: "gong.mp3" } }]);
+  });
+
   it("wraps a value that is only a part of what the config gets", () => {
     const wrap = (offset: unknown) => ({ entity_id: "input_datetime.wecker", offset });
     const { popover, changes } = setup({ path: ["triggers", 0, "at"], value: undefined, wrap });

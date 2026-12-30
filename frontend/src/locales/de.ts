@@ -89,6 +89,8 @@ export default {
     again: "Neu anmelden",
     waitingNote:
       "Home Assistant ist gerade nicht erreichbar, um deine Anmeldung zu bestätigen. HomeAce versucht es von selbst weiter, deine Arbeit bleibt erhalten.",
+    tokenRefused:
+      "Home Assistant lehnt den Schlüssel HA_TOKEN ab. Prüfe ihn und starte HomeAce neu.",
     windowBlocked:
       "Dein Browser hat das Fenster zum Anmelden blockiert. Erlaube Pop-ups für HomeAce und klicke noch einmal auf „Neu anmelden“.",
     otherUser:
@@ -541,6 +543,8 @@ export default {
     percent: "{value} %",
     /** In place of a password helper's value, wherever a state shows. */
     valueHidden: "verdeckt",
+    /** The same in scenes and versions when HA no longer knows the helper (deleted, disabled). */
+    valueHiddenGone: "verdeckt, Helfer nicht mehr bekannt",
   },
   folder: {
     title: "Neuer Ordner",
@@ -1205,6 +1209,9 @@ export default {
       whole_target: "Ziel",
       whole_data: "Daten",
       whole_options: "Optionen",
+      /** The words of HA's own editor for "Medien abspielen" (its selector for media). */
+      media_content_id: "Medieninhalts-ID",
+      media_content_type: "Typ des Medieninhalts",
     },
     /** Disabled in HA and in no file HA hands out (a package): not gone, HomeAce just cannot read it (Fund 116). */
     disabledElsewhere:
@@ -1754,6 +1761,9 @@ export default {
       undoneAll: "„{name}“ ist wieder wie beim Öffnen, auch in Home Assistant",
       previewOn:
         "Vorschau: Ein Gerät zeigt jetzt die Szene | Vorschau: {count} Geräte zeigen jetzt die Szene",
+      /** Devices a preview could not show, they stay as they are. */
+      leftOut:
+        "{names} bleibt, wie es ist: HomeAce wurde neu gestartet und kennt den verdeckten Wert nicht mehr. Nach dem Neuladen der Seite geht es wieder. | {names} bleiben, wie sie sind: HomeAce wurde neu gestartet und kennt die verdeckten Werte nicht mehr. Nach dem Neuladen der Seite geht es wieder.",
       restored: "Voriger Zustand wiederhergestellt",
       tried: "Nur „{name}“ zeigt jetzt die Szene",
       triedBack: "„{name}“ wieder wie vorher",
@@ -4302,6 +4312,9 @@ export default {
     errors: {
       unavailable: "{name} war nicht erreichbar. Diese Aktion und alles danach liefen nicht.",
       other: "Home Assistant meldet: {error}",
+      /** Under an error a part of which was left out. */
+      hidden:
+        "Teile der Meldung sind verdeckt: Sie können den Wert eines Passwort-Helfers enthalten.",
     },
   },
   /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */

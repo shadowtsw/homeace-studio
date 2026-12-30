@@ -350,8 +350,12 @@ describe("HomeSnapshotService: flows disabled in HA", () => {
 
     const { lastRuns } = await setupDisabled({ more, traces }).snapshots.get();
 
-    expect(lastRuns.get("automation.pin")?.error).toBe("entity x state '…' cannot be processed");
+    expect(lastRuns.get("automation.pin")).toMatchObject({
+      error: "entity x state '…' cannot be processed",
+      isErrorHidden: true,
+    });
     expect(lastRuns.get("automation.on")?.error).toBe(error);
+    expect(lastRuns.get("automation.on")).not.toHaveProperty("isErrorHidden");
   });
 
   // Fund 4 of the counter-review: every snapshot read every disabled flow from its file again, and

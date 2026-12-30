@@ -6,7 +6,7 @@ import { refuseIfChangedInHa } from "../common/api/save-guard";
 import { logError } from "../common/utils/log-text";
 import { isRecord } from "../common/utils/record";
 import type { HaState } from "../ha/ha.types";
-import { hidesRecordOf, isHiddenNow, type HidesRecord } from "../hidden-texts/hidden-text";
+import { hiddenInRecordsOf, isHiddenNow, type HiddenInRecords } from "../hidden-texts/hidden-text";
 import {
   openedSceneEntities,
   refuseOpenValues,
@@ -248,12 +248,12 @@ function openedValues({
 }
 
 /** HA's states by entity, and which values stay hidden by them. */
-type HomeNow = { stateOf: Map<string, HaState>; hides: HidesRecord };
+type HomeNow = HiddenInRecords & { stateOf: Map<string, HaState> };
 
 function homeNow(states: HaState[]): HomeNow {
   const stateOf = new Map(states.map((state) => [state.entity_id, state]));
 
-  return { stateOf, hides: hidesRecordOf(states) };
+  return { stateOf, ...hiddenInRecordsOf(states) };
 }
 
 /** What a device does right now; a hidden state sealed, so it can still be taken into the scene. */
@@ -275,13 +275,15 @@ function device({
 }): SceneDevice {
   const state = now.stateOf.get(entityId);
   const name = state?.attributes.friendly_name;
+  const shown = values && shownSceneValue({ entityId, value: values, hides: now.hides });
 
   return {
     entityId,
     name: typeof name === "string" && name ? name : entityId,
     domain: entityId.split(DOMAIN_SEPARATOR)[0] ?? "",
-    values: values && shownSceneValue({ entityId, value: values, hides: now.hides }),
+    values: shown,
     current: state ? shownNow(state) : null,
+    ...(shown !== values && now.isGone(entityId) && { isHelperGone: true }),
   };
 }
 

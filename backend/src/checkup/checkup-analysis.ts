@@ -1,6 +1,7 @@
 import type { Entry, EntryKind } from "../entries/entry.model";
 import type { HaState } from "../ha/ha.types";
 import { blueprintOfStill, type StandStill, type StillBlueprint } from "../blueprints/stand-still";
+import type { ShownError } from "../traces/hidden-run-values";
 import { collectEntityRefs } from "./checkup-refs";
 
 export { collectEntityRefs, createdTimes } from "./checkup-refs";
@@ -57,6 +58,8 @@ export type CheckupFinding = {
   /** failed: when the run started and HA's error. */
   failedAt: string | null;
   error: string | null;
+  /** A part of `error` was left out: it may hold the value of a password helper. */
+  isErrorHidden?: true;
   /** standStill: the blueprint and why. */
   blueprint?: StillBlueprint;
   /** behind: the own blueprint (its main file), the version it runs on and the newest. */
@@ -90,7 +93,7 @@ export type CheckupInput = {
   /** Everything that is in a group helper; those in scenes and `group.…` are found in the states. */
   groupMembers: ReadonlySet<string>;
   /** Newest kept run per automation or script. */
-  lastRuns: ReadonlyMap<string, { startedAt: string; result: string; error: string | null }>;
+  lastRuns: ReadonlyMap<string, ShownError & { startedAt: string; result: string }>;
   /** When each entity was created (ms since 1970), from the registry; new ones get some grace. */
   createdAt: ReadonlyMap<string, number>;
   now: Date;
@@ -227,6 +230,7 @@ export function analyzeCheckup(input: CheckupInput): CheckupFinding[] {
           key: `${CHECKUP_KIND.failed}:${entry.entityId}:${lastRun.startedAt}`,
           failedAt: lastRun.startedAt,
           error: lastRun.error,
+          ...(lastRun.isErrorHidden && { isErrorHidden: true }),
         },
       });
     }

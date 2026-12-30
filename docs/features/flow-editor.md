@@ -583,6 +583,18 @@ outside is said in a grey line under the field, never refused. A number written 
 one, stays as it is untouched, and is written as a number once changed; another text keeps the text field.
 As a blueprint's setting it is a number without bounds: the entity is a setting of its own there.
 
+**What "Medien abspielen" plays** (0.18, Fund 181): HA describes `media_player.play_media` with one field
+`media` and takes only an object there, `media: { media_content_id, media_content_type, metadata? }`; a text is
+refused when the step runs. `setAndMissingFields` (`toDisplayFlow/mediaField.ts`) shows two fields with the words of
+HA's own editor, "Medieninhalts-ID" and "Typ des Medieninhalts" (suggestions, any other type can be typed), both
+required. `ChipEdit.whole` writes the object in one change where more than the one value changes: a text saved for
+all of it becomes the object, and what `metadata` said about the old medium (`title`, `thumbnail`, `media_class`,
+`children_media_class`) goes, as in HA's editor; the rest of it stays. Untouched it stays word for word. One formula or
+one ingredient for all of `media` stays one chip. A step with `media_content_id` / `media_content_type` right under
+`data` (HA 2025.8.0 describes it so) keeps that form and is not asked for `media`: HA refuses both together. Other
+actions with a selector `media` are as before (`assist_satellite.*` takes a text or an object, `attachments` of
+`ai_task.*` is a list and read-only).
+
 **Hand-made blocks** can do what HA's own editor can, read from its source (frontend 20261028.6 and
 20261125.1) and from the schemas in HA's core:
 
@@ -596,9 +608,12 @@ As a blueprint's setting it is a number without bounds: the entity is a setting 
   in an action only the first, because anything else would fail there (`isOwnOnly`). Where HA takes exactly
   one (`isSingle`), a suggestion is taken at once and replaces the one before.
 - **Options of an action (0.18, Fund 120):** where one value of an action goes to targets that all list
-  what they take (`areOptionsKnown`: `select`, `input_select`, a climate's modes, any attribute with a
-  list), the window has no field for another value: the heading is "Optionen", a click takes the option
-  and closes, no "Übernehmen". Another value is still possible as a formula ("Helfer oder Formel"). With a
+  what they take, and HA itself checks it (`areOptionsKnown`: `select`, `input_select`, a climate's modes,
+  the attributes in `CHECKED_ATTRIBUTES`), the window has no field for another value: the heading is
+  "Optionen", a click takes the option and closes, no "Übernehmen". Another value is still possible as a
+  formula ("Helfer oder Formel"). Where HA does not check (source, sound mode, effect, fan speed, a field of
+  an own script: `isCheckedByHa`) what is listed are suggestions and the field stays, since a TV also takes an
+  app's ID it does not list (Fund 171). With a
   whole area, label or device among the targets (`StateSource.isOpen`), an ingredient, or an entity that
   lists nothing (or is not loaded) the field stays. Several targets: all their options are offered.
   "Ersetzen durch …" under a stored word applies at once there, like a click on the option: the window has

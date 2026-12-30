@@ -2,10 +2,10 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 
 import type { LoginRef } from "../../auth/request-login";
 import { logError } from "../../common/utils/log-text";
-import { openedSceneEntities, refuseOpenValues } from "../../hidden-texts/scene-values";
+import { readableSceneEntities, refuseOpenValues } from "../../hidden-texts/scene-values";
 import type { SceneRepository } from "../repositories/scene.repository";
 import { checkedSceneEntities } from "../scene-entities";
-import type { SceneValue } from "../scene.model";
+import type { ScenePreview, SceneValue } from "../scene.model";
 import { SCENE_CLOCK, SCENE_REPOSITORY } from "../scenes.constants";
 import { DeviceQueue } from "./device-queue";
 import { DeviceRecords } from "./device-records";
@@ -51,15 +51,15 @@ export class SceneTrialsService {
    * is kept, so restore() can bring it back; later calls (live edits) only apply.
    *
    * @throws BadRequestException `SCENE_TOO_MANY_DEVICES` or `SCENE_VALUES_INVALID`
-   *   (checkedSceneEntities), `SCENE_HIDDEN_VALUE_LOST` (openedSceneEntities) or
-   *   `SCENE_HIDDEN_VALUE_OPEN` (refuseOpenValues); nothing is switched.
+   *   (checkedSceneEntities) or `SCENE_HIDDEN_VALUE_OPEN` (refuseOpenValues); nothing is switched.
+   * @returns The devices that stay as they are (readableSceneEntities).
    */
-  async preview(options: PreviewOptions): Promise<void> {
+  async preview(options: PreviewOptions): Promise<ScenePreview> {
     const sent = checkedSceneEntities(options.entities);
-    const entities = openedSceneEntities({ entities: sent });
+    const { entities, leftOut } = readableSceneEntities(sent);
     const { login } = options;
     const trial = this.trials.of(options);
-    if (!this.trials.isOpen({ trial, login })) return;
+    if (!this.trials.isOpen({ trial, login })) return { leftOut };
     trial.login = login;
 
     const deviceIds = Object.keys(entities);
@@ -78,6 +78,7 @@ export class SceneTrialsService {
         await this.show({ trialId: trial.id, entities, deviceIds: shown });
       },
     });
+    return { leftOut };
   }
 
   /**

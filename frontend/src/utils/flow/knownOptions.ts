@@ -17,6 +17,11 @@ const CHECKED_ATTRIBUTES: ReadonlySet<string> = new Set([
   "operation_mode",
 ]);
 
+/** Whether HA itself refuses a value its target does not list, when the action runs. */
+function isCheckedByHa({ attribute, isUnchecked }: StateSource): boolean {
+  return !isUnchecked && (attribute === undefined || CHECKED_ATTRIBUTES.has(attribute));
+}
+
 type OptionsOptions = {
   of: StateSource;
   /** All entities from HA; empty while they are not loaded (then nothing is known). */
@@ -37,10 +42,12 @@ function targetsOf({ of, entities }: OptionsOptions): (EntityOption | undefined)
 
 /**
  * Whether the options of everything a value goes to are known, so no other value can be meant. Not
- * with a whole area or an ingredient among the targets (its default is only one of the things it can
- * be), and not with an entity that lists nothing.
+ * where HA does not check it: a TV takes an app's ID as its source without listing it. Not with a
+ * whole area or an ingredient among the targets (its default is only one of the things it can be),
+ * and not with an entity that lists nothing.
  */
 export function areOptionsKnown({ of, entities }: OptionsOptions): boolean {
+  if (!isCheckedByHa(of)) return false;
   if (of.isOpen || of.isDefault || (of.places ?? []).length > 0) return false;
   if (of.entityIds.length === 0) return false;
 
@@ -66,8 +73,7 @@ export function missingOptionOf({
   of,
   entities,
 }: OptionsOptions & { value: unknown }): MissingOption | null {
-  const isChecked = of.attribute === undefined || CHECKED_ATTRIBUTES.has(of.attribute);
-  if (!isChecked || of.isDefault || of.isUnchecked) return null;
+  if (!isCheckedByHa(of) || of.isDefault) return null;
   if (typeof value !== "string" && typeof value !== "number") return null;
 
   const text = String(value);
