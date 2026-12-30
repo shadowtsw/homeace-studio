@@ -83,6 +83,8 @@ export type EntityOption = {
   shortName: string;
   domain: string;
   state: string;
+  /** The value of a password helper stays hidden: `state` is "" then, and says nothing. */
+  isStateHidden?: true;
   unit: string | null;
   /** What a `number` or `input_number` takes; left out for every other entity (Fund 88). */
   limits?: { min?: number; max?: number; step?: number };

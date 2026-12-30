@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 
 import type { LoginRef } from "../../auth/request-login";
 import { logError } from "../../common/utils/log-text";
+import { openedSceneEntities, refuseOpenValues } from "../../hidden-texts/scene-values";
 import type { SceneRepository } from "../repositories/scene.repository";
 import { checkedSceneEntities } from "../scene-entities";
 import type { SceneValue } from "../scene.model";
@@ -50,10 +51,12 @@ export class SceneTrialsService {
    * is kept, so restore() can bring it back; later calls (live edits) only apply.
    *
    * @throws BadRequestException `SCENE_TOO_MANY_DEVICES` or `SCENE_VALUES_INVALID`
-   *   (checkedSceneEntities); nothing is switched.
+   *   (checkedSceneEntities), `SCENE_HIDDEN_VALUE_LOST` (openedSceneEntities) or
+   *   `SCENE_HIDDEN_VALUE_OPEN` (refuseOpenValues); nothing is switched.
    */
   async preview(options: PreviewOptions): Promise<void> {
-    const entities = checkedSceneEntities(options.entities);
+    const sent = checkedSceneEntities(options.entities);
+    const entities = openedSceneEntities({ entities: sent });
     const { login } = options;
     const trial = this.trials.of(options);
     if (!this.trials.isOpen({ trial, login })) return;
@@ -66,6 +69,8 @@ export class SceneTrialsService {
     await this.queue.run({
       deviceIds,
       task: async () => {
+        // In the queue, not before: waiting for HA here must not let a later edit go first
+        await refuseOpenValues({ sent, loadStates: () => this.scenes.loadStates() });
         const isNewest = (id: string): boolean => trial.claims.get(id) === claim;
         await this.keepBefore({ trialId: trial.id, deviceIds: deviceIds.filter(isNewest) });
         // Asked again: a way back or a newer edit may have come while HA told the states

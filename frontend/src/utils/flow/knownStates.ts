@@ -84,7 +84,7 @@ export function knownStates({ of, entities, lookup }: KnownStatesOptions): strin
   for (const entityId of entityIds) {
     const entity = entities.find((item) => item.entityId === entityId);
     for (const state of entity?.options ?? []) states.add(state);
-    if (entity) states.add(entity.state);
+    if (entity && !entity.isStateHidden) states.add(entity.state);
     const isListed = addDomain(entityId.split(DOMAIN_SEPARATOR)[0] ?? "");
     // A selection the app knows says itself what it can be
     if (!isListed && !entity?.options) return null;

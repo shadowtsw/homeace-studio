@@ -170,6 +170,10 @@ export const CATALOG_RU: Catalog = {
     "В HomeAce Studio сцена может содержать не больше {max} устройств. Большие сцены редактируйте в Home Assistant.",
   SCENE_VALUES_INVALID:
     "В сцене есть устройства или значения, которые Home Assistant не может принять. Ничего не применено.",
+  SCENE_HIDDEN_VALUE_LOST:
+    "HomeAce Studio был перезапущен и больше не знает скрытое значение {entityId}. Ничего не применено; обновите страницу и измените сцену ещё раз.",
+  SCENE_HIDDEN_VALUE_OPEN:
+    "Значение {entityId} скрыто, эта страница его больше не знает. Ничего не применено; обновите страницу и измените сцену ещё раз.",
   HELPER_DELETED: "Вспомогательный элемент удалён.",
   FLOW_UNSUPPORTED: "У {entityId} нет логики. Она есть только у автоматизаций и скриптов.",
   FLOW_SAVED: "Логика сохранена в Home Assistant.",

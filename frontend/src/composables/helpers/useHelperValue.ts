@@ -39,9 +39,15 @@ export function useHelperValue(entry: () => Entry) {
   const state = computed(() => store.states[entry().entityId]);
   const pendingButton = computed(() => store.pending[entry().entityId] ?? null);
 
-  // Three sources, so a list that only arrives anew reads nothing
+  // Four sources, so a list that only arrives anew reads nothing. A password helper's list entry has
+  // no state, only the moment it changed
   watch(
-    [() => entry().entityId, () => entry().registryId, () => entry().state],
+    [
+      () => entry().entityId,
+      () => entry().registryId,
+      () => entry().state,
+      () => entry().stateChangedAt,
+    ],
     ([entityId, registryId], before) => {
       const isSame = before[0] === entityId && before[1] === registryId;
       if (isSame) return void store.load(entityId);

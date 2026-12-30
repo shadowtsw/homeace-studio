@@ -1,5 +1,28 @@
+import { HIDDEN_STATE_FIELD } from "@/core/helpers/hiddenText";
+
 /** What a scene sets for one device: HA's state plus attributes, as scenes.yaml keeps them. */
 export type SceneValue = Record<string, unknown> & { state?: unknown };
+
+/** What a device does right now; of a password helper only the seal, never a state beside it. */
+export type DeviceNow =
+  | { state: string; attributes: Record<string, unknown> }
+  | { hiddenState: string; attributes: Record<string, unknown> };
+
+/**
+ * What a device is right now, as a value a scene can take over. A password helper's value stays
+ * hidden: its seal stands in place of the state, the server puts the value back.
+ */
+export function valueOfNow(now: DeviceNow): SceneValue {
+  return "hiddenState" in now
+    ? { ...now.attributes, [HIDDEN_STATE_FIELD]: now.hiddenState }
+    : { state: now.state, ...now.attributes };
+}
+
+/** The seal in place of a password helper's value; undefined for every other value. */
+export function hiddenStateIn(value: SceneValue): string | undefined {
+  const seal = value[HIDDEN_STATE_FIELD];
+  return typeof seal === "string" ? seal : undefined;
+}
 
 /** What a light can do, from HA's supported_color_modes. */
 export type LightCaps = {

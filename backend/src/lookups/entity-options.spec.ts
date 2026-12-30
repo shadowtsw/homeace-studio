@@ -147,6 +147,31 @@ describe("entity options", () => {
     expect(options[1]).toMatchObject({ isHidden: true, labelIds: ["batt"] });
   });
 
+  it("marks a password helper instead of telling its value; a disabled one just has none", () => {
+    const [disabled, secret] = toEntityOptions({
+      states: [
+        {
+          entity_id: "input_text.pin",
+          state: "Geheim-7351",
+          attributes: { mode: "password" } as HaState["attributes"],
+        },
+      ],
+      registry: [
+        registry("input_text.pin", {}),
+        registry("input_text.old", { disabled_by: "user" }),
+      ],
+      devices: [],
+      areas: [],
+      labels: [],
+      entityCategories: [],
+      withDisabled: true,
+    });
+
+    expect(secret).toMatchObject({ entityId: "input_text.pin", state: "", isStateHidden: true });
+    expect(disabled).toMatchObject({ entityId: "input_text.old", state: "" });
+    expect(disabled).not.toHaveProperty("isStateHidden");
+  });
+
   it("says where HA's words for its states are, unless only its domain has some", () => {
     const options = toEntityOptions({
       states: [

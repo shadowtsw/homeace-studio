@@ -72,6 +72,13 @@ describe("what a run says about a condition that was not met", () => {
     );
   });
 
+  it("says that the value of a password helper is hidden, never an empty one", () => {
+    const hidden = { value: null, wanted: null, of: null, isValueHidden: true } as const;
+
+    expect(noteOf(hidden)).toBe("Nicht erfüllt: Wert verdeckt");
+    expect(noteOf({ ...hidden, status: "passed" })).toBe("Erfüllt: Wert verdeckt");
+  });
+
   it("stays as it was when the words differ, and when it was met", () => {
     expect(noteOf({ value: "off", wanted: "on" })).toBe(
       "Nicht erfüllt: war „Frei“, verlangt: Erkannt",

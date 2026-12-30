@@ -12,6 +12,8 @@ import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import type { HaArea, HaDevice, HaEntityRegistryEntry, HaState } from "../ha/ha.types";
 import { LiveService } from "../live/live.service";
+import { hiddenInRunsOf, type HiddenInRuns } from "../hidden-texts/hidden-text";
+import { shownError } from "../traces/hidden-run-values";
 import { toRun, type HaTrace } from "../traces/trace-mapper";
 import type { RunResult } from "../traces/traces.model";
 import { MINUTE_READING_MAX_AGE_MS, SNAPSHOT_CACHE_MS, SNAPSHOT_CLOCK } from "./snapshot.constants";
@@ -217,7 +219,12 @@ export class HomeSnapshotService implements OnModuleInit {
       disabledFailed: flows
         .filter((flow) => isDisabled(flow) && disabled.failed.has(flow.entityId))
         .map((flow) => flow.entityId),
-      lastRuns: lastRunsOf({ traces, registry }),
+      lastRuns: lastRunsOf({
+        traces,
+        registry,
+        configOf: (entityId) => configs.get(entityId) ?? disabled.shown.get(entityId),
+        hidden: hiddenInRunsOf(states),
+      }),
     };
   }
 
@@ -265,9 +272,13 @@ export class HomeSnapshotService implements OnModuleInit {
 function lastRunsOf({
   traces,
   registry,
+  configOf,
+  hidden,
 }: {
   traces: (HaTrace & { domain?: string; item_id?: string })[];
   registry: HaEntityRegistryEntry[];
+  configOf: (entityId: string) => unknown;
+  hidden: HiddenInRuns;
 }): Map<string, LastRun> {
   const entityOf = new Map(
     registry.map((entry) => [`${entry.platform}:${entry.unique_id}`, entry.entity_id]),
@@ -278,8 +289,10 @@ function lastRunsOf({
     const entityId = entityOf.get(`${trace.domain}:${trace.item_id}`);
     if (!entityId || (result.get(entityId)?.startedAt ?? "") > trace.timestamp.start) continue;
 
-    const run = toRun(trace);
-    result.set(entityId, { startedAt: run.startedAt, result: run.result, error: run.error });
+    const run = toRun(trace, hidden);
+    // The list of runs comes without the flow HA ran, today's tells whether it has a password helper
+    const error = shownError({ error: run.error, config: configOf(entityId), ...hidden });
+    result.set(entityId, { startedAt: run.startedAt, result: run.result, error });
   }
 
   return result;

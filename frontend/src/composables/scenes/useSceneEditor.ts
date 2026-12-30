@@ -10,7 +10,7 @@ import { useVersionsStore } from "@/stores/versionsStore";
 import type { Entry } from "@/types/entry";
 import { isSameThing } from "@/utils/entries/listChanges";
 import { holdId } from "@/utils/heldIds";
-import type { SceneValue } from "@/utils/sceneValues";
+import { valueOfNow, type SceneValue } from "@/utils/sceneValues";
 
 import { useSceneAutoSave } from "./useSceneAutoSave";
 import { useSceneDraft } from "./useSceneDraft";
@@ -108,7 +108,7 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
     const current = scene.deviceOf(id).current;
     if (!current) return;
 
-    change({ id, value: { state: current.state, ...current.attributes } });
+    change({ id, value: valueOfNow(current) });
     toasts.show({ text: t("scene.toast.taken", { name: scene.deviceOf(id).name }) });
   }
 

@@ -1,5 +1,13 @@
 import { isRecord } from "../common/utils/record";
 import type { FlowKind } from "../editor/editor.model";
+import { hidesRecordOf, type HidesRecord } from "../hidden-texts/hidden-text";
+import {
+  hiddenValuesInRun,
+  shownError,
+  shownStepResult,
+  shownTriggerStates,
+  type TriggerStates,
+} from "./hidden-run-values";
 import { configAtRunOf, type FlowPart } from "./run-config";
 import {
   RUN_CONFIG,
@@ -61,17 +69,40 @@ function resultOf(trace: HaTrace): RunResult {
   return EXECUTION_RESULT[trace.script_execution ?? ""] ?? RUN_RESULT.unknown;
 }
 
-function startOf({ trace, steps }: { trace: HaTrace; steps: HaTraceStep[] }): RunStart {
+/** The trigger that started a run; null for one that none of its own started. */
+type OwnTrigger = TriggerStates & { index: number; description: string | null };
+
+function ownTriggerOf(steps: HaTraceStep[]): OwnTrigger | null {
   const triggerStep = steps.find((step) => TRIGGER_PATH.test(step.path));
   const trigger = record(record(triggerStep?.changed_variables)?.trigger);
+  if (!triggerStep || !trigger) return null;
 
-  if (triggerStep && trigger) {
+  return {
+    index: Number(TRIGGER_PATH.exec(triggerStep.path)?.[1]),
+    entityId: text(trigger.entity_id),
+    from: record(trigger.from_state),
+    to: record(trigger.to_state),
+    description: text(trigger.description),
+  };
+}
+
+function startOf({
+  trace,
+  trigger,
+  steps,
+  hides,
+}: {
+  trace: HaTrace;
+  trigger: OwnTrigger | null;
+  steps: HaTraceStep[];
+  hides: HidesRecord;
+}): RunStart {
+  if (trigger) {
     return {
-      triggerIndex: Number(TRIGGER_PATH.exec(triggerStep.path)?.[1]),
-      entityId: text(trigger.entity_id),
-      from: text(record(trigger.from_state)?.state),
-      to: text(record(trigger.to_state)?.state),
-      description: text(trigger.description) ?? trace.trigger ?? null,
+      triggerIndex: trigger.index,
+      entityId: trigger.entityId,
+      ...shownTriggerStates({ trigger, hides }),
+      description: trigger.description ?? trace.trigger ?? null,
       by: "trigger",
     };
   }
@@ -100,14 +131,37 @@ function startedBy({ trace, steps }: { trace: HaTrace; steps: HaTraceStep[] }): 
 /** Today's flow, to tell whether a run ran it (`configAtRun`); `part` null when HomeAce has none. */
 export type TodaysFlow = { kind: FlowKind; part: FlowPart | null };
 
+export type ToRunOptions = {
+  today?: TodaysFlow;
+  /** Whose values stay hidden; left out, those of every text helper. */
+  hides?: HidesRecord;
+  /** The hidden values of right now (hiddenInRunsOf), left out of errors wherever they stand. */
+  values?: readonly string[];
+};
+
+/** Whether HA wrote an error into a run: the text may hold any value, also of a helper not named. */
+export function hasErrorText({ error, trace }: HaTrace): boolean {
+  const steps = Object.values(trace ?? {}).flat();
+  return Boolean(error) || steps.some((step) => step.error);
+}
+
 /**
  * HA's trace in our shape: a result word, what started it, whether it ran today's flow, and the
  * steps in time order. Without `today` (or a config in the trace) `configAtRun` is `unknown`.
  */
-export function toRun(trace: HaTrace, today?: TodaysFlow): Run {
+export function toRun(
+  trace: HaTrace,
+  { today, hides = hidesRecordOf([]), values = [] }: ToRunOptions = {},
+): Run {
+  const { config } = trace;
   const steps = Object.values(trace.trace ?? {})
     .flat()
     .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+  const trigger = ownTriggerOf(steps);
+  const known = [...values, ...hiddenValuesInRun({ trigger, steps, config, hides })];
+  // A run without its flow (only HA's summary is left): today's tells whether it has such a helper
+  const errorOf = (error: string | undefined): string | null =>
+    shownError({ error, config: config ?? today?.part, hides, values: known });
 
   return {
     runId: trace.run_id,
@@ -115,16 +169,16 @@ export function toRun(trace: HaTrace, today?: TodaysFlow): Run {
     finishedAt: trace.timestamp.finish,
     result: resultOf(trace),
     lastStep: trace.last_step,
-    error: trace.error ?? null,
-    start: startOf({ trace, steps }),
+    error: errorOf(trace.error),
+    start: startOf({ trace, trigger, steps, hides }),
     configAtRun: today
-      ? configAtRunOf({ kind: today.kind, ran: trace.config, current: today.part })
+      ? configAtRunOf({ kind: today.kind, ran: config, current: today.part })
       : RUN_CONFIG.unknown,
     steps: steps.map((step): RunStep => ({
       path: step.path,
       at: step.timestamp,
-      result: step.result ?? null,
-      error: step.error ?? null,
+      result: shownStepResult({ path: step.path, result: step.result, config, hides }),
+      error: errorOf(step.error),
     })),
   };
 }

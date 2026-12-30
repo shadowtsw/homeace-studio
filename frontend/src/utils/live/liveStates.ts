@@ -8,6 +8,8 @@ import { readCombo, type EventCombo } from "@/utils/flow/eventValues";
 export type LiveState = {
   entityId: string;
   state: string;
+  /** The value of a password helper stays hidden: `state` is "" then. */
+  isStateHidden?: true;
   unit: string | null;
   deviceClass: string | null;
   eventType?: string;
@@ -48,6 +50,7 @@ function stateOf(value: unknown): LiveState | null {
   return {
     entityId,
     state,
+    ...(value.isStateHidden === true ? { isStateHidden: true } : {}),
     unit: text(value.unit, ATTRIBUTE_MAX_LENGTH),
     deviceClass: text(value.deviceClass, ATTRIBUTE_MAX_LENGTH),
     ...(eventType !== null ? { eventType } : {}),

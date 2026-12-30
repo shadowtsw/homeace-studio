@@ -185,6 +185,21 @@ although it never ran. **The rule: a run is put on today's blocks only when it r
 
 ## Rules
 
+- **Password helpers** (0.18, [helpers.md](helpers.md#password-helpers); `traces/hidden-run-values.ts`): the value
+  of such a helper stays out wherever we know its place. A run it started has `from`/`to` null and `isStateHidden` ("PIN: Wert verdeckt"); a
+  condition that names it anywhere in its block, also as the value to compare with, has `state: ""` and
+  `isStateHidden` ("Erfüllt: Wert verdeckt"). A block that cannot be found in the flow counts as naming it. In a
+  flow with such a helper everything HA quotes in an error becomes '…': HA quotes the value there.
+- **Values we know are left out of every error** (`traces/struck-values.ts`, also in the check-up and where HA
+  only has a run's summary left): what the hidden helpers have right now, and what the same run went from, to or
+  compared. HA also writes a value without quotes ("Value 9999 for number.x is outside valid range"), and a script
+  that only got it as a field names no helper. Only whole words from three characters on: "1" or "a" would take
+  the text apart, and the gaps would tell the value. **What may still show:** a value of one or two characters; one
+  the helper no longer has, in a flow that does not name it; one HA changed before it wrote it down ("0042"
+  as 42, joined to other letters, upper case).
+- **A step's result is built anew** from the fields the page reads (`result`, `choice`, `delay`, `wait`, what a
+  condition compared). HA's own holds more, e.g. the data of a service call. A new use of a field needs it added in
+  `shownStepResult`.
 - "Die letzten 20 merken" is `RunKeepMore.vue`: writing the config makes HA reload the flow, so while it
   runs the line under the button says „Läuft gerade: Merken bricht den Durchlauf ab“ before the click
   (0.17.3, Fund 114; a hint, never a lock).

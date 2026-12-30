@@ -26,6 +26,8 @@ export type BlockRunState = {
   /** Conditions: the value HA found, and what it wanted ("off"; "< 20"). */
   value: string | null;
   wanted: string | null;
+  /** The condition compared the value of a password helper: `value` and `wanted` are null then. */
+  isValueHidden?: true;
   /** Whose state these are, so they read in HA's words; null when they are no state of one entity. */
   of: StateSource | null;
   /** Delays: how long it waited, in seconds. */
@@ -169,12 +171,13 @@ export function runStatesFor({ run, flow }: RunStatesForOptions): Map<string, Bl
   }: {
     path: string;
     block: DisplayBlock;
-  }): Pick<BlockRunState, "value" | "wanted" | "of"> => {
+  }): Pick<BlockRunState, "value" | "wanted" | "of" | "isValueHidden"> => {
     // Conditions record what they compared one level deeper, e.g. "condition/1/entity_id/0".
     const inner = run.steps.find(
       (step) => step.path.startsWith(`${path}/`) && step.result && "state" in step.result,
     );
     if (!inner?.result) return nothing;
+    if (inner.result.isStateHidden === true) return { ...nothing, isValueHidden: true };
 
     return {
       value: stateText(inner.result.state),

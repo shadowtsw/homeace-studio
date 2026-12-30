@@ -26,6 +26,7 @@ import {
   type VersionKind,
   type VersionsView,
 } from "./versions.model";
+import { ShownVersionsService } from "./shown-versions.service";
 import { VersionsService } from "./versions.service";
 
 function isVersionKind(value: string): value is VersionKind {
@@ -38,7 +39,10 @@ function isVersionKind(value: string): value is VersionKind {
  */
 @Controller("versions")
 export class VersionsController {
-  constructor(private readonly versions: VersionsService) {}
+  constructor(
+    private readonly versions: VersionsService,
+    private readonly shown: ShownVersionsService,
+  ) {}
 
   /** Deleted automations, scripts and scenes, kept for 30 days ("Kürzlich gelöscht"). */
   @Get("trash")
@@ -63,42 +67,46 @@ export class VersionsController {
   }
 
   @Get(":entityId")
-  list(@Param("entityId", EntityIdPipe) entityId: string): Promise<VersionsView> {
-    return this.versions.list(entityId);
+  async list(@Param("entityId", EntityIdPipe) entityId: string): Promise<VersionsView> {
+    const view = await this.versions.list(entityId);
+    return this.shown.of(view);
   }
 
   @Put(":entityId/:versionId/name")
   @SavePlace()
   @ResponseMessage(MESSAGE_ID.versionSaved)
-  name(
+  async name(
     @Param("entityId", EntityIdPipe) entityId: string,
     @Param("versionId") versionId: string,
     @Body() dto: NameVersionDto,
   ): Promise<VersionsView> {
-    return this.versions.name({
+    const view = await this.versions.name({
       entityId,
       versionId,
       name: dto.name ?? null,
       confirmDrop: dto.confirmDrop === true,
     });
+    return this.shown.of(view);
   }
 
   @Post(":entityId/close")
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.versionClosed)
-  close(@Param("entityId", EntityIdPipe) entityId: string): Promise<VersionsView> {
-    return this.versions.closeOpen(entityId);
+  async close(@Param("entityId", EntityIdPipe) entityId: string): Promise<VersionsView> {
+    const view = await this.versions.closeOpen(entityId);
+    return this.shown.of(view);
   }
 
   @Post(":entityId/:versionId/restore")
   @HandedOn({ message: MESSAGE_ID.entryHandedOnRestore })
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.versionRestored)
-  restore(
+  async restore(
     @HaUserParam() user: HaUser | undefined,
     @Param("entityId", EntityIdPipe) entityId: string,
     @Param("versionId") versionId: string,
   ): Promise<RestoreResult> {
-    return this.versions.restore({ entityId, versionId, user });
+    const result = await this.versions.restore({ entityId, versionId, user });
+    return this.shown.of(result);
   }
 }

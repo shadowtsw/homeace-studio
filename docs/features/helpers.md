@@ -29,6 +29,7 @@ als …" helpers are config-entry helpers HomeAce Studio can write too ([group h
 | HA calls (`<type>/create · list · update · delete`, registry) | `backend/src/helpers/repositories/ha-helpers.repository.ts` |
 | Value: kinds, commands, reading HA's state; the check of a new one | `core/helpers/helperValue.ts`, `core/helpers/helperValueCheck.ts` (backend and form run the same) |
 | Value: `GET/POST /api/helpers/:id/value`, the table of services, whether HA took it | `backend/src/helpers/values/` (`helper-value.service.ts`, `helper-value-call.ts`, `helper-value-taken.ts`) |
+| Password helpers: what the browser gets instead of the value ([below](#password-helpers)) | `backend/src/hidden-texts/`, `core/helpers/hiddenText.ts` |
 | Value in the demo, like HA | `backend/src/demo/fake-ha/helper-values.ts` |
 
 ## Value
@@ -112,7 +113,8 @@ button, schedule or group helper does not get it).
 
 **Rules**
 
-- "Jetzt" and an untouched field follow HA (the entry's `state` changes → read again); what was typed stays
+- "Jetzt" and an untouched field follow HA (the entry's `state` changes, for a password helper its
+  `stateChangedAt` → read again); what was typed stays
   until it is set. Switching the tab or the entry drops it, closing the browser tab asks first.
 - One command per helper at a time; the lock lives in the store, so it holds across tabs. After a failed
   command HA is read again **before** the buttons are free, so "+" cannot count twice.
@@ -126,9 +128,47 @@ button, schedule or group helper does not get it).
   the button), so nothing flickers. Loading the worker's file is not counted in the limit.
 - A number field holding "-" or "1e" reads as `""`: the draft marks it (`isUnreadable`, from
   `validity.badInput`), so it says "Please enter a number" instead of "enter a value".
-- A password text shows eight dots unless the eye is clicked; no toast, message or log holds it. The list
-  row and "Eigenschaften" show the state as before.
+- A password text shows eight dots unless the eye is clicked; no toast, message or log holds it. Everywhere
+  else its value does not even reach the browser ([Password helpers](#password-helpers)).
 - No running countdown for a timer; "Fortsetzen" is `start` without a duration.
+
+### Password helpers
+
+A text helper in the mode "Passwort" (`input_text`, `mode: password`) shows its value in one place: the tab
+"Wert", behind the eye. Everywhere else the browser does not get it (0.18, owner 29.12.); the UI says
+"verdeckt" (`common.valueHidden`).
+
+**One place decides**, `backend/src/hidden-texts/`; everything that answers with a state asks there:
+
+| What | File |
+| --- | --- |
+| Which state stays hidden: now (`isHiddenNow`, `shownState`), or kept in a scene, version or run (`hidesRecordOf`) | `hidden-text.ts` |
+| The same where no states are at hand (versions, runs) | `hidden-texts.service.ts` |
+| A scene's value on its way through the browser and back | `scene-values.ts`, `sealed-value.ts` |
+| What a run says ([run-history.md](run-history.md#rules)) | `traces/hidden-run-values.ts` |
+| The mode's meaning and the field's name, shared with the frontend | `core/helpers/hiddenText.ts` |
+| The guard: a helper with a conspicuous value, then every GET route of the app, the live messages and the answers to changing a scene | `hidden-texts.sweep.spec.ts` |
+
+**Rules**
+
+- **A mark, never a word in place of the value:** `state: ""` with `isStateHidden: true`. Whatever takes over a
+  state (a condition, a suggestion, a scene) must ask for the mark; "verdeckt" is written only on screen.
+- **In doubt hidden:** only the mode `text` counts as open. A text helper without a mode, with one HA may add, or
+  one HA does not know right now (starting, deleted, disabled) hides its value. `unavailable` and `unknown` are
+  HA's words and stay.
+- A value kept **as** a password stays hidden in scenes, their versions and the start of a run, though the helper
+  is an open text by now. What a condition of an old run compared and its errors go by today's mode: whoever
+  sets the helper to "Text" opens those.
+- Out sealed, back sealed: a scene's hidden value is never taken from the browser in the open
+  ([scenes.md](scenes.md)).
+- "Und wenn" with such a helper offers "Zustand ist …" (`utils/flow/conditionChoices.ts`): the block goes in
+  without a state and its field asks for one; what the user types there is his own text and shows.
+- A new endpoint that answers with a state goes through `shownState`. The guard walks the router, so it finds
+  a forgotten one by itself when it answers for the test home.
+
+**What still shows it:** a text typed into an automation or script, and its versions; formulas ("Ergebnis
+jetzt"), because HA works them out and the result may be anything; other entities that copy the value (a
+template sensor); an error of a run in the cases [run-history.md](run-history.md#rules) names.
 
 ## Flows
 

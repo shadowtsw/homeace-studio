@@ -23,6 +23,8 @@ export type VersionLine = {
   title: string;
   /** Everything else of the block in one line: its chips, or a device's state. */
   text: string;
+  /** The seal of a password helper's value: two versions both read "verdeckt", but may differ. */
+  hiddenState?: string;
 };
 
 export type LineChange = "same" | "changed" | "onlyOld" | "onlyNew";
@@ -127,7 +129,10 @@ function inputText(value: unknown): string {
   return JSON.stringify(value) ?? "";
 }
 
-export type SceneDeviceLine = { entityId: string; name: string; icon: string; text: string };
+export type SceneDeviceLine = Pick<VersionLine, "icon" | "text" | "hiddenState"> & {
+  entityId: string;
+  name: string;
+};
 
 /** A scene's devices as lines, sorted by name so the order in scenes.yaml does not matter. */
 export function linesOfScene(devices: readonly SceneDeviceLine[]): VersionLine[] {
@@ -140,6 +145,7 @@ export function linesOfScene(devices: readonly SceneDeviceLine[]): VersionLine[]
       icon: device.icon,
       title: device.name,
       text: device.text,
+      ...(device.hiddenState !== undefined ? { hiddenState: device.hiddenState } : {}),
     }));
 }
 
@@ -192,7 +198,8 @@ function alignSection({
     const left = older[i];
     const right = newer[j];
     if (left && right && left.key === right.key) {
-      const change = left.text === right.text ? "same" : "changed";
+      const isSame = left.text === right.text && left.hiddenState === right.hiddenState;
+      const change = isSame ? "same" : "changed";
       rows.push({ section, older: left, newer: right, change });
       i++;
       j++;

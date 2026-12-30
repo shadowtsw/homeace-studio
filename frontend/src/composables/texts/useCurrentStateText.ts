@@ -11,6 +11,8 @@ import { useToday } from "./useToday";
 export type CurrentStateText = (entity: {
   entityId: string;
   state: string;
+  /** The value of a password helper: only the word for "hidden" shows. */
+  isStateHidden?: boolean;
   unit?: string | null;
   /** An event entity's last event (`EntityOption.eventType`). */
   eventType?: string;
@@ -50,7 +52,9 @@ export function useCurrentStateText(): CurrentStateText {
     at: ({ day, time }) => t("moment.at", { day, time }),
   });
 
-  return ({ entityId, state, unit = null, eventType }) => {
+  return ({ entityId, state, isStateHidden = false, unit = null, eventType }) => {
+    if (isStateHidden) return t("common.valueHidden");
+
     const text = stateText({ state, of: { entityIds: [entityId] } });
 
     if (text !== state) return text;

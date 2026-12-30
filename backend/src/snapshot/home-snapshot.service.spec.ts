@@ -268,13 +268,20 @@ describe("HomeSnapshotService: flows disabled in HA", () => {
   ] as HaEntityRegistryEntry[];
   const files: Record<string, Record<string, unknown>> = {
     "automation:2": { id: "2", alias: "Off", actions: [{ action: "light.turn_on" }] },
+    "automation:4": { id: "4", conditions: [{ condition: "state", entity_id: "input_text.pin" }] },
     "script:off": { alias: "Off", use_blueprint: { path: "own.yaml", input: { lamp: "light.x" } } },
   };
 
-  function setupDisabled(more: HaEntityRegistryEntry[] = []) {
+  function setupDisabled({
+    more = [],
+    traces = [],
+  }: { more?: HaEntityRegistryEntry[]; traces?: object[] } = {}) {
+    const answers: Record<string, unknown[]> = {
+      [HA_COMMAND.entityRegistryList]: [...registry, ...more],
+      [HA_COMMAND.traceList]: traces,
+    };
     const ha = {
-      call: ({ type }: { type: string }) =>
-        Promise.resolve(type === HA_COMMAND.entityRegistryList ? [...registry, ...more] : []),
+      call: ({ type }: { type: string }) => Promise.resolve(answers[type] ?? []),
     } as unknown as HaConnectionService;
     const entries = {
       findAll: () =>
@@ -329,6 +336,24 @@ describe("HomeSnapshotService: flows disabled in HA", () => {
     ]);
   });
 
+  it("leaves out what HA quotes in the last error of one with a password helper", async () => {
+    const error = "entity x state '0815' cannot be processed";
+    const run = {
+      domain: "automation",
+      state: "stopped",
+      timestamp: { start: "2026", finish: null },
+    };
+    const traces = ["1", "4"].map((item_id) => ({ ...run, run_id: item_id, item_id, error }));
+    const more = [
+      { entity_id: "automation.pin", platform: "automation", unique_id: "4", disabled_by: "user" },
+    ] as HaEntityRegistryEntry[];
+
+    const { lastRuns } = await setupDisabled({ more, traces }).snapshots.get();
+
+    expect(lastRuns.get("automation.pin")?.error).toBe("entity x state '…' cannot be processed");
+    expect(lastRuns.get("automation.on")?.error).toBe(error);
+  });
+
   // Fund 4 of the counter-review: every snapshot read every disabled flow from its file again, and
   // HA parses the whole file for each (50 disabled in a file of 300 KB: 4.5 s instead of 0.7 s)
   it("reads each of them once and keeps it for the next snapshots", async () => {
@@ -362,9 +387,9 @@ describe("HomeSnapshotService: flows disabled in HA", () => {
   // Fund 116: a disabled flow from a package was missing everywhere without a word
   it("names the disabled ones no file HA hands out has, for who lists users", async () => {
     const pack = { entity_id: "automation.pack", platform: "automation", unique_id: "9" };
-    const { snapshots } = setupDisabled([
-      { ...pack, disabled_by: "user" } as HaEntityRegistryEntry,
-    ]);
+    const { snapshots } = setupDisabled({
+      more: [{ ...pack, disabled_by: "user" } as HaEntityRegistryEntry],
+    });
     const snapshot = await snapshots.get();
 
     expect(snapshot.disabledUnread).toEqual(["automation.pack"]);
@@ -374,9 +399,9 @@ describe("HomeSnapshotService: flows disabled in HA", () => {
   // Fund 2 of the counter-review of Session 154: a read that failed was named "in no file" too
   it("tells a disabled one HA did not hand out apart from one in no file", async () => {
     const pack = { entity_id: "automation.pack", platform: "automation", unique_id: "9" };
-    const { snapshots, loadStoredConfig } = setupDisabled([
-      { ...pack, disabled_by: "user" } as HaEntityRegistryEntry,
-    ]);
+    const { snapshots, loadStoredConfig } = setupDisabled({
+      more: [{ ...pack, disabled_by: "user" } as HaEntityRegistryEntry],
+    });
     const read = loadStoredConfig.getMockImplementation();
     if (!read) throw new Error("The stand-in reads the files");
     loadStoredConfig.mockImplementation((ref) =>

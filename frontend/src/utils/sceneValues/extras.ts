@@ -1,3 +1,5 @@
+import { HIDDEN_STATE_FIELD } from "@/core/helpers/hiddenText";
+
 import { LIGHT_COLOR_KEYS } from "./controls";
 import type { SceneValue } from "./model";
 
@@ -48,6 +50,8 @@ const DESCRIPTIVE = new Set([
   "restored",
   "editable",
   "last_reset",
+  // A password helper's value, sealed: it is the state, not something besides
+  HIDDEN_STATE_FIELD,
 ]);
 const DESCRIPTIVE_PREFIXES = ["media_", "app_"];
 

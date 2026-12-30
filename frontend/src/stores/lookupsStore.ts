@@ -221,6 +221,7 @@ export const useLookupsStore = defineStore("lookups", () => {
       const next = byId.get(entity.entityId);
       if (!next) continue;
       if (entity.state !== next.state) entity.state = next.state;
+      if (entity.isStateHidden !== next.isStateHidden) entity.isStateHidden = next.isStateHidden;
       if (entity.unit !== next.unit) entity.unit = next.unit;
       if (entity.deviceClass !== next.deviceClass) entity.deviceClass = next.deviceClass;
       if (entity.eventType !== next.eventType) entity.eventType = next.eventType;

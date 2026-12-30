@@ -78,6 +78,8 @@ export function useRunTexts(): RunTexts {
       }
       return t(state.choice === "then" ? "history.status.branchThen" : "history.status.branchElse");
     }
+    const isCondition = state.status === "passed" || state.status === "failed";
+    if (isCondition && state.isValueHidden) return t(`history.status.${state.status}Hidden`);
     if ((state.status === "passed" || state.status === "failed") && state.value !== null) {
       const of = state.of ?? undefined;
       const value = stateText({ state: state.value, of });
@@ -120,6 +122,12 @@ export function useRunTexts(): RunTexts {
       return t("history.start.entity", {
         name: lookups.entityNames[start.entityId] ?? start.entityId,
         state: stateText({ state: start.to, of: { entityIds: [start.entityId] } }),
+      });
+    }
+
+    if (start.entityId && start.isStateHidden) {
+      return t("history.start.entityHidden", {
+        name: lookups.entityNames[start.entityId] ?? start.entityId,
       });
     }
 

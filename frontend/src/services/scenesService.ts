@@ -1,5 +1,5 @@
 import type { ThingRef } from "@/utils/entries/listChanges";
-import type { SceneValue } from "@/utils/sceneValues";
+import type { DeviceNow, SceneValue } from "@/utils/sceneValues";
 
 import { API_BASE_URL, apiFetch, apiPost, apiSend } from "./api";
 import { sameEntryHeader } from "./registryIds";
@@ -12,7 +12,7 @@ export type SceneDevice = {
   domain: string;
   /** null for scenes HomeAce Studio cannot read (not in scenes.yaml). */
   values: SceneValue | null;
-  current: { state: string; attributes: Record<string, unknown> } | null;
+  current: DeviceNow | null;
 };
 
 export type SceneView = {

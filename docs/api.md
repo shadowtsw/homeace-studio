@@ -220,6 +220,9 @@ All automations, scripts, scenes and helpers, sorted by name (case-insensitive).
   categorized. Labels HA no longer knows are left out.
 - `state` is `null` for disabled entities (HA has no state for them).
 - `statePlaces`: where HA's words for its states are, as for `GET /api/entities`.
+- `isStateHidden: true` (0.18, also in `GET /api/entities` and the live message `states`): the value of a
+  password helper, `state` is `""` then ([features/helpers.md](features/helpers.md#password-helpers)). Here with
+  `stateChangedAt`, so the tab "Wert" knows when to read again. Left out for everything else.
 - While HA starts: `isHaStarting: true` beside `data` (above).
 - `isInRegistry: false`: the entity exists only as state (YAML without `unique_id`); it cannot have a category,
   labels or an area.
@@ -939,7 +942,7 @@ ended (HA changes only its attributes `current` / `last_triggered`), once 500 ms
 entity. The UI reloads only the run history of that entry, and only while it is open. `{ "type": "skipped" }`:
 an event of HA was too large to read (see [features/live-updates.md](features/live-updates.md)).
 
-`{ "type": "states", "states": [{ entityId, state, unit, deviceClass, eventType? }], "isTrimmed": false }`
+`{ "type": "states", "states": [{ entityId, state, isStateHidden?, unit, deviceClass, eventType? }], "isTrimmed": false }`
 (0.17.0): values of entities of any domain changed meanwhile, at most one batch every 2 s, only while a
 stream is open and only when something changed; at most 300 (the ones changed last, `isTrimmed` when more
 changed). Only short fixed attributes, texts cut (state 255, attributes 100 characters). The UI applies
@@ -1339,8 +1342,12 @@ The runs HA kept of an automation or script (`trace/list`, then `trace/get` for 
 - `result`: `finished`, `conditionsFailed`, `error`, `running`, `cancelled` (ended from outside, e.g.
   restarted by a new trigger), `ignored` (was already running: HA's `failed_single` / `failed_max_runs`),
   `stopped` (a stop action), `unknown`.
-- `steps`: every recorded step in time order with HA's path and HA's `result` as it is (conditions:
-  `result`, one level deeper `state` / `wanted_state`; if / choose: `choice`; delays: `delay`).
+- `steps`: every recorded step in time order with HA's path and of HA's `result` what the page reads
+  (conditions: `result`, one level deeper `state` / `wanted_state`; if / choose: `choice`; delays: `delay`;
+  "Warten bis": `wait.completed`, `wait.trigger.idx` / `id`).
+- The value of a password helper stays out (0.18): `start` and a step's `result` carry
+  `isStateHidden: true` instead, errors "…" for the values we know and, in such a flow, for what HA quotes
+  ([features/run-history.md](features/run-history.md#rules), also what may still be in an error).
   The UI maps a path to its block: `action/1/then/0` is `actions[1].then[0]`; if-conditions sit under
   `action/1/if/condition/0`.
 - `start.by`: `trigger`, `user` (run by hand), `flow` (started by another automation or script).
@@ -1441,7 +1448,12 @@ devices to "photograph" them.
   with every scene. `values` is what the scene sets (HA's state plus attributes; a plain `"off"` in
   scenes.yaml comes as `{ state: "off" }`), `current` what the device does now (`{ state, attributes }`,
   e.g. a light's `supported_color_modes`). Scenes outside scenes.yaml: `isEditable: false`, devices from
-  the scene's `entity_id` attribute, `values: null`.
+  the scene's `entity_id` attribute, `values: null`. The value of a password helper comes sealed (0.18):
+  `values.homeace_hidden_state` instead of `values.state`, `current.hiddenState` instead of `current.state`.
+  Save and preview take it back in the same place (never beside a `state`); `400 SCENE_HIDDEN_VALUE_LOST`
+  (`params.entityId`) for one changed here that HomeAce cannot open since its restart. An open or missing
+  `state` for such a helper gives `400 SCENE_HIDDEN_VALUE_OPEN` (`params.entityId`); a save takes only the one
+  HA's scene has already, a preview none.
 - `GET /api/scenes/device/:deviceId` → one such device with its current state as `values`, the starting
   point when it joins a scene.
 - `PUT /api/scenes/:entityId` `{ entities: { "light.x": { "state": "on", "brightness": 64 } } }` saves
@@ -1528,7 +1540,8 @@ starts no such grace). 20 versions without a name per entry, the oldest drops ou
 ones.
 
 - `GET /api/versions/:entityId` → `{ ref: { kind, key, entityId }, versions: [{ id, at, source, config,
-  user?, name?, openUntil?, saves?, since?, restoredFrom? }], openVersionId }`, oldest first. `source`:
+  user?, name?, openUntil?, saves?, since?, restoredFrom? }], openVersionId }`, oldest first (a scene's
+  `config` with the values of password helpers sealed, as above). `source`:
   `base` · `homeace` · `outside` · `offline` · `restore` (`ai` is reserved). An entry seen for the first
   time gets its `base` version now. `404 VERSIONS_UNSUPPORTED` for other kinds and YAML-only entries.
 - `PUT /api/versions/:entityId/:versionId/name` `{ name, confirmDrop? }` names (plain text, at most 40
