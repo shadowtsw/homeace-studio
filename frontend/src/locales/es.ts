@@ -1030,6 +1030,23 @@ const es: MessageSchema = {
         word: "Si «{name}» no está disponible, se envía la palabra «unavailable».",
         no: "Si «{name}» no está disponible, aquí cuenta como no.",
       },
+      attributeOutage: {
+        stops:
+          "Si «{name}» no tiene «{attribute}» en ese momento, la ejecución se detiene en este paso.",
+        noStart:
+          "Si «{name}» no tiene «{attribute}» en ese momento, la ejecución ni siquiera empieza.",
+        default:
+          "Si «{name}» no tiene «{attribute}» en ese momento, la fórmula calcula con {value}.",
+        word: "Si «{name}» no tiene «{attribute}» en ese momento, se envía la palabra «None».",
+        no: "Si «{name}» no tiene «{attribute}» en ese momento, aquí cuenta como no.",
+      },
+      attribute: {
+        state: "Estado",
+        notNow: "ahora no está",
+        yes: "sí",
+        no: "no",
+        failed: "Los atributos no están disponibles ahora mismo. El estado funciona igualmente.",
+      },
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     variants: {

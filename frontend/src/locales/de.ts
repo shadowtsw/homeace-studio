@@ -1038,6 +1038,22 @@ export default {
         word: "Fällt „{name}“ aus, wird das Wort „unavailable“ gesendet.",
         no: "Fällt „{name}“ aus, zählt es hier als nein.",
       },
+      /** The same for an attribute the entity does not always have (0.18, Fund 160). */
+      attributeOutage: {
+        stops: "Hat „{name}“ gerade kein „{attribute}“, bricht der Durchlauf an diesem Schritt ab.",
+        noStart: "Hat „{name}“ gerade kein „{attribute}“, startet der Durchlauf gar nicht erst.",
+        default: "Hat „{name}“ gerade kein „{attribute}“, rechnet die Formel mit {value}.",
+        word: "Hat „{name}“ gerade kein „{attribute}“, wird das Wort „None“ gesendet.",
+        no: "Hat „{name}“ gerade kein „{attribute}“, zählt es hier als nein.",
+      },
+      /** The choice beside the entity: its state or an attribute with its value right now. */
+      attribute: {
+        state: "Zustand",
+        notNow: "gerade nicht da",
+        yes: "ja",
+        no: "nein",
+        failed: "Die Attribute sind gerade nicht abrufbar. Der Zustand geht trotzdem.",
+      },
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     /** The ways HA has to give a value, e.g. a limit: a number or the value of an entity. */

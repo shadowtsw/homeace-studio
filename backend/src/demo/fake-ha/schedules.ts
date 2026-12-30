@@ -15,6 +15,7 @@ import { emit, type FakeHaData } from "./data";
 import type { Payload } from "./shared";
 
 export const SCHEDULE_TYPE = "schedule";
+export const GET_SCHEDULE = "get_schedule";
 const DAYS_PER_WEEK = 7;
 const MS_PER_SECOND = 1000;
 /** HA's error code for a body its schema refuses. */
@@ -81,6 +82,25 @@ export function scheduleStateOf(
     state: "off",
     attributes: { editable: true, ...(next === null ? {} : { next_event: at(next) }) },
   };
+}
+
+/** What HA's action `schedule.get_schedule` answers: the week of each schedule, by entity ID. */
+export function scheduleWeeks({
+  ha,
+  entityIds,
+}: {
+  ha: FakeHaData;
+  entityIds: string[];
+}): Record<string, Payload> {
+  const weeks = entityIds.flatMap((entityId): [string, Payload][] => {
+    const entry = ha.registry.get(entityId);
+    if (!entry || !ha.states.has(entityId)) return [];
+    const item = ha.helperItems.get(`${SCHEDULE_TYPE}.${entry.unique_id}`) ?? {};
+
+    return [[entityId, Object.fromEntries(WEEKDAYS.map((day) => [day, item[day] ?? []]))]];
+  });
+
+  return structuredClone(Object.fromEntries(weeks));
 }
 
 /** Puts the state of a schedule after it was created, changed or seeded. */

@@ -1133,7 +1133,8 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **Value kinds per place** (probe10): a formula works in actions, waits, repeats, `for` (of a state,
   numeric_state and template trigger, not of a device's) and variables; not in a step's own
   `continue_on_timeout`, `continue_on_error`, `enabled`, `scene` and the `error` of `stop`, nor in any
-  field of a device action (measured on 2025.8.0 and 2026.12.3);
+  field of a device action (measured on 2025.8.0 and 2026.12.3; a formula at `enabled` ends the run on
+  2025.8.0 as soon as it reads a state);
   numeric_state `above`/`below`, time `at`/`after`/`before` and a state condition's `state` take a
   helper's entity ID but no formula; `trigger_variables` and `max` take fixed values only. "Je
   nachdem" is a formula, so only where a formula goes.

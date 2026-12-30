@@ -12,6 +12,15 @@
         data-formula-pick
         @pick="choose"
       />
+      <!-- Its state, or one of its attributes with the value right now (0.18, Fund 160) -->
+      <div v-if="chosen" class="formula-editor__attribute">
+        <SelectField
+          v-model="attribute"
+          :options="options"
+          :aria-label="t('flow.labels.attribute')"
+          data-formula-attribute
+        />
+      </div>
       <button
         type="button"
         class="btn"
@@ -44,7 +53,10 @@
       @replace="replace"
     />
 
-    <p class="formula-editor__hint">{{ t("flow.formula.hint") }}</p>
+    <p v-if="isFailed" class="formula-editor__hint" data-formula-attributes-failed>
+      {{ t("flow.formula.attribute.failed") }}
+    </p>
+    <p v-else class="formula-editor__hint">{{ t("flow.formula.hint") }}</p>
     <FormulaNotes
       v-if="use?.variables || use?.isSent"
       :formula="modelValue"
@@ -61,10 +73,13 @@ import { useI18n } from "vue-i18n";
 import CodeEditor from "@/components/common/CodeEditor.vue";
 import EntityPickButton from "@/components/common/EntityPickButton.vue";
 import { CODE_LANGUAGE } from "@/components/common/codeEditor/codeLanguage";
+import SelectField from "@/components/common/SelectField.vue";
+import { STATE_CHOICE, useFormulaAttributes } from "@/composables/flow/useFormulaAttributes";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityOption } from "@/types/editor";
 import type { FormulaUse } from "@/types/flowChips";
 import { ingredientsRead } from "@/utils/blueprints/formulaInputs";
+import { attributeSnippet } from "@/utils/templates/attributeFormulas";
 import { replaceEntityId, snippetFor, snippetKindOf } from "@/utils/templates/formulaPatterns";
 
 import FormulaNotes from "./FormulaNotes.vue";
@@ -76,8 +91,8 @@ const EDITOR_ROWS = 7;
 const EVERY_DOMAIN: string[] = [];
 
 /**
- * The formula window (0.17 #7, owner 08.12.): the app's picker with "In Formel einfügen" on top, the
- * code editor (Jinja2) below, then "Ergebnis jetzt" and "Beobachtet", which HA computes read only.
+ * The formula window (0.17 #7, owner 08.12.): the app's picker with "In Formel einfügen" on top,
+ * between them what of the entity goes in (its state or an attribute, 0.18), the code editor (Jinja2) below, then "Ergebnis jetzt" and "Beobachtet", which HA computes read only.
  * The same window for formulas in flows and in template helpers. The formula is plain text here;
  * nothing is rewritten that the user did not touch.
  */
@@ -100,6 +115,7 @@ const code = useTemplateRef<InstanceType<typeof CodeEditor>>("code");
 const chosen = ref<EntityOption | null>(null);
 const chosenName = computed(() => chosen.value?.name ?? null);
 const chosenIds = computed(() => (chosen.value ? [chosen.value.entityId] : []));
+const { attribute, options, isFailed } = useFormulaAttributes(chosen);
 
 /** The ingredients the formula reads right now, by name. */
 const inputs = computed(() => {
@@ -115,8 +131,13 @@ function insert(): void {
   const entity = chosen.value;
   if (!entity) return;
 
+  const { entityId } = entity;
   const isEmpty = props.modelValue.trim() === "";
-  const snippet = snippetFor({ entityId: entity.entityId, kind: snippetKindOf(entity), isEmpty });
+  const isNumberOnly = props.use?.isNumberOnly ?? false;
+  const snippet =
+    attribute.value === STATE_CHOICE
+      ? snippetFor({ entityId, kind: snippetKindOf(entity), isEmpty })
+      : attributeSnippet({ entityId, attribute: attribute.value, isNumberOnly, isEmpty });
   // An empty formula is the snippet itself; otherwise it goes where the cursor is
   if (isEmpty) emit("update:modelValue", snippet);
   else code.value?.insertAtCursor(snippet);
@@ -149,6 +170,18 @@ void lookups.loadEntities();
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.formula-editor__attribute {
+  flex: 0 0 150px;
+  min-width: 0;
+}
+
+/* Wide enough for a name and its value, and inside the window: the field stands at its right */
+.formula-editor__attribute :deep(.select-field__list) {
+  right: 0;
+  left: auto;
+  width: 290px;
 }
 
 .formula-editor__hint {

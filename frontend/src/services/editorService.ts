@@ -1,4 +1,5 @@
 import type { DeviceWords, EditorCatalog, EntityOption, Flow } from "@/types/editor";
+import type { EntityAttributes } from "@/types/entityAttributes";
 import type { ThingRef } from "@/utils/entries/listChanges";
 
 import { apiFetch, apiFetchList, apiPost, apiSend, type HaList } from "./api";
@@ -62,6 +63,13 @@ export function fetchAttributes(entityIds: string[]): Promise<Record<string, str
   const ids = encodeURIComponent(entityIds.join(","));
 
   return apiFetch<Record<string, string[]>>({ path: `/entities/attributes?ids=${ids}` });
+}
+
+/** What a formula can read of one entity besides its state, with the values right now (0.18). */
+export function fetchEntityAttributes(entityId: string): Promise<EntityAttributes> {
+  return apiFetch<EntityAttributes>({
+    path: `/entities/${encodeURIComponent(entityId)}/attributes`,
+  });
 }
 
 /**

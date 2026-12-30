@@ -555,6 +555,29 @@ choosing one in the flow editor. Read from the first event of HA's `subscribe_en
 for all; at most 20 entities. What is no entity ID is skipped (HA would refuse the whole command), entities
 HA does not have are missing in the answer, and without any ID it is empty.
 
+## GET /api/entities/:entityId/attributes
+
+What a formula can read of one entity besides its state (0.18, Fund 160), for the choice beside the
+entity in the formula window (`lookups/attributes.controller.ts`, `attribute-values.ts`). Read only: one
+`subscribe_entities` for this entity.
+
+```json
+{ "entityId": "schedule.light_plan",
+  "attributes": [{ "name": "next_event", "value": "2026-12-31T03:00:00+01:00" },
+                 { "name": "mode", "value": null }] }
+```
+
+- Texts, numbers and yes/no, in HA's order; lists and objects are left out. `value: null`: the
+  attribute has no value right now (the brightness of a light that is off). A light's colours are lists
+  while it is on, so they are left out then too.
+- A schedule's extras are attributes only while their block runs. For a schedule HA's own action
+  `schedule.get_schedule` (with its answer, read only, also for one from YAML) names the extras of all
+  blocks; the others come with `value: null`. If HA cannot answer it, only what is there now is named.
+- `access_token`, `token` and `entity_picture` never leave the backend. Names up to 100 characters, at
+  most 200; a text over 255 characters is cut with "…" (it is only shown).
+- The state itself is not in the answer.
+- `400 ENTITY_ID_MALFORMED`; `404 ENTITY_NOT_FOUND` (`params.entityId`) when HA does not have it.
+
 ## GET /api/entities/:entityId/event-values
 
 What an event entity sent in the last 10 days, by kind of event (0.17.0, Fund 18), for the flow

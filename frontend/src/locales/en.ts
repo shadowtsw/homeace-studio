@@ -1008,6 +1008,20 @@ const en: MessageSchema = {
         word: "If “{name}” is unavailable, the word “unavailable” is sent.",
         no: "If “{name}” is unavailable, this counts as no.",
       },
+      attributeOutage: {
+        stops: "If “{name}” has no “{attribute}” at that moment, the run stops at this step.",
+        noStart: "If “{name}” has no “{attribute}” at that moment, the run does not even start.",
+        default: "If “{name}” has no “{attribute}” at that moment, the formula uses {value}.",
+        word: "If “{name}” has no “{attribute}” at that moment, the word “None” is sent.",
+        no: "If “{name}” has no “{attribute}” at that moment, this counts as no.",
+      },
+      attribute: {
+        state: "State",
+        notNow: "not there now",
+        yes: "yes",
+        no: "no",
+        failed: "The attributes are not available right now. The state still works.",
+      },
     },
     units: { days: "d", hours: "h", minutes: "min", seconds: "s", milliseconds: "ms" },
     variants: {

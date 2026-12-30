@@ -567,7 +567,8 @@ choice, automation_behavior → choice (`BEHAVIORS`, HA's words from `flow.behav
 text, template, icon → text, state → values (one or several states of the block's target, or the values
 of an attribute of theirs). A value
 that is a template (`{{ … }}`) always gets the template editor: the formula window with "Ergebnis jetzt", and its chip reads
-two simple patterns in words or shows the formula, red for an entity HA does not have (0.17 #7, see
+two simple patterns in words or shows the formula, red for an entity HA does not have; an entity goes into it
+with its state or an attribute (0.18) (0.17 #7, see
 [templates.md](templates.md)). Classic fields have their own mapping
 (`classicFieldEditor`). Values that cannot be a chip (objects, lists of objects) get no editor and stay
 read-only. So does a list where the editor is one text field (`canShow`): it would look empty, and

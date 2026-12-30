@@ -14,6 +14,7 @@ Owner's decisions: dummy version 75 part 1–2 (08.12.2026, "Templates lesbar", 
 | What | File |
 | --- | --- |
 | The two patterns, entity IDs in a formula, unknown IDs, "Meintest du …?", the insert snippet | `frontend/src/utils/templates/formulaPatterns.ts` |
+| The state or an attribute of the chosen entity: the choice, its snippet, the way back from the text | `frontend/src/composables/flow/useFormulaAttributes.ts`, `frontend/src/utils/templates/attributeFormulas.ts`, `frontend/src/composables/texts/useAttributeValueText.ts`; backend `lookups/attributes.controller.ts` ([../api.md](../api.md#get-apientitiesentityidattributes)) |
 | HA's result as one line ("✓ wahr", "22,5", lists as JSON) | `frontend/src/utils/templates/resultText.ts` |
 | Marking formula chips in the flow (pattern, formula, red) | `frontend/src/utils/flow/markFormulaChips.ts`, used by `composables/flow/useDisplayFlow.ts` |
 | The chip itself (`formulaLook`) | `frontend/src/components/flow/FlowBlockChip.vue` |
@@ -77,6 +78,22 @@ click      ── ChipEditorPopover → FormulaEditor (v-model = the text "Über
   "off" as well. A formula that looks after it itself (`has_value`, `is_number`, "unavailable",
   "unknown") or computes its default gets no line. None at `repeat.count` yet, where an unavailable count
   ends the run as well.
+- **An attribute** (0.18, Fund 160): beside the chosen entity stands `SelectField` with "Zustand" first
+  (what "In Formel einfügen" did before), then the entity's attributes by name with their value right now
+  in grey; another entity starts with "Zustand" again. Names as in a trigger's "Attribut"
+  (`useAttributeText`), without what a state condition leaves out (`hiddenAttributes`); two with the same
+  name show their keys. Only texts, numbers and yes/no; a moment reads "Morgen, 03:00", the formula gets
+  what HA has. "gerade nicht da": no value right now, as the extras of a schedule's other blocks or the
+  brightness of a light that is off. The value of an `input_text` does not show there: it may be a
+  password. The snippet is `state_attr('…', '…')`, with `| float` only where HA takes nothing but a number.
+  The name comes from outside and may hold anything, so `quotedText` escapes the apostrophe, the backslash,
+  control and invisible characters and Jinja's own signs (measured on 2025.8.0 and 2026.12.3).
+- **An attribute that is missing** (measured on both versions) is worse than a state that is out: HA reads
+  None. `| float` without a default ends the run at this step, and so does `{{ state_attr(…) }}` alone, even
+  in a text; joined with other text it sends the word "None"; `| float(0)` counts with 0; `is_state_attr` is
+  no; counted with (`+ 1`) it ends the run. The line stands under every formula of an action that reads an
+  attribute, not only while the attribute is missing (owner 29.12.: a schedule's extras come and go by the
+  hour). None where the formula asks for it itself (`is not none`, `if state_attr(…)`, `or`).
 - **A thing of this home in a blueprint's formula** (0.17.3, Fund 95, owner 21.12.): "In Formel
   einfügen" (or typing) puts a fixed entity ID into the formula; every automation from the blueprint then
   reads exactly that one, and where the blueprint is shared it does not exist. The window of a formula in

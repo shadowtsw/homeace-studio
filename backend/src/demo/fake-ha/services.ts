@@ -4,6 +4,7 @@ import { setState, type FakeHaData } from "./data";
 import { callHelperService, isHelperValueDomain } from "./helper-values";
 import { startDemoRun, stopDemoRuns } from "./runs";
 import { applyScene } from "./scenes";
+import { GET_SCHEDULE, SCHEDULE_TYPE, scheduleWeeks } from "./schedules";
 import { isSetUp, reloadFlows } from "./set-up";
 import { domainOf, ERROR_CODE, now, type Payload } from "./shared";
 import { callSwitchAs, mirrorSwitchAs } from "./switch-as";
@@ -70,6 +71,10 @@ export function callService({ ha, payload }: CallOptions): unknown {
   if (service === "trigger") {
     const runs = entityIds.map((entityId) => startDemoRun({ ha, entityId, call: answer.context }));
     return Promise.all(runs).then(() => answer);
+  }
+
+  if (payload.domain === SCHEDULE_TYPE && service === GET_SCHEDULE) {
+    return { ...answer, response: scheduleWeeks({ ha, entityIds }) };
   }
 
   if (isHelperValueDomain(payload.domain)) {

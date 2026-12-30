@@ -10,7 +10,7 @@
     @change="pickIndex(Number(($event.target as HTMLSelectElement).value))"
   >
     <option v-for="(option, index) in options" :key="String(option.value)" :value="index">
-      {{ option.label }}
+      {{ option.hint ? `${option.label} · ${option.hint}` : option.label }}
     </option>
   </select>
 
@@ -56,8 +56,7 @@
         @mousedown.prevent="pickIndex(index)"
         @mousemove="active = index"
       >
-        <span class="select-field__option-label">{{ option.label }}</span>
-        <span v-if="index === selectedIndex" class="mdi mdi-check" aria-hidden="true" />
+        <SelectFieldOption :option="option" :is-selected="index === selectedIndex" />
       </li>
     </ul>
   </div>
@@ -69,8 +68,9 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef } from 
 
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { useOpensUp } from "@/composables/useOpensUp";
+import type { SelectOption } from "@/types/selectOption";
 
-export type SelectOption<V> = { value: V; label: string };
+import SelectFieldOption from "./SelectFieldOption.vue";
 
 /**
  * A choice in HomeAce's own look instead of the browser's <select> (Guidelines stacks/vue.md): a
@@ -266,14 +266,6 @@ defineExpose({ focus });
   font-size: var(--font-size-13);
   white-space: nowrap;
   cursor: pointer;
-}
-
-.select-field__option-label {
-  flex: 1;
-}
-
-.select-field__list .mdi-check {
-  color: var(--accent);
 }
 
 .select-field__option--selected {

@@ -27,6 +27,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useAttributeText } from "@/composables/texts/useAttributeText";
 import { SHARED_ENTITIES } from "@/core/entityId";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { FormulaUse } from "@/types/flowChips";
@@ -44,6 +45,7 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const lookups = useLookupsStore();
+const attributeText = useAttributeText();
 
 const names = computed(
   () => new Map(lookups.entities.map((entity) => [entity.entityId, entity.name])),
@@ -82,10 +84,15 @@ const isTwoKinds = computed(() => {
 });
 
 function outageText(outage: FormulaOutage): string {
-  if (outage.kind === "default") return t("flow.formula.outage.default", { value: outage.value });
+  const value = outage.kind === "default" ? outage.value : "";
+  if (!("entityId" in outage)) return t("flow.formula.outage.default", { value });
 
-  const name = names.value.get(outage.entityId) ?? outage.entityId;
-  return t(`flow.formula.outage.${outage.kind}`, { name });
+  const { kind, entityId, attribute: key } = outage;
+  const name = names.value.get(entityId) ?? entityId;
+  if (key === undefined) return t(`flow.formula.outage.${kind}`, { name });
+
+  const attribute = attributeText({ attribute: key, of: { entityIds: [entityId] } });
+  return t(`flow.formula.attributeOutage.${kind}`, { name, attribute, value });
 }
 </script>
 
