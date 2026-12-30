@@ -3,6 +3,45 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.18.0-preview.1
+
+What is new since 0.17.3.
+
+- New: tabs keep up to five entries open at once. Drag entries in from the list, or switch tabs off under "General".
+- New: HomeAce Studio also runs in your own Docker container, for a Home Assistant without apps, and you log in with
+  your Home Assistant account.
+- HomeAce Studio opens for Home Assistant administrators only.
+- New: the "Value" tab sets the value of a number, text, selection, date and time, counter or timer helper.
+- New: a single value in an action can come from "Helper or formula", and a line says what happens while it is
+  unavailable.
+- New: "Formula …" works while you fill in a blueprint.
+- New: the formula window also offers the attributes of an entity.
+- New: Ctrl, Cmd or Shift with a click ticks several rows.
+- An entry you opened before shows at once and is then checked with Home Assistant.
+- When Home Assistant gives an entry a new entity ID, its tab and your unsaved changes stay with it.
+- Where a selection has fixed options, you pick from them, and a missing option is named.
+- A helper you pick as a number in a blueprint stops the run while it is unavailable, instead of counting as 0.
+- A blueprint tile takes nothing of another kind, and the search says what it is looking for.
+- A text helper in password mode shows "value hidden" instead of its text.
+- The flow shows the event data and context of an event trigger.
+- A scene holds at most 200 devices, and HomeAce says so before the click.
+- Fixed: a new "Play media" step asks for "Media content ID" and "Media content type", so it runs.
+- Fixed: a selection in a blueprint that takes several options keeps all of them.
+- Fixed: your own blueprint no longer changes a field called "target" when you save.
+- Fixed: "Get blueprint" keeps number keys and the order of variables.
+- Fixed: in blueprint tiles, texts keep their line breaks, and an old value no longer blocks saving.
+- Fixed: aliases are no longer lost when Home Assistant answers late or not at all.
+- Fixed: a quick switch between entries or scenes no longer mixes up what is loading, saving or discarded.
+- Fixed: a scene with "Save scenes automatically" no longer saves over a change made in Home Assistant when you come
+  back to it.
+- Fixed: after "Preview" or "Try" in a scene, devices go back more reliably.
+- Fixed: after Home Assistant restarts or the connection drops, the page catches up by itself.
+- Fixed: ticks, drags, menus, saving and AI suggestions stay with their entry when an entity ID moves to another one.
+- Fixed: a change made in Home Assistant right after a save gets a version of its own.
+- Fixed: group and template helpers in the list, unreachable devices and failed runs show up without another change.
+- Fixed: "Edit in HA" asks about all unsaved work first.
+- Fixed: filled buttons stay readable under the pointer.
+
 ## 0.17.3-preview.1
 
 What is new since 0.17.2.
