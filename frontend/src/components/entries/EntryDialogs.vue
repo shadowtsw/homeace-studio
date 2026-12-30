@@ -205,8 +205,8 @@ const deleteLabel = computed(() => {
   font-weight: 600;
 }
 
-/* No `overflow: hidden`: the dialog's grid would shrink the list instead of scrolling (0.18) */
 .entry-dialogs__users {
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
 }
