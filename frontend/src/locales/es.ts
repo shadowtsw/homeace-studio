@@ -3840,7 +3840,7 @@ const es: MessageSchema = {
         "Usa un dispositivo que ahora mismo no está disponible (batería vacía, sin conexión).",
       failed: "La última ejecución se detuvo con un error. El historial muestra dónde y por qué.",
       unused:
-        "Ninguna automatización ni ningún script usa este ayudante. HomeAce Studio no revisa los paneles de control.",
+        "Ninguna automatización, ningún script ni ninguna plantilla usa este ayudante. HomeAce Studio no revisa los paneles de control ni las plantillas de archivos YAML.",
       stale: "Sin desencadenarse desde hace más de 30 días, o nunca. ¿Todavía hace falta?",
       behind:
         "Funciona con una versión más antigua de tu blueprint propio. Está permitido; puedes pasarla cuando quieras.",
@@ -3891,11 +3891,11 @@ const es: MessageSchema = {
       gone: "Este flujo usa {ids}. Home Assistant ya no lo tiene; el flujo lo marca en rojo.",
       unavailable:
         "Sin conexión desde {since}: {names}. Hasta que se arregle, este flujo no funciona bien.",
-      unused: "Ninguna automatización ni ningún script usa este ayudante.",
+      unused: "Ninguna automatización, ningún script ni ninguna plantilla usa este ayudante.",
       failed: "La última ejecución ({time}) se detuvo. {error}",
       showHistory: "Mostrar historial",
       unusedNote:
-        "HomeAce Studio no revisa los paneles de control. Si lo usas allí, simplemente ignora esto.",
+        "HomeAce Studio no revisa los paneles de control ni las plantillas de archivos YAML. Si lo usas allí, simplemente ignora esto.",
       staleNever: "Esta automatización nunca se ha ejecutado.",
       stale: "Último desencadenamiento {time}.",
       stillNeeded: "¿Todavía hace falta?",
@@ -4099,7 +4099,7 @@ const es: MessageSchema = {
       "El ID es el nombre técnico de “{name}”. HomeAce Studio reescribe enseguida las automatizaciones, scripts y grupos que lo usan.",
     references: "Referencias",
     loading: "Buscando …",
-    none: "Ninguna automatización, script, escena ni grupo usa este ID.",
+    none: "Ninguna automatización, script, escena, grupo ni plantilla usa este ID.",
     withReferences:
       "Renombrar también un sitio en {where} | Renombrar también {count} sitios en {where}",
     runningRow: "En marcha: renombrar interrumpe la ejecución",
@@ -4111,6 +4111,7 @@ const es: MessageSchema = {
     withDrafts: "Cambiar también en los cambios sin guardar",
     manual: "cámbialo tú mismo (no está en automations.yaml / scripts.yaml)",
     manualScene: "Escena o grupo: cámbialo tú mismo",
+    manualTemplate: "Plantilla: cámbiala tú mismo",
     otherTitle: "Qué más ocurre",
     history: "Home Assistant traslada el historial y las estadísticas al nuevo ID.",
     dashboards:
@@ -4333,18 +4334,19 @@ const es: MessageSchema = {
     goneHintScene: "Quítalo en la escena en “Estados”",
     goneHintGroup: "Quítalo del grupo en Home Assistant",
     emptyUses: {
-      helper: "Los ayudantes no usan nada por sí mismos.",
+      helper: "Este ayudante no usa nada por sí mismo.",
       other: "No usa nada.",
     },
     emptyUsedBy: {
-      entity: "Ningún flujo, escena ni grupo usa esta entidad.",
+      entity: "Ningún flujo, escena, grupo ni plantilla usa esta entidad.",
       automation:
         "Ningún script ni otra automatización la inicia. Es normal: las automatizaciones suelen iniciarse solas.",
       script: "Ninguna automatización inicia este script. Solo se ejecuta cuando lo inicias tú.",
       scene: "Ninguna automatización ni ningún script activa esta escena.",
-      helper: "Ningún flujo ni grupo usa este ayudante.",
+      helper: "Ningún flujo, grupo ni plantilla usa este ayudante.",
     },
-    dashboards: "HomeAce Studio no revisa los paneles de control.",
+    dashboards:
+      "HomeAce Studio no revisa los paneles de control ni las plantillas de archivos YAML.",
     deleteWarning:
       "Todavía se usa. Estas entradas apuntarán entonces al vacío; los flujos aparecerán en la revisión:",
     deleteAnyway: "Eliminar de todos modos",

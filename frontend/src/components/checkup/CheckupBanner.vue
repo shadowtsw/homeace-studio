@@ -13,6 +13,8 @@
       </div>
       <p>{{ text(finding) }}</p>
       <small v-if="finding.kind === 'unused'">{{ t("checkup.banner.unusedNote") }}</small>
+      <!-- "Nowhere" is only what HomeAce could read: the rest is named, as on the card -->
+      <UnreadFlowsHint v-if="finding.kind === 'unused'" :unread="checkup.unread" />
       <small v-if="hiddenErrorNote(finding)">{{ hiddenErrorNote(finding) }}</small>
       <div class="checkup-banner__buttons">
         <button
@@ -74,11 +76,13 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 
+import UnreadFlowsHint from "@/components/dependencies/UnreadFlowsHint.vue";
 import { useStillText } from "@/composables/texts/useStillText";
 import { useRunTexts } from "@/composables/texts/useRunTexts";
 
 import type { CheckupFinding, CheckupKind, StandStillReason } from "@/services/checkupService";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
+import { useCheckupStore } from "@/stores/checkupStore";
 import { relativeTime } from "@/utils/runs/relativeTime";
 
 /** What the check-up found about the open entry, with what to do about it. */
@@ -115,6 +119,7 @@ const { t, locale } = useI18n();
 const { errorText, hiddenErrorNote } = useRunTexts();
 const stillText = useStillText();
 const busy = useBusyStore();
+const checkup = useCheckupStore();
 
 function text(finding: CheckupFinding): string {
   const now = new Date();

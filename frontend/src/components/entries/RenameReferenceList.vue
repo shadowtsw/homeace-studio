@@ -7,13 +7,7 @@
           v-if="row.reference && !row.reference.isEditable && !row.reference.blueprint"
           class="rename-refs__manual"
         >
-          {{
-            t(
-              row.reference.kind === "scene" || row.reference.kind === "group"
-                ? "renameId.manualScene"
-                : "renameId.manual",
-            )
-          }}
+          {{ t(manualKey(row.reference.kind)) }}
         </small>
         <small v-else-if="row.reference?.isEditable">
           {{ t("renameId.places", { count: row.reference.count }, row.reference.count) }}
@@ -78,6 +72,12 @@ const running = useRunningRows(() =>
         .map((item) => item.entityId)
     : [],
 );
+
+/** Why HomeAce leaves a place to the user: by what names the ID. */
+function manualKey(kind: string): string {
+  if (kind === "scene" || kind === "group") return "renameId.manualScene";
+  return kind === "template" ? "renameId.manualTemplate" : "renameId.manual";
+}
 
 type Row = { entityId: string; name: string; reference?: EntityReference; draftCount: number };
 

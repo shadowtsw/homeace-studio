@@ -3882,7 +3882,7 @@ const fr: MessageSchema = {
       failed:
         "La dernière exécution s'est arrêtée sur une erreur. L'historique montre où et pourquoi.",
       unused:
-        "Aucune automatisation ni aucun script n'utilise cette entrée. HomeAce Studio ne vérifie pas les tableaux de bord.",
+        "Aucune automatisation, aucun script ni aucun modèle n'utilise cette entrée. HomeAce Studio ne vérifie pas les tableaux de bord ni les modèles des fichiers YAML.",
       stale: "Pas déclenchée depuis plus de 30 jours, ou jamais. Est-elle encore utile ?",
       behind:
         "Tourne sur une version plus ancienne de ton blueprint perso. C’est permis ; tu peux la faire passer quand tu veux.",
@@ -3933,11 +3933,11 @@ const fr: MessageSchema = {
       gone: "Ce déroulement utilise {ids}. Home Assistant ne l'a plus ; le déroulement le marque en rouge.",
       unavailable:
         "Hors ligne depuis {since} : {names}. Tant que ce n'est pas réglé, ce déroulement ne fonctionne pas correctement.",
-      unused: "Aucune automatisation ni aucun script n'utilise cette entrée.",
+      unused: "Aucune automatisation, aucun script ni aucun modèle n'utilise cette entrée.",
       failed: "La dernière exécution ({time}) s'est arrêtée. {error}",
       showHistory: "Afficher l'historique",
       unusedNote:
-        "HomeAce Studio ne vérifie pas les tableaux de bord. Si vous l'y utilisez, ignorez simplement ceci.",
+        "HomeAce Studio ne vérifie pas les tableaux de bord ni les modèles des fichiers YAML. Si vous l'y utilisez, ignorez simplement ceci.",
       staleNever: "Cette automatisation ne s'est jamais exécutée.",
       stale: "Dernier déclenchement {time}.",
       stillNeeded: "Est-elle encore utile ?",
@@ -4145,7 +4145,7 @@ const fr: MessageSchema = {
       "L'ID est le nom technique de « {name} ». HomeAce Studio réécrit aussitôt les automatisations, scripts et groupes qui l'utilisent.",
     references: "Références",
     loading: "Recherche …",
-    none: "Aucune automatisation, aucun script, aucune scène ni aucun groupe n'utilise cet ID.",
+    none: "Aucune automatisation, aucun script, aucune scène, aucun groupe ni aucun modèle n'utilise cet ID.",
     withReferences:
       "Renommer aussi un endroit dans {where} | Renommer aussi {count} endroits dans {where}",
     runningRow: "En cours : renommer interrompt l’exécution",
@@ -4158,6 +4158,7 @@ const fr: MessageSchema = {
     withDrafts: "Renommer aussi dans les modifications non enregistrées",
     manual: "veuillez le modifier vous-même (pas dans automations.yaml / scripts.yaml)",
     manualScene: "Scène ou groupe : veuillez le modifier vous-même",
+    manualTemplate: "Modèle : veuillez le modifier vous-même",
     otherTitle: "Ce qui se passe aussi",
     history: "Home Assistant transfère l'historique et les statistiques vers le nouvel ID.",
     dashboards:
@@ -4384,19 +4385,21 @@ const fr: MessageSchema = {
     goneHintScene: "Retirez-le dans la scène sous « États »",
     goneHintGroup: "Retirez-le du groupe dans Home Assistant",
     emptyUses: {
-      helper: "Les entrées n'utilisent rien elles-mêmes.",
+      helper: "Cette entrée n'utilise rien elle-même.",
       other: "N'utilise rien.",
     },
     emptyUsedBy: {
-      entity: "Aucun déroulement, aucune scène et aucun groupe n'utilise cette entité.",
+      entity:
+        "Aucun déroulement, aucune scène, aucun groupe ni aucun modèle n'utilise cette entité.",
       automation:
         "Aucun script ni aucune autre automatisation ne la lance. C'est normal : les automatisations démarrent généralement d'elles-mêmes.",
       script:
         "Aucune automatisation ne lance ce script. Il ne s'exécute que si vous le lancez vous-même.",
       scene: "Aucune automatisation ni aucun script n'active cette scène.",
-      helper: "Aucun déroulement ni aucun groupe n'utilise cette entrée.",
+      helper: "Aucun déroulement, aucun groupe ni aucun modèle n'utilise cette entrée.",
     },
-    dashboards: "HomeAce Studio ne vérifie pas les tableaux de bord.",
+    dashboards:
+      "HomeAce Studio ne vérifie pas les tableaux de bord ni les modèles des fichiers YAML.",
     deleteWarning:
       "Encore utilisé. Ces éléments pointeront alors dans le vide ; les déroulements apparaîtront dans le bilan :",
     deleteAnyway: "Supprimer quand même",

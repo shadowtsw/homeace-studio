@@ -7,6 +7,7 @@ import { createI18n } from "vue-i18n";
 import de from "@/locales/de";
 import type { CheckupFinding } from "@/services/checkupService";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
+import { useCheckupStore } from "@/stores/checkupStore";
 
 import CheckupBanner from "../CheckupBanner.vue";
 
@@ -33,6 +34,19 @@ function setup(...findings: CheckupFinding[]) {
 
   return { wrapper, hide: (index: number) => wrapper.findAll(".checkup-banner__quiet")[index]! };
 }
+
+// 0.18, Fund 201: "Wird nirgends benutzt" although a template helper could not be read
+describe("CheckupBanner: what HomeAce could not read", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+  const unread = [{ entityId: "sensor.pv", name: "PV", isFailed: true as const }];
+
+  it("names it where it says that nobody uses the helper, and only there", () => {
+    useCheckupStore().unread = unread;
+
+    expect(setup(finding("unused")).wrapper.text()).toContain("Nicht gelesen: „PV“");
+    expect(setup(finding("stale")).wrapper.text()).not.toContain("Nicht gelesen");
+  });
+});
 
 describe("CheckupBanner: hiding a finding", () => {
   beforeEach(() => setActivePinia(createPinia()));

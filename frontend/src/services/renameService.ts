@@ -3,10 +3,11 @@ import type { ThingRef } from "@/utils/entries/listChanges";
 import { ApiError, apiFetch, apiPost } from "./api";
 import { sameEntryHeader } from "./registryIds";
 
-/** A flow, scene or group that names an entity, and how often. */
+/** A flow, scene, group or template helper that names an entity, and how often. */
 export type EntityReference = {
   entityId: string;
   name: string;
+  /** "automation", "script", "scene", "group" or "template" (a template helper of any kind). */
   kind: string;
   /** The places HomeAce Studio rewrites when `isEditable`, else all places. */
   count: number;

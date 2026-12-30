@@ -17,9 +17,10 @@ import type { UnreadFlow } from "@/services/dependenciesService";
 import { listedNames } from "@/utils/entries/listedNames";
 
 /**
- * Under every list of who uses something: the automations and scripts disabled in Home Assistant
- * that HomeAce could not read (Fund 116), named, so nobody takes the list for complete. One line
- * for those in no file Home Assistant hands out, one for those it did not hand out this time.
+ * Under every list of who uses something, and where HomeAce says that nobody does: the automations
+ * and scripts disabled in Home Assistant that it could not read (Fund 116) and the template helpers
+ * (0.18), named, so nobody takes the list for complete. One line for those in no file Home Assistant
+ * hands out, one for those it did not hand out this time.
  */
 const props = defineProps<{
   unread: readonly UnreadFlow[];

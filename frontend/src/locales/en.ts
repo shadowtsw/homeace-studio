@@ -3790,7 +3790,8 @@ const en: MessageSchema = {
       gone: "Uses a device that no longer exists in Home Assistant, so it does not run, or only partly.",
       unavailable: "Uses a device that cannot be reached right now (empty battery, offline).",
       failed: "The last run stopped with an error. The history shows where and why.",
-      unused: "No automation or script uses this helper. HomeAce Studio does not check dashboards.",
+      unused:
+        "No automation, script or template uses this helper. HomeAce Studio does not check dashboards and templates from YAML files.",
       stale: "Not triggered for more than 30 days, or never. Is it still needed?",
       behind:
         "Runs on an older version of your own blueprint. That is fine; move it whenever you like.",
@@ -3841,11 +3842,11 @@ const en: MessageSchema = {
       gone: "This flow uses {ids}. Home Assistant no longer has this; the flow marks it in red.",
       unavailable:
         "Went offline {since}: {names}. Until that is fixed, this flow does not work properly.",
-      unused: "No automation or script uses this helper.",
+      unused: "No automation, script or template uses this helper.",
       failed: "The last run ({time}) stopped. {error}",
       showHistory: "Show history",
       unusedNote:
-        "HomeAce Studio does not check dashboards. If you use it there, just ignore this.",
+        "HomeAce Studio does not check dashboards and templates from YAML files. If you use it there, just ignore this.",
       staleNever: "This automation has never run.",
       stale: "Last triggered {time}.",
       stillNeeded: "Is it still needed?",
@@ -4047,7 +4048,7 @@ const en: MessageSchema = {
       "The ID is the technical name of “{name}”. HomeAce Studio rewrites the automations, scripts and groups that use it right away.",
     references: "References",
     loading: "Searching …",
-    none: "No automation, script, scene or group uses this ID.",
+    none: "No automation, script, scene, group or template uses this ID.",
     withReferences: "Rename one place in {where} too | Rename {count} places in {where} too",
     runningRow: "Running right now: renaming ends the run",
     inFlows: "one flow | {count} flows",
@@ -4058,6 +4059,7 @@ const en: MessageSchema = {
     withDrafts: "Rename in unsaved changes too",
     manual: "please change it yourself (not in automations.yaml / scripts.yaml)",
     manualScene: "Scene or group: please change it yourself",
+    manualTemplate: "Template: please change it yourself",
     otherTitle: "What else happens",
     history: "Home Assistant moves history and statistics to the new ID.",
     dashboards:
@@ -4277,18 +4279,18 @@ const en: MessageSchema = {
     goneHintScene: "Remove it in the scene under “States”",
     goneHintGroup: "Remove it from the group in Home Assistant",
     emptyUses: {
-      helper: "Helpers do not use anything themselves.",
+      helper: "This helper does not use anything itself.",
       other: "Uses nothing.",
     },
     emptyUsedBy: {
-      entity: "No flow, scene or group uses this entity.",
+      entity: "No flow, scene, group or template uses this entity.",
       automation:
         "No script and no other automation starts it. That is normal: automations usually start on their own.",
       script: "No automation starts this script. It only runs when you start it yourself.",
       scene: "No automation and no script activates this scene.",
-      helper: "No flow and no group uses this helper.",
+      helper: "No flow, group or template uses this helper.",
     },
-    dashboards: "HomeAce Studio does not check dashboards.",
+    dashboards: "HomeAce Studio does not check dashboards and templates from YAML files.",
     deleteWarning:
       "Still in use. These entries will then point into the void; flows show up in the check-up:",
     deleteAnyway: "Delete anyway",

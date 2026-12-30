@@ -3870,7 +3870,7 @@ export default {
       failed:
         "Der letzte Durchlauf ist mit einem Fehler abgebrochen. Der Verlauf zeigt, an welcher Stelle und warum.",
       unused:
-        "Kein Ablauf und kein Skript benutzt diesen Helfer. Dashboards prüft HomeAce Studio nicht.",
+        "Kein Ablauf, kein Skript und kein Template benutzt diesen Helfer. Dashboards und Templates aus YAML-Dateien prüft HomeAce Studio nicht.",
       stale: "Seit mehr als 30 Tagen nicht ausgelöst, oder noch nie. Wird sie noch gebraucht?",
       behind:
         "Läuft auf einer älteren Version deiner eigenen Blueprint. Das ist erlaubt; umstellen kannst du, wann du willst.",
@@ -3920,11 +3920,11 @@ export default {
       fillIn: "Wert eintragen",
       gone: "Dieser Ablauf benutzt {ids}. Das gibt es in Home Assistant nicht mehr; im Ablauf ist es rot markiert.",
       unavailable: "Ausgefallen {since}: {names}. Solange läuft dieser Ablauf nicht richtig.",
-      unused: "Kein Ablauf und kein Skript benutzt diesen Helfer.",
+      unused: "Kein Ablauf, kein Skript und kein Template benutzt diesen Helfer.",
       failed: "Der letzte Durchlauf ({time}) ist abgebrochen. {error}",
       showHistory: "Verlauf ansehen",
       unusedNote:
-        "Dashboards prüft HomeAce Studio nicht. Wenn du ihn dort nutzt, einfach ignorieren.",
+        "Dashboards und Templates aus YAML-Dateien prüft HomeAce Studio nicht. Wenn du ihn dort nutzt, einfach ignorieren.",
       staleNever: "Diese Automation ist noch nie gelaufen.",
       stale: "Zuletzt ausgelöst {time}.",
       stillNeeded: "Wird sie noch gebraucht?",
@@ -4131,7 +4131,7 @@ export default {
       "Die ID ist der technische Name von „{name}“. Abläufe, Skripte und Gruppen, die sie benutzen, passt HomeAce Studio gleich mit an.",
     references: "Verweise",
     loading: "Wird gesucht …",
-    none: "Kein Ablauf, kein Skript, keine Szene und keine Gruppe benutzt diese ID.",
+    none: "Kein Ablauf, kein Skript, keine Szene, keine Gruppe und kein Template benutzt diese ID.",
     withReferences:
       "Eine Stelle in {where} mit umbenennen | {count} Stellen in {where} mit umbenennen",
     runningRow: "Läuft gerade: Umbenennen bricht den Durchlauf ab",
@@ -4145,6 +4145,7 @@ export default {
     withDrafts: "In ungespeicherten Änderungen mit umbenennen",
     manual: "bitte selbst anpassen (liegt nicht in automations.yaml / scripts.yaml)",
     manualScene: "Szene oder Gruppe: bitte selbst anpassen",
+    manualTemplate: "Template: bitte selbst anpassen",
     otherTitle: "Was sonst passiert",
     history: "Verlauf und Statistiken nimmt Home Assistant mit zur neuen ID.",
     dashboards:
@@ -4379,18 +4380,18 @@ export default {
     goneHintScene: "In der Szene unter „Zustände“ entfernen",
     goneHintGroup: "In Home Assistant aus der Gruppe entfernen",
     emptyUses: {
-      helper: "Helfer benutzen selbst nichts.",
+      helper: "Dieser Helfer benutzt selbst nichts.",
       other: "Benutzt nichts.",
     },
     emptyUsedBy: {
-      entity: "Kein Ablauf, keine Szene und keine Gruppe benutzt diese Entität.",
+      entity: "Kein Ablauf, keine Szene, keine Gruppe und kein Template benutzt diese Entität.",
       automation:
         "Kein Skript und keine andere Automation startet sie. Das ist normal: Automationen starten meist von selbst.",
       script: "Keine Automation startet dieses Skript. Es läuft nur, wenn du es selbst startest.",
       scene: "Keine Automation und kein Skript aktiviert diese Szene.",
-      helper: "Kein Ablauf und keine Gruppe benutzt diesen Helfer.",
+      helper: "Kein Ablauf, keine Gruppe und kein Template benutzt diesen Helfer.",
     },
-    dashboards: "Dashboards prüft HomeAce Studio nicht.",
+    dashboards: "Dashboards und Templates aus YAML-Dateien prüft HomeAce Studio nicht.",
     deleteWarning:
       "Wird noch benutzt. Diese Einträge zeigen danach ins Leere; Abläufe erscheinen dann in der Durchsicht:",
     deleteAnyway: "Trotzdem löschen",
