@@ -1241,8 +1241,9 @@ with `kind`:
   script in scripts.yaml, which stays the same when the script entity is renamed);
 - `unavailable`: such an entity is `unavailable`; `since` is its `last_changed`;
 - `failed`: the newest run HA kept of an automation or script ended with an error; `failedAt` is its
-  start, `error` HA's text. The key carries the start (`failed:automation.x:2026-…`), so ignoring hides
-  this failure only and a later one shows again; a newer run that went fine makes it go away;
+  start, `error` HA's text (`isErrorHidden: true`: a part of it was left out, as in a run). The key carries
+  the start (`failed:automation.x:2026-…`), so ignoring hides this failure only and a later one shows again;
+  a newer run that went fine makes it go away;
 - `unused`: an HA-managed helper (input_*, counter, timer, schedule) whose entity ID appears in no
   automation or script config (templates included) and in no scene or group; dashboards are not checked.
   A helper created less than 7 days ago is not reported (registry `created_at`);
@@ -1379,6 +1380,7 @@ The runs HA kept of an automation or script (`trace/list`, then `trace/get` for 
   "Warten bis": `wait.completed`, `wait.trigger.idx` / `id`).
 - The value of a password helper stays out (0.18): `start` and a step's `result` carry
   `isStateHidden: true` instead, errors "…" for the values we know and, in such a flow, for what HA quotes
+  and `isErrorHidden: true` where that took a part out
   ([features/run-history.md](features/run-history.md#rules), also what may still be in an error).
   The UI maps a path to its block: `action/1/then/0` is `actions[1].then[0]`; if-conditions sit under
   `action/1/if/condition/0`.

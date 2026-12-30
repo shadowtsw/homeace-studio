@@ -4,6 +4,7 @@ import { hidesRecordOf, type HidesRecord } from "../hidden-texts/hidden-text";
 import {
   hiddenValuesInRun,
   shownError,
+  type ShownError,
   shownStepResult,
   shownTriggerStates,
   type TriggerStates,
@@ -160,7 +161,7 @@ export function toRun(
   const trigger = ownTriggerOf(steps);
   const known = [...values, ...hiddenValuesInRun({ trigger, steps, config, hides })];
   // A run without its flow (only HA's summary is left): today's tells whether it has such a helper
-  const errorOf = (error: string | undefined): string | null =>
+  const errorOf = (error: string | undefined): ShownError =>
     shownError({ error, config: config ?? today?.part, hides, values: known });
 
   return {
@@ -169,7 +170,7 @@ export function toRun(
     finishedAt: trace.timestamp.finish,
     result: resultOf(trace),
     lastStep: trace.last_step,
-    error: errorOf(trace.error),
+    ...errorOf(trace.error),
     start: startOf({ trace, trigger, steps, hides }),
     configAtRun: today
       ? configAtRunOf({ kind: today.kind, ran: config, current: today.part })
@@ -178,7 +179,7 @@ export function toRun(
       path: step.path,
       at: step.timestamp,
       result: shownStepResult({ path: step.path, result: step.result, config, hides }),
-      error: errorOf(step.error),
+      ...errorOf(step.error),
     })),
   };
 }

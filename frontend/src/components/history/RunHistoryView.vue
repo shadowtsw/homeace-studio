@@ -55,6 +55,9 @@
             {{ t(`history.hint.${selected.result}`) }}
           </p>
           <p v-if="selected.error" class="history__error">{{ errorText(selected.error) }}</p>
+          <p v-if="hiddenErrorNote(selected)" class="history__hint">
+            {{ hiddenErrorNote(selected) }}
+          </p>
           <div class="history__head-buttons">
             <button
               v-if="flow"
@@ -125,7 +128,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const { errorText, startText, durationText, whenText } = useRunTexts();
+const { errorText, hiddenErrorNote, startText, durationText, whenText } = useRunTexts();
 const {
   traces,
   history,

@@ -13,13 +13,13 @@ import { HA_COMMAND } from "../ha/ha.constants";
 import type { HaArea, HaDevice, HaEntityRegistryEntry, HaState } from "../ha/ha.types";
 import { LiveService } from "../live/live.service";
 import { hiddenInRunsOf, type HiddenInRuns } from "../hidden-texts/hidden-text";
-import { shownError } from "../traces/hidden-run-values";
+import { shownError, type ShownError } from "../traces/hidden-run-values";
 import { toRun, type HaTrace } from "../traces/trace-mapper";
 import type { RunResult } from "../traces/traces.model";
 import { MINUTE_READING_MAX_AGE_MS, SNAPSHOT_CACHE_MS, SNAPSHOT_CLOCK } from "./snapshot.constants";
 
 /** The newest run HA kept of an automation or script. */
-export type LastRun = { startedAt: string; result: RunResult; error: string | null };
+export type LastRun = ShownError & { startedAt: string; result: RunResult };
 
 /**
  * Everything the check-up, the dependencies and the area view read at once, taken at one moment.
@@ -291,8 +291,8 @@ function lastRunsOf({
 
     const run = toRun(trace, hidden);
     // The list of runs comes without the flow HA ran, today's tells whether it has a password helper
-    const error = shownError({ error: run.error, config: configOf(entityId), ...hidden });
-    result.set(entityId, { startedAt: run.startedAt, result: run.result, error });
+    const error = shownError({ ...run, config: configOf(entityId), ...hidden });
+    result.set(entityId, { startedAt: run.startedAt, result: run.result, ...error });
   }
 
   return result;

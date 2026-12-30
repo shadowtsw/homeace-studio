@@ -23,6 +23,8 @@ export type BlockRunState = {
   status: BlockRunStatus;
   /** HA's error text. */
   error: string | null;
+  /** A part of `error` was left out: it may hold the value of a password helper. */
+  isErrorHidden?: true;
   /** Conditions: the value HA found, and what it wanted ("off"; "< 20"). */
   value: string | null;
   wanted: string | null;
@@ -207,7 +209,10 @@ export function runStatesFor({ run, flow }: RunStatesForOptions): Map<string, Bl
     const last = steps[steps.length - 1];
     const result = last?.result ?? null;
 
-    if (last?.error) return { ...blank, status: "error", error: last.error };
+    if (last?.error) {
+      const { error, isErrorHidden } = last;
+      return { ...blank, status: "error", error, ...(isErrorHidden && { isErrorHidden }) };
+    }
     if (run.lastStep === path && run.result === "running") return { ...blank, status: "running" };
     if (run.lastStep === path && run.result === "cancelled") {
       return { ...blank, status: "interrupted" };
@@ -289,10 +294,4 @@ export function runStatesFor({ run, flow }: RunStatesForOptions): Map<string, Bl
   walk({ blocks: flow.actions, isSkipped: false });
 
   return states;
-}
-
-/** How long a run took, in seconds; null while it runs. */
-export function runSeconds(run: Run): number | null {
-  if (!run.finishedAt) return null;
-  return (Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000;
 }

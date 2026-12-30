@@ -106,22 +106,36 @@ describe("shownError", () => {
   it("leaves out what HA quotes in a flow with a password helper", () => {
     const shown = shownError({ error, config: null, hides, values: [] });
 
-    expect(shown).toBe(
-      `In 'numeric_state' condition: entity ${PIN} state '…' cannot be processed as a number`,
-    );
+    expect(shown).toEqual({
+      error: `In 'numeric_state' condition: entity ${PIN} state '…' cannot be processed as a number`,
+      isErrorHidden: true,
+    });
   });
 
   it("keeps the error of a flow without one, also when it only sets a text helper", () => {
     const config = { actions: [{ action: "input_text.set_value", target: { entity_id: NOTE } }] };
     const other = "Service 'light.turn_onn' not found";
 
-    expect(shownError({ error: other, config, hides, values: [] })).toBe(other);
-    expect(shownError({ error: null, config, hides, values: [] })).toBeNull();
+    expect(shownError({ error: other, config, hides, values: [] })).toEqual({ error: other });
+    expect(shownError({ error: null, config, hides, values: [] })).toEqual({ error: null });
+  });
+
+  it("says that a part was left out only when one was, not for every flow with such a helper", () => {
+    const config = { actions: [{ action: "notify.me", data: { message: PIN } }] };
+    const whole = "Entity light.desk is unavailable";
+
+    expect(shownError({ error: whole, config, hides, values: ["1234"] })).toEqual({ error: whole });
+  });
+
+  it("keeps saying so when the error comes by a second time", () => {
+    const before = { error: "Value … is outside", isErrorHidden: true as const };
+
+    expect(shownError({ ...before, config: null, hides, values: [] })).toEqual(before);
   });
 
   it("leaves out a value we know without quotes, also when nothing names the helper", () => {
     const known = (text: string, config: unknown) =>
-      shownError({ error: text, config, hides, values: ["1234"] });
+      shownError({ error: text, config, hides, values: ["1234"] }).error;
 
     expect(known("Value 1234 for number.x is outside valid range 0 - 100", null)).toBe(
       "Value … for number.x is outside valid range 0 - 100",

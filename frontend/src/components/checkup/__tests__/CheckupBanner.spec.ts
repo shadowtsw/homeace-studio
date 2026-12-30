@@ -64,6 +64,18 @@ describe("CheckupBanner: hiding a finding", () => {
   });
 });
 
+describe("CheckupBanner: an error with a part left out", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const failed = (more: Partial<CheckupFinding>) =>
+    setup({ ...finding("failed"), error: "Value … is outside", ...more }).wrapper.text();
+
+  it("says so under the error, and only then", () => {
+    expect(failed({ isErrorHidden: true })).toContain(de.history.errors.hidden);
+    expect(failed({})).not.toContain(de.history.errors.hidden);
+  });
+});
+
 describe("CheckupBanner: why an automation stands still because of its blueprint", () => {
   beforeEach(() => setActivePinia(createPinia()));
 

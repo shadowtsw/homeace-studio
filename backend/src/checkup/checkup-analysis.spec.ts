@@ -232,6 +232,7 @@ describe("check-up", () => {
       startedAt: "2026-11-20T11:20:00Z",
       result: "error",
       error: "Entity switch.wallbox is unavailable",
+      isErrorHidden: true as const,
     };
     const input = {
       entries: [entry("automation.pv"), entry("script.ok")],
@@ -257,6 +258,7 @@ describe("check-up", () => {
       kind: "failed",
       failedAt: "2026-11-20T11:20:00Z",
       error: "Entity switch.wallbox is unavailable",
+      isErrorHidden: true,
     });
     expect(failed(new Set([finding?.key ?? ""]))).toEqual([]);
   });

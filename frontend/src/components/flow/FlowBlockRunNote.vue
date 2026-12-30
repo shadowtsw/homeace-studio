@@ -3,7 +3,12 @@
     <span class="flow-block-run-note__icon">
       <span class="mdi" :class="RUN_STATUS_ICON[runState.status]" />
     </span>
-    <span>{{ runState.error ? errorText(runState.error) : noteOf(runState) }}</span>
+    <span>
+      {{ runState.error ? errorText(runState.error) : noteOf(runState) }}
+      <span v-if="hiddenErrorNote(runState)" class="flow-block-run-note__hidden">
+        {{ hiddenErrorNote(runState) }}
+      </span>
+    </span>
   </p>
 </template>
 
@@ -16,7 +21,7 @@ defineProps<{
   runState: BlockRunState;
 }>();
 
-const { noteOf, errorText } = useRunTexts();
+const { noteOf, errorText, hiddenErrorNote } = useRunTexts();
 </script>
 
 <style scoped>
@@ -31,6 +36,11 @@ const { noteOf, errorText } = useRunTexts();
 
 .flow-block-run-note--err {
   color: var(--err);
+}
+
+.flow-block-run-note__hidden {
+  display: block;
+  color: var(--muted);
 }
 
 .flow-block-run-note__icon {

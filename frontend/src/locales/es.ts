@@ -4259,6 +4259,9 @@ const es: MessageSchema = {
     errors: {
       unavailable: "{name} no estaba disponible. Esta acción y todo lo que sigue no se ejecutaron.",
       other: "Home Assistant dice: {error}",
+      /** Under an error a part of which was left out. */
+      hidden:
+        "Partes del mensaje están ocultas: pueden contener el valor de un ayudante de contraseña.",
     },
   },
   /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */

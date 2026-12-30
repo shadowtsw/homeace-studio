@@ -4304,6 +4304,9 @@ export default {
     errors: {
       unavailable: "{name} war nicht erreichbar. Diese Aktion und alles danach liefen nicht.",
       other: "Home Assistant meldet: {error}",
+      /** Under an error a part of which was left out. */
+      hidden:
+        "Teile der Meldung sind verdeckt: Sie können den Wert eines Passwort-Helfers enthalten.",
     },
   },
   /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */

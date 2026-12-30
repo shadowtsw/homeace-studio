@@ -36,6 +36,8 @@ export type CheckupFinding = {
   /** failed: when the failed run started, and HA's error. */
   failedAt: string | null;
   error: string | null;
+  /** A part of `error` was left out: it may hold the value of a password helper. */
+  isErrorHidden?: true;
   /** standStill: the blueprint (its file name when it is missing) and why. */
   blueprint?: StillBlueprint;
   /** behind: the own blueprint (its main file), the version it runs on and the newest. */

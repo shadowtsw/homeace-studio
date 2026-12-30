@@ -21,6 +21,8 @@ export type RunStep = {
   at: string;
   result: Record<string, unknown> | null;
   error: string | null;
+  /** A part of `error` was left out: it may hold the value of a password helper. */
+  isErrorHidden?: true;
 };
 
 export type RunStart = {
@@ -47,6 +49,8 @@ export type Run = {
   result: RunResult;
   lastStep: string | null;
   error: string | null;
+  /** As in `RunStep`. */
+  isErrorHidden?: true;
   start: RunStart;
   configAtRun: RunConfig;
   steps: RunStep[];

@@ -4204,6 +4204,8 @@ const en: MessageSchema = {
     errors: {
       unavailable: "{name} was not reachable. This action and everything after it did not run.",
       other: "Home Assistant says: {error}",
+      /** Under an error a part of which was left out. */
+      hidden: "Parts of the message are hidden: they may contain the value of a password helper.",
     },
   },
   /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */

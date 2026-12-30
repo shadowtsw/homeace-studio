@@ -4276,6 +4276,8 @@ const ru: MessageSchema = {
     errors: {
       unavailable: "Недоступно: {name}. Это действие и всё после него не выполнились.",
       other: "Home Assistant сообщает: {error}",
+      /** Under an error a part of which was left out. */
+      hidden: "Части сообщения скрыты: в них может быть значение элемента с паролем.",
     },
   },
   /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */

@@ -4309,6 +4309,9 @@ const fr: MessageSchema = {
       unavailable:
         "{name} était injoignable. Cette action et tout ce qui suit ne se sont pas exécutés.",
       other: "Home Assistant indique : {error}",
+      /** Under an error a part of which was left out. */
+      hidden:
+        "Des parties du message sont masquées : elles peuvent contenir la valeur d’une entrée de type mot de passe.",
     },
   },
   /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */
