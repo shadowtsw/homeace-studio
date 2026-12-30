@@ -23,7 +23,7 @@ export {
   type ReadControlsOptions,
   type WriteControlsOptions,
 } from "./controls";
-export { extrasOf, type ExtrasOfOptions } from "./extras";
+export { extrasOf, isExtraHidden, type ExtrasOfOptions } from "./extras";
 export {
   colorPresetOf,
   kelvinToCss,

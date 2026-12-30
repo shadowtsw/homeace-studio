@@ -1,5 +1,5 @@
 import { isRecord } from "../common/utils/record";
-import { isSecretAttribute } from "./secret-attributes";
+import { isSecretAttribute } from "../core/attributes/secretAttributes";
 import { VALUE_MAX_LENGTH } from "./value-lists";
 
 /**

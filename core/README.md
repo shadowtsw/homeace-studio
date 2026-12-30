@@ -43,6 +43,9 @@ Home Assistant:
   with more from HA may lose labels but never grow; the backend refuses, the label picker says it
   before the click.
 
+- `attributes/`: which attributes open a camera, a picture or an account (`secretAttributes.ts`, 0.18.0): the
+  backend leaves them out of the attributes it offers, the scene editor shows "verdeckt" for them.
+
 - `schedules/`: the schedule helper (0.17): HA's week format, times, the editor's blocks in seconds of the
   week (over midnight, joined and split like HA stores them) and the check of a week HA would refuse.
 

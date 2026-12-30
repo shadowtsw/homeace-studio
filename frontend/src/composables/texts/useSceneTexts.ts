@@ -3,7 +3,7 @@ import { useI18n } from "vue-i18n";
 
 import { formatNumber } from "@/utils/formatNumber";
 import { describeSceneValue, sceneLineTexts } from "@/utils/sceneTexts";
-import type { SceneValue } from "@/utils/sceneValues";
+import { isExtraHidden, type SceneValue } from "@/utils/sceneValues";
 
 type SceneTexts = {
   /**
@@ -11,7 +11,7 @@ type SceneTexts = {
    * `unit` is the unit HA shows temperatures in ("°C" or "°F"); °C until it is known.
    */
   describe: (options: { domain: string; value: SceneValue | null; unit?: string }) => string;
-  /** A value the editor keeps but has no control for, e.g. `Effekt „Regenbogen“`. */
+  /** A value the editor keeps but has no control for, e.g. `Effekt „Regenbogen“`; `access_token verdeckt`. */
   extraText: (options: { key: string; value: unknown }) => string;
   /** A climate mode as people read it ("heizen"); unknown ones as HA names them. */
   hvacLabel: (mode: string) => string;
@@ -54,7 +54,8 @@ export function useSceneTexts(): SceneTexts {
     const label = te(`scene.extra.${key}`) ? t(`scene.extra.${key}`) : key;
     let shown: string;
 
-    if (typeof value === "boolean") shown = value ? t("scene.on") : t("scene.off");
+    if (isExtraHidden({ key, value })) shown = t("common.valueHidden");
+    else if (typeof value === "boolean") shown = value ? t("scene.on") : t("scene.off");
     else if (key === "percentage") shown = percentText(String(value));
     else if (key === "volume_level" && typeof value === "number") {
       shown = percentText(Math.round(value * 100));

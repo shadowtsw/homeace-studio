@@ -577,7 +577,7 @@ entity in the formula window (`lookups/attributes.controller.ts`, `attribute-val
 - A schedule's extras are attributes only while their block runs. For a schedule HA's own action
   `schedule.get_schedule` (with its answer, read only, also for one from YAML) names the extras of all
   blocks; the others come with `value: null`. If HA cannot answer it, only what is there now is named.
-- What opens a camera, a picture or an account never leaves the backend (`secret-attributes.ts`): names
+- What opens a camera, a picture or an account never leaves the backend (core `attributes/secretAttributes.ts`): names
   that hold `token`, `secret`, `password`, `credential`, `api_key` and the like in any spelling, short
   words on their own (`pin`, `pwd`, `psk`, `otp`, `passcode`, `webhook_id`, `session_id`, `cookie`,
   `bearer`, `jwt`), `entity_picture*`, a picture's address or its data (`data:image/…`), and any text

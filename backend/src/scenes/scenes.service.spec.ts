@@ -101,6 +101,29 @@ describe("ScenesService", () => {
     ]);
   });
 
+  it("keeps every attribute of a device as it is when another one changes", async () => {
+    const { service } = setup();
+    const player = {
+      state: "playing",
+      access_token: "abc",
+      entity_picture_local: "/api/media_player_proxy/media_player.tv?token=abc&cache=1",
+      volume_level: 0.3,
+    };
+    const lamp = "light.living_room_floor_lamp";
+    const save = (state: string) =>
+      service.save({
+        entityId: "scene.cozy_evening",
+        entities: { [lamp]: { state }, "media_player.tv": player },
+      });
+
+    await save("on");
+    const view = await save("off");
+
+    expect(view.devices.find((item) => item.entityId === "media_player.tv")?.values).toEqual(
+      player,
+    );
+  });
+
   it("keeps HA's metadata and marks new devices as single entities", async () => {
     const { service, fake } = setup();
 

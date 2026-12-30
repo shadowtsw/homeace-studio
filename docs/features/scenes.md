@@ -116,7 +116,9 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
   one, in a preview never; otherwise `400 SCENE_HIDDEN_VALUE_OPEN` ("lade die Seite neu"), nothing written or
   switched. The editor itself never sends one: it has no field to type a text helper's value. It can only meet the
   note with a scene opened before the helper became a password, until the page is reloaded.
-- Attributes without a control stay in the value unchanged and are listed as extras. "Aktuellen Zustand
+- Attributes without a control stay in the value unchanged and are listed as extras. What opens a camera, a picture
+  or an account (core `attributes/secretAttributes.ts`) is listed with "verdeckt" for its value (0.18,
+  `isExtraHidden`); the scene keeps it word for word. The versions' comparison and the preview name no extras. "Aktuellen Zustand
   übernehmen" takes everything the device has right now.
 - Devices offered for adding: `light`, `switch`, `cover`, `climate`, `fan`, `media_player`
   (`SCENE_DOMAINS`). Others may already be in a scene and stay as they are.

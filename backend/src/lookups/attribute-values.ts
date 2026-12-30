@@ -1,6 +1,6 @@
 import { isRecord } from "../common/utils/record";
+import { isSecretAttribute } from "../core/attributes/secretAttributes";
 import { WEEKDAYS } from "../core/schedules/scheduleFormat";
-import { isSecretAttribute } from "./secret-attributes";
 import { VALUE_MAX_LENGTH } from "./value-lists";
 
 /** What a formula can read of an entity as one value. Lists and objects are none. */
