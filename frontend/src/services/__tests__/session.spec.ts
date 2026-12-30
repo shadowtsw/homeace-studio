@@ -203,20 +203,23 @@ describe("apiFetch with a session", () => {
   it("tells the auth watch what the session guard said", async () => {
     const onLoggedOut = vi.fn<() => void>();
     const onWaiting = vi.fn<() => void>();
+    const onTokenRefused = vi.fn<() => void>();
     const onAnswer = vi.fn<() => void>();
-    watchAuth({ onLoggedOut, onWaiting, onAnswer });
+    watchAuth({ onLoggedOut, onWaiting, onTokenRefused, onAnswer });
     stubFetch(
       answer(401, { message: "AUTH_REQUIRED", error: true, data: null }),
       answer(503, { message: "AUTH_HA_UNREACHABLE", error: true, data: null }),
+      answer(503, { message: "HA_TOKEN_REFUSED", error: true, data: null }),
       answer(409, { message: "FLOW_CHANGED_IN_HA", error: true, data: null }),
       answer(200, { message: "OK", error: false, data: 1 }),
     );
 
-    for (let i = 0; i < 3; i++) await apiFetch({ path: "/x" }).catch(() => undefined);
+    for (let i = 0; i < 4; i++) await apiFetch({ path: "/x" }).catch(() => undefined);
     await apiFetch({ path: "/x" });
 
     expect(onLoggedOut).toHaveBeenCalledTimes(1);
     expect(onWaiting).toHaveBeenCalledTimes(1);
+    expect(onTokenRefused).toHaveBeenCalledTimes(1);
     expect(onAnswer).toHaveBeenCalledTimes(1);
   });
 });
