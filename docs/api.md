@@ -1484,6 +1484,7 @@ devices to "photograph" them.
   e.g. a light's `supported_color_modes`). Scenes outside scenes.yaml: `isEditable: false`, devices from
   the scene's `entity_id` attribute, `values: null`. The value of a password helper comes sealed (0.18):
   `values.homeace_hidden_state` instead of `values.state`, `current.hiddenState` instead of `current.state`.
+  `isHelperGone: true`: HA has no state for this text helper any more (deleted, renamed, disabled).
   Save and preview take it back in the same place (never beside a `state`); `400 SCENE_HIDDEN_VALUE_LOST`
   (`params.entityId`) for one changed here that HomeAce cannot open since its restart. An open or missing
   `state` for such a helper gives `400 SCENE_HIDDEN_VALUE_OPEN` (`params.entityId`); a save takes only the one
@@ -1575,7 +1576,8 @@ ones.
 
 - `GET /api/versions/:entityId` → `{ ref: { kind, key, entityId }, versions: [{ id, at, source, config,
   user?, name?, openUntil?, saves?, since?, restoredFrom? }], openVersionId }`, oldest first (a scene's
-  `config` with the values of password helpers sealed, as above). `source`:
+  `config` with the values of password helpers sealed, as above; `goneHelpers` then names the ones HA has no
+  state for any more). `source`:
   `base` · `homeace` · `outside` · `offline` · `restore` (`ai` is reserved). An entry seen for the first
   time gets its `base` version now. `404 VERSIONS_UNSUPPORTED` for other kinds and YAML-only entries.
 - `PUT /api/versions/:entityId/:versionId/name` `{ name, confirmDrop? }` names (plain text, at most 40

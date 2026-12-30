@@ -76,6 +76,23 @@ export function hidesRecordOf(states: Iterable<StateNow & { entity_id: string }>
   };
 }
 
+/** What stays hidden in scenes and versions, and which of these helpers HA does not know any more. */
+export type HiddenInRecords = { hides: HidesRecord; isGone: (entityId: string) => boolean };
+
+/**
+ * Like hidesRecordOf, with the text helpers HA has no state for (deleted, renamed, disabled). Without
+ * any states HA did not answer: then none counts as gone.
+ */
+export function hiddenInRecordsOf(
+  states: readonly (StateNow & { entity_id: string })[],
+): HiddenInRecords {
+  const known = new Set(states.map(({ entity_id }) => entity_id));
+  const isGone = (entityId: string): boolean =>
+    known.size > 0 && entityId.startsWith(HIDDEN_PREFIX) && !known.has(entityId);
+
+  return { hides: hidesRecordOf(states), isGone };
+}
+
 /** What stays hidden in runs: whose values, and those the helpers have right now. */
 export type HiddenInRuns = { hides: HidesRecord; values: readonly string[] };
 

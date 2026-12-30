@@ -35,6 +35,8 @@ export type VersionsView = {
   /** Oldest first. */
   versions: Version[];
   openVersionId: string | null;
+  /** A scene's: the text helpers with a hidden value that HA does not know any more. */
+  goneHelpers?: string[];
 };
 
 export type RestoredVersions = VersionsView & {

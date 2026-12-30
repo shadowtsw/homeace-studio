@@ -14,6 +14,8 @@ export type SceneDevice = {
   values: SceneValue | null;
   /** What the device does right now, with its attributes (e.g. the colour modes a light has). */
   current: SceneDeviceNow | null;
+  /** A text helper whose value stays hidden because HA does not know it any more. */
+  isHelperGone?: true;
 };
 
 export type SceneDeviceNow =

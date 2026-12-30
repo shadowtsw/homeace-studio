@@ -8,6 +8,7 @@ import type { Version } from "@/services/versionsService";
 import { useEditorStore } from "@/stores/editorStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { useVersionsStore } from "@/stores/versionsStore";
 import type { Entry } from "@/types/entry";
 import { deviceDomainsIn, toDisplayFlow } from "@/utils/flow/toDisplayFlow";
 import { isRecord } from "@/utils/record";
@@ -52,6 +53,7 @@ export function useVersionLines({
   const editorStore = useEditorStore();
   const lookups = useLookupsStore();
   const settings = useSettingsStore();
+  const versions = useVersionsStore();
   const flowTexts = useFlowTexts();
   const stateText = useStateText();
   const attributeText = useAttributeText();
@@ -140,15 +142,20 @@ export function useVersionLines({
   function sceneLines(config: Record<string, unknown>): VersionLine[] {
     const entities = isRecord(config.entities) ? config.entities : {};
     const texts = sceneLineTexts({ t, te });
+    const gone = new Set(versions.current?.goneHelpers);
     const devices = Object.entries(entities).map(([entityId, raw]) => {
       const domain = entityId.split(DOMAIN_SEPARATOR)[0] ?? "";
       const value: SceneValue = isRecord(raw) ? raw : { state: raw };
+      const hiddenState = hiddenStateIn(value);
+      const isGone = hiddenState !== undefined && gone.has(entityId);
       return {
         entityId,
         name: lookups.entityNames[entityId] ?? entityId,
         icon: DEVICE_ICONS[domain] ?? DEFAULT_DEVICE_ICON,
-        text: describeSceneValue({ domain, value, locale: settings.locale, texts }),
-        hiddenState: hiddenStateIn(value),
+        text: isGone
+          ? t("common.valueHiddenGone")
+          : describeSceneValue({ domain, value, locale: settings.locale, texts }),
+        hiddenState,
       };
     });
     return linesOfScene(devices);

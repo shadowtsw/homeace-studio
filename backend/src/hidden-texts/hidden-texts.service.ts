@@ -5,11 +5,11 @@ import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import type { HaState } from "../ha/ha.types";
 import {
+  hiddenInRecordsOf,
   hiddenInRunsOf,
-  hidesRecordOf,
   namesTextHelper,
+  type HiddenInRecords,
   type HiddenInRuns,
-  type HidesRecord,
 } from "./hidden-text";
 
 /** Tells what stays hidden in values kept earlier (versions, traces), where no states are at hand. */
@@ -20,11 +20,11 @@ export class HiddenTextsService {
   constructor(private readonly ha: HaConnectionService) {}
 
   /**
-   * What to hide in `content`. HA's states are read only when it names a text helper. Without an
+   * What to hide in `content` (hiddenInRecordsOf). HA's states are read only when it names a text helper. Without an
    * answer from HA every text helper counts as a password.
    */
-  async hidesIn(content: unknown): Promise<HidesRecord> {
-    return hidesRecordOf(namesTextHelper(content) ? await this.states() : []);
+  async inRecords(content: unknown): Promise<HiddenInRecords> {
+    return hiddenInRecordsOf(namesTextHelper(content) ? await this.states() : []);
   }
 
   /** What to leave out of runs (hiddenInRunsOf). */

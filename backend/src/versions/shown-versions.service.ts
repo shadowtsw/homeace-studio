@@ -1,9 +1,9 @@
 import { Injectable } from "@nestjs/common";
 
 import { isRecord } from "../common/utils/record";
-import type { HidesRecord } from "../hidden-texts/hidden-text";
 import { HiddenTextsService } from "../hidden-texts/hidden-texts.service";
 import { shownSceneValue } from "../hidden-texts/scene-values";
+import type { SceneValue } from "../scenes/scene.model";
 import { VERSION_KIND, type Version, type VersionsView } from "./versions.model";
 
 /**
@@ -18,19 +18,35 @@ export class ShownVersionsService {
   async of<View extends VersionsView>(view: View): Promise<View> {
     if (view.ref.kind !== VERSION_KIND.scene) return view;
 
-    const hides = await this.hiddenTexts.hidesIn(view.versions);
-    return { ...view, versions: view.versions.map((version) => shownVersion({ version, hides })) };
+    const { hides, isGone } = await this.hiddenTexts.inRecords(view.versions);
+    const gone = new Set<string>();
+    const shownValueOf: ShowValue = ({ entityId, value }) => {
+      const shown = shownSceneValue({ entityId, value, hides });
+      if (shown !== value && isGone(entityId)) gone.add(entityId);
+      return shown;
+    };
+
+    const versions = view.versions.map((version) => shownVersion({ version, shownValueOf }));
+    return { ...view, versions, ...(gone.size > 0 && { goneHelpers: [...gone] }) };
   }
 }
 
-function shownVersion({ version, hides }: { version: Version; hides: HidesRecord }): Version {
+type ShowValue = (options: { entityId: string; value: SceneValue }) => SceneValue;
+
+function shownVersion({
+  version,
+  shownValueOf,
+}: {
+  version: Version;
+  shownValueOf: ShowValue;
+}): Version {
   const { entities } = version.config;
   if (!isRecord(entities)) return version;
 
   const shown = Object.entries(entities).map(([entityId, raw]) => {
     // A plain state ("on") is allowed too; it becomes an object only where it is hidden
     const value = isRecord(raw) ? raw : { state: raw };
-    const shownValue = shownSceneValue({ entityId, value, hides });
+    const shownValue = shownValueOf({ entityId, value });
     return [entityId, shownValue === value ? raw : shownValue];
   });
   return { ...version, config: { ...version.config, entities: Object.fromEntries(shown) } };

@@ -154,7 +154,8 @@ A text helper in the mode "Passwort" (`input_text`, `mode: password`) shows its 
 - **A mark, never a word in place of the value:** `state: ""` with `isStateHidden: true`. Whatever takes over a
   state (a condition, a suggestion, a scene) must ask for the mark; "verdeckt" is written only on screen.
 - **In doubt hidden:** only the mode `text` counts as open. A text helper without a mode, with one HA may add, or
-  one HA does not know right now (starting, deleted, disabled) hides its value. `unavailable` and `unknown` are
+  one HA does not know right now (starting, deleted, disabled) hides its value; scenes and versions then say
+  "verdeckt, Helfer nicht mehr bekannt" (`hiddenInRecordsOf`, `common.valueHiddenGone`). `unavailable` and `unknown` are
   HA's words and stay.
 - A value kept **as** a password stays hidden in scenes, their versions and the start of a run, though the helper
   is an open text by now. What a condition of an old run compared and its errors go by today's mode: whoever

@@ -1,9 +1,10 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import type { SceneDevice } from "@/services/scenesService";
 import { formatNumber } from "@/utils/formatNumber";
 import { describeSceneValue, sceneLineTexts } from "@/utils/sceneTexts";
-import { isExtraHidden, type SceneValue } from "@/utils/sceneValues";
+import { isExtraHidden, valueOfNow, type SceneValue } from "@/utils/sceneValues";
 
 type SceneTexts = {
   /**
@@ -11,6 +12,8 @@ type SceneTexts = {
    * `unit` is the unit HA shows temperatures in ("°C" or "°F"); °C until it is known.
    */
   describe: (options: { domain: string; value: SceneValue | null; unit?: string }) => string;
+  /** The line under a device's name: "gerade: an · 25 %", or that HA does not know the helper. */
+  nowText: (options: { device: SceneDevice; unit: string }) => string;
   /** A value the editor keeps but has no control for, e.g. `Effekt „Regenbogen“`; `access_token verdeckt`. */
   extraText: (options: { key: string; value: unknown }) => string;
   /** A climate mode as people read it ("heizen"); unknown ones as HA names them. */
@@ -50,6 +53,15 @@ export function useSceneTexts(): SceneTexts {
     });
   }
 
+  function nowText({ device, unit }: { device: SceneDevice; unit: string }): string {
+    const { domain, current } = device;
+    if (device.isHelperGone) return t("common.valueHiddenGone");
+
+    return t("scene.now", {
+      state: describe({ domain, value: current && valueOfNow(current), unit }),
+    });
+  }
+
   function extraText({ key, value }: { key: string; value: unknown }): string {
     const label = te(`scene.extra.${key}`) ? t(`scene.extra.${key}`) : key;
     let shown: string;
@@ -65,5 +77,5 @@ export function useSceneTexts(): SceneTexts {
     return `${label} ${shown}`;
   }
 
-  return { describe, extraText, hvacLabel, percentText };
+  return { describe, nowText, extraText, hvacLabel, percentText };
 }

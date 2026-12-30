@@ -108,6 +108,19 @@ describe("a password helper in a scene", () => {
     expect(stored()).toEqual({ [PIN]: STORED_PIN, [LAMP]: { state: "on" } });
   });
 
+  it("says so when HA does not know the helper any more, not for one it knows", async () => {
+    const { service, saveScene } = setup();
+    const gone = "input_text.gone";
+    saveScene({ [PIN]: STORED_PIN, [gone]: { state: SECRET, mode: "text" } });
+
+    const { devices } = await service.get(SCENE);
+
+    const deviceOf = (id: string) => devices.find((item) => item.entityId === id);
+    expect(deviceOf(gone)).toMatchObject({ isHelperGone: true, current: null });
+    expect(deviceOf(PIN)).not.toHaveProperty("isHelperGone");
+    expect(JSON.stringify(devices)).not.toContain(SECRET);
+  });
+
   it("is set in HA by a preview, though the browser only holds the seal", async () => {
     const { scenes, service } = setup();
     const { [PIN]: sealed } = valuesOf(await service.get(SCENE));

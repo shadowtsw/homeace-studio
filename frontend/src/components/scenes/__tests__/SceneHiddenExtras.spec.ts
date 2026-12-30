@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createI18n } from "vue-i18n";
 
+import { HIDDEN_STATE_FIELD } from "@/core/helpers/hiddenText";
 import de from "@/locales/de";
 import { fetchScene, saveScene, type SceneView } from "@/services/scenesService";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -48,6 +49,44 @@ const SCENE: SceneView = {
   temperatureUnit: "°C",
 };
 
+function mountScene() {
+  return mount(SceneEditorView, {
+    props: {
+      entry: { entityId: "scene.abend", name: "Abend", labels: [] } as unknown as Entry,
+      isTechnicalDetailsVisible: true,
+    },
+    attachTo: document.body,
+    global: {
+      plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
+      stubs: { teleport: true },
+    },
+  });
+}
+
+describe("a scene with a text helper HA no longer knows", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it("says so in the place of what it does now", async () => {
+    const values = { mode: "text", [HIDDEN_STATE_FIELD]: "c2VhbGVk" };
+    const gone = { domain: "input_text", values, current: null };
+    vi.mocked(fetchScene).mockResolvedValue({
+      ...SCENE,
+      devices: [
+        { ...gone, entityId: "input_text.alt", name: "input_text.alt", isHelperGone: true },
+        { ...gone, entityId: "input_text.neu", name: "Neu" },
+      ],
+    });
+    const wrapper = mountScene();
+    await flushPromises();
+
+    const lineOf = (id: string) => wrapper.get(`[data-scene-device="${id}"] small`).text();
+    expect(lineOf("input_text.alt")).toContain("verdeckt, Helfer nicht mehr bekannt");
+    expect(lineOf("input_text.alt")).not.toContain("gerade");
+    expect(lineOf("input_text.neu")).toContain("gerade: –");
+    wrapper.unmount();
+  });
+});
+
 describe("a scene with a device that keeps what opens it", () => {
   beforeEach(() => setActivePinia(createPinia()));
 
@@ -55,17 +94,7 @@ describe("a scene with a device that keeps what opens it", () => {
     vi.mocked(fetchScene).mockResolvedValue(structuredClone(SCENE));
     vi.mocked(saveScene).mockResolvedValue(structuredClone(SCENE));
     useSettingsStore().isSceneAutoSave = true;
-    const wrapper = mount(SceneEditorView, {
-      props: {
-        entry: { entityId: "scene.abend", name: "Abend", labels: [] } as unknown as Entry,
-        isTechnicalDetailsVisible: true,
-      },
-      attachTo: document.body,
-      global: {
-        plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
-        stubs: { teleport: true },
-      },
-    });
+    const wrapper = mountScene();
     await flushPromises();
 
     const player = wrapper.get('[data-scene-device="media_player.tv"]');

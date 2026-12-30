@@ -13,6 +13,8 @@ export type SceneDevice = {
   /** null for scenes HomeAce Studio cannot read (not in scenes.yaml). */
   values: SceneValue | null;
   current: DeviceNow | null;
+  /** A text helper whose value stays hidden because HA does not know it any more. */
+  isHelperGone?: true;
 };
 
 export type SceneView = {

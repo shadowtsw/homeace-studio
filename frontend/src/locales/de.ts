@@ -543,6 +543,8 @@ export default {
     percent: "{value} %",
     /** In place of a password helper's value, wherever a state shows. */
     valueHidden: "verdeckt",
+    /** The same in scenes and versions when HA no longer knows the helper (deleted, disabled). */
+    valueHiddenGone: "verdeckt, Helfer nicht mehr bekannt",
   },
   folder: {
     title: "Neuer Ordner",

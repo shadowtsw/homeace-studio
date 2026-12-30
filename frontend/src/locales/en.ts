@@ -535,6 +535,8 @@ const en: MessageSchema = {
     percent: "{value}%",
     /** In place of a password helper's value, wherever a state shows. */
     valueHidden: "value hidden",
+    /** The same in scenes and versions when HA no longer knows the helper (deleted, disabled). */
+    valueHiddenGone: "value hidden, helper no longer known",
   },
   folder: {
     title: "New folder",

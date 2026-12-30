@@ -89,7 +89,8 @@ A named version that becomes normal again drops out at once when 20 newer versio
 A scene's version may hold the value of a password helper. The answers carry it sealed
 (`shown-versions.service.ts`, [helpers.md](helpers.md#password-helpers)); the kept version is untouched, and
 bringing it back needs only its ID. Two versions with different values both read "verdeckt" and still count as
-changed (`VersionLine.hiddenState`). What someone typed into an automation or script shows as it is.
+changed (`VersionLine.hiddenState`). A text helper HA no longer knows reads "verdeckt, Helfer nicht mehr
+bekannt" (`goneHelpers`). What someone typed into an automation or script shows as it is.
 
 ## Trash ("Kürzlich gelöscht")
 
