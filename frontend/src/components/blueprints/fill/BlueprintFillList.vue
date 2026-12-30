@@ -131,8 +131,8 @@
           </button>
         </div>
 
+        <!-- No v-if: folded stays folded while its rows are gone for a moment (FillLooseRows) -->
         <FillLooseRows
-          v-if="candidates.loose.length > 0"
           :rows="candidates.loose"
           :is-chosen="isChosen"
           :blocked-of="blockedOf"

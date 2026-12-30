@@ -1,25 +1,28 @@
 <template>
-  <!-- Things that belong to no room: the same head as every group of the list, folded the same way -->
-  <ListGroupHead
-    :name="t('blueprints.fill.list.loose')"
-    :count="rows.length"
-    :is-open="folds.isOpen(KEY)"
-    data-fill-loose
-    @toggle="folds.toggle(KEY)"
-  />
-  <template v-if="folds.isOpen(KEY)">
-    <FillListRow
-      v-for="row in rows.slice(0, limit)"
-      :key="rowKeyOf(row)"
-      :row="row"
-      :is-chosen="isChosen(row)"
-      v-bind="blockedOf(row.id)"
-      :area-name="null"
-      @toggle="emit('toggle', row)"
+  <!-- Mounted without rows too, so folded stays folded when they come back (live changes) -->
+  <template v-if="rows.length > 0">
+    <!-- Things that belong to no room: the same head as every group of the list, folded the same way -->
+    <ListGroupHead
+      :name="t('blueprints.fill.list.loose')"
+      :count="rows.length"
+      :is-open="folds.isOpen(KEY)"
+      data-fill-loose
+      @toggle="folds.toggle(KEY)"
     />
-    <p v-if="rows.length > limit" class="fill-list__say" data-fill-more>
-      {{ t("blueprints.fill.list.more", { count: rows.length - limit }) }}
-    </p>
+    <template v-if="folds.isOpen(KEY)">
+      <FillListRow
+        v-for="row in rows.slice(0, limit)"
+        :key="rowKeyOf(row)"
+        :row="row"
+        :is-chosen="isChosen(row)"
+        v-bind="blockedOf(row.id)"
+        :area-name="null"
+        @toggle="emit('toggle', row)"
+      />
+      <p v-if="rows.length > limit" class="fill-list__say" data-fill-more>
+        {{ t("blueprints.fill.list.more", { count: rows.length - limit }) }}
+      </p>
+    </template>
   </template>
 </template>
 

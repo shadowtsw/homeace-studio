@@ -2,6 +2,7 @@
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it } from "vitest";
+import { nextTick } from "vue";
 import { createI18n } from "vue-i18n";
 
 import { CATEGORY_FILTER } from "@/constants/entries";
@@ -90,5 +91,35 @@ describe("long lists below the fitting rows (Fund 122)", () => {
     await wrapper.get("[data-fill-show-others]").trigger("click");
 
     expect(wrapper.get("[data-fill-more]").text()).toBe("… und 2 weitere. Die Suche grenzt ein.");
+  });
+});
+
+describe("folds of the list below the fitting rows", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it('keeps "Gehört zu keinem Raum" folded while its rows are gone for a moment (Fund 121)', async () => {
+    const { wrapper } = setup(sensors(2, "motion"));
+    const lookups = useLookupsStore();
+    await wrapper.get("[data-fill-loose]").trigger("click");
+    expect(wrapper.find("[data-fill-candidate]").exists()).toBe(false);
+
+    lookups.entities = sensors(0, "motion");
+    await nextTick();
+    lookups.entities = sensors(2, "motion");
+    await nextTick();
+
+    expect(wrapper.find("[data-fill-loose]").exists()).toBe(true);
+    expect(wrapper.find("[data-fill-candidate]").exists()).toBe(false);
+  });
+
+  it('starts "Passt eigentlich nicht" folded for another ingredient', async () => {
+    const { wrapper, fillStore } = setup(sensors(2, "door"), CATEGORY_FILTER.all);
+    await wrapper.get("[data-fill-show-others]").trigger("click");
+    expect(wrapper.find("[data-fill-show-others]").exists()).toBe(false);
+
+    fillStore.fill!.marked = "second";
+    await nextTick();
+
+    expect(wrapper.find("[data-fill-show-others]").exists()).toBe(true);
   });
 });
