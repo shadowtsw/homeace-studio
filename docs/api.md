@@ -155,7 +155,8 @@ through `logText` too.
 **Names for HA** follow one rule everywhere (0.18.0, Session 258): a name or folder path that goes into
 HA's files or registry has no control character (a tab, a line break, an escape) and no half of a
 character pair (core `entries/plainName.ts`, `@IsPlainName()` in `common/pipes/is-plain-name.ts`), else
-`400 ENTRY_NAME_CHARACTERS` ("Der Name enthält ein Steuerzeichen …") before anything is written. Where:
+`400 ENTRY_NAME_CHARACTERS` ("Der Name enthält ein Steuerzeichen …") before anything is written; a
+folder that is there already and has one is named (`400 ENTRY_FOLDER_CHARACTERS`). Where:
 `name` and `categoryPath` of `POST /api/flows`, `POST /api/scenes`, `POST /api/blueprints/flows`,
 `POST /api/battery/notify`, `POST /api/helpers`, `/helpers/groups`, `/helpers/templates`;
 `categoryPath` of `POST /api/helpers/switch-as`; `name` of `POST /api/entries/:entityId/duplicate`,

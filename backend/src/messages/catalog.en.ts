@@ -57,6 +57,8 @@ export const CATALOG_EN: Catalog = {
     "In Home Assistant, an area of its own needs a name of its own. Give the entry a name, or set the area on the device in Home Assistant. Everything else is saved.",
   ENTRY_NAME_CHARACTERS:
     "The name contains a control character, such as a tab, or half a character. Remove it and save again.",
+  ENTRY_FOLDER_CHARACTERS:
+    "The folder “{name}” contains a control character, such as a tab. Rename it first.",
   ENTRY_UPDATE_REFUSED: "Home Assistant did not accept this: {reason}",
   ENTITY_NOT_FOUND: "Home Assistant has no entity {entityId}.",
   ENTITY_ID_MALFORMED:

@@ -56,6 +56,8 @@ export const CATALOG_DE: Catalog = {
     "Ein eigener Bereich geht in Home Assistant nur mit einem eigenen Namen. Gib dem Eintrag einen Namen, oder setz den Bereich in Home Assistant am Gerät. Alles andere ist gespeichert.",
   ENTRY_NAME_CHARACTERS:
     "Der Name enthält ein Steuerzeichen, etwa einen Tabulator, oder ein halbes Zeichen. Entferne es und speichere noch einmal.",
+  ENTRY_FOLDER_CHARACTERS:
+    "Der Ordner „{name}“ enthält ein Steuerzeichen, etwa einen Tabulator. Benenne ihn zuerst um.",
   ENTRY_UPDATE_REFUSED: "Home Assistant hat das nicht angenommen: {reason}",
   ENTITY_NOT_FOUND: "Die Entität {entityId} gibt es in Home Assistant nicht.",
   ENTITY_ID_MALFORMED:

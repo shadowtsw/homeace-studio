@@ -56,6 +56,8 @@ export const CATALOG_ES: Catalog = {
     "En Home Assistant, un área propia necesita un nombre propio. Ponle un nombre a la entrada o asigna el área al dispositivo en Home Assistant. Todo lo demás está guardado.",
   ENTRY_NAME_CHARACTERS:
     "El nombre contiene un carácter de control, como un tabulador, o medio carácter. Quítalo y guarda de nuevo.",
+  ENTRY_FOLDER_CHARACTERS:
+    "La carpeta “{name}” contiene un carácter de control, como un tabulador. Cámbiale el nombre primero.",
   ENTRY_UPDATE_REFUSED: "Home Assistant no lo ha aceptado: {reason}",
   ENTITY_NOT_FOUND: "Home Assistant no tiene la entidad {entityId}.",
   ENTITY_ID_MALFORMED:

@@ -29,7 +29,7 @@ export class CreateHelperDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(CATEGORY_PATH_MAX_LENGTH)
-  @IsPlainName()
+  @IsPlainName({ folder: "target" })
   categoryPath?: string | null;
 
   /** Type-specific settings; checked per type in the service (helper-payload.ts). */

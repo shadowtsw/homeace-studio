@@ -56,6 +56,8 @@ export const CATALOG_RU: Catalog = {
     "В Home Assistant своё пространство возможно только со своим названием. Дайте записи название или задайте пространство у устройства в Home Assistant. Остальное сохранено.",
   ENTRY_NAME_CHARACTERS:
     "Название содержит управляющий символ, например табуляцию, или половину символа. Удалите его и сохраните ещё раз.",
+  ENTRY_FOLDER_CHARACTERS:
+    "Папка «{name}» содержит управляющий символ, например табуляцию. Сначала переименуйте её.",
   ENTRY_UPDATE_REFUSED: "Home Assistant не принял это: {reason}",
   ENTITY_NOT_FOUND: "В Home Assistant нет объекта {entityId}.",
   ENTITY_ID_MALFORMED:

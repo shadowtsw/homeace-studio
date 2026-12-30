@@ -14,6 +14,6 @@ export class RenameCategoryDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(CATEGORY_PATH_MAX_LENGTH)
-  @IsPlainName()
+  @IsPlainName({ folder: "parent" })
   to!: string;
 }

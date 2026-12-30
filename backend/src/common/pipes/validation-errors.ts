@@ -12,7 +12,12 @@ type FieldError = NonNullable<ApiErrorPayload["fields"]>[number];
  * Words of its own for a limit the user can run into, e.g. "Höchstens 50 Labels auf einmal."
  * instead of "Die Eingaben sind nicht gültig.". The app shows only the error's message.
  */
-export type OwnMessage = { message: MessageId; params?: Record<string, string | number> };
+export type OwnMessage = {
+  message: MessageId;
+  params?: Record<string, string | number>;
+  /** Where the words depend on what was sent: these in its place. */
+  of?: (value: unknown) => OwnMessage;
+};
 
 /** Options for a class-validator constraint whose refusal becomes the error's message. */
 export function withOwnMessage(own: OwnMessage): ValidationOptions {
@@ -41,7 +46,8 @@ function ownMessageOf(error: ValidationError): OwnMessage | undefined {
   for (const context of Object.values(error.contexts ?? {})) {
     const own: unknown = isRecord(context) ? context.ownMessage : undefined;
     if (isRecord(own) && typeof own.message === "string" && isKnownMessageId(own.message)) {
-      return own as OwnMessage;
+      const found = own as OwnMessage;
+      return found.of?.(error.value) ?? found;
     }
   }
 

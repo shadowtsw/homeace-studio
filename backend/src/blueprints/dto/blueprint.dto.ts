@@ -97,7 +97,7 @@ export class CreateFromBlueprintDto extends BlueprintValuesDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(CATEGORY_PATH_MAX_LENGTH)
-  @IsPlainName()
+  @IsPlainName({ folder: "target" })
   categoryPath?: string | null;
 
   /** "mdi:…"; blank or missing: the default icon. */

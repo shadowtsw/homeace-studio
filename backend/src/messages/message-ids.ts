@@ -79,6 +79,7 @@ export const MESSAGE_ID = {
   entryAreaNeedsNameRestSaved: "ENTRY_AREA_NEEDS_NAME_REST_SAVED",
   /** A name with a control character or half a character pair (400, IsPlainName). */
   entryNameCharacters: "ENTRY_NAME_CHARACTERS",
+  entryFolderCharacters: "ENTRY_FOLDER_CHARACTERS",
   entryUpdateRefused: "ENTRY_UPDATE_REFUSED",
   entityNotFound: "ENTITY_NOT_FOUND",
   /** An entity ID in the address that HA could not have (400, EntityIdPipe); repeats no value. */
