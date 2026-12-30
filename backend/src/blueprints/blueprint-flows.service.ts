@@ -134,7 +134,8 @@ export class BlueprintFlowsService {
       // Only a refusal of the values becomes that answer, never HA being away or too slow
       const { kind: domain, path, stored } = use;
       const isBehind = isBehindHa({ base, current: use.input });
-      const checked = await this.checkValues({ domain, path, values, stored }).catch(
+      const before = use.input;
+      const checked = await this.checkValues({ domain, path, values, stored, before }).catch(
         (error: unknown) => {
           throw isBehind && error instanceof HttpException ? changedInHa(entityId) : error;
         },
@@ -160,7 +161,8 @@ export class BlueprintFlowsService {
   /**
    * Values for a blueprint file as HomeAce takes them: a fresh plain copy, checked against the home.
    * `stored`: the flow they go into, when it keeps its own keys beside `use_blueprint` (they win in
-   * HA, probe9; 0.17.3, Fund 87); a new flow or one switched over has none.
+   * HA, probe9; 0.17.3, Fund 87); a new flow or one switched over has none. `before`: the values it
+   * has now; those of ingredients the blueprint no longer has pass unchanged (`cleanRecipeValues`).
    *
    * @throws like {@link create}.
    */
@@ -169,14 +171,16 @@ export class BlueprintFlowsService {
     path,
     values,
     stored,
+    before,
   }: {
     domain: BlueprintDomain;
     path: string;
     values: unknown;
     stored?: Raw;
+    before?: Raw;
   }): Promise<{ values: Raw; warnings: ValueWarning[]; recipe: Recipe }> {
     const recipe = await this.recipeOf({ domain, path });
-    const clean = cleanRecipeValues({ recipe, values });
+    const clean = cleanRecipeValues({ recipe, values, before });
 
     if (!clean.isOk) {
       throw new BadRequestException(

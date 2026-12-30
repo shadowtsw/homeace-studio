@@ -1420,7 +1420,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   so it is not used for this. Checked on a real HA by the HA check (08.12.). Testing it by hand:
   HA's REST `automation/trigger` answers only after the run ended, so ask while it is still waiting
   (do not await the trigger); a script's `turn_on` answers at once.
-- **Values from the browser** (`blueprint-values.ts`): only the blueprint's inputs, plain JSON, no
+- **Values from the browser** (`blueprint-values.ts`): only the blueprint's inputs (and, when values
+  change, those HA already has for an input that is gone, as long as they are unchanged: they have no
+  effect, block nothing and stay until "Entfernen"; 0.18, Fund 179), plain JSON, no
   `!input` or prototype keys at any depth, ≤ 20 deep, ≤ 5,000 parts, texts ≤ 100,000 characters. An
   empty value (`null`, `""`, `[]`, `{}`) is left out, so HA takes the default instead of an empty one.
   One rule for it, core `isEmptyFor` (`import/selectors.ts`; a target counts as empty as well when it

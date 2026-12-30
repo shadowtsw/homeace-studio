@@ -1710,7 +1710,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   `isOn: false` ("Gleich einschalten" off) switches a new automation off in the same request, like a
   duplicate; scripts ignore it. `isLeftOn`: HA did not switch it off, it runs. `values`: input key → value; only the blueprint's inputs, plain JSON, no `!input` key,
   at most 20 deep and 5,000 parts (`400 BLUEPRINT_VALUES_INVALID`, `params.input` and one problem
-  `unknownInput` / `notPlain` / `limit` / `notSteps`). A place for own steps (selector `action`,
+  `unknownInput` / `notPlain` / `limit` / `notSteps`; changing values keeps one HA already has for an
+  input the blueprint no longer has, unchanged, 0.18). A place for own steps (selector `action`,
   `condition`, `trigger`) takes one step or a list of steps, each a mapping (`notSteps` otherwise); for
   conditions also a formula as a plain text (`"{{ … }}"`).
   Empty values are left out, so HA takes the default. The descriptions of the steps in a place are
