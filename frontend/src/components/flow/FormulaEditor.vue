@@ -182,15 +182,17 @@ void lookups.loadEntities();
 /* Fixed columns: choosing an entity moves nothing, a long name is cut (review 328) */
 .formula-editor__pick {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 130px auto;
+  grid-template-columns: minmax(0, 1fr) 120px auto;
   gap: 6px;
 }
 
 /* No flex box: only plain text gets the three dots */
 .formula-editor__pick :deep(.entity-pick > .btn) {
   display: block;
-  max-width: 100%;
+  width: 100%;
+  padding: 0 10px;
   overflow: hidden;
+  text-align: left;
   text-overflow: ellipsis;
 }
 
