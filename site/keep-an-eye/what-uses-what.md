@@ -12,7 +12,7 @@ and scenes stay in the check-up under *Recently deleted* for 30 days; a deleted 
 good.
 
 ::: tip
-HomeAce Studio does not check dashboards.
+HomeAce Studio does not check dashboards and templates from YAML files.
 :::
 
 **Related:** [See what needs a look](./check-up) · [Bring back an earlier version](../undo/versions)

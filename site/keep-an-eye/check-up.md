@@ -13,7 +13,8 @@ automation, so you can change it like any other, and it also runs without HomeAc
 Home Assistant app are not watched, and *Don't watch* leaves out any other device.
 
 ::: tip
-HomeAce Studio does not check dashboards. A helper you only use there may show up as unused.
+HomeAce Studio does not check dashboards and templates from YAML files. A helper you only use there
+may show up as unused.
 :::
 
 **Related:** [Check what uses what before deleting](./what-uses-what) ·
