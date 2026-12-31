@@ -52,12 +52,17 @@ index feeds the derived [areas](areas.md), the rename references and the disable
   `FLOW_DISABLED_ELSEWHERE`.
   **One hint for every list of users** (`components/dependencies/UnreadFlowsHint.vue`, the list from
   `snapshot/unread-flows.ts` `unreadFlowsOf`): this tab, the dialogs "Deaktivieren" and "Löschen" of
-  entries and "Deaktivieren" of entities (below "Wird benutzt von", for the open entry:
-  `dependenciesStore.unreadOf`), the check-up card "Unbenutzter Helfer" (below its rows, from
+  entries and "Deaktivieren" of entities (below the users, `AskedUsersNote.vue`), "Anzeigen als …", the check-up card "Unbenutzter Helfer" (below its rows, from
   `GET /api/checkup` `unread`), and the dialog "Entity-ID ändern" (below its rows under "Verweise",
   from the references themselves, `components/entries/RenameReferences.vue`; with nothing else to
-  list it stands below "Kein Ablauf … benutzt diese ID."). The banner "Wird nirgends benutzt" on a helper and the dialog
-  "Anzeigen als …" do not say it; the tab beside them does.
+  list it stands below "Kein Ablauf … benutzt diese ID."). The banner "Wird nirgends benutzt" on a helper does not say
+  it; the tab beside it does.
+- **A dialog that names the users waits for them** (0.18, `composables/dependencies/useAskedUsers.ts`):
+  "Löschen", "Deaktivieren" (entries and entities) take the open entry's dependencies from the store, else
+  ask themselves. Until the answer is there the red button is locked (`is-waiting`: Escape still leaves);
+  after 300 ms a line says that HomeAce is still looking. No answer: the dialog says it could not check
+  and the button works, so an error never keeps you from deleting. "Anzeigen als …" asks the same way but
+  waits for nothing, the users keep the switch. The robot must wait for `.confirm-dialog__danger:enabled`.
 - **Each file is read once and kept** (`editor/disabled-flow-files.ts`, 0.17.3): HA hands a file out
   one flow at a time and parses the whole file for each (measured on HA 2026.12.3 with 50 disabled
   automations in a file of 310 KB: 4.5 s per snapshot instead of 0.7 s, on every change in HA). So

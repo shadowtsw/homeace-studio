@@ -164,9 +164,13 @@ describe("a formula while filling in a blueprint (0.18, Fund 161)", () => {
     expect(page.get("[data-fill-helper-hint]").text()).toBe(
       `${de.blueprints.fill.list.helperSensorHint} ${de.blueprints.fill.list.helperOut}`,
     );
+  });
 
-    const { page: text } = setup("message", "Hallo");
-    expect(text.get("[data-fill-helper-hint]").text()).toBe(de.blueprints.fill.list.helperSensorHint);
+  it("says that a text sends the word „unavailable“ while its helper is out", () => {
+    const { page } = setup("message", "Hallo");
+    expect(page.get("[data-fill-helper-hint]").text()).toBe(
+      `${de.blueprints.fill.list.helperSensorHint} ${de.blueprints.fill.list.helperWord}`,
+    );
   });
 
   it("opens the stored formula from the tile and leaves it alone when nothing is changed", async () => {

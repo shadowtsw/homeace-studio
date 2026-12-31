@@ -8,23 +8,12 @@
       })
     "
     :confirm-label="deleteLabel"
-    :is-busy="entryActions.isBusy.value"
+    :is-busy="entryActions.isBusy.value || deleting.isSearching.value"
+    :is-waiting="!entryActions.isBusy.value && deleting.isSearching.value"
     @cancel="entryActions.cancelDelete"
     @confirm="entryActions.confirmDelete"
   >
-    <template v-if="deleteUsers.length">
-      <p class="entry-dialogs__warn">{{ t("deps.deleteWarning") }}</p>
-      <div class="entry-dialogs__users">
-        <DependencyUserRow
-          v-for="user in deleteUsers"
-          :key="user.entityId"
-          :user="user"
-          :entry="entriesStore.entries.find((item) => item.entityId === user.entityId) ?? null"
-          is-plain
-        />
-      </div>
-    </template>
-    <UnreadFlowsHint :unread="dependencies.unreadOf(entryActions.deletingEntry.value.entityId)" />
+    <AskedUsersNote :asked="deleting" :warning="t('deps.deleteWarning')" />
     <p v-if="isHidingGroup" class="entry-dialogs__note">{{ t("group.deleteShows") }}</p>
     <p v-if="switchAsBack !== ''" class="entry-dialogs__note" data-switch-as-back>
       {{ switchAsBack }}
@@ -51,23 +40,12 @@
       )
     "
     :confirm-label="t('visibility.disableConfirm')"
-    :is-busy="entryActions.isBusy.value"
+    :is-busy="entryActions.isBusy.value || disabling.isSearching.value"
+    :is-waiting="!entryActions.isBusy.value && disabling.isSearching.value"
     @cancel="entryActions.cancelDisable"
     @confirm="entryActions.confirmDisable"
   >
-    <template v-if="disableUsers.length">
-      <p class="entry-dialogs__warn">{{ t("visibility.disableWarning") }}</p>
-      <div class="entry-dialogs__users">
-        <DependencyUserRow
-          v-for="user in disableUsers"
-          :key="user.entityId"
-          :user="user"
-          :entry="entriesStore.entries.find((item) => item.entityId === user.entityId) ?? null"
-          is-plain
-        />
-      </div>
-    </template>
-    <UnreadFlowsHint :unread="dependencies.unreadOf(entryActions.disablingEntry.value.entityId)" />
+    <AskedUsersNote :asked="disabling" :warning="t('visibility.disableWarning')" />
   </ConfirmDialog>
   <DuplicateDialog
     v-if="entryActions.duplicating.value"
@@ -94,12 +72,11 @@ import { computed, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
-import DependencyUserRow from "@/components/dependencies/DependencyUserRow.vue";
-import UnreadFlowsHint from "@/components/dependencies/UnreadFlowsHint.vue";
+import AskedUsersNote from "@/components/dependencies/AskedUsersNote.vue";
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
+import { useAskedUsers } from "@/composables/dependencies/useAskedUsers";
 import { useSwitchAsBack } from "@/composables/switchAs/useSwitchAsBack";
 import { fetchGroup } from "@/services/groupHelpersService";
-import { useDependenciesStore } from "@/stores/dependenciesStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -117,7 +94,6 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const dependencies = useDependenciesStore();
 const entriesStore = useEntriesStore();
 const lookups = useLookupsStore();
 const groupDrafts = useGroupDraftsStore();
@@ -138,19 +114,9 @@ const takenIds = computed(
     ]),
 );
 
-/** Who still uses the entry about to be disabled (the open one, so its dependencies are loaded). */
-const disableUsers = computed(() => {
-  const entityId = props.entryActions.disablingEntry.value?.entityId;
-  const current = dependencies.current;
-  return entityId && current?.entityId === entityId ? current.usedBy : [];
-});
-
-/** Who still uses the entry about to be deleted (the open one, so its dependencies are loaded). */
-const deleteUsers = computed(() => {
-  const entityId = props.entryActions.deletingEntry.value?.entityId;
-  const current = dependencies.current;
-  return entityId && current?.entityId === entityId ? current.usedBy : [];
-});
+/** Who still uses the entry about to be disabled or deleted; the dialog waits until that is known. */
+const disabling = useAskedUsers(() => props.entryActions.disablingEntry.value?.entityId);
+const deleting = useAskedUsers(() => props.entryActions.deletingEntry.value?.entityId);
 
 /** A group helper that hides its members: deleting it shows them again. */
 const isHidingGroup = computed(() => {
@@ -186,7 +152,7 @@ const batteryCheckText = computed(() => {
 /** "Trotzdem löschen" when others use it; "Löschen" for what goes to the trash, else for good. */
 const deleteLabel = computed(() => {
   const entry = props.entryActions.deletingEntry.value;
-  if (deleteUsers.value.length) return t("deps.deleteAnyway");
+  if (deleting.users.value.length) return t("deps.deleteAnyway");
   return entry && goesToTrash(entry.kind) ? t("delete.confirmFlow") : t("delete.confirm");
 });
 </script>
@@ -197,17 +163,5 @@ const deleteLabel = computed(() => {
   color: var(--muted);
   font-size: var(--font-size-13);
   line-height: 1.45;
-}
-
-.entry-dialogs__warn {
-  margin: 14px 0 8px;
-  color: var(--fg);
-  font-weight: 600;
-}
-
-.entry-dialogs__users {
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
 }
 </style>

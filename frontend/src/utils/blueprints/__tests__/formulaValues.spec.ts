@@ -11,6 +11,7 @@ import {
   formulaOf,
   formulaToOpen,
   isFormulaRefused,
+  sendsWordWithoutHelper,
   typedFormulaValue,
 } from "../formulaValues";
 
@@ -156,6 +157,30 @@ describe("the run ends while the helper of a value is out", () => {
     } as unknown as Recipe;
 
     expect(endsRun("seconds", early)).toBe(false);
+  });
+});
+
+describe("a text sends the word while its helper is out", () => {
+  const sendsWord = (key: string, of: Recipe = recipe) =>
+    sendsWordWithoutHelper({
+      recipe: of,
+      ingredient: of.ingredients.find((item) => item.key === key) as Ingredient,
+    });
+
+  it("for a text an action sends, not for a number or another kind", () => {
+    expect(sendsWord("message")).toBe(true);
+    expect(sendsWord("bright")).toBe(false);
+    expect(sendsWord("wait")).toBe(false);
+    expect(sendsWord("choice")).toBe(false);
+  });
+
+  it("not where the helper stands as an entity ID", () => {
+    const compared = {
+      ingredients: [ingredient("state", "text")],
+      flow: { conditions: [{ condition: "state", entity_id: "light.a", state: ref("state") }] },
+    } as unknown as Recipe;
+
+    expect(sendsWord("state", compared)).toBe(false);
   });
 });
 

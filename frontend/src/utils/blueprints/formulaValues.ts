@@ -7,9 +7,11 @@ import {
   HELPER_AS,
   helperIdOf,
   helperUseOf,
+  helperValue,
   ingredientModes,
 } from "@/utils/blueprints/helperValues";
 import { textValue, typedValue } from "@/utils/flow/editValue";
+import { outageOf } from "@/utils/templates/formulaOutage";
 
 /**
  * A formula in place of a fixed value while filling in a blueprint (0.18, Fund 161): the row
@@ -130,4 +132,21 @@ export function endsRunWithoutHelper({ recipe, ingredient }: IngredientOfRecipe)
   if (helperUseOf({ recipe, ingredient })?.as !== HELPER_AS.formula) return false;
 
   return formulaUseOf({ recipe, ingredient }).isSent === true;
+}
+
+/**
+ * Whether the word "unavailable" goes out while the helper or sensor of a text is out: said where it is
+ * picked, by the same rule as in the formula window (`outageOf`).
+ */
+export function sendsWordWithoutHelper({ recipe, ingredient }: IngredientOfRecipe): boolean {
+  if (ingredient.field !== FIELD_KIND.text) return false;
+  if (helperUseOf({ recipe, ingredient })?.as !== HELPER_AS.formula) return false;
+
+  const use = formulaUseOf({ recipe, ingredient });
+  const reading = helperValue({
+    field: ingredient.field,
+    entityId: "sensor.any",
+    as: HELPER_AS.formula,
+  });
+  return use.isSent === true && outageOf(reading ?? "", use).some(({ kind }) => kind === "word");
 }

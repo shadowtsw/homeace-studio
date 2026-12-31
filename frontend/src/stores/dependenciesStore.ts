@@ -2,11 +2,7 @@ import { defineStore } from "pinia";
 import { ref } from "vue";
 
 import { DETAIL_KIND } from "@/constants/detailCache";
-import {
-  fetchDependencies,
-  type Dependencies,
-  type UnreadFlow,
-} from "@/services/dependenciesService";
+import { fetchDependencies, type Dependencies } from "@/services/dependenciesService";
 
 import { createFreshLoadOf } from "./freshLoadOf";
 import { createRemembered } from "./remembered";
@@ -14,12 +10,6 @@ import { createRemembered } from "./remembered";
 /** Dependencies of the open entry; reloaded when the entry or HA changes. */
 export const useDependenciesStore = defineStore("dependencies", () => {
   const current = ref<Dependencies | null>(null);
-  /**
-   * The disabled flows HomeAce could not read, for who asks about `entityId` (the open one, so its
-   * dependencies are loaded): a list of its users is not complete without naming them.
-   */
-  const unreadOf = (entityId: string | undefined): UnreadFlow[] =>
-    (entityId && current.value?.entityId === entityId ? current.value.unread : null) ?? [];
   const hasError = ref(false);
   const remembered = createRemembered<Dependencies>({
     kind: DETAIL_KIND.dependencies,
@@ -52,5 +42,5 @@ export const useDependenciesStore = defineStore("dependencies", () => {
   /** After a change in HA or the minute, quietly: an error stands until an answer is here. */
   const refresh = reading.refresh;
 
-  return { current, unreadOf, isLoading, hasError, load, loadIfOwed, refresh };
+  return { current, isLoading, hasError, load, loadIfOwed, refresh };
 });

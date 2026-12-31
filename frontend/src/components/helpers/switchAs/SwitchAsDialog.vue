@@ -46,13 +46,9 @@
       </p>
 
       <p class="switch-as__text" data-switch-as-users>
-        {{
-          users.length > 0
-            ? t("switchAs.dialog.usedBy", { count: users.length }, users.length)
-            : t("switchAs.dialog.unused")
-        }}
+        {{ usersText }}
       </p>
-      <div v-if="users.length > 0" class="switch-as__users">
+      <div v-if="userRows.length > 0" class="switch-as__users">
         <DependencyUserRow
           v-for="{ user, entry } in userRows"
           :key="user.entityId"
@@ -61,6 +57,7 @@
           is-plain
         />
       </div>
+      <UnreadFlowsHint :unread="asked.unread.value" />
 
       <p class="switch-as__text switch-as__back">{{ t("switchAs.dialog.back") }}</p>
     </div>
@@ -83,7 +80,9 @@ import { useI18n } from "vue-i18n";
 import DialogFrame from "@/components/common/DialogFrame.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import DependencyUserRow from "@/components/dependencies/DependencyUserRow.vue";
+import UnreadFlowsHint from "@/components/dependencies/UnreadFlowsHint.vue";
 import type { SwitchAsTarget } from "@/composables/actions/useEntityActions";
+import type { AskedUsers } from "@/composables/dependencies/useAskedUsers";
 import {
   canInvert,
   SWITCH_AS_ICON,
@@ -91,7 +90,6 @@ import {
   type SwitchAsKind,
 } from "@/constants/switchAs";
 import { useEntriesStore } from "@/stores/entriesStore";
-import type { DependencyUser } from "@/services/dependenciesService";
 
 /**
  * "„<Schalter>“ anzeigen als …" (HA's `switch_as_x`, owner 08.12.): six tiles in HA's words,
@@ -100,8 +98,8 @@ import type { DependencyUser } from "@/services/dependenciesService";
  */
 const props = defineProps<{
   target: SwitchAsTarget;
-  /** Entries that use the switch; they keep using it. */
-  users: DependencyUser[];
+  /** Entries that use the switch; they keep using it, so nothing waits for them. */
+  asked: AskedUsers;
   isBusy: boolean;
 }>();
 
@@ -115,11 +113,19 @@ const entriesStore = useEntriesStore();
 
 /** Each user with its entry from the list; null when the list does not have it. */
 const userRows = computed(() =>
-  props.users.map((user) => ({
+  props.asked.users.value.map((user) => ({
     user,
     entry: entriesStore.entries.find((item) => item.entityId === user.entityId) ?? null,
   })),
 );
+/** "Kein Eintrag nutzt den Schalter." only once that is known (0.18). */
+const usersText = computed(() => {
+  const count = userRows.value.length;
+  if (count > 0) return t("switchAs.dialog.usedBy", { count }, count);
+  if (props.asked.isSearching.value) return t("deps.askedSearching");
+  if (props.asked.hasFailed.value) return t("deps.askedFailed");
+  return t("switchAs.dialog.unused");
+});
 
 const kind = ref<SwitchAsKind>("light");
 const invert = ref(false);

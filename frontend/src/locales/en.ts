@@ -2662,6 +2662,7 @@ const en: MessageSchema = {
         helperHint:
           "A helper can stand in for a fixed value: then whatever it holds at the time counts.",
         helperOut: "If it is unavailable, the run stops.",
+        helperWord: "If it is unavailable, the word “unavailable” is sent.",
         fixedOnly: "Only a fixed value works here. Type it into the tile on the right.",
         typed: "You type the value right into the tile.",
         notYet: "This is not possible here yet. The default applies.",
@@ -4126,7 +4127,7 @@ const en: MessageSchema = {
     disableTextAutomation:
       "Unlike switching it off: Home Assistant will not load it at all until you enable it again. Settings and history stay.",
     disableWarning:
-      "Still in use. These flows will not find it any more; the check-up will show that:",
+      "Still in use. These entries will not find it any more; flows show up in the check-up:",
     disableConfirm: "Disable",
   },
   history: {
@@ -4262,6 +4263,8 @@ const en: MessageSchema = {
     usedBy: "Used by",
     loading: "Loading …",
     error: "The dependencies could not be loaded.",
+    askedSearching: "HomeAce is still looking for what uses this …",
+    askedFailed: "HomeAce could not check whether this is still used.",
     roles: {
       trigger: "Triggers",
       condition: "Checked",

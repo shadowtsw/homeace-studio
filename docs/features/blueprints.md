@@ -2044,7 +2044,9 @@ in (one with a formula comes back reading a variable).
   ends the run instead of sending 0; behind a variable bridge the automation does not start at all then
   (measured on 2025.8.0 and 2026.12.3), and the hint above the helpers says so for a number an action
   sends (`endsRunWithoutHelper`, `FillHelperHint`): "Fällt er aus, bricht der Durchlauf ab.";
-  not where the helper stands as an ID or only a trigger or condition reads it. "Je nachdem" keeps
+  not where the helper stands as an ID or only a trigger or condition reads it. A text an action sends
+  carries the word "unavailable" then, and the hint says that too (`sendsWordWithoutHelper`, by the rule
+  of the formula window, `outageOf`). "Je nachdem" keeps
   `float(0)` in its conditions.
   All of these ran on HA 2026.12.1 (probe16): delay, action data, numeric_state `below`, time `at`,
   the variable bridge, text, and a text helper ID in a state condition's `state`.

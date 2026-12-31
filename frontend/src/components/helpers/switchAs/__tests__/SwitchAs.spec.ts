@@ -2,8 +2,10 @@
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it } from "vitest";
+import { computed } from "vue";
 import { createI18n } from "vue-i18n";
 
+import type { AskedUsers } from "@/composables/dependencies/useAskedUsers";
 import de from "@/locales/de";
 import { useEntriesStore } from "@/stores/entriesStore";
 import type { Entry } from "@/types/entry";
@@ -15,11 +17,20 @@ const i18n = () => createI18n({ legacy: false, locale: "de", messages: { de } })
 
 const user = (entityId: string, name: string) => ({ entityId, name }) as never;
 
-function mountDialog(users: never[] = []) {
+/** Who uses the switch: the answer, or that there is none (yet). */
+function mountDialog(users: never[] = [], state: "known" | "searching" | "failed" = "known") {
+  const asked: AskedUsers = {
+    users: computed(() => users),
+    unread: computed(() => []),
+    isSearching: computed(() => state === "searching"),
+    isSlow: computed(() => state === "searching"),
+    hasFailed: computed(() => state === "failed"),
+  };
+
   return mount(SwitchAsDialog, {
     props: {
       target: { entityId: "switch.steckdose", name: "Steckdose Stehlampe", categoryPath: null },
-      users,
+      asked,
       isBusy: false,
     },
     global: { plugins: [i18n()], stubs: { DependencyUserRow: true } },
@@ -80,6 +91,13 @@ describe("SwitchAsDialog", () => {
     );
     const used = mountDialog([user("automation.a", "A"), user("scene.b", "B")]);
     expect(used.find("[data-switch-as-users]").text()).toMatch(/^2 Einträge nutzen den Schalter/);
+  });
+
+  it("does not say that none does before it knows (0.18)", () => {
+    const line = (state: "searching" | "failed") =>
+      mountDialog([], state).find("[data-switch-as-users]").text();
+    expect(line("searching")).toBe(de.deps.askedSearching);
+    expect(line("failed")).toBe(de.deps.askedFailed);
   });
 });
 

@@ -48,6 +48,7 @@
 - Fixed: the window that compares two versions scrolls to the end of a long flow.
 - Fixed: a helper that only a template helper reads no longer counts as used nowhere, and "Dependencies" names the template
   helper.
+- Fixed: "Delete" and "Disable" wait until HomeAce knows what still uses an entry, so the warning is never missing.
 
 ## 0.17.3
 

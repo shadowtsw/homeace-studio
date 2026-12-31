@@ -2715,6 +2715,7 @@ export default {
         helperHint: "Statt eines festen Werts geht ein Helfer: Dann gilt immer, was er gerade hat.",
         /** After helperHint, only for a number an action sends (0.18). */
         helperOut: "Fällt er aus, bricht der Durchlauf ab.",
+        helperWord: "Fällt er aus, wird das Wort „unavailable“ gesendet.",
         fixedOnly: "Hier geht nur ein fester Wert. Tipp ihn rechts in die Kachel.",
         typed: "Den Wert tippst du direkt in die Kachel.",
         notYet: "Das geht hier noch nicht. Es gilt die Vorgabe.",
@@ -4222,7 +4223,7 @@ export default {
     disableTextAutomation:
       "Anders als „Ausschalten“: Home Assistant lädt sie dann gar nicht mehr, bis du sie wieder aktivierst. Einstellungen und Verlauf bleiben erhalten.",
     disableWarning:
-      "Wird noch benutzt. Diese Abläufe finden sie dann nicht mehr; die Durchsicht zeigt das an:",
+      "Wird noch benutzt. Diese Einträge finden sie dann nicht mehr; Abläufe erscheinen dann in der Durchsicht:",
     disableConfirm: "Deaktivieren",
   },
   history: {
@@ -4363,6 +4364,8 @@ export default {
     usedBy: "Wird benutzt von",
     loading: "Wird geladen …",
     error: "Die Abhängigkeiten konnten nicht geladen werden.",
+    askedSearching: "HomeAce sucht noch, wer das benutzt …",
+    askedFailed: "HomeAce konnte nicht prüfen, ob das noch benutzt wird.",
     roles: {
       trigger: "Löst aus",
       condition: "Wird geprüft",

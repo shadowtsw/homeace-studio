@@ -4,23 +4,12 @@
     :title="t('visibility.disableTitle', { name: entityActions.disabling.value.name })"
     :text="t('entity.disableText')"
     :confirm-label="t('visibility.disableConfirm')"
-    :is-busy="entityActions.isBusy.value"
+    :is-busy="entityActions.isBusy.value || disabling.isSearching.value"
+    :is-waiting="!entityActions.isBusy.value && disabling.isSearching.value"
     @cancel="entityActions.cancelDisable"
     @confirm="entityActions.confirmDisable"
   >
-    <template v-if="disableUsers.length">
-      <p class="entity-dialogs__warn">{{ t("visibility.disableWarning") }}</p>
-      <div class="entity-dialogs__users">
-        <DependencyUserRow
-          v-for="user in disableUsers"
-          :key="user.entityId"
-          :user="user"
-          :entry="entriesStore.entries.find((item) => item.entityId === user.entityId) ?? null"
-          is-plain
-        />
-      </div>
-    </template>
-    <UnreadFlowsHint :unread="dependencies.unreadOf(entityActions.disabling.value.entityId)" />
+    <AskedUsersNote :asked="disabling" :warning="t('visibility.disableWarning')" />
   </ConfirmDialog>
   <DeviceAreaDialog
     v-if="entityActions.deviceAreaOf.value"
@@ -43,7 +32,7 @@
   <SwitchAsDialog
     v-if="entityActions.switchAsOf.value"
     :target="entityActions.switchAsOf.value"
-    :users="switchAsUsers"
+    :asked="showingAs"
     :is-busy="entityActions.isBusy.value"
     @cancel="entityActions.cancelSwitchAs"
     @confirm="entityActions.confirmSwitchAs"
@@ -62,12 +51,10 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
-import DependencyUserRow from "@/components/dependencies/DependencyUserRow.vue";
-import UnreadFlowsHint from "@/components/dependencies/UnreadFlowsHint.vue";
+import AskedUsersNote from "@/components/dependencies/AskedUsersNote.vue";
 import SwitchAsDialog from "@/components/helpers/switchAs/SwitchAsDialog.vue";
 import type { useEntityActions } from "@/composables/actions/useEntityActions";
-import { useDependenciesStore } from "@/stores/dependenciesStore";
-import { useEntriesStore } from "@/stores/entriesStore";
+import { useAskedUsers } from "@/composables/dependencies/useAskedUsers";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityOption } from "@/types/editor";
 
@@ -85,8 +72,6 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const lookups = useLookupsStore();
-const entriesStore = useEntriesStore();
-const dependencies = useDependenciesStore();
 
 const allEntities = computed(() => [...lookups.entities, ...lookups.disabledEntities]);
 
@@ -95,31 +80,7 @@ function entitiesOf(entityIds: readonly string[]): EntityOption[] {
   return allEntities.value.filter((entity) => wanted.has(entity.entityId));
 }
 
-/** Who still uses the entity about to be disabled (the open one, so its users are loaded). */
-const disableUsers = computed(() => {
-  const entityId = props.entityActions.disabling.value?.entityId;
-  const current = dependencies.current;
-  return entityId && current?.entityId === entityId ? current.usedBy : [];
-});
-
-/** Who uses the switch about to be shown as something else (the open one, so they are loaded). */
-const switchAsUsers = computed(() => {
-  const entityId = props.entityActions.switchAsOf.value?.entityId;
-  const current = dependencies.current;
-  return entityId && current?.entityId === entityId ? current.usedBy : [];
-});
+/** Who still uses the entity about to be disabled, or the switch about to be shown as something else. */
+const disabling = useAskedUsers(() => props.entityActions.disabling.value?.entityId);
+const showingAs = useAskedUsers(() => props.entityActions.switchAsOf.value?.entityId);
 </script>
-
-<style scoped>
-.entity-dialogs__warn {
-  margin: 14px 0 8px;
-  color: var(--fg);
-  font-weight: 600;
-}
-
-.entity-dialogs__users {
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-}
-</style>

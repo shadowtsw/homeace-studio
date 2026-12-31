@@ -2697,6 +2697,7 @@ const es: MessageSchema = {
         helperHint:
           "Un ayudante puede sustituir a un valor fijo: entonces cuenta lo que tenga en ese momento.",
         helperOut: "Si no está disponible, la ejecución se detiene.",
+        helperWord: "Si no está disponible, se envía la palabra «unavailable».",
         fixedOnly: "Aquí solo sirve un valor fijo. Escríbelo en la tarjeta de la derecha.",
         typed: "El valor lo escribes directamente en la tarjeta.",
         notYet: "Esto aún no es posible aquí. Se aplica el valor predeterminado.",
@@ -4178,7 +4179,8 @@ const es: MessageSchema = {
       "Home Assistant ya no la cargará. No tiene estado y falta en los paneles de control hasta que la vuelvas a activar. Los ajustes y el historial se mantienen.",
     disableTextAutomation:
       "A diferencia de apagarla: Home Assistant no la carga en absoluto hasta que la vuelvas a activar. Los ajustes y el historial se mantienen.",
-    disableWarning: "Todavía se usa. Estos flujos ya no la encontrarán; la revisión lo mostrará:",
+    disableWarning:
+      "Todavía se usa. Estas entradas ya no la encontrarán; los flujos aparecerán en la revisión:",
     disableConfirm: "Desactivar",
   },
   history: {
@@ -4318,6 +4320,8 @@ const es: MessageSchema = {
     usedBy: "Usado por",
     loading: "Cargando …",
     error: "No se pudieron cargar las dependencias.",
+    askedSearching: "HomeAce todavía busca quién lo usa …",
+    askedFailed: "HomeAce no pudo comprobar si todavía se usa.",
     roles: {
       trigger: "Desencadena",
       condition: "Se comprueba",

@@ -2731,6 +2731,7 @@ const fr: MessageSchema = {
         helperHint:
           "Une entrée peut remplacer une valeur fixe : c’est alors ce qu’elle contient sur le moment qui compte.",
         helperOut: "S’il est indisponible, l’exécution s’arrête.",
+        helperWord: "S’il est indisponible, le mot « unavailable » est envoyé.",
         fixedOnly: "Ici, seule une valeur fixe fonctionne. Saisissez-la dans la tuile à droite.",
         typed: "Vous saisissez la valeur directement dans la tuile.",
         notYet: "Ce n’est pas encore possible ici. La valeur par défaut s’applique.",
@@ -4227,7 +4228,7 @@ const fr: MessageSchema = {
     disableTextAutomation:
       "Contrairement à l'extinction : Home Assistant ne la charge plus du tout jusqu'à ce que vous la réactiviez. Réglages et historique sont conservés.",
     disableWarning:
-      "Encore utilisée. Ces déroulements ne la trouveront plus ; le bilan le signalera :",
+      "Encore utilisée. Ces éléments ne la trouveront plus ; les déroulements apparaîtront dans le bilan :",
     disableConfirm: "Désactiver",
   },
   history: {
@@ -4369,6 +4370,8 @@ const fr: MessageSchema = {
     usedBy: "Utilisé par",
     loading: "Chargement …",
     error: "Les dépendances n'ont pas pu être chargées.",
+    askedSearching: "HomeAce cherche encore ce qui l’utilise …",
+    askedFailed: "HomeAce n’a pas pu vérifier si c’est encore utilisé.",
     roles: {
       trigger: "Déclenche",
       condition: "Vérifié",
