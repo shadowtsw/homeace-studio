@@ -1,52 +1,54 @@
 <template>
-  <CategoryTree
-    :tree="tree"
-    :selected="studio.category"
-    :total-count="fitCounts ? fitCounts.total : data.scopedEntries.value.length"
-    :uncategorized-count="fitCounts ? fitCounts.folder(null) : data.uncategorizedCount.value"
-    :favorite-count="data.favoriteCount.value"
-    :checkup-count="checkup.hasLoaded ? checkup.count + battery.needsCareCount : null"
-    :blueprint-count="blueprints.hasLoaded ? blueprints.rows.length : null"
-    :broken-blueprint-count="blueprints.rows.filter(isUnusable).length"
-    :colors="foldersStore.colors"
-    :mode="layout.navMode"
-    :renaming-path="actions.inlineRenamingPath.value"
-    :has-own-order="Object.keys(foldersStore.order).length > 0"
-    @reorder="reorderFolder"
-    @reset-order="actions.resetOrder"
-    @start-inline-rename="actions.startInlineRename"
-    @rename-inline="(path, name) => actions.renameInline({ path, name })"
-    @cancel-inline-rename="actions.cancelInlineRename"
-    @update:mode="setNavMode"
-    @select="(path) => emit('select', path)"
-    @rename="actions.startRename"
-    @drop-entry="dropEntry"
-    @drop-entity="dropEntity"
-    @add-folder="create.startFolder"
-    @delete-folder="create.deleteFolder"
-    @pick-color="(path) => emit('pickColor', path)"
-  >
-    <template #notices>
-      <AiPlanHint />
-      <CleanupHint v-if="cleanup.isHintVisible" />
-    </template>
-    <template #areas>
-      <AreaNav
-        :areas="areaItems"
-        :no-area-count="fitCounts ? fitCounts.area(null) : data.noAreaCount.value"
-        :loose-count="looseAreaCount"
-        :selected="studio.category"
-        :has-loaded="entryAreas.hasLoaded"
-        @select="(path) => emit('select', path)"
-        @tidy="actions.startAreaTidy"
-        @create="areas.startCreate((area) => emit('select', areaFilter(area.areaId)))"
-        @edit="(areaId) => withArea({ areaId, action: areas.startEdit })"
-        @delete="(areaId) => withArea({ areaId, action: areas.startDelete })"
-        @drop-entry="dropOnArea"
-        @rename-area="(areaId, name) => areaActions.renameArea({ areaId, name })"
-      />
-    </template>
-  </CategoryTree>
+  <NavLock :reason="lockReason">
+    <CategoryTree
+      :tree="tree"
+      :selected="studio.category"
+      :total-count="fitCounts ? fitCounts.total : data.scopedEntries.value.length"
+      :uncategorized-count="fitCounts ? fitCounts.folder(null) : data.uncategorizedCount.value"
+      :favorite-count="data.favoriteCount.value"
+      :checkup-count="checkup.hasLoaded ? checkup.count + battery.needsCareCount : null"
+      :blueprint-count="blueprints.hasLoaded ? blueprints.rows.length : null"
+      :broken-blueprint-count="blueprints.rows.filter(isUnusable).length"
+      :colors="foldersStore.colors"
+      :mode="layout.navMode"
+      :renaming-path="actions.inlineRenamingPath.value"
+      :has-own-order="Object.keys(foldersStore.order).length > 0"
+      @reorder="reorderFolder"
+      @reset-order="actions.resetOrder"
+      @start-inline-rename="actions.startInlineRename"
+      @rename-inline="(path, name) => actions.renameInline({ path, name })"
+      @cancel-inline-rename="actions.cancelInlineRename"
+      @update:mode="setNavMode"
+      @select="(path) => emit('select', path)"
+      @rename="actions.startRename"
+      @drop-entry="dropEntry"
+      @drop-entity="dropEntity"
+      @add-folder="create.startFolder"
+      @delete-folder="create.deleteFolder"
+      @pick-color="(path) => emit('pickColor', path)"
+    >
+      <template #notices>
+        <AiPlanHint />
+        <CleanupHint v-if="cleanup.isHintVisible" />
+      </template>
+      <template #areas>
+        <AreaNav
+          :areas="areaItems"
+          :no-area-count="fitCounts ? fitCounts.area(null) : data.noAreaCount.value"
+          :loose-count="looseAreaCount"
+          :selected="studio.category"
+          :has-loaded="entryAreas.hasLoaded"
+          @select="(path) => emit('select', path)"
+          @tidy="actions.startAreaTidy"
+          @create="areas.startCreate((area) => emit('select', areaFilter(area.areaId)))"
+          @edit="(areaId) => withArea({ areaId, action: areas.startEdit })"
+          @delete="(areaId) => withArea({ areaId, action: areas.startDelete })"
+          @drop-entry="dropOnArea"
+          @rename-area="(areaId, name) => areaActions.renameArea({ areaId, name })"
+        />
+      </template>
+    </CategoryTree>
+  </NavLock>
 </template>
 
 <script setup lang="ts">
@@ -56,14 +58,14 @@ import AiPlanHint from "@/components/ai/AiPlanHint.vue";
 import AreaNav from "@/components/areas/AreaNav.vue";
 import CategoryTree from "@/components/categories/CategoryTree.vue";
 import CleanupHint from "@/components/cleanup/CleanupHint.vue";
+import NavLock from "@/components/layout/NavLock.vue";
 import type { useAreaActions } from "@/composables/actions/useAreaActions";
 import type { useCategoryActions } from "@/composables/actions/useCategoryActions";
 import type { useCreateActions } from "@/composables/actions/useCreateActions";
 import type { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove";
+import { useNavNarrowing } from "@/composables/studio/useNavNarrowing";
 import type { useStudioData } from "@/composables/studio/useStudioData";
-import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
 import { CATEGORY_FILTER, NAV_MODE, type NavMode } from "@/constants/entries";
-import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { useAreasStore } from "@/stores/areasStore";
 import { useBatteryStore } from "@/stores/batteryStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
@@ -74,20 +76,10 @@ import { useEntryAreasStore } from "@/stores/entryAreasStore";
 import { useFoldersStore } from "@/stores/foldersStore";
 import { useLayoutStore } from "@/stores/layoutStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
-import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { Area } from "@/types/entry";
 import { tidyCandidates } from "@/utils/areas/areaTidy";
 import { isUnusable } from "@/utils/blueprints/blueprintList";
-import {
-  helperFitCountsFor,
-  slotSectionOf,
-  stepFitCountsFor,
-  type FitCounts,
-} from "@/utils/blueprints/fillCandidates";
-import { isPickable } from "@/utils/blueprints/fillValues";
-import { helperUseOf } from "@/utils/blueprints/helperValues";
-import { thingFitCountsFor } from "@/utils/blueprints/targetCandidates";
 import type { CategoryNode } from "@/utils/categories/categoryTree";
 import { moveSibling, parentOf } from "@/utils/categories/folderOrder";
 import { areaFilter, areaOfFilter } from "@/utils/entries/entryFilter";
@@ -120,34 +112,8 @@ const entriesStore = useEntriesStore();
 const entryAreas = useEntryAreasStore();
 const areas = useAreasStore();
 const lookups = useLookupsStore();
-const fillStore = useBlueprintFillStore();
-const { catalog } = useFlowDisplayOptions();
 
-/**
- * While a thing of a blueprint is marked, the navigation narrows the list "Passt zu: …" and counts
- * only what fits there (dummy version 74); otherwise the entries as always.
- */
-const fitCounts = computed((): FitCounts | null => {
-  const session = fillStore.isListShown ? fillStore.session : null;
-  const key = session?.marked;
-  const ingredient = key ? session.recipe.ingredients.find((item) => item.key === key) : undefined;
-  if (!session || !ingredient) return null;
-  const entities = lookups.entitiesWithFolders;
-  const slotSection = slotSectionOf(ingredient);
-  if (ingredient.field === FIELD_KIND.slot && slotSection) {
-    return stepFitCountsFor({ section: slotSection, entities, catalog: catalog.value });
-  }
-  if (!isPickable(ingredient)) {
-    const use = helperUseOf({ recipe: session.recipe, ingredient });
-    return use ? helperFitCountsFor({ domains: use.domains, entities }) : null;
-  }
-  return thingFitCountsFor({
-    ingredient,
-    entities,
-    devices: fillStore.devices,
-    home: fillStore.home,
-  });
-});
+const { fitCounts, lockReason } = useNavNarrowing();
 
 const tree = computed(() => {
   const counts = fitCounts.value;

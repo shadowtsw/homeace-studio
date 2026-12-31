@@ -137,7 +137,7 @@ export function helperCandidatesFor({
   const words = search.trim().toLocaleLowerCase();
   const named = (name: string): boolean => !words || name.toLocaleLowerCase().includes(words);
   const helpersFirst = (entity: EntityOption): number =>
-    entity.domain.startsWith("input_") ? 0 : 1;
+    ["input_text", "input_", ""].findIndex((start) => entity.domain.startsWith(start));
   const rows = [...entities]
     .filter((entity) => domains.includes(entity.domain))
     .filter((entity) => named(entity.name) || named(entity.entityId))

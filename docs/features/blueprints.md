@@ -126,7 +126,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | The flow with places: `!input` → marker → chips, formulas, slot blocks | `utils/blueprints/recipeFlow.ts` (there and back in `markedFlow.ts`, what is a target in `targetSpots.ts`, markers in `inputMarks.ts`), `composables/blueprints/useRecipeFlow.ts`, `recipeMarks.ts`, `FlowBlock.vue` (places: `FlowBlockSlot.vue`, `FlowBlockChips.vue`) |
 | Filling in (A3): form state, suggestions per area, the cards "Identität" (name, icon, labels) and "Ort" (folder, area) and the row "Gleich einschalten" (0.17-Fund 1, `FormSection`), create | `stores/blueprintFillStore.ts` (the fields change only through its actions `setName`, `setIcon`, `setCategoryPath`, `setIsOn`, `setArea`, `setValue`; typed YAML texts in `composables/blueprints/useYamlTexts.ts`, thing names in `useFillNames.ts`), `components/blueprints/BlueprintFill.vue` |
 | A tile's words for a thing ("ein Bewegungsmelder"; domain and device class → `blueprints.thing.*`; a field of several by their shared domain → `blueprints.things.*`, "Lampen", R36-9) | `utils/blueprints/ingredientText.ts` (`thingWordKey`, `thingListKey`) |
-| Navigation counts of what fits while a thing or a helper value is marked | `fitCountsFor`, `helperFitCountsFor` in `fillCandidates.ts`; a target with its areas and devices `thingFitCountsFor` in `targetCandidates.ts` (0.17.3, Fund 59); used by `StudioNav.vue` |
+| Navigation counts of what fits while a thing or a helper value is marked | `fitCountsFor`, `helperFitCountsFor` in `fillCandidates.ts`; a target with its areas and devices `thingFitCountsFor` in `targetCandidates.ts` (0.17.3, Fund 59); used by `useNavNarrowing` for `StudioNav.vue` |
 | "Alle" and "Geändert" (large blueprint, finished entry; 0.17-Fund 42): the two buttons, which one it starts on, the search, kept tiles, the line "Nichts geändert …" in a group with nothing changed; what counts as changed | `RecipeCard.vue` with `composables/blueprints/useCardNarrowing.ts`, `CardNarrowSwitch.vue` (the app's `SegmentedControl`), `CardNothingChanged.vue`; `isMine` from `composables/blueprints/useValueTiles.ts`, used by `BlueprintValuesView.vue` |
 | The ingredients as rows of the list column while filling in with nothing marked (0.17-Fund 41): groups and order of the card, state per row, a click marks | `components/blueprints/fill/FillIngredientList.vue` (in `BlueprintFillList.vue`); the scope and its line under the search in `composables/blueprints/useFillScope.ts` |
 | A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
@@ -373,7 +373,7 @@ soon as it is marked; `isListShown`), `BlueprintFillList` shows what can become 
 the lane, `place: "lane"`) has choices: scripts and scenes first, then devices (lights, switches …);
 sensors drop out of an action place, scenes out of a condition place. Nothing else is offered, so
 there is no "Auch zeigen, was nicht passt". The navigation narrows it and counts what fits
-(`stepFitCountsFor` in `StudioNav`); a long list groups by area as every list. The line above the
+(`stepFitCountsFor` in `useNavNarrowing`); a long list groups by area as every list. The line above the
 rows says what a click does before the click ("Ein Klick hängt es ans Ende von „…“ … oder zieh die
 Zeile in den Platz"). **Drag:** a row is a plain entity drag (`FillListRow`), the lane takes it like
 any entity (`useFlowEntityDrop`, it lights up, the sign says what happens). **Click:** the lane
@@ -2009,7 +2009,14 @@ in (one with a formula comes back reading a variable).
   (`unpackImportLink`) and check that link like a pasted one.
 - **The list column belongs to the ingredient:** while filling in always; in a finished entry only
   while a thing, a choice or a value that takes a helper is marked (`blueprintFill.isListShown`),
-  with "Zurück zur Liste". While filling in with nothing marked it is headed "Zutaten" and lists the
+  with "Zurück zur Liste". The heading says what the list holds: "Zutaten", the folder or area for things
+  and helpers, "Auswahl" over the options of a selection (the line below: "Von der Blueprint
+  vorgegeben, eine / mehrere möglich", and that values of your own have no field yet when
+  `custom_value` is set), "Wert" over anything else without a folder (0.18, Fund 204).
+  **The navigation** narrows only lists of things and helpers. While the list shows and there are no
+  counts (`fitCounts` in `useNavNarrowing`), the whole navigation is dimmed and locked (`NavLock`): a click,
+  Enter or Space does nothing and says "Klick zuerst eine Zutat an." or "Für „…“ gibt es hier
+  nichts einzugrenzen."; no context menu, no drop onto a folder. While filling in with nothing marked it is headed "Zutaten" and lists the
   blueprint's ingredients in the card's groups and order (`FillIngredientList`): ○ "fehlt noch" for a
   required one without a value, ✓ and the value for a set one, "kannst du so lassen" for an optional
   one on its default, the warning text for a value that does not fit. A click marks it like a click on
@@ -2028,11 +2035,15 @@ in (one with a formula comes back reading a variable).
   All take a helper's ID (numeric_state `above`/`below`, a time trigger's `at`) → the ID; all take a
   formula → `{{ states('…') | float }}`, `{{ is_state('…', 'on') }}` or `{{ states('…') }}`;
   mixed → only a fixed value, and the list says so. Only plain entity IDs are written into a formula.
+  **Text** (0.18, Fund 202): where a formula goes in, a text field takes text and number helpers,
+  selections, counters, dates and sensors (`TEXT_FORMULA_DOMAINS`; text helpers listed first); where
+  an entity ID goes in, text helpers only (`domainsOf`). A formula written by hand in this form shows
+  as its helper or sensor and is saved as it is.
   The number has no default since 0.18, as "In Formel einfügen" writes it; `| float(0)` from before is
   still shown as its helper and saved as it is (`helperIdOf`). While the helper is out, an action's step
   ends the run instead of sending 0; behind a variable bridge the automation does not start at all then
   (measured on 2025.8.0 and 2026.12.3), and the hint above the helpers says so for a number an action
-  sends (`endsRunWithoutHelper`, `FillHelperHint`): "Fällt der Helfer aus, bricht der Durchlauf ab.";
+  sends (`endsRunWithoutHelper`, `FillHelperHint`): "Fällt er aus, bricht der Durchlauf ab.";
   not where the helper stands as an ID or only a trigger or condition reads it. "Je nachdem" keeps
   `float(0)` in its conditions.
   All of these ran on HA 2026.12.1 (probe16): delay, action data, numeric_state `below`, time `at`,

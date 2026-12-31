@@ -148,7 +148,10 @@ const { text, fullText, sameNameId, placeholder, defaultText } = useFillValueTex
 });
 const unitWords = useTimeUnitWords();
 const unit = computed(() => unitOf(props.ingredient, unitWords.value));
-const helperId = computed(() => helperIdOf({ field: props.ingredient.field, value: props.value }));
+// Typed by hand in a text field it stays the field: no chip under the cursor
+const helperId = computed((): string | null =>
+  isTyping.value ? null : helperIdOf({ field: props.ingredient.field, value: props.value }),
+);
 const conditional = computed(() => conditionalOf(props.value));
 const { durationEditor, isDurationText, isTyping } = useFillDuration({
   ingredient: () => props.ingredient,

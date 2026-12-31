@@ -22,6 +22,9 @@ export function useHelperNote(): HelperNote {
 
     const held = entity.unit ? `${entity.state} ${entity.unit}` : entity.state;
     const state = entity.isStateHidden ? t("common.valueHidden") : held;
-    return { text: t("blueprints.fill.helperNow", { state }), isWarning: false };
+    const text = /^(binary_)?sensor\./.test(entity.entityId)
+      ? t("blueprints.fill.sensorNow", { state })
+      : t("blueprints.fill.helperNow", { state });
+    return { text, isWarning: false };
   };
 }

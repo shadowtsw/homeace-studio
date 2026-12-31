@@ -23,6 +23,9 @@
 - When you pick an entity whose name does not say its device, the device shows beside its area.
 - "Take a look" also names locks, alarms and gates that a blueprint switches through a device action.
 - A scene holds at most 200 devices, and HomeAce says so before the click.
+- While you fill in a blueprint, the navigation is dimmed when it has nothing to narrow, and says why.
+- The options of a selection in a blueprint are headed "Selection", not with a folder name.
+- A text field of a blueprint also takes a sensor or another helper where a formula can go.
 - Fixed: a new "Play media" step asks for "Media content ID" and "Media content type", so it runs.
 - Fixed: a selection in a blueprint that takes several options keeps all of them.
 - Fixed: your own blueprint no longer changes a field called "target" when you save.

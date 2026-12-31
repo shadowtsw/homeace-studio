@@ -23,6 +23,27 @@ export const HELPER_DOMAINS: Partial<Record<FieldKind, readonly string[]>> = {
 export const HELPER_AS = { entity: "entity", formula: "formula" } as const;
 export type HelperAs = (typeof HELPER_AS)[keyof typeof HELPER_AS];
 
+/**
+ * What the formula of a text reads besides text helpers (Fund 202): any state is a text. In place of
+ * an entity ID it stays with text helpers.
+ */
+const TEXT_FORMULA_DOMAINS: readonly string[] = [
+  "input_text",
+  "text",
+  "input_select",
+  "select",
+  "input_number",
+  "number",
+  "counter",
+  "input_datetime",
+  "sensor",
+];
+
+function domainsOf(field: FieldKind, as: HelperAs): readonly string[] {
+  const isTextFormula = field === FIELD_KIND.text && as === HELPER_AS.formula;
+  return isTextFormula ? TEXT_FORMULA_DOMAINS : (HELPER_DOMAINS[field] ?? []);
+}
+
 export type HelperUse = { domains: readonly string[]; as: HelperAs };
 
 /**
@@ -69,14 +90,15 @@ export function helperUseOf({
   recipe: Recipe;
   ingredient: Ingredient;
 }): HelperUse | null {
-  const domains = HELPER_DOMAINS[ingredient.field];
-  if (!domains) return null;
+  const { field } = ingredient;
+  if (!HELPER_DOMAINS[field]) return null;
   const modes = ingredientModes(recipe, ingredient.key);
   // On or off is never an entity ID in place of the value: a state condition would compare names
   if (modes.helperEntity && ingredient.field !== FIELD_KIND.boolean) {
-    return { domains, as: HELPER_AS.entity };
+    return { domains: domainsOf(field, HELPER_AS.entity), as: HELPER_AS.entity };
   }
-  return modes.formula ? { domains, as: HELPER_AS.formula } : null;
+  if (!modes.formula) return null;
+  return { domains: domainsOf(field, HELPER_AS.formula), as: HELPER_AS.formula };
 }
 
 /**
@@ -95,7 +117,7 @@ export function helperValue({
   as: HelperAs;
 }): string | null {
   const domain = ENTITY_ID.test(entityId) ? entityId.split(".")[0] : undefined;
-  if (!domain || !(HELPER_DOMAINS[field] ?? []).includes(domain)) return null;
+  if (!domain || !domainsOf(field, as).includes(domain)) return null;
   if (as === HELPER_AS.entity) return entityId;
   if (field === FIELD_KIND.number) return `{{ states('${entityId}') | float }}`;
   if (field === FIELD_KIND.boolean) return `{{ is_state('${entityId}', 'on') }}`;

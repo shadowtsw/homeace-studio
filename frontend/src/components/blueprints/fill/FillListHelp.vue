@@ -1,6 +1,6 @@
 <template>
   <div class="fill-help">
-    <span class="fill-help__expects">{{ t(selectorWordKey(ingredient)) }}</span>
+    <span class="fill-help__expects">{{ expects }}</span>
     <p v-if="ingredient.description" :class="{ 'is-clamped': !isOpen }">
       {{ ingredient.description }}
     </p>
@@ -18,9 +18,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
+import { isMultiple } from "@/core/blueprints/import/selectors";
+import { own } from "@/core/blueprints/import/tree";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import { selectorWordKey } from "@/utils/blueprints/ingredientText";
 
@@ -28,12 +31,24 @@ import { selectorWordKey } from "@/utils/blueprints/ingredientText";
  * Over the list of the marked ingredient: what it asks for and its description, folded when long;
  * `groupsFit` adds that groups are listed when all their members fit.
  */
-defineProps<{ ingredient: Ingredient; groupsFit?: boolean }>();
+const props = defineProps<{ ingredient: Ingredient; groupsFit?: boolean }>();
 
 const LONG_HELP = 160;
 const { t } = useI18n();
 /** The list puts a new one in for another ingredient (`:key`), so it starts folded. */
 const isOpen = ref(false);
+
+/** A choice says where its rows come from (Fund 204), anything else what it asks for. */
+const expects = computed(() => {
+  const { field, selector } = props.ingredient;
+  if (field !== FIELD_KIND.select) return t(selectorWordKey(props.ingredient));
+  const given = isMultiple(selector)
+    ? t("blueprints.fill.list.choiceMany")
+    : t("blueprints.fill.list.choiceOne");
+  return own(selector.options, "custom_value") === true
+    ? `${given}. ${t("blueprints.fill.list.choiceOwn")}`
+    : given;
+});
 </script>
 
 <style scoped>

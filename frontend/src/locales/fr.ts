@@ -2612,6 +2612,7 @@ const fr: MessageSchema = {
       removeFormula: "Supprimer la formule",
       fromHelper: "de « {name} »",
       helperNow: "de l’entrée, actuellement {state}",
+      sensorNow: "du capteur, actuellement {state}",
       endlessLoopLead: "Sans condition",
       clear: "Vider {name}",
       more: "+ {count}",
@@ -2717,9 +2718,19 @@ const fr: MessageSchema = {
         // Under "Passt eigentlich nicht" when a group is there because nothing is left in it
         groupsEmpty:
           "Un groupe figure aussi ici quand il n'a aucun membre ou que tous sont supprimés ou désactivés.",
+        navPick: "Cliquez d’abord sur un ingrédient.",
+        navNothing: "Pour « {name} », il n’y a rien à filtrer ici.",
+        choice: "Sélection",
+        value: "Valeur",
+        choiceOne: "Fixé par le blueprint, un seul choix",
+        choiceMany: "Fixé par le blueprint, plusieurs choix possibles",
+        choiceOwn:
+          "Il accepte aussi vos propres valeurs, HomeAce n’a pas encore de champ pour cela.",
+        helperSensorHint:
+          "À la place d’une valeur fixe, vous pouvez prendre une entrée ou un capteur : c’est alors toujours sa valeur du moment qui compte.",
         helperHint:
           "Une entrée peut remplacer une valeur fixe : c’est alors ce qu’elle contient sur le moment qui compte.",
-        helperOut: "Si l’entrée est indisponible, l’exécution s’arrête.",
+        helperOut: "S’il est indisponible, l’exécution s’arrête.",
         fixedOnly: "Ici, seule une valeur fixe fonctionne. Saisissez-la dans la tuile à droite.",
         typed: "Vous saisissez la valeur directement dans la tuile.",
         notYet: "Ce n’est pas encore possible ici. La valeur par défaut s’applique.",
